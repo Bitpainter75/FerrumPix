@@ -15604,4 +15604,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>De link is 30 dagen geldig, zonder wachtwoord, met downloaden, zonder locatie en personen. Wijzigen en intrekken kan in de mobiele weergave onder Mijn deellinks en in de instellingen onder Toegang en gebruikers, Deellinks.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Op onderwerp, helderheid of diepte</value>
+  </data>
 </root>

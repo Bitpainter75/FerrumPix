@@ -15604,4 +15604,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Link jest ważny 30 dni, bez hasła, z pobieraniem, bez miejsca i osób. Możesz go zmienić lub odwołać w widoku mobilnym w sekcji Moje udostępnienia i w ustawieniach w sekcji Dostęp i użytkownicy, Udostępnienia.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Według motywu, jasności lub głębi</value>
+  </data>
 </root>

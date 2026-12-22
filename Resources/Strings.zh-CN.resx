@@ -15562,4 +15562,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>该链接有效 30 天，无密码，允许下载，不含地点和人物。可在移动视图的我的分享中以及设置的访问与用户、分享中更改或撤销。</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>按主体、亮度或深度</value>
+  </data>
 </root>

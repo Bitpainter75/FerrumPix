@@ -15564,4 +15564,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>El enlace vale 30 días, sin contraseña, con descarga, sin ubicación ni personas. Puede cambiarlo o revocarlo en la vista móvil en Mis enlaces compartidos y en los ajustes en Acceso y usuarios, Enlaces compartidos.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Por motivo, brillo o profundidad</value>
+  </data>
 </root>

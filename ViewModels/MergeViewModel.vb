@@ -287,7 +287,16 @@ Namespace ViewModels
             Set(value As String)
                 Me.RaiseAndSetIfChanged(_trendText, If(value, ""))
                 Me.RaisePropertyChanged(NameOf(HasTrend))
+                Me.RaisePropertyChanged(NameOf(TrendHint))
             End Set
+        End Property
+
+        ''' <summary>Der Verlauf als Hinweis an der Zeile; Nothing ohne Lauf, damit kein leerer Hinweis
+        ''' aufgeht.</summary>
+        Public ReadOnly Property TrendHint As String
+            Get
+                Return If(HasTrend, _trendText, Nothing)
+            End Get
         End Property
 
         Public ReadOnly Property HasTrend As Boolean
@@ -599,6 +608,7 @@ Namespace ViewModels
             ResetAlignmentRegionCommand = ReactiveCommand.Create(Sub() ResetAlignmentRegion())
             SetMaskBrushCommand = ReactiveCommand.Create(Sub() StageTool = If(IsMaskBrushActive, MergeStageTool.None, MergeStageTool.MaskBrush))
             SetMaskEraserCommand = ReactiveCommand.Create(Sub() StageTool = If(IsMaskEraserActive, MergeStageTool.None, MergeStageTool.MaskEraser))
+            SelectPanelTabCommand = ReactiveCommand.Create(Of String)(Sub(name) SelectPanelTab(name))
             ClearMaskCommand = ReactiveCommand.Create(Sub() ClearSelectedMask())
             UndoMaskCommand = ReactiveCommand.Create(Sub() UndoMask())
             SetMaskEffectCommand = ReactiveCommand.Create(Of String)(Sub(name) SetMaskEffect(name))
@@ -724,6 +734,13 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Das Formular unter dem Schalter: Art und Mass, nur bei eingeschaltetem Entrauschen.</summary>
+        Public ReadOnly Property IsDenoiseFormVisible As Boolean
+            Get
+                Return IsDenoiseApplicable AndAlso IsDenoiseEnabled
+            End Get
+        End Property
+
         Public ReadOnly Property IsDialogBatchDenoiseAvailable As Boolean
             Get
                 Return AiModelService.RuntimeAvailable AndAlso IsDenoiseApplicable
@@ -736,9 +753,10 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Kein Knopf "Aus" im Formular: das tut der Schalter darueber.</summary>
         Public ReadOnly Property IsDialogBatchDenoiseOffVisible As Boolean
             Get
-                Return True
+                Return False
             End Get
         End Property
 
@@ -845,6 +863,7 @@ Namespace ViewModels
 
         Private Sub OnDenoiseChanged()
             Me.RaisePropertyChanged(NameOf(IsDenoiseEnabled))
+            Me.RaisePropertyChanged(NameOf(IsDenoiseFormVisible))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseOff))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseFixed))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseAuto))
@@ -854,6 +873,7 @@ Namespace ViewModels
 
         Private Sub RaiseDenoiseApplicability()
             Me.RaisePropertyChanged(NameOf(IsDenoiseApplicable))
+            Me.RaisePropertyChanged(NameOf(IsDenoiseFormVisible))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseAvailable))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseModelVisible))
         End Sub
@@ -1431,6 +1451,7 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_isRunning, value)
                 Me.RaisePropertyChanged(NameOf(CanMerge))
                 Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(IsMergeNextStep))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
                 RaiseDifferenceState()
                 Me.RaisePropertyChanged(NameOf(IsIdle))
@@ -1650,6 +1671,7 @@ Namespace ViewModels
             Private Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_hasUnsavedResult, value)
                 Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(IsMergeNextStep))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
                 RaiseDifferenceState()
             End Set
@@ -1658,6 +1680,14 @@ Namespace ViewModels
         Public ReadOnly Property CanSave As Boolean
             Get
                 Return _hasUnsavedResult AndAlso Not _isRunning AndAlso Not _isPreviewResult AndAlso _workResultPath.Length > 0
+            End Get
+        End Property
+
+        ''' <summary>Welcher Knopf der Kopfleiste als naechster Schritt hervorgehoben ist: Zusammenfuegen, bis
+        ''' ein volles, ungespeichertes Ergebnis da ist, dann Speichern.</summary>
+        Public ReadOnly Property IsMergeNextStep As Boolean
+            Get
+                Return Not CanSave
             End Get
         End Property
 
@@ -2374,6 +2404,7 @@ Namespace ViewModels
             Dim blend = _blendMethod
             Dim cropToCommon = _cropToCommon
             Dim finish = FinishForRun()
+            _keepDifferenceForRun = True
             DiscardResult()
             _progressScale = Double.NaN
             StatusText = ""
@@ -2547,6 +2578,7 @@ Namespace ViewModels
                     _cancel = Nothing
                     ProgressBitmap = Nothing
                     ProgressText = ""
+                    _keepDifferenceForRun = False
                     IsRunning = False
                 End Try
             End Using
@@ -2582,6 +2614,7 @@ Namespace ViewModels
         Public Const MaskLongSide As Integer = 512
 
         Private _stageTool As MergeStageTool = MergeStageTool.None
+        Private _panelTab As MergePanelTab = MergePanelTab.Settings
         Private _brushSize As Double = 0.05
         Private _brushHardness As Double = 0.5
         Private _brushOpacity As Double = 1.0
@@ -2599,7 +2632,15 @@ Namespace ViewModels
             End Get
             Set(value As MergeStageTool)
                 If _stageTool = value Then Return
+                Dim wasMaskTool = IsMaskToolActive
                 Me.RaiseAndSetIfChanged(_stageTool, value)
+                ' Das Panel folgt dem Werkzeug: ein Maskenwerkzeug holt seine Optionen nach vorn, sein
+                ' Ende gibt die Einstellungen zurueck.
+                If IsMaskToolActive AndAlso Not wasMaskTool Then
+                    PanelTab = MergePanelTab.Mask
+                ElseIf wasMaskTool AndAlso Not IsMaskToolActive AndAlso _panelTab = MergePanelTab.Mask Then
+                    PanelTab = MergePanelTab.Settings
+                End If
                 Me.RaisePropertyChanged(NameOf(IsPipetteActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskBrushActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskEraserActive))
@@ -2620,6 +2661,62 @@ Namespace ViewModels
                 RaiseAlignmentRegionChanged()
             End Set
         End Property
+
+        ''' <summary>Die Reiter des Panels unter der Liste der Aufnahmen.</summary>
+        Public Enum MergePanelTab
+            Settings = 0
+            Mask = 1
+            Checkpoints = 2
+        End Enum
+
+        ''' <summary>Der gewaehlte Reiter. Zwischenstaende gelten nur, solange es welche gibt; sonst stehen
+        ''' die Einstellungen da.</summary>
+        Public Property PanelTab As MergePanelTab
+            Get
+                Return If(_panelTab = MergePanelTab.Checkpoints AndAlso Not HasCheckpoints, MergePanelTab.Settings, _panelTab)
+            End Get
+            Set(value As MergePanelTab)
+                If _panelTab = value Then Return
+                _panelTab = value
+                RaisePanelTabChanged()
+            End Set
+        End Property
+
+        Private Sub RaisePanelTabChanged()
+            Me.RaisePropertyChanged(NameOf(PanelTab))
+            Me.RaisePropertyChanged(NameOf(IsSettingsTab))
+            Me.RaisePropertyChanged(NameOf(IsMaskTab))
+            Me.RaisePropertyChanged(NameOf(IsCheckpointTab))
+        End Sub
+
+        Public ReadOnly Property IsSettingsTab As Boolean
+            Get
+                Return PanelTab = MergePanelTab.Settings
+            End Get
+        End Property
+
+        Public ReadOnly Property IsMaskTab As Boolean
+            Get
+                Return PanelTab = MergePanelTab.Mask
+            End Get
+        End Property
+
+        Public ReadOnly Property IsCheckpointTab As Boolean
+            Get
+                Return PanelTab = MergePanelTab.Checkpoints
+            End Get
+        End Property
+
+        Public ReadOnly Property SelectPanelTabCommand As ICommand
+
+        ''' <summary>Ein Klick auf den Reiter. Maske ohne Maskenwerkzeug nimmt den Pinsel, sonst gaebe es
+        ''' dort nichts zu tun.</summary>
+        Private Sub SelectPanelTab(name As String)
+            Dim tab As MergePanelTab
+            If Not [Enum].TryParse(name, tab) Then Return
+            If tab = MergePanelTab.Mask AndAlso Not IsMaskToolActive Then StageTool = MergeStageTool.MaskBrush
+            PanelTab = tab
+        End Sub
 
         Public ReadOnly Property IsMaskBrushActive As Boolean
             Get
@@ -4304,6 +4401,7 @@ Namespace ViewModels
                 DeleteFolderQuietly(oldest.RunFolder)
             End While
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
+            RaisePanelTabChanged()
             RefreshCheckpointSources()
         End Sub
 
@@ -4600,6 +4698,7 @@ Namespace ViewModels
             Private Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_isPreviewResult, value)
                 Me.RaisePropertyChanged(NameOf(CanSave))
+                Me.RaisePropertyChanged(NameOf(IsMergeNextStep))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
                 RaiseDifferenceState()
                 Me.RaisePropertyChanged(NameOf(ResultCaption))
@@ -4978,6 +5077,7 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_originOverlayBitmap, value)
                 Me.RaisePropertyChanged(NameOf(HasOriginOverlay))
                 Me.RaisePropertyChanged(NameOf(IsOriginOverlayVisible))
+                Me.RaisePropertyChanged(NameOf(IsMapBarVisible))
             End Set
         End Property
 
@@ -5013,6 +5113,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_showOriginOverlay, value)
                 Me.RaisePropertyChanged(NameOf(IsOriginOverlayVisible))
+                Me.RaisePropertyChanged(NameOf(IsMapBarVisible))
             End Set
         End Property
 
@@ -5024,6 +5125,13 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_showSecondOverlay, value)
                 Me.RaisePropertyChanged(NameOf(IsSecondOverlayVisible))
             End Set
+        End Property
+
+        ''' <summary>Deckkraft und Legende an der Buehne: nur mit einer Karte darueber.</summary>
+        Public ReadOnly Property IsMapBarVisible As Boolean
+            Get
+                Return IsOriginOverlayVisible OrElse IsGhostOverlayVisible
+            End Get
         End Property
 
         Public ReadOnly Property IsOriginOverlayVisible As Boolean
@@ -5102,6 +5210,7 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_ghostOverlayBitmap, value)
                 Me.RaisePropertyChanged(NameOf(HasGhostOverlay))
                 Me.RaisePropertyChanged(NameOf(IsGhostOverlayVisible))
+                Me.RaisePropertyChanged(NameOf(IsMapBarVisible))
             End Set
         End Property
 
@@ -5118,6 +5227,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_showGhostOverlay, value)
                 Me.RaisePropertyChanged(NameOf(IsGhostOverlayVisible))
+                Me.RaisePropertyChanged(NameOf(IsMapBarVisible))
             End Set
         End Property
 
@@ -5209,11 +5319,14 @@ Namespace ViewModels
             ShowDifference = Not ShowDifference
         End Sub
 
+        Private _keepDifferenceForRun As Boolean
+
         ''' <summary>Meldet <see cref="CanShowDifference"/> neu und schaltet eine Differenz ab, die keine gueltige
-        ''' Ausrichtung mehr hat.</summary>
+        ''' Ausrichtung mehr hat. Waehrend eines Laufs fehlt sie nur voruebergehend: erst an seinem Ende
+        ''' entscheidet sich, ob die Differenz bleibt.</summary>
         Private Sub RaiseDifferenceState()
             Me.RaisePropertyChanged(NameOf(CanShowDifference))
-            If _showDifference AndAlso Not CanShowDifference Then ShowDifference = False
+            If _showDifference AndAlso Not _keepDifferenceForRun AndAlso Not CanShowDifference Then ShowDifference = False
         End Sub
 
         Public Property ShotDifferenceBitmap As Bitmap
@@ -5597,6 +5710,7 @@ Namespace ViewModels
             DiscardResult()
             Checkpoints.Clear()
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
+            RaisePanelTabChanged()
             DeleteWorkFolder()
         End Sub
 

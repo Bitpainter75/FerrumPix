@@ -15564,4 +15564,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Le lien est valable 30 jours, sans mot de passe, avec téléchargement, sans lieu ni personnes. Vous pouvez le modifier ou le révoquer dans la vue mobile sous Mes partages et dans les paramètres sous Accès et utilisateurs, Partages.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Selon le sujet, la luminosité ou la profondeur</value>
+  </data>
 </root>

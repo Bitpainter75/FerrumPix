@@ -15583,4 +15583,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>The link is valid for 30 days, without a password, with downloads allowed, without location and people. You can change or revoke it in the mobile view under My shares and in the settings under Access &amp; users, Shares.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>By subject, brightness or depth</value>
+  </data>
 </root>

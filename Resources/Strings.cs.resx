@@ -15604,4 +15604,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Odkaz platí 30 dní, bez hesla, se stahováním, bez místa a osob. Změnit nebo zrušit jej můžete v mobilním zobrazení v části Moje sdílení a v nastavení v části Přístup a uživatelé, Sdílení.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Podle motivu, jasu nebo hloubky</value>
+  </data>
 </root>

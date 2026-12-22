@@ -15604,4 +15604,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>リンクは 30 日間有効で、パスワードなし、ダウンロード可、場所と人物なしです。モバイル表示の自分の共有と、設定の「アクセスとユーザー」の「共有」で変更や取り消しができます。</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>被写体、明るさ、奥行きから</value>
+  </data>
 </root>

@@ -42,6 +42,7 @@
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding SummaryText}"
+                           ToolTip.Tip="{Binding Description}"
                            Margin="18,0" VerticalAlignment="Center"
                            Foreground="{DynamicResource FP.Text.Secondary}"
                            TextTrimming="CharacterEllipsis" />
@@ -53,7 +54,8 @@
                             ToolTip.Tip="Rechnet das Ergebnis schnell in kleiner Größe, zum Prüfen. Gespeichert wird nur ein voller Lauf.">
                         <TextBlock Text="Vorschau" />
                     </Button>
-                    <Button x:Name="MergeRunButton" Classes="accent" Height="{DynamicResource FP.Bar.Control}" Padding="16,0"
+                    <Button x:Name="MergeRunButton" Classes.accent="{Binding IsMergeNextStep}"
+                            Classes.ghost="{Binding !IsMergeNextStep}" Classes.framed="{Binding !IsMergeNextStep}" Height="{DynamicResource FP.Bar.Control}" Padding="16,0"
                             Command="{Binding MergeCommand}"
                             IsEnabled="{Binding CanMerge}"
                             IsVisible="{Binding IsIdle}"
@@ -65,7 +67,9 @@
                             IsVisible="{Binding IsRunning}">
                         <TextBlock Text="Abbrechen" />
                     </Button>
-                    <Button x:Name="MergeSaveButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                    <Button x:Name="MergeSaveButton" Classes.accent="{Binding !IsMergeNextStep}"
+                            Classes.ghost="{Binding IsMergeNextStep}" Classes.framed="{Binding IsMergeNextStep}"
+                            ToolTip.ShowOnDisabled="True" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
                             Command="{Binding SaveCommand}"
                             IsEnabled="{Binding CanSave}"
                             ToolTip.Tip="Legt das Ergebnis als lineare DNG neben die erste Aufnahme">
@@ -409,13 +413,30 @@
         <Border x:Name="MergeStagePane" Grid.Row="1" Grid.Column="1" Margin="12"
                 Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6">
             <Grid RowDefinitions="Auto,*,Auto">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="no-translate" Text="{Binding StageCaption}" Margin="12,8"
+                <!-- Feste Hoehe, damit das Bild nicht springt, wenn die Deckkraft der Karte dazukommt. -->
+                <Grid ColumnDefinitions="*,Auto,Auto" Height="44">
+                    <TextBlock Classes="no-translate" Text="{Binding StageCaption}" Margin="12,0" VerticalAlignment="Center"
                                Foreground="{DynamicResource FP.Text.Secondary}"
                                TextTrimming="CharacterEllipsis" />
                     <!-- Die Aufnahme unter dem Zeiger (aus der Karte), rechts in derselben Zeile. -->
-                    <TextBlock x:Name="MergeHoverShotText" Grid.Column="1" Classes="no-translate" Text="{Binding HoverShotText}" Margin="12,8"
+                    <TextBlock x:Name="MergeHoverShotText" Grid.Column="1" Classes="no-translate" Text="{Binding HoverShotText}" Margin="12,0" VerticalAlignment="Center"
                                Foreground="{DynamicResource FP.Text.Primary}" />
+                    <!-- Zur Karte ueber dem Ergebnis: Legende der gemalten Flaechen und Deckkraft. Steht an
+                         der Buehne und nur, solange eine Karte zu sehen ist. -->
+                    <StackPanel x:Name="MergeMapBar" Grid.Column="2" Orientation="Horizontal" Spacing="16" Margin="12,0"
+                                VerticalAlignment="Center" IsVisible="{Binding IsMapBarVisible}">
+                        <StackPanel x:Name="MergePaintedLegend" Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPaintedOrigin}">
+                            <Border Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center" Background="{Binding PaintedOriginBrush}" />
+                            <TextBlock Text="Aus einem früheren Ergebnis gemalt" Foreground="{DynamicResource FP.Text.Secondary}"
+                                       FontSize="{DynamicResource FP.Font.Small}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" Width="280" ToolTip.Tip="Deckkraft der Karte">
+                            <TextBlock Text="Deckkraft" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                            <icons:RoundSlider x:Name="MergeOverlayOpacity" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="65" Value="{Binding OverlayOpacityPercent}" Margin="0,0" />
+                            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}"
+                                                     Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                        </Grid>
+                    </StackPanel>
                 </Grid>
                 <Panel x:Name="MergeStageViewport" Grid.Row="1" Margin="8" ClipToBounds="True" Background="Transparent">
                     <Panel x:Name="MergeStageCanvas">
@@ -515,45 +536,31 @@
 
         <!-- PANEL rechts: Aufnahmen mit Bezugsaufnahme, Optionen, Vorpruefung, Ziel und Meldungen. -->
         <Border Grid.Row="1" Grid.Column="2" Classes="panel-right" Padding="14,12">
-            <Grid RowDefinitions="Auto,*,Auto">
-                <StackPanel Spacing="4">
-                    <!-- Direkter Schalter wie die Schalter im Editor (Tonkurve des Profils): Entrauschen
-                         mit Modell, ab Werk an = Automatisch. Art und Staerke unter "Vorbereiten". -->
-                    <Grid x:Name="MergeDenoiseSwitch" ColumnDefinitions="*,Auto" VerticalAlignment="Center" Margin="0,0,0,4"
-                          IsVisible="{Binding IsDenoiseApplicable}">
-                        <TextBlock Text="Entrauschen" VerticalAlignment="Center" FontWeight="SemiBold"
-                                   ToolTip.Tip="Entrauscht jede RAW-Aufnahme beim Zusammenfügen mit dem Modell, ab Werk automatisch. Die Vorschau rechnet ohne Modell." />
-                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsDenoiseEnabled, Mode=TwoWay}"
-                                      IsEnabled="{Binding IsIdle}"
-                                      OnContent="" OffContent="" VerticalAlignment="Center"
-                                      ToolTip.Tip="Entrauscht jede RAW-Aufnahme beim Zusammenfügen mit dem Modell, ab Werk automatisch. Die Vorschau rechnet ohne Modell." />
-                    </Grid>
-                    <TextBlock Classes="no-translate" Text="{Binding Description}"
-                               Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
-                    <TextBlock Classes="no-translate" Text="{Binding MemoryText}"
-                               Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,8,0,0">
-                        <!-- Grosse Vorschauen (Fahrplan Nr. 11): das Bild jeder Aufnahme ueber die Breite
-                             der Liste. -->
-                        <Button x:Name="MergeLargeShotPreviews" Grid.Column="2" Classes="ghost" Padding="6,4" VerticalAlignment="Center"
-                                Classes.active="{Binding ShowLargeShotPreviews}"
-                                Command="{Binding ToggleLargeShotPreviewsCommand}"
-                                ToolTip.Tip="Große Vorschauen in der Liste, um verwackelte oder falsch belichtete Aufnahmen zu finden">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image-square.svg"
-                                           Width="16" Height="16" />
-                        </Button>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Aufnahmen" FontWeight="SemiBold" />
-                            <TextBlock Classes="no-translate" Text="{Binding IncludedCountText}"
-                                       FontSize="{DynamicResource FP.Font.Small}"
-                                       Foreground="{DynamicResource FP.Text.Secondary}"
-                                       IsVisible="{Binding !!IncludedCountText.Length}" />
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding ReferenceLabel}"
+            <!-- Oben die Liste, darunter die Reiter: beide haben ihren festen Anteil an der Hoehe und
+                 rollen fuer sich, damit die Aufnahmen bei jeder Fenstergroesse zu sehen und zu waehlen
+                 sind. Meldungen und Ziel stehen fest unten. -->
+            <Grid RowDefinitions="Auto,2*,Auto,3*,Auto">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                    <!-- Grosse Vorschauen (Fahrplan Nr. 11): das Bild jeder Aufnahme ueber die Breite
+                         der Liste. -->
+                    <Button x:Name="MergeLargeShotPreviews" Grid.Column="2" Classes="ghost" Padding="6,4" VerticalAlignment="Center"
+                            Classes.active="{Binding ShowLargeShotPreviews}"
+                            Command="{Binding ToggleLargeShotPreviewsCommand}"
+                            ToolTip.Tip="Große Vorschauen in der Liste, um verwackelte oder falsch belichtete Aufnahmen zu finden">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image-square.svg"
+                                       Width="16" Height="16" />
+                    </Button>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="Aufnahmen" FontWeight="SemiBold" />
+                        <TextBlock Classes="no-translate" Text="{Binding IncludedCountText}"
+                                   FontSize="{DynamicResource FP.Font.Small}"
                                    Foreground="{DynamicResource FP.Text.Secondary}"
-                                   ToolTip.Tip="{Binding ReferenceHint}" />
-                    </Grid>
-                </StackPanel>
+                                   IsVisible="{Binding !!IncludedCountText.Length}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding ReferenceLabel}"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               ToolTip.Tip="{Binding ReferenceHint}" />
+                </Grid>
 
                 <ListBox x:Name="MergeShotList" Grid.Row="1" Margin="0,6"
                          ItemsSource="{Binding Rows}"
@@ -586,13 +593,17 @@
                                             IsVisible="{Binding $parent[ListBox].DataContext.ShowSmallShotPreviews}">
                                         <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
                                     </Border>
-                                    <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center">
+                                    <!-- Massstab und Versatz (Fahrplan Punkt 11a) als Hinweis am Zeiger; ein Sprung
+                                         steht als Warnung in der Zeile. -->
+                                    <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center" Classes="no-translate"
+                                                Background="Transparent" ToolTip.Tip="{Binding TrendHint}">
                                         <TextBlock Classes="no-translate" Text="{Binding FileName}"
-                                                   TextTrimming="CharacterEllipsis" />
+                                                   TextTrimming="PrefixCharacterEllipsis"
+                                                   ToolTip.Tip="{Binding FileName}" />
                                         <TextBlock Classes="no-translate" Text="{Binding ExposureText}"
                                                    FontSize="{DynamicResource FP.Font.Small}"
                                                    Foreground="{DynamicResource FP.Text.Secondary}" />
-                                        <TextBlock Classes="no-translate" Text="{Binding AlignmentText}"
+                                        <TextBlock Classes="no-translate" Text="{Binding AlignmentText}" TextWrapping="Wrap"
                                                    FontSize="{DynamicResource FP.Font.Small}"
                                                    Foreground="{DynamicResource FP.Text.Accent}"
                                                    IsVisible="{Binding HasAlignmentWarning}" />
@@ -600,11 +611,6 @@
                                                    FontSize="{DynamicResource FP.Font.Small}"
                                                    Foreground="{DynamicResource FP.Text.Secondary}"
                                                    IsVisible="{Binding HasAnalysis}" />
-                                        <!-- Verlauf von Massstab und Versatz (Fahrplan Punkt 11a); ein Sprung steht oben als Hinweis. -->
-                                        <TextBlock Classes="no-translate" Text="{Binding TrendText}"
-                                                   FontSize="{DynamicResource FP.Font.Small}"
-                                                   Foreground="{DynamicResource FP.Text.Secondary}"
-                                                   IsVisible="{Binding HasTrend}" />
                                         <TextBlock Classes="no-translate" Text="{Binding MaskText}"
                                                    FontSize="{DynamicResource FP.Font.Small}"
                                                    Foreground="{DynamicResource FP.Text.Secondary}"
@@ -627,293 +633,245 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <StackPanel Grid.Row="2" Spacing="8">
-                    <!-- Lage von Hand (Fahrplan Punkt 8): Verschiebung der gewaehlten Aufnahme nach der
-                         gefundenen Ausrichtung, in Punkten des vollen Bildes; Pfeiltasten wie die Regler. -->
-                    <StackPanel x:Name="MergeNudgeSection" Spacing="4" IsVisible="{Binding CanNudgeSelectedShot}">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Lage von Hand" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <Button x:Name="MergeNudgeReset" Grid.Column="1" Classes="ghost framed" Padding="8,4"
-                                    Command="{Binding ResetAlignmentOffsetCommand}"
-                                    IsEnabled="{Binding HasSelectedOffset}"
-                                    ToolTip.Tip="Setzt die Aufnahme zurück auf die gefundene Ausrichtung">
-                                <TextBlock Text="Zurücksetzen" />
-                            </Button>
-                        </Grid>
-                        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                              ToolTip.Tip="Verschiebt die gewählte Aufnahme nach rechts, in Punkten des vollen Bildes">
-                            <TextBlock Text="Waagerecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                            <icons:RoundSlider x:Name="MergeNudgeX" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetX}" Margin="0,0" />
-                            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetX, Mode=TwoWay}"
-                                                     Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
-                        </Grid>
-                        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                              ToolTip.Tip="Verschiebt die gewählte Aufnahme nach unten, in Punkten des vollen Bildes">
-                            <TextBlock Text="Senkrecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                            <icons:RoundSlider x:Name="MergeNudgeY" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetY}" Margin="0,0" />
-                            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetY, Mode=TwoWay}"
-                                                     Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
-                        </Grid>
-                        <TextBlock Text="Pfeiltasten verschieben um einen Punkt, mit SHIFT um ein Zehntel. Die Differenz zeigt, ob es passt."
-                                   TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
-                                   Foreground="{DynamicResource FP.Text.Secondary}" />
-                    </StackPanel>
-                    <!-- Auswertung (Fahrplan Punkt 7): Aufnahmen ohne scharfe Stelle mit einem Klick heraus. -->
-                    <Button x:Name="MergeExcludeWithoutSharpness" Classes="ghost framed" Padding="10,5" HorizontalAlignment="Left"
-                            Command="{Binding ExcludeWithoutSharpnessCommand}"
-                            IsVisible="{Binding HasShotsWithoutSharpness}" IsEnabled="{Binding IsIdle}"
-                            ToolTip.Tip="Nimmt die Aufnahmen am Anfang und Ende der Reihe heraus, die nirgends die schärfste sind">
-                        <TextBlock Text="Aufnahmen ohne Schärfe ausschließen" />
+                <!-- Reiter: Einstellungen des Laufs, Maske der gewaehlten Aufnahme, Zwischenstaende. Ein
+                     Maskenwerkzeug der Leiste holt den Reiter Maske nach vorn (MergeViewModel.PanelTab). -->
+                <StackPanel x:Name="MergePanelTabs" Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="0,2,0,8">
+                    <Button x:Name="MergeTabSettings" Classes="segmented" Classes.active="{Binding IsSettingsTab}"
+                            Command="{Binding SelectPanelTabCommand}" CommandParameter="Settings">
+                        <TextBlock Text="Einstellungen" />
                     </Button>
-                    <!-- VORBEREITEN: was beim Lesen jeder Aufnahme geschieht. Das Formular ist das der
-                         Stapeldialoge (Views/DenoiseFormView); nur RAW. -->
-                    <StackPanel x:Name="MergePrepareSection" Spacing="6" IsVisible="{Binding IsDenoiseApplicable}" IsEnabled="{Binding IsIdle}">
-                        <TextBlock Text="Vorbereiten" FontWeight="SemiBold" />
-                        <views:DenoiseFormView x:Name="MergeDenoiseForm" />
-                        <TextBlock Text="Die Vorschau rechnet ohne Modell, nur Zusammenfügen entrauscht."
-                                   TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
-                                   Foreground="{DynamicResource FP.Text.Secondary}"
-                                   IsVisible="{Binding IsDenoiseEnabled}" />
+                    <Button x:Name="MergeTabMask" Classes="segmented" Classes.active="{Binding IsMaskTab}"
+                            Command="{Binding SelectPanelTabCommand}" CommandParameter="Mask"
+                            ToolTip.Tip="Maske der gewählten Aufnahme">
+                        <TextBlock Text="Maske" />
+                    </Button>
+                    <Button x:Name="MergeTabCheckpoints" Classes="segmented" Classes.active="{Binding IsCheckpointTab}"
+                            Command="{Binding SelectPanelTabCommand}" CommandParameter="Checkpoints"
+                            IsVisible="{Binding HasCheckpoints}">
+                        <TextBlock Text="Zwischenstände" />
+                    </Button>
+                </StackPanel>
+
+                <Panel Grid.Row="3">
+                <!-- REITER EINSTELLUNGEN in der Reihenfolge des Laufs. -->
+                <ScrollViewer x:Name="MergeSettingsScroll" IsVisible="{Binding IsSettingsTab}">
+                    <StackPanel Spacing="8" Margin="0,0,12,4">
+                        <Button x:Name="MergeExcludeWithoutSharpness" Classes="ghost framed" Padding="10,5" HorizontalAlignment="Left"
+                                Command="{Binding ExcludeWithoutSharpnessCommand}"
+                                IsVisible="{Binding HasShotsWithoutSharpness}" IsEnabled="{Binding IsIdle}"
+                                ToolTip.Tip="Nimmt die Aufnahmen am Anfang und Ende der Reihe heraus, die nirgends die schärfste sind">
+                            <TextBlock Text="Aufnahmen ohne Schärfe ausschließen" />
+                        </Button>
+                        <Grid x:Name="MergeDenoiseSwitch" ColumnDefinitions="*,Auto" VerticalAlignment="Center" Margin="0,0,0,4"
+                              IsVisible="{Binding IsDenoiseApplicable}">
+                            <TextBlock Text="Entrauschen" VerticalAlignment="Center" FontWeight="SemiBold"
+                                       ToolTip.Tip="Entrauscht jede RAW-Aufnahme beim Zusammenfügen mit dem Modell, ab Werk automatisch. Die Vorschau rechnet ohne Modell." />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsDenoiseEnabled, Mode=TwoWay}"
+                                          IsEnabled="{Binding IsIdle}"
+                                          OnContent="" OffContent="" VerticalAlignment="Center"
+                                          ToolTip.Tip="Entrauscht jede RAW-Aufnahme beim Zusammenfügen mit dem Modell, ab Werk automatisch. Die Vorschau rechnet ohne Modell." />
+                        </Grid>
+                        <!-- Art und Mass des Entrauschens: das Formular der Stapeldialoge in kurzer Fassung,
+                             nur bei eingeschaltetem Entrauschen. -->
+                        <StackPanel x:Name="MergePrepareSection" Spacing="6" IsVisible="{Binding IsDenoiseFormVisible}" IsEnabled="{Binding IsIdle}">
+                            <views:DenoiseFormView x:Name="MergeDenoiseForm" IsCompact="True" />
+                            <TextBlock Text="Die Vorschau rechnet ohne Modell, nur Zusammenfügen entrauscht."
+                                       TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                                       Foreground="{DynamicResource FP.Text.Secondary}"
+                                       IsVisible="{Binding IsDenoiseEnabled}" />
+                        </StackPanel>
                         <TextBlock Text="Das Ergebnis ist noch mit der vorigen Einstellung gerechnet. Zusammenfügen rechnet es neu."
                                    TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
                                    Foreground="{DynamicResource FP.Accent}"
                                    IsVisible="{Binding IsResultOutdated}" />
-                    </StackPanel>
-                    <!-- Die Optionen in Abschnitten nach der Reihenfolge des Laufs: Vorbereiten (oben), Ausrichtung,
-                         Mischung, Ergebnis im Editor. -->
-                    <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8), gesetzt im Werkzeug auf der Buehne; der
-                         Abschnitt steht nur mit Bereich da, ohne ihn gibt es hier nichts einzustellen. -->
-                    <TextBlock Text="Ausrichtung der Aufnahmen" FontWeight="SemiBold" IsVisible="{Binding HasAlignmentRegion}" />
-                    <Grid x:Name="MergeAlignmentRegionRow" ColumnDefinitions="*,Auto" IsVisible="{Binding HasAlignmentRegion}">
-                        <TextBlock Classes="no-translate" Text="{Binding AlignmentRegionText}" TextWrapping="Wrap" VerticalAlignment="Center"
-                                   FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
-                        <Button x:Name="MergeAlignmentRegionReset" Grid.Column="1" Classes="ghost framed" Padding="8,4" Margin="8,0,0,0"
-                                Command="{Binding ResetAlignmentRegionCommand}" IsEnabled="{Binding IsIdle}"
-                                ToolTip.Tip="Die ganze Bezugsaufnahme bestimmt wieder die Ausrichtung">
-                            <TextBlock Text="Ganzes Bild" />
-                        </Button>
-                    </Grid>
-                    <TextBlock Text="Mischung" FontWeight="SemiBold" />
-                    <!-- Geister entfernen in Stufen (Fahrplan Punkt 2). Zwei Zeilen mit festem Hinweis statt
-                         einer mit gebundenem: der Baumdurchlauf der Uebersetzung setzte einen gebundenen
-                         Hinweis fest. -->
-                    <Grid x:Name="MergeGhostLevelHdr" ColumnDefinitions="*,Auto" IsVisible="{Binding IsHdr}" IsEnabled="{Binding IsIdle}"
-                          ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, nimmt das Ergebnis nur aus dem Basisbild. Schwach greift erst bei deutlicher Bewegung, stark schon bei leichter und weiter um sie herum">
-                        <TextBlock Text="Geister entfernen" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" MinWidth="110"
-                                  ItemsSource="{Binding GhostLevelOptions}"
-                                  SelectedIndex="{Binding GhostLevelIndex, Mode=TwoWay}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Classes="no-translate" Text="{Binding}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </Grid>
-                    <Grid x:Name="MergeGhostBase" ColumnDefinitions="*,Auto" IsVisible="{Binding IsGhostBaseVisible}" IsEnabled="{Binding IsIdle}"
-                          ToolTip.Tip="Aus welcher Aufnahme bewegte Bereiche kommen. Belichtung und Startwerte bleiben bei der Bezugsaufnahme">
-                        <TextBlock Text="Basisbild" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" MinWidth="110" MaxWidth="220"
-                                  ItemsSource="{Binding GhostBaseOptions}"
-                                  SelectedIndex="{Binding GhostBaseIndex, Mode=TwoWay}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Classes="no-translate" Text="{Binding}" TextTrimming="CharacterEllipsis" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </Grid>
-                    <Grid x:Name="MergeGhostLevelFocus" ColumnDefinitions="*,Auto" IsVisible="{Binding IsFocusStack}" IsEnabled="{Binding IsIdle}"
-                          ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme. Schwach greift erst bei deutlicher Bewegung, stark schon bei leichter">
-                        <TextBlock Text="Geister entfernen" VerticalAlignment="Center" />
-                        <ComboBox Grid.Column="1" MinWidth="110"
-                                  ItemsSource="{Binding GhostLevelOptions}"
-                                  SelectedIndex="{Binding GhostLevelIndex, Mode=TwoWay}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Classes="no-translate" Text="{Binding}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </Grid>
-                    <!-- Mischverfahren des Fokusstapels (Stufe V4). -->
-                    <StackPanel Spacing="4" IsVisible="{Binding IsFocusStack}" IsEnabled="{Binding IsIdle}">
-                        <RadioButton x:Name="MergeBlendPyramid" GroupName="MergeBlend" IsChecked="{Binding IsPyramidBlend, Mode=TwoWay}"
-                                     ToolTip.Tip="Mischt die schärfsten Stellen mit weichen Übergängen">
-                            <TextBlock Text="Weiche Übergänge" />
-                        </RadioButton>
-                        <RadioButton x:Name="MergeBlendOneShot" GroupName="MergeBlend" IsChecked="{Binding IsOneShotBlend, Mode=TwoWay}"
-                                     ToolTip.Tip="Nimmt je Fläche genau eine Aufnahme, die schärfste; saubere Herkunft, harte Grenzen">
-                            <TextBlock Text="Eine Aufnahme je Fläche" />
-                        </RadioButton>
-                        <!-- Nachstufen der weichen Uebergaenge (Fahrplan Punkt 4, Services/FocusStackFinish.vb). -->
-                        <StackPanel x:Name="MergeFinishOptions" Spacing="4" IsVisible="{Binding IsPyramidBlend}">
-                            <CheckBox x:Name="MergeHaloProtection" IsChecked="{Binding HaloProtection, Mode=TwoWay}"
-                                      ToolTip.Tip="Holt dunkle Ringe und helle Säume an harten Kanten zurück in die Helligkeit, die die Aufnahmen dort haben">
-                                <TextBlock Text="Halos vermeiden" />
-                            </CheckBox>
-                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding HaloProtection}"
-                                  ToolTip.Tip="Wie breit ein Saum mindestens sein muss, damit er zurückgeholt wird; kleinere Flecken bleiben">
-                                <TextBlock Text="Breite der Halos" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                <icons:RoundSlider x:Name="MergeHaloRadius" Grid.Column="1" Minimum="1" Maximum="8" DefaultValue="1" Value="{Binding HaloRadius}" Margin="0,0" />
-                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding HaloRadius, Mode=TwoWay}"
-                                                         Minimum="1" Maximum="8" Increment="1" FormatString="F0" />
-                            </Grid>
-                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                                  ToolTip.Tip="Mittelt die Aufnahmen auf Flächen ohne Zeichnung, etwa Himmel oder unscharfem Hintergrund, statt eine zu wählen; das Rauschen wird geringer. 0 ist aus">
-                                <TextBlock Text="Flächen glätten" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                <icons:RoundSlider x:Name="MergeSmoothFeatureless" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="30" Value="{Binding SmoothFeaturelessPercent}" Margin="0,0" />
-                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SmoothFeaturelessPercent, Mode=TwoWay}"
-                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
-                            </Grid>
+                        <TextBlock Text="Mischung" FontWeight="SemiBold" Margin="0,4,0,0" />
+                        <Grid x:Name="MergeGhostLevelHdr" ColumnDefinitions="*,Auto" IsVisible="{Binding IsHdr}" IsEnabled="{Binding IsIdle}"
+                              ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, nimmt das Ergebnis nur aus dem Basisbild. Schwach greift erst bei deutlicher Bewegung, stark schon bei leichter und weiter um sie herum">
+                            <TextBlock Text="Geister entfernen" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" MinWidth="110"
+                                      ItemsSource="{Binding GhostLevelOptions}"
+                                      SelectedIndex="{Binding GhostLevelIndex, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Classes="no-translate" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <Grid x:Name="MergeGhostBase" ColumnDefinitions="*,Auto" IsVisible="{Binding IsGhostBaseVisible}" IsEnabled="{Binding IsIdle}"
+                              ToolTip.Tip="Aus welcher Aufnahme bewegte Bereiche kommen. Belichtung und Startwerte bleiben bei der Bezugsaufnahme">
+                            <TextBlock Text="Basisbild" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" MinWidth="110" MaxWidth="220"
+                                      ItemsSource="{Binding GhostBaseOptions}"
+                                      SelectedIndex="{Binding GhostBaseIndex, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Classes="no-translate" Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <Grid x:Name="MergeGhostLevelFocus" ColumnDefinitions="*,Auto" IsVisible="{Binding IsFocusStack}" IsEnabled="{Binding IsIdle}"
+                              ToolTip.Tip="Was sich zwischen den Aufnahmen bewegt hat, steht im Ergebnis so wie in der Bezugsaufnahme. Schwach greift erst bei deutlicher Bewegung, stark schon bei leichter">
+                            <TextBlock Text="Geister entfernen" VerticalAlignment="Center" />
+                            <ComboBox Grid.Column="1" MinWidth="110"
+                                      ItemsSource="{Binding GhostLevelOptions}"
+                                      SelectedIndex="{Binding GhostLevelIndex, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Classes="no-translate" Text="{Binding}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <StackPanel Spacing="4" IsVisible="{Binding IsFocusStack}" IsEnabled="{Binding IsIdle}">
+                            <RadioButton x:Name="MergeBlendPyramid" GroupName="MergeBlend" IsChecked="{Binding IsPyramidBlend, Mode=TwoWay}"
+                                         ToolTip.Tip="Mischt die schärfsten Stellen mit weichen Übergängen">
+                                <TextBlock Text="Weiche Übergänge" />
+                            </RadioButton>
+                            <RadioButton x:Name="MergeBlendOneShot" GroupName="MergeBlend" IsChecked="{Binding IsOneShotBlend, Mode=TwoWay}"
+                                         ToolTip.Tip="Nimmt je Fläche genau eine Aufnahme, die schärfste; saubere Herkunft, harte Grenzen">
+                                <TextBlock Text="Eine Aufnahme je Fläche" />
+                            </RadioButton>
+                            <!-- Nachstufen der weichen Uebergaenge (Fahrplan Punkt 4, Services/FocusStackFinish.vb). -->
+                            <StackPanel x:Name="MergeFinishOptions" Spacing="4" IsVisible="{Binding IsPyramidBlend}">
+                                <CheckBox x:Name="MergeHaloProtection" IsChecked="{Binding HaloProtection, Mode=TwoWay}"
+                                          ToolTip.Tip="Holt dunkle Ringe und helle Säume an harten Kanten zurück in die Helligkeit, die die Aufnahmen dort haben">
+                                    <TextBlock Text="Halos vermeiden" />
+                                </CheckBox>
+                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding HaloProtection}"
+                                      ToolTip.Tip="Wie breit ein Saum mindestens sein muss, damit er zurückgeholt wird; kleinere Flecken bleiben">
+                                    <TextBlock Text="Breite der Halos" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                    <icons:RoundSlider x:Name="MergeHaloRadius" Grid.Column="1" Minimum="1" Maximum="8" DefaultValue="1" Value="{Binding HaloRadius}" Margin="0,0" />
+                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding HaloRadius, Mode=TwoWay}"
+                                                             Minimum="1" Maximum="8" Increment="1" FormatString="F0" />
+                                </Grid>
+                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                      ToolTip.Tip="Mittelt die Aufnahmen auf Flächen ohne Zeichnung, etwa Himmel oder unscharfem Hintergrund, statt eine zu wählen; das Rauschen wird geringer. 0 ist aus">
+                                    <TextBlock Text="Flächen glätten" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                    <icons:RoundSlider x:Name="MergeSmoothFeatureless" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="30" Value="{Binding SmoothFeaturelessPercent}" Margin="0,0" />
+                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SmoothFeaturelessPercent, Mode=TwoWay}"
+                                                             Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                                </Grid>
+                            </StackPanel>
                         </StackPanel>
+                        <TextBlock Text="Ergebnis im Editor" FontWeight="SemiBold" Margin="0,4,0,0" />
+                        <CheckBox x:Name="MergeAutoStartRecipe"
+                                  IsChecked="{Binding AutoStartRecipe, Mode=TwoWay}"
+                                  IsEnabled="{Binding IsIdle}"
+                                  IsVisible="{Binding IsRawHdr}"
+                                  ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
+                            <TextBlock Text="Automatische Einstellungen als Startwerte" />
+                        </CheckBox>
+                        <CheckBox x:Name="MergeCropToCommon"
+                                  IsChecked="{Binding CropToCommon, Mode=TwoWay}"
+                                  ToolTip.Tip="Das Ergebnis öffnet im Editor zugeschnitten auf den Bereich, den alle Aufnahmen decken. Die Datei behält die volle Fläche; der Zuschnitt lässt sich im Editor wieder aufziehen">
+                            <TextBlock Text="Auf gemeinsamen Bereich zuschneiden" />
+                        </CheckBox>
+                        <Grid x:Name="MergeCropRow" ColumnDefinitions="*,Auto" IsVisible="{Binding HasCropText}" Margin="26,0,0,0">
+                            <TextBlock Classes="no-translate" Text="{Binding CropText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
+                            <Button x:Name="MergeCropReset" Grid.Column="1" Classes="ghost framed" Padding="8,4" Margin="8,0,0,0"
+                                    Command="{Binding ResetCropCommand}"
+                                    ToolTip.Tip="Setzt den Rahmen zurück auf das größte Rechteck, das alle Aufnahmen decken">
+                                <TextBlock Text="Gemeinsamer Bereich" />
+                            </Button>
+                        </Grid>
+                        <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8), gesetzt im Werkzeug auf der
+                             Buehne; der Abschnitt steht nur mit Bereich da. -->
+                        <TextBlock Text="Ausrichtung der Aufnahmen" FontWeight="SemiBold" IsVisible="{Binding HasAlignmentRegion}" />
+                        <Grid x:Name="MergeAlignmentRegionRow" ColumnDefinitions="*,Auto" IsVisible="{Binding HasAlignmentRegion}">
+                            <TextBlock Classes="no-translate" Text="{Binding AlignmentRegionText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
+                            <Button x:Name="MergeAlignmentRegionReset" Grid.Column="1" Classes="ghost framed" Padding="8,4" Margin="8,0,0,0"
+                                    Command="{Binding ResetAlignmentRegionCommand}" IsEnabled="{Binding IsIdle}"
+                                    ToolTip.Tip="Die ganze Bezugsaufnahme bestimmt wieder die Ausrichtung">
+                                <TextBlock Text="Ganzes Bild" />
+                            </Button>
+                        </Grid>
+                        <!-- Lage von Hand (Fahrplan Punkt 8): Verschiebung der gewaehlten Aufnahme nach der
+                             gefundenen Ausrichtung, in Punkten des vollen Bildes; selten gebraucht, darum
+                             zugeklappt. -->
+                        <Expander x:Name="MergeNudgeExpander" Header="Lage von Hand" icons:ExpanderState.Key="merge-nudge"
+                                  icons:ExpanderState.DefaultExpanded="False"
+                                  IsVisible="{Binding CanNudgeSelectedShot}">
+                            <StackPanel x:Name="MergeNudgeSection" Spacing="4" IsVisible="{Binding CanNudgeSelectedShot}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="no-translate" Text="{Binding ShotCaption}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource FP.Text.Secondary}" />
+                                    <Button x:Name="MergeNudgeReset" Grid.Column="1" Classes="ghost framed" Padding="8,4"
+                                            Command="{Binding ResetAlignmentOffsetCommand}"
+                                            IsEnabled="{Binding HasSelectedOffset}"
+                                            ToolTip.Tip="Setzt die Aufnahme zurück auf die gefundene Ausrichtung">
+                                        <TextBlock Text="Zurücksetzen" />
+                                    </Button>
+                                </Grid>
+                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                      ToolTip.Tip="Verschiebt die gewählte Aufnahme nach rechts, in Punkten des vollen Bildes">
+                                    <TextBlock Text="Waagerecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                    <icons:RoundSlider x:Name="MergeNudgeX" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetX}" Margin="0,0" />
+                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetX, Mode=TwoWay}"
+                                                             Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
+                                </Grid>
+                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                      ToolTip.Tip="Verschiebt die gewählte Aufnahme nach unten, in Punkten des vollen Bildes">
+                                    <TextBlock Text="Senkrecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                    <icons:RoundSlider x:Name="MergeNudgeY" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetY}" Margin="0,0" />
+                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetY, Mode=TwoWay}"
+                                                             Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
+                                </Grid>
+                                <TextBlock Text="Pfeiltasten verschieben um einen Punkt, mit SHIFT um ein Zehntel. Die Differenz zeigt, ob es passt."
+                                           TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                                           Foreground="{DynamicResource FP.Text.Secondary}" />
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
-                    <TextBlock Text="Ergebnis im Editor" FontWeight="SemiBold" />
-                    <!-- HDR aus RAW: Startwerte per Automatik des Editors (Fahrplan Punkt 1), ab Werk an. -->
-                    <CheckBox x:Name="MergeAutoStartRecipe"
-                              IsChecked="{Binding AutoStartRecipe, Mode=TwoWay}"
-                              IsEnabled="{Binding IsIdle}"
-                              IsVisible="{Binding IsRawHdr}"
-                              ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
-                        <TextBlock Text="Automatische Einstellungen als Startwerte" />
-                    </CheckBox>
-                    <!-- Zuschnitt auf den gemeinsamen Bereich (Fahrplan Punkt 3), nur im Rezept. -->
-                    <CheckBox x:Name="MergeCropToCommon"
-                              IsChecked="{Binding CropToCommon, Mode=TwoWay}"
-                              ToolTip.Tip="Das Ergebnis öffnet im Editor zugeschnitten auf den Bereich, den alle Aufnahmen decken. Die Datei behält die volle Fläche; der Zuschnitt lässt sich im Editor wieder aufziehen">
-                        <TextBlock Text="Auf gemeinsamen Bereich zuschneiden" />
-                    </CheckBox>
-                    <Grid x:Name="MergeCropRow" ColumnDefinitions="*,Auto" IsVisible="{Binding HasCropText}" Margin="26,0,0,0">
-                        <TextBlock Classes="no-translate" Text="{Binding CropText}" TextWrapping="Wrap" VerticalAlignment="Center"
-                                   FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
-                        <Button x:Name="MergeCropReset" Grid.Column="1" Classes="ghost framed" Padding="8,4" Margin="8,0,0,0"
-                                Command="{Binding ResetCropCommand}"
-                                ToolTip.Tip="Setzt den Rahmen zurück auf das größte Rechteck, das alle Aufnahmen decken">
-                            <TextBlock Text="Gemeinsamer Bereich" />
-                        </Button>
-                    </Grid>
-                    <!-- Maske der gewaehlten Aufnahme (Stufe V4): Wirkung, Staerke, Pinsel. -->
-                    <Border x:Name="MergeMaskSection" Classes="section" Padding="10,8"
-                            IsVisible="{Binding IsMaskToolActive}" IsEnabled="{Binding IsIdle}">
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="Maske der gewählten Aufnahme" FontWeight="SemiBold" />
-                            <!-- Die Bestandteile der Maske, dieselbe Liste wie im Maskenpanel des Editors
-                                 (Controls/MaskComponentList): Auge, Verknuepfung, Reihenfolge, entfernen; die
-                                 angeklickte Zeile ist die bediente (Pinsel malt hinein, ein Verlauf zeigt seine
-                                 Griffe). -->
-                            <StackPanel x:Name="MergeMaskComponents" Spacing="4" IsVisible="{Binding HasMaskComponents}">
-                                <TextBlock Text="Bestandteile"
-                                           Foreground="{DynamicResource FP.Text.Secondary}"
-                                           FontSize="{DynamicResource FP.Font.Small}" />
-                                <icons:MaskComponentList Rows="{Binding MaskComponentRows}" />
-                            </StackPanel>
-                            <!-- Die Regler des bedienten Verlaufs, dasselbe Steuerelement wie im Editor. -->
-                            <icons:GradientMaskSettings x:Name="MergeGradientSettings" IsVisible="{Binding ShowGradientControls}" />
-                            <!-- Kante verfeinern, dasselbe Steuerelement wie im Editor (sichtbar ueber
-                                 ShowMaskEdgeRefine, also wenn die Maske mehr als Verlaeufe traegt). -->
-                            <icons:MaskEdgeRefineSettings x:Name="MergeEdgeRefine" />
-                            <!-- Verknuepfung des naechsten Bestandteils wie im Editor; der Pinsel malt in den
-                                 bedienten Bestandteil, der Radierer nimmt aus ihm. -->
-                            <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding !IsMaskPaintActive}">
-                                <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Add"
-                                             IsChecked="{Binding IsCombineAdd, Mode=OneWay}">
-                                    <TextBlock Text="Hinzufügen" />
-                                </RadioButton>
-                                <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Subtract"
-                                             IsChecked="{Binding IsCombineSubtract, Mode=OneWay}">
-                                    <TextBlock Text="Abziehen" />
-                                </RadioButton>
-                                <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Intersect"
-                                             IsChecked="{Binding IsCombineIntersect, Mode=OneWay}">
-                                    <TextBlock Text="Schneiden" />
-                                </RadioButton>
-                            </StackPanel>
-                            <!-- Masken aus dem Bild, gerechnet wie im Editor (MergeMaskSources). -->
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="MergeMaskSubject" Classes="ghost framed" Padding="10,5" Command="{Binding ApplySubjectCommand}"
-                                        IsEnabled="{Binding !IsMaskBusy}">
-                                    <TextBlock Text="Motiv" />
-                                </Button>
-                                <Button x:Name="MergeMaskBackground" Classes="ghost framed" Padding="10,5" Command="{Binding ApplyBackgroundCommand}"
-                                        IsEnabled="{Binding !IsMaskBusy}">
-                                    <TextBlock Text="Hintergrund" />
-                                </Button>
-                            </StackPanel>
-                            <!-- Regler wie im Editor: Zeile mit Beschriftung, RoundSlider und Zahlenfeld (92,*,44). -->
-                            <TextBlock Text="Helligkeit" FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
-                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
-                                <TextBlock Text="Von" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="0" Value="{Binding LuminanceFrom}" Margin="0,0" />
-                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding LuminanceFrom, Mode=TwoWay}"
-                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
-                            </Grid>
-                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
-                                <TextBlock Text="Bis" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="50" Value="{Binding LuminanceTo}" Margin="0,0" />
-                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding LuminanceTo, Mode=TwoWay}"
-                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
-                            </Grid>
-                            <Button x:Name="MergeMaskLuminance" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6" Command="{Binding ApplyLuminanceCommand}"
-                                    ToolTip.Tip="Alles in diesem Helligkeitsbereich zur Maske">
-                                <TextBlock Text="Übernehmen" HorizontalAlignment="Center" />
-                            </Button>
-                            <TextBlock Text="Tiefe" FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
-                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                                  ToolTip.Tip="Der ferne Rand des gewählten Bereichs">
-                                <TextBlock Text="Von" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="60" Value="{Binding DepthFrom}" Margin="0,0" />
-                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding DepthFrom, Mode=TwoWay}"
-                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
-                            </Grid>
-                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                                  ToolTip.Tip="Der nahe Rand des gewählten Bereichs">
-                                <TextBlock Text="Bis" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="100" Value="{Binding DepthTo}" Margin="0,0" />
-                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding DepthTo, Mode=TwoWay}"
-                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
-                            </Grid>
-                            <Button x:Name="MergeMaskDepth" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6" Command="{Binding ApplyDepthCommand}"
-                                    IsEnabled="{Binding !IsMaskBusy}"
-                                    ToolTip.Tip="Alles in diesem Tiefenbereich zur Maske, von fern (0) bis nah (100)">
-                                <TextBlock Text="Übernehmen" HorizontalAlignment="Center" />
-                            </Button>
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Prefer"
-                                             IsChecked="{Binding SelectedMaskPrefer, Mode=OneWay}"
-                                             ToolTip.Tip="Die Aufnahme setzt sich in der Maske durch">
-                                    <TextBlock Text="Bevorzugen" />
-                                </RadioButton>
-                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Avoid"
-                                             IsChecked="{Binding SelectedMaskAvoid, Mode=OneWay}"
-                                             IsVisible="{Binding !IsResultSourceSelected}"
-                                             ToolTip.Tip="Die Aufnahme bleibt in der Maske draußen">
-                                    <TextBlock Text="Meiden" />
-                                </RadioButton>
-                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Detail"
-                                             IsChecked="{Binding SelectedMaskDetail, Mode=OneWay}"
-                                             IsVisible="{Binding IsFocusStack}"
-                                             ToolTip.Tip="Nur die feinen Einzelheiten der Aufnahme, Helligkeit und Farbe aus der Mischung">
-                                    <TextBlock Text="Detail" />
-                                </RadioButton>
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Lighten"
-                                             IsChecked="{Binding SelectedMaskLighten, Mode=OneWay}"
-                                             ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie heller ist als die Bezugsaufnahme">
-                                    <TextBlock Text="Aufhellen" />
-                                </RadioButton>
-                                <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Darken"
-                                             IsChecked="{Binding SelectedMaskDarken, Mode=OneWay}"
-                                             ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie dunkler ist als die Bezugsaufnahme">
-                                    <TextBlock Text="Abdunkeln" />
-                                </RadioButton>
-                            </StackPanel>
-                            <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
-                                <TextBlock Text="Stärke" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                <icons:RoundSlider x:Name="MergeMaskStrength" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="100" Value="{Binding SelectedMaskStrength}" Margin="0,0" />
-                                <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedMaskStrength, Mode=TwoWay}"
-                                                         Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
-                            </Grid>
+                </ScrollViewer>
+
+                <!-- REITER MASKE (Stufe V4): zuerst was sie bewirkt, dann das gewaehlte Werkzeug, dann
+                     ihre Bestandteile. -->
+                <ScrollViewer x:Name="MergeMaskSection" IsVisible="{Binding IsMaskTab}" IsEnabled="{Binding IsIdle}">
+                    <StackPanel Spacing="8" Margin="0,0,12,4">
+                        <TextBlock Classes="no-translate" Text="{Binding ShotCaption}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Prefer"
+                                         IsChecked="{Binding SelectedMaskPrefer, Mode=OneWay}"
+                                         ToolTip.Tip="Die Aufnahme setzt sich in der Maske durch">
+                                <TextBlock Text="Bevorzugen" />
+                            </RadioButton>
+                            <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Avoid"
+                                         IsChecked="{Binding SelectedMaskAvoid, Mode=OneWay}"
+                                         IsVisible="{Binding !IsResultSourceSelected}"
+                                         ToolTip.Tip="Die Aufnahme bleibt in der Maske draußen">
+                                <TextBlock Text="Meiden" />
+                            </RadioButton>
+                            <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Detail"
+                                         IsChecked="{Binding SelectedMaskDetail, Mode=OneWay}"
+                                         IsVisible="{Binding IsFocusStack}"
+                                         ToolTip.Tip="Nur die feinen Einzelheiten der Aufnahme, Helligkeit und Farbe aus der Mischung">
+                                <TextBlock Text="Detail" />
+                            </RadioButton>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Lighten"
+                                         IsChecked="{Binding SelectedMaskLighten, Mode=OneWay}"
+                                         ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie heller ist als die Bezugsaufnahme">
+                                <TextBlock Text="Aufhellen" />
+                            </RadioButton>
+                            <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Darken"
+                                         IsChecked="{Binding SelectedMaskDarken, Mode=OneWay}"
+                                         ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie dunkler ist als die Bezugsaufnahme">
+                                <TextBlock Text="Abdunkeln" />
+                            </RadioButton>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                            <TextBlock Text="Stärke" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                            <icons:RoundSlider x:Name="MergeMaskStrength" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="100" Value="{Binding SelectedMaskStrength}" Margin="0,0" />
+                            <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedMaskStrength, Mode=TwoWay}"
+                                                     Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                        </Grid>
+                        <!-- Pinsel und Radierer. -->
+                        <StackPanel x:Name="MergeBrushOptions" Spacing="8" IsVisible="{Binding IsMaskPaintActive}">
                             <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
                                 <TextBlock Text="Pinselgröße" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
                                 <icons:RoundSlider Grid.Column="1" Minimum="0.5" Maximum="50" DefaultValue="5" Value="{Binding BrushSizePercent}" Margin="0,0" />
@@ -956,32 +914,104 @@
                                       ToolTip.Tip="Zeigt im Kreis am Zeiger die Quelle über dem Ergebnis, bevor man malt (P)">
                                 <TextBlock Text="Pinselvorschau" />
                             </CheckBox>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Classes="ghost framed" Padding="10,5" Command="{Binding UndoMaskCommand}"
-                                        ToolTip.Tip="Den letzten Strich zurücknehmen (STRG+Z)">
-                                    <TextBlock Text="Rückgängig" />
+                        </StackPanel>
+                        <!-- Verknuepfung des naechsten Bestandteils wie im Editor; der Pinsel malt in den
+                             bedienten Bestandteil, der Radierer nimmt aus ihm. -->
+                        <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding !IsMaskPaintActive}">
+                            <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Add"
+                                         IsChecked="{Binding IsCombineAdd, Mode=OneWay}">
+                                <TextBlock Text="Hinzufügen" />
+                            </RadioButton>
+                            <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Subtract"
+                                         IsChecked="{Binding IsCombineSubtract, Mode=OneWay}">
+                                <TextBlock Text="Abziehen" />
+                            </RadioButton>
+                            <RadioButton GroupName="MergeMaskCombine" Command="{Binding SetMaskCombineModeCommand}" CommandParameter="Intersect"
+                                         IsChecked="{Binding IsCombineIntersect, Mode=OneWay}">
+                                <TextBlock Text="Schneiden" />
+                            </RadioButton>
+                        </StackPanel>
+                        <icons:GradientMaskSettings x:Name="MergeGradientSettings" IsVisible="{Binding ShowGradientControls}" />
+                        <!-- Die Bestandteile, dieselbe Liste wie im Maskenpanel des Editors. -->
+                        <StackPanel x:Name="MergeMaskComponents" Spacing="4" IsVisible="{Binding HasMaskComponents}">
+                            <TextBlock Text="Bestandteile"
+                                       Foreground="{DynamicResource FP.Text.Secondary}"
+                                       FontSize="{DynamicResource FP.Font.Small}" />
+                            <icons:MaskComponentList Rows="{Binding MaskComponentRows}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="ghost framed" Padding="10,5" Command="{Binding UndoMaskCommand}"
+                                    ToolTip.Tip="Den letzten Strich zurücknehmen (STRG+Z)">
+                                <TextBlock Text="Rückgängig" />
+                            </Button>
+                            <Button Classes="ghost framed" Padding="10,5" Command="{Binding ClearMaskCommand}"
+                                    IsEnabled="{Binding SelectedHasMask}">
+                                <TextBlock Text="Maske löschen" />
+                            </Button>
+                        </StackPanel>
+                        <!-- Masken aus dem Bild, gerechnet wie im Editor (MergeMaskSources). -->
+                        <Expander Header="Nach Motiv, Helligkeit oder Tiefe" icons:ExpanderState.Key="merge-mask-image"
+                                  icons:ExpanderState.DefaultExpanded="False">
+                            <StackPanel Spacing="6" Margin="0,4,0,6">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="MergeMaskSubject" Classes="ghost framed" Padding="10,5" Command="{Binding ApplySubjectCommand}"
+                                            IsEnabled="{Binding !IsMaskBusy}">
+                                        <TextBlock Text="Motiv" />
+                                    </Button>
+                                    <Button x:Name="MergeMaskBackground" Classes="ghost framed" Padding="10,5" Command="{Binding ApplyBackgroundCommand}"
+                                            IsEnabled="{Binding !IsMaskBusy}">
+                                        <TextBlock Text="Hintergrund" />
+                                    </Button>
+                                </StackPanel>
+                                <!-- Regler wie im Editor: Zeile mit Beschriftung, RoundSlider und Zahlenfeld (92,*,44). -->
+                                <TextBlock Text="Helligkeit" FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                                    <TextBlock Text="Von" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="0" Value="{Binding LuminanceFrom}" Margin="0,0" />
+                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding LuminanceFrom, Mode=TwoWay}"
+                                                             Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                                </Grid>
+                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
+                                    <TextBlock Text="Bis" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="50" Value="{Binding LuminanceTo}" Margin="0,0" />
+                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding LuminanceTo, Mode=TwoWay}"
+                                                             Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                                </Grid>
+                                <Button x:Name="MergeMaskLuminance" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6" Command="{Binding ApplyLuminanceCommand}"
+                                        ToolTip.Tip="Alles in diesem Helligkeitsbereich zur Maske">
+                                    <TextBlock Text="Übernehmen" HorizontalAlignment="Center" />
                                 </Button>
-                                <Button Classes="ghost framed" Padding="10,5" Command="{Binding ClearMaskCommand}"
-                                        IsEnabled="{Binding SelectedHasMask}">
-                                    <TextBlock Text="Maske löschen" />
+                                <TextBlock Text="Tiefe" FontSize="{DynamicResource FP.Font.Small}" Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                      ToolTip.Tip="Der ferne Rand des gewählten Bereichs">
+                                    <TextBlock Text="Von" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="60" Value="{Binding DepthFrom}" Margin="0,0" />
+                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding DepthFrom, Mode=TwoWay}"
+                                                             Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                                </Grid>
+                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                      ToolTip.Tip="Der nahe Rand des gewählten Bereichs">
+                                    <TextBlock Text="Bis" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                    <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="100" Value="{Binding DepthTo}" Margin="0,0" />
+                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding DepthTo, Mode=TwoWay}"
+                                                             Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                                </Grid>
+                                <Button x:Name="MergeMaskDepth" Classes="ghost" HorizontalAlignment="Stretch" Padding="10,6" Command="{Binding ApplyDepthCommand}"
+                                        IsEnabled="{Binding !IsMaskBusy}"
+                                        ToolTip.Tip="Alles in diesem Tiefenbereich zur Maske, von fern (0) bis nah (100)">
+                                    <TextBlock Text="Übernehmen" HorizontalAlignment="Center" />
                                 </Button>
                             </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding HasOriginOverlay}">
-                        <TextBlock Text="Deckkraft der Karte" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" TextTrimming="CharacterEllipsis" />
-                        <icons:RoundSlider x:Name="MergeOverlayOpacity" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="65" Value="{Binding OverlayOpacityPercent}" Margin="0,0" />
-                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding OverlayOpacityPercent, Mode=TwoWay}"
-                                                 Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
-                    </Grid>
-                    <!-- Legende der gemalten Flaechen (Fahrplan Punkt 12, Teil C); die Aufnahmen tragen ihren Farbpunkt in der Liste. -->
-                    <StackPanel x:Name="MergePaintedLegend" Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPaintedOrigin}">
-                        <Border Width="10" Height="10" CornerRadius="5" VerticalAlignment="Center" Background="{Binding PaintedOriginBrush}" />
-                        <TextBlock Text="Aus einem früheren Ergebnis gemalt" Foreground="{DynamicResource FP.Text.Secondary}"
-                                   FontSize="{DynamicResource FP.Font.Small}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Expander>
+                        <!-- Kante verfeinern, dasselbe Steuerelement wie im Editor (sichtbar ueber
+                             ShowMaskEdgeRefine, also wenn die Maske mehr als Verlaeufe traegt). -->
+                        <icons:MaskEdgeRefineSettings x:Name="MergeEdgeRefine" />
                     </StackPanel>
-                    <!-- Zwischenstaende der Sitzung (Stufe V4): ein Klick holt einen zurueck. -->
-                    <StackPanel x:Name="MergeCheckpointSection" Spacing="4" IsVisible="{Binding HasCheckpoints}">
+                </ScrollViewer>
+
+                <!-- REITER ZWISCHENSTAENDE. -->
+                <ScrollViewer IsVisible="{Binding IsCheckpointTab}">
+                    <StackPanel x:Name="MergeCheckpointSection" Margin="0,0,12,4" Spacing="4" IsVisible="{Binding HasCheckpoints}">
                         <TextBlock Text="Zwischenstände" FontWeight="SemiBold" />
                         <ItemsControl x:Name="MergeCheckpointList" ItemsSource="{Binding Checkpoints}">
                             <ItemsControl.ItemTemplate>
@@ -1018,21 +1048,33 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+                </ScrollViewer>
+                </Panel>
+
+                <!-- FEST UNTEN: Meldungen, Ziel und Speicherbedarf. Viele Meldungen rollen, statt Liste und
+                     Reitern die Hoehe zu nehmen. -->
+                <StackPanel Grid.Row="4" Spacing="4" Margin="0,8,0,0">
+                    <ScrollViewer MaxHeight="150">
+                        <StackPanel x:Name="MergeMessages" Spacing="4">
+                            <TextBlock Classes="no-translate" Text="{Binding ProblemText}"
+                                       IsVisible="{Binding HasProblem}"
+                                       Foreground="{DynamicResource FP.Text.Danger}" TextWrapping="Wrap" />
+                            <TextBlock Classes="no-translate" Text="{Binding WarningText}"
+                                       IsVisible="{Binding HasWarning}"
+                                       Foreground="{DynamicResource FP.Text.Accent}" TextWrapping="Wrap" />
+                            <TextBlock Classes="no-translate" Text="{Binding ResultNoteText}"
+                                       IsVisible="{Binding HasResultNote}"
+                                       Foreground="{DynamicResource FP.Text.Accent}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="MergeStatusText" Classes="no-translate" Text="{Binding StatusText}"
+                                       IsVisible="{Binding HasStatus}"
+                                       Foreground="{DynamicResource FP.Text.Primary}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
                     <TextBlock Classes="no-translate" Text="{Binding TargetText}"
                                Foreground="{DynamicResource FP.Text.Secondary}"
                                TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="no-translate" Text="{Binding ProblemText}"
-                               IsVisible="{Binding HasProblem}"
-                               Foreground="{DynamicResource FP.Text.Danger}" TextWrapping="Wrap" />
-                    <TextBlock Classes="no-translate" Text="{Binding WarningText}"
-                               IsVisible="{Binding HasWarning}"
-                               Foreground="{DynamicResource FP.Text.Accent}" TextWrapping="Wrap" />
-                    <TextBlock Classes="no-translate" Text="{Binding ResultNoteText}"
-                               IsVisible="{Binding HasResultNote}"
-                               Foreground="{DynamicResource FP.Text.Accent}" TextWrapping="Wrap" />
-                    <TextBlock x:Name="MergeStatusText" Classes="no-translate" Text="{Binding StatusText}"
-                               IsVisible="{Binding HasStatus}"
-                               Foreground="{DynamicResource FP.Text.Primary}" TextWrapping="Wrap" />
+                    <TextBlock Classes="no-translate" Text="{Binding MemoryText}"
+                               Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
         </Border>

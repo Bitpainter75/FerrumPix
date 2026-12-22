@@ -15608,4 +15608,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Bağlantı 30 gün geçerlidir; parolasız, indirme açık, konum ve kişiler olmadan. Mobil görünümde Paylaşımlarım altında ve ayarlarda Erişim ve kullanıcılar, Paylaşımlar altında değiştirebilir ya da kaldırabilirsiniz.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Konuya, parlaklığa veya derinliğe göre</value>
+  </data>
 </root>

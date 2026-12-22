@@ -15608,4 +15608,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>ลิงก์ใช้ได้ 30 วัน ไม่มีรหัสผ่าน ดาวน์โหลดได้ ไม่รวมสถานที่และบุคคล แก้ไขหรือเพิกถอนได้ในมุมมองมือถือที่การแชร์ของฉัน และในการตั้งค่าที่การเข้าถึงและผู้ใช้, การแชร์</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>ตามวัตถุหลัก ความสว่าง หรือความลึก</value>
+  </data>
 </root>

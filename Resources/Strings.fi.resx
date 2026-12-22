@@ -15604,4 +15604,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Linkki on voimassa 30 päivää, ilman salasanaa, lataus sallittuna, ilman sijaintia ja henkilöitä. Voit muuttaa tai perua sen mobiilinäkymässä kohdassa Omat jaot ja asetuksissa kohdassa Käyttöoikeus ja käyttäjät, Jaot.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Kohteen, kirkkauden tai syvyyden mukaan</value>
+  </data>
 </root>

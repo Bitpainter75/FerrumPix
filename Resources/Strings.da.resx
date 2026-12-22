@@ -15604,4 +15604,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Linket gælder i 30 dage, uden adgangskode, med hentning, uden sted og personer. Du kan ændre eller tilbagekalde det i mobilvisningen under Mine delinger og i indstillingerne under Adgang og brugere, Delinger.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Efter motiv, lysstyrke eller dybde</value>
+  </data>
 </root>

@@ -15604,4 +15604,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Ссылка действует 30 дней, без пароля, с загрузкой, без места и людей. Изменить или отозвать её можно в мобильном виде в разделе Мои ссылки и в настройках в разделе Доступ и пользователи, Ссылки.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>По объекту, яркости или глубине</value>
+  </data>
 </root>

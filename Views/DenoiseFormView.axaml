@@ -8,13 +8,13 @@
          des MainWindowViewModel, damit die Optionen nicht auseinanderlaufen. Den Knopf "Aus" gibt es
          nur in "Filter anwenden"; im Export schaltet der Haken der Gruppe.
          Dieselbe Beschriftungsspalte wie die anderen Formulare, damit die Regler buendig stehen. -->
-    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="12">
+    <Grid x:Name="FormGrid" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" SharedSizeGroup="DialogLabelColumn"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <TextBlock Text="Entrauschen"
+        <TextBlock x:Name="ModeLabel" Text="Entrauschen"
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource FP.Text.Secondary}"/>
         <WrapPanel Grid.Column="1" IsVisible="{Binding IsDialogBatchDenoiseAvailable}">
@@ -43,7 +43,7 @@
                    FontSize="{DynamicResource FP.Font.Small}"/>
 
         <!-- Zwei Wege, je nach Datei: RAWs in der RAW-Stufe, alles andere am fertigen Bild. -->
-        <TextBlock Grid.Row="1" Grid.Column="1"
+        <TextBlock x:Name="PathHint" Grid.Row="1" Grid.Column="1"
                    Text="RAW-Dateien werden vor Belichtung und Farbe entrauscht, fertige Bilder wie JPEG in die Bildpunkte."
                    IsVisible="{Binding IsDialogBatchDenoiseModelVisible}"
                    TextWrapping="Wrap"
@@ -109,7 +109,7 @@
                    TextWrapping="Wrap"
                    Foreground="{DynamicResource FP.Text.Secondary}"
                    FontSize="{DynamicResource FP.Font.Small}"/>
-        <TextBlock Grid.Row="4" Grid.Column="1"
+        <TextBlock x:Name="DurationHint" Grid.Row="4" Grid.Column="1"
                    Text="Braucht je Bild auf der Grafikkarte einige Sekunden, auf dem Prozessor etwa eine Minute. Bilder, die im Editor schon entrauscht wurden, behalten ihre Stärke."
                    IsVisible="{Binding IsDialogBatchDenoiseModelVisible}"
                    TextWrapping="Wrap"

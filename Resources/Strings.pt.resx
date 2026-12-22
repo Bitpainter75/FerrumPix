@@ -15563,4 +15563,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>A ligação vale 30 dias, sem palavra-passe, com transferência, sem local nem pessoas. Pode alterá-la ou revogá-la na vista móvel em As minhas partilhas e nas definições em Acesso e usuários, Partilhas.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Por motivo, brilho ou profundidade</value>
+  </data>
 </root>

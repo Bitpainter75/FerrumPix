@@ -15608,4 +15608,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Tautan berlaku 30 hari, tanpa kata sandi, dengan unduhan, tanpa lokasi dan orang. Anda dapat mengubah atau mencabutnya di tampilan seluler pada Berbagi saya dan di pengaturan pada Akses dan pengguna, Berbagi.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>Menurut subjek, kecerahan, atau kedalaman</value>
+  </data>
 </root>

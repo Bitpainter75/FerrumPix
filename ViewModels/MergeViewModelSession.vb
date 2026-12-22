@@ -227,6 +227,7 @@ Namespace ViewModels
             checkpoint.Detail = String.Format(LocalizationService.T("{0} Aufnahmen, {1} mit Maske"), checkpoint.Included.Count, checkpoint.Masks.Count)
             Checkpoints.Insert(0, checkpoint)
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
+            RaisePanelTabChanged()
             RestoreCheckpoint(checkpoint)
             ' Die gespeicherten Abbildungen gelten wie die eines vollen Laufs: Vorschau, Ausschliessen,
             ' Ebenen und Differenz brauchen keinen neuen Lauf.

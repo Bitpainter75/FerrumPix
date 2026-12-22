@@ -15608,4 +15608,7 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>링크는 30일 동안 유효하며 암호 없이, 내려받기 허용, 장소와 인물 제외입니다. 모바일 보기의 내 공유와 설정의 접근 및 사용자, 공유에서 변경하거나 취소할 수 있습니다.</value>
   </data>
+  <data name="Nach_Motiv_Helligkeit_oder_Tiefe_61a5f479" xml:space="preserve">
+    <value>피사체, 밝기 또는 깊이 기준</value>
+  </data>
 </root>

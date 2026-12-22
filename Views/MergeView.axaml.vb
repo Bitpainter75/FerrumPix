@@ -256,8 +256,7 @@ Namespace Views
             Return New Rect(r.Left + f.X * r.Width, r.Top + f.Y * r.Height, f.Width * r.Width, f.Height * r.Height)
         End Function
 
-        ''' <summary>Legt Rahmen und abgedunkelte Flaechen ueber das Ergebnis; Griffe und Plakette nur im
-        ''' Werkzeug.</summary>
+        ''' <summary>Legt Rahmen und abgedunkelte Flaechen ueber das Ergebnis; der Rahmen nur im Werkzeug.</summary>
         Private Sub PositionCropFrame()
             Dim viewport = Me.FindControl(Of Control)("MergeStageViewport")
             Dim frame = Me.FindControl(Of CropFrame)("MergeCropFrame")
@@ -281,7 +280,8 @@ Namespace Views
             frame.ShowsHandles = _model.IsCropToolActive
             Dim pixel = _model.CropPixelRect()
             frame.BadgeText = If(_model.IsCropToolActive AndAlso pixel.HasValue, $"{pixel.Value.Width} × {pixel.Value.Height} px", "")
-            frame.IsVisible = True
+            ' Ausserhalb des Werkzeugs bleibt nur das Abdunkeln: Linien und Drittelraster stoeren beim Beurteilen.
+            frame.IsVisible = _model.IsCropToolActive
             Dim rectangles = CropFrameDrag.ShadeRects(image.Value, c)
             For index = 0 To shades.Length - 1
                 Dim shade = shades(index)
