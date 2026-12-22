@@ -1746,6 +1746,9 @@ Namespace Services
         ''' DriveSettings oder ersatzweise die Seriennummer.</summary>
         Friend Shared Function GetCaptureMode(metaDirectories As IEnumerable(Of MetadataExtractor.Directory)) As CaptureMode
             Dim value As Integer
+            ' Eine Fokus- oder Belichtungsreihe der Kamera ist eine Serie, auch wenn die Kamera dafuer
+            ' "Einzelbild" als Ausloesung meldet (Canon); sonst zerfiele sie in einzelne Kacheln.
+            If CameraBracketService.KindOf(metaDirectories) <> CameraBracketKind.None Then Return CaptureMode.Series
             For Each canon In metaDirectories.OfType(Of CanonMakernoteDirectory)()
                 If Not canon.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagContinuousDriveMode, value) Then Continue For
                 Select Case value
