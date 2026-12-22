@@ -2117,9 +2117,11 @@ Namespace Services
             If String.Equals(source, target, StringComparison.Ordinal) Then Return 0
 
             Try
-                If File.Exists(target) Then Return MoveOneFolderCache(IO.Path.GetDirectoryName(source),
-                                                                      IO.Path.GetDirectoryName(target),
-                                                                      {target})
+                If File.Exists(target) Then
+                    ' Eine EINZELNE Datei nimmt nur ihre eigenen Kacheln mit. Der Umzug des ganzen
+                    ' Verzeichnisses naehme die aller Nachbarn mit, im selben Ordner loeschte er sie.
+                    Return MoveOneFileCache(source, target)
+                End If
                 If Not Directory.Exists(target) Then Return 0
 
                 Dim moved = 0
@@ -2163,6 +2165,34 @@ Namespace Services
             End While
         End Function
 
+        ''' <summary>Der Umzug EINER Datei: nur ihre Kacheln, in das Verzeichnis ihres neuen Ordners
+        ''' und unter ihren neuen Namen.</summary>
+        Private Shared Function MoveOneFileCache(source As String, target As String) As Integer
+            Dim sourceFolder = IO.Path.GetDirectoryName(source), targetFolder = IO.Path.GetDirectoryName(target)
+            If String.IsNullOrEmpty(sourceFolder) OrElse String.IsNullOrEmpty(targetFolder) Then Return 0
+            Dim oldFolderId = GetFolderCacheId(sourceFolder), newFolderId = GetFolderCacheId(targetFolder)
+            Dim oldCacheDir = GetFolderCachePathById(oldFolderId), newCacheDir = GetFolderCachePathById(newFolderId)
+            If Not Directory.Exists(oldCacheDir) Then Return 0
+            Dim oldHash = HashText(NormalizePath(source)), newHash = HashText(NormalizePath(target))
+            ' Unter Windows aendert ein Umbenennen nur der Schreibweise den Schluessel nicht.
+            If String.Equals(oldHash, newHash, StringComparison.Ordinal) Then Return 0
+            Dim cachedFiles = Directory.GetFiles(oldCacheDir, oldHash & "_*")
+            If cachedFiles.Length = 0 Then Return 0
+            Directory.CreateDirectory(newCacheDir)
+            Dim moved = 0
+            For Each cached In cachedFiles
+                Try
+                    File.Move(cached, IO.Path.Combine(newCacheDir, newHash & IO.Path.GetFileName(cached).Substring(oldHash.Length)), overwrite:=True)
+                    moved += 1
+                Catch
+                End Try
+            Next
+            RegisterFolder(newFolderId, targetFolder)
+            _folderFileIndexes.TryRemove(oldFolderId, Nothing)
+            _folderFileIndexes.TryRemove(newFolderId, Nothing)
+            Return moved
+        End Function
+
         ''' <summary>Der Umzug EINES Ordners: jede Kachel auf ihren neuen Namen, danach das
         ''' Verzeichnis selbst auf seine neue Kennung.</summary>
         Private Shared Function MoveOneFolderCache(sourceFolder As String, targetFolder As String,
@@ -2170,6 +2200,12 @@ Namespace Services
             If String.IsNullOrEmpty(sourceFolder) OrElse String.IsNullOrEmpty(targetFolder) Then Return 0
             Dim oldFolderId = GetFolderCacheId(sourceFolder)
             Dim newFolderId = GetFolderCacheId(targetFolder)
+            ' Dieselbe Kennung (unter Windows bei einem Umbenennen nur der Schreibweise): das
+            ' Verzeichnis ist schon das richtige, und das Zusammenlegen unten loeschte es.
+            If String.Equals(oldFolderId, newFolderId, StringComparison.Ordinal) Then
+                RegisterFolder(newFolderId, targetFolder)
+                Return 0
+            End If
             Dim oldCacheDir = GetFolderCachePathById(oldFolderId)
             If Not Directory.Exists(oldCacheDir) Then Return 0
             Dim newCacheDir = GetFolderCachePathById(newFolderId)

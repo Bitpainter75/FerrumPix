@@ -1355,7 +1355,7 @@ Namespace Services
                 Return
             End If
             Dim moves = files.Select(Function(f) (Source:=f, Target:=IO.Path.Combine(IO.Path.GetDirectoryName(f), stem & IO.Path.GetExtension(f).ToLowerInvariant()))).ToList()
-            If moves.Any(Function(m) Not PathIdentity.AreSame(m.Source, m.Target) AndAlso (IO.File.Exists(m.Target) OrElse IO.Directory.Exists(m.Target))) Then
+            If moves.Any(Function(m) CaseOnlyRename.IsTaken(m.Source, m.Target)) Then
                 Await WriteMobileJsonAsync(context, 409, MobileProblem(LocalizationService.T("Ein Element mit diesem Namen existiert bereits.")))
                 Return
             End If
@@ -1367,7 +1367,7 @@ Namespace Services
                         Next
                         For Each move In moves
                             If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
-                            IO.File.Move(move.Source, move.Target)
+                            CaseOnlyRename.Rename(move.Source, move.Target)
                             RawSidecarService.AccompanyMove(move.Source, move.Target)
                             LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
                         Next

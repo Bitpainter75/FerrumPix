@@ -7205,6 +7205,7 @@ Namespace ViewModels
             If _dialogBatchRenamePaths Is Nothing OrElse _dialogBatchRenamePaths.Count = 0 Then Return
 
             Dim usedTargets As New HashSet(Of String)(PathIdentity.Comparer)
+            Dim folderNames As New CaseOnlyRename.FolderNames()
             Dim counter = _dialogBatchRenameStart
 
             For Each sourcePath In _dialogBatchRenamePaths
@@ -7227,15 +7228,15 @@ Namespace ViewModels
                     ' jede folgende bekommt _1, _2 ... vor die Endung. Das trifft vor allem Muster
                     ' aus Datum und Uhrzeit, bei denen eine Serie dieselbe Sekunde traegt. Konflikt
                     ' ist ein Name, den schon eine Datei dieses Laufs bekommt, oder eine fremde Datei
-                    ' im Ordner; die Quelldatei selbst zaehlt nicht, sie wird ja umbenannt.
+                    ' im Ordner; die Quelldatei selbst zaehlt nicht, sie wird ja umbenannt, auch nicht
+                    ' unter anderer Schreibweise auf einem Laufwerk, das sie nicht unterscheidet.
                     ' Nur eine BEKANNTE Endung abtrennen: ohne angehaengte Endung wurde aus "f1.4"
                     ' sonst "f1_1.4".
                     Dim extension = MediaFileTypes.KnownExtension(newName)
                     Dim stem = newName.Substring(0, newName.Length - extension.Length)
                     Dim suffix = 0
                     Do While usedTargets.Contains(NormalizePath(targetPath)) OrElse
-                             (Not String.Equals(NormalizePath(sourcePath), NormalizePath(targetPath), PathIdentity.Comparison) AndAlso
-                              (IO.File.Exists(targetPath) OrElse IO.Directory.Exists(targetPath)))
+                             CaseOnlyRename.IsTaken(sourcePath, targetPath, folderNames)
                         suffix += 1
                         newName = $"{stem}_{suffix}{extension}"
                         targetPath = If(String.IsNullOrEmpty(directoryPath), newName, IO.Path.Combine(directoryPath, newName))
@@ -7789,7 +7790,7 @@ Namespace ViewModels
                 Dim parent = IO.Path.GetDirectoryName(itemPath.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar))
                 If String.IsNullOrEmpty(parent) Then Return
                 Dim target = IO.Path.Combine(parent, newName)
-                If IO.File.Exists(target) OrElse IO.Directory.Exists(target) Then Throw New IOException("Ein Element mit diesem Namen existiert bereits.")
+                If CaseOnlyRename.IsTaken(itemPath, target) Then Throw New IOException("Ein Element mit diesem Namen existiert bereits.")
                 If IO.File.Exists(itemPath) Then
                     GalleryViewModel.ThrowIfTargetSidecarConflict(itemPath, target, replaceConfirmed:=False)
                     ' LIVE PHOTO: Bild und Film tragen denselben Stamm, daran haengt das Paar. Die
@@ -7798,21 +7799,22 @@ Namespace ViewModels
                     ' vergeben, wird gar nichts umbenannt.
                     Dim livePartner = Await Task.Run(Function() LivePhotoService.FindPartnerPath(itemPath))
                     Dim livePartnerTarget = If(livePartner Is Nothing, Nothing, LivePhotoService.PartnerTargetFor(livePartner, target))
-                    If livePartnerTarget IsNot Nothing AndAlso
-                       (IO.File.Exists(livePartnerTarget) OrElse IO.Directory.Exists(livePartnerTarget)) Then
+                    If livePartnerTarget IsNot Nothing AndAlso CaseOnlyRename.IsTaken(livePartner, livePartnerTarget) Then
                         Throw New IOException(String.Format(
                             LocalizationService.T("Zu diesem Live Photo gehört {0}. Der Name {1} ist dafür schon vergeben."),
                             IO.Path.GetFileName(livePartner), IO.Path.GetFileName(livePartnerTarget)))
                     End If
                     Viewer.ReleaseCurrentImageIfAny({itemPath})
                     Editor.ReleaseCurrentImageIfAny({itemPath})
-                    IO.File.Move(itemPath, target)
+                    CaseOnlyRename.Rename(itemPath, target)
                     Dim failed = RawSidecarService.AccompanyMove(itemPath, target)
                     LibraryService.Instance.MoveEverythingForPath(itemPath, target)
-                    If livePartner IsNot Nothing Then
+                    ' Traegt die andere Haelfte den neuen Stamm schon ("img.heic" zu "IMG.mov"), ist fuer
+                    ' sie nichts zu tun.
+                    If livePartner IsNot Nothing AndAlso Not String.Equals(livePartner, livePartnerTarget, StringComparison.Ordinal) Then
                         Try
                             GalleryViewModel.ThrowIfTargetSidecarConflict(livePartner, livePartnerTarget, replaceConfirmed:=False)
-                            IO.File.Move(livePartner, livePartnerTarget)
+                            CaseOnlyRename.Rename(livePartner, livePartnerTarget)
                             failed.AddRange(RawSidecarService.AccompanyMove(livePartner, livePartnerTarget))
                             LibraryService.Instance.MoveEverythingForPath(livePartner, livePartnerTarget)
                         Catch ex As Exception
@@ -7831,7 +7833,7 @@ Namespace ViewModels
                     End If
                     Return
                 Else
-                    IO.Directory.Move(itemPath, target)
+                    CaseOnlyRename.Rename(itemPath, target)
                 End If
                 ' Katalog und Kacheln hängen am PFAD. Ohne diesen Schritt verlor jedes Umbenennen
                 ' Bewertung, Etikett, Stichwörter und Personen, und der ganze Ordner wurde neu

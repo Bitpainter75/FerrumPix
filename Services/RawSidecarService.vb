@@ -1296,6 +1296,12 @@ Namespace Services
             ' Die Bilddatei hat der Aufrufer schon verschoben; die Listen des Stapels erfahren es.
             NoteInBatch(sourcePath, added:=False)
             NoteInBatch(targetPath, added:=True)
+            ' Nur die Schreibweise geaendert, und der alte Name fuehrt weiter zur Datei: das Laufwerk
+            ' unterscheidet Gross und Klein nicht. Die Wege unten saehen dann jeden Begleiter schon am
+            ' Ziel liegen, und als bytegleiche Dublette geloescht waere es der einzige.
+            If CaseOnlyRename.DiffersOnlyInCase(sourcePath, targetPath) AndAlso File.Exists(sourcePath) Then
+                Return RenameCompanionsInPlace(sourcePath, targetPath)
+            End If
             Try
                 Dim sidecar = SidecarPathFor(sourcePath)
                 ' Ueber StagedFileTransfer: unter dem Endnamen liegt nie eine halbe Datei.
@@ -1310,6 +1316,86 @@ Namespace Services
             CarryRrdataFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             CarryDarktableFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
             CarryStemFiles(sourcePath, targetPath, moveFiles:=True, failed:=failed)
+            Return failed
+        End Function
+
+        ''' <summary>Die Begleitdateien eines Bildes, dessen Name sich nur in Gross und Klein geaendert
+        ''' hat, auf einem Laufwerk, das beides nicht unterscheidet. Hier wird NUR umbenannt, nie
+        ''' kopiert, verglichen oder geloescht. Welche dazugehoeren, sagen dieselben Regeln wie beim
+        ''' Verschieben; gesucht wird in der Liste des Ordners, denn File.Exists findet jede
+        ''' Schreibweise und verriete die wirkliche nicht. Die Endung behaelt ihre Schreibweise. Was
+        ''' sich mehrere Dateien des Stamms teilen, geht erst mit der letzten, die noch den alten
+        ''' traegt; bis dahin finden es alle unter beiden.</summary>
+        Private Shared Function RenameCompanionsInPlace(sourcePath As String, targetPath As String) As List(Of String)
+            Dim failed As New List(Of String)()
+            Dim folder = If(Path.GetDirectoryName(sourcePath), "")
+            Dim oldName = Path.GetFileName(sourcePath), newName = Path.GetFileName(targetPath)
+            Dim oldStem = Path.GetFileNameWithoutExtension(sourcePath), newStem = Path.GetFileNameWithoutExtension(targetPath)
+            Dim folderNames As New CaseOnlyRename.FolderNames()
+            Try
+                Dim files As List(Of String)
+                Dim scope = _currentStemScope.Value
+                If scope Is Nothing Then
+                    files = Directory.EnumerateFiles(folder).ToList()
+                Else
+                    folderNames = scope.CompanionNames
+                    SyncLock scope.TargetListings
+                        Dim listing As StemListing = Nothing
+                        If Not scope.TargetListings.TryGetValue(folder, listing) OrElse listing.IsStale Then
+                            listing = StemListing.Read(folder)
+                            scope.TargetListings(folder) = listing
+                        End If
+                        files = listing.AllFiles()
+                    End SyncLock
+                End If
+                files = files.Where(Function(f) Path.GetFileName(f).StartsWith(oldStem, StringComparison.OrdinalIgnoreCase)).ToList()
+                ' Jeder Name so geschrieben, wie er zum alten Bildnamen passt: die Regeln der einzelnen
+                ' Begleiter vergleichen ausserhalb von Windows zeichengenau.
+                Dim asSource = files.ToDictionary(
+                    Function(f) f,
+                    Function(f)
+                        Dim name = Path.GetFileName(f)
+                        Dim prefix = If(name.StartsWith(oldName, StringComparison.OrdinalIgnoreCase), oldName, oldStem)
+                        Return Path.Combine(folder, prefix & name.Substring(prefix.Length))
+                    End Function, StringComparer.Ordinal)
+                Dim appended As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {sourcePath & ".xmp", SidecarPathFor(sourcePath)}
+                appended.UnionWith(OtherVersionPaths(sourcePath))
+                appended.UnionWith(ModelDenoiseFileService.AllPathsFor(sourcePath))
+                appended.UnionWith(RrdataSidecarService.ExistingFor(sourcePath, asSource.Values))
+                Dim duplicates As New HashSet(Of String)(DarktableDuplicateService.ExistingFor(sourcePath, asSource.Values), StringComparer.Ordinal)
+                Dim stemStays = files.Any(
+                    Function(f) Not String.Equals(Path.GetFileName(f), oldName, StringComparison.Ordinal) AndAlso
+                                Not String.Equals(Path.GetFileName(f), newName, StringComparison.Ordinal) AndAlso
+                                String.Equals(Path.GetFileNameWithoutExtension(f), oldStem, StringComparison.Ordinal) AndAlso
+                                Not IsStemCompanion(f))
+                For Each companion In files
+                    Dim known = asSource(companion)
+                    Dim target As String = Nothing
+                    If appended.Contains(known) Then
+                        target = Path.Combine(folder, newName & Path.GetFileName(known).Substring(oldName.Length))
+                    ElseIf duplicates.Contains(known) Then
+                        target = DarktableDuplicateService.RenamedFor(known, sourcePath, targetPath)
+                    ElseIf Not stemStays AndAlso IsStemCompanion(companion) AndAlso
+                           Not String.Equals(Path.GetExtension(companion), Extension, StringComparison.OrdinalIgnoreCase) AndAlso
+                           String.Equals(Path.GetFileNameWithoutExtension(known), oldStem, StringComparison.Ordinal) Then
+                        target = Path.Combine(folder, newStem & Path.GetExtension(companion))
+                    End If
+                    If target Is Nothing OrElse String.Equals(companion, target, StringComparison.Ordinal) Then Continue For
+                    Try
+                        CaseOnlyRename.Rename(companion, target, folderNames)
+                        NoteInBatch(companion, added:=False)
+                        NoteInBatch(target, added:=True)
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("Sidecar.RenameInPlace", ex)
+                        failed.Add(companion)
+                    End Try
+                Next
+            Catch ex As Exception
+                ' Ordner nicht lesbar: ob Begleiter daliegen, laesst sich nicht sagen, also gemeldet.
+                DiagnosticLogService.LogException("Sidecar.RenameInPlace", ex)
+                failed.Add(SidecarPathFor(sourcePath))
+            End Try
+            XmpSidecarService.ForgetFolderListing(folder)
             Return failed
         End Function
 
@@ -2014,6 +2100,8 @@ Namespace Services
             ''' Zielordner, gelesen und nach Stamm geordnet, fuer OwnedStemXmp; nach
             ''' StemListing.MaxAgeSeconds neu gelesen.
             Friend ReadOnly TargetListings As New Dictionary(Of String, StemListing)(PathIdentity.Comparer)
+            ''' Die Namen der Ordner fuer Begleiter, die nur ihre Schreibweise aendern (RenameCompanionsInPlace).
+            Friend ReadOnly CompanionNames As New CaseOnlyRename.FolderNames()
             Private ReadOnly _previous As SidecarBatch
             Private _finished As Boolean
             Private _disposed As Boolean
@@ -2082,6 +2170,11 @@ Namespace Services
 
             Friend Function Contains(filePath As String) As Boolean
                 Return _all.Contains(filePath)
+            End Function
+
+            ''' <summary>Alle Dateien des Ordners, als Kopie.</summary>
+            Friend Function AllFiles() As List(Of String)
+                Return _all.ToList()
             End Function
 
             ''' <summary>Die Pfade mit diesem Stamm, als Kopie.</summary>
@@ -2325,15 +2418,19 @@ Namespace Services
             For Each candidate In candidates
                 If String.Equals(candidate, imagePath, PathIdentity.Comparison) Then Continue For
                 If Not String.Equals(Path.GetFileNameWithoutExtension(candidate), stem, PathIdentity.Comparison) Then Continue For
-                Dim ext = Path.GetExtension(candidate)
-                ' Auch die Bearbeitungsliste eines Telefons und die ausgelagerten Masken sind Begleiter
-                ' und keine Bilder.
-                If String.Equals(ext, ".xmp", StringComparison.OrdinalIgnoreCase) OrElse
-                   String.Equals(ext, Extension, StringComparison.OrdinalIgnoreCase) OrElse
-                   StemFileExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase) Then Continue For
+                If IsStemCompanion(candidate) Then Continue For
                 Return True
             Next
             Return False
+        End Function
+
+        ''' <summary>Ist die Datei nach ihrer Endung ein Begleiter und kein Bild? Auch die
+        ''' Bearbeitungsliste eines Telefons und die ausgelagerten Masken.</summary>
+        Private Shared Function IsStemCompanion(filePath As String) As Boolean
+            Dim ext = Path.GetExtension(filePath)
+            Return String.Equals(ext, ".xmp", StringComparison.OrdinalIgnoreCase) OrElse
+                   String.Equals(ext, Extension, StringComparison.OrdinalIgnoreCase) OrElse
+                   StemFileExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase)
         End Function
 
         ' ── Wem die ersetzte Form "foto.xmp" gehoert ─────────────────────────────

@@ -700,9 +700,9 @@ Namespace Services
             Try
                 Dim origin = DirectoryOf(source)
                 Dim destination = DirectoryOf(target)
-                If Not IO.Directory.Exists(origin) OrElse IO.Directory.Exists(destination) OrElse File.Exists(destination) Then Return Nothing
+                If Not IO.Directory.Exists(origin) OrElse CaseOnlyRename.IsTaken(origin, destination) Then Return Nothing
                 IO.Directory.CreateDirectory(Path.GetDirectoryName(destination))
-                IO.Directory.Move(origin, destination)
+                CaseOnlyRename.Rename(origin, destination)
                 Invalidate()
                 Return target
             Catch ex As Exception

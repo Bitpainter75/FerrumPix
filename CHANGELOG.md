@@ -18,3 +18,11 @@
 - **Opening the editor for the first time.** After an update, the first photo you opened in the
   editor could take several seconds to appear. The editor now opens right away, and the graphics
   card is set up quietly in the background shortly after FerrumPix starts.
+
+- **Changing only upper and lower case in a name.** On network shares, USB drives, Windows and macOS,
+  renaming "band.jpg" to "Band.jpg" was refused because the name supposedly existed already, and
+  batch rename added "_1". Photos, Live Photos, folders and their edits now simply take the new
+  spelling. A different file that already has the name is still never touched.
+
+- **Thumbnails after renaming.** Renaming or moving a single photo no longer discards the stored
+  thumbnails of the other photos in its folder.

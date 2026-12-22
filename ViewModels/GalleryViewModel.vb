@@ -11313,9 +11313,11 @@ Namespace ViewModels
 
                 For Each folder In FolderListing.ListSubfolders(folderPath, FolderState.Present, FolderNode.ShowHiddenFolders)
                     ' Eine vorhandene Kachel bleibt nur, solange ihr Zustand stimmt; wechselt er
-                    ' (Laufwerk eingesteckt, Ordner geloescht), kommt eine neue.
+                    ' (Laufwerk eingesteckt, Ordner geloescht) oder die Schreibweise seines Namens,
+                    ' kommt eine neue.
                     Dim keptFolder As ImageItem = Nothing
                     Dim keep = existing.TryGetValue(folder.Path, keptFolder) AndAlso keptFolder.IsFolder AndAlso
+                               String.Equals(IO.Path.GetFileName(keptFolder.FilePath), IO.Path.GetFileName(folder.Path), StringComparison.Ordinal) AndAlso
                                keptFolder.IsOffline = (folder.State <> FolderState.Present) AndAlso
                                keptFolder.IsFolderMissing = (folder.State = FolderState.Missing)
                     rebuilt.Add(If(keep, keptFolder, CreateFolderTile(folder)))
@@ -11360,6 +11362,7 @@ Namespace ViewModels
                         Continue For
                     End Try
                 End If
+                DropTilesWithOldSpelling(existing, files)
                 ' GEAENDERTE DATEIEN WERDEN NEU GELESEN, nicht nur neue. Der Watcher meldet eine Datei
                 ' schon beim ANLEGEN, also waehrend sie noch kopiert wird. Der Abgleich dazu baute ihre
                 ' Kachel aus dem halben Inhalt: das Vorschaubild scheiterte (und gilt danach als fertig),
@@ -11423,6 +11426,24 @@ Namespace ViewModels
                     ToHashSet(StringComparer.OrdinalIgnoreCase)
             }
         End Function
+
+        ''' <summary>Nimmt Kacheln aus dem Bestand, deren Datei inzwischen anders geschrieben ist, samt
+        ''' ihren Varianten. Unter Windows findet der Abgleich sie auch unter dem neuen Namen und
+        ''' behielte sie; nach einem Umbenennen nur in der Schreibweise stuende weiter der alte Name
+        ''' da. Wo Pfade zeichengenau verglichen werden, ist nichts zu tun.</summary>
+        Private Shared Sub DropTilesWithOldSpelling(existing As Dictionary(Of String, ImageItem), files As IEnumerable(Of FileInfo))
+            If Not PathIdentity.IgnoresCase Then Return
+            Dim onDisk As New Dictionary(Of String, String)(PathIdentity.Comparer)
+            For Each file In files
+                onDisk(file.FullName) = file.Name
+            Next
+            For Each entry In existing.ToList()
+                Dim name As String = Nothing
+                If entry.Value.IsFolder OrElse String.IsNullOrEmpty(entry.Value.FilePath) OrElse
+                   Not onDisk.TryGetValue(entry.Value.FilePath, name) Then Continue For
+                If Not String.Equals(IO.Path.GetFileName(entry.Value.FilePath), name, StringComparison.Ordinal) Then existing.Remove(entry.Key)
+            Next
+        End Sub
 
         Public Sub RefreshChangedFiles(paths As IEnumerable(Of String))
             Dim changed = If(paths, Enumerable.Empty(Of String)()).
@@ -12932,7 +12953,11 @@ Namespace ViewModels
             If _focusedStackPaths Is Nothing OrElse mappings Is Nothing Then Return
             For Each mapping In mappings
                 If mapping Is Nothing OrElse String.IsNullOrEmpty(mapping.TargetPath) Then Continue For
-                If File.Exists(mapping.TargetPath) AndAlso Not File.Exists(mapping.SourcePath) Then
+                ' Aendert sich nur die Schreibweise, gibt es auf einem Laufwerk ohne Unterscheidung
+                ' beide Namen; dann sagt die Ordnerliste, ob schon umbenannt ist.
+                If File.Exists(mapping.TargetPath) AndAlso
+                   (Not File.Exists(mapping.SourcePath) OrElse
+                    (CaseOnlyRename.IsSameEntry(mapping.SourcePath, mapping.TargetPath) AndAlso CaseOnlyRename.IsListedAs(mapping.TargetPath))) Then
                     MoveStackFocusPath(mapping.SourcePath, mapping.TargetPath)
                 End If
             Next
@@ -14664,12 +14689,14 @@ Namespace ViewModels
             Dim taken As New List(Of String)()
             Dim vacated As New HashSet(Of String)(PathIdentity.Comparer)
             Dim claimed As New HashSet(Of String)(PathIdentity.Comparer)
+            Dim folderNames As New CaseOnlyRename.FolderNames()
             For Each mapping In mappings
                 If String.IsNullOrEmpty(mapping.SourcePath) OrElse String.IsNullOrEmpty(mapping.TargetPath) Then Continue For
-                If String.Equals(NormalizePath(mapping.SourcePath), NormalizePath(mapping.TargetPath), PathIdentity.Comparison) Then Continue For
+                If String.Equals(NormalizePath(mapping.SourcePath), NormalizePath(mapping.TargetPath), StringComparison.Ordinal) Then Continue For
                 Dim target = NormalizePath(mapping.TargetPath)
                 Dim onDisk = File.Exists(mapping.TargetPath) OrElse Directory.Exists(mapping.TargetPath)
-                If claimed.Contains(target) OrElse (onDisk AndAlso Not vacated.Contains(target)) Then
+                If claimed.Contains(target) OrElse
+                   (onDisk AndAlso Not vacated.Contains(target) AndAlso CaseOnlyRename.IsTaken(mapping.SourcePath, mapping.TargetPath, folderNames)) Then
                     taken.Add(IO.Path.GetFileName(mapping.TargetPath))
                 ElseIf Not onDisk AndAlso File.Exists(mapping.SourcePath) Then
                     Try
@@ -14678,9 +14705,11 @@ Namespace ViewModels
                         taken.Add(ex.Message)
                     End Try
                 End If
-                claimed.Add(target)
+                ' Erst die Quelle freigeben, dann das Ziel belegen: aendert sich nur die Schreibweise,
+                ' sind beide unter Windows derselbe Schluessel, und das Ziel muss belegt bleiben.
                 vacated.Add(NormalizePath(mapping.SourcePath))
                 claimed.Remove(NormalizePath(mapping.SourcePath))
+                claimed.Add(target)
             Next
             Return taken
         End Function
@@ -14734,19 +14763,20 @@ Namespace ViewModels
                                                   String.Join(Environment.NewLine, taken) & Environment.NewLine &
                                                   LocalizationService.T("Nichts wurde umbenannt."))
                         End If
+                        Dim folderNames As New CaseOnlyRename.FolderNames()
                         For Each mapping In result.Mappings
                             If String.IsNullOrEmpty(mapping.SourcePath) OrElse String.IsNullOrEmpty(mapping.TargetPath) Then Continue For
-                            ' Reines Aendern der Gross-/Kleinschreibung ist auf Linux eine ECHTE Umbenennung
-                            ' (RAW.jpg und raw.jpg sind zwei Dateien) und darf nicht uebersprungen werden.
-                            If String.Equals(NormalizePath(mapping.SourcePath), NormalizePath(mapping.TargetPath), PathIdentity.Comparison) Then Continue For
-                            If File.Exists(mapping.TargetPath) OrElse Directory.Exists(mapping.TargetPath) Then Throw New IOException(LocalizationService.T("Ein Element mit diesem Namen existiert bereits."))
+                            ' Reines Aendern der Gross-/Kleinschreibung ist auf jedem System eine ECHTE
+                            ' Umbenennung und darf nicht uebersprungen werden.
+                            If String.Equals(NormalizePath(mapping.SourcePath), NormalizePath(mapping.TargetPath), StringComparison.Ordinal) Then Continue For
+                            If CaseOnlyRename.IsTaken(mapping.SourcePath, mapping.TargetPath, folderNames) Then Throw New IOException(LocalizationService.T("Ein Element mit diesem Namen existiert bereits."))
 
                             If File.Exists(mapping.SourcePath) Then
                                 ThrowIfTargetSidecarConflict(mapping.SourcePath, mapping.TargetPath, replaceConfirmed:=False)
-                                File.Move(mapping.SourcePath, mapping.TargetPath)
+                                CaseOnlyRename.Rename(mapping.SourcePath, mapping.TargetPath, folderNames)
                                 failedCompanions.AddRange(RawSidecarService.AccompanyMove(mapping.SourcePath, mapping.TargetPath))
                             ElseIf Directory.Exists(mapping.SourcePath) Then
-                                Directory.Move(mapping.SourcePath, mapping.TargetPath)
+                                CaseOnlyRename.Rename(mapping.SourcePath, mapping.TargetPath, folderNames)
                             End If
                             ' Wie beim einzelnen Umbenennen: Katalog und Kacheln wandern mit.
                             LibraryService.Instance.MoveEverythingForPath(mapping.SourcePath, mapping.TargetPath)
