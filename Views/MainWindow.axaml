@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:FerrumPix.Controls"
         xmlns:icons="clr-namespace:FerrumPix.Controls"
         xmlns:views="clr-namespace:FerrumPix.Views"
         x:Class="FerrumPix.Views.MainWindow"
@@ -18,9 +19,7 @@
         <Style Selector="TextBlock.window-title.raw-developed">
             <Setter Property="Foreground" Value="{DynamicResource FP.Accent}"/>
         </Style>
-        <!-- Der Elternordner im Pfadfeld: ohne eigene Flaeche, unter dem Zeiger in der
-             Akzentfarbe. Das Feld selbst hat schon die Farbe, die ein ghost-Knopf beim
-             Ueberfahren bekaeme. -->
+        <!-- Ein Ordner im Pfad: ohne eigene Flaeche, unter dem Zeiger in der Akzentfarbe. -->
         <Style Selector="Button.breadcrumb-parent:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent"/>
         </Style>
@@ -128,70 +127,82 @@
                                        FontSize="{DynamicResource FP.Font.Body}"/>
                         </StackPanel>
 
-                        <!-- DER PFAD DER GALERIE: Elternordner (klickbar) und aktueller Ordner. Die
+                        <!-- DER PFAD DER GALERIE: die Ordner darueber (klickbar) und der aktuelle. Die
                              freie Breite zwischen Logo und Knoepfen setzt
-                             MainWindow.PlaceWindowBreadcrumb als Rand, deshalb kuerzen lange Namen
-                             statt etwas zu ueberdecken. Alles ausser dem Knopf ist nicht treffbar,
-                             der Druck darauf landet beim Ziehbereich. Der Knopf nimmt keinen Fokus:
-                             er liegt ausserhalb der Galerie, und ihre Tasten gingen sonst verloren. -->
+                             MainWindow.PlaceWindowBreadcrumb als Rand; BreadcrumbPanel laesst vorn
+                             weg, was nicht passt. Alles ausser den Knoepfen ist nicht treffbar, der
+                             Druck darauf landet beim Ziehbereich. Die Knoepfe nehmen keinen Fokus:
+                             sie liegen ausserhalb der Galerie, und ihre Tasten gingen sonst verloren. -->
                         <Panel x:Name="WindowBreadcrumbHost"
                                Grid.Column="0"
                                Grid.ColumnSpan="3"
                                IsVisible="{Binding IsWindowBreadcrumbVisible}">
-                            <Border x:Name="WindowBreadcrumb"
-                                    Height="24"
-                                    MaxWidth="640"
-                                    Padding="10,0,12,0"
-                                    CornerRadius="12"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    Background="{DynamicResource FP.Bg.Elevated}">
-                                <DockPanel VerticalAlignment="Center">
-                                    <icons:SvgIcon DockPanel.Dock="Left"
-                                                   Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
-                                                   Width="16" Height="16"
-                                                   Margin="0,0,7,0"
-                                                   VerticalAlignment="Center"
-                                                   IsHitTestVisible="False"
-                                                   IconBrush="{DynamicResource FP.Accent}"/>
-                                    <Button x:Name="WindowBreadcrumbParent"
-                                            DockPanel.Dock="Left"
-                                            Classes="ghost breadcrumb-parent"
-                                            Command="{Binding Gallery.NavigateParentCommand}"
-                                            Focusable="False"
-                                            Cursor="Hand"
-                                            Background="Transparent"
-                                            BorderThickness="0"
-                                            Padding="0"
-                                            MinHeight="0"
-                                            Height="24"
-                                            VerticalAlignment="Center"
-                                            VerticalContentAlignment="Center"
-                                            IsVisible="{Binding Gallery.HasBreadcrumbParent}"
-                                            ToolTip.Tip="Eine Ebene nach oben">
-                                        <TextBlock Text="{Binding Gallery.BreadcrumbParent}"
-                                                   FontSize="{DynamicResource FP.Font.Body}"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   VerticalAlignment="Center"/>
-                                    </Button>
-                                    <icons:SvgIcon DockPanel.Dock="Left"
-                                                   Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-right.svg"
-                                                   Width="12" Height="12"
-                                                   Margin="6,0"
-                                                   VerticalAlignment="Center"
-                                                   IsHitTestVisible="False"
-                                                   IconBrush="{DynamicResource FP.Text.Muted}"
-                                                   IsVisible="{Binding Gallery.HasBreadcrumbParent}"/>
-                                    <TextBlock x:Name="WindowBreadcrumbFolder"
-                                               Text="{Binding Gallery.CurrentFolderName}"
-                                               Foreground="{DynamicResource FP.Text.Primary}"
-                                               FontSize="{DynamicResource FP.Font.Body}"
-                                               FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis"
+                            <DockPanel x:Name="WindowBreadcrumb"
+                                       Height="24"
+                                       MaxWidth="900"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center">
+                                <icons:SvgIcon DockPanel.Dock="Left"
+                                               Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
+                                               Width="16" Height="16"
+                                               Margin="0,0,7,0"
                                                VerticalAlignment="Center"
-                                               IsHitTestVisible="False"/>
-                                </DockPanel>
-                            </Border>
+                                               IsHitTestVisible="False"
+                                               IconBrush="{DynamicResource FP.Accent}"/>
+                                <ItemsControl x:Name="WindowBreadcrumbItems"
+                                              ItemsSource="{Binding Gallery.BreadcrumbItems}"
+                                              Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <controls:BreadcrumbPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Height="24">
+                                                <icons:SvgIcon DockPanel.Dock="Left"
+                                                               Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-right.svg"
+                                                               Width="12" Height="12"
+                                                               Margin="6,0"
+                                                               VerticalAlignment="Center"
+                                                               IsHitTestVisible="False"
+                                                               IconBrush="{DynamicResource FP.Text.Muted}"
+                                                               IsVisible="{Binding HasSeparator}"/>
+                                                <Panel>
+                                                    <Button Classes="ghost breadcrumb-parent"
+                                                            Command="{Binding OpenCommand}"
+                                                            CommandParameter="{Binding FullPath}"
+                                                            Focusable="False"
+                                                            Cursor="Hand"
+                                                            Background="Transparent"
+                                                            BorderThickness="0"
+                                                            Padding="0"
+                                                            MinHeight="0"
+                                                            Height="24"
+                                                            MaxWidth="220"
+                                                            VerticalContentAlignment="Center"
+                                                            IsVisible="{Binding !IsCurrent}"
+                                                            ToolTip.Tip="{Binding FullPath}">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="{DynamicResource FP.Font.Body}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center"/>
+                                                    </Button>
+                                                    <TextBlock Text="{Binding Name}"
+                                                               Classes="breadcrumb-current"
+                                                               Foreground="{DynamicResource FP.Text.Primary}"
+                                                               FontSize="{DynamicResource FP.Font.Body}"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center"
+                                                               IsHitTestVisible="False"
+                                                               IsVisible="{Binding IsCurrent}"/>
+                                                </Panel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
                         </Panel>
 
                         <!-- SPERREN: oben rechts, links neben den Fensterknoepfen bzw. dem Logo, wenn

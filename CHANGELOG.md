@@ -37,8 +37,8 @@
 - **More room in the gallery footer.** The folder name on the right and the note that nothing is selected
   are gone, so the size slider has its place.
 
-- **The path in the title bar.** The gallery shows the parent folder and the current folder in the middle
-  of the title bar, also in narrow windows. A click on the parent folder goes up one level.
+- **The path in the title bar.** The gallery shows the path of the open folder in the middle of the title
+  bar, also in narrow windows. A click on any folder in it opens that folder.
 
 ### Fixes
 

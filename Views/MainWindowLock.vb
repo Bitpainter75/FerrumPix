@@ -179,12 +179,6 @@ Namespace Views
             End If
             Dim wanted = New Thickness(left, 0, right, 0)
             If host.Margin <> wanted Then host.Margin = wanted
-            ' Der Elternordner bekommt hoechstens zwei Fuenftel, der aktuelle Ordner zaehlt mehr.
-            Dim crumb = Me.FindControl(Of Border)("WindowBreadcrumb")
-            Dim parentButton = Me.FindControl(Of Button)("WindowBreadcrumbParent")
-            If crumb Is Nothing OrElse parentButton Is Nothing Then Return
-            Dim room = Math.Min(crumb.MaxWidth, Math.Max(0.0, width - left - right))
-            parentButton.MaxWidth = Math.Max(40.0, Math.Floor(room * 0.4))
         End Sub
 
         ''' <summary>Zeigt oder verbirgt das Anmeldefenster nach dem Stand des ViewModels. Die Ansicht
