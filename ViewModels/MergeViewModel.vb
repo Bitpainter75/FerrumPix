@@ -1504,6 +1504,7 @@ Namespace ViewModels
                 UpdateMaskOverlay()
                 RaiseNudgeChanged()
                 Dim ignored = LoadShotPreviewAsync(value)
+                UpdateOriginSolo()
                 PrefetchShotGuide()
             End Set
         End Property
@@ -2505,6 +2506,7 @@ Namespace ViewModels
                     SecondOverlayBitmap = rendered.Second
                     GhostOverlayBitmap = rendered.Ghost
                     _mapPaths = paths.ToList()
+                    UpdateOriginSolo()
                     UpdateAnalysis()
                     Me.RaisePropertyChanged(NameOf(HasOriginMap))
                     Me.RaisePropertyChanged(NameOf(HasPaintedOrigin))
@@ -4326,6 +4328,7 @@ Namespace ViewModels
             UpdateAnalysis()
             ResultBitmap = checkpoint.ResultBitmap
             OriginOverlayBitmap = checkpoint.OriginBitmap
+            UpdateOriginSolo()
             SecondOverlayBitmap = checkpoint.SecondBitmap
             GhostOverlayBitmap = checkpoint.GhostBitmap
             ResultPixelWidth = checkpoint.Width
@@ -5417,6 +5420,35 @@ Namespace ViewModels
                 Return (result, origin, second, ghost)
             End Using
         End Function
+
+        ''' <summary>Saettigung der uebrigen Aufnahmen auf der Karte, wenn eine andere als die Bezugsaufnahme
+        ''' gewaehlt ist (Solo): sie bleiben als Lage erkennbar, die gewaehlte sticht heraus.</summary>
+        Private Const SoloOtherSaturation As Single = 0.34F
+
+        ''' <summary>Zeichnet die Karte neu: ist eine andere Aufnahme als die Bezugsaufnahme gewaehlt, behaelt
+        ''' nur sie ihre volle Farbe, die uebrigen werden entsaettigt (Solo); sonst alle in ihrer Farbe.
+        ''' Die Karte hat Zellgroesse, das Zeichnen kostet kaum etwas.</summary>
+        Private Sub UpdateOriginSolo()
+            Dim map = CurrentOriginMap()
+            If map Is Nothing OrElse _mapPaths Is Nothing OrElse _mapPaths.Count = 0 OrElse _isRunning Then Return
+            Dim colors = MarkColorsByFrame(_mapPaths)
+            Dim row = _selectedRow
+            Dim solo = If(row Is Nothing OrElse row.IsReference OrElse row.IsResultSource, -1,
+                          _mapPaths.ToList().FindIndex(Function(p) String.Equals(p, row.Source.Path, StringComparison.Ordinal)))
+            If solo >= 0 Then
+                For i = 0 To colors.Length - 1
+                    If i = solo Then Continue For
+                    Dim c = colors(i)
+                    Dim gray = 0.299F * c.Red + 0.587F * c.Green + 0.114F * c.Blue
+                    colors(i) = New SkiaSharp.SKColor(CByte(Math.Round(gray + SoloOtherSaturation * (c.Red - gray))),
+                                                      CByte(Math.Round(gray + SoloOtherSaturation * (c.Green - gray))),
+                                                      CByte(Math.Round(gray + SoloOtherSaturation * (c.Blue - gray))), c.Alpha)
+                Next
+            End If
+            Using layer = BuildOriginLayer(map, colors)
+                OriginOverlayBitmap = ImageProcessor.ToAvaloniaBitmap(layer)
+            End Using
+        End Sub
 
         ''' <summary>Die Farbe der Karte, wo keine Aufnahme traegt oder ihre Quelle fehlt.</summary>
         Private Shared ReadOnly NoSourceColor As New SkiaSharp.SKColor(128, 128, 128, 255)
