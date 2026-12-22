@@ -216,6 +216,84 @@ Namespace Views
                 Avalonia.Threading.DispatcherPriority.Loaded)
         End Sub
 
+        ' Breite der Liste links
+
+        ''' <summary>Untergrenze der Liste links, die Breite von vor der Einteilung in Kategorien.</summary>
+        Public Const SidebarMinimumWidth As Double = 250
+        ''' <summary>Obergrenze: darueber nimmt die Liste der Seite zu viel Platz; dann brechen die
+        ''' Eintraege um, statt abgeschnitten zu werden.</summary>
+        Public Const SidebarMaximumWidth As Double = 420
+        ''' <summary>Luft fuer den Rahmen, den ein Eintrag beim Ueberfahren bekommt (je Seite 1).</summary>
+        Private Const SidebarHoverAllowance As Double = 2
+
+        Private _sidebarWidthPosted As Boolean = False
+
+        ''' <summary>Die Breite der Liste folgt dem breitesten Eintrag, GEMESSEN in Sprache, Schrift
+        ''' und Schriftgrad von jetzt. Neu gemessen wird, wenn sich an einem Eintrag Text oder Schrift
+        ''' aendert (Sprachwechsel, Schriftgrad), beim Anhaengen und nach FontScaleService.Applied.</summary>
+        Private Sub InitializeSidebarWidth()
+            For Each button In NavigationButtons()
+                For Each block In button.GetLogicalDescendants().OfType(Of TextBlock)()
+                    AddHandler block.PropertyChanged,
+                        Sub(s As Object, e As AvaloniaPropertyChangedEventArgs)
+                            If e.Property Is TextBlock.TextProperty OrElse e.Property Is TextBlock.FontSizeProperty OrElse
+                               e.Property Is TextBlock.FontFamilyProperty OrElse e.Property Is TextBlock.FontWeightProperty Then
+                                ScheduleSidebarWidth()
+                            End If
+                        End Sub
+                Next
+            Next
+            AddHandler FontScaleService.Applied, Sub(s, e) ScheduleSidebarWidth()
+            AddHandler Me.AttachedToVisualTree, Sub(s, e) ScheduleSidebarWidth()
+        End Sub
+
+        Private Sub ScheduleSidebarWidth()
+            If _sidebarWidthPosted Then Return
+            _sidebarWidthPosted = True
+            Avalonia.Threading.Dispatcher.UIThread.Post(
+                Sub()
+                    _sidebarWidthPosted = False
+                    UpdateSidebarWidth()
+                End Sub,
+                Avalonia.Threading.DispatcherPriority.Loaded)
+        End Sub
+
+        ''' <summary>Misst jeden Eintrag links ohne Breitengrenze (Symbol, Abstand, Text, Polsterung)
+        ''' und setzt die Spalte auf den breitesten plus Polsterung und Rand der Liste, zwischen
+        ''' <see cref="SidebarMinimumWidth"/> und <see cref="SidebarMaximumWidth"/>. Passt der
+        ''' breiteste nicht unter die Obergrenze, bekommt jeder Text eine Hoechstbreite und bricht um.
+        ''' Public fuer die Pruefung, die alle Sprachen durchgeht.</summary>
+        Public Sub UpdateSidebarWidth()
+            Dim grid = Me.FindControl(Of Grid)("SettingsRootGrid")
+            Dim sidebar = Me.FindControl(Of Border)("SettingsSidebar")
+            If grid Is Nothing OrElse sidebar Is Nothing OrElse grid.ColumnDefinitions.Count = 0 Then Return
+            Dim entries = NavigationButtons().
+                Select(Function(b) (Button:=b, Text:=b.GetLogicalDescendants().OfType(Of TextBlock)().FirstOrDefault())).
+                Where(Function(x) x.Text IsNot Nothing).ToList()
+            If entries.Count = 0 Then Return
+
+            Dim needed = 0.0
+            For Each entry In entries
+                entry.Text.MaxWidth = Double.PositiveInfinity
+                entry.Button.InvalidateMeasure()
+                entry.Button.Measure(Size.Infinity)
+                needed = Math.Max(needed, entry.Button.DesiredSize.Width)
+            Next
+            Dim chrome = sidebar.Padding.Left + sidebar.Padding.Right +
+                         sidebar.BorderThickness.Left + sidebar.BorderThickness.Right + SidebarHoverAllowance
+            Dim width = Math.Min(SidebarMaximumWidth, Math.Max(SidebarMinimumWidth, Math.Ceiling(needed + chrome)))
+            If needed + chrome > SidebarMaximumWidth Then
+                For Each entry In entries
+                    ' Was der Knopf ausser dem Text braucht: Symbol, Abstand, Polsterung.
+                    Dim besides = Math.Max(0, entry.Button.DesiredSize.Width - entry.Text.DesiredSize.Width)
+                    entry.Text.MaxWidth = Math.Max(40, width - chrome - besides)
+                Next
+            End If
+            Dim column = grid.ColumnDefinitions(0)
+            If column.Width.IsAbsolute AndAlso Math.Abs(column.Width.Value - width) < 0.5 Then Return
+            column.Width = New GridLength(width)
+        End Sub
+
         ' Verweise auf eine Einstellung
 
         ''' <summary>Die Zeile eines Eintrags in der gebauten Seite: die Bezeichnung suchen (die

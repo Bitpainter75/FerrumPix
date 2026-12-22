@@ -193,6 +193,7 @@ Namespace Views
             ' Der Rest beginnt, sobald die Seite im Fenster haengt.
             AddHandler Me.AttachedToVisualTree, Sub(s, e) ScheduleNextSectionStep()
             AddHandler LocalizationService.LanguageChanged, AddressOf OnLanguageChangedRefreshNavigation
+            InitializeSidebarWidth()
         End Sub
 
         Public Sub New()

@@ -46,6 +46,11 @@
             <Setter Property="Margin" Value="0,0,6,6"/>
             <Setter Property="Padding" Value="10,5"/>
         </Style>
+        <!-- Die Eintraege links brechen um statt abzuschneiden, wenn die Liste an ihrer
+             Obergrenze steht (UpdateSidebarWidth setzt dann MaxWidth). -->
+        <Style Selector="StackPanel#SettingsNavPanel TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
     </UserControl.Styles>
 
     <!-- Aufbau wie die Galerie: die Liste links geht ueber die ganze Hoehe, rechts steht oben die
@@ -59,7 +64,9 @@
          und erscheinen oben als Sprungmarken. Die Suche geht weiter ueber alle Kategorien. Dazu
          zwei Ansichten ohne eigene Einstellungen: "Geaenderte Einstellungen" und "Nach Aufgaben",
          beide nur Listen von Spruengen zum Ort der Einstellung (SettingsViewNavigation.vb). -->
-    <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,Auto,*">
+    <!-- Die Breite der Spalte links (250) ist nur der Ausgangswert: SettingsView.UpdateSidebarWidth
+         misst den breitesten Eintrag in Sprache und Schriftgrad von jetzt und setzt sie neu. -->
+    <Grid x:Name="SettingsRootGrid" ColumnDefinitions="250,*" RowDefinitions="Auto,Auto,*">
 
         <!-- Die Liste kann laenger sein als das Fenster hoch; der Rollbereich zeigt seine Leiste
              nur, wenn er gebraucht wird, die Ueberschrift bleibt ausserhalb stehen.
