@@ -179,7 +179,8 @@ Namespace Services
         Public Property Image As LinearDngImage
         ''' <summary>Je Aufnahme in der Reihenfolge der Eingabe.</summary>
         Public Property Frames As New List(Of HdrFrameReport)()
-        ''' <summary>Bildpunkte, die in jeder Aufnahme gesaettigt waren (dunkelste Aufnahme, neutral).</summary>
+        ''' <summary>Bildpunkte, die in jeder Aufnahme gesaettigt waren, samt ihrer Umgebung (dort steht die
+        ''' dunkelste Aufnahme mit angehobenen Kanaelen).</summary>
         Public Property AllSaturatedPixels As Long
         ''' <summary>Der Faktor, der die Mitten des Ergebnisses zuletzt auf die Bezugsaufnahme gelegt hat.</summary>
         Public Property ReferenceScale As Double = 1.0
@@ -231,9 +232,10 @@ Namespace Services
     ''' LICHTER: ein Punkt, dessen hellster Kanal 95 Prozent der Saettigung erreicht, faellt samt zwei
     ''' Punkten Umgebung aus seiner Aufnahme (das Demosaik verschmiert gesaettigte Kanaele in die
     ''' Nachbarn). Er behaelt ein verschwindend kleines Gewicht, das mit dem Faktor waechst: wo jede
-    ''' Aufnahme gesaettigt ist, bleibt so die dunkelste. Dort wird das Ergebnis neutral gesetzt (Weiss
-    ''' der Aufnahme in der Helligkeit des hellsten Kanals); die ungleich abgeschnittenen Kanaele gaeben
-    ''' sonst nach dem Weissabgleich eine rosa Sonne.
+    ''' Aufnahme gesaettigt ist, bleibt so die dunkelste. Ihre abgeschnittenen Kanaele werden dort aus den
+    ''' uebrigen angehoben (<see cref="RebuildClipped"/>), je mehr Kanaele fehlen, desto naeher an
+    ''' neutral; ohne das gaeben die ungleich abgeschnittenen Kanaele nach dem Weissabgleich eine rosa
+    ''' Sonne. Die Umgebung ohne eigenen gesaettigten Kanal bleibt, wie die dunkelste Aufnahme sie zeigt.
     '''
     ''' BEWEGUNG nur als Verschiebung in ganzen Punkten (Stufe 2, Stativ): gesucht ueber die Streuung
     ''' des Unterschieds der logarithmischen Helligkeit, erst auf einem Viertel der Groesse (bis 32
@@ -269,6 +271,16 @@ Namespace Services
         Public Const SaturationLevel As Single = 0.95F
         ''' <summary>Ab hier beginnt das Gewicht weich abzufallen.</summary>
         Public Const RolloffStart As Single = 0.8F
+        ''' <summary>Ab hier gilt ein Kanal als ganz abgeschnitten; zwischen
+        ''' <see cref="SaturationLevel"/> und hier wird er nur zum Teil angehoben
+        ''' (<see cref="RebuildClipped"/>).</summary>
+        Public Const FullyClippedLevel As Single = 0.985F
+        ''' <summary>So hoch steigt ein abgeschnittener Kanal hoechstens, nach dem Weissabgleich in
+        ''' Einheiten des Weisses der Aufnahme (<see cref="RebuildClipped"/>): eine Blende.</summary>
+        Public Const RebuildLimit As Single = 2.0F
+        ''' <summary>Ab dieser Helligkeit (Anteil des Weisses) schuetzt <see cref="RebuildClipped"/> vor Rosa, voll ab
+        ''' <see cref="SaturationLevel"/>.</summary>
+        Public Const RebuildGuardStart As Single = 0.6F
         ''' <summary>So weit reicht ein gesaettigter Punkt in die Nachbarn (Punkte).</summary>
         Public Const SaturationGrow As Integer = 2
         ''' <summary>Schussrauschen: Werte je Einheit der Saettigung (Elektronen bei vollem Topf).</summary>
@@ -350,6 +362,7 @@ Namespace Services
             Dim pixelCount = CLng(width) * height
             If pixelCount <= 0 OrElse reference.Pixels.LongLength <> pixelCount * 3 Then Return Nothing
             Dim refPixels = reference.Pixels
+            Dim neutral = NormalizedNeutral(reference.AsShotNeutral)
             Dim refSaturated = SaturationMask(refPixels, width, height, parallel)
             Dim fullAlignment = options.AlignShift AndAlso options.Alignment = HdrAlignment.Full
             Dim region = options.AlignmentRegion
@@ -374,7 +387,7 @@ Namespace Services
                 If fusion IsNot Nothing Then
                     FuseFrame(fusion, options, refPixels, refPixels, width, height, 0, 0, Nothing, Nothing, Nothing, refMask, originMap, referenceIndex, parallel)
                 Else
-                    Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, Nothing, Nothing, Nothing,
+                    Accumulate(refPixels, width, height, 1.0, largestFactor, neutral, 0, 0, refSaturated, Nothing, Nothing, Nothing,
                                sums, weights, valid, parallel, refMask)
                     originMap?.Observe(referenceIndex, weights, cumulative:=True)
                 End If
@@ -506,7 +519,7 @@ Namespace Services
                     FuseFrame(fusion, options, pixels, refPixels, width, height, shiftX, shiftY, ghosts,
                               If(separateBase, baseSaturated, refSaturated), covered, frameMask, originMap, index, parallel)
                 Else
-                    Accumulate(pixels, width, height, report.Factor, largestFactor, shiftX, shiftY,
+                    Accumulate(pixels, width, height, report.Factor, largestFactor, neutral, shiftX, shiftY,
                                saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
                                frameMask, saturatedGhosts)
                     originMap?.Observe(index, weights, cumulative:=True)
@@ -547,7 +560,7 @@ Namespace Services
                         FuseFrame(fusion, options, refPixels, refPixels, width, height, 0, 0, refMoving.Mask, baseSaturated, Nothing,
                                   refMask, originMap, referenceIndex, parallel)
                     Else
-                        Accumulate(refPixels, width, height, 1.0, largestFactor, 0, 0, refSaturated, refMoving.Mask, baseSaturated, Nothing,
+                        Accumulate(refPixels, width, height, 1.0, largestFactor, neutral, 0, 0, refSaturated, refMoving.Mask, baseSaturated, Nothing,
                                    sums, weights, valid, parallel, refMask)
                         originMap?.Observe(referenceIndex, weights, cumulative:=True)
                     End If
@@ -593,9 +606,6 @@ Namespace Services
 
             ' Die Summen werden zum Ergebnis; die Bezugsaufnahme wird dafuer nicht mehr gebraucht.
             cancellation.ThrowIfCancellationRequested()
-            Dim neutral = If(reference.AsShotNeutral, New Double() {1.0, 1.0, 1.0})
-            Dim neutralMax = Math.Max(neutral(0), Math.Max(neutral(1), neutral(2)))
-            Dim white = neutral.Select(Function(v) CSng(v / neutralMax)).ToArray()
             Dim allSaturated(height - 1) As Long
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
@@ -608,11 +618,7 @@ Namespace Services
                         If w > 0.0F Then
                             r = sums(o) / w : g = sums(o + 1) / w : b = sums(o + 2) / w
                         End If
-                        If valid(p) = 0 Then
-                            Dim level = Math.Max(r, Math.Max(g, b))
-                            r = level * white(0) : g = level * white(1) : b = level * white(2)
-                            rowCount += 1
-                        End If
+                        If valid(p) = 0 Then rowCount += 1
                         sums(o) = r : sums(o + 1) = g : sums(o + 2) = b
                     Next
                     allSaturated(y) = rowCount
@@ -726,6 +732,61 @@ Namespace Services
                 Next
             Next
         End Sub
+
+        ''' <summary>Das Aufnahmeweiss mit 1 im groessten Kanal, neutral ohne brauchbare Angabe.</summary>
+        Private Shared Function NormalizedNeutral(asShot As Double()) As Single()
+            If asShot Is Nothing OrElse asShot.Length < 3 OrElse asShot.Take(3).Any(Function(v) Not (v > 0) OrElse Double.IsInfinity(v)) Then Return {1.0F, 1.0F, 1.0F}
+            Dim largest = Math.Max(asShot(0), Math.Max(asShot(1), asShot(2)))
+            Return asShot.Take(3).Select(Function(v) CSng(v / largest)).ToArray()
+        End Function
+
+        ''' <summary>Wie weit ein Kanal abgeschnitten ist: 0 bis <see cref="SaturationLevel"/>, 1 ab
+        ''' <see cref="FullyClippedLevel"/>, dazwischen weich.</summary>
+        Private Shared Function ClipDegree(value As Single) As Single
+            If value <= SaturationLevel Then Return 0.0F
+            If value >= FullyClippedLevel Then Return 1.0F
+            Dim t = (value - SaturationLevel) / (FullyClippedLevel - SaturationLevel)
+            Return t * t * (3.0F - 2.0F * t)
+        End Function
+
+        ''' <summary>Hebt die abgeschnittenen Kanaele eines Punkts an (Werte einer Aufnahme, 1,0 ihr
+        ''' Weiss; <paramref name="white"/> das Aufnahmeweiss). Ein abgeschnittener Kanal ist nur eine
+        ''' Untergrenze. Gerechnet wird nach dem Weissabgleich: ist EIN Kanal abgeschnitten, steigt er
+        ''' hoechstens auf das Mittel der beiden anderen, die Farbe des Punkts bleibt also; sind alle drei
+        ''' abgeschnitten, steigen alle auf den hellsten, der Punkt wird neutral; dazwischen und unterhalb
+        ''' von <see cref="FullyClippedLevel"/> stetig. Eine weisse
+        ''' Lichtquelle wird so nicht rosa: ist nur Gruen abgeschnitten, kommt es auf das Mittel von Rot und
+        ''' Blau. Angehoben wird hoechstens auf <see cref="RebuildLimit"/>, und mit allen drei Kanaelen
+        ''' abgeschnitten gilt diese Grenze auch fuer einen Kanal, der nach dem Weissabgleich darueber
+        ''' liegt (Blau unter Gluehlicht): sonst kosteten wenige weisse Punkte bis zwei Blenden
+        ''' Kopfraum.
+        '''
+        ''' Zuletzt faellt Gruen nicht unter Rot UND Blau, zunehmend ab <see cref="RebuildGuardStart"/> im
+        ''' hellsten Kanal nach dem Weissabgleich: neben abgeschnittenen Punkten vermischt das Demosaic die Kanaele, und in
+        ''' schmalen dunklen Stellen einer weissen Flaeche standen sonst einzelne rosa Punkte.</summary>
+        Friend Shared Sub RebuildClipped(ByRef r As Single, ByRef g As Single, ByRef b As Single, white As Single())
+            Dim tr = ClipDegree(r), tg = ClipDegree(g), tb = ClipDegree(b)
+            Dim clipped = tr + tg + tb
+            Dim ar = r / white(0), ag = g / white(1), ab = b / white(2)
+            Dim highest = Math.Max(ar, Math.Max(ag, ab))
+            Dim closeness = Math.Max(0.0F, Math.Min(1.0F, (highest - RebuildGuardStart) / (SaturationLevel - RebuildGuardStart)))
+            If closeness <= 0.0F Then Return
+            Dim towardsWhite = Math.Max(0.0F, Math.Min(1.0F, (clipped - 1.0F) / 2.0F))
+            Dim meanR = (ag + ab) / 2.0F, meanG = (ar + ab) / 2.0F, meanB = (ar + ag) / 2.0F
+            ar = RebuiltChannel(ar, tr, meanR + towardsWhite * (highest - meanR), towardsWhite)
+            ag = RebuiltChannel(ag, tg, meanG + towardsWhite * (highest - meanG), towardsWhite)
+            ab = RebuiltChannel(ab, tb, meanB + towardsWhite * (highest - meanB), towardsWhite)
+            ag += closeness * Math.Max(0.0F, Math.Min(Math.Min(ar, ab), RebuildLimit) - ag)
+            r = ar * white(0) : g = ag * white(1) : b = ab * white(2)
+        End Sub
+
+        ''' <summary>Ein Kanal nach dem Weissabgleich fuer <see cref="RebuildClipped"/>: zum Anteil
+        ''' <paramref name="degree"/> auf <paramref name="target"/> angehoben, mit
+        ''' <see cref="RebuildLimit"/>.</summary>
+        Private Shared Function RebuiltChannel(value As Single, degree As Single, target As Single, towardsWhite As Single) As Single
+            Dim lifted = value + degree * Math.Max(0.0F, Math.Min(target, RebuildLimit) - value)
+            Return lifted - towardsWhite * Math.Max(0.0F, lifted - RebuildLimit)
+        End Function
 
         ''' <summary>Licht auf dem Sensor je Wert einer Aufnahme, relativ: Zeit mal ISO durch Blende zum
         ''' Quadrat. Blende und ISO zaehlen nur, wenn ALLE Aufnahmen sie nennen (wie in
@@ -851,7 +912,8 @@ Namespace Services
         ''' <paramref name="saturatedGhosts"/> (Vergleich mit dem bisher Gemischten,
         ''' <see cref="GhostMaskAgainstSum"/>), ebenso weich.</summary>
         Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
-                                      factor As Double, largestFactor As Double, shiftX As Integer, shiftY As Integer,
+                                      factor As Double, largestFactor As Double, white As Single(),
+                                      shiftX As Integer, shiftY As Integer,
                                       saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),
                                       sums As Single(), weights As Single(), valid As Byte(),
                                       parallel As ParallelOptions, Optional mask As MergeShotMask = Nothing,
@@ -894,6 +956,7 @@ Namespace Services
                             real = s > 0.0F
                             If Not real Then w = fallback
                         End If
+                        If Not real Then RebuildClipped(r, g, b, white)
                         If softColumns IsNot Nothing AndAlso refSaturated(p) = 0 Then w *= 1.0F - SoftGhostAt(softColumns, width, x, y)
                         If saturatedColumns IsNot Nothing AndAlso refSaturated(p) <> 0 Then w *= 1.0F - SoftGhostAt(saturatedColumns, width, x, y)
                         ' Maske je Aufnahme: nur auf echte Gewichte, ein gesaettigter Punkt bleibt draussen.
