@@ -221,6 +221,15 @@ Namespace Services
         Private Shared Function TouchClientSession() As Boolean
             Dim key = _clientSessionKey
             If key.Length = 0 Then Return False
+            If TouchSession(key) Then Return True
+            DisconnectSignedInClient()
+            Return False
+        End Function
+
+        ''' <summary>Zaehlt als Nutzung einer Sitzung. False, wenn sie abgelaufen oder beendet ist;
+        ''' eine beendete lebt dabei nie wieder auf.</summary>
+        Private Shared Function TouchSession(key As String) As Boolean
+            If String.IsNullOrEmpty(key) Then Return False
             Dim now = AppLockService.Clock()
             Dim lifetime = SessionLifetime()
             SyncLock Sessions
@@ -231,9 +240,21 @@ Namespace Services
                 End If
                 Sessions.Remove(key)
             End SyncLock
-            DisconnectSignedInClient()
             Return False
         End Function
+
+        ''' <summary>So viele Bytes eines Uploads muessen angekommen sein, bis er erneut als Taetigkeit
+        ''' zaehlt. Ein offengehaltener Upload, der steht oder nur einzelne Bytes schickt, haelt die
+        ''' Sperre damit nicht auf.</summary>
+        Private Const UploadActivityBytes As Long = 256 * 1024
+
+        ''' <summary>Ein Upload ist um <see cref="UploadActivityBytes"/> vorangekommen: das zaehlt fuer
+        ''' die Sitzung und fuer die Zeit bis zur Sperre wie eine Anfrage. Sonst sperrte eine grosse
+        ''' Datei an einer langsamen Leitung die Anwendung mittendrin, und die Sperre beendet alle
+        ''' Sitzungen. Ohne gueltige Sitzung (Werkzeug mit Basic, inzwischen beendet) zaehlt nichts.</summary>
+        Private Shared Sub NoteUploadProgress(sessionKey As String)
+            If TouchSession(sessionKey) Then AppLockService.NoteActivity()
+        End Sub
 
         ''' <summary>Legt eine Sitzung an und liefert den Wert fuer das Cookie.</summary>
         Private Shared Function CreateSession(request As HttpListenerRequest, userId As String) As String

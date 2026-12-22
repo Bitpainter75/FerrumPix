@@ -69,27 +69,27 @@
     <screenshot type="default">
       <caption>Gallery view showing the photo catalog</caption>
       <caption xml:lang="de">Galerieansicht des Fotokatalogs</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Gallery_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Gallery_en.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Image viewer with navigation, filmstrip and compare</caption>
       <caption xml:lang="de">Bild-Viewer mit Navigation, Filmstreifen und Vergleich</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Viewer_Compare_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Viewer_Compare_en.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Editor with text and shape overlays</caption>
       <caption xml:lang="de">Editor mit Text- und Formen-Overlays</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Editor_Text_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Editor_Text_en.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Layers inside the editor</caption>
       <caption xml:lang="de">Ebenen im Editor</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Editor_Layer_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Editor_Layer_en.jpg</image>
     </screenshot>
     <screenshot>
       <caption>Adjustment sliders inside the editor</caption>
       <caption xml:lang="de">Anpassungsregler im Editor</caption>
-      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/2e11598fcd339b025cbd3bc609d4cd5be9d2d242/Screenshots/Editor_Color_en.jpg</image>
+      <image>https://raw.githubusercontent.com/Bitpainter75/FerrumPix/77cdd305188d6ba2f5ca364028f7d7bfa2338676/Screenshots/Editor_Color_en.jpg</image>
     </screenshot>
   </screenshots>
 
@@ -112,6 +112,28 @@
 
   <releases>
 
+    <release version="1.0.3-1" date="2026-12-22">
+      <description>
+        <p>This update sorts the settings into categories and fixes many problems found in a review of the whole app:</p>
+        <p xml:lang="de">Dieses Update ordnet die Einstellungen in Kategorien und behebt viele Fehler, die bei einer Durchsicht der ganzen Anwendung aufgefallen sind:</p>
+        <ul>
+          <li>The settings are sorted into categories with a clear list on the left. New views show every setting you have changed and collect the settings for common tasks.</li>
+          <li xml:lang="de">Die Einstellungen sind in Kategorien geordnet, mit einer übersichtlichen Liste links. Neue Ansichten zeigen alle geänderten Einstellungen und sammeln die Einstellungen für häufige Aufgaben.</li>
+          <li>The editor opens right away, also the first time after an update, and the folder tree no longer freezes the window on slow drives.</li>
+          <li xml:lang="de">Der Editor öffnet sofort, auch beim ersten Mal nach einem Update, und der Ordnerbaum hält das Fenster auf langsamen Laufwerken nicht mehr an.</li>
+          <li>Your files are safer: replacing an original happens in one step, moving to another drive removes the source only once the copy is complete, and hidden photos are no longer part of the selection.</li>
+          <li xml:lang="de">Deine Dateien sind besser geschützt: Ein Original wird in einem Schritt ersetzt, beim Verschieben auf ein anderes Laufwerk verschwindet die Quelle erst nach der vollständigen Kopie, und ausgeblendete Fotos gehören nicht mehr zur Auswahl.</li>
+          <li>In the editor, photos come in upright and with the right colors when you add them as a layer, texts keep their font, and FerrumPix asks before you leave a photo with an unapplied warp.</li>
+          <li xml:lang="de">Im Editor kommen Fotos als Ebene aufrecht und mit richtigen Farben an, Texte behalten ihre Schrift, und FerrumPix fragt nach, bevor du ein Foto mit einer offenen Verzerrung verlässt.</li>
+          <li>Renaming: changing only upper and lower case works everywhere, Live Photos keep photo and video together, and batch rename reports conflicts before it starts.</li>
+          <li xml:lang="de">Umbenennen: Nur Groß- und Kleinschreibung zu ändern klappt überall, bei Live Photos bleiben Foto und Video zusammen, und das Stapelumbenennen meldet Konflikte, bevor es beginnt.</li>
+          <li>Immich, Nextcloud and the phone page: large transfers run through, stalled ones end with a message, and failed uploads are shown.</li>
+          <li xml:lang="de">Immich, Nextcloud und die mobile Seite: Große Übertragungen laufen durch, stehende enden mit einer Meldung, und gescheiterte Uploads werden angezeigt.</li>
+          <li>Fixes: TIFF files with transparency or taken in portrait, portrait WebP and JPEG XL photos after export, and many more.</li>
+          <li xml:lang="de">Behoben: TIFF-Dateien mit Transparenz oder im Hochformat, WebP- und JPEG-XL-Fotos im Hochformat nach dem Export und vieles mehr.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.2-1" date="2026-12-22">
       <description>
         <p>This update brings a tidier interface, moving the content of a selection and better exposure for JPEG photos:</p>

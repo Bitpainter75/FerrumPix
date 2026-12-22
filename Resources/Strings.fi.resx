@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Asetukset</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Muokkauksen ja esikatselun asetukset.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Sivupaneelin kansio- ja tiedostonäkymän asetukset.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>kohde</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Ruudukko</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Käynnistyksen ja kielen perusasetukset.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Korkeus</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Määrittää, mitä tilaa käytetään, kun FerrumPix avataan kuva parametrina.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Määrittää, miten kuvat näytetään avattaessa.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Määrittää, kuinka kauan kuva näkyy kuvaesityksessä.</value>
@@ -5088,9 +5076,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Kolme työkalua tarvitsee mallitiedoston, jonka voi ladata GitHubista.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Siihen puuttuu mallitiedosto. Sen voi ladata asetuksissa kohdasta Mallit.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>Sumennus määräytyy jokaiselle kuvapisteelle sen etäisyydestä.</value>
   </data>
@@ -5981,9 +5966,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>Henkilöiden tunnistus on pois käytöstä.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Ota se käyttöön asetuksissa kohdassa ”Henkilöt” ja anna sen jälkeen käydä kansio läpi. Kaikki lasketaan tällä laitteella.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Ota tunnistus käyttöön tai poista se käytöstä ja määritä pienin tunnistettava henkilö</value>
@@ -7083,9 +7065,6 @@
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Nämä tiedostot ovat järjestelmän kansiossa. FerrumPix ei koskaan poista sieltä mitään, ei edes sallituilla tiedostotoiminnoilla henkilökohtaisen kansion ulkopuolella.</value>
   </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Nämä tiedostot ovat henkilökohtaisen kansion ulkopuolella. FerrumPix ei poista sieltä mitään. Sen voi sallia kohdassa Asetukset, Galleria, Salli tiedostotoiminnot henkilökohtaisen kansion ulkopuolella.</value>
-  </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Tämä kansio on suojattu, esimerkiksi henkilökohtainen kansio, kuvakansio tai itse asema tai verkkojako. FerrumPix ei poista sitä, vain sen sisällön.</value>
   </data>
@@ -8080,9 +8059,6 @@
   </data>
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>Kirjoita tekoälyavainsanat XMP-tiedostoon</value>
-  </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>Pois: tulokset jäävät vain FerrumPixiin. Päällä: termit kirjoitetaan lisäksi XMP-tiedostoon alla valitulla kielellä; uusia sidecar-tiedostoja syntyy vain, jos se on sallittu yllä kohdassa Metatiedot.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Paikallinen malli kuvien automaattisiin avainsanoihin</value>
@@ -10851,12 +10827,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} lisää valmistajan, {model} mallin, {camera} molemmat ilman toistuvaa valmistajaa. Jos tieto puuttuu, tilalla on Ei kameraa, videolla Video.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>Kohde on niiden kansioiden ulkopuolella, joihin FerrumPix saa kirjoittaa. Sen voi sallia kohdassa Asetukset, Galleria, Salli tiedostotoiminnot henkilökohtaisen kansion ulkopuolella.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>Toinen kansio on niiden kansioiden ulkopuolella, joihin FerrumPix saa kirjoittaa. Sen voi sallia kohdassa Asetukset, Galleria, Salli tiedostotoiminnot henkilökohtaisen kansion ulkopuolella.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>Varmuuskopiolta puuttuu vielä toinen kansio.</value>
   </data>
@@ -11223,9 +11193,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Muutama nopea valinta, ja FerrumPix tuntuu omalta.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Jotkin työkalut käyttävät malleja, jotka toimivat tällä tietokoneella. Lataa tarvitsemasi nyt tai myöhemmin kohdassa Asetukset, Mallit.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix voi antaa raskaan työn näytönohjaimelle.</value>
   </data>
@@ -11234,9 +11201,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Kaikki valitut mallit ovat valmiina.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>Voit muuttaa sitä milloin tahansa kohdassa Asetukset, Ulkoasu.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Napsauta kohdetta, maski syntyy itsestään.</value>
@@ -12352,9 +12316,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Pääkansio</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>Säätöjen kansioon ei saada yhteyttä: {0}. Se määritetään asetuksissa kohdassa Muokkain.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Kirjoita nimi.</value>
   </data>
@@ -12946,9 +12907,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Avaa lukitus</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Lukitse ja näytä kirjautumisikkuna (vain salasanalla, katso Asetukset, Käyttöoikeus)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13480,14 +13438,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>Mobiilisivulle, ilmoituksiin ja tälle käyttäjälle lähetettäviin viesteihin. Täysi käyttöliittymä pysyy sovelluksen kielellä.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Käyttäjien hallinta</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Selain ja mobiilinäkymä</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Lukitse ja näytä kirjautumisikkuna (vain salasanalla, katso Asetukset, Käyttäjien hallinta)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>Tämä jako on suojattu salasanalla.</value>
@@ -13581,9 +13533,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Tätä kansiota ei voi jakaa.</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>Linkki on voimassa 30 päivää, ilman salasanaa, lataus sallittuna, ilman sijaintia ja henkilöitä. Voit muuttaa tai perua sen mobiilinäkymässä kohdassa Omat jaot ja asetuksissa kohdassa Jaot.</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Poistettu käyttäjä</value>
@@ -14599,9 +14548,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>Miltä muokkaimen pitäisi näyttää?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Voit muuttaa tätä milloin tahansa kohdassa Asetukset, Muokkain.</value>
-  </data>
   <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
     <value>Laske objektiivikorjaus mukaan</value>
   </data>
@@ -15393,5 +15339,269 @@
   </data>
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>Suuret esikatselut luettelossa, jotta tärähtäneet tai väärin valotetut kuvat löytyvät</value>
+  </data>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>Pois: tulokset jäävät vain FerrumPixiin. Päällä: termit kirjoitetaan lisäksi XMP-tiedostoon alla valitulla kielellä; uusia sidecar-tiedostoja syntyy vain, jos se on sallittu kohdassa Kirjasto ja metatiedot, Metatietojen kirjoittaminen.</value>
+  </data>
+  <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
+    <value>Ulkoasu ja työtila</value>
+  </data>
+  <data name="Durchsehen_und_Bewerten_93032dba" xml:space="preserve">
+    <value>Selaus ja arviointi</value>
+  </data>
+  <data name="RAW_und_Farbe_67698dad" xml:space="preserve">
+    <value>RAW ja väri</value>
+  </data>
+  <data name="Import_Speichern_und_Export_3d31b0ea" xml:space="preserve">
+    <value>Tuonti, tallennus ja vienti</value>
+  </data>
+  <data name="Bibliothek_und_Metadaten_7058fe6a" xml:space="preserve">
+    <value>Kirjasto ja metatiedot</value>
+  </data>
+  <data name="KI_und_Ressourcen_9a06dde0" xml:space="preserve">
+    <value>Tekoäly ja resurssit</value>
+  </data>
+  <data name="Verbindungen_und_Karten_a56ddfa5" xml:space="preserve">
+    <value>Yhteydet ja kartat</value>
+  </data>
+  <data name="Leistung_und_Speicher_4695f584" xml:space="preserve">
+    <value>Suorituskyky ja tallennustila</value>
+  </data>
+  <data name="Hilfe_und_Info_704899be" xml:space="preserve">
+    <value>Ohje ja tietoja</value>
+  </data>
+  <data name="Ge_nderte_Einstellungen_9c220b6b" xml:space="preserve">
+    <value>Muutetut asetukset</value>
+  </data>
+  <data name="Nach_Aufgaben_488522b5" xml:space="preserve">
+    <value>Tehtävän mukaan</value>
+  </data>
+  <data name="Start_952f3754" xml:space="preserve">
+    <value>Käynnistys</value>
+  </data>
+  <data name="Sprache_und_Datum_71448f13" xml:space="preserve">
+    <value>Kieli ja päivämäärä</value>
+  </data>
+  <data name="L_schen_und_Dateizugriff_6a3f30a4" xml:space="preserve">
+    <value>Poistaminen ja tiedostojen käyttö</value>
+  </data>
+  <data name="Kennwort_und_Sperre_3647b4a1" xml:space="preserve">
+    <value>Salasana ja lukitus</value>
+  </data>
+  <data name="Design_und_Farben_7858c22c" xml:space="preserve">
+    <value>Teema ja värit</value>
+  </data>
+  <data name="Schrift_und_Skalierung_f9243962" xml:space="preserve">
+    <value>Teksti ja skaalaus</value>
+  </data>
+  <data name="Maus_Trackpad_und_Stift_1b9611f5" xml:space="preserve">
+    <value>Hiiri, kosketuslevy ja kynä</value>
+  </data>
+  <data name="Arbeitsfl_che_des_Editors_ea8df335" xml:space="preserve">
+    <value>Editorin työalue</value>
+  </data>
+  <data name="Werkzeuge_des_Editors_bbfd1621" xml:space="preserve">
+    <value>Editorin työkalut</value>
+  </data>
+  <data name="Panels_und_Gruppen_des_Editors_89cd2958" xml:space="preserve">
+    <value>Editorin paneelit ja ryhmät</value>
+  </data>
+  <data name="Ordner_und_Inhalte_e75f7821" xml:space="preserve">
+    <value>Kansiot ja sisältö</value>
+  </data>
+  <data name="Anordnung_und_Beschriftung_der_Galerie_0c438f09" xml:space="preserve">
+    <value>Gallerian asettelu ja kuvatekstit</value>
+  </data>
+  <data name="Navigation_im_Viewer_5f486e32" xml:space="preserve">
+    <value>Navigointi katselimessa</value>
+  </data>
+  <data name="Bewerten_und_Aussortieren_630008f5" xml:space="preserve">
+    <value>Arviointi ja karsinta</value>
+  </data>
+  <data name="RAW_Vorschauen_79eb119b" xml:space="preserve">
+    <value>RAW-esikatselut</value>
+  </data>
+  <data name="Vorgaben_der_Entwicklung_985b0d73" xml:space="preserve">
+    <value>Kehityksen oletukset</value>
+  </data>
+  <data name="Decoder_und_entrauschte_Dateien_f905f178" xml:space="preserve">
+    <value>Dekooderi ja kohinanpoistetut tiedostot</value>
+  </data>
+  <data name="Bildschirmfarben_und_Profile_bea2fa6a" xml:space="preserve">
+    <value>Näytön värit ja profiilit</value>
+  </data>
+  <data name="Importziele_und_Dateinamen_3bf69ee2" xml:space="preserve">
+    <value>Tuontikohteet ja tiedostonimet</value>
+  </data>
+  <data name="Format_und_Qualit_t_af826040" xml:space="preserve">
+    <value>Muoto ja laatu</value>
+  </data>
+  <data name="Speichern_und_Originale_be4f38a2" xml:space="preserve">
+    <value>Tallennus ja alkuperäiset</value>
+  </data>
+  <data name="Ausgabeziele_und_Dateinamen_dbad2e9d" xml:space="preserve">
+    <value>Tulostekohteet ja tiedostonimet</value>
+  </data>
+  <data name="Text_aus_Photoshop_Dateien_067c0b9d" xml:space="preserve">
+    <value>Teksti Photoshop-tiedostoista</value>
+  </data>
+  <data name="berwachte_Ordner_und_Pflege_cbbe78d1" xml:space="preserve">
+    <value>Valvotut kansiot ja ylläpito</value>
+  </data>
+  <data name="Indizierung_1751c579" xml:space="preserve">
+    <value>Indeksointi</value>
+  </data>
+  <data name="Metadaten_schreiben_1e3769da" xml:space="preserve">
+    <value>Metatietojen kirjoittaminen</value>
+  </data>
+  <data name="Andere_Fotoprogramme_08c68746" xml:space="preserve">
+    <value>Muut kuvaohjelmat</value>
+  </data>
+  <data name="Aufr_umen_und_Sicherung_27dae949" xml:space="preserve">
+    <value>Siivous ja varmuuskopio</value>
+  </data>
+  <data name="Schriften_und_gespeicherte_Anpassungen_1d47bfcf" xml:space="preserve">
+    <value>Fontit ja tallennetut säädöt</value>
+  </data>
+  <data name="Verbindung_zu_Immich_7c5fde8a" xml:space="preserve">
+    <value>Yhteys Immichiin</value>
+  </data>
+  <data name="Immich_Verhalten_und_Pflege_37d36921" xml:space="preserve">
+    <value>Immich: toiminta ja ylläpito</value>
+  </data>
+  <data name="Verbindung_zu_Nextcloud_ecf865ba" xml:space="preserve">
+    <value>Yhteys Nextcloudiin</value>
+  </data>
+  <data name="Nextcloud_Verhalten_und_Pflege_63c83396" xml:space="preserve">
+    <value>Nextcloud: toiminta ja ylläpito</value>
+  </data>
+  <data name="Karten_und_Ortsnamen_1c745013" xml:space="preserve">
+    <value>Kartat ja paikannimet</value>
+  </data>
+  <data name="Zwischenspeicher_der_Vorschaubilder_1a556b31" xml:space="preserve">
+    <value>Pikkukuvien välimuisti</value>
+  </data>
+  <data name="Grafikkarte_und_Modelle_24d1a504" xml:space="preserve">
+    <value>Näytönohjain ja mallit</value>
+  </data>
+  <data name="Video_und_Prozessor_3ab27bf6" xml:space="preserve">
+    <value>Video ja suoritin</value>
+  </data>
+  <data name="Speicherort_der_Daten_72a5797b" xml:space="preserve">
+    <value>Tietojen sijainti</value>
+  </data>
+  <data name="Diagnose_3f1c632a" xml:space="preserve">
+    <value>Diagnostiikka</value>
+  </data>
+  <data name="FerrumPix_und_Hilfe_33aa293b" xml:space="preserve">
+    <value>FerrumPix ja ohje</value>
+  </data>
+  <data name="Alle_Einstellungen_stehen_auf_der_Werksvorgabe_948d4c19" xml:space="preserve">
+    <value>Kaikki asetukset ovat oletusarvoissaan.</value>
+  </data>
+  <data name="Diese_Einstellungen_weichen_von_der_Werksvorgabe_c194a9c9" xml:space="preserve">
+    <value>Nämä asetukset poikkeavat oletusarvoista. Napsautus vie niiden paikkaan, jossa voit muuttaa niitä.</value>
+  </data>
+  <data name="Jede_Aufgabe_sammelt_die_Einstellungen_die_dazu__42db855a" xml:space="preserve">
+    <value>Jokainen tehtävä kokoaa siihen kuuluvat asetukset. Ne pysyvät omalla paikallaan, napsautus vie sinne.</value>
+  </data>
+  <data name="Schnell_aussortieren_964dc240" xml:space="preserve">
+    <value>Nopea karsinta</value>
+  </data>
+  <data name="Eine_gro_e_Aufnahmeserie_durchsehen_bl_ttern_bew_f07facf6" xml:space="preserve">
+    <value>Käy läpi suuri kuvasarja: selaa, arvioi, pinoa, esikatselut.</value>
+  </data>
+  <data name="Genaue_Vorschau_2403030c" xml:space="preserve">
+    <value>Tarkka esikatselu</value>
+  </data>
+  <data name="RAW_Entwicklung_Sch_rfe_zwischengespeicherte_Vor_bff27693" xml:space="preserve">
+    <value>RAW-kehitys, terävyys, välimuistin pikkukuvat ja näytön värit.</value>
+  </data>
+  <data name="Den_Editor_einrichten_7d1c58c7" xml:space="preserve">
+    <value>Editorin järjestäminen</value>
+  </data>
+  <data name="Arbeitsfl_che_Werkzeuge_Panels_Ebenen_und_der_Fi_2c325435" xml:space="preserve">
+    <value>Työalue, työkalut, paneelit, tasot ja filminauha editorissa.</value>
+  </data>
+  <data name="Durchsehen_anpassen_eafa3c5f" xml:space="preserve">
+    <value>Selauksen mukauttaminen</value>
+  </data>
+  <data name="Kacheln_Angaben_Info_Leiste_und_Filmstreifen_der_315c3df7" xml:space="preserve">
+    <value>Ruudut, kuvatekstit, tietopaneeli ja filminauha galleriassa ja katselimessa.</value>
+  </data>
+  <data name="Import_und_Ausgabe_1f150ee8" xml:space="preserve">
+    <value>Tuonti ja tulosteet</value>
+  </data>
+  <data name="Namen_beim_Import_Ziele_beim_Speichern_und_Expor_d198279e" xml:space="preserve">
+    <value>Nimet tuonnissa, kohteet tallennuksessa ja viennissä, laatu ja metatiedot.</value>
+  </data>
+  <data name="Ausgangspunkt_f_r_RAWs_1dbab15f" xml:space="preserve">
+    <value>RAW-kuvien lähtökohta</value>
+  </data>
+  <data name="Vorgaben_je_Kamera_Objektivkorrektur_Sch_rfe_und_ee08a12b" xml:space="preserve">
+    <value>Kamerakohtaiset oletukset, objektiivikorjaus, terävyys ja kohina, dekooderi ja kohinanpoistetut tiedostot.</value>
+  </data>
+  <data name="Mit_anderen_Programmen_arbeiten_0d098d8f" xml:space="preserve">
+    <value>Työskentely muiden ohjelmien kanssa</value>
+  </data>
+  <data name="Bewertungen_Stichw_rter_Beistelldateien_und_Date_02fb6b75" xml:space="preserve">
+    <value>Arviot, avainsanat, sivutiedostot ja tiedot muista kuvaohjelmista.</value>
+  </data>
+  <data name="Originale_und_Daten_sch_tzen_1a7bfdc1" xml:space="preserve">
+    <value>Alkuperäisten ja tietojen suojaus</value>
+  </data>
+  <data name="L_schen_hier_und_auf_Servern_Speichern_Zugang_un_530dc42d" xml:space="preserve">
+    <value>Poistaminen täällä ja palvelimilla, tallennus, käyttöoikeus ja varmuuskopio.</value>
+  </data>
+  <data name="Personen_und_KI_Stichw_rter_7100ab2c" xml:space="preserve">
+    <value>Henkilöt ja tekoälyn avainsanat</value>
+  </data>
+  <data name="Erkennung_auf_diesem_Ger_t_Modelle_Indizierung_u_b55389dd" xml:space="preserve">
+    <value>Tunnistus tällä laitteella, mallit, indeksointi ja mitä niistä menee tiedostoihin.</value>
+  </data>
+  <data name="Tempo_und_Speicherplatz_49d39565" xml:space="preserve">
+    <value>Nopeus ja tallennustila</value>
+  </data>
+  <data name="Vorschaubilder_Grafikkarte_Prozessor_Datenordner_6b59621b" xml:space="preserve">
+    <value>Pikkukuvat, näytönohjain, suoritin, tietokansio ja taustaindeksointi.</value>
+  </data>
+  <data name="Eigener_Fotoserver_aeb39d47" xml:space="preserve">
+    <value>Oma kuvapalvelin</value>
+  </data>
+  <data name="Immich_oder_Nextcloud_verbinden_abgleichen_hochl_a225d1b8" xml:space="preserve">
+    <value>Yhdistä, synkronoi, lataa ja ylläpidä Immichiä tai Nextcloudia.</value>
+  </data>
+  <data name="Karten_und_Aufnahmeorte_35141ccf" xml:space="preserve">
+    <value>Kartat ja kuvauspaikat</value>
+  </data>
+  <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
+    <value>Karttaruudut internetistä, paikannimet tällä laitteella ja mitä menee tiedostoihin.</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>Käyttöoikeus ja käyttäjät</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Nämä tiedostot ovat henkilökohtaisen kansion ulkopuolella. FerrumPix ei poista sieltä mitään. Sen voi sallia kohdassa Asetukset, Yleiset, Salli tiedostotoiminnot henkilökohtaisen kansion ulkopuolella.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>Kohde on niiden kansioiden ulkopuolella, joihin FerrumPix saa kirjoittaa. Sen voi sallia kohdassa Asetukset, Yleiset, Salli tiedostotoiminnot henkilökohtaisen kansion ulkopuolella.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>Toinen kansio on niiden kansioiden ulkopuolella, joihin FerrumPix saa kirjoittaa. Sen voi sallia kohdassa Asetukset, Yleiset, Salli tiedostotoiminnot henkilökohtaisen kansion ulkopuolella.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Lukitse ja näytä kirjautumisikkuna (vain salasanalla, katso Asetukset, Käyttöoikeus ja käyttäjät)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>Voit muuttaa sitä milloin tahansa kohdassa Asetukset, Ulkoasu ja työtila.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Jotkin työkalut käyttävät malleja, jotka toimivat tällä tietokoneella. Lataa tarvitsemasi nyt tai myöhemmin kohdassa Asetukset, Tekoäly ja resurssit, Mallit.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Ota se käyttöön asetuksissa kohdassa ”Tekoäly ja resurssit, Henkilöt” ja anna sen jälkeen käydä kansio läpi. Kaikki lasketaan tällä laitteella.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>Linkki on voimassa 30 päivää, ilman salasanaa, lataus sallittuna, ilman sijaintia ja henkilöitä. Voit muuttaa tai perua sen mobiilinäkymässä kohdassa Omat jaot ja asetuksissa kohdassa Käyttöoikeus ja käyttäjät, Jaot.</value>
   </data>
 </root>

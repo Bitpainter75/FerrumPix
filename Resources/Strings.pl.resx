@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Ustawienia</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Ustawienia obróbki i podglądu.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Ustawienia widoku folderów i plików w panelu bocznym.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>element</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Siatka</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Podstawowe ustawienia uruchamiania i języka.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Wysokość</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Określa, który tryb jest używany, gdy FerrumPix zostanie otwarty z obrazem jako parametrem.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Określa, jak obrazy są wyświetlane po otwarciu.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Określa, jak długo obraz pozostaje widoczny w pokazie slajdów.</value>
@@ -5088,9 +5076,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Trzy narzędzia potrzebują pliku modelu, który można pobrać z GitHub.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Do tego brakuje pliku modelu. Można go pobrać w ustawieniach w sekcji „Modele”.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>Rozmycie bierze się dla każdego punktu obrazu z jego odległości.</value>
   </data>
@@ -5981,9 +5966,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>Rozpoznawanie osób jest wyłączone.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Włącz je w ustawieniach w sekcji „Osoby”, a następnie każ przeszukać folder. Wszystko liczy się na tym urządzeniu.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Włącz lub wyłącz rozpoznawanie i ustal najmniejszą rozpoznawaną osobę</value>
@@ -7083,9 +7065,6 @@
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Te pliki leżą w folderze systemowym. FerrumPix nigdy niczego tam nie usuwa, nawet przy dozwolonych operacjach na plikach poza folderem osobistym.</value>
   </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Te pliki leżą poza folderem osobistym. FerrumPix niczego tam nie usuwa. Można na to zezwolić w Ustawienia, Galeria, Zezwalaj na operacje na plikach poza folderem osobistym.</value>
-  </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Ten folder jest chroniony, na przykład folder osobisty, folder obrazów albo sam dysk lub udział sieciowy. FerrumPix go nie usuwa, tylko to, co jest w środku.</value>
   </data>
@@ -8080,9 +8059,6 @@
   </data>
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>Zapisuj słowa kluczowe AI w XMP</value>
-  </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>Wyłączone: wyniki pozostają tylko w FerrumPix. Włączone: pojęcia są dodatkowo zapisywane w XMP, w języku wybranym poniżej; nowe pliki sidecar powstają tylko wtedy, gdy zezwolono na to powyżej przy metadanych.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Lokalny model do automatycznych słów kluczowych zdjęć</value>
@@ -10851,12 +10827,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} wstawia producenta, {model} model, {camera} oba bez powtórzonego producenta. Gdy brak danych, pojawia się Bez aparatu, dla wideo Wideo.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>Cel leży poza folderami, do których FerrumPix może zapisywać. Można na to zezwolić w Ustawienia, Galeria, Zezwalaj na operacje na plikach poza folderem osobistym.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>Drugi folder leży poza folderami, do których FerrumPix może zapisywać. Można na to zezwolić w Ustawienia, Galeria, Zezwalaj na operacje na plikach poza folderem osobistym.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>Kopii zapasowej brakuje jeszcze drugiego folderu.</value>
   </data>
@@ -11223,9 +11193,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Kilka szybkich wyborów i FerrumPix będzie jak Twój.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Niektóre narzędzia korzystają z modeli działających na tym komputerze. Pobierz teraz, czego potrzebujesz, albo później w Ustawienia, Modele.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix może przekazać wymagającą pracę karcie graficznej.</value>
   </data>
@@ -11234,9 +11201,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Wszystkie wybrane modele są gotowe.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>Zmienisz to w każdej chwili w Ustawienia, Wygląd.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Kliknij obiekt, maska powstanie sama.</value>
@@ -12352,9 +12316,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Folder główny</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>Folder korekt jest niedostępny: {0}. Ustawia się go w ustawieniach, w sekcji Edytor.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Wpisz nazwę.</value>
   </data>
@@ -12946,9 +12907,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Odblokuj</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Zablokuj i pokaż okno logowania (tylko z hasłem, zobacz Ustawienia, Dostęp)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13480,14 +13438,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>Dla strony mobilnej, komunikatów i wiadomości do tego użytkownika. Pełny interfejs pozostaje w języku aplikacji.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Zarządzanie użytkownikami</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Przeglądarka i widok mobilny</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Zablokuj i pokaż okno logowania (tylko z hasłem, zobacz Ustawienia, Zarządzanie użytkownikami)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>To udostępnienie jest chronione hasłem.</value>
@@ -13581,9 +13533,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Tego folderu nie można udostępnić.</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>Link jest ważny 30 dni, bez hasła, z pobieraniem, bez miejsca i osób. Możesz go zmienić lub odwołać w widoku mobilnym w sekcji Moje udostępnienia i w ustawieniach w sekcji Udostępnienia.</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Usunięty użytkownik</value>
@@ -14599,9 +14548,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>Jak ma wyglądać edytor?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Możesz to zmienić w każdej chwili w Ustawieniach, w sekcji Edytor.</value>
-  </data>
   <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
     <value>Uwzględnij korekcję obiektywu</value>
   </data>
@@ -15393,5 +15339,269 @@
   </data>
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>Duże podglądy na liście, aby znaleźć poruszone lub źle naświetlone ujęcia</value>
+  </data>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>Wyłączone: wyniki pozostają tylko w FerrumPix. Włączone: pojęcia są dodatkowo zapisywane w XMP, w języku wybranym poniżej; nowe pliki sidecar powstają tylko wtedy, gdy zezwolono na to w Biblioteka i metadane, Zapisywanie metadanych.</value>
+  </data>
+  <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
+    <value>Wygląd i obszar roboczy</value>
+  </data>
+  <data name="Durchsehen_und_Bewerten_93032dba" xml:space="preserve">
+    <value>Przeglądanie i ocenianie</value>
+  </data>
+  <data name="RAW_und_Farbe_67698dad" xml:space="preserve">
+    <value>RAW i kolor</value>
+  </data>
+  <data name="Import_Speichern_und_Export_3d31b0ea" xml:space="preserve">
+    <value>Import, zapis i eksport</value>
+  </data>
+  <data name="Bibliothek_und_Metadaten_7058fe6a" xml:space="preserve">
+    <value>Biblioteka i metadane</value>
+  </data>
+  <data name="KI_und_Ressourcen_9a06dde0" xml:space="preserve">
+    <value>AI i zasoby</value>
+  </data>
+  <data name="Verbindungen_und_Karten_a56ddfa5" xml:space="preserve">
+    <value>Połączenia i mapy</value>
+  </data>
+  <data name="Leistung_und_Speicher_4695f584" xml:space="preserve">
+    <value>Wydajność i pamięć</value>
+  </data>
+  <data name="Hilfe_und_Info_704899be" xml:space="preserve">
+    <value>Pomoc i informacje</value>
+  </data>
+  <data name="Ge_nderte_Einstellungen_9c220b6b" xml:space="preserve">
+    <value>Zmienione ustawienia</value>
+  </data>
+  <data name="Nach_Aufgaben_488522b5" xml:space="preserve">
+    <value>Według zadania</value>
+  </data>
+  <data name="Start_952f3754" xml:space="preserve">
+    <value>Uruchamianie</value>
+  </data>
+  <data name="Sprache_und_Datum_71448f13" xml:space="preserve">
+    <value>Język i data</value>
+  </data>
+  <data name="L_schen_und_Dateizugriff_6a3f30a4" xml:space="preserve">
+    <value>Usuwanie i dostęp do plików</value>
+  </data>
+  <data name="Kennwort_und_Sperre_3647b4a1" xml:space="preserve">
+    <value>Hasło i blokada</value>
+  </data>
+  <data name="Design_und_Farben_7858c22c" xml:space="preserve">
+    <value>Motyw i kolory</value>
+  </data>
+  <data name="Schrift_und_Skalierung_f9243962" xml:space="preserve">
+    <value>Tekst i skalowanie</value>
+  </data>
+  <data name="Maus_Trackpad_und_Stift_1b9611f5" xml:space="preserve">
+    <value>Mysz, gładzik i pióro</value>
+  </data>
+  <data name="Arbeitsfl_che_des_Editors_ea8df335" xml:space="preserve">
+    <value>Obszar roboczy edytora</value>
+  </data>
+  <data name="Werkzeuge_des_Editors_bbfd1621" xml:space="preserve">
+    <value>Narzędzia edytora</value>
+  </data>
+  <data name="Panels_und_Gruppen_des_Editors_89cd2958" xml:space="preserve">
+    <value>Panele i grupy edytora</value>
+  </data>
+  <data name="Ordner_und_Inhalte_e75f7821" xml:space="preserve">
+    <value>Foldery i zawartość</value>
+  </data>
+  <data name="Anordnung_und_Beschriftung_der_Galerie_0c438f09" xml:space="preserve">
+    <value>Układ i podpisy galerii</value>
+  </data>
+  <data name="Navigation_im_Viewer_5f486e32" xml:space="preserve">
+    <value>Nawigacja w przeglądarce</value>
+  </data>
+  <data name="Bewerten_und_Aussortieren_630008f5" xml:space="preserve">
+    <value>Ocenianie i selekcja</value>
+  </data>
+  <data name="RAW_Vorschauen_79eb119b" xml:space="preserve">
+    <value>Podglądy RAW</value>
+  </data>
+  <data name="Vorgaben_der_Entwicklung_985b0d73" xml:space="preserve">
+    <value>Domyślne ustawienia wywoływania</value>
+  </data>
+  <data name="Decoder_und_entrauschte_Dateien_f905f178" xml:space="preserve">
+    <value>Dekoder i odszumione pliki</value>
+  </data>
+  <data name="Bildschirmfarben_und_Profile_bea2fa6a" xml:space="preserve">
+    <value>Kolory ekranu i profile</value>
+  </data>
+  <data name="Importziele_und_Dateinamen_3bf69ee2" xml:space="preserve">
+    <value>Cele importu i nazwy plików</value>
+  </data>
+  <data name="Format_und_Qualit_t_af826040" xml:space="preserve">
+    <value>Format i jakość</value>
+  </data>
+  <data name="Speichern_und_Originale_be4f38a2" xml:space="preserve">
+    <value>Zapisywanie i oryginały</value>
+  </data>
+  <data name="Ausgabeziele_und_Dateinamen_dbad2e9d" xml:space="preserve">
+    <value>Cele wyjściowe i nazwy plików</value>
+  </data>
+  <data name="Text_aus_Photoshop_Dateien_067c0b9d" xml:space="preserve">
+    <value>Tekst z plików Photoshopa</value>
+  </data>
+  <data name="berwachte_Ordner_und_Pflege_cbbe78d1" xml:space="preserve">
+    <value>Obserwowane foldery i konserwacja</value>
+  </data>
+  <data name="Indizierung_1751c579" xml:space="preserve">
+    <value>Indeksowanie</value>
+  </data>
+  <data name="Metadaten_schreiben_1e3769da" xml:space="preserve">
+    <value>Zapisywanie metadanych</value>
+  </data>
+  <data name="Andere_Fotoprogramme_08c68746" xml:space="preserve">
+    <value>Inne programy do zdjęć</value>
+  </data>
+  <data name="Aufr_umen_und_Sicherung_27dae949" xml:space="preserve">
+    <value>Porządki i kopia zapasowa</value>
+  </data>
+  <data name="Schriften_und_gespeicherte_Anpassungen_1d47bfcf" xml:space="preserve">
+    <value>Czcionki i zapisane korekty</value>
+  </data>
+  <data name="Verbindung_zu_Immich_7c5fde8a" xml:space="preserve">
+    <value>Połączenie z Immich</value>
+  </data>
+  <data name="Immich_Verhalten_und_Pflege_37d36921" xml:space="preserve">
+    <value>Immich: działanie i konserwacja</value>
+  </data>
+  <data name="Verbindung_zu_Nextcloud_ecf865ba" xml:space="preserve">
+    <value>Połączenie z Nextcloud</value>
+  </data>
+  <data name="Nextcloud_Verhalten_und_Pflege_63c83396" xml:space="preserve">
+    <value>Nextcloud: działanie i konserwacja</value>
+  </data>
+  <data name="Karten_und_Ortsnamen_1c745013" xml:space="preserve">
+    <value>Mapy i nazwy miejsc</value>
+  </data>
+  <data name="Zwischenspeicher_der_Vorschaubilder_1a556b31" xml:space="preserve">
+    <value>Pamięć podręczna miniatur</value>
+  </data>
+  <data name="Grafikkarte_und_Modelle_24d1a504" xml:space="preserve">
+    <value>Karta graficzna i modele</value>
+  </data>
+  <data name="Video_und_Prozessor_3ab27bf6" xml:space="preserve">
+    <value>Wideo i procesor</value>
+  </data>
+  <data name="Speicherort_der_Daten_72a5797b" xml:space="preserve">
+    <value>Lokalizacja danych</value>
+  </data>
+  <data name="Diagnose_3f1c632a" xml:space="preserve">
+    <value>Diagnostyka</value>
+  </data>
+  <data name="FerrumPix_und_Hilfe_33aa293b" xml:space="preserve">
+    <value>FerrumPix i pomoc</value>
+  </data>
+  <data name="Alle_Einstellungen_stehen_auf_der_Werksvorgabe_948d4c19" xml:space="preserve">
+    <value>Wszystkie ustawienia mają wartości fabryczne.</value>
+  </data>
+  <data name="Diese_Einstellungen_weichen_von_der_Werksvorgabe_c194a9c9" xml:space="preserve">
+    <value>Te ustawienia różnią się od wartości fabrycznych. Kliknięcie prowadzi do ich miejsca, gdzie można je zmienić.</value>
+  </data>
+  <data name="Jede_Aufgabe_sammelt_die_Einstellungen_die_dazu__42db855a" xml:space="preserve">
+    <value>Każde zadanie zbiera ustawienia, które do niego należą. Zostają na swoim stałym miejscu; kliknięcie tam prowadzi.</value>
+  </data>
+  <data name="Schnell_aussortieren_964dc240" xml:space="preserve">
+    <value>Szybka selekcja</value>
+  </data>
+  <data name="Eine_gro_e_Aufnahmeserie_durchsehen_bl_ttern_bew_f07facf6" xml:space="preserve">
+    <value>Przejrzeć dużą sesję: przewijać, oceniać, układać w stosy, podglądy.</value>
+  </data>
+  <data name="Genaue_Vorschau_2403030c" xml:space="preserve">
+    <value>Dokładny podgląd</value>
+  </data>
+  <data name="RAW_Entwicklung_Sch_rfe_zwischengespeicherte_Vor_bff27693" xml:space="preserve">
+    <value>Wywoływanie RAW, ostrość, miniatury w pamięci podręcznej i kolory ekranu.</value>
+  </data>
+  <data name="Den_Editor_einrichten_7d1c58c7" xml:space="preserve">
+    <value>Urządzić edytor</value>
+  </data>
+  <data name="Arbeitsfl_che_Werkzeuge_Panels_Ebenen_und_der_Fi_2c325435" xml:space="preserve">
+    <value>Obszar roboczy, narzędzia, panele, warstwy i pasek miniatur w edytorze.</value>
+  </data>
+  <data name="Durchsehen_anpassen_eafa3c5f" xml:space="preserve">
+    <value>Dostosować przeglądanie</value>
+  </data>
+  <data name="Kacheln_Angaben_Info_Leiste_und_Filmstreifen_der_315c3df7" xml:space="preserve">
+    <value>Kafelki, podpisy, panel informacji i pasek miniatur w galerii i przeglądarce.</value>
+  </data>
+  <data name="Import_und_Ausgabe_1f150ee8" xml:space="preserve">
+    <value>Import i wyjście</value>
+  </data>
+  <data name="Namen_beim_Import_Ziele_beim_Speichern_und_Expor_d198279e" xml:space="preserve">
+    <value>Nazwy przy imporcie, cele przy zapisie i eksporcie, jakość i metadane.</value>
+  </data>
+  <data name="Ausgangspunkt_f_r_RAWs_1dbab15f" xml:space="preserve">
+    <value>Punkt wyjścia dla RAW</value>
+  </data>
+  <data name="Vorgaben_je_Kamera_Objektivkorrektur_Sch_rfe_und_ee08a12b" xml:space="preserve">
+    <value>Ustawienia dla aparatu, korekcja obiektywu, ostrość i szum, dekoder i odszumione pliki.</value>
+  </data>
+  <data name="Mit_anderen_Programmen_arbeiten_0d098d8f" xml:space="preserve">
+    <value>Praca z innymi programami</value>
+  </data>
+  <data name="Bewertungen_Stichw_rter_Beistelldateien_und_Date_02fb6b75" xml:space="preserve">
+    <value>Oceny, słowa kluczowe, pliki towarzyszące i dane z innych programów do zdjęć.</value>
+  </data>
+  <data name="Originale_und_Daten_sch_tzen_1a7bfdc1" xml:space="preserve">
+    <value>Ochrona oryginałów i danych</value>
+  </data>
+  <data name="L_schen_hier_und_auf_Servern_Speichern_Zugang_un_530dc42d" xml:space="preserve">
+    <value>Usuwanie tutaj i na serwerach, zapisywanie, dostęp i kopia zapasowa.</value>
+  </data>
+  <data name="Personen_und_KI_Stichw_rter_7100ab2c" xml:space="preserve">
+    <value>Osoby i słowa kluczowe AI</value>
+  </data>
+  <data name="Erkennung_auf_diesem_Ger_t_Modelle_Indizierung_u_b55389dd" xml:space="preserve">
+    <value>Rozpoznawanie na tym urządzeniu, modele, indeksowanie i co trafia do plików.</value>
+  </data>
+  <data name="Tempo_und_Speicherplatz_49d39565" xml:space="preserve">
+    <value>Szybkość i miejsce</value>
+  </data>
+  <data name="Vorschaubilder_Grafikkarte_Prozessor_Datenordner_6b59621b" xml:space="preserve">
+    <value>Miniatury, karta graficzna, procesor, folder danych i indeksowanie w tle.</value>
+  </data>
+  <data name="Eigener_Fotoserver_aeb39d47" xml:space="preserve">
+    <value>Własny serwer zdjęć</value>
+  </data>
+  <data name="Immich_oder_Nextcloud_verbinden_abgleichen_hochl_a225d1b8" xml:space="preserve">
+    <value>Połączyć, synchronizować, przesyłać i utrzymywać Immich lub Nextcloud.</value>
+  </data>
+  <data name="Karten_und_Aufnahmeorte_35141ccf" xml:space="preserve">
+    <value>Mapy i miejsca zdjęć</value>
+  </data>
+  <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
+    <value>Kafelki map z internetu, nazwy miejsc na tym urządzeniu i co trafia do plików.</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>Dostęp i użytkownicy</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Te pliki leżą poza folderem osobistym. FerrumPix niczego tam nie usuwa. Można na to zezwolić w Ustawienia, Ogólne, Zezwalaj na operacje na plikach poza folderem osobistym.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>Cel leży poza folderami, do których FerrumPix może zapisywać. Można na to zezwolić w Ustawienia, Ogólne, Zezwalaj na operacje na plikach poza folderem osobistym.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>Drugi folder leży poza folderami, do których FerrumPix może zapisywać. Można na to zezwolić w Ustawienia, Ogólne, Zezwalaj na operacje na plikach poza folderem osobistym.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Zablokuj i pokaż okno logowania (tylko z hasłem, zobacz Ustawienia, Dostęp i użytkownicy)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>Zmienisz to w każdej chwili w Ustawienia, Wygląd i obszar roboczy.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Niektóre narzędzia korzystają z modeli działających na tym komputerze. Pobierz teraz, czego potrzebujesz, albo później w Ustawienia, AI i zasoby, Modele.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Włącz je w ustawieniach w sekcji „AI i zasoby, Osoby”, a następnie każ przeszukać folder. Wszystko liczy się na tym urządzeniu.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>Link jest ważny 30 dni, bez hasła, z pobieraniem, bez miejsca i osób. Możesz go zmienić lub odwołać w widoku mobilnym w sekcji Moje udostępnienia i w ustawieniach w sekcji Dostęp i użytkownicy, Udostępnienia.</value>
   </data>
 </root>

@@ -498,9 +498,12 @@ Public Class App
             End If
         End If
 
-        ' Nur der Merker; die Karte wird erst beim ersten Bild angesprochen. Endete die letzte
-        ' Sitzung im Treiber, geht der Schalter dabei aus.
+        ' Nur der Merker; die Karte wird erst kurz nach dem Oeffnen des Fensters angesprochen
+        ' (ScheduleGpuCheckAfterStart). Endete die letzte Sitzung im Treiber, geht der Schalter
+        ' dabei aus.
         GpuImageService.StartFromSettings()
+        ' Niemand wartet auf die Selbstpruefung der Karte; bis sie durch ist, rechnet der Prozessor.
+        ImageProcessor.UseBackgroundGpuCheck()
         ' Ebenso fuer die Anzeige im Reglerzug auf der Karte des Fensters.
         Controls.GpuDragDisplay.StartFromSettings()
         ' EINMAL beim Start nachsehen, welche gelernten Modelle vorliegen. Danach steht fuer
@@ -522,6 +525,7 @@ Public Class App
         Dim win = New MainWindow()
         win.DataContext = vm
         desktop.MainWindow = win
+        AddHandler win.Opened, Sub(s, e) ScheduleGpuCheckAfterStart()
         ' Die eine Abfrage nach einer neueren Fassung je Sitzung. Hier und nicht im ViewModel:
         ' der Pruefstand baut das ViewModel dutzendfach und soll dabei nichts abrufen.
         vm.Settings?.BeginUpdateCheck()
@@ -529,6 +533,27 @@ Public Class App
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose
         BuildApplicationMenu(vm)
         If showNow Then win.Show()
+    End Sub
+
+    ''' <summary>So lange nach dem Oeffnen des Fensters beginnt die Selbstpruefung der Karte: die
+    ''' Galerie hat ihre ersten Kacheln dann meist gezeichnet.</summary>
+    Private Const GpuCheckAfterStartSeconds As Double = 2.0
+
+    ''' <summary>Die Selbstpruefung der Karte kurz nach dem Start im Hintergrund, wenn der
+    ''' Anzeigefaden ruht. Sie uebersetzt den Shader der Punktkette; ohne Treffer im
+    ''' Shader-Speicher des Treibers (nach jedem Update mit geaendertem Shader, oder wenn der
+    ''' Speicher voll ist) dauert das Sekunden. Kam sie erst mit dem ersten Oeffnen des Editors,
+    ''' stand das Oeffnen so lange. Oeffnet jemand den Editor schon vorher, stoesst das Oeffnen
+    ''' sie selbst an und rechnet bis dahin auf dem Prozessor (ImageProcessor.EnsureGpuChecked).</summary>
+    Private Shared Sub ScheduleGpuCheckAfterStart()
+        Dim timer As New Avalonia.Threading.DispatcherTimer With {.Interval = TimeSpan.FromSeconds(GpuCheckAfterStartSeconds)}
+        AddHandler timer.Tick,
+            Sub()
+                timer.Stop()
+                Avalonia.Threading.Dispatcher.UIThread.Post(Sub() ImageProcessor.StartGpuCheckInBackground(),
+                                                            Avalonia.Threading.DispatcherPriority.ApplicationIdle)
+            End Sub
+        timer.Start()
     End Sub
 
     ''' <summary>Das Programmmenue in der Menueleiste des Mac.

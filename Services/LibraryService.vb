@@ -2531,13 +2531,21 @@ Namespace Services
         ''' Zusammengefasst, weil die beiden nie einzeln richtig sind: ohne die Katalogzeilen ist die
         ''' Handarbeit weg, ohne die Kacheln rechnet der nächste Blick den ganzen Ordner neu und die
         ''' alten Bilder bleiben als Müll liegen. Wer einen neuen Verschiebeweg baut, ruft diese eine
-        ''' Stelle und muss an keine zwei denken.</summary>
+        ''' Stelle und muss an keine zwei denken.
+        '''
+        ''' Zuerst ziehen die Rechte der Browser-Benutzer um: die Katalogzeilen am neuen Ort dürfen
+        ''' erst erscheinen, wenn dort dieselben Regeln gelten wie vorher am alten.</summary>
         ''' <returns>Umgeschriebene Katalogzeilen und umbenannte Kacheln.</returns>
         Public Function MoveEverythingForPath(oldPath As String, newPath As String) As (CatalogRows As Integer, Thumbnails As Integer)
+            UserAccountService.MoveFolderRules(oldPath, newPath)
             Dim rows = MoveCatalogEntries(oldPath, newPath)
             Dim thumbs = ThumbnailCacheService.MoveCachedThumbnails(oldPath, newPath)
             ' Freigaben per Link zeigen weiter auf die Datei bzw. den Ordner (ShareStore).
             ShareStore.MovePath(oldPath, newPath)
+            ' Stichwoerter und Bewertungen, die noch nicht in der Datei stehen. Nach den
+            ' Katalogzeilen: die Schreiber lesen den Katalog unter dem neuen Pfad.
+            KeywordFileWriter.MovePath(oldPath, newPath)
+            CatalogMarkFileWriter.MovePath(oldPath, newPath)
             RaiseEvent PathMoved(Me, (oldPath, newPath))
             Return (rows, thumbs)
         End Function

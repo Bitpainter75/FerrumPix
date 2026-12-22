@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Innstillinger</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Innstillinger for redigering og forhåndsvisning.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Innstillinger for mappe- og filvisningen i sidepanelet.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>element</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Rutenett</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Grunnleggende innstillinger for oppstart og språk.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Høyde</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>Bestemmer hvilken modus som brukes når FerrumPix åpnes med et bilde som parameter.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Bestemmer hvordan bilder vises når de åpnes.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Bestemmer hvor lenge et bilde er synlig i lysbildeframvisningen.</value>
@@ -5088,9 +5076,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Tre verktøy trenger en modellfil som kan hentes fra GitHub.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Det mangler en modellfil til det. Den kan hentes i innstillingene under Modeller.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>Uskarpheten kommer for hvert bildepunkt av avstanden til det.</value>
   </data>
@@ -5981,9 +5966,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>Persongjenkjenningen er slått av.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Slå den på i innstillingene under «Personer», og la deretter en mappe bli gjennomsøkt. Alt beregnes på denne enheten.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Slå gjenkjenningen på eller av, og angi den minste gjenkjente personen</value>
@@ -7083,9 +7065,6 @@
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Disse filene ligger i en systemmappe. Der sletter FerrumPix aldri noe, heller ikke med tillatte filoperasjoner utenfor den personlige mappen.</value>
   </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Disse filene ligger utenfor den personlige mappen. FerrumPix sletter ingenting der. Det kan tillates under Innstillinger, Galleri, Tillat filoperasjoner utenfor den personlige mappen.</value>
-  </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Denne mappen er beskyttet, for eksempel den personlige mappen, bildemappen eller selve en stasjon eller nettverksdeling. FerrumPix sletter den ikke, bare det som ligger i den.</value>
   </data>
@@ -8080,9 +8059,6 @@
   </data>
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>Skriv KI-nøkkelord til XMP</value>
-  </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>Av: resultatene blir bare i FerrumPix. På: begrepene skrives også til XMP, på språket som er valgt nedenfor; nye sidecar-filer opprettes bare hvis det er tillatt under Metadata ovenfor.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Lokal modell for automatiske bildenøkkelord</value>
@@ -10851,12 +10827,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} setter inn produsenten, {model} modellen, {camera} begge uten gjentatt produsent. Mangler opplysningen, står det Uten kamera, for en video Video.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>Målet ligger utenfor mappene FerrumPix kan skrive til. Det kan tillates under Innstillinger, Galleri, Tillat filoperasjoner utenfor den personlige mappen.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>Den andre mappen ligger utenfor mappene FerrumPix kan skrive til. Det kan tillates under Innstillinger, Galleri, Tillat filoperasjoner utenfor den personlige mappen.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>Sikkerhetskopien mangler fortsatt den andre mappen.</value>
   </data>
@@ -11223,9 +11193,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Noen raske valg, så føles FerrumPix som ditt.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Noen verktøy bruker modeller som kjører på denne datamaskinen. Last ned det du trenger nå, eller senere under Innstillinger, Modeller.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix kan gi krevende arbeid til grafikkortet.</value>
   </data>
@@ -11234,9 +11201,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Alle valgte modeller er klare.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>Du kan endre det når som helst under Innstillinger, Utseende.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Klikk på et objekt, masken lages av seg selv.</value>
@@ -12352,9 +12316,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Hovedmappe</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>Mappen for justeringer er ikke tilgjengelig: {0}. Den angis i innstillingene under Redigering.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Skriv inn et navn.</value>
   </data>
@@ -12946,9 +12907,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Lås opp</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Lås og vis påloggingsvinduet (bare med passord, se Innstillinger, Tilgang)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13480,14 +13438,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>For mobilsiden, varsler og meldinger til brukeren. Det fullstendige grensesnittet beholder programmets språk.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Brukeradministrasjon</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Nettleser og mobilvisning</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Lås og vis påloggingsvinduet (bare med passord, se Innstillinger, Brukeradministrasjon)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>Denne delingen er beskyttet med et passord.</value>
@@ -13581,9 +13533,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Denne mappen kan ikke deles.</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>Lenken gjelder i 30 dager, uten passord, med henting, uten sted og personer. Du kan endre eller trekke den tilbake i mobilvisningen under Mine delinger og i innstillingene under Delinger.</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Slettet bruker</value>
@@ -14599,9 +14548,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>Hvordan skal redigeringen se ut?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Du kan når som helst endre dette under Innstillinger, Redigering.</value>
-  </data>
   <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
     <value>Bak inn objektivkorrigering</value>
   </data>
@@ -15393,5 +15339,269 @@
   </data>
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>Store forhåndsvisninger i listen, for å finne uskarpe eller feileksponerte bilder</value>
+  </data>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>Av: resultatene blir bare i FerrumPix. På: begrepene skrives også til XMP, på språket som er valgt nedenfor; nye sidecar-filer opprettes bare hvis det er tillatt under Bibliotek og metadata, Skrive metadata.</value>
+  </data>
+  <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
+    <value>Utseende og arbeidsområde</value>
+  </data>
+  <data name="Durchsehen_und_Bewerten_93032dba" xml:space="preserve">
+    <value>Bla gjennom og vurdere</value>
+  </data>
+  <data name="RAW_und_Farbe_67698dad" xml:space="preserve">
+    <value>RAW og farge</value>
+  </data>
+  <data name="Import_Speichern_und_Export_3d31b0ea" xml:space="preserve">
+    <value>Import, lagring og eksport</value>
+  </data>
+  <data name="Bibliothek_und_Metadaten_7058fe6a" xml:space="preserve">
+    <value>Bibliotek og metadata</value>
+  </data>
+  <data name="KI_und_Ressourcen_9a06dde0" xml:space="preserve">
+    <value>AI og ressurser</value>
+  </data>
+  <data name="Verbindungen_und_Karten_a56ddfa5" xml:space="preserve">
+    <value>Tilkoblinger og kart</value>
+  </data>
+  <data name="Leistung_und_Speicher_4695f584" xml:space="preserve">
+    <value>Ytelse og lagring</value>
+  </data>
+  <data name="Hilfe_und_Info_704899be" xml:space="preserve">
+    <value>Hjelp og om</value>
+  </data>
+  <data name="Ge_nderte_Einstellungen_9c220b6b" xml:space="preserve">
+    <value>Endrede innstillinger</value>
+  </data>
+  <data name="Nach_Aufgaben_488522b5" xml:space="preserve">
+    <value>Etter oppgave</value>
+  </data>
+  <data name="Start_952f3754" xml:space="preserve">
+    <value>Oppstart</value>
+  </data>
+  <data name="Sprache_und_Datum_71448f13" xml:space="preserve">
+    <value>Språk og dato</value>
+  </data>
+  <data name="L_schen_und_Dateizugriff_6a3f30a4" xml:space="preserve">
+    <value>Sletting og filtilgang</value>
+  </data>
+  <data name="Kennwort_und_Sperre_3647b4a1" xml:space="preserve">
+    <value>Passord og låsing</value>
+  </data>
+  <data name="Design_und_Farben_7858c22c" xml:space="preserve">
+    <value>Tema og farger</value>
+  </data>
+  <data name="Schrift_und_Skalierung_f9243962" xml:space="preserve">
+    <value>Tekst og skalering</value>
+  </data>
+  <data name="Maus_Trackpad_und_Stift_1b9611f5" xml:space="preserve">
+    <value>Mus, styreflate og penn</value>
+  </data>
+  <data name="Arbeitsfl_che_des_Editors_ea8df335" xml:space="preserve">
+    <value>Redigeringsprogrammets arbeidsflate</value>
+  </data>
+  <data name="Werkzeuge_des_Editors_bbfd1621" xml:space="preserve">
+    <value>Redigeringsprogrammets verktøy</value>
+  </data>
+  <data name="Panels_und_Gruppen_des_Editors_89cd2958" xml:space="preserve">
+    <value>Redigeringsprogrammets paneler og grupper</value>
+  </data>
+  <data name="Ordner_und_Inhalte_e75f7821" xml:space="preserve">
+    <value>Mapper og innhold</value>
+  </data>
+  <data name="Anordnung_und_Beschriftung_der_Galerie_0c438f09" xml:space="preserve">
+    <value>Galleriets oppsett og bildetekster</value>
+  </data>
+  <data name="Navigation_im_Viewer_5f486e32" xml:space="preserve">
+    <value>Navigering i visningen</value>
+  </data>
+  <data name="Bewerten_und_Aussortieren_630008f5" xml:space="preserve">
+    <value>Vurdere og sortere ut</value>
+  </data>
+  <data name="RAW_Vorschauen_79eb119b" xml:space="preserve">
+    <value>RAW-forhåndsvisninger</value>
+  </data>
+  <data name="Vorgaben_der_Entwicklung_985b0d73" xml:space="preserve">
+    <value>Standarder for fremkalling</value>
+  </data>
+  <data name="Decoder_und_entrauschte_Dateien_f905f178" xml:space="preserve">
+    <value>Dekoder og støyreduserte filer</value>
+  </data>
+  <data name="Bildschirmfarben_und_Profile_bea2fa6a" xml:space="preserve">
+    <value>Skjermfarger og profiler</value>
+  </data>
+  <data name="Importziele_und_Dateinamen_3bf69ee2" xml:space="preserve">
+    <value>Importmål og filnavn</value>
+  </data>
+  <data name="Format_und_Qualit_t_af826040" xml:space="preserve">
+    <value>Format og kvalitet</value>
+  </data>
+  <data name="Speichern_und_Originale_be4f38a2" xml:space="preserve">
+    <value>Lagring og originaler</value>
+  </data>
+  <data name="Ausgabeziele_und_Dateinamen_dbad2e9d" xml:space="preserve">
+    <value>Utdatamål og filnavn</value>
+  </data>
+  <data name="Text_aus_Photoshop_Dateien_067c0b9d" xml:space="preserve">
+    <value>Tekst fra Photoshop-filer</value>
+  </data>
+  <data name="berwachte_Ordner_und_Pflege_cbbe78d1" xml:space="preserve">
+    <value>Overvåkede mapper og vedlikehold</value>
+  </data>
+  <data name="Indizierung_1751c579" xml:space="preserve">
+    <value>Indeksering</value>
+  </data>
+  <data name="Metadaten_schreiben_1e3769da" xml:space="preserve">
+    <value>Skrive metadata</value>
+  </data>
+  <data name="Andere_Fotoprogramme_08c68746" xml:space="preserve">
+    <value>Andre fotoprogrammer</value>
+  </data>
+  <data name="Aufr_umen_und_Sicherung_27dae949" xml:space="preserve">
+    <value>Opprydding og sikkerhetskopi</value>
+  </data>
+  <data name="Schriften_und_gespeicherte_Anpassungen_1d47bfcf" xml:space="preserve">
+    <value>Skrifter og lagrede justeringer</value>
+  </data>
+  <data name="Verbindung_zu_Immich_7c5fde8a" xml:space="preserve">
+    <value>Tilkobling til Immich</value>
+  </data>
+  <data name="Immich_Verhalten_und_Pflege_37d36921" xml:space="preserve">
+    <value>Immich: oppførsel og vedlikehold</value>
+  </data>
+  <data name="Verbindung_zu_Nextcloud_ecf865ba" xml:space="preserve">
+    <value>Tilkobling til Nextcloud</value>
+  </data>
+  <data name="Nextcloud_Verhalten_und_Pflege_63c83396" xml:space="preserve">
+    <value>Nextcloud: oppførsel og vedlikehold</value>
+  </data>
+  <data name="Karten_und_Ortsnamen_1c745013" xml:space="preserve">
+    <value>Kart og stedsnavn</value>
+  </data>
+  <data name="Zwischenspeicher_der_Vorschaubilder_1a556b31" xml:space="preserve">
+    <value>Hurtigbuffer for miniatyrbilder</value>
+  </data>
+  <data name="Grafikkarte_und_Modelle_24d1a504" xml:space="preserve">
+    <value>Grafikkort og modeller</value>
+  </data>
+  <data name="Video_und_Prozessor_3ab27bf6" xml:space="preserve">
+    <value>Video og prosessor</value>
+  </data>
+  <data name="Speicherort_der_Daten_72a5797b" xml:space="preserve">
+    <value>Plassering av data</value>
+  </data>
+  <data name="Diagnose_3f1c632a" xml:space="preserve">
+    <value>Diagnostikk</value>
+  </data>
+  <data name="FerrumPix_und_Hilfe_33aa293b" xml:space="preserve">
+    <value>FerrumPix og hjelp</value>
+  </data>
+  <data name="Alle_Einstellungen_stehen_auf_der_Werksvorgabe_948d4c19" xml:space="preserve">
+    <value>Alle innstillinger står på standardverdien.</value>
+  </data>
+  <data name="Diese_Einstellungen_weichen_von_der_Werksvorgabe_c194a9c9" xml:space="preserve">
+    <value>Disse innstillingene avviker fra standardverdien. Et klikk tar deg til stedet deres, der du kan endre dem.</value>
+  </data>
+  <data name="Jede_Aufgabe_sammelt_die_Einstellungen_die_dazu__42db855a" xml:space="preserve">
+    <value>Hver oppgave samler innstillingene som hører til. De blir på sin faste plass, et klikk tar deg dit.</value>
+  </data>
+  <data name="Schnell_aussortieren_964dc240" xml:space="preserve">
+    <value>Rask utsortering</value>
+  </data>
+  <data name="Eine_gro_e_Aufnahmeserie_durchsehen_bl_ttern_bew_f07facf6" xml:space="preserve">
+    <value>Gå gjennom en stor fotoserie: bla, vurdere, stable, forhåndsvisninger.</value>
+  </data>
+  <data name="Genaue_Vorschau_2403030c" xml:space="preserve">
+    <value>Nøyaktig forhåndsvisning</value>
+  </data>
+  <data name="RAW_Entwicklung_Sch_rfe_zwischengespeicherte_Vor_bff27693" xml:space="preserve">
+    <value>RAW-fremkalling, skarphet, hurtigbufrede miniatyrbilder og skjermfarger.</value>
+  </data>
+  <data name="Den_Editor_einrichten_7d1c58c7" xml:space="preserve">
+    <value>Sett opp redigeringsprogrammet</value>
+  </data>
+  <data name="Arbeitsfl_che_Werkzeuge_Panels_Ebenen_und_der_Fi_2c325435" xml:space="preserve">
+    <value>Arbeidsflate, verktøy, paneler, lag og filmstripen i redigeringsprogrammet.</value>
+  </data>
+  <data name="Durchsehen_anpassen_eafa3c5f" xml:space="preserve">
+    <value>Tilpass gjennomsyn</value>
+  </data>
+  <data name="Kacheln_Angaben_Info_Leiste_und_Filmstreifen_der_315c3df7" xml:space="preserve">
+    <value>Fliser, bildetekster, infopanel og filmstripe i galleriet og visningen.</value>
+  </data>
+  <data name="Import_und_Ausgabe_1f150ee8" xml:space="preserve">
+    <value>Import og utdata</value>
+  </data>
+  <data name="Namen_beim_Import_Ziele_beim_Speichern_und_Expor_d198279e" xml:space="preserve">
+    <value>Navn ved import, mål ved lagring og eksport, kvalitet og metadata.</value>
+  </data>
+  <data name="Ausgangspunkt_f_r_RAWs_1dbab15f" xml:space="preserve">
+    <value>Utgangspunkt for RAW</value>
+  </data>
+  <data name="Vorgaben_je_Kamera_Objektivkorrektur_Sch_rfe_und_ee08a12b" xml:space="preserve">
+    <value>Standarder per kamera, objektivkorrigering, skarphet og støy, dekoder og støyreduserte filer.</value>
+  </data>
+  <data name="Mit_anderen_Programmen_arbeiten_0d098d8f" xml:space="preserve">
+    <value>Arbeid med andre programmer</value>
+  </data>
+  <data name="Bewertungen_Stichw_rter_Beistelldateien_und_Date_02fb6b75" xml:space="preserve">
+    <value>Vurderinger, nøkkelord, sidefiler og data fra andre fotoprogrammer.</value>
+  </data>
+  <data name="Originale_und_Daten_sch_tzen_1a7bfdc1" xml:space="preserve">
+    <value>Beskytt originaler og data</value>
+  </data>
+  <data name="L_schen_hier_und_auf_Servern_Speichern_Zugang_un_530dc42d" xml:space="preserve">
+    <value>Sletting her og på servere, lagring, tilgang og sikkerhetskopi.</value>
+  </data>
+  <data name="Personen_und_KI_Stichw_rter_7100ab2c" xml:space="preserve">
+    <value>Personer og AI-nøkkelord</value>
+  </data>
+  <data name="Erkennung_auf_diesem_Ger_t_Modelle_Indizierung_u_b55389dd" xml:space="preserve">
+    <value>Gjenkjenning på denne enheten, modeller, indeksering og hva som havner i filer.</value>
+  </data>
+  <data name="Tempo_und_Speicherplatz_49d39565" xml:space="preserve">
+    <value>Hastighet og lagringsplass</value>
+  </data>
+  <data name="Vorschaubilder_Grafikkarte_Prozessor_Datenordner_6b59621b" xml:space="preserve">
+    <value>Miniatyrbilder, grafikkort, prosessor, datamappe og indeksering i bakgrunnen.</value>
+  </data>
+  <data name="Eigener_Fotoserver_aeb39d47" xml:space="preserve">
+    <value>Egen fotoserver</value>
+  </data>
+  <data name="Immich_oder_Nextcloud_verbinden_abgleichen_hochl_a225d1b8" xml:space="preserve">
+    <value>Koble til, synkroniser, last opp og vedlikehold Immich eller Nextcloud.</value>
+  </data>
+  <data name="Karten_und_Aufnahmeorte_35141ccf" xml:space="preserve">
+    <value>Kart og fotosteder</value>
+  </data>
+  <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
+    <value>Kartfliser fra internett, stedsnavn på denne enheten og hva som havner i filer.</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>Tilgang og brukere</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Disse filene ligger utenfor den personlige mappen. FerrumPix sletter ingenting der. Det kan tillates under Innstillinger, Generelt, Tillat filoperasjoner utenfor den personlige mappen.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>Målet ligger utenfor mappene FerrumPix kan skrive til. Det kan tillates under Innstillinger, Generelt, Tillat filoperasjoner utenfor den personlige mappen.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>Den andre mappen ligger utenfor mappene FerrumPix kan skrive til. Det kan tillates under Innstillinger, Generelt, Tillat filoperasjoner utenfor den personlige mappen.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Lås og vis påloggingsvinduet (bare med passord, se Innstillinger, Tilgang og brukere)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>Du kan endre det når som helst under Innstillinger, Utseende og arbeidsområde.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Noen verktøy bruker modeller som kjører på denne datamaskinen. Last ned det du trenger nå, eller senere under Innstillinger, AI og ressurser, Modeller.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Slå den på i innstillingene under «AI og ressurser, Personer», og la deretter en mappe bli gjennomsøkt. Alt beregnes på denne enheten.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>Lenken gjelder i 30 dager, uten passord, med henting, uten sted og personer. Du kan endre eller trekke den tilbake i mobilvisningen under Mine delinger og i innstillingene under Tilgang og brukere, Delinger.</value>
   </data>
 </root>

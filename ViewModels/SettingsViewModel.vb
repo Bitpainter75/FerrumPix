@@ -6831,6 +6831,9 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsApplicationScaleRestartRequired))
         End Sub
 
+        ''' <summary>"Auf Standardeinstellungen zurücksetzen" ist durch, alle Werte sind gesetzt.</summary>
+        Public Event DefaultsRestored As EventHandler
+
         Private Sub ResetToDefaults()
             ' Die Staerke des Entrauschens gehoert dazu: sie hat eine Vorgabe, und "auf
             ' Standardeinstellungen zuruecksetzen" soll sie wiederherstellen. Die Panelbreite und
@@ -6980,6 +6983,7 @@ Namespace ViewModels
             For Each item In _applicationScaleItems
                 item.ScalePercent = 100.0
             Next
+            RaiseEvent DefaultsRestored(Me, EventArgs.Empty)
         End Sub
 
         ''' <summary>Schreibt aus einer Gruppe nur die Felder, die sich gegenueber dem bekannten

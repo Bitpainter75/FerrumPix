@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>设置</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>编辑与预览设置。</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>侧边栏文件夹和文件视图设置。</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>项</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>网格视图</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>启动行为和语言的基本设置。</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>高度</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>设置使用图像参数打开 FerrumPix 时采用的模式。</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>设置图像打开时的显示方式。</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>设置每张图像在幻灯片中显示的时间。</value>
@@ -5106,9 +5094,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>有三项工具需要模型文件，可从 GitHub 下载。</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>此功能缺少模型文件。可在设置的“模型”中下载。</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>模糊强度来自每个点的距离。</value>
   </data>
@@ -5981,9 +5966,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>人物识别已关闭。</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>在设置的“人物”中开启，然后搜索一个文件夹。全部在本设备上计算。</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>开启或关闭识别，并设定可识别的最小人物</value>
@@ -7041,9 +7023,6 @@
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>这些文件位于系统文件夹中。即使允许在个人文件夹之外进行文件操作，FerrumPix 也绝不会在那里删除任何内容。</value>
   </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>这些文件位于个人文件夹之外。FerrumPix 不会在那里删除任何内容。可在设置, 图库, 允许在个人文件夹之外进行文件操作中允许。</value>
-  </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>此文件夹受保护，例如个人文件夹、图片文件夹，或驱动器、网络共享本身。FerrumPix 不会删除它，只会删除其中的内容。</value>
   </data>
@@ -8038,9 +8017,6 @@
   </data>
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>将 AI 关键词写入 XMP</value>
-  </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>关闭：结果仅保留在 FerrumPix 中。开启：词条同时以下方选择的语言写入 XMP；只有在上方元数据处允许时才会新建附属文件。</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>用于自动图片关键词的本机模型</value>
@@ -10809,12 +10785,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} 插入制造商，{model} 插入型号，{camera} 插入两者且不重复制造商。缺少信息时显示无相机，视频显示视频。</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>目标位于 FerrumPix 可写入的文件夹之外。可在设置, 图库, 允许在个人文件夹之外进行文件操作中允许。</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>第二个文件夹位于 FerrumPix 可写入的文件夹之外。可在设置, 图库, 允许在个人文件夹之外进行文件操作中允许。</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>备份还缺少第二个文件夹。</value>
   </data>
@@ -11181,9 +11151,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>只需几个快速选择，FerrumPix 就会变成你的样子。</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>一些工具使用在本机运行的模型。现在下载需要的模型，或稍后在设置、模型中下载。</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix 可以把繁重的工作交给显卡。</value>
   </data>
@@ -11192,9 +11159,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>所有选定的模型都已就绪。</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>随时可在设置、外观中更改。</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>点击一个对象，蒙版自动生成。</value>
@@ -12310,9 +12274,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>主文件夹</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>无法访问调整文件夹：{0}。该文件夹在设置的编辑器部分指定。</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>请输入名称。</value>
   </data>
@@ -12904,9 +12865,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>解锁</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>锁定并显示登录窗口（仅在设置了密码时，见设置，访问）</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13438,14 +13396,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>用于移动页面、提示和发给此用户的邮件。完整界面保持应用程序的语言。</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>用户管理</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>浏览器和移动视图</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>锁定并显示登录窗口（仅在设置了密码时，见设置，用户管理）</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>此分享受密码保护。</value>
@@ -13539,9 +13491,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>无法分享此文件夹。</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>该链接有效 30 天，无密码，允许下载，不含地点和人物。可在移动视图的我的分享中以及设置的分享中更改或撤销。</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>已删除的用户</value>
@@ -14557,9 +14506,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>编辑器应该是什么样子？</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>可以随时在“设置”的“编辑器”中更改。</value>
-  </data>
   <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
     <value>写入镜头校正</value>
   </data>
@@ -15351,5 +15297,269 @@
   </data>
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>在列表中显示大预览图，便于找出抖动或曝光错误的照片</value>
+  </data>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>关闭：结果仅保留在 FerrumPix 中。开启：词条同时以下方选择的语言写入 XMP；只有在“图库与元数据”的“写入元数据”中允许时才会新建附属文件。</value>
+  </data>
+  <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
+    <value>外观与工作区</value>
+  </data>
+  <data name="Durchsehen_und_Bewerten_93032dba" xml:space="preserve">
+    <value>浏览与评分</value>
+  </data>
+  <data name="RAW_und_Farbe_67698dad" xml:space="preserve">
+    <value>RAW 与色彩</value>
+  </data>
+  <data name="Import_Speichern_und_Export_3d31b0ea" xml:space="preserve">
+    <value>导入、保存与导出</value>
+  </data>
+  <data name="Bibliothek_und_Metadaten_7058fe6a" xml:space="preserve">
+    <value>图库与元数据</value>
+  </data>
+  <data name="KI_und_Ressourcen_9a06dde0" xml:space="preserve">
+    <value>AI 与资源</value>
+  </data>
+  <data name="Verbindungen_und_Karten_a56ddfa5" xml:space="preserve">
+    <value>连接与地图</value>
+  </data>
+  <data name="Leistung_und_Speicher_4695f584" xml:space="preserve">
+    <value>性能与存储</value>
+  </data>
+  <data name="Hilfe_und_Info_704899be" xml:space="preserve">
+    <value>帮助与关于</value>
+  </data>
+  <data name="Ge_nderte_Einstellungen_9c220b6b" xml:space="preserve">
+    <value>已更改的设置</value>
+  </data>
+  <data name="Nach_Aufgaben_488522b5" xml:space="preserve">
+    <value>按任务</value>
+  </data>
+  <data name="Start_952f3754" xml:space="preserve">
+    <value>启动</value>
+  </data>
+  <data name="Sprache_und_Datum_71448f13" xml:space="preserve">
+    <value>语言与日期</value>
+  </data>
+  <data name="L_schen_und_Dateizugriff_6a3f30a4" xml:space="preserve">
+    <value>删除与文件访问</value>
+  </data>
+  <data name="Kennwort_und_Sperre_3647b4a1" xml:space="preserve">
+    <value>密码与锁定</value>
+  </data>
+  <data name="Design_und_Farben_7858c22c" xml:space="preserve">
+    <value>主题与颜色</value>
+  </data>
+  <data name="Schrift_und_Skalierung_f9243962" xml:space="preserve">
+    <value>文字与缩放</value>
+  </data>
+  <data name="Maus_Trackpad_und_Stift_1b9611f5" xml:space="preserve">
+    <value>鼠标、触控板与手写笔</value>
+  </data>
+  <data name="Arbeitsfl_che_des_Editors_ea8df335" xml:space="preserve">
+    <value>编辑器画布</value>
+  </data>
+  <data name="Werkzeuge_des_Editors_bbfd1621" xml:space="preserve">
+    <value>编辑器工具</value>
+  </data>
+  <data name="Panels_und_Gruppen_des_Editors_89cd2958" xml:space="preserve">
+    <value>编辑器面板与分组</value>
+  </data>
+  <data name="Ordner_und_Inhalte_e75f7821" xml:space="preserve">
+    <value>文件夹与内容</value>
+  </data>
+  <data name="Anordnung_und_Beschriftung_der_Galerie_0c438f09" xml:space="preserve">
+    <value>图库布局与标注</value>
+  </data>
+  <data name="Navigation_im_Viewer_5f486e32" xml:space="preserve">
+    <value>查看器导航</value>
+  </data>
+  <data name="Bewerten_und_Aussortieren_630008f5" xml:space="preserve">
+    <value>评分与筛选</value>
+  </data>
+  <data name="RAW_Vorschauen_79eb119b" xml:space="preserve">
+    <value>RAW 预览</value>
+  </data>
+  <data name="Vorgaben_der_Entwicklung_985b0d73" xml:space="preserve">
+    <value>冲洗默认值</value>
+  </data>
+  <data name="Decoder_und_entrauschte_Dateien_f905f178" xml:space="preserve">
+    <value>解码器与降噪文件</value>
+  </data>
+  <data name="Bildschirmfarben_und_Profile_bea2fa6a" xml:space="preserve">
+    <value>屏幕色彩与配置文件</value>
+  </data>
+  <data name="Importziele_und_Dateinamen_3bf69ee2" xml:space="preserve">
+    <value>导入目标与文件名</value>
+  </data>
+  <data name="Format_und_Qualit_t_af826040" xml:space="preserve">
+    <value>格式与质量</value>
+  </data>
+  <data name="Speichern_und_Originale_be4f38a2" xml:space="preserve">
+    <value>保存与原件</value>
+  </data>
+  <data name="Ausgabeziele_und_Dateinamen_dbad2e9d" xml:space="preserve">
+    <value>输出目标与文件名</value>
+  </data>
+  <data name="Text_aus_Photoshop_Dateien_067c0b9d" xml:space="preserve">
+    <value>Photoshop 文件中的文字</value>
+  </data>
+  <data name="berwachte_Ordner_und_Pflege_cbbe78d1" xml:space="preserve">
+    <value>监视的文件夹与维护</value>
+  </data>
+  <data name="Indizierung_1751c579" xml:space="preserve">
+    <value>索引</value>
+  </data>
+  <data name="Metadaten_schreiben_1e3769da" xml:space="preserve">
+    <value>写入元数据</value>
+  </data>
+  <data name="Andere_Fotoprogramme_08c68746" xml:space="preserve">
+    <value>其他照片程序</value>
+  </data>
+  <data name="Aufr_umen_und_Sicherung_27dae949" xml:space="preserve">
+    <value>清理与备份</value>
+  </data>
+  <data name="Schriften_und_gespeicherte_Anpassungen_1d47bfcf" xml:space="preserve">
+    <value>字体与已保存的调整</value>
+  </data>
+  <data name="Verbindung_zu_Immich_7c5fde8a" xml:space="preserve">
+    <value>Immich 连接</value>
+  </data>
+  <data name="Immich_Verhalten_und_Pflege_37d36921" xml:space="preserve">
+    <value>Immich：行为与维护</value>
+  </data>
+  <data name="Verbindung_zu_Nextcloud_ecf865ba" xml:space="preserve">
+    <value>Nextcloud 连接</value>
+  </data>
+  <data name="Nextcloud_Verhalten_und_Pflege_63c83396" xml:space="preserve">
+    <value>Nextcloud：行为与维护</value>
+  </data>
+  <data name="Karten_und_Ortsnamen_1c745013" xml:space="preserve">
+    <value>地图与地名</value>
+  </data>
+  <data name="Zwischenspeicher_der_Vorschaubilder_1a556b31" xml:space="preserve">
+    <value>缩略图缓存</value>
+  </data>
+  <data name="Grafikkarte_und_Modelle_24d1a504" xml:space="preserve">
+    <value>显卡与模型</value>
+  </data>
+  <data name="Video_und_Prozessor_3ab27bf6" xml:space="preserve">
+    <value>视频与处理器</value>
+  </data>
+  <data name="Speicherort_der_Daten_72a5797b" xml:space="preserve">
+    <value>数据位置</value>
+  </data>
+  <data name="Diagnose_3f1c632a" xml:space="preserve">
+    <value>诊断</value>
+  </data>
+  <data name="FerrumPix_und_Hilfe_33aa293b" xml:space="preserve">
+    <value>FerrumPix 与帮助</value>
+  </data>
+  <data name="Alle_Einstellungen_stehen_auf_der_Werksvorgabe_948d4c19" xml:space="preserve">
+    <value>所有设置均为出厂默认值。</value>
+  </data>
+  <data name="Diese_Einstellungen_weichen_von_der_Werksvorgabe_c194a9c9" xml:space="preserve">
+    <value>这些设置与出厂默认值不同。点击即可前往其所在位置并进行更改。</value>
+  </data>
+  <data name="Jede_Aufgabe_sammelt_die_Einstellungen_die_dazu__42db855a" xml:space="preserve">
+    <value>每个任务汇集了与之相关的设置。它们仍留在固定位置，点击即可前往。</value>
+  </data>
+  <data name="Schnell_aussortieren_964dc240" xml:space="preserve">
+    <value>快速筛选</value>
+  </data>
+  <data name="Eine_gro_e_Aufnahmeserie_durchsehen_bl_ttern_bew_f07facf6" xml:space="preserve">
+    <value>浏览大量拍摄：翻看、评分、堆叠、预览。</value>
+  </data>
+  <data name="Genaue_Vorschau_2403030c" xml:space="preserve">
+    <value>精确预览</value>
+  </data>
+  <data name="RAW_Entwicklung_Sch_rfe_zwischengespeicherte_Vor_bff27693" xml:space="preserve">
+    <value>RAW 冲洗、锐度、缓存的缩略图和屏幕色彩。</value>
+  </data>
+  <data name="Den_Editor_einrichten_7d1c58c7" xml:space="preserve">
+    <value>设置编辑器</value>
+  </data>
+  <data name="Arbeitsfl_che_Werkzeuge_Panels_Ebenen_und_der_Fi_2c325435" xml:space="preserve">
+    <value>编辑器中的画布、工具、面板、图层和胶片条。</value>
+  </data>
+  <data name="Durchsehen_anpassen_eafa3c5f" xml:space="preserve">
+    <value>自定义浏览</value>
+  </data>
+  <data name="Kacheln_Angaben_Info_Leiste_und_Filmstreifen_der_315c3df7" xml:space="preserve">
+    <value>图库和查看器中的缩略图、标注、信息栏和胶片条。</value>
+  </data>
+  <data name="Import_und_Ausgabe_1f150ee8" xml:space="preserve">
+    <value>导入与输出</value>
+  </data>
+  <data name="Namen_beim_Import_Ziele_beim_Speichern_und_Expor_d198279e" xml:space="preserve">
+    <value>导入时的名称、保存和导出的目标、质量与元数据。</value>
+  </data>
+  <data name="Ausgangspunkt_f_r_RAWs_1dbab15f" xml:space="preserve">
+    <value>RAW 起点</value>
+  </data>
+  <data name="Vorgaben_je_Kamera_Objektivkorrektur_Sch_rfe_und_ee08a12b" xml:space="preserve">
+    <value>按相机的默认值、镜头校正、锐化与噪点、解码器和降噪文件。</value>
+  </data>
+  <data name="Mit_anderen_Programmen_arbeiten_0d098d8f" xml:space="preserve">
+    <value>与其他程序配合</value>
+  </data>
+  <data name="Bewertungen_Stichw_rter_Beistelldateien_und_Date_02fb6b75" xml:space="preserve">
+    <value>评分、关键词、附属文件以及来自其他照片程序的数据。</value>
+  </data>
+  <data name="Originale_und_Daten_sch_tzen_1a7bfdc1" xml:space="preserve">
+    <value>保护原件与数据</value>
+  </data>
+  <data name="L_schen_hier_und_auf_Servern_Speichern_Zugang_un_530dc42d" xml:space="preserve">
+    <value>在本地和服务器上删除、保存、访问与备份。</value>
+  </data>
+  <data name="Personen_und_KI_Stichw_rter_7100ab2c" xml:space="preserve">
+    <value>人物与 AI 关键词</value>
+  </data>
+  <data name="Erkennung_auf_diesem_Ger_t_Modelle_Indizierung_u_b55389dd" xml:space="preserve">
+    <value>在本设备上识别、模型、索引以及写入文件的内容。</value>
+  </data>
+  <data name="Tempo_und_Speicherplatz_49d39565" xml:space="preserve">
+    <value>速度与存储空间</value>
+  </data>
+  <data name="Vorschaubilder_Grafikkarte_Prozessor_Datenordner_6b59621b" xml:space="preserve">
+    <value>缩略图、显卡、处理器、数据文件夹和后台索引。</value>
+  </data>
+  <data name="Eigener_Fotoserver_aeb39d47" xml:space="preserve">
+    <value>自建照片服务器</value>
+  </data>
+  <data name="Immich_oder_Nextcloud_verbinden_abgleichen_hochl_a225d1b8" xml:space="preserve">
+    <value>连接、同步、上传并维护 Immich 或 Nextcloud。</value>
+  </data>
+  <data name="Karten_und_Aufnahmeorte_35141ccf" xml:space="preserve">
+    <value>地图与拍摄地点</value>
+  </data>
+  <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
+    <value>来自网络的地图图块、本设备上的地名以及写入文件的内容。</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>访问与用户</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>这些文件位于个人文件夹之外。FerrumPix 不会在那里删除任何内容。可在设置, 常规, 允许在个人文件夹之外进行文件操作中允许。</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>目标位于 FerrumPix 可写入的文件夹之外。可在设置, 常规, 允许在个人文件夹之外进行文件操作中允许。</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>第二个文件夹位于 FerrumPix 可写入的文件夹之外。可在设置, 常规, 允许在个人文件夹之外进行文件操作中允许。</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>锁定并显示登录窗口（仅在设置了密码时，见设置，访问与用户）</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>随时可在设置、外观与工作区中更改。</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>一些工具使用在本机运行的模型。现在下载需要的模型，或稍后在设置、AI 与资源、模型中下载。</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>在设置的“AI 与资源、人物”中开启，然后搜索一个文件夹。全部在本设备上计算。</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>该链接有效 30 天，无密码，允许下载，不含地点和人物。可在移动视图的我的分享中以及设置的访问与用户、分享中更改或撤销。</value>
   </data>
 </root>

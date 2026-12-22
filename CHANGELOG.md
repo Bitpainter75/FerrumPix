@@ -103,164 +103,148 @@
   TIFF with one layer per shot, named after its file, optionally with the result on top, the shot
   masks as layer masks and the crop applied, ready for retouching in another image editor.
 
-## 1.0.2
+## 1.0.3
 
 ### Changes
 
-- **The setup assistant has a page for the editor.** There you choose how the toolbar is shown, the
-  side of the toolbar and of the adjustments panel, colored sliders, the tool switcher and the compact
-  adjustments mode, while a small sketch of the editor shows the result. The page with
-  additional features shows all of them again instead of running into the buttons at the bottom.
+- **Settings sorted into categories.** The list on the left now shows eleven categories instead of one
+  long page, and the right side shows only the chosen one. Its sections appear at the top as links,
+  so you can jump straight to them. Every setting has one fixed place; the search still looks through
+  all categories at once and shows each hit under its category.
 
-- **New defaults.** The toolbar sits next to the adjustments panel on the right and shows icons only,
-  colored sliders and the tool switcher are on, the accent color is a little calmer at 75 %, the
-  favorite and metadata marks on gallery tiles appear when you point at them, and unedited raw photos
-  start with the colors matched to their camera model. After this update these defaults are set once
-  and the setup assistant appears again, so you can change them right away; whatever you choose
-  afterwards stays.
+- **Changed settings at a glance.** A new view lists every setting that differs from its default.
+  A click takes you to the setting and briefly highlights it.
 
-- **Denoising is one choice again.** In the model settings and in the setup assistant there is a
-  single entry for denoising that brings all its models along. When you denoise, FerrumPix still only
-  fetches the model the picture needs. In the convert dialog the denoising option now sits at the top,
-  as it does in Export To.
-
-- **Colour strength shown as colour samples.** In the setup assistant and in the settings, each
-  strength from 100 % to 0 % shows a bar in your accent color as it will look, so you can pick by eye.
-
-- **Switching the design reacts right away.** Choosing a design in the setup assistant or in the
-  settings no longer makes FerrumPix stall for a moment.
-
-- **A notice when settings could not be read.** If the settings, favorites, search lists or shares
-  were damaged and had to be set aside, FerrumPix now says so once at the top of the window, with
-  the path of the old file to copy. The old file stays as it was; the defaults apply instead.
-
-- **Sturdier raw decoding.** Damaged raw files are turned away more reliably, and the quick preview
-  of Fujifilm X-Trans photos now comes out the same every time.
-
-- **Index the catalog regularly.** In Settings, Catalog, the watched folders can be read again every
-  15 minutes, every hour, every 6 hours or daily, so photos that other computers put on a network
-  share show up in search without pressing a button. Only new and changed files are read; it is off
-  by default.
-
-- **The gallery timeline works with every sort order.** Sorted by rating it shows the stars, by
-  camera, type or favorite one mark per value, and ISO, aperture, width, height and size in ranges.
-  In camera folders, sorting by name shows number blocks like IMG_1000-1999 instead of one letter.
-
-- **Calmer deep blues with color noise reduction.** In strongly saturated blue areas such as a
-  night sky, color noise reduction no longer makes the blue grainier than in the original photo,
-  while the brightness stays the same. Raw photos you have not edited yet and new edits get this;
-  photos you already edited look as before.
-
-- **Newest step on top in the history.** The history panel now lists the latest step first and the
-  original at the bottom, so the step you just made is always in view.
-
-- **Exposure on JPEG and other finished pictures.** Raising the exposure now brightens the mid tones
-  more naturally, keeps white white and never makes bright areas darker; lowering it keeps the
-  highlights bright instead of turning them grey. Colors keep their hue, and auto enhance now sets the
-  exposure to match. New edits get this; pictures you already edited look as before.
-
-- **More compact color mixer.** In the draw and object tools the hex value and the R, G, B and A
-  fields now stand in a column beside the color wheel, so the mixer takes less height. All fields
-  have the same size and show their numbers right-aligned, also in the color pop-up.
-
-- **Move the content of a selection.** In the Move mode of the selection tool, dragging inside a
-  selection lifts its content onto a layer of its own and moves it, the selection travels along.
-  The old place becomes transparent, just as when cutting. With ALT a copy moves and the original
-  stays, SHIFT keeps the drag straight or at 45 degrees, and the arrow keys nudge by one pixel,
-  with SHIFT by ten. One undo puts everything back. A mask still moves itself.
-
-- **Slimmer, uniform toolbars and footers.** The button bars at the top and the footers of the
-  gallery, viewer and editor now have one height each. The buttons inside are a little smaller and
-  sit centered with the same room above and below, up to the separator line, so the photo gets
-  more space.
-
-- **A tidier gallery sidebar.** Tabs, searches, the folder tree, the buttons at the bottom and the
-  free space bar now line up along the same edges, with less empty room at the sides. The tabs are
-  now buttons with icons across the full width, level with the buttons of the top bar; when the
-  sidebar is too narrow for their names, they show only their icons.
-
-- **Settings and Manage people have a button bar at the top.** Like the other views, both now start
-  with a bar and no longer have a footer. In the settings it holds a home button, the search field
-  across the free space, and Reset to defaults, Cancel and Save, with Save on the right; the home
-  button leaves like Cancel or ESC, so only Save keeps your changes. In Manage people it holds a
-  home button, the page buttons, Refresh, Settings and Done on the right, which is much easier to
-  find. In a narrow
-  window the buttons show only their icons. The section list in the settings has the same even
-  margins as the gallery sidebar, with its title level with the bar.
+- **Settings by task.** A second view collects the settings for common tasks, such as fast culling,
+  RAW starting points or a self-hosted photo server, as links to where each setting lives.
 
 ### Fixes
 
-- **Keyword, person and place filters in Favorites.** A folder or saved search opened from the
-  Favorites tab now shows only the matching photos when you pick a keyword, person or place, just
-  like in the Folders tab.
+- **Opening the editor for the first time.** After an update, the first photo you opened in the
+  editor could take several seconds to appear. The editor now opens right away, and the graphics
+  card is set up quietly in the background shortly after FerrumPix starts.
 
-- **Gallery toolbar in a narrow window.** In a narrow window the sort button now hides its name
-  together with the filter buttons and keeps only its direction arrow, and the view buttons, Info,
-  Settings, Fullscreen and the home button move into a More menu, so the search
-  field keeps its room and no button runs out of the bar, down to the smallest window size.
+- **Changing only upper and lower case in a name.** On network shares, USB drives, Windows and macOS,
+  renaming "band.jpg" to "Band.jpg" was refused because the name supposedly existed already, and
+  batch rename added "_1". Photos, Live Photos, folders and their edits now simply take the new
+  spelling. A different file that already has the name is still never touched.
 
-- **Footer buttons sit centered.** Stars, icons, texts and the zoom group in the footers of the
-  gallery, viewer and editor now share the same vertical middle, and so does the text in the
-  gallery search field. The minus and plus buttons next to the size slider in the gallery now look
-  the same as those next to the zoom slider in the viewer and editor.
+- **Thumbnails after renaming.** Renaming or moving a single photo no longer discards the stored
+  thumbnails of the other photos in its folder.
 
-- **History names in your language.** The history panel names clone stamp, repair brush, smudge and
-  gradient mask steps in the chosen language instead of in German.
+- **Renaming Live Photos on the phone page.** Photo and video now get the new name together, so they
+  stay a Live Photo. If the name is already taken for one of them, nothing is renamed, and the page
+  tells you if a file could not be renamed along with the photo.
 
-- **No horizontal scroll bar in short lists.** The format list in the convert and Save As dialogs
-  and the rating list in the search no longer show a horizontal scroll bar, and the opacity label of
-  the color picker is no longer cut off in Russian.
+- **Saved searches survive an unreadable file.** If the file with your saved searches could not be
+  read at startup, the next saved search replaced all the others. They are now kept.
 
-- **Cancel after Restore defaults.** Cancel in the settings after Restore defaults now also brings
-  back your choice for colors matched to the camera model.
+- **Places you set yourself stay.** Some cameras store an empty position when they have no GPS
+  signal. FerrumPix took it for a real place, which could hide the one you had set by hand.
 
-- **darktable duplicates stay with their photo.** Moving, copying, renaming or deleting a raw file
-  in FerrumPix takes the sidecar files of duplicates you made in darktable along, and an existing
-  file at the target is never overwritten.
+- **Time zone kept when exporting.** Photos saved from RAW, HEIC, TIFF and PSD files now keep the time
+  zone and fractions of a second of the capture time, so the original and the export show the same time.
 
-- **A photo copied into its own folder keeps its edits.** Copying or moving a photo into its own
-  folder through a link or another spelling of the path no longer offers to overwrite it, which could
-  delete its edits and XMP: copying makes a copy with a new name, moving leaves it where it is.
+- **Duplicating several layers.** The copies now sit directly above their originals, in the same order,
+  and groups stay together. Before, they all ended up on top, sometimes in the wrong order.
 
-- **Safer import backup.** The import no longer accepts a backup folder that is the destination
-  itself, lies inside it or contains it, or lies in a watched catalog folder; the dialog says why.
+- **Panning with SPACE in the editor.** Holding SPACE now also pans right after you clicked a button.
+  Before, it pressed that button again.
 
-- **Selections and crops down to a single pixel.** Rectangle and ellipse selections and the crop
-  frame in the editor can now be as small as one pixel; before, depending on the zoom, they stopped
-  at a dozen pixels or more. On a very small crop frame the handles move outward so each one can
-  still be grabbed, and the frame itself can still be moved; a click without dragging still changes
-  nothing.
+- **Rotating and batch changes keep the original safe.** When a changed photo replaces its original,
+  the file is now swapped in one step. If that fails, for example because the drive is full, the
+  original stays exactly as it was.
 
-- **Layers down to a single pixel.** Shapes, pictures and moved selection content can now be made as
-  narrow or as low as one pixel with the handles of their frame; before, they stopped at about one
-  percent of the picture. On a very small frame the handles move outward so each one can still be
-  grabbed, and the handles of a layer win over a selection lying underneath.
+- **Browsing photos on Nextcloud or Immich.** Editing, deleting and rotating now wait until the photo
+  you moved to has loaded. Before, a quick key press could open the previous photo and save it over
+  the new one, or delete a photo that was not yet on screen.
 
-- **The selection follows moved content.** When you move, resize, rotate or flip content you moved
-  out of a selection, at its frame or with the number fields, the selection now transforms with it
-  instead of staying behind in its old size. The next drag inside it still moves the same content,
-  and undo brings layer and selection back together.
+- **Hidden photos are no longer part of the selection.** Photos that a filter hides are deselected, so
+  deleting or moving only affects what you can see. If a mark hides the photo you are working on, the
+  next one is selected.
 
-- **Moved content stays sharp at any size.** Moving content out of a picture layer that you made
-  smaller or turned now keeps all of the layer's pixels. Before, the new layer only kept what the
-  smaller layer showed and turned blurry when you made it larger again.
+- **Folder access in the browser follows a rename.** Renaming or moving a folder in FerrumPix now takes
+  its access rules along. Before, a folder set to "No access" could become visible under its new name.
 
-- **Undo right after cutting from a layer.** Undo and redo now wait the moment it takes to cut a hole
-  into a picture layer, when moving selection content out of it or cutting it out. Before, an undo
-  in that moment could lose the hole, and redo brought the content back with the original still
-  whole underneath.
+- **Moving the content of a selection and saving right away.** Saving now waits until the moved part is
+  in place. Before, the photo could be saved with only the hole. Brush strokes on a layer that are
+  still being processed are saved as well.
 
-- **Faster batch moves in big folders.** Moving, copying or deleting many photos in a folder with
-  thousands of files no longer takes up to a minute while FerrumPix looks for their sidecar files.
+- **Unapplied warps stay with their photo.** Liquify, grid, lines and shape changes that were not
+  applied no longer carry over to the next photo.
 
-- **Import dialog stays responsive with an unreachable backup folder.** The import dialog now checks
-  the backup folder in the background, so a network folder that does not answer no longer freezes
-  it. Until the check is done, the dialog says so and the import cannot be started yet.
+- **Large uploads to Immich.** Uploads no longer stop after 30 seconds; they run as long as data is
+  flowing.
 
-- **A notice when moving onto a hard link.** Moving a photo into a folder where the very same file
-  already lies as a hard link now says so at the top of the window instead of silently doing nothing.
+- **Two FerrumPix windows at once.** Settings and saved searches changed in one window are no longer
+  overwritten by the other. The other window shows them after its next start.
 
-- **Small liquify brushes work everywhere.** On large photos a liquify brush of a few dozen pixels
-  could do nothing at all or only work in some places. Small brushes now push, twirl and bloat the
-  same wherever you paint, in the preview and in the saved picture. Edits you already made look as
-  before.
+- **WebP and JPEG XL photos taken in portrait.** Exported as JPEG or PNG, they no longer appear rotated
+  twice.
+
+- **Filter and LUT strength 0.** The value stays at 0 after undoing or reopening instead of jumping
+  to 100.
+
+- **Keywords and ratings written into photos.** Changes made just before closing FerrumPix now still
+  reach the files.
+
+- **PDF export.** If a PDF cannot be written, FerrumPix says so and keeps the existing file.
+
+- **Slideshow with videos.** The slideshow moves on when a video cannot be played or has already ended.
+
+- **Texts with a font that is not installed.** The text keeps its font name instead of being switched to
+  Arial as soon as you select it.
+
+- **Undo while a brush stroke is still being processed on a layer.** Undo now waits for the stroke.
+  Before, it took back the step before it and the stroke was lost.
+
+- **Leaving a photo with an unapplied warp.** FerrumPix now asks whether to apply or discard it.
+
+- **TIFF, AVIF and JPEG 2000 as a layer.** They are now inserted at their real size.
+
+- **Photos as a layer.** Photos taken in portrait are now inserted upright, and photos with a color profile
+  such as Adobe RGB or Display P3 keep their colors. Layers in existing projects stay as they are.
+
+- **TIFF files with transparency or taken in portrait.** Soft edges no longer look too dark, and portrait
+  photos that carry only an orientation tag are shown upright.
+
+- **PNG files with an orientation tag.** Exported as WebP or JPEG XL, they keep their orientation.
+
+- **Deleting on Windows.** If a file does not fit into the recycle bin or the drive has none, Windows now
+  asks before deleting it for good.
+
+- **Moving to another drive.** The original is only removed once the copy is completely written to the
+  target drive.
+
+- **Renaming right after adding keywords or ratings.** They now reach the file under its new name.
+
+- **Transfers that stall.** Downloads and uploads for Immich, Nextcloud, AI models, extensions and updates
+  now stop with a message when no more data arrives, instead of waiting forever. Large files are no
+  longer cut off after half an hour.
+
+- **Uploading from the phone.** A long upload no longer ends because the session expires, and failed
+  uploads are shown even if you closed the panel in the meantime.
+
+- **Shared links.** If revoking a link or pausing all links cannot be saved, FerrumPix now says so.
+
+- **Deleting on the phone page.** The page tells you when files belonging to the photo were left behind.
+
+- **Folder tree on slow drives.** Opening a folder in the tree no longer freezes the window, and copying,
+  renaming or deleting photos no longer rereads the whole tree. Open branches stay open.
+
+- **Photos added while a folder is loading.** They now show up without a refresh.
+
+- **Saved searches on a disconnected drive.** They now search the catalog instead of stopping with "Start
+  folder not found".
+
+- **Removing a saved search that is still running.** The view now stays empty.
+
+- **Moving or pasting that stops halfway.** Photos already moved disappear from search results, and the rest
+  stay selected so you can try again.
+
+- **Batch rename.** Conflicts with existing edit files are now reported before anything is renamed.
+
+- **Fullscreen and compare with server photos.** F11 opens a selected server photo in fullscreen, and
+  opening one ends a running comparison.
+
+- **Searching large server libraries.** The window stays responsive while results are filtered.

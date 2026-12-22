@@ -50,6 +50,10 @@ Namespace ViewModels
                                   Optional cancelText As String = "Abbrechen") As Task(Of Boolean)
         Function ShowSaveChangesAsync(titleText As String,
                                       messageText As String) As Task(Of SaveChangesDialogResult)
+        ''' <summary>Die Frage nach einer offenen Arbeit beim Verlassen: Anwenden (Save), Verwerfen
+        ''' (Discard) oder Abbrechen und bleiben (Cancelled, auch mit ESC).</summary>
+        Function ShowApplyOrDiscardAsync(titleText As String,
+                                         messageText As String) As Task(Of SaveChangesDialogResult)
         ''' <summary>Der Dialog "Anpassung speichern": Name, Ordner und Auswahl der Regler, die die
         ''' Vorlage enthalten soll; mit dialog.IsPaste derselbe Dialog als "Einfügen mit Auswahl".
         ''' Den Inhalt baut der Aufrufer, der Rahmen zeigt ihn nur. True heisst bestaetigt; was dann

@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>Ayarlar</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>Düzenleme ve ön izleme ayarları.</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>Kenar çubuğundaki klasör ve dosya görünümünün ayarları.</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>öge</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>Izgara görünümü</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>Başlangıç davranışı ve dil için temel ayarlar.</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>Yükseklik</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>FerrumPix bir görüntü parametresiyle açıldığında hangi kipin kullanılacağını belirler.</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>Görüntülerin açıldığında nasıl gösterileceğini belirler.</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>Bir görüntünün slayt gösterisinde ne kadar süre görünür kalacağını belirler.</value>
@@ -5088,9 +5076,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>Üç araç, GitHub'dan indirilebilecek bir model dosyasına ihtiyaç duyar.</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>Bunun için bir model dosyası gerekiyor. Ayarlarda Modeller bölümünden indirilebilir.</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>Bulanıklık, her noktanın uzaklığından gelir.</value>
   </data>
@@ -5978,9 +5963,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>Kişi tanıma kapalı.</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>Ayarlarda Kişiler bölümünden açın, sonra bir klasörü taratın. Her şey bu aygıtta hesaplanır.</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>Tanımayı açın ya da kapatın ve algılanacak en küçük kişiyi belirleyin</value>
@@ -7080,9 +7062,6 @@
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>Bu dosyalar bir sistem klasöründe. Kişisel klasör dışında dosya işlemlerine izin verilse bile FerrumPix orada asla bir şey silmez.</value>
   </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>Bu dosyalar kişisel klasörünüzün dışında. FerrumPix orada hiçbir şeyi silmez. Buna Ayarlar, Galeri, Kişisel klasör dışında dosya işlemlerine izin ver altında izin verilebilir.</value>
-  </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>Bu klasör korunuyor, örneğin kişisel klasör, resimler klasörü ya da bir sürücü veya ağ paylaşımının kendisi. FerrumPix onu silmez, yalnızca içindekileri siler.</value>
   </data>
@@ -8084,9 +8063,6 @@
   </data>
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>Yapay zeka anahtar kelimelerini XMP'ye yaz</value>
-  </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>Kapalı: sonuçlar yalnızca FerrumPix içinde kalır. Açık: terimler ayrıca aşağıda seçilen dilde XMP'ye de yazılır; yeni sidecar dosyaları yalnızca yukarıda Üstveri bölümünde izin verilmişse oluşturulur.</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>Otomatik resim anahtar kelimeleri için yerel model</value>
@@ -10855,12 +10831,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} üreticiyi, {model} modeli, {camera} üreticiyi tekrarlamadan ikisini ekler. Bilgi yoksa Kamera yok, videoda Video yazar.</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>Hedef, FerrumPix'in yazabildiği klasörlerin dışında. Buna Ayarlar, Galeri, Kişisel klasör dışında dosya işlemlerine izin ver altında izin verilebilir.</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>İkinci klasör, FerrumPix'in yazabildiği klasörlerin dışında. Buna Ayarlar, Galeri, Kişisel klasör dışında dosya işlemlerine izin ver altında izin verilebilir.</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>Yedekleme için ikinci klasör henüz yok.</value>
   </data>
@@ -11227,9 +11197,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>Birkaç hızlı seçimle FerrumPix size ait hissettirecek.</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>Bazı araçlar bu bilgisayarda çalışan modellerle çalışır. İhtiyacınız olanı şimdi ya da daha sonra Ayarlar, Modeller altında indirin.</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix zahmetli işleri ekran kartına verebilir.</value>
   </data>
@@ -11238,9 +11205,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>Seçilen tüm modeller hazır.</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>İstediğiniz zaman Ayarlar, Görünüm altında değiştirebilirsiniz.</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>Bir nesneye tıklayın, maske kendiliğinden oluşur.</value>
@@ -12356,9 +12320,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>Ana klasör</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>Ayarlamalar klasörüne erişilemiyor: {0}. Bu klasör Ayarlar içinde, Düzenleyici bölümünde belirlenir.</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>Lütfen bir ad girin.</value>
   </data>
@@ -12950,9 +12911,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>Kilidi aç</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>Kilitle ve oturum açma penceresini göster (yalnızca parolayla, bkz. Ayarlar, Erişim)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13484,14 +13442,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>Mobil sayfa, bildirimler ve bu kullanıcıya gönderilen iletiler için. Tam arayüz uygulamanın dilinde kalır.</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>Kullanıcı yönetimi</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>Tarayıcı ve mobil görünüm</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>Kilitle ve oturum açma penceresini göster (yalnızca parolayla, bkz. Ayarlar, Kullanıcı yönetimi)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>Bu paylaşım bir parolayla korunuyor.</value>
@@ -13585,9 +13537,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>Bu klasör paylaşılamaz.</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>Bağlantı 30 gün geçerlidir; parolasız, indirme açık, konum ve kişiler olmadan. Mobil görünümde Paylaşımlarım altında ve ayarlarda Paylaşımlar altında değiştirebilir ya da kaldırabilirsiniz.</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>Silinmiş kullanıcı</value>
@@ -14603,9 +14552,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>Düzenleyici nasıl görünsün?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>Bunu istediğiniz zaman Ayarlar, Düzenleyici altında değiştirebilirsiniz.</value>
-  </data>
   <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
     <value>Objektif düzeltmesini uygula</value>
   </data>
@@ -15397,5 +15343,269 @@
   </data>
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>Listede büyük önizlemeler; titremiş veya yanlış pozlanmış kareleri bulmak için</value>
+  </data>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>Kapalı: sonuçlar yalnızca FerrumPix içinde kalır. Açık: terimler ayrıca aşağıda seçilen dilde XMP'ye de yazılır; yeni sidecar dosyaları yalnızca Kitaplık ve meta veriler, Meta verileri yazma bölümünde izin verilmişse oluşturulur.</value>
+  </data>
+  <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
+    <value>Görünüm ve çalışma alanı</value>
+  </data>
+  <data name="Durchsehen_und_Bewerten_93032dba" xml:space="preserve">
+    <value>Göz atma ve puanlama</value>
+  </data>
+  <data name="RAW_und_Farbe_67698dad" xml:space="preserve">
+    <value>RAW ve renk</value>
+  </data>
+  <data name="Import_Speichern_und_Export_3d31b0ea" xml:space="preserve">
+    <value>İçe aktarma, kaydetme ve dışa aktarma</value>
+  </data>
+  <data name="Bibliothek_und_Metadaten_7058fe6a" xml:space="preserve">
+    <value>Kitaplık ve meta veriler</value>
+  </data>
+  <data name="KI_und_Ressourcen_9a06dde0" xml:space="preserve">
+    <value>Yapay zekâ ve kaynaklar</value>
+  </data>
+  <data name="Verbindungen_und_Karten_a56ddfa5" xml:space="preserve">
+    <value>Bağlantılar ve haritalar</value>
+  </data>
+  <data name="Leistung_und_Speicher_4695f584" xml:space="preserve">
+    <value>Performans ve depolama</value>
+  </data>
+  <data name="Hilfe_und_Info_704899be" xml:space="preserve">
+    <value>Yardım ve hakkında</value>
+  </data>
+  <data name="Ge_nderte_Einstellungen_9c220b6b" xml:space="preserve">
+    <value>Değiştirilen ayarlar</value>
+  </data>
+  <data name="Nach_Aufgaben_488522b5" xml:space="preserve">
+    <value>Göreve göre</value>
+  </data>
+  <data name="Start_952f3754" xml:space="preserve">
+    <value>Başlangıç</value>
+  </data>
+  <data name="Sprache_und_Datum_71448f13" xml:space="preserve">
+    <value>Dil ve tarih</value>
+  </data>
+  <data name="L_schen_und_Dateizugriff_6a3f30a4" xml:space="preserve">
+    <value>Silme ve dosya erişimi</value>
+  </data>
+  <data name="Kennwort_und_Sperre_3647b4a1" xml:space="preserve">
+    <value>Parola ve kilitleme</value>
+  </data>
+  <data name="Design_und_Farben_7858c22c" xml:space="preserve">
+    <value>Tema ve renkler</value>
+  </data>
+  <data name="Schrift_und_Skalierung_f9243962" xml:space="preserve">
+    <value>Metin ve ölçekleme</value>
+  </data>
+  <data name="Maus_Trackpad_und_Stift_1b9611f5" xml:space="preserve">
+    <value>Fare, dokunmatik yüzey ve kalem</value>
+  </data>
+  <data name="Arbeitsfl_che_des_Editors_ea8df335" xml:space="preserve">
+    <value>Düzenleyici tuvali</value>
+  </data>
+  <data name="Werkzeuge_des_Editors_bbfd1621" xml:space="preserve">
+    <value>Düzenleyici araçları</value>
+  </data>
+  <data name="Panels_und_Gruppen_des_Editors_89cd2958" xml:space="preserve">
+    <value>Düzenleyici panelleri ve grupları</value>
+  </data>
+  <data name="Ordner_und_Inhalte_e75f7821" xml:space="preserve">
+    <value>Klasörler ve içerik</value>
+  </data>
+  <data name="Anordnung_und_Beschriftung_der_Galerie_0c438f09" xml:space="preserve">
+    <value>Galeri düzeni ve açıklamaları</value>
+  </data>
+  <data name="Navigation_im_Viewer_5f486e32" xml:space="preserve">
+    <value>Görüntüleyicide gezinme</value>
+  </data>
+  <data name="Bewerten_und_Aussortieren_630008f5" xml:space="preserve">
+    <value>Puanlama ve ayıklama</value>
+  </data>
+  <data name="RAW_Vorschauen_79eb119b" xml:space="preserve">
+    <value>RAW önizlemeleri</value>
+  </data>
+  <data name="Vorgaben_der_Entwicklung_985b0d73" xml:space="preserve">
+    <value>Geliştirme varsayılanları</value>
+  </data>
+  <data name="Decoder_und_entrauschte_Dateien_f905f178" xml:space="preserve">
+    <value>Kod çözücü ve gürültüsü giderilmiş dosyalar</value>
+  </data>
+  <data name="Bildschirmfarben_und_Profile_bea2fa6a" xml:space="preserve">
+    <value>Ekran renkleri ve profiller</value>
+  </data>
+  <data name="Importziele_und_Dateinamen_3bf69ee2" xml:space="preserve">
+    <value>İçe aktarma hedefleri ve dosya adları</value>
+  </data>
+  <data name="Format_und_Qualit_t_af826040" xml:space="preserve">
+    <value>Biçim ve kalite</value>
+  </data>
+  <data name="Speichern_und_Originale_be4f38a2" xml:space="preserve">
+    <value>Kaydetme ve orijinaller</value>
+  </data>
+  <data name="Ausgabeziele_und_Dateinamen_dbad2e9d" xml:space="preserve">
+    <value>Çıktı hedefleri ve dosya adları</value>
+  </data>
+  <data name="Text_aus_Photoshop_Dateien_067c0b9d" xml:space="preserve">
+    <value>Photoshop dosyalarındaki metin</value>
+  </data>
+  <data name="berwachte_Ordner_und_Pflege_cbbe78d1" xml:space="preserve">
+    <value>İzlenen klasörler ve bakım</value>
+  </data>
+  <data name="Indizierung_1751c579" xml:space="preserve">
+    <value>Dizinleme</value>
+  </data>
+  <data name="Metadaten_schreiben_1e3769da" xml:space="preserve">
+    <value>Meta verileri yazma</value>
+  </data>
+  <data name="Andere_Fotoprogramme_08c68746" xml:space="preserve">
+    <value>Diğer fotoğraf programları</value>
+  </data>
+  <data name="Aufr_umen_und_Sicherung_27dae949" xml:space="preserve">
+    <value>Temizlik ve yedekleme</value>
+  </data>
+  <data name="Schriften_und_gespeicherte_Anpassungen_1d47bfcf" xml:space="preserve">
+    <value>Yazı tipleri ve kayıtlı ayarlamalar</value>
+  </data>
+  <data name="Verbindung_zu_Immich_7c5fde8a" xml:space="preserve">
+    <value>Immich bağlantısı</value>
+  </data>
+  <data name="Immich_Verhalten_und_Pflege_37d36921" xml:space="preserve">
+    <value>Immich: davranış ve bakım</value>
+  </data>
+  <data name="Verbindung_zu_Nextcloud_ecf865ba" xml:space="preserve">
+    <value>Nextcloud bağlantısı</value>
+  </data>
+  <data name="Nextcloud_Verhalten_und_Pflege_63c83396" xml:space="preserve">
+    <value>Nextcloud: davranış ve bakım</value>
+  </data>
+  <data name="Karten_und_Ortsnamen_1c745013" xml:space="preserve">
+    <value>Haritalar ve yer adları</value>
+  </data>
+  <data name="Zwischenspeicher_der_Vorschaubilder_1a556b31" xml:space="preserve">
+    <value>Küçük resim önbelleği</value>
+  </data>
+  <data name="Grafikkarte_und_Modelle_24d1a504" xml:space="preserve">
+    <value>Ekran kartı ve modeller</value>
+  </data>
+  <data name="Video_und_Prozessor_3ab27bf6" xml:space="preserve">
+    <value>Video ve işlemci</value>
+  </data>
+  <data name="Speicherort_der_Daten_72a5797b" xml:space="preserve">
+    <value>Verilerin konumu</value>
+  </data>
+  <data name="Diagnose_3f1c632a" xml:space="preserve">
+    <value>Tanılama</value>
+  </data>
+  <data name="FerrumPix_und_Hilfe_33aa293b" xml:space="preserve">
+    <value>FerrumPix ve yardım</value>
+  </data>
+  <data name="Alle_Einstellungen_stehen_auf_der_Werksvorgabe_948d4c19" xml:space="preserve">
+    <value>Tüm ayarlar fabrika değerlerinde.</value>
+  </data>
+  <data name="Diese_Einstellungen_weichen_von_der_Werksvorgabe_c194a9c9" xml:space="preserve">
+    <value>Bu ayarlar fabrika değerlerinden farklı. Bir tıklama sizi yerlerine götürür, orada değiştirebilirsiniz.</value>
+  </data>
+  <data name="Jede_Aufgabe_sammelt_die_Einstellungen_die_dazu__42db855a" xml:space="preserve">
+    <value>Her görev kendisiyle ilgili ayarları toplar. Ayarlar sabit yerlerinde kalır; bir tıklama sizi oraya götürür.</value>
+  </data>
+  <data name="Schnell_aussortieren_964dc240" xml:space="preserve">
+    <value>Hızlı ayıklama</value>
+  </data>
+  <data name="Eine_gro_e_Aufnahmeserie_durchsehen_bl_ttern_bew_f07facf6" xml:space="preserve">
+    <value>Büyük bir çekimi gözden geçirme: gezinme, puanlama, yığınlama, önizlemeler.</value>
+  </data>
+  <data name="Genaue_Vorschau_2403030c" xml:space="preserve">
+    <value>Doğru önizleme</value>
+  </data>
+  <data name="RAW_Entwicklung_Sch_rfe_zwischengespeicherte_Vor_bff27693" xml:space="preserve">
+    <value>RAW geliştirme, keskinlik, önbellekteki küçük resimler ve ekran renkleri.</value>
+  </data>
+  <data name="Den_Editor_einrichten_7d1c58c7" xml:space="preserve">
+    <value>Düzenleyiciyi düzenleme</value>
+  </data>
+  <data name="Arbeitsfl_che_Werkzeuge_Panels_Ebenen_und_der_Fi_2c325435" xml:space="preserve">
+    <value>Düzenleyicide tuval, araçlar, paneller, katmanlar ve film şeridi.</value>
+  </data>
+  <data name="Durchsehen_anpassen_eafa3c5f" xml:space="preserve">
+    <value>Göz atmayı özelleştirme</value>
+  </data>
+  <data name="Kacheln_Angaben_Info_Leiste_und_Filmstreifen_der_315c3df7" xml:space="preserve">
+    <value>Galeri ve görüntüleyicide döşemeler, açıklamalar, bilgi paneli ve film şeridi.</value>
+  </data>
+  <data name="Import_und_Ausgabe_1f150ee8" xml:space="preserve">
+    <value>İçe aktarma ve çıktı</value>
+  </data>
+  <data name="Namen_beim_Import_Ziele_beim_Speichern_und_Expor_d198279e" xml:space="preserve">
+    <value>İçe aktarmada adlar, kaydetme ve dışa aktarmada hedefler, kalite ve meta veriler.</value>
+  </data>
+  <data name="Ausgangspunkt_f_r_RAWs_1dbab15f" xml:space="preserve">
+    <value>RAW için başlangıç noktası</value>
+  </data>
+  <data name="Vorgaben_je_Kamera_Objektivkorrektur_Sch_rfe_und_ee08a12b" xml:space="preserve">
+    <value>Kameraya göre varsayılanlar, objektif düzeltme, keskinlik ve gürültü, kod çözücü ve gürültüsü giderilmiş dosyalar.</value>
+  </data>
+  <data name="Mit_anderen_Programmen_arbeiten_0d098d8f" xml:space="preserve">
+    <value>Diğer programlarla çalışma</value>
+  </data>
+  <data name="Bewertungen_Stichw_rter_Beistelldateien_und_Date_02fb6b75" xml:space="preserve">
+    <value>Puanlar, anahtar sözcükler, yan dosyalar ve diğer fotoğraf programlarından veriler.</value>
+  </data>
+  <data name="Originale_und_Daten_sch_tzen_1a7bfdc1" xml:space="preserve">
+    <value>Orijinalleri ve verileri koruma</value>
+  </data>
+  <data name="L_schen_hier_und_auf_Servern_Speichern_Zugang_un_530dc42d" xml:space="preserve">
+    <value>Burada ve sunucularda silme, kaydetme, erişim ve yedekleme.</value>
+  </data>
+  <data name="Personen_und_KI_Stichw_rter_7100ab2c" xml:space="preserve">
+    <value>Kişiler ve yapay zekâ anahtar sözcükleri</value>
+  </data>
+  <data name="Erkennung_auf_diesem_Ger_t_Modelle_Indizierung_u_b55389dd" xml:space="preserve">
+    <value>Bu cihazda tanıma, modeller, dizinleme ve dosyalara yazılanlar.</value>
+  </data>
+  <data name="Tempo_und_Speicherplatz_49d39565" xml:space="preserve">
+    <value>Hız ve depolama alanı</value>
+  </data>
+  <data name="Vorschaubilder_Grafikkarte_Prozessor_Datenordner_6b59621b" xml:space="preserve">
+    <value>Küçük resimler, ekran kartı, işlemci, veri klasörü ve arka planda dizinleme.</value>
+  </data>
+  <data name="Eigener_Fotoserver_aeb39d47" xml:space="preserve">
+    <value>Kendi fotoğraf sunucunuz</value>
+  </data>
+  <data name="Immich_oder_Nextcloud_verbinden_abgleichen_hochl_a225d1b8" xml:space="preserve">
+    <value>Immich veya Nextcloud'u bağlama, eşitleme, yükleme ve bakım.</value>
+  </data>
+  <data name="Karten_und_Aufnahmeorte_35141ccf" xml:space="preserve">
+    <value>Haritalar ve çekim yerleri</value>
+  </data>
+  <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
+    <value>İnternetten harita döşemeleri, bu cihazdaki yer adları ve dosyalara yazılanlar.</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>Erişim ve kullanıcılar</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>Bu dosyalar kişisel klasörünüzün dışında. FerrumPix orada hiçbir şeyi silmez. Buna Ayarlar, Genel, Kişisel klasör dışında dosya işlemlerine izin ver altında izin verilebilir.</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>Hedef, FerrumPix'in yazabildiği klasörlerin dışında. Buna Ayarlar, Genel, Kişisel klasör dışında dosya işlemlerine izin ver altında izin verilebilir.</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>İkinci klasör, FerrumPix'in yazabildiği klasörlerin dışında. Buna Ayarlar, Genel, Kişisel klasör dışında dosya işlemlerine izin ver altında izin verilebilir.</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>Kilitle ve oturum açma penceresini göster (yalnızca parolayla, bkz. Ayarlar, Erişim ve kullanıcılar)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>İstediğiniz zaman Ayarlar, Görünüm ve çalışma alanı altında değiştirebilirsiniz.</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>Bazı araçlar bu bilgisayarda çalışan modellerle çalışır. İhtiyacınız olanı şimdi ya da daha sonra Ayarlar, Yapay zekâ ve kaynaklar, Modeller altında indirin.</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>Ayarlarda Yapay zekâ ve kaynaklar, Kişiler bölümünden açın, sonra bir klasörü taratın. Her şey bu aygıtta hesaplanır.</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>Bağlantı 30 gün geçerlidir; parolasız, indirme açık, konum ve kişiler olmadan. Mobil görünümde Paylaşımlarım altında ve ayarlarda Erişim ve kullanıcılar, Paylaşımlar altında değiştirebilir ya da kaldırabilirsiniz.</value>
   </data>
 </root>

@@ -1,14 +1,15 @@
 Imports System.Diagnostics
 Imports System.IO
+Imports System.Runtime.InteropServices
 
 Namespace Services
 
     ''' <summary>Verschiebt Dateien/Ordner in den Papierkorb des Betriebssystems statt sie dauerhaft zu
     ''' löschen. Linux: <c>gio trash</c> (glib, auf Desktop-Systemen vorhanden). macOS: Finder-Papierkorb
-    ''' über AppleScript. Windows: Papierkorb über
-    ''' Microsoft.VisualBasic.FileIO. Liefert False, wenn kein Papierkorb verfügbar ist oder die Verschiebung
-    ''' scheitert. Still dauerhaft gelöscht wird nie: der Aufrufer zeigt den Grund und fragt, ob er
-    ''' stattdessen endgültig löschen soll.</summary>
+    ''' über AppleScript. Windows: Papierkorb der Shell (SHFileOperation). Liefert False, wenn kein
+    ''' Papierkorb verfügbar ist oder die Verschiebung scheitert. Still dauerhaft gelöscht wird nie:
+    ''' der Aufrufer zeigt den Grund und fragt, ob er stattdessen endgültig löschen soll; unter
+    ''' Windows fragt bei einem Laufwerk ohne Papierkorb schon das System.</summary>
     Public NotInheritable Class TrashService
         Private Sub New()
         End Sub
@@ -19,7 +20,7 @@ Namespace Services
         End Function
 
         ''' <summary>Wie oben, nennt bei einem Fehlschlag aber den Grund, den das System angibt
-        ''' (die Fehlerausgabe von <c>gio</c> oder <c>osascript</c>, unter Windows die Ausnahme).
+        ''' (die Fehlerausgabe von <c>gio</c> oder <c>osascript</c>, unter Windows der Fehlerwert).
         ''' Leer, wenn das System nichts sagt. Der Wortlaut kommt vom System und steht deshalb in
         ''' dessen Sprache, nicht in der der Anwendung.</summary>
         Public Shared Function MoveToTrash(path As String, ByRef reason As String) As Boolean
@@ -36,7 +37,7 @@ Namespace Services
             If Not (File.Exists(path) OrElse Directory.Exists(path)) Then Return False
             Try
                 If OperatingSystem.IsWindows() Then
-                    Return MoveToTrashWindows(path)
+                    Return MoveToTrashWindows(path, reason)
                 ElseIf OperatingSystem.IsMacOS() Then
                     Return RunTrashTool(MacOsCommand(path), reason)
                 Else
@@ -110,19 +111,75 @@ Namespace Services
             Return line
         End Function
 
-        Private Shared Function MoveToTrashWindows(path As String) As Boolean
-            ' RecycleOption/RecycleBin funktioniert nur unter Windows; der Aufruf ist durch
-            ' OperatingSystem.IsWindows abgesichert. OnlyErrorDialogs = keine Rückfrage, nur bei Fehlern eine.
-            If Directory.Exists(path) Then
-                Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(
-                    path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                    Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin)
-            Else
-                Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(
-                    path, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                    Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin)
+        Private Const FileOperationDelete As UInteger = 3UI            ' FO_DELETE
+        Private Const FlagSilent As UShort = &H4US                     ' FOF_SILENT: keine Fortschrittsanzeige
+        Private Const FlagNoConfirmation As UShort = &H10US            ' FOF_NOCONFIRMATION
+        Private Const FlagAllowUndo As UShort = &H40US                 ' FOF_ALLOWUNDO: in den Papierkorb
+        Private Const FlagNoConnectedElements As UShort = &H2000US     ' FOF_NO_CONNECTED_ELEMENTS
+        Private Const FlagWarnBeforePermanentDelete As UShort = &H4000US ' FOF_WANTNUKEWARNING
+
+        ''' <summary>ERROR_CANCELLED: jemand hat in der Rückfrage der Shell abgebrochen.</summary>
+        Private Const ErrorCancelled As Integer = 1223
+
+        ''' <summary>Die Schalter für den Papierkorb unter Windows. FOF_ALLOWUNDO heißt nur "wenn
+        ''' möglich": auf einem Laufwerk ohne Papierkorb (Netzlaufwerk, viele Wechselmedien) oder
+        ''' bei einer zu großen Datei löscht Windows endgültig, und FOF_NOCONFIRMATION beantwortet
+        ''' die Warnung davor mit Ja. FOF_WANTNUKEWARNING nimmt genau diese Warnung davon aus, und
+        ''' deshalb darf der Schalter hier nie fehlen.</summary>
+        Friend Const RecycleFlags As UShort = FlagSilent Or FlagNoConfirmation Or FlagAllowUndo Or
+                                              FlagNoConnectedElements Or FlagWarnBeforePermanentDelete
+
+        ' SHFILEOPSTRUCTW. Die übliche Ausrichtung stimmt für 64 Bit; unter 32 Bit wäre sie gepackt,
+        ' dafür wird die Anwendung nicht gebaut.
+        <StructLayout(LayoutKind.Sequential, CharSet:=CharSet.Unicode)>
+        Private Structure ShellFileOperation
+            Public Owner As IntPtr
+            Public Operation As UInteger
+            <MarshalAs(UnmanagedType.LPWStr)> Public FromPaths As String
+            <MarshalAs(UnmanagedType.LPWStr)> Public ToPaths As String
+            Public Flags As UShort
+            Public AnyAborted As Integer
+            Public NameMappings As IntPtr
+            <MarshalAs(UnmanagedType.LPWStr)> Public ProgressTitle As String
+        End Structure
+
+        <DllImport("shell32.dll", EntryPoint:="SHFileOperationW", CharSet:=CharSet.Unicode, ExactSpelling:=True)>
+        Private Shared Function SHFileOperation(ByRef operation As ShellFileOperation) As Integer
+        End Function
+
+        <DllImport("user32.dll", ExactSpelling:=True)>
+        Private Shared Function GetActiveWindow() As IntPtr
+        End Function
+
+        ''' <summary>Der Papierkorb unter Windows. Kann das Laufwerk keinen bieten, fragt Windows
+        ''' selbst, ob endgültig gelöscht werden soll; ein Nein liefert False. Erfolg heißt hier
+        ''' immer: der Pfad ist weg.</summary>
+        Private Shared Function MoveToTrashWindows(path As String, ByRef reason As String) As Boolean
+            ' Die Liste der Pfade endet mit zwei Nullzeichen: eines steht hier, das andere setzt die
+            ' Übergabe. Ein Trenner am Ende eines Ordners gehört nicht hinein.
+            Dim fullPath = IO.Path.TrimEndingDirectorySeparator(IO.Path.GetFullPath(path))
+            Dim operation As New ShellFileOperation With {
+                .Owner = GetActiveWindow(),
+                .Operation = FileOperationDelete,
+                .FromPaths = fullPath & vbNullChar,
+                .Flags = RecycleFlags
+            }
+            Dim result = SHFileOperation(operation)
+            If result = ErrorCancelled Then Return False
+            If result <> 0 Then
+                reason = ShellErrorText(result)
+                Return False
             End If
-            Return True
+            If operation.AnyAborted <> 0 Then Return False
+            Return Not (File.Exists(fullPath) OrElse Directory.Exists(fullPath))
+        End Function
+
+        ''' <summary>Der Grund zu einem Fehlerwert der Shell. Die Werte 0x71 bis 0x88 und ab 0x402
+        ''' sind ihre eigenen und bedeuten nicht, was die Fehlertabelle des Systems dazu sagt; dort
+        ''' steht nur die Nummer.</summary>
+        Friend Shared Function ShellErrorText(code As Integer) As String
+            If (code >= &H71 AndAlso code <= &H88) OrElse code >= &H402 OrElse code < 0 Then Return "0x" & code.ToString("X")
+            Return New System.ComponentModel.Win32Exception(code).Message
         End Function
 
         Private Shared Function GioCommand(path As String) As ProcessStartInfo

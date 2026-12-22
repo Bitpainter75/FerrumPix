@@ -6,8 +6,8 @@
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.ImmichSectionView">
                     <StackPanel Spacing="14">
+                        <TextBlock x:Name="ImmichConnectionHeading" Classes="settings-subcategory first" Text="Verbindung zu Immich"/>
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Immich" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
                             <TextBlock Text="Bindet einen self-hosted Immich-Server ein. Alben erscheinen im Navigationsbereich der Galerie; Bilder lassen sich betrachten und (als Kopie) bearbeiten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         </StackPanel>
 
@@ -54,6 +54,8 @@
                                     IsEnabled="{Binding !ImmichIsTesting}"
                                     Command="{Binding TestImmichConnectionCommand}">Verbindung testen</Button>
                         </Grid>
+
+                        <TextBlock x:Name="ImmichBehaviourHeading" Classes="settings-subcategory" Text="Immich: Verhalten und Pflege"/>
 
                         <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding ImmichEnabled}">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">

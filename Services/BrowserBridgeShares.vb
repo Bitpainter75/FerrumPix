@@ -1570,7 +1570,12 @@ Namespace Services
             Dim body = Await ReadMobileJsonAsync(context.Request)
             Dim record = Await FindManagedShareAsync(context, mobile, body)
             If record Is Nothing Then Return
-            ShareStore.Revoke(record.Id)
+            ' Ein Link, der trotz "widerrufen" weiter gilt, waere das Schlimmste: der Fehlschlag wird
+            ' gemeldet und nicht protokolliert. Inzwischen von anderer Stelle widerrufen ist keiner.
+            If Not ShareStore.Revoke(record.Id) AndAlso ShareStore.Find(record.Id) IsNot Nothing Then
+                Await WriteMobileJsonAsync(context, 500, MobileProblem(LocalizationService.T("Die Änderung konnte nicht gespeichert werden")))
+                Return
+            End If
             SecurityLog.ShareEvent("share.revoked", SecurityLog.UserNameOf(mobile.UserKey), LogAddress(context.Request), record.Id)
             Await WriteMobileJsonAsync(context, 200, New Dictionary(Of String, Object) From {{"ok", True}})
         End Function
@@ -1598,7 +1603,10 @@ Namespace Services
             End If
             Dim pause = JsonFlag(body.Value, "paused", False)
             Dim before = ShareStore.Paused
-            ShareStore.SetPaused(pause)
+            If Not ShareStore.SetPaused(pause) Then
+                Await WriteMobileJsonAsync(context, 500, MobileProblem(LocalizationService.T("Die Änderung konnte nicht gespeichert werden")))
+                Return
+            End If
             If before <> pause Then SecurityLog.SharesPaused(pause, SecurityLog.UserNameOf(mobile.UserKey), LogAddress(context.Request))
             Await WriteMobileJsonAsync(context, 200, New Dictionary(Of String, Object) From {{"ok", True}, {"paused", ShareStore.Paused}})
         End Function

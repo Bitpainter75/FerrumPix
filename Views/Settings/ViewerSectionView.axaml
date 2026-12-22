@@ -5,11 +5,30 @@
              xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.ViewerSectionView">
+                    <!-- Kategorie "Durchsehen und Bewerten", zweiter Abschnitt: Navigation im
+                         Viewer, Bewerten und Aussortieren, Diashow. Aus der Galerie kamen "Bild
+                         aus der Galerie oeffnen mit" und das Stapeln, aus "Allgemein" das Mausrad. -->
                     <StackPanel Spacing="14">
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Viewer" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
-                            <TextBlock Text="Legt fest, wie Bilder beim Öffnen dargestellt werden." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                        </StackPanel>
+                        <TextBlock x:Name="ViewerNavigationHeading" Classes="settings-subcategory first" Text="Navigation im Viewer"/>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Bild aus der Galerie öffnen mit" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Gilt für den Doppelklick auf ein Bild und für die Eingabetaste. Videos werden immer im Viewer geöffnet." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <Button Classes="ghost"
+                                        Classes.active="{Binding IsGalleryOpenViewer}"
+                                        Padding="10,6"
+                                        Command="{Binding SetGalleryOpenTargetCommand}"
+                                        CommandParameter="Viewer">Viewer</Button>
+                                <Button Classes="ghost"
+                                        Classes.active="{Binding IsGalleryOpenEditor}"
+                                        Padding="10,6"
+                                        Command="{Binding SetGalleryOpenTargetCommand}"
+                                        CommandParameter="Editor">Editor</Button>
+                            </StackPanel>
+                        </Grid>
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
@@ -85,6 +104,70 @@
                                           VerticalAlignment="Center"/>
                         </Grid>
 
+                        <!-- Was das blanke Mausrad tut, getrennt fuer Viewer und Vollbild. STRG tut
+                             jeweils das andere, die rechte Taste zoomt immer. -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Mausrad im Viewer" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Was das Mausrad im Viewer tut. Mit STRG tut es jeweils das andere, mit gedrückter rechter Maustaste zoomt es immer." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <Button Classes="ghost" Classes.active="{Binding IsViewerWheelNavigate}" Padding="10,6"
+                                        Command="{Binding SetViewerWheelActionCommand}" CommandParameter="Navigate">Bildwechsel</Button>
+                                <Button Classes="ghost" Classes.active="{Binding IsViewerWheelZoom}" Padding="10,6"
+                                        Command="{Binding SetViewerWheelActionCommand}" CommandParameter="Zoom">Zoomen</Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Mausrad im Vollbild und in der Diashow" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Was das Mausrad im Vollbild und in der Diashow tut. Mit STRG tut es jeweils das andere, mit gedrückter rechter Maustaste zoomt es immer." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <Button Classes="ghost" Classes.active="{Binding IsFullscreenWheelNavigate}" Padding="10,6"
+                                        Command="{Binding SetFullscreenWheelActionCommand}" CommandParameter="Navigate">Bildwechsel</Button>
+                                <Button Classes="ghost" Classes.active="{Binding IsFullscreenWheelZoom}" Padding="10,6"
+                                        Command="{Binding SetFullscreenWheelActionCommand}" CommandParameter="Zoom">Zoomen</Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="RatingHeading" Classes="settings-subcategory" Text="Bewerten und Aussortieren"/>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Serien und RAW+JPEG stapeln" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Fasst Aufnahmen kurz hintereinander und das Kamera-JPEG neben einem RAW zu einer Kachel zusammen. Ein Klick auf eine Serie zeigt nur sie, mit der schärfsten Aufnahme vorn." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding GalleryStacks}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Nach dem Bewerten zum nächsten Bild" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Nach dem Vergeben von Sternen geht der Betrachter gleich zum nächsten Bild. Nimmt man die Bewertung wieder weg, bleibt das Bild stehen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1"
+                                          IsChecked="{Binding ViewerAdvanceAfterRating}"
+                                          OnContent=""
+                                          OffContent=""
+                                          VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Bewertungsleiste im Vollbild und in der Diashow" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Zeigt oben Sterne, Favorit, Farbetikett, Behalten und Verwerfen, sobald die Maus bewegt wird, zusammen mit der Bedienleiste unten. Ausgeschaltet bleibt oben alles frei." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1"
+                                          IsChecked="{Binding FullscreenRatingBarVisible}"
+                                          OnContent=""
+                                          OffContent=""
+                                          VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <TextBlock x:Name="SlideshowHeading" Classes="settings-subcategory" Text="Diashow"/>
+
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Diashow-Dauer" FontSize="{DynamicResource FP.Font.Body}"/>
@@ -112,30 +195,6 @@
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1"
                                           IsChecked="{Binding ViewerSlideshowShuffle}"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Nach dem Bewerten zum nächsten Bild" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Nach dem Vergeben von Sternen geht der Betrachter gleich zum nächsten Bild. Nimmt man die Bewertung wieder weg, bleibt das Bild stehen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding ViewerAdvanceAfterRating}"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Bewertungsleiste im Vollbild und in der Diashow" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Zeigt oben Sterne, Favorit, Farbetikett, Behalten und Verwerfen, sobald die Maus bewegt wird, zusammen mit der Bedienleiste unten. Ausgeschaltet bleibt oben alles frei." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding FullscreenRatingBarVisible}"
                                           OnContent=""
                                           OffContent=""
                                           VerticalAlignment="Center"/>

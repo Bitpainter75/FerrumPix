@@ -10,25 +10,75 @@
              Focusable="True"
              KeyDown="OnKeyDown">
 
-    <!-- Aufbau wie die Galerie: die Bereichsliste links geht ueber die ganze Hoehe, rechts
-         steht oben die Knopfleiste (Border.toolbar, FP.Bar.Height) in einer Auto-Zeile und
-         darunter die Seite. Eine Fusszeile gibt es nicht mehr: Speichern, Abbrechen und
-         Zuruecksetzen stehen oben, wie Speichern im Editor. -->
-    <Grid ColumnDefinitions="250,*" RowDefinitions="Auto,*">
+    <!-- Nur fuer diese Seite: Unterkategorien, Kategorietitel in der Suche, Sprungmarken und die
+         kurze Markierung einer angesprungenen Zeile. Ausserhalb der Einstellungen aendert sich
+         nichts. -->
+    <UserControl.Styles>
+        <!-- Ueberschrift einer Unterkategorie in einem Abschnitt. Gleiche Schrift wie die alten
+             Abschnittstitel; der Abstand nach oben trennt sie von den Zeilen davor. -->
+        <Style Selector="TextBlock.settings-subcategory">
+            <Setter Property="Foreground" Value="{DynamicResource FP.Text.Accent}"/>
+            <Setter Property="FontSize" Value="{DynamicResource FP.Font.Heading}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,10,0,0"/>
+        </Style>
+        <!-- Die erste Unterkategorie steht oben im Rahmen und braucht den Abstand nicht. -->
+        <Style Selector="TextBlock.settings-subcategory.first">
+            <Setter Property="Margin" Value="0"/>
+        </Style>
+        <!-- Kategorietitel ueber den Treffern einer Suche; ohne Suche verborgen. -->
+        <Style Selector="TextBlock.settings-category-title">
+            <Setter Property="FontSize" Value="{DynamicResource FP.Font.Title}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource FP.Text.Secondary}"/>
+            <Setter Property="Margin" Value="4,0,0,-18"/>
+        </Style>
+        <!-- Eine angesprungene Zeile leuchtet kurz auf, damit man sieht, welche gemeint war. -->
+        <Style Selector=":is(Panel).settings-jump-target">
+            <Setter Property="Background" Value="{DynamicResource FP.Bg.Hover}"/>
+        </Style>
+        <Style Selector="TextBlock.settings-jump-target">
+            <Setter Property="Background" Value="{DynamicResource FP.Bg.Hover}"/>
+        </Style>
+        <!-- Sprungmarken: schlichte Knoepfe in einer umbrechenden Reihe. -->
+        <Style Selector="WrapPanel#SettingsJumpPanel > Button">
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Padding" Value="10,5"/>
+        </Style>
+        <!-- Die Eintraege links brechen um statt abzuschneiden, wenn die Liste an ihrer
+             Obergrenze steht (UpdateSidebarWidth setzt dann MaxWidth). -->
+        <Style Selector="StackPanel#SettingsNavPanel TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Styles>
 
-        <!-- Die Bereichsliste kann laenger sein als das Fenster hoch: sechzehn Eintraege brauchen
-             gut 700 Punkte, und auf einem kleinen Bildschirm oder in einem verkleinerten Fenster
-             fielen die untersten heraus - ohne jeden Hinweis, dass da noch etwas ist. Der
-             Rollbereich zeigt seine Leiste nur, wenn er gebraucht wird; die Ueberschrift bleibt
-             ausserhalb stehen, damit sie beim Rollen nicht verschwindet.
+    <!-- Aufbau wie die Galerie: die Liste links geht ueber die ganze Hoehe, rechts steht oben die
+         Knopfleiste (Border.toolbar, FP.Bar.Height), darunter der Kopf der gewaehlten Kategorie mit
+         ihren Sprungmarken und darunter die Seite. Eine Fusszeile gibt es nicht: Speichern,
+         Abbrechen und Zuruecksetzen stehen oben, wie Speichern im Editor.
+
+         KATEGORIEN STATT EINER LANGEN LISTE: links stehen elf Kategorien, rechts nur die gewaehlte.
+         Jede Einstellung hat genau einen Ort, einen Abschnitt in einer Kategorie; ihre
+         Unterkategorien sind Ueberschriften in den Abschnitten (TextBlock.settings-subcategory)
+         und erscheinen oben als Sprungmarken. Die Suche geht weiter ueber alle Kategorien. Dazu
+         zwei Ansichten ohne eigene Einstellungen: "Geaenderte Einstellungen" und "Nach Aufgaben",
+         beide nur Listen von Spruengen zum Ort der Einstellung (SettingsViewNavigation.vb). -->
+    <!-- Die Breite der Spalte links (250) ist nur der Ausgangswert: SettingsView.UpdateSidebarWidth
+         misst den breitesten Eintrag in Sprache und Schriftgrad von jetzt und setzt sie neu. -->
+    <Grid x:Name="SettingsRootGrid" ColumnDefinitions="250,*" RowDefinitions="Auto,Auto,*">
+
+        <!-- Die Liste kann laenger sein als das Fenster hoch; der Rollbereich zeigt seine Leiste
+             nur, wenn er gebraucht wird, die Ueberschrift bleibt ausserhalb stehen.
              Wie die Seitenleiste der Galerie ist die Liste EIN Stueck von oben bis unten, ihr
              Hintergrund laeuft unter der Ueberschrift durch, die Trennlinie der Knopfleiste endet
              an ihr. Seitlich derselbe Rand wie dort (FP.Sidebar.Inset), die Knoepfe tragen keinen
              eigenen und gehen von Rand zu Rand. Die Ueberschrift steht in einem Kopf so hoch wie
              die Knopfleiste (FP.Bar.Height), mittig ueber dem Platz ihrer Trennlinie (Rand
              FP.Bar.Line) und damit auf derselben Linie wie deren Knoepfe; die Liste haelt 12
-             Abstand darunter wie der Inhalt der Galerie-Reiter. -->
-        <Border x:Name="SettingsSidebar" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Classes="sidebar"
+             Abstand darunter wie der Inhalt der Galerie-Reiter.
+             Tag eines Eintrags ist der Name seines Kategorie-Behaelters in der Seite. -->
+        <Border x:Name="SettingsSidebar" Grid.Row="0" Grid.RowSpan="3" Grid.Column="0" Classes="sidebar"
                 Padding="{DynamicResource FP.Sidebar.Inset}">
             <DockPanel LastChildFill="True">
                 <Panel x:Name="SettingsSidebarTop" DockPanel.Dock="Top" Height="{DynamicResource FP.Bar.Height}">
@@ -41,7 +91,7 @@
 
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="GeneralSection"
+                        Tag="GeneralCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear.svg" Width="20" Height="20"/>
@@ -50,180 +100,115 @@
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="AppearanceSection"
+                        Tag="WorkspaceCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/palette.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Darstellung"/>
+                        <TextBlock Text="Darstellung und Arbeitsbereich"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="GallerySection"
+                        Tag="BrowseCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/image.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Galerie"/>
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/images.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Durchsehen und Bewerten"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="ViewerSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/play.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Viewer"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        Tag="InfoPanelSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Info-Leiste"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        Tag="FilmstripSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/film-strip.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Filmstreifen"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        Tag="EditorSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus-minus.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Editor"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        Tag="RawSection"
+                        Tag="RawCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/aperture.svg" Width="20" Height="20"/>
-                        <TextBlock Text="RAW-Entwicklung"/>
+                        <TextBlock Text="RAW und Farbe"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="ImmichSection"
+                        Tag="OutputCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Immich"/>
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/export.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Import, Speichern und Export"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="NextcloudSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Nextcloud"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        Tag="ExternalProgramsSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Externe Programme"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        IsVisible="{Binding ModelRuntimeAvailable}"
-                        Tag="ModelsSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/brain.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Modelle"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        Tag="ExtensionsSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/puzzle-piece.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Erweiterungen"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        Tag="MapSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Kartenansicht"/>
-                    </StackPanel>
-                </Button>
-                <!-- Nur mit vorhandener Laufzeit fuer die Modelle, NICHT mit eingeschalteter
-                     Erkennung: im Abschnitt steht der Schalter selbst, und der muss auch dann
-                     erreichbar sein, wenn die Erkennung aus ist. Ohne die Laufzeit dagegen laesst
-                     sich dort nichts einschalten, und ein Abschnitt ohne bedienbaren Inhalt ist
-                     ein leeres Versprechen. -->
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        IsVisible="{Binding ModelRuntimeAvailable}"
-                        Tag="PeopleSection"
-                        Click="OnSectionNavClick">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Personen"/>
-                    </StackPanel>
-                </Button>
-                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="8,7"
-                        Tag="CatalogSection"
+                        Tag="LibraryCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/database.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Katalog"/>
+                        <TextBlock Text="Bibliothek und Metadaten"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="PerformanceSection"
+                        Tag="AiCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gear-six.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Leistung"/>
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/brain.svg" Width="20" Height="20"/>
+                        <TextBlock Text="KI und Ressourcen"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="UsersSection"
+                        Tag="ConnectionsCategory"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plugs-connected.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Verbindungen und Karten"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="PerformanceCategory"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gauge.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Leistung und Speicher"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="AccessCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/users-three.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Benutzerverwaltung"/>
+                        <TextBlock Text="Zugang und Benutzer"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="ShortcutsSection"
+                        Tag="AboutCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/keyboard.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Tastenkürzel"/>
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/info.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Hilfe und Info"/>
+                    </StackPanel>
+                </Button>
+
+                <Border Height="1" Background="{DynamicResource FP.Border.Normal}" Margin="0,4"/>
+
+                <!-- Die beiden Sammelansichten. Sie haben keine eigenen Einstellungen, nur Spruenge
+                     zum Ort einer Einstellung; ihr Inhalt entsteht beim Zeigen. -->
+                <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                        Padding="8,7"
+                        Tag="ChangedSettingsCategory"
+                        Click="OnSectionNavClick">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/pencil-simple-line.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Geänderte Einstellungen"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                         Padding="8,7"
-                        Tag="TechnologySection"
+                        Tag="TaskViewsCategory"
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/certificate.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Technologie"/>
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/list-checks.svg" Width="20" Height="20"/>
+                        <TextBlock Text="Nach Aufgaben"/>
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -254,9 +239,10 @@
                 </Button>
                 <!-- SUCHE UEBER DEN ANGEZEIGTEN TEXT, also in jeder Sprache ohne eigene
                      Stichwortliste: Bezeichnung, Erklaerung, Knopf- und Hakentexte und Tooltips
-                     einer Zeile. Was nicht trifft, klappt weg, auch Abschnitte und ihre Eintraege
-                     links. Die Mechanik steht in SettingsSearch. Gebaut wie die Suchleiste der
-                     Galerie: Lupe, Feld, und ein X zum Leeren, das nur bei Text erscheint. -->
+                     einer Zeile. Gesucht wird in ALLEN Kategorien; was nicht trifft, klappt weg,
+                     auch Kategorien links ohne Treffer. Die Mechanik steht in SettingsSearch.
+                     Gebaut wie die Suchleiste der Galerie: Lupe, Feld, und ein X zum Leeren, das
+                     nur bei Text erscheint. -->
                 <!-- Mit Akzentrahmen: als schlichtes Feld wurde die Suche uebersehen, ein Nutzer
                      wuenschte sich eine, die schon da war (Forum). STRG+F holt sie (OnKeyDown). -->
                 <Border x:Name="SettingsSearchField" Grid.Column="1"
@@ -333,20 +319,37 @@
             </Grid>
         </Border>
 
-        <!-- Die Leiste steht DAUERHAFT in voller Breite: die Seite ist lang, und man soll ohne
-             Zeigerbewegung sehen, wo man in ihr steht. Automatisch zog sie sich zur schmalen Linie
-             zusammen. -->
-        <ScrollViewer x:Name="SettingsScrollViewer" Grid.Row="1" Grid.Column="1" Padding="28,26,24,32"
+        <!-- KOPF DER KATEGORIE: Titel und Sprungmarken zu ihren Unterkategorien. Steht fest ueber
+             der Seite und rollt nicht mit, damit die Marken immer erreichbar sind. Titel und
+             Marken setzt der Code aus dem Eintrag links und den Ueberschriften der Abschnitte,
+             beide sind dort schon uebersetzt (Klasse no-translate). Waehrend einer Suche ist er
+             verborgen, dann stehen die Kategorietitel ueber den Treffern. -->
+        <Border x:Name="SettingsCategoryHeader" Grid.Row="1" Grid.Column="1"
+                Padding="28,18,32,6">
+            <StackPanel MaxWidth="960" HorizontalAlignment="Stretch" Spacing="10">
+                <TextBlock x:Name="SettingsCategoryTitle" Classes="no-translate"
+                           FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"
+                           TextWrapping="Wrap"/>
+                <WrapPanel x:Name="SettingsJumpPanel" Orientation="Horizontal"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Die Leiste steht DAUERHAFT in voller Breite: man soll ohne Zeigerbewegung sehen, wo
+             man in der Seite steht. Automatisch zog sie sich zur schmalen Linie zusammen. -->
+        <ScrollViewer x:Name="SettingsScrollViewer" Grid.Row="2" Grid.Column="1" Padding="28,10,24,32"
                       Margin="0,0,8,0"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Visible"
                       AllowAutoHide="False">
-            <!-- Hier stehen nur die RAHMEN der Abschnitte: Name, Klasse section und gebundene
-                 Sichtbarkeit. Ihr Inhalt liegt je Abschnitt in Views/Settings/<Name>View.axaml und
-                 kommt erst zur Laufzeit hinein (SettingsView.BuildSection): "Allgemein" sofort,
-                 die übrigen danach von oben nach unten, vorgezogen beim Klick links, beim Rollen
-                 und beim Suchen. Ein neuer Abschnitt braucht beides, den Rahmen hier und seinen
-                 Eintrag in SettingsView.SectionFactories. -->
+            <!-- Hier stehen nur die RAHMEN der Abschnitte (Name, Klasse section, gebundene
+                 Sichtbarkeit), gruppiert in ihre Kategorie (StackPanel.settings-category). Ihr
+                 Inhalt liegt je Abschnitt in Views/Settings/<Name>View.axaml und kommt erst zur
+                 Laufzeit hinein (SettingsView.BuildSection): die Abschnitte der gezeigten
+                 Kategorie sofort, die uebrigen danach im Leerlauf, alle auf einmal fuer die Suche.
+                 Ein neuer Abschnitt braucht beides, den Rahmen hier in seiner Kategorie und seinen
+                 Eintrag in SettingsView.SectionFactories.
+                 Sichtbar ist immer nur eine Kategorie; die Suche zeigt alle mit Treffern, jede
+                 mit ihrem Titel (TextBlock.settings-category-title) darueber. -->
             <!-- Abstand zwischen den Abschnitten deutlich groesser als der der Zeilen darin (14):
                  zusammen mit dem kraeftigeren Rahmen (Border.section in settings-view) sieht man
                  beim Rollen, wo ein Bereich aufhoert. -->
@@ -356,123 +359,143 @@
                            Foreground="{DynamicResource FP.Text.Secondary}"
                            FontSize="{DynamicResource FP.Font.Body}"/>
 
-                <Border x:Name="GeneralSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="GeneralCategory" Classes="settings-category" Spacing="32">
+                    <TextBlock Classes="settings-category-title" Text="Allgemein" IsVisible="False"/>
+                    <!-- Logo, Version, Homepage, Dokumentation, Quelltext und die Bitte um
+                         Unterstuetzung, ganz oben wie auf der frueheren Einstellungsseite. -->
+                    <Border x:Name="AboutSection" Classes="section">
+                    </Border>
+                    <!-- Start, Sprache und Datum, Loeschen und Dateizugriff. -->
+                    <Border x:Name="GeneralSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <Border x:Name="AppearanceSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="WorkspaceCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="Darstellung und Arbeitsbereich" IsVisible="False"/>
+                    <Border x:Name="AppearanceSection" Classes="section">
+                    </Border>
+                    <!-- Maus, Trackpad und Stift: wie man zeigt und klickt, in allen Ansichten. -->
+                    <Border x:Name="InputSection" Classes="section">
+                    </Border>
+                    <Border x:Name="EditorSection" Classes="section">
+                    </Border>
+                    <!-- Der Filmstreifen in Viewer, Vollbild und Editor. -->
+                    <Border x:Name="FilmstripSection" Classes="section">
+                    </Border>
+                    <!-- Alles zur Info-Leiste steht HIER zusammen, fuer alle drei Ansichten: wer sie
+                         einrichten wollte, musste vorher den Dialog dreimal durchsuchen. -->
+                    <Border x:Name="InfoPanelSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <Border x:Name="GallerySection" Classes="section">
-                </Border>
+                <StackPanel x:Name="BrowseCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="Durchsehen und Bewerten" IsVisible="False"/>
+                    <Border x:Name="GallerySection" Classes="section">
+                    </Border>
+                    <!-- Navigation im Viewer, Bewerten und Aussortieren, Diashow. -->
+                    <Border x:Name="ViewerSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <Border x:Name="ViewerSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="RawCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="RAW und Farbe" IsVisible="False"/>
+                    <Border x:Name="RawSection" Classes="section">
+                    </Border>
+                    <!-- Bildschirmfarben und Profile: wie Farben auf DIESEM Bildschirm ankommen. -->
+                    <Border x:Name="DisplayColorSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <!-- Alles zur Info-Leiste steht HIER zusammen. Vorher lagen die Schalter in drei
-                     Bereichen verstreut - der für die Galerie unter "Galerie", der für den
-                     Betrachter unter "Betrachter", die beiden für das Analysebild unter "Editor" -,
-                     obwohl es dieselbe Leiste ist, dieselbe für alle drei Ansichten. Wer sie
-                     einrichten wollte, musste den Dialog dreimal durchsuchen. -->
-                <Border x:Name="InfoPanelSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="OutputCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="Import, Speichern und Export" IsVisible="False"/>
+                    <!-- Import, Format, Speichern, Ausgabe und der Text aus Photoshop-Dateien. -->
+                    <Border x:Name="OutputSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <!-- Der Filmstreifen in Viewer, Vollbild und Editor. Die Zeilen standen bis zum
-                     2026-10-31 verteilt in den Abschnitten Viewer und Editor. -->
-                <Border x:Name="FilmstripSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="LibraryCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="Bibliothek und Metadaten" IsVisible="False"/>
+                    <!-- KATALOG: was FerrumPix ueber den Fotobestand weiss und was es davon in die
+                         Dateien schreibt. WIE schnell es das tut, regelt "Leistung und Speicher". -->
+                    <Border x:Name="CatalogSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <Border x:Name="EditorSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="AiCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="KI und Ressourcen" IsVisible="False"/>
+                    <!-- PERSONEN: nur mit vorhandener Laufzeit fuer die Modelle, NICHT mit
+                         eingeschalteter Erkennung: der Schalter selbst steht darin. -->
+                    <Border x:Name="PeopleSection" Classes="section" IsVisible="{Binding ModelRuntimeAvailable}">
+                    </Border>
+                    <Border x:Name="AutoKeywordsSection" Classes="section">
+                    </Border>
+                    <!-- MODELLE: der einzige Ort der Anwendung, der etwas aus dem Netz holt. KEINE
+                         ANZAHL im Text darunter, sie veraltet mit dem naechsten Eintrag. -->
+                    <Border x:Name="ModelsSection" Classes="section" IsVisible="{Binding ModelRuntimeAvailable}">
+                    </Border>
+                    <!-- ERWEITERUNGEN: Dateien mit eigenen Reglern und eigener Farbrechnung. -->
+                    <Border x:Name="ExtensionsSection" Classes="section">
+                    </Border>
+                    <!-- Schriften und gespeicherte Anpassungen: Dateien, die der Editor mitliest. -->
+                    <Border x:Name="ResourcesSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <Border x:Name="RawSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="ConnectionsCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="Verbindungen und Karten" IsVisible="False"/>
+                    <!-- Oben die beiden kurzen Abschnitte, darunter die Server. -->
+                    <!-- Externe Programme: "Oeffnen mit" und G'MIC, wie die Server ein Weg aus
+                         FerrumPix hinaus. -->
+                    <Border x:Name="ExternalProgramsSection" Classes="section">
+                    </Border>
+                    <!-- KARTENANSICHT und Ortsnamen. Die Karte braucht keine Modell-Laufzeit, die
+                         Ortsnamen schon; ihre Zeile traegt die Bedingung selbst. -->
+                    <Border x:Name="MapSection" Classes="section">
+                    </Border>
+                    <Border x:Name="ImmichSection" Classes="section">
+                    </Border>
+                    <!-- NEXTCLOUD. Bewusst ein eigener Abschnitt neben Immich: die beiden Quellen
+                         koennen Verschiedenes, eine gemeinsame Maske muesste den kleinsten
+                         gemeinsamen Nenner anbieten. -->
+                    <Border x:Name="NextcloudSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <Border x:Name="ImmichSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="PerformanceCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="Leistung und Speicher" IsVisible="False"/>
+                    <Border x:Name="PerformanceSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <!-- NEXTCLOUD. Bewusst ein eigener Abschnitt neben Immich und keine gemeinsame
-                     "Server"-Seite: die beiden Quellen koennen Verschiedenes. Nextcloud zeigt
-                     seine Bilder aus dem Dateibaum des Benutzers, deshalb ist dort ein Original
-                     ersetzbar und eine Begleitdatei ablegbar - bei Immich ist beides nicht so.
-                     Eine gemeinsame Maske muesste den kleinsten gemeinsamen Nenner anbieten. -->
-                <Border x:Name="NextcloudSection" Classes="section">
-                </Border>
+                <StackPanel x:Name="AccessCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="Zugang und Benutzer" IsVisible="False"/>
+                    <!-- BENUTZERVERWALTUNG: oben das Kennwort des Anmeldefensters und die Sperre
+                         (zaehlt auch am Rechner), darunter alles, was nur im Browser wirkt:
+                         Benutzer, Rechte je Ordner, Mailversand, oeffentliche Adresse, Freigaben. -->
+                    <Border x:Name="UsersSection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                <!-- MODELLE als eigener Abschnitt. Sie sind kein Randthema der Technologieliste:
-                     hier wird als einziger Ort in der ganzen Anwendung etwas aus dem Netz geholt,
-                     und ohne diese Dateien fehlen die Werkzeuge, die darauf aufbauen.
+                <StackPanel x:Name="AboutCategory" Classes="settings-category" Spacing="32" IsVisible="False">
+                    <TextBlock Classes="settings-category-title" Text="Hilfe und Info" IsVisible="False"/>
+                    <!-- Rein informative Uebersicht der Belegungen. Die Texte beschreiben die
+                         tatsaechliche Behandlung in GalleryView/ViewerView/EditorView/MainWindow -
+                         bei Aenderungen an den Tasten-Handlern hier nachziehen. -->
+                    <Border x:Name="ShortcutsSection" Classes="section">
+                    </Border>
+                    <!-- Technologie und Lizenzen. Die Liste muss die tatsaechlich ausgelieferten
+                         Bestandteile abbilden: bei Aenderungen an den PackageReference-Eintraegen in
+                         FerrumPix.vbproj und an den gebuendelten Bibliotheken in
+                         FerrumBuild/FerrumPix/ hier nachziehen. -->
+                    <Border x:Name="TechnologySection" Classes="section">
+                    </Border>
+                </StackPanel>
 
-                     KEINE ANZAHL im Text darunter. Hier stand "Vier Werkzeuge", und es waren
-                     laengst sieben Gruppen - eine Zahl in einer Ueberschrift veraltet mit dem
-                     naechsten Eintrag, ohne dass jemand sie ansieht. -->
-                <!-- Externe Programme. "Öffnen mit" gibt die Originaldatei an ein eingetragenes
-                     Programm, ohne Bearbeitungen und ohne Rückweg. G'MIC ist der eine Rundweg aus
-                     dem Editor; es wird nicht mitgeliefert, sondern hier gefunden oder eingetragen.
-                     Steht hinter Nextcloud: wie die Server ein Weg aus FerrumPix hinaus. -->
-                <Border x:Name="ExternalProgramsSection" Classes="section">
-                </Border>
-
-                <Border x:Name="ModelsSection" Classes="section" IsVisible="{Binding ModelRuntimeAvailable}">
-                </Border>
-
-                <!-- ERWEITERUNGEN: Dateien mit eigenen Reglern und eigener Farbrechnung. Laden,
-                     Entfernen und Fehler stehen hier; das Werkzeug im Editor erscheint erst, wenn
-                     eine geladen ist (ExtensionService, EditorViewModelExtensions.vb). -->
-                <Border x:Name="ExtensionsSection" Classes="section">
-                </Border>
-
-                <!-- KARTENANSICHT. Ein eigener Abschnitt und nicht bei den Modellen: der ist ohne
-                     Modell-Laufzeit ausgeblendet, die Karte braucht keine. Einschalten geht nur über
-                     die Rückfrage im ViewModel (MapViewEnabled), denn die Kacheln kommen aus dem
-                     Netz. Die Adresse ist änderbar, weil die Kachelrichtlinie der OSM-Stiftung das
-                     verlangt; sie wird erst beim Verlassen des Feldes übernommen. Der Speicher
-                     bleibt auch bei ausgeschalteter Karte sichtbar, damit er sich leeren lässt. -->
-                <Border x:Name="MapSection" Classes="section">
-                </Border>
-
-                <!-- PERSONEN. Eine Wand aus Gesichtern, keine Liste aus Namen: eine Person erkennt
-                     man am Gesicht. Wer hundert Gruppen aufräumt, sucht nach Doppelgängern und nach
-                     Kacheln, die gar keine Person zeigen - beides sieht man in Bildern auf einen
-                     Blick und in einer Namensliste überhaupt nicht.
-
-                     ZWEI ZUSTÄNDE, kein dritter: die Wand ODER eine geöffnete Person. Die Bilder
-                     kommen im Hintergrund nach und verkleinert dekodiert (FacePanelService). -->
-                <Border x:Name="PeopleSection" Classes="section" IsVisible="{Binding ModelRuntimeAvailable}">
-                </Border>
-
-                <!-- KATALOG. Steht als eigener Bereich über der Leistung: hier geht es darum,
-                     WAS FerrumPix über den Fotobestand weiß - überwachte Ordner, Aufnahmedaten,
-                     abgelegte Vorschaubilder. Die Leistung darunter regelt, WIE schnell es das
-                     tut (Cachegrößen, Qualität). Beides stand einmal beieinander, und der
-                     Abschnitt war dadurch weder das eine noch das andere. -->
-                <Border x:Name="CatalogSection" Classes="section">
-                </Border>
-
-
-                <Border x:Name="PerformanceSection" Classes="section">
-                </Border>
-
-                <!-- BENUTZERVERWALTUNG: oben das Kennwort des Anmeldefensters und die Sperre (zählt
-                     auch am Rechner), darunter alles, was nur im Browser wirkt: Benutzer, Rechte je
-                     Ordner, Mailversand, öffentliche Adresse, Freigaben. Unter "Leistung", weil es
-                     für den reinen Desktop-Nutzer meist nicht zählt; Tastenkürzel und Technik
-                     bleiben die letzten. -->
-                <Border x:Name="UsersSection" Classes="section">
-                </Border>
-
-                <!-- Rein informative Übersicht der Belegungen. Die Texte
-                     beschreiben die tatsächliche Behandlung in GalleryView/ViewerView/EditorView/
-                     MainWindow - bei Änderungen an den Tasten-Handlern hier nachziehen. -->
-                <Border x:Name="ShortcutsSection" Classes="section">
-                </Border>
-
-
-                <!-- Technologie und Lizenzen. Die Liste muss die
-                     tatsächlich ausgelieferten Bestandteile abbilden: bei Änderungen an den
-                     PackageReference-Einträgen in FerrumPix.vbproj und an den gebündelten
-                     Bibliotheken in FerrumBuild/FerrumPix/ hier nachziehen. -->
-                <Border x:Name="TechnologySection" Classes="section">
-                </Border>
+                <!-- Die beiden Sammelansichten. Ihr Inhalt entsteht beim Zeigen im Code
+                     (SettingsViewNavigation.vb), damit er den Stand und die Sprache von jetzt
+                     zeigt. Die Suche laesst sie aus: sie tragen nur Verweise. -->
+                <StackPanel x:Name="ChangedSettingsCategory" Classes="settings-special" Spacing="32" IsVisible="False"/>
+                <StackPanel x:Name="TaskViewsCategory" Classes="settings-special" Spacing="32" IsVisible="False"/>
 
                 <Border Height="150" Background="Transparent"/>
             </StackPanel>

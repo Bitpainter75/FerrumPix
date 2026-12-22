@@ -1363,7 +1363,7 @@ Namespace Services
             Dim partPath = IO.Path.Combine(folder, "." & fileName & "." & Guid.NewGuid().ToString("N").Substring(0, 12) & ".part")
             Dim finalPath As String = Nothing
             Try
-                Dim complete = Await ReceiveBodyAsync(request.InputStream, partPath, length)
+                Dim complete = Await ReceiveBodyAsync(request.InputStream, partPath, length, ValidSessionKey(request))
                 If Not complete Then
                     Await WriteResultAsync(context, 400, Nothing, LocalizationService.T("Die Übertragung wurde unterbrochen"))
                     Return Nothing

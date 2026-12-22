@@ -44,6 +44,9 @@ Namespace Services
             If words.Length = 0 Then Return -1
 
             Dim shown = 0
+            ' Ein Eintrag der Liste kann fuer mehrere Abschnitte stehen (eine Kategorie). Er
+            ' verschwindet erst, wenn keiner von ihnen etwas zeigt.
+            Dim navigationHits As New Dictionary(Of Control, Boolean)()
             For Each section In sections
                 If section Is Nothing OrElse Not section.IsVisible Then Continue For
                 Dim nav = navigation?.Invoke(section)
@@ -62,8 +65,15 @@ Namespace Services
                     shown += 1
                 Else
                     Hide(section)
-                    If nav IsNot Nothing Then Hide(nav)
                 End If
+                If nav IsNot Nothing Then
+                    Dim before As Boolean
+                    navigationHits.TryGetValue(nav, before)
+                    navigationHits(nav) = before OrElse hit
+                End If
+            Next
+            For Each pair In navigationHits
+                If Not pair.Value Then Hide(pair.Key)
             Next
             Return shown
         End Function
@@ -81,7 +91,16 @@ Namespace Services
             If handle IsNot Nothing Then _hidden.Add(handle)
         End Sub
 
-        ''' <summary>Filtert die Kinder einer Spalte; True, wenn darin etwas trifft.</summary>
+        ''' <summary>Klasse der Ueberschrift einer Unterkategorie (SettingsView.axaml).</summary>
+        Public Const SubcategoryClass As String = "settings-subcategory"
+
+        ''' <summary>Filtert die Kinder einer Spalte; True, wenn darin etwas trifft.
+        '''
+        ''' <para>ZWEI EBENEN VON UEBERSCHRIFTEN: die einer Unterkategorie (Klasse
+        ''' <see cref="SubcategoryClass"/>) gilt bis zur naechsten Unterkategorie und bleibt
+        ''' stehen, solange darunter irgendetwas trifft, auch unter einer kleineren
+        ''' Zwischenueberschrift. Trifft sie selbst, bleibt alles bis zur naechsten stehen. Die
+        ''' kleineren gelten wie bisher bis zur naechsten Ueberschrift gleich welcher Art.</para></summary>
         Private Function FilterColumn(column As Panel, words As String()) As Boolean
             Dim children = ExpandUserControls(column.Children)
             Dim header = children.FirstOrDefault(Function(c) IsTextOnly(c) AndAlso Not TypeOf c Is TextBlock)
@@ -92,15 +111,37 @@ Namespace Services
             Dim heading As TextBlock = Nothing
             Dim headingMatches = False
             Dim groupHit = False
+            Dim subcategory As TextBlock = Nothing
+            Dim subcategoryMatches = False
+            Dim subcategoryHit = False
 
             Dim closeGroup = Sub()
                                  If heading IsNot Nothing AndAlso Not groupHit Then Hide(heading)
-                                 If groupHit Then anyHit = True
+                                 If groupHit Then
+                                     anyHit = True
+                                     subcategoryHit = True
+                                 End If
+                                 heading = Nothing
+                                 groupHit = False
+                                 headingMatches = False
                              End Sub
+            Dim closeSubcategory = Sub()
+                                       closeGroup()
+                                       If subcategory IsNot Nothing AndAlso Not subcategoryHit Then Hide(subcategory)
+                                       If subcategoryHit Then anyHit = True
+                                   End Sub
 
             For Each child In children
                 If Object.ReferenceEquals(child, header) Then Continue For
                 Dim subHeading = TryCast(child, TextBlock)
+                If subHeading IsNot Nothing AndAlso subHeading.Classes.Contains(SubcategoryClass) Then
+                    closeSubcategory()
+                    subcategory = subHeading
+                    subcategoryMatches = Matches(subHeading, words)
+                    subcategoryHit = subcategoryMatches
+                    Continue For
+                End If
+                If subcategoryMatches Then Continue For
                 If subHeading IsNot Nothing Then
                     closeGroup()
                     heading = subHeading
@@ -123,10 +164,15 @@ Namespace Services
                     If Not hit Then Hide(child)
                 End If
                 If hit Then
-                    If heading IsNot Nothing Then groupHit = True Else anyHit = True
+                    If heading IsNot Nothing Then
+                        groupHit = True
+                    Else
+                        anyHit = True
+                        subcategoryHit = True
+                    End If
                 End If
             Next
-            closeGroup()
+            closeSubcategory()
 
             If header IsNot Nothing AndAlso Not anyHit Then Hide(header)
             Return anyHit

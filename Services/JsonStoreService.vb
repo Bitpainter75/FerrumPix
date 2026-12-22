@@ -24,6 +24,60 @@ Namespace Services
         Private Sub New()
         End Sub
 
+        ''' <summary>So lange wartet ein Schreiben hoechstens auf einen anderen Prozess. Kurz, weil auch
+        ''' das Beenden hier durchgeht.</summary>
+        Private Const CrossProcessLockTimeoutMs As Integer = 3000
+
+        ''' <summary>Klammert "Datei lesen, eigene Aenderungen eintragen, zurueckschreiben" ueber alle
+        ''' Prozesse, je Datei. Ist die Sperre nicht zu haben oder laeuft die Frist ab, kommt Nothing
+        ''' (in einem Using erlaubt): dann wird ohne sie geschrieben, denn eine nicht gespeicherte
+        ''' Einstellung waere der sichere Verlust, ein Zusammentreffen nur der moegliche.</summary>
+        Friend Shared Function LockAcrossProcesses(targetFile As String, area As String) As IDisposable
+            Dim mutex As Threading.Mutex = Nothing
+            Try
+                Dim name = "FerrumPix.JsonStore." &
+                           Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(PathIdentity.Normalize(targetFile)))).Substring(0, 40)
+                mutex = New Threading.Mutex(False, name)
+                If Not mutex.WaitOne(CrossProcessLockTimeoutMs) Then
+                    mutex.Dispose()
+                    DiagnosticLogService.LogAlways(area & ".CrossProcessLock", "belegt, ohne Sperre geschrieben")
+                    Return Nothing
+                End If
+            Catch ex As Threading.AbandonedMutexException
+                ' Ein anderer Prozess endete, waehrend er sie hielt: sie gehoert jetzt uns, und die
+                ' Datei ist dank des atomaren Schreibens trotzdem ganz.
+            Catch ex As Exception
+                mutex?.Dispose()
+                DiagnosticLogService.LogException(area & ".CrossProcessLock", ex)
+                Return Nothing
+            End Try
+            Return New HeldMutex(mutex, area)
+        End Function
+
+        Private NotInheritable Class HeldMutex
+            Implements IDisposable
+
+            Private _mutex As Threading.Mutex
+            Private ReadOnly _area As String
+
+            Public Sub New(mutex As Threading.Mutex, area As String)
+                _mutex = mutex
+                _area = area
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Dim held = _mutex
+                _mutex = Nothing
+                If held Is Nothing Then Return
+                Try
+                    held.ReleaseMutex()
+                Catch ex As Exception
+                    DiagnosticLogService.LogException(_area & ".CrossProcessLock", ex)
+                End Try
+                held.Dispose()
+            End Sub
+        End Class
+
         ''' <summary>
         ''' Schreibt ueber eine Nachbardatei und benennt dann um. NIE direkt in die Zieldatei:
         ''' FileMode.Create kuerzt sie sofort auf 0 Byte, und bricht das Schreiben danach ab

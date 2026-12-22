@@ -5,89 +5,17 @@
              xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.CatalogSectionView">
+                    <!-- Kategorie "Bibliothek und Metadaten": was FerrumPix ueber den Fotobestand
+                         weiss und was es davon in die Dateien schreibt. Seit der Einteilung in
+                         Kategorien stehen der Datenordner unter "Leistung und Speicher", die eigenen
+                         Schriften und die KI-Stichwoerter unter "KI und Ressourcen", die Metadaten
+                         beim Speichern unter "Import, Speichern und Export" und die Zeitzone der
+                         Aufnahmezeit unter "Allgemein". -->
                     <StackPanel Spacing="14">
+                        <TextBlock x:Name="WatchedFoldersHeading" Classes="settings-subcategory first" Text="Überwachte Ordner und Pflege"/>
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Katalog" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
                             <TextBlock Text="Welche Ordner FerrumPix kennt und was es über sie gespeichert hat." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         </StackPanel>
-
-                        <!-- Der Datenordner (AppFolders). Ein Wechsel wird vorgemerkt und beim
-                             naechsten Start ausgefuehrt, bevor irgendetwas darin geoeffnet ist;
-                             Pfade und Saetze kommen fertig aus dem ViewModel, deshalb no-translate. -->
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Datenordner" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Katalog, Vorschaubilder, Modelle, Erweiterungen, gespeicherte Anpassungen, Favoriten und Suchlisten liegen hier. Ein anderer Ort, etwa eine zweite Platte oder eine Freigabe im Netz, nimmt beim nächsten Start alles mit." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding DataFolderText}"
-                                           Classes="no-translate"
-                                           Foreground="{DynamicResource FP.Text.Secondary}"
-                                           FontSize="{DynamicResource FP.Font.Small}"
-                                           TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding DataFolderPendingText}"
-                                           Classes="no-translate"
-                                           IsVisible="{Binding HasPendingDataFolder}"
-                                           Foreground="{DynamicResource FP.Text.Accent}"
-                                           FontSize="{DynamicResource FP.Font.Small}"
-                                           TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding DataFolderFallbackText}"
-                                           Classes="no-translate"
-                                           IsVisible="{Binding DataFolderFallbackText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                           Foreground="{DynamicResource FP.Text.Accent}"
-                                           FontSize="{DynamicResource FP.Font.Small}"
-                                           TextWrapping="Wrap"/>
-                                <!-- Feste Fotoordner (FolderRoots, im Behaelter /photos): der
-                                     Datenordner bleibt, wo er ist (SettingsViewModel.CanChooseDataFolder). -->
-                                <TextBlock Text="Beim Start sind feste Fotoordner festgelegt. Der Datenordner bleibt deshalb an seinem Ort."
-                                           IsVisible="{Binding HasFolderRoots}"
-                                           Foreground="{DynamicResource FP.Text.Accent}"
-                                           FontSize="{DynamicResource FP.Font.Small}"
-                                           TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <Button Classes="ghost" Padding="12,7"
-                                        IsVisible="{Binding HasPendingDataFolder}"
-                                        Command="{Binding CancelDataFolderChangeCommand}">Zurücknehmen</Button>
-                                <Button Classes="ghost" Padding="12,7"
-                                        IsVisible="{Binding HasCustomDataFolder}"
-                                        Command="{Binding ResetDataFolderCommand}">Standardort</Button>
-                                <Button Classes="ghost" Padding="12,7"
-                                        IsEnabled="{Binding CanChooseDataFolder}"
-                                        Click="OnChooseDataFolderClick">Ort wählen</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Eigene Schriften (FontLibraryService): der Ordner Fonts im Datenordner,
-                             nicht waehlbar. Pfad und Zahl kommen fertig aus dem ViewModel, deshalb
-                             no-translate. Im Browser hat der Nutzer keinen Dateimanager dazu; dort
-                             steht statt "Ordner öffnen" der Hinweis auf den Server. -->
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Eigene Schriften" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Schriften im Ordner Fonts des Datenordners stehen im Editor für Text zur Auswahl, neben den Schriften des Systems. Gelesen werden TTF, OTF und TTC, auch in Unterordnern." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding FontsFolderText}"
-                                           Classes="no-translate"
-                                           Foreground="{DynamicResource FP.Text.Secondary}"
-                                           FontSize="{DynamicResource FP.Font.Small}"
-                                           TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding FontLibraryCountText}"
-                                           Classes="no-translate"
-                                           Foreground="{DynamicResource FP.Text.Secondary}"
-                                           FontSize="{DynamicResource FP.Font.Small}"
-                                           TextWrapping="Wrap"/>
-                                <TextBlock Text="Im Browser lässt sich der Ordner nicht öffnen. Die Schriften gehören auf dem Server in diesen Ordner, danach genügt Neu einlesen."
-                                           IsVisible="{Binding ShowFontsFolderServerHint}"
-                                           Foreground="{DynamicResource FP.Text.Accent}"
-                                           FontSize="{DynamicResource FP.Font.Small}"
-                                           TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                <Button Classes="ghost" Padding="12,7"
-                                        IsVisible="{Binding CanOpenFontsFolder}"
-                                        Command="{Binding OpenFontsFolderCommand}">Ordner öffnen</Button>
-                                <Button Classes="ghost" Padding="12,7"
-                                        Command="{Binding ReloadFontLibraryCommand}">Neu einlesen</Button>
-                            </StackPanel>
-                        </Grid>
 
                         <!-- Katalogindex. Bisher entstanden Katalogeintrag und Vorschaubild erst
                              beim Ansehen eines Ordners; wer seinen Fotobestand hier einträgt, hat
@@ -398,7 +326,11 @@
                                        FontSize="{DynamicResource FP.Font.Body}"
                                        TextWrapping="Wrap"
                                        Classes="no-translate"/>
+                        </StackPanel>
 
+                        <TextBlock x:Name="IndexingHeading" Classes="settings-subcategory" Text="Indizierung"/>
+
+                        <StackPanel Spacing="8">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                     <TextBlock Text="Kurz nach dem Start indizieren" FontSize="{DynamicResource FP.Font.Body}"/>
@@ -455,122 +387,13 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Border Height="1" Background="{DynamicResource FP.Border.Normal}" Margin="0,4"/>
-
-                            <StackPanel Spacing="10" IsEnabled="{Binding ModelRuntimeAvailable}">
-                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660">
-                                    <TextBlock Text="Automatische KI-Stichwörter" FontSize="{DynamicResource FP.Font.Body}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Analysiert Bildinhalte ausschließlich lokal beim Katalogindex. Dafür muss das Modell im Abschnitt Modelle geladen sein; ohne es bleibt die Funktion aus." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                        <TextBlock Text="Bildinhalte beim Indizieren erkennen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Aus: Der Katalog liest nur Metadaten. An: Neue oder geänderte Bilder erhalten lokale KI-Stichwörter." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding AiTaggingEnabled}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
-                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                        <TextBlock Text="Maximale KI-Stichwörter je Bild" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Die besten Treffer bleiben erhalten; modellspezifische Mindestwerte gelten zusätzlich." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                        <!-- Gleicher Regler wie Skalierung und Gesichtsmindestgröße:
-                                             Ziehen/Klicken für den Wert, Mausrad in Einer-Schritten,
-                                             Doppelklick setzt den praxistauglichen Standard zurück. -->
-                                        <icons:RoundSlider Width="150"
-                                                           Minimum="1"
-                                                           Maximum="50"
-                                                           DefaultValue="15"
-                                                           DragIncrement="1"
-                                                           WheelIncrement="1"
-                                                           Value="{Binding AiTaggingMaximumTags}"/>
-                                        <TextBlock Text="{Binding AiTaggingMaximumTags}"
-                                                   Foreground="{DynamicResource FP.Text.Secondary}"
-                                                   FontSize="{DynamicResource FP.Font.Body}"
-                                                   Width="42" TextAlignment="Right" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
-                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                        <TextBlock Text="Mindestwahrscheinlichkeit" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Höhere Werte vermeiden fragliche Treffer; die individuellen Modellsperren werden nie unterschritten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                        <icons:RoundSlider Width="150"
-                                                           Minimum="0"
-                                                           Maximum="100"
-                                                           DefaultValue="70"
-                                                           DragIncrement="1"
-                                                           WheelIncrement="1"
-                                                           Value="{Binding AiTaggingMinimumConfidence}"/>
-                                        <TextBlock Text="{Binding AiTaggingMinimumConfidence, StringFormat={}{0}%}"
-                                                   Foreground="{DynamicResource FP.Text.Secondary}"
-                                                   FontSize="{DynamicResource FP.Font.Body}"
-                                                   Width="42" TextAlignment="Right" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Grid>
-                                <!-- Nur die Anzeige: die Suche findet beide Sprachen, die Sprache in
-                                     XMP ist eine eigene Wahl darunter. Nicht an AiTaggingEnabled
-                                     gebunden, vorhandene Stichwörter werden auch ohne Erkennung gezeigt. -->
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                        <TextBlock Text="KI-Stichwörter in der Sprache der Oberfläche anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="An: Die erkannten Begriffe erscheinen übersetzt, soweit es für die Sprache ein Wörterbuch gibt. Aus: Sie erscheinen englisch. Gesucht werden kann in beiden Fällen in der Sprache der Oberfläche wie englisch; die Sprache in XMP wählst du unten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding TranslateAiTags}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
-                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                        <TextBlock Text="KI-Stichwörter in XMP schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Aus: Ergebnisse bleiben nur in FerrumPix. An: Die Begriffe werden zusätzlich in XMP geschrieben, in der darunter gewählten Sprache; neue Sidecars entstehen nur, wenn das oben bei Metadaten erlaubt ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                        <ToggleSwitch IsChecked="{Binding WriteAiTagsToXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                                        <Button Classes="ghost" Padding="12,7" Command="{Binding SyncLocalAiTagsToXmpCommand}" IsEnabled="{Binding CanSyncLocalAiTagsToXmp}">Jetzt synchronisieren</Button>
-                                    </StackPanel>
-                                </Grid>
-                                <!-- Eine feste Wahl, nicht die Sprache der Oberflaeche: wer die
-                                     Beistelldateien in einem anderen Programm liest, will dort nicht
-                                     je nach Oberflaeche andere Woerter. Die Liste kommt aus den
-                                     Woerterbuechern (AiTagLocalizationService.LanguageCodes). -->
-                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding WriteAiTagsToXmp}" IsEnabled="{Binding AiTaggingEnabled}">
-                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                        <TextBlock Text="Sprache der KI-Stichwörter in XMP" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Unabhängig von der Sprache der Oberfläche. Im Katalog bleiben die Begriffe englisch. Nach einem Wechsel bietet FerrumPix an, die vorhandenen Beistelldateien neu zu schreiben; später geht das über den Knopf Jetzt synchronisieren." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <ComboBox Grid.Column="1"
-                                              ItemsSource="{Binding AiTagsXmpLanguageOptions}"
-                                              SelectedItem="{Binding SelectedAiTagsXmpLanguage, Mode=TwoWay}"
-                                              MinWidth="200"
-                                              VerticalAlignment="Center"
-                                              FontSize="{DynamicResource FP.Font.Body}">
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Classes="no-translate" Text="{Binding Name}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-                                    </ComboBox>
-                                </Grid>
-                                <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding AiTagsXmpSyncMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                    <TextBlock Classes="no-translate" Text="{Binding AiTagsXmpSyncMessage}" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>
-                                    <Button Classes="ghost" Padding="12,7" Command="{Binding CancelServerScanCommand}" IsVisible="{Binding AiTagsXmpSyncRunning}">Abbrechen</Button>
-                                </StackPanel>
-                            </StackPanel>
-
                         </StackPanel>
 
-                        <!-- Die Katalogpflege schließt den Bereich ab: erst kennt FerrumPix die
-                             Ordner und indiziert sie, dann entscheidet man, welche Metadaten beim
-                             Schreiben erhalten bleiben und nach XMP hinausgehen. -->
+                        <TextBlock x:Name="MetadataHeading" Classes="settings-subcategory" Text="Metadaten schreiben"/>
+
+                        <!-- Erst kennt FerrumPix die Ordner und indiziert sie, dann entscheidet man,
+                             was nach XMP und in die Bilddateien hinausgeht. -->
                         <StackPanel Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                    <TextBlock Text="Metadaten beim Speichern übernehmen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                    <TextBlock Text="Übernimmt EXIF/XMP beim Speichern unter, Exportieren und Konvertieren." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding PreserveMetadataOnSave}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                            </Grid>
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                     <TextBlock Text="XMP-Katalogdaten synchronisieren" FontSize="{DynamicResource FP.Font.Body}"/>
@@ -585,15 +408,37 @@
                                 </StackPanel>
                                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding CreateXmpSidecarIfMissing}" IsEnabled="{Binding SyncCatalogToXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                             </Grid>
-                            <!-- Nur die Anzeige: gespeichert und sortiert wird immer die Uhrzeit vor Ort
-                                 (ExifService.ToDisplayTime). -->
+                            <!-- Stichwoerter IN die Bilddatei: zwei Schalter, weil XMP und IPTC
+                                 verschiedene Programme bedienen. KI-Stichwoerter gehen nie mit. -->
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                    <TextBlock Text="Aufnahmezeit in meiner Zeitzone anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                    <TextBlock Text="Kennt ein Bild die Zeitzone seiner Aufnahme, wird die Zeit in die Zeitzone dieses Rechners umgerechnet. Ausgeschaltet steht dort die Uhrzeit, die die Kamera am Aufnahmeort hatte. Sortiert wird immer nach dieser Uhrzeit." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Stichwörter als XMP in die Bilddatei schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Schreibt manuelle Stichwörter in JPEG, PNG und WebP selbst, beim Vergeben und beim Speichern unter, Exportieren und Konvertieren. KI-Stichwörter bleiben außen vor." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowCaptureTimeInLocalZone}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteKeywordsToFileXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                             </Grid>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                    <TextBlock Text="Stichwörter als IPTC in die Bilddatei schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Dasselbe als IPTC-Stichwörter, die auch ältere Programme lesen. Nur bei JPEG." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteKeywordsToFileIptc}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                            </Grid>
+                            <!-- Bewertung, Etikett und Markierung IN die Bilddatei, bei jeder
+                                 bewussten Aenderung (CatalogMarkFileWriter). Ab Werk aus: ohne den
+                                 Schalter aendert ein Stern keine Datei des Bestands. -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                    <TextBlock Text="Bewertung, Farbetikett und Markierung in die Bilddatei schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Schreibt Sterne, Farbetikett und die Markierung behalten oder verworfen bei jeder Änderung in JPEG, PNG und WebP selbst, damit andere Programme sie sofort sehen. Ohne den Schalter stehen sie nur im Katalog, bis sie über das Menü Metadaten in die Dateien geschrieben werden." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteMarksToFile}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                            </Grid>
+                        </StackPanel>
+
+                        <TextBlock x:Name="OtherAppsHeading" Classes="settings-subcategory" Text="Andere Fotoprogramme"/>
+
+                        <StackPanel Spacing="8">
                             <!-- Die .pp3, .arp und .rrdata der fremden Entwickler und ein Katalog des
                                  Referenzprogramms, nur lesend und ab Werk aus. Die Namen stehen in den
                                  Texten ausdruecklich: wer die Programme benutzt, sucht danach. Der Katalog
@@ -624,33 +469,9 @@
                                            Foreground="{DynamicResource FP.Text.Secondary}"
                                            FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <!-- Stichwoerter IN die Bilddatei: zwei Schalter, weil XMP und IPTC
-                                 verschiedene Programme bedienen. KI-Stichwoerter gehen nie mit. -->
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                    <TextBlock Text="Stichwörter als XMP in die Bilddatei schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
-                                    <TextBlock Text="Schreibt manuelle Stichwörter in JPEG, PNG und WebP selbst, beim Vergeben und beim Speichern unter, Exportieren und Konvertieren. KI-Stichwörter bleiben außen vor." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteKeywordsToFileXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                    <TextBlock Text="Stichwörter als IPTC in die Bilddatei schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
-                                    <TextBlock Text="Dasselbe als IPTC-Stichwörter, die auch ältere Programme lesen. Nur bei JPEG." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteKeywordsToFileIptc}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                            </Grid>
-                            <!-- Bewertung, Etikett und Markierung IN die Bilddatei, bei jeder
-                                 bewussten Aenderung (CatalogMarkFileWriter). Ab Werk aus: ohne den
-                                 Schalter aendert ein Stern keine Datei des Bestands. -->
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                    <TextBlock Text="Bewertung, Farbetikett und Markierung in die Bilddatei schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
-                                    <TextBlock Text="Schreibt Sterne, Farbetikett und die Markierung behalten oder verworfen bei jeder Änderung in JPEG, PNG und WebP selbst, damit andere Programme sie sofort sehen. Ohne den Schalter stehen sie nur im Katalog, bis sie über das Menü Metadaten in die Dateien geschrieben werden." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteMarksToFile}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                            </Grid>
                         </StackPanel>
+
+                        <TextBlock x:Name="CleanupHeading" Classes="settings-subcategory" Text="Aufräumen und Sicherung"/>
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">

@@ -18,7 +18,8 @@ Namespace Services
     ''' GEMEINSAM: das Paket kommt aus der Release-Schnittstelle (releases/tags/latest) mit seiner
     ''' SHA-256 aus dem Feld "digest", nur von Adressen des eigenen Releases; ohne Prüfsumme gilt es
     ''' als nicht vorhanden. Beim Laden wird mitgerechnet, ein abweichendes Paket verworfen. Die
-    ''' Suche hat eine eigene Zeitgrenze, der Download keine (er ist abbrechbar). Eingesetzt wird
+    ''' Suche hat eine eigene Zeitgrenze, der Download nur eine für den Stillstand
+    ''' (<see cref="TransferWatch"/>), und er ist abbrechbar. Eingesetzt wird
     ''' erst nach dem Ende des Prozesses, durch ein abgekoppeltes Hilfsskript, das im Ereignis Closed
     ''' des Hauptfensters startet. Jeder Lauf hat seinen eigenen Arbeitsordner, und eine Sperrdatei
     ''' hält ein zweites FerrumPix davon ab, parallel eine Aktualisierung vorzubereiten.</summary>
@@ -291,25 +292,22 @@ Namespace Services
         Friend Shared Async Function DownloadVerifiedAsync(package As ReleasePackage, targetFile As String,
                                                            progress As IProgress(Of Double), cancel As CancellationToken,
                                                            logTag As String) As Task(Of String)
-            Using response = Await _client.Value.GetAsync(package.Url, HttpCompletionOption.ResponseHeadersRead, cancel)
+            Using response = Await TransferWatch.GetAsync(_client.Value, package.Url, cancel)
                 If Not response.IsSuccessStatusCode Then
                     Return String.Format(LocalizationService.T("Das Paket ließ sich nicht laden (HTTP {0})."), CInt(response.StatusCode))
                 End If
                 Dim total = If(response.Content.Headers.ContentLength, package.Size)
-                Using source = Await response.Content.ReadAsStreamAsync(cancel),
-                      target = New FileStream(targetFile, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, useAsync:=True),
-                      hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256)
-                    Dim buffer(65535) As Byte
+                Using target = New FileStream(targetFile, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, useAsync:=True),
+                      hash = SHA256.Create(),
+                      hashingTarget = New CryptoStream(target, hash, CryptoStreamMode.Write, leaveOpen:=True)
                     Dim done As Long = 0
-                    Do
-                        Dim read = Await source.ReadAsync(buffer.AsMemory(0, buffer.Length), cancel)
-                        If read <= 0 Then Exit Do
-                        hash.AppendData(buffer, 0, read)
-                        Await target.WriteAsync(buffer.AsMemory(0, read), cancel)
-                        done += read
-                        If total > 0 Then progress?.Report(Math.Min(1.0, done / CDbl(total)))
-                    Loop
-                    Dim actual = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()
+                    Await TransferWatch.CopyBodyAsync(response.Content, hashingTarget, cancel,
+                        Sub(count)
+                            done += count
+                            If total > 0 Then progress?.Report(Math.Min(1.0, done / CDbl(total)))
+                        End Sub)
+                    Await hashingTarget.FlushFinalBlockAsync(cancel)
+                    Dim actual = Convert.ToHexString(hash.Hash).ToLowerInvariant()
                     If Not String.Equals(actual, package.Sha256, StringComparison.Ordinal) Then
                         DiagnosticLogService.LogAlways(logTag, $"Prüfsumme {actual} statt {package.Sha256}")
                         Return LocalizationService.T("Das geladene Paket stimmt nicht mit der Prüfsumme des Releases überein und wurde verworfen.")

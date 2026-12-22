@@ -21,7 +21,7 @@
 #
 # AFTERWARDS
 # - Further users, their rights per folder and the mail server for Forgot your password:
-#   Settings, User management, in the full desktop interface.
+#   Settings, Access & users, in the full desktop interface.
 # - Photo folders: one line per folder under "volumes", each below /photos. FerrumPix shows only
 #   /photos; FERRUMPIX_FOLDER_ROOTS below changes that.
 # - Update: docker compose -f docker-compose.local.yml pull, then the same with up -d. The image

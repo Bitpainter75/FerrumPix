@@ -778,6 +778,24 @@
     <Style Selector="Button.segmented.sidebar-tab TextBlock.sidebar-tab-label">
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
+    <!-- Der aktive Reiter zeigt den Akzent nur im Rahmen und im Symbol; Grund und Beschriftung
+         bleiben wie bei den uebrigen Reitern. -->
+    <Style Selector="Button.segmented.sidebar-tab.active">
+        <Setter Property="Background" Value="{DynamicResource FP.Bg.Input}"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+    </Style>
+    <Style Selector="Button.segmented.sidebar-tab.active TextBlock.sidebar-tab-label">
+        <Setter Property="Foreground" Value="{DynamicResource FP.Text.Secondary}"/>
+    </Style>
+    <Style Selector="Button.segmented.sidebar-tab.active:pointerover TextBlock.sidebar-tab-label">
+        <Setter Property="Foreground" Value="{DynamicResource FP.Text.Primary}"/>
+    </Style>
+    <Style Selector="Button.segmented.sidebar-tab.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource FP.Bg.Input}"/>
+    </Style>
+    <Style Selector="Button.segmented.sidebar-tab.active:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource FP.Bg.Hover}"/>
+    </Style>
 
     <Style Selector="Button.icon-btn">
         <Setter Property="Background" Value="Transparent"/>

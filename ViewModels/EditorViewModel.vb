@@ -936,7 +936,7 @@ Namespace ViewModels
                 Return _pendingWorkingCommits > 0 OrElse _depthRunning OrElse _subjectRunning OrElse _salientRunning OrElse
                        _creatingAdjustmentLayer OrElse
                        _pendingLayerModelRuns > 0 OrElse _saving OrElse _fullImageModelRunning OrElse
-                       _autoGeometryRunning OrElse _layerImportRunning OrElse _presetImportRunning OrElse
+                       _autoGeometryRunning OrElse _layerImportRunning OrElse _uprightLayerCopies > 0 OrElse _presetImportRunning OrElse
                        _edgeBackgroundRunning OrElse _modelDenoiseRunning OrElse _modelDenoiseRebuilding OrElse
                        _clipboardWorkCount > 0
             End Get
@@ -1400,7 +1400,7 @@ Namespace ViewModels
         ' Contains-Prüfung in AddBrushStroke erkannt wird, ohne hier explizit zurückgesetzt werden zu
         ' müssen. Endet explizit bei Werkzeugwechsel oder Pinsel/Radiergummi-Umschalten.
         Private _isLoadingAnnotation As Boolean
-        Private _annotationFontOptionsCache As IReadOnlyList(Of String)
+        Private _annotationFontOptionsList As ObservableCollection(Of String)
         Private _isUpdatingResize As Boolean
         Private _hasChanges As Boolean
         Private _statusText As String = ""
@@ -1851,13 +1851,18 @@ Namespace ViewModels
 
         ''' <summary>Die Schriften zur Wahl: die des Systems und die eigenen aus dem Ordner Fonts des
         ''' Datenordners (<see cref="FontLibraryService"/>), ohne Doppel und gemeinsam sortiert.
-        ''' Nach "Neu einlesen" baut die Liste sich neu (<see cref="OnFontLibraryChanged"/>). Sie wartet
+        ''' Nach "Neu einlesen" zieht die Liste nach (<see cref="OnFontLibraryChanged"/>). Sie wartet
         ''' nicht auf ein laufendes Einlesen (FontLibraryService.LoadedFamilyNames), denn sie entsteht
-        ''' auf dem Anzeigefaden; die eigenen Schriften kommen mit dem Ende des Einlesens dazu.</summary>
+        ''' auf dem Anzeigefaden; die eigenen Schriften kommen mit dem Ende des Einlesens dazu.
+        '''
+        ''' Die gerade eingestellte Schrift steht IMMER darin, auch wenn sie hier nicht installiert
+        ''' ist (<see cref="KeepFontInOptions"/>): das Auswahlfeld zeigt nur, was seine Liste kennt,
+        ''' und stand sonst leer da. Aus demselben Grund bleibt es dieselbe Sammlung, die an Ort und
+        ''' Stelle geaendert wird; eine neue Liste nimmt dem Feld seine Auswahl.</summary>
         Public ReadOnly Property AnnotationFontOptions As IReadOnlyList(Of String)
             Get
                 Dim libraryVersion = FontLibraryService.Version
-                If _annotationFontOptionsCache Is Nothing OrElse _annotationFontOptionsVersion <> libraryVersion Then
+                If _annotationFontOptionsList Is Nothing OrElse _annotationFontOptionsVersion <> libraryVersion Then
                     Dim systemNames As IEnumerable(Of String) = Nothing
                     Try
                         systemNames = Avalonia.Media.FontManager.Current?.SystemFonts?.Select(Function(f) f.Name)
@@ -1868,14 +1873,51 @@ Namespace ViewModels
                         Concat(FontLibraryService.LoadedFamilyNames).
                         Where(Function(n) Not String.IsNullOrWhiteSpace(n)).
                         Distinct(StringComparer.OrdinalIgnoreCase).
-                        OrderBy(Function(n) n, StringComparer.OrdinalIgnoreCase).
                         ToList()
-                    _annotationFontOptionsCache = If(names.Count > 0, names, FallbackFontOptions)
+                    If names.Count = 0 Then names.AddRange(FallbackFontOptions)
+                    If _annotationFontOptionsList Is Nothing Then _annotationFontOptionsList = New ObservableCollection(Of String)()
+                    ' Erst die eingestellte Schrift, dann streichen: sie faellt so nie heraus.
+                    KeepFontInOptions(_annotationFontFamily)
+                    Dim wanted As New HashSet(Of String)(names, StringComparer.Ordinal)
+                    For i = _annotationFontOptionsList.Count - 1 To 0 Step -1
+                        Dim name = _annotationFontOptionsList(i)
+                        If Not wanted.Contains(name) AndAlso
+                           Not String.Equals(name, _annotationFontFamily, StringComparison.Ordinal) Then _annotationFontOptionsList.RemoveAt(i)
+                    Next
+                    For Each name In names
+                        KeepFontInOptions(name)
+                    Next
                     _annotationFontOptionsVersion = libraryVersion
                 End If
-                Return _annotationFontOptionsCache
+                Return _annotationFontOptionsList
             End Get
         End Property
+
+        ''' <summary>Setzt den Namen an seine Stelle in der sortierten Schriftliste, wenn er fehlt.
+        ''' VOR der Meldung der neuen Schrift zu rufen, sonst findet das Auswahlfeld sie nicht.
+        ''' Genau verglichen, wie es das Feld tut: eine andere Schreibweise zaehlt dort als anderer
+        ''' Eintrag. Ohne angelegte Liste geschieht nichts, sie nimmt die Schrift beim Entstehen auf.</summary>
+        Private Sub KeepFontInOptions(fontFamily As String)
+            If _annotationFontOptionsList Is Nothing OrElse String.IsNullOrWhiteSpace(fontFamily) Then Return
+            Dim low = 0
+            Dim high = _annotationFontOptionsList.Count
+            While low < high
+                Dim middle = (low + high) \ 2
+                Dim order = StringComparer.OrdinalIgnoreCase.Compare(_annotationFontOptionsList(middle), fontFamily)
+                If order = 0 Then order = StringComparer.Ordinal.Compare(_annotationFontOptionsList(middle), fontFamily)
+                If order = 0 Then Return
+                If order < 0 Then low = middle + 1 Else high = middle
+            End While
+            _annotationFontOptionsList.Insert(low, fontFamily)
+        End Sub
+
+        ''' <summary>Setzt die Schrift der Eingabefelder ohne die Nebenwirkungen der Eigenschaft
+        ''' (Vorlage laden, Vorgaben). Leer heisst Arial.</summary>
+        Private Sub SetAnnotationFontField(fontFamily As String)
+            Dim name = If(String.IsNullOrWhiteSpace(fontFamily), "Arial", fontFamily)
+            KeepFontInOptions(name)
+            _annotationFontFamily = name
+        End Sub
 
         Private _annotationFontOptionsVersion As Integer = -1
 
@@ -2907,7 +2949,7 @@ Namespace ViewModels
             _annotationHeightPercent = Math.Max(1.0, Math.Min(100.0, preset.HeightPixels / CDbl(displayHeight) * 100.0))
             _annotationRotation = Math.Max(-180, Math.Min(180, preset.RotationDegrees))
             _annotationOpacity = Math.Max(0, Math.Min(100, preset.Opacity))
-            _annotationFontFamily = If(String.IsNullOrWhiteSpace(preset.FontFamily), "Arial", preset.FontFamily)
+            SetAnnotationFontField(preset.FontFamily)
             _annotationFontSize = Math.Max(8, Math.Min(5000, preset.FontSizePixels))
             _annotationFillColor = NormalizeAvaloniaColor(preset.FillColor, "#FFFFFFFF")
             _annotationStrokeColor = NormalizeAvaloniaColor(preset.StrokeColor, "#FF000000")
@@ -3970,9 +4012,13 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Dupliziert ALLE markierten Objekte in einem Undo-Schritt; die Kopien sind danach
-        ''' markiert (und bleiben in derselben Gruppe wie ihre Vorlage).</summary>
+        ''' markiert (und bleiben in derselben Gruppe wie ihre Vorlage). Die Kopien liegen in der
+        ''' Reihenfolge des Stapels direkt ueber ihren Vorlagen: oben angehaengt hing die Reihenfolge
+        ''' am Markieren, und ein fremdes Objekt dazwischen zerriss die Gruppe. Was im Stapel
+        ''' zusammenhaengt, bleibt als Block beisammen, samt den darauf beschraenkten Ebenen
+        ''' (ClipToLayerBelow): eine Kopie dazwischen waere sonst deren neue Basis.</summary>
         Public Sub DuplicateSelectedAnnotations()
-            Dim originals = SelectedAnnotations.ToList()
+            Dim originals = SelectedAnnotationIndices().Select(Function(i) _annotations(i)).ToList()
             If originals.Count = 0 Then Return
             If originals.Count = 1 Then
                 DuplicateSelectedAnnotation()
@@ -3981,20 +4027,43 @@ Namespace ViewModels
             originals = originals.Where(Function(a) a IsNot Nothing AndAlso
                 Not String.Equals(a.Kind, "Frame", StringComparison.OrdinalIgnoreCase)).ToList()
             If originals.Count = 0 Then Return
+            ' Das Einfuegen verschiebt die Indizes: die Reglerwerte muessen vorher in ihre Ebene.
+            CommitObjectAdjustModeToModel()
+            originals = originals.Select(Function(o) _annotations.FirstOrDefault(Function(a) a.Id = o.Id)).
+                Where(Function(a) a IsNot Nothing).ToList()
             PushUndo(LocalizationService.T("Objekte dupliziert"))
             Dim copies As New List(Of ImageAnnotation)()
             Dim displaySize = GetAnnotationDisplayPixelSize()
             Dim offsetX = CSng(Math.Max(1.0, displaySize.Width * 0.02))
             Dim offsetY = CSng(Math.Max(1.0, displaySize.Height * 0.02))
-            For Each a In originals
-                Dim copy = a.Clone()
-                copy.Id = Guid.NewGuid().ToString("N")
-                GiveCopyItsOwnMask(copy)
-                copy.XPixels += offsetX
-                copy.YPixels += offsetY
-                _annotations.Add(copy)
-                copies.Add(copy)
-            Next
+            Dim position = 0
+            While position < _annotations.Count
+                If Not originals.Contains(_annotations(position)) Then
+                    position += 1
+                    Continue While
+                End If
+                Dim block As New List(Of ImageAnnotation) From {_annotations(position)}
+                Dim insertAt = position + 1
+                While insertAt < _annotations.Count AndAlso
+                      String.Equals(If(_annotations(insertAt).GroupId, ""), If(block(0).GroupId, ""), StringComparison.Ordinal) AndAlso
+                      (originals.Contains(_annotations(insertAt)) OrElse _annotations(insertAt).ClipToLayerBelow)
+                    If originals.Contains(_annotations(insertAt)) Then block.Add(_annotations(insertAt))
+                    insertAt += 1
+                End While
+                For Each a In block
+                    Dim copy = a.Clone()
+                    copy.Id = Guid.NewGuid().ToString("N")
+                    GiveCopyItsOwnMask(copy)
+                    copy.XPixels += offsetX
+                    copy.YPixels += offsetY
+                    _annotations.Insert(insertAt, copy)
+                    ' Der Anker bleibt bis zur neuen Markierung an seinem Objekt.
+                    If _selectedAnnotationIndex >= insertAt Then _selectedAnnotationIndex += 1
+                    insertAt += 1
+                    copies.Add(copy)
+                Next
+                position = insertAt
+            End While
             Dim copyIndices = IndicesOfAnnotations(copies)
             SelectedAnnotationIndex = copyIndices(copyIndices.Count - 1)
             AddExtraSelectedAnnotationsByIndex(copyIndices)
@@ -11778,7 +11847,12 @@ Namespace ViewModels
                 Return _annotationFontFamily
             End Get
             Set(value As String)
-                Me.RaiseAndSetIfChanged(_annotationFontFamily, If(String.IsNullOrWhiteSpace(value), "Arial", value))
+                ' Leer kommt nur vom Auswahlfeld, wenn es seine Auswahl verliert, und ist keine Wahl
+                ' des Nutzers. Als "Arial" uebernommen ueberschrieb es die gespeicherte Schrift eines
+                ' Textes, sobald sie auf diesem Rechner fehlte.
+                If String.IsNullOrWhiteSpace(value) Then Return
+                KeepFontInOptions(value)
+                Me.RaiseAndSetIfChanged(_annotationFontFamily, value)
                 UpdatePendingTextAnnotationSize()
                 SyncSelectedAnnotation()
                 RaiseAnnotationLineSpacingChanged()
@@ -18998,7 +19072,11 @@ Namespace ViewModels
 
         Public ReadOnly Property HasUnsavedChanges As Boolean
             Get
-                Return _hasChanges
+                ' Ein Strich auf einer Ebene setzt den Merker erst, wenn sein Ergebnis da ist. Bis
+                ' dahin zaehlt er hier mit, sonst ginge er beim schnellen Weiterblaettern verloren.
+                ' Dasselbe gilt fuer eine offene Verzerrung am Bild: sie steht noch nicht im Rezept,
+                ' und jeder Weg hinaus muss erst fragen (ConfirmPendingWarpAsync).
+                Return _hasChanges OrElse HasPendingLayerEdits() OrElse HasOpenWarpTransaction
             End Get
         End Property
 
@@ -21039,6 +21117,10 @@ Namespace ViewModels
                         Case NameOf(HasActiveSelection)
                             Me.RaisePropertyChanged(NameOf(ShowSelectionFillGroup))
                             Me.RaisePropertyChanged(NameOf(ShowSelectionLineAndEffectsGroups))
+                        Case NameOf(WarpMode), NameOf(HasWarpGridChanges), NameOf(HasLineChanges),
+                             NameOf(HasEnvelopeChanges), NameOf(HasLiquifyChanges)
+                            ' Eine offene Verzerrung am Bild gilt als ungespeichert.
+                            Me.RaisePropertyChanged(NameOf(HasUnsavedChanges))
                         Case NameOf(IsBrushPaintMode)
                             UpdateBrushEffectsContext()
                         Case NameOf(ShowSelectionAdjustments), NameOf(HasSelectedAnnotation)
@@ -26341,6 +26423,9 @@ Namespace ViewModels
         End Sub
 
         Private Async Function SaveImageAsync(saveAs As Boolean) As Task(Of Boolean)
+            ' GANZ VORN, vor der Wahl des Speicherwegs: jeder davon (Rezept, Projekt, Ebenendatei,
+            ' Server, in die Datei) greift den Stand des Dokuments ab, und der muss vollstaendig sein.
+            If Not Await WaitForDocumentWorkAsync() Then Return False
             FlushPendingLensRebuild()
             DiagnosticLogService.LogAlways("Editor.Save",
                 $"begin saveAs={saveAs} dirty={_hasChanges} tool={_currentTool} selected={_selectedAnnotationIndex} objectWarp={HasObjectWarp} openWarp={HasOpenWarpTransaction}")
@@ -27524,11 +27609,35 @@ Namespace ViewModels
             Return True
         End Function
 
+        ''' <summary>Dieselbe Frage fuer eine offene Verzerrung am Bild, vor dem Verlassen des Bildes:
+        ''' sie steht nur im Arbeitsstand und kaeme weder in die Datei noch ins Rezept. Angewendet
+        ''' steht sie sofort in der Geometriekette (<see cref="ApplyNodeWarp"/>), die Frage nach dem
+        ''' Speichern und das automatische Speichern danach sehen sie also schon.
+        '''
+        ''' Gemeint ist nur die sichtbare Art (<see cref="HasOpenWarpTransaction"/>).</summary>
+        ''' <returns>False heisst: der Nutzer will bleiben, die Verzerrung bleibt offen.</returns>
+        Private Async Function ConfirmPendingWarpAsync() As Task(Of Boolean)
+            If Not HasOpenWarpTransaction Then Return True
+            If _mainVm Is Nothing Then Return True
+
+            Dim choice = Await _mainVm.ShowApplyOrDiscardAsync(
+                LocalizationService.T("Verzerren"),
+                LocalizationService.T("Anwenden übernimmt die Verzerrung ins Rezept: Masken und eingefügte Objekte gehen mit, und beim nächsten Öffnen steht sie wieder da."))
+            If choice = SaveChangesDialogResult.Cancelled Then Return False
+            If choice = SaveChangesDialogResult.Save Then
+                ApplyOpenWarpTransaction()
+            Else
+                DiscardOpenWarpTransaction()
+            End If
+            Return True
+        End Function
+
         Public Async Function ConfirmSaveBeforeLeavingAsync(actionDescription As String) As Task(Of Boolean)
             RestoreAllCurveCompares()
             RestoreAllAdjustmentGroupCompares()
             RaiseEvent LeavingDocument(Me, EventArgs.Empty)
-            If Not _hasChanges Then Return True
+            If Not Await ConfirmPendingWarpAsync() Then Return False
+            If Not HasUnsavedChanges Then Return True
             If _mainVm Is Nothing Then Return True
 
             ' Automatisch speichern, wenn eingestellt (ab Werk aus), aber NUR, wo "Speichern" ohne
@@ -27536,7 +27645,14 @@ Namespace ViewModels
             ' PNG und WebP), ein .fpx in sich selbst, sonst JPEG, PNG und WebP an Ort und Stelle. Wo
             ' nur "Speichern unter" bleibt oder die Bearbeitung nicht ins Rezept passt, oeffnete sonst
             ' unvermittelt ein Dialog; dort und nach einem Fehlschlag kommt die gewohnte Frage.
-            If AppSettingsService.Load().EditorAutoSaveOnLeave AndAlso CanSaveInPlace AndAlso
+            ' Vor der Frage, ob alles ins Rezept passt: eine noch laufende Arbeit am Bild laesst sie
+            ' faelschlich mit Nein beantworten.
+            Dim autoSave = AppSettingsService.Load().EditorAutoSaveOnLeave
+            If autoSave Then
+                If Not Await WaitForDocumentWorkAsync() Then Return False
+                If Not _hasChanges Then Return True
+            End If
+            If autoSave AndAlso CanSaveInPlace AndAlso
                (Not SavesRecipeBesideCurrentImage OrElse CanSaveSidecar) Then
                 DiagnosticLogService.LogAlways("Editor.Save", $"autoSave action={actionDescription}")
                 If Await SaveImageAsync(False) Then Return True
@@ -27562,6 +27678,7 @@ Namespace ViewModels
                 ' Die Kacheln rechneten nach dem Zuruecksetzen sonst noch einmal das Bild, das gleich geht.
                 HoldFilterPreviewsUntilNextImage()
                 ResetAdjustmentsInternal()
+                ClearOpenWarpSession()
                 ClearUndoHistory()
                 Return True
             End If
@@ -29639,9 +29756,11 @@ Namespace ViewModels
             ' haette hier eine Farbe erfunden, die niemand gewaehlt hat.
             _canvasBackgroundColor = If(String.IsNullOrWhiteSpace(adj.CanvasBackgroundColor), "#00000000", adj.CanvasBackgroundColor)
             _filterPreset = adj.FilterPreset
-            _filterStrength = If(adj.FilterStrength <= 0, 100, adj.FilterStrength)
+            ' 0 bleibt 0, wie die Kette sie rechnet. Ein Rezept ohne das Feld traegt hier schon 100,
+            ' die Vorgabe der Eigenschaft.
+            _filterStrength = Math.Max(0, adj.FilterStrength)
             _lutPath = adj.LutPath
-            _lutStrength = If(adj.LutStrength <= 0, 100, adj.LutStrength)
+            _lutStrength = Math.Max(0, adj.LutStrength)
             ' ARBEITSBILD (Stufe E): Retusche-Spots sind transient (nur der aktive Zug) - alte
             ' Snapshots/Rezepte mit Spot-Listen werden bewusst ignoriert (Pixel sind die Wahrheit).
             _retouchSpots.Clear()
@@ -30327,6 +30446,8 @@ Namespace ViewModels
             _pixelEditLayer.Clear()
             _selectedAnnotationIndex = -1
             _extraSelectedAnnotations.Clear()
+            ' Nach dem Leeren der Objekte: der Arbeitsstand kann noch im Raum eines Objekts stehen.
+            If resetEditorUi Then BindWarpSessionToDocument()
             If resetEditorUi Then ResetEditorUiStateForNewImage(resetTool:=False)
             _hasChanges = False
             Me.RaisePropertyChanged(NameOf(SelectedAnnotationIndex))
@@ -30471,7 +30592,7 @@ Namespace ViewModels
             _brushColorIsAutomaticDefault = True
             _annotationStrokeWidth = 0
             _annotationFontSize = 48
-            _annotationFontFamily = "Arial"
+            SetAnnotationFontField("Arial")
             _annotationOpacity = 100
             _annotationBlendMode = "Normal"
             _annotationBlendIncludesStroke = True
@@ -31360,7 +31481,7 @@ Namespace ViewModels
             _annotationStrokeColor = "#FF000000"
             _annotationStrokeWidth = 0
             _annotationFontSize = 48
-            _annotationFontFamily = "Arial"
+            SetAnnotationFontField("Arial")
             _annotationOpacity = 100
             _annotationBlendMode = "Normal"
             _annotationBlendIncludesStroke = True
@@ -31428,11 +31549,17 @@ Namespace ViewModels
 
         ''' Für den Weg über den Knopf im Eigenschaften-Panel: platziert das Bild an der zuletzt
         ''' eingestellten Position, ohne Klick in die Leinwand (siehe PlacePendingWatermark).
-        Public Sub AddImageAnnotationAtCurrentPosition(imagePath As String)
-            AddImageAnnotationAt(imagePath, _annotationXPercent, _annotationYPercent)
-        End Sub
+        Public Function InsertImageAtCurrentPositionAsync(imagePath As String) As Task
+            Return InsertFileAsLayerAtAsync(imagePath, _annotationXPercent, _annotationYPercent)
+        End Function
 
-        Public Sub AddImageAnnotationAt(imagePath As String, xPercent As Double, yPercent As Double)
+        ''' <summary>Legt die Bild-Ebene zu einer Datei an, die sich unveraendert zeichnen laesst.
+        ''' Eine Datei des Nutzers geht ueber <see cref="InsertFileAsLayerAtAsync"/>, das vorher
+        ''' Drehvermerk und Farbprofil klaert.</summary>
+        ''' <param name="sourceFileName">Der Name fuer die Ebenenliste, wenn
+        ''' <paramref name="imagePath"/> nur die aufrechte Abschrift der Datei ist.</param>
+        Public Sub AddImageAnnotationAt(imagePath As String, xPercent As Double, yPercent As Double,
+                                        Optional sourceFileName As String = "")
             If String.IsNullOrWhiteSpace(imagePath) Then Return
             PushUndo(AddHistoryLabel("Image"))
             ClearSelectionForNewLayer()
@@ -31451,6 +31578,7 @@ Namespace ViewModels
                 .Kind = "Image",
                 .Text = "",
                 .ImagePath = imagePath,
+                .SourceFileName = sourceFileName,
                 .XPixels = CSng(PercentXToPixels(storedRect.X)),
                 .YPixels = CSng(PercentYToPixels(storedRect.Y)),
                 .WidthPixels = CSng(Math.Max(1.0, PercentXToPixels(storedRect.Width))),
@@ -31497,7 +31625,12 @@ Namespace ViewModels
         ''' fremden Programm oder ueber das Kontextmenue.
         '''
         ''' Was eine Bild-Ebene direkt zeichnen kann (PNG, JPEG und Verwandte), bleibt eine Ebene mit
-        ''' dem Dateipfad wie bisher. ALLES ANDERE wird im Hintergrund zu dem Bild gerechnet, das der
+        ''' dem Dateipfad. Gezeichnet werden dabei die nackten Bildpunkte: liegt die Datei nur ueber
+        ''' ihren Drehvermerk aufrecht oder traegt sie ein anderes Farbprofil als sRGB, zeigt die Ebene
+        ''' deshalb auf eine aufrechte sRGB-Abschrift im Ebenenordner
+        ''' (<see cref="NeedsUprightLayerCopy"/>). Entschieden wird das hier und nicht beim Zeichnen:
+        ''' dort kippten Ebenen, die jemand von Hand gerade gedreht und gespeichert hat.
+        ''' ALLES ANDERE wird im Hintergrund zu dem Bild gerechnet, das der
         ''' Betrachter davon zeigt, und als Pixel-Ebene eingesetzt, wie ein Bild aus der
         ''' Zwischenablage: eine RAW entwickelt, mit ihrem Rezept, wenn sie eines hat; eine PSD und eine
         ''' .fpx als ihr Gesamtbild; HEIC, JPEG XL, SVG und die uebrigen ueber ihre eigenen Leser. Die
@@ -31508,7 +31641,7 @@ Namespace ViewModels
         Public Async Function InsertFileAsLayerAtAsync(filePath As String, xPercent As Double, yPercent As Double) As Task
             If Not CanInsertAsLayer(filePath) Then Return
             If IsInsertableImagePath(filePath) Then
-                AddImageAnnotationAt(filePath, xPercent, yPercent)
+                Await InsertDrawableFileAsLayerAsync(filePath, xPercent, yPercent)
                 Return
             End If
             If _layerImportRunning Then Return
@@ -31537,6 +31670,77 @@ Namespace ViewModels
             AddSelectionImageAnnotationAt(rendered.Path, x, y, widthPercent, heightPercent,
                                           IO.Path.GetFileNameWithoutExtension(filePath))
             NameHistoryStep(LocalizationService.T("Bild eingefügt"))
+        End Function
+
+        ' Zwei schnell hintereinander eingesetzte Dateien warten aufeinander: nur ein Decode zur Zeit.
+        Private ReadOnly _uprightLayerCopyGate As New SemaphoreSlim(1, 1)
+        Private _uprightLayerCopies As Integer
+
+        ''' <summary>Der Teil von <see cref="InsertFileAsLayerAtAsync"/> fuer Dateien, die eine
+        ''' Bild-Ebene selbst zeichnen kann.</summary>
+        Private Async Function InsertDrawableFileAsLayerAsync(filePath As String, xPercent As Double, yPercent As Double) As Task
+            Dim target = CreateSelectionAssetTempPath("image")
+            Dim documentStamp = _selectionAssetTempDir
+            Dim layerPath = filePath
+            If Await Task.Run(Function() NeedsUprightLayerCopy(filePath)) Then
+                _uprightLayerCopies += 1
+                SetBusyReason(LocalizationService.T("Bild wird als Ebene geladen"))
+                RefreshBusyState()
+                Try
+                    Await _uprightLayerCopyGate.WaitAsync()
+                    Try
+                        ' Gelingt die Abschrift nicht, kommt die Datei selbst: lieber quer als gar nicht.
+                        If Await Task.Run(Function() WriteUprightLayerCopy(filePath, target)) Then layerPath = target
+                    Finally
+                        _uprightLayerCopyGate.Release()
+                    End Try
+                Finally
+                    _uprightLayerCopies -= 1
+                    RefreshBusyState()
+                End Try
+            End If
+            ' Inzwischen ein anderes Bild offen: die Ebene gehoert nicht dorthin.
+            If Not String.Equals(documentStamp, _selectionAssetTempDir, StringComparison.Ordinal) Then Return
+            AddImageAnnotationAt(layerPath, xPercent, yPercent,
+                                 If(String.Equals(layerPath, filePath, StringComparison.Ordinal), "", IO.Path.GetFileName(filePath)))
+        End Function
+
+        ''' <summary>Zeigt der Betrachter diese Datei anders, als ihre nackten Bildpunkte liegen:
+        ''' gedreht nach ihrem Vermerk oder umgerechnet aus ihrem Farbprofil? Nur fuer Dateien, die
+        ''' Skia liest; die eigenen Leser (TIFF, AVIF, JPEG 2000) liefern beides schon richtig.</summary>
+        Private Shared Function NeedsUprightLayerCopy(filePath As String) As Boolean
+            If ForeignImageDecoder.CanDecode(filePath) Then Return False
+            Try
+                Using data = SKData.Create(filePath)
+                    If data Is Nothing Then Return False
+                    Using codec = SKCodec.Create(data)
+                        If codec Is Nothing Then Return False
+                        If codec.EncodedOrigin <> SKEncodedOrigin.TopLeft Then Return True
+                        Return ColorManagementService.NeedsConversion(ColorManagementService.EffectiveProfile(codec.Info.ColorSpace, data))
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Editor.NeedsUprightLayerCopy", ex)
+                Return False
+            End Try
+        End Function
+
+        Private Shared Function WriteUprightLayerCopy(filePath As String, target As String) As Boolean
+            Try
+                Using upright = ImageProcessor.DecodeOriented(filePath)
+                    If upright Is Nothing Then Return False
+                    Using data = PngEncoder.Encode(upright, PngPurpose.Stored)
+                        If data Is Nothing Then Return False
+                        Using fs = File.Create(target)
+                            data.SaveTo(fs)
+                        End Using
+                    End Using
+                End Using
+                Return True
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Editor.WriteUprightLayerCopy", ex)
+                Return False
+            End Try
         End Function
 
         ''' <summary>Eine Datei, die im Browser auf die Buehne abgelegt wurde, als Ebene einsetzen.
@@ -31594,17 +31798,20 @@ Namespace ViewModels
         ''' <summary>Ermittelt die Startgröße eines eingefügten Bildes im Bildraum. Die Quellpixel
         ''' werden bewusst 1:1 übernommen: Ein Bild aus dem Filmstreifen, über den Bild-Button oder
         ''' als Bild-Wasserzeichen startet in seiner Originalauflösung. Es wird erst auf ausdrückliche
-        ''' Nutzeraktion über die Objektgriffe bzw. Größenfelder skaliert.</summary>
+        ''' Nutzeraktion über die Objektgriffe bzw. Größenfelder skaliert.
+        '''
+        ''' Gefragt wird derselbe Speicher, aus dem gezeichnet wird: er liest auch, was Skia nicht
+        ''' kennt (TIFF, AVIF, JPEG 2000), und das Bild ist danach schon da.</summary>
         Private Function GetInitialImageAnnotationSize(imagePath As String) As (WidthPercent As Double, HeightPercent As Double)
             Dim displaySize = GetAnnotationDisplayPixelSize()
             If displaySize.Width <= 0 OrElse displaySize.Height <= 0 Then Return (30.0, 30.0)
 
             Try
-                Using bitmap = SKBitmap.Decode(imagePath)
-                    If bitmap Is Nothing OrElse bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return (30.0, 30.0)
+                Using lease = ObjectImageCache.Acquire(imagePath)
+                    If lease Is Nothing Then Return (30.0, 30.0)
 
-                    Return (bitmap.Width / CDbl(displaySize.Width) * 100.0,
-                            bitmap.Height / CDbl(displaySize.Height) * 100.0)
+                    Return (lease.Image.Width / CDbl(displaySize.Width) * 100.0,
+                            lease.Image.Height / CDbl(displaySize.Height) * 100.0)
                 End Using
             Catch
                 Return (30.0, 30.0)
@@ -34028,7 +34235,7 @@ Namespace ViewModels
                     AnnotationStrokeColor = a.StrokeColor
                     AnnotationStrokeWidth = a.StrokeWidth
                     AnnotationFontSize = a.FontSizePixels
-                    AnnotationFontFamily = a.FontFamily
+                    AnnotationFontFamily = If(String.IsNullOrWhiteSpace(a.FontFamily), "Arial", a.FontFamily)
                     AnnotationOpacity = a.Opacity
                     AnnotationBlendMode = a.BlendMode
                     AnnotationBlendIncludesStroke = a.BlendIncludesStroke

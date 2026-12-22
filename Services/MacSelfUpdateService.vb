@@ -157,7 +157,8 @@ Namespace Services
                 TryDelete(staging)
                 Throw
             Catch ex As Exception When TypeOf ex Is HttpRequestException OrElse TypeOf ex Is IOException OrElse
-                                       TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is InvalidDataException
+                                       TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is InvalidDataException OrElse
+                                       TypeOf ex Is TimeoutException
                 DiagnosticLogService.LogException("MacSelfUpdate.Prepare", ex)
                 TryDelete(staging)
                 Return LocalizationService.T("Die Aktualisierung ist fehlgeschlagen. Die laufende Fassung bleibt unverändert.")

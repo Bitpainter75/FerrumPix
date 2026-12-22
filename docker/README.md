@@ -69,7 +69,7 @@ administrator gets the desktop interface and the settings.
 4. Start it: `docker compose up -d`
 5. Open `https://photos.example.org`, sign in with the start password and choose your own (see
    [The first start](#the-first-start)).
-6. In Settings, User management, enter `https://photos.example.org` as the Address of FerrumPix in the browser.
+6. In Settings, Access & users, enter `https://photos.example.org` as the Address of FerrumPix in the browser.
 
 Caddy gets the certificate by itself when the name points at the server from the internet and the
 ports 80 and 443 reach it. Without a public name, uncomment `tls internal` in the `Caddyfile`; the
@@ -96,7 +96,7 @@ browser then has to trust Caddy's own certificate once.
      headers by itself.
 5. Under Control Panel, Security, Certificate, pick the certificate for that hostname.
 6. Open `https://photos.example.org`, sign in with the start password and choose your own.
-7. In Settings, User management, enter `https://photos.example.org` as the Address of FerrumPix in the browser.
+7. In Settings, Access & users, enter `https://photos.example.org` as the Address of FerrumPix in the browser.
 
 The source of the proxy entry has to be HTTPS. FerrumPix in this template only accepts requests
 that the proxy marks as encrypted, and it signs the browser in with a cookie that browsers only
@@ -137,7 +137,7 @@ there.
 
 ## Users and rights
 
-In the desktop interface, Settings, User management, the administrator adds further users with a
+In the desktop interface, Settings, Access & users, the administrator adds further users with a
 name, a password and, if they like, an email address, and gives them rules per folder:
 
 | Right | Allows |
@@ -150,7 +150,7 @@ A rule applies to the folder and everything below it. Other users only get the p
 see nothing outside their folders, and each picks a language for it; ratings and marks are shared.
 A user without the administrator role sees nothing until they get a rule.
 
-Every user name can be changed, the administrator's too: by the administrator in User management,
+Every user name can be changed, the administrator's too: by the administrator in Access & users,
 and by each user for their own account on the page for phones under More, User name. From then on
 only the new name signs in, also for tools with `Authorization: Basic`; open sessions, rules,
 shares and the second factor stay. An authenticator app keeps showing the old name, its codes
@@ -160,13 +160,13 @@ still work.
 
 Every user can protect their sign-in with a code from an authenticator app (6 digits, changing
 every 30 seconds): on the page for phones under More, Second factor, the administrator also in
-Settings, User management. Scan the QR code or type in the key, then enter a code; only then is it
+Settings, Access & users. Scan the QR code or type in the key, then enter a code; only then is it
 on. FerrumPix shows ten recovery codes once, each good for one sign-in without the app; save them
 as a text file. Turning it off needs the current password and a code.
 
 - Signing in then asks for the code after the password. Forgot your password sets only a new
   password; the code is still needed afterwards.
-- If someone loses their phone, the administrator resets the second factor in User management;
+- If someone loses their phone, the administrator resets the second factor in Access & users;
   their open sessions end, and they sign in with the password alone and can set it up again.
 - Tools that send the password with `Authorization: Basic` (curl and the like) are refused for an
   account with a second factor. Give such tools an account of their own without one.
@@ -176,7 +176,7 @@ as a text file. Turning it off needs the current password and a code.
 
 With a mail server and the address of FerrumPix, Forgot your password on the sign-in page sends a
 link for a new password to the user's email address. Without either, only the administrator can
-help. Set it up in Settings, User management:
+help. Set it up in Settings, Access & users:
 
 - Address of FerrumPix in the browser, under Browser and mobile view: the address at which the
   others reach FerrumPix, for example `https://photos.example.org`. It is required: the link in

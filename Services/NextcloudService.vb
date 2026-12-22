@@ -114,20 +114,22 @@ Namespace Services
         Private Shared _transferClient As HttpClient
         Private Shared _transferSignature As String = ""
 
-        ''' <summary>EIGENER Client fuer Dateiuebertragungen, mit halbstuendiger Frist statt der
-        ''' halben Minute des Abfrage-Clients.
+        ''' <summary>EIGENER Client fuer Dateiuebertragungen, OHNE Gesamtfrist statt der halben Minute
+        ''' des Abfrage-Clients.
         '''
         ''' Die 30 Sekunden sind fuer eine Antwort richtig und fuer eine Datei falsch: ein RAW von 60
         ''' MB oder ein Video ueber eine gewoehnliche Leitung braucht laenger, und der Abbruch kam
         ''' mitten im Hochladen - ohne dass jemand sagen konnte, ob die Datei nun ganz oben liegt
-        ''' oder halb. Wer wirklich haengt, wird auch nach 30 Minuten abgebrochen.</summary>
+        ''' oder halb. Wer wirklich haengt, wird ueber die Fristen von <see cref="TransferWatch"/>
+        ''' abgebrochen; jeder Aufruf dieses Clients MUSS deshalb darueber laufen.</summary>
         Private Shared Function GetTransferClient() As HttpClient
             Dim s = AppSettingsService.Load()
             Dim signature = NormalizeServerUrl(s.NextcloudServerUrl) & "|" & If(s.NextcloudUserName, "") & "|" & If(s.NextcloudAppPassword, "")
             SyncLock _clientLock
                 If _transferClient IsNot Nothing AndAlso String.Equals(_transferSignature, signature, StringComparison.Ordinal) Then Return _transferClient
                 _transferClient?.Dispose()
-                _transferClient = BuildClient(s.NextcloudServerUrl, s.NextcloudUserName, s.NextcloudAppPassword, 30 * 60)
+                _transferClient = BuildClient(s.NextcloudServerUrl, s.NextcloudUserName, s.NextcloudAppPassword, 30)
+                _transferClient.Timeout = Timeout.InfiniteTimeSpan
                 _transferSignature = signature
                 Return _transferClient
             End SyncLock
@@ -878,17 +880,21 @@ Namespace Services
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(localPath) OrElse Not File.Exists(localPath) Then Return result
             If String.IsNullOrWhiteSpace(targetPathInTree) Then Return result
             Try
-                Using request = New HttpRequestMessage(HttpMethod.Put, FileUrl(TreePath(targetPathInTree)))
-                    ' Der Stream gehoert dem Inhalt und wird mit dem Request geschlossen.
-                    Dim sourceStream = New FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read,
-                                                      bufferSize:=81920, useAsync:=True)
-                    request.Content = New StreamContent(sourceStream)
-                    request.Content.Headers.ContentType = New MediaTypeHeaderValue("application/octet-stream")
-                    If onlyIfAbsent Then request.Headers.TryAddWithoutValidation("If-None-Match", "*")
-                    If Not String.IsNullOrEmpty(ifMatchETag) Then
-                        request.Headers.TryAddWithoutValidation("If-Match", QuotedETag(ifMatchETag))
-                    End If
-                    Dim response = Await GetTransferClient().SendAsync(request, cancellationToken).ConfigureAwait(False)
+                Dim buildRequest =
+                    Function(progress As Action(Of Boolean)) As HttpRequestMessage
+                        ' Der Stream gehoert dem Inhalt und wird mit dem Request geschlossen.
+                        Dim sourceStream = New FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                                                          bufferSize:=81920, useAsync:=True)
+                        Dim request = New HttpRequestMessage(HttpMethod.Put, FileUrl(TreePath(targetPathInTree)))
+                        request.Content = New StreamContent(New ImmichService.UploadWatchStream(sourceStream, progress))
+                        request.Content.Headers.ContentType = New MediaTypeHeaderValue("application/octet-stream")
+                        If onlyIfAbsent Then request.Headers.TryAddWithoutValidation("If-None-Match", "*")
+                        If Not String.IsNullOrEmpty(ifMatchETag) Then
+                            request.Headers.TryAddWithoutValidation("If-Match", QuotedETag(ifMatchETag))
+                        End If
+                        Return request
+                    End Function
+                Using response = Await TransferWatch.SendAsync(GetTransferClient(), buildRequest, cancellationToken).ConfigureAwait(False)
                     If response.StatusCode = HttpStatusCode.PreconditionFailed Then
                         result.Conflict = True
                         Await SetErrorFromResponse(response, cancellationToken).ConfigureAwait(False)
@@ -1997,7 +2003,7 @@ Namespace Services
             LastError = ""
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(entryUrl) Then Return Nothing
             Try
-                Dim response = Await GetTransferClient().GetAsync(entryUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(False)
+                Dim response = Await TransferWatch.GetAsync(GetTransferClient(), entryUrl, cancellationToken).ConfigureAwait(False)
                 If Not response.IsSuccessStatusCode Then
                     Await SetErrorFromResponse(response, cancellationToken).ConfigureAwait(False)
                     Return Nothing
@@ -2009,11 +2015,7 @@ Namespace Services
                     safeName = safeName.Replace(bad, "_"c)
                 Next
                 Dim target = Path.Combine(folder, TrashCopyPrefix & "_" & safeName)
-                Using stream = Await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(False)
-                    Using file = New FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None)
-                        Await stream.CopyToAsync(file, cancellationToken).ConfigureAwait(False)
-                    End Using
-                End Using
+                Await TransferWatch.SaveBodyAsync(response.Content, target, cancellationToken).ConfigureAwait(False)
                 Return target
             Catch ex As OperationCanceledException
                 Throw
@@ -2273,8 +2275,8 @@ Namespace Services
             Try
                 ' Ueber den Uebertragungs-Client: ein RAW oder ein Video ist in einer halben
                 ' Minute nicht geholt, und der Abbruch kam bisher mitten im Laden.
-                Dim response = Await GetTransferClient().GetAsync(ApiUrl("stream/" & Uri.EscapeDataString(fileId)),
-                                                          HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(False)
+                Dim response = Await TransferWatch.GetAsync(GetTransferClient(), ApiUrl("stream/" & Uri.EscapeDataString(fileId)),
+                                                            cancellationToken).ConfigureAwait(False)
                 If Not response.IsSuccessStatusCode Then
                     LastError = String.Format(LocalizationService.T("Nextcloud antwortet mit {0}"), CInt(response.StatusCode))
                     Return Nothing
@@ -2286,11 +2288,7 @@ Namespace Services
                     safeName = safeName.Replace(bad, "_"c)
                 Next
                 Dim target = Path.Combine(folder, fileId & "_" & safeName)
-                Using stream = Await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(False)
-                    Using file = New FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None)
-                        Await stream.CopyToAsync(file, cancellationToken).ConfigureAwait(False)
-                    End Using
-                End Using
+                Await TransferWatch.SaveBodyAsync(response.Content, target, cancellationToken).ConfigureAwait(False)
                 Return target
             Catch ex As Exception
                 LastError = ex.Message
@@ -2326,16 +2324,12 @@ Namespace Services
                 Dim extension = Path.GetExtension(If(fileName, ""))
                 workPath = Path.Combine(ImageTaggingService.WorkFolder,
                                         fileId & "_" & Guid.NewGuid().ToString("N") & extension)
-                Using response = Await GetTransferClient().GetAsync(sourceUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(False)
+                Using response = Await TransferWatch.GetAsync(GetTransferClient(), sourceUrl, cancellationToken).ConfigureAwait(False)
                     If Not response.IsSuccessStatusCode Then
                         LastError = String.Format(LocalizationService.T("Nextcloud antwortet mit {0}"), CInt(response.StatusCode))
                         Return Nothing
                     End If
-                    Using stream = Await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(False)
-                        Using file = New FileStream(workPath, FileMode.Create, FileAccess.Write, FileShare.None)
-                            Await stream.CopyToAsync(file, cancellationToken).ConfigureAwait(False)
-                        End Using
-                    End Using
+                    Await TransferWatch.SaveBodyAsync(response.Content, workPath, cancellationToken).ConfigureAwait(False)
                 End Using
                 completed = True
                 Return workPath

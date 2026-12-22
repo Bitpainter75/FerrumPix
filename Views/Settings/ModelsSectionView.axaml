@@ -5,9 +5,12 @@
              xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.ModelsSectionView">
+                    <!-- Kategorie "KI und Ressourcen". Die Ortstabelle ("Aufnahmeorte benennen")
+                         steht seit der Einteilung in Kategorien bei der Kartenansicht unter
+                         "Verbindungen und Karten" (MapSectionView). -->
                     <StackPanel Spacing="14">
+                        <TextBlock x:Name="ModelsHeading" Classes="settings-subcategory first" Text="Modelle"/>
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Modelle" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
                             <TextBlock Text="Einige Werkzeuge brauchen eine Modelldatei, die sich hier nachladen lässt. Fehlt sie, fragt das Werkzeug beim ersten Verwenden nach dem Download." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Spacing="10">
@@ -54,20 +57,5 @@
                             </ItemsControl>
                             <TextBlock Classes="no-translate" Text="{Binding ModelFolder}" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap"/>
                         </StackPanel>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <!-- Was die Ortstabelle leistet, sind NAMEN aus Koordinaten - und
-                                     die entstehen ohne jede Verbindung nach außen. Die Karte darunter
-                                     ist ein eigener Schalter, weil sie das nicht kann. -->
-                                <TextBlock Text="Aufnahmeorte benennen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Macht aus den Koordinaten im Foto einen Ort und ein Land: sie erscheinen in der Info-Leiste, im Ortsfilter über der Galerie und in der Suche. Die Zuordnung kommt aus einer Ortstabelle auf diesem Gerät - es wird nichts abgefragt und nichts gesendet." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding PhotoMapEnabled}"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
-                        </Grid>
                     </StackPanel>
 </UserControl>

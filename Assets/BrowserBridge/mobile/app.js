@@ -1905,8 +1905,10 @@
         const wanted = window.prompt(T.newName, stem);
         if (wanted === null || wanted.trim() === '' || wanted.trim() === stem || !stillShown()) return;
         try {
-          await postJson('/api/m/rename', { id: item.i, name: wanted.trim() });
+          const answer = await postJson('/api/m/rename', { id: item.i, name: wanted.trim() });
           afterFileChange();
+          // Umbenannt, aber die andere Haelfte eines Live Photos oder eine Begleitdatei blieb liegen.
+          if (answer.message) toast(answer.message);
         } catch (error) { toast(error.message || T.saveFailed); }
       }));
       body.appendChild(sheetAction('trash', T.delete, async () => {
@@ -1916,8 +1918,10 @@
         const question = info.deleteForever ? T.deleteForeverConfirm : T.deleteConfirm;
         if (!window.confirm(fmt(question, info.name || '')) || !stillShown()) return;
         try {
-          await postJson('/api/m/delete', { id: item.i });
+          const answer = await postJson('/api/m/delete', { id: item.i });
           afterFileChange();
+          // Geloescht, aber eine Begleitdatei blieb liegen.
+          if (answer.message) toast(answer.message);
         } catch (error) { toast(error.message || T.saveFailed); }
       }));
     });
@@ -2459,42 +2463,52 @@
       if (files.length && target) start(target, files);
     });
     function pick(folderId, folderName) {
-      if (running) return;
+      // Laeuft noch ein Hochladen, zeigt der Knopf dessen Stand wieder.
+      if (running) { open(running); return; }
       target = { id: folderId, name: folderName };
       input.click();
+    }
+    // Das Blatt schliesst jeder Tipp daneben, das Hochladen laeuft weiter. Seine Elemente bleiben
+    // am Stand (state.nodes) und lassen sich deshalb wieder zeigen.
+    function open(state) {
+      showSheet(body => body.append(...state.nodes));
+    }
+    function isShown(state) {
+      return state.nodes[0].isConnected && !$('action-sheet').hidden;
+    }
+    // Fehlgeschlagenes muss gesehen werden: war das Blatt am Ende zu, geht es wieder auf, sobald
+    // kein anderes offen ist.
+    function reveal(state) {
+      if (isShown(state)) return;
+      if ($('action-sheet').hidden) open(state);
+      else setTimeout(() => reveal(state), 500);
     }
     function start(folder, files) {
       const batch = randomId();
       const state = { cancelled: false, xhr: null, done: 0 };
       running = state;
       const items = files.map(file => ({ file, node: null, bar: null, status: null }));
-      showSheet((body, close) => {
-        body.appendChild(el('div', 'sheet-title', T.uploading + ': ' + folder.name));
-        const summary = el('div', 'upload-item');
-        const list = el('div', 'upload-list');
-        for (const item of items) {
-          item.node = el('div', 'upload-item');
-          item.node.appendChild(el('div', 'name', item.file.name));
-          const progress = el('div', 'progress');
-          item.bar = el('div');
-          progress.appendChild(item.bar);
-          item.node.appendChild(progress);
-          item.status = el('div', 'state');
-          item.node.appendChild(item.status);
-          list.appendChild(item.node);
-        }
-        body.appendChild(summary);
-        body.appendChild(list);
-        const button = sheetAction('close', T.cancel, () => {
-          if (running === state) {
-            state.cancelled = true;
-            if (state.xhr) state.xhr.abort();
-          } else close();
-        });
-        body.appendChild(button);
-        state.summary = summary;
-        state.button = button;
+      const list = el('div', 'upload-list');
+      for (const item of items) {
+        item.node = el('div', 'upload-item');
+        item.node.appendChild(el('div', 'name', item.file.name));
+        const progress = el('div', 'progress');
+        item.bar = el('div');
+        progress.appendChild(item.bar);
+        item.node.appendChild(progress);
+        item.status = el('div', 'state');
+        item.node.appendChild(item.status);
+        list.appendChild(item.node);
+      }
+      state.summary = el('div', 'upload-item');
+      state.button = sheetAction('close', T.cancel, () => {
+        if (running === state) {
+          state.cancelled = true;
+          if (state.xhr) state.xhr.abort();
+        } else $('action-sheet').hidden = true;
       });
+      state.nodes = [el('div', 'sheet-title', T.uploading + ': ' + folder.name), state.summary, list, state.button];
+      open(state);
       run(folder, items, batch, state);
     }
     async function run(folder, items, batch, state) {
@@ -2512,7 +2526,10 @@
       running = null;
       state.button.querySelector('span').textContent = T.close;
       folders.reload();
-      if (failed === 0 && !state.cancelled) setTimeout(() => { $('action-sheet').hidden = true; toast(T.uploaded); }, 1200);
+      if (state.cancelled) return;
+      if (failed > 0) { reveal(state); return; }
+      // Nur das eigene Blatt schliessen, nicht ein inzwischen geoeffnetes anderes.
+      setTimeout(() => { if (isShown(state)) $('action-sheet').hidden = true; toast(T.uploaded); }, 1200);
     }
     function send(folder, item, batch, state) {
       return new Promise(resolve => {

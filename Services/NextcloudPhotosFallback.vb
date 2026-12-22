@@ -787,9 +787,8 @@ Namespace Services
                 Return Nothing
             End If
             Try
-                Dim response = Await GetTransferClient().GetAsync(FileUrl(TreePath(path)),
-                                                                  HttpCompletionOption.ResponseHeadersRead,
-                                                                  cancellationToken).ConfigureAwait(False)
+                Dim response = Await TransferWatch.GetAsync(GetTransferClient(), FileUrl(TreePath(path)),
+                                                            cancellationToken).ConfigureAwait(False)
                 If Not response.IsSuccessStatusCode Then
                     Await SetErrorFromResponse(response, cancellationToken).ConfigureAwait(False)
                     Return Nothing
@@ -801,11 +800,7 @@ Namespace Services
                     safeName = safeName.Replace(bad, "_"c)
                 Next
                 Dim target = IO.Path.Combine(folder, fileId & "_" & safeName)
-                Using stream = Await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(False)
-                    Using file = New FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None)
-                        Await stream.CopyToAsync(file, cancellationToken).ConfigureAwait(False)
-                    End Using
-                End Using
+                Await TransferWatch.SaveBodyAsync(response.Content, target, cancellationToken).ConfigureAwait(False)
                 Return target
             Catch ex As OperationCanceledException
                 Throw

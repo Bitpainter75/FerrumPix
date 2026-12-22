@@ -268,7 +268,7 @@
                             <StackPanel Spacing="18" DataContext="{Binding Settings}" Grid.IsSharedSizeScope="True">
                                 <StackPanel Spacing="8">
                                     <TextBlock Classes="setup-title" Text="Wie soll FerrumPix aussehen?"/>
-                                    <TextBlock Classes="setup-lead" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung."/>
+                                    <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung und Arbeitsbereich."/>
                                 </StackPanel>
                                 <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="10">
                                     <Button Grid.Column="0" Classes="theme-choice" Classes.active="{Binding IsDarkThemeMode}"
@@ -382,7 +382,7 @@
                             <StackPanel Spacing="18" DataContext="{Binding Settings}">
                                 <StackPanel Spacing="8">
                                     <TextBlock Classes="setup-title" Text="Wie soll der Editor aussehen?"/>
-                                    <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Ändern lässt es sich jederzeit unter Einstellungen, Editor."/>
+                                    <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Ändern lässt es sich jederzeit unter Einstellungen, Darstellung und Arbeitsbereich."/>
                                 </StackPanel>
                                 <!-- Die Skizze mittig in fester Breite, im Seitenverhaeltnis eines Fensters:
                                      ueber die ganze Seitenbreite wirkte sie ueberdimensioniert. -->
@@ -450,7 +450,7 @@
                         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
                             <StackPanel Spacing="8">
                                 <TextBlock Classes="setup-title" Text="Zusätzliche Fähigkeiten"/>
-                                <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Einige Werkzeuge arbeiten mit Modellen, die auf diesem Rechner laufen. Lade jetzt, was du brauchst, oder später unter Einstellungen, Modelle."/>
+                                <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Einige Werkzeuge arbeiten mit Modellen, die auf diesem Rechner laufen. Lade jetzt, was du brauchst, oder später unter Einstellungen, KI und Ressourcen, Modelle."/>
                             </StackPanel>
                             <!-- Jede Funktion als Karte mit Symbol, Name, Satz und Schalter, zweispaltig;
                                  vorhandene stehen an und gesperrt. Kartenansicht und Personen schliessen das

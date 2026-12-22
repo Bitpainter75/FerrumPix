@@ -119,9 +119,11 @@ Namespace Services
             Return ImageProcessor.LastGpuCheck.State = ImageProcessor.GpuCheckState.Works
         End Function
 
-        ''' <summary>Wie <see cref="ChainOnCard"/>, aber steht die Selbstpruefung noch aus, laeuft sie
-        ''' hier (startet dazu den Faden). Nur im Hintergrund rufen: beim Oeffnen eines Bildes, wo die
-        ''' erste Vorschau sie sonst ohnehin gleich danach braucht.</summary>
+        ''' <summary>Wie <see cref="ChainOnCard"/>, aber steht die Selbstpruefung noch aus, wird sie
+        ''' angestossen (ImageProcessor.EnsureGpuChecked). In der Anwendung wartet das nicht: bis sie
+        ''' durch ist, gilt der Prozessorweg, und GpuCheckChanged laesst den Editor die Vorschau danach
+        ''' abgleichen. Im Pruefstand laeuft sie hier. Nur im Hintergrund rufen: beim Oeffnen eines
+        ''' Bildes.</summary>
         Public Shared Function ChainOnCardCheckingFirst() As Boolean
             Dim forced = ChainOnCardForChecks
             If forced.HasValue Then Return forced.Value

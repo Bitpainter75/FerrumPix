@@ -10,8 +10,27 @@
                          ohne Hoechstbreite: ein Textfeld mit Hoechstbreite und Stretch setzt Avalonia
                          mittig in die freie Spalte. -->
                     <StackPanel Spacing="14">
+                        <TextBlock x:Name="MapsHeading" Classes="settings-subcategory first" Text="Karten und Ortsnamen"/>
+
+                        <!-- Die Ortstabelle stand bis zur Einteilung in Kategorien bei den Modellen.
+                             Ohne Modell-Laufzeit fehlte sie dort mit dem ganzen Abschnitt; hier
+                             traegt die Zeile diese Bedingung selbst. Was die Ortstabelle leistet,
+                             sind NAMEN aus Koordinaten - und die entstehen ohne jede Verbindung nach
+                             außen. Die Karte darunter ist ein eigener Schalter, weil sie das nicht kann. -->
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ModelRuntimeAvailable}">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Aufnahmeorte benennen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Macht aus den Koordinaten im Foto einen Ort und ein Land: sie erscheinen in der Info-Leiste, im Ortsfilter über der Galerie und in der Suche. Die Zuordnung kommt aus einer Ortstabelle auf diesem Gerät - es wird nichts abgefragt und nichts gesendet." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1"
+                                          IsChecked="{Binding PhotoMapEnabled}"
+                                          OnContent=""
+                                          OffContent=""
+                                          VerticalAlignment="Center"/>
+                        </Grid>
+
                         <StackPanel Spacing="2">
-                            <TextBlock Text="Kartenansicht" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
+                            <TextBlock Text="Kartenansicht" FontSize="{DynamicResource FP.Font.Body}" FontWeight="SemiBold"/>
                             <TextBlock Text="Zeigt die Fotos in der Galerie auf einer Karte. Die Kartenkacheln kommen aus dem Internet, ab Werk von OpenStreetMap; der Server erfährt dabei, welchen Ausschnitt Sie ansehen. Einmal geladene Kacheln bleiben auf diesem Gerät gespeichert." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         </StackPanel>
 

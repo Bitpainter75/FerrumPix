@@ -5,124 +5,13 @@
              xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.GeneralSectionView">
+                    <!-- Kategorie "Allgemein": Start, Sprache und Datum, Loeschen und
+                         Dateizugriff. Version, Homepage und Unterstuetzung stehen im Abschnitt
+                         darueber (AboutSectionView), Maus,
+                         Trackpad und Stift unter "Darstellung und Arbeitsbereich"
+                         (InputSectionView), das Mausrad im Viewer bei dessen Navigation. -->
                     <StackPanel Spacing="16">
-                        <Border Height="180" BorderThickness="0" Padding="0, 20" Margin="-22,0,0,0" >
-                            <Grid HorizontalAlignment="Center">
-                                <Image Source="avares://FerrumPix/Assets/FerrumPix_Settings_Dark.png"
-                                       Stretch="Uniform"
-                                       HorizontalAlignment="Left"
-                                       IsVisible="{Binding IsDarkOrGrayDarkThemeMode}"/>
-                                <Image Source="avares://FerrumPix/Assets/FerrumPix_Settings_Light.png"
-                                       Stretch="Uniform"
-                                       HorizontalAlignment="Left"
-                                       IsVisible="{Binding IsLightOrGrayLightThemeMode}"/>
-                            </Grid>
-                        </Border>
-
-                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" ColumnSpacing="12" >
-                            <TextBlock Text="Version" Foreground="{DynamicResource FP.Text.Muted}" VerticalAlignment="Center"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
-                                <TextBlock Text="{Binding DisplayVersion}" VerticalAlignment="Center"/>
-                                <Button Classes="ghost" Padding="10,4" VerticalAlignment="Center"
-                                        IsVisible="{Binding IsUpdateAvailable}"
-                                        Click="OnReleasePageClick"
-                                        ToolTip.Tip="Veröffentlichte Version herunterladen">
-                                    <StackPanel Orientation="Horizontal" Spacing="7">
-                                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="18" Height="18"
-                                                       IconBrush="{DynamicResource FP.Accent}"/>
-                                        <TextBlock Text="Aktualisierung verfügbar:" Foreground="{DynamicResource FP.Accent}"/>
-                                        <TextBlock Text="{Binding AvailableVersion}" Foreground="{DynamicResource FP.Accent}"/>
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Homepage" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="https://ferrumpix.app" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button Grid.Column="1" Classes="ghost" Padding="12,7" Click="OnHomepageClick">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="18" Height="18"/>
-                                    <TextBlock Text="Öffnen"/>
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-
-                        <!-- Das Handbuch, eine Zeile wie Homepage und GitHub. -->
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Dokumentation" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="https://ferrumpix.app/docs" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button Grid.Column="1" Classes="ghost" Padding="12,7"
-                                    Tag="https://ferrumpix.app/docs" Click="OnLicenseLinkClick">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="18" Height="18"/>
-                                    <TextBlock Text="Öffnen"/>
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="GitHub Repository" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="https://github.com/Bitpainter75/FerrumPix" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button Grid.Column="1" Classes="ghost" Padding="12,7" Click="OnGitHubClick">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-square-out.svg" Width="18" Height="18"/>
-                                    <TextBlock Text="Öffnen"/>
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-
-                        <!-- Frei und quelloffen, dazu die Bitte um Unterstuetzung. Die Tasse ist in
-                             XAML gezeichnet und nicht als Bild eingebunden: so nimmt sie Akzentfarbe
-                             und Thema mit, ein fertiges Bild passte nur zu einer Fassung. Bewusst
-                             zurueckhaltend: eine Zeile wie Homepage und GitHub, keine farbige Karte, die
-                             Tasse nur im Knopf. Das Herz ist ein LOCH in der Tasse (F0 = EvenOdd) und
-                             keine Flaeche in Hintergrundfarbe: der Knopf wechselt seinen Grund beim
-                             Ueberfahren, eine gemalte Flaeche stuende dann als Fleck da. -->
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Frei und quelloffen. Für immer." FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="FerrumPix kostet nichts, zeigt keine Werbung und braucht kein Abo. Wenn dir die Anwendung gefällt und du meine Arbeit daran unterstützen möchtest, freue ich mich über einen Kaffee."
-                                           Foreground="{DynamicResource FP.Text.Secondary}"
-                                           FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <!-- Nur die Tasse, ohne Beschriftung; was der Knopf tut, sagt der Hinweis. -->
-                            <Button Grid.Column="1" Classes="ghost" Padding="10,8" VerticalAlignment="Center"
-                                    Tag="https://ko-fi.com/bitpainter75" Click="OnLicenseLinkClick"
-                                    ToolTip.Tip="Öffnet meine Seite auf Ko-fi">
-                                    <Viewbox Width="34" Height="34" VerticalAlignment="Center">
-                                        <Canvas Width="64" Height="64">
-                                            <!-- Dampf -->
-                                            <Path Data="M22,18 C18,13 26,10 22,4" Stroke="{DynamicResource FP.Text.Muted}"
-                                                  StrokeThickness="4" StrokeLineCap="Round"/>
-                                            <Path Data="M32,17 C28,12 36,9 32,2" Stroke="{DynamicResource FP.Text.Muted}"
-                                                  StrokeThickness="4" StrokeLineCap="Round"/>
-                                            <Path Data="M42,18 C38,13 46,10 42,4" Stroke="{DynamicResource FP.Text.Muted}"
-                                                  StrokeThickness="4" StrokeLineCap="Round"/>
-                                            <!-- Untertasse, Henkel, Tasse mit Herz als Loch -->
-                                            <Rectangle Canvas.Left="6" Canvas.Top="56" Width="52" Height="5"
-                                                       RadiusX="2.5" RadiusY="2.5" Fill="{DynamicResource FP.Text.Muted}"/>
-                                            <Path Data="M50,29 C60,29 61,44 48,45" Stroke="{DynamicResource FP.Accent}"
-                                                  StrokeThickness="5" StrokeLineCap="Round"/>
-                                            <Path Data="F0 M12,24 L52,24 L48,48 C47.5,52 44.5,55 40,55 L24,55 C19.5,55 16.5,52 16,48 Z M32,48 C26,43 22,40 22,36 C22,33 24.5,31 27,31 C29,31 31,32.5 32,34 C33,32.5 35,31 37,31 C39.5,31 42,33 42,36 C42,40 38,43 32,48 Z"
-                                                  Fill="{DynamicResource FP.Accent}"/>
-                                        </Canvas>
-                                    </Viewbox>
-                            </Button>
-                        </Grid>
-
-                        <Border Height="1" Background="{DynamicResource FP.Border.Normal}"/>
-
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Allgemein" Foreground="{DynamicResource FP.Text.Accent}" FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"/>
-                            <TextBlock Text="Grundlegende Einstellungen für Startverhalten und Sprache." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                        </StackPanel>
+                        <TextBlock x:Name="StartupHeading" Classes="settings-subcategory first" Text="Start"/>
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
@@ -188,6 +77,57 @@
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Startordner der Galerie" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Bestimmt, welcher Ordner beim Start der Anwendung geöffnet wird." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                                    <Button Classes="ghost"
+                                            Classes.active="{Binding IsGalleryStartupPicturesFolder}"
+                                            Padding="10,6"
+                                            Command="{Binding SetGalleryStartupFolderModeCommand}"
+                                            CommandParameter="Pictures">Bilder-Ordner</Button>
+                                    <Button Classes="ghost"
+                                            Classes.active="{Binding IsGalleryStartupLastFolder}"
+                                            Padding="10,6"
+                                            Command="{Binding SetGalleryStartupFolderModeCommand}"
+                                            CommandParameter="Last">Letzter Ordner</Button>
+                                    <Button Classes="ghost"
+                                            Classes.active="{Binding IsGalleryStartupCustomFolder}"
+                                            Padding="10,6"
+                                            Command="{Binding SetGalleryStartupFolderModeCommand}"
+                                            CommandParameter="Custom">Benutzerdefiniert</Button>
+                                    <Button Classes="ghost"
+                                            Classes.active="{Binding IsGalleryStartupImmich}"
+                                            Padding="10,6"
+                                            IsVisible="{Binding IsGalleryStartupImmichAvailable}"
+                                            Command="{Binding SetGalleryStartupFolderModeCommand}"
+                                            CommandParameter="Immich"
+                                            ToolTip.Tip="Startet in Immich „Alle Fotos“; ohne Verbindung greift der Bilder-Ordner">Immich (Alle Fotos)</Button>
+                                    <Button Classes="ghost"
+                                            Classes.active="{Binding IsGalleryStartupNextcloud}"
+                                            Padding="10,6"
+                                            IsVisible="{Binding IsGalleryStartupNextcloudAvailable}"
+                                            Command="{Binding SetGalleryStartupFolderModeCommand}"
+                                            CommandParameter="Nextcloud"
+                                            ToolTip.Tip="Startet in Nextcloud mit der Zeitachse; ohne Verbindung greift der Bilder-Ordner">Nextcloud (Alle Fotos)</Button>
+                                </StackPanel>
+                                <Grid ColumnDefinitions="260,Auto" ColumnSpacing="6" IsVisible="{Binding IsGalleryStartupCustomFolder}">
+                                    <TextBox Text="{Binding GalleryStartupCustomFolder, Mode=TwoWay}"
+                                             PlaceholderText="Ordner auswählen"
+                                             IsReadOnly="True"/>
+                                    <Button Grid.Column="1"
+                                            Classes="ghost"
+                                            Padding="10,6"
+                                            Click="OnBrowseGalleryStartupFolderClick">Auswählen</Button>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="LanguageHeading" Classes="settings-subcategory" Text="Sprache und Datum"/>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Sprache" FontSize="{DynamicResource FP.Font.Body}"/>
                                 <TextBlock Text="Verwendet standardmäßig die Systemsprache; falls nicht unterstützt, Englisch." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
@@ -229,6 +169,18 @@
                             </ComboBox>
                         </Grid>
 
+                        <!-- Nur die Anzeige: gespeichert und sortiert wird immer die Uhrzeit vor Ort
+                             (ExifService.ToDisplayTime). -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Aufnahmezeit in meiner Zeitzone anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Kennt ein Bild die Zeitzone seiner Aufnahme, wird die Zeit in die Zeitzone dieses Rechners umgerechnet. Ausgeschaltet steht dort die Uhrzeit, die die Kamera am Aufnahmeort hatte. Sortiert wird immer nach dieser Uhrzeit." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowCaptureTimeInLocalZone}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <TextBlock x:Name="DeletionHeading" Classes="settings-subcategory" Text="Löschen und Dateizugriff"/>
+
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Papierkorb überspringen" FontSize="{DynamicResource FP.Font.Body}"/>
@@ -255,80 +207,28 @@
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Zeichentablett" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Schaltflächen und Menüeinträge lösen beim Aufsetzen des Stifts aus statt beim Abheben. Einschalten, wenn sich mit dem Stift zwar Regler ziehen, aber nichts anklicken lässt. Ein Klick lässt sich dann nicht mehr zurücknehmen, indem man vor dem Loslassen wegzieht." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Verweisen aus dem persönlichen Ordner folgen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Erlaubt Kopieren, Verschieben, Umbenennen und Löschen auch dann, wenn ein Ordner nur ein Verweis auf einen Ort außerhalb des persönlichen Ordners ist, etwa auf eine zweite Festplatte. Ausgeschaltet bleibt die Dateiarbeit auf den persönlichen Ordner beschränkt. Ansehen und Bearbeiten sind nie eingeschränkt." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <!-- ClickMode FEST auf Press, und zwar in BEIDEN Richtungen. Dieser eine
-                                 Schalter aendert seinen eigenen ClickMode, waehrend er bedient wird:
-                                 im Modus steht er auf Press, loest also beim Druecken aus, nimmt
-                                 dabei den Stil weg - und beim Loslassen steht er wieder auf Release
-                                 und loest ein ZWEITES Mal aus. Derselbe Klick schaltete damit aus
-                                 und sofort wieder ein. Ein Wert im XAML schlaegt den Stil, damit
-                                 bleibt er waehrend der Geste stehen. Und Press und nicht Release:
-                                 mit dem Stift ist Druecken die Haelfte, die ankommt - sonst laesst
-                                 sich der Modus mit dem Stift gar nicht erst einschalten. -->
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding TabletMode}"
-                                          ClickMode="Press"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding FollowLinkedFolders}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                         </Grid>
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Stiftdruck steuert die Pinselgröße" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Leichter Druck malt schmaler, voller Druck in der eingestellten Größe. Gilt für Pinsel, Radierer und Maskenpinsel, und nur mit einem Stift; die Maus malt immer in voller Größe." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Dateioperationen außerhalb des persönlichen Ordners erlauben" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Erlaubt Kopieren, Verschieben, Umbenennen und Löschen auch auf anderen Laufwerken, eingehängten Datenträgern und Netzordnern. Systemordner, die Wurzel eines Laufwerks und Sammelordner wie /home oder /media bleiben immer gesperrt." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <!-- Feste Fotoordner (FolderRoots): Dateiarbeit gilt genau dort,
+                                     der Schalter wirkt nicht und ist gesperrt. -->
+                                <TextBlock Text="Beim Start sind feste Fotoordner festgelegt. Dateioperationen sind genau dort erlaubt, dieser Schalter wirkt nicht."
+                                           IsVisible="{Binding HasFolderRoots}"
+                                           Foreground="{DynamicResource FP.Text.Accent}"
+                                           FontSize="{DynamicResource FP.Font.Small}"
+                                           TextWrapping="Wrap"/>
                             </StackPanel>
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding PenPressureSize}"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AllowFileOperationsOutsideHome}" IsEnabled="{Binding CanChangeFileOperationArea}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <!-- Was das blanke Mausrad tut, getrennt fuer Viewer und Vollbild. STRG tut
-                             jeweils das andere, die rechte Taste zoomt immer. -->
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Mausrad im Viewer" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Was das Mausrad im Viewer tut. Mit STRG tut es jeweils das andere, mit gedrückter rechter Maustaste zoomt es immer." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost" Classes.active="{Binding IsViewerWheelNavigate}" Padding="10,6"
-                                        Command="{Binding SetViewerWheelActionCommand}" CommandParameter="Navigate">Bildwechsel</Button>
-                                <Button Classes="ghost" Classes.active="{Binding IsViewerWheelZoom}" Padding="10,6"
-                                        Command="{Binding SetViewerWheelActionCommand}" CommandParameter="Zoom">Zoomen</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Mausrad im Vollbild und in der Diashow" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Was das Mausrad im Vollbild und in der Diashow tut. Mit STRG tut es jeweils das andere, mit gedrückter rechter Maustaste zoomt es immer." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost" Classes.active="{Binding IsFullscreenWheelNavigate}" Padding="10,6"
-                                        Command="{Binding SetFullscreenWheelActionCommand}" CommandParameter="Navigate">Bildwechsel</Button>
-                                <Button Classes="ghost" Classes.active="{Binding IsFullscreenWheelZoom}" Padding="10,6"
-                                        Command="{Binding SetFullscreenWheelActionCommand}" CommandParameter="Zoom">Zoomen</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Trackpad-Modus" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Aktiviert Trackpad-Gesten: Zwei-Finger-Zoom im Viewer, horizontal wischen zum Blättern sowie Pannen mit Ziehen bei vergrößertem Bild. Ist im Viewer Zuschneiden durch Ziehen eingeschaltet, öffnet dort SHIFT+Ziehen den Zuschneidebereich. Die Maus-Standardbedienung bleibt bei ausgeschaltetem Modus unverändert. Im Editor verschiebt Ziehen nur in den Anpassungswerkzeugen; Auswahl, Masken, Objekte und Pinsel behalten ihren eigenen Zug." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <ToggleSwitch Grid.Column="1"
-                                          IsChecked="{Binding TrackpadMode}"
-                                          OnContent=""
-                                          OffContent=""
-                                          VerticalAlignment="Center"/>
-                        </Grid>
-
-                        <!-- Der Zugang (Kennwort des Anmeldefensters, Sperrzeit) steht im
-                             Abschnitt "Benutzerverwaltung" (UsersSectionView), unter
-                             "Leistung". -->
+                        <!-- Der Zugang (Kennwort des Anmeldefensters, Sperrzeit) steht in der
+                             Kategorie "Zugang und Benutzer" (UsersSectionView). -->
                     </StackPanel>
 </UserControl>

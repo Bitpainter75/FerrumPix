@@ -20,8 +20,8 @@ Namespace Services
     '''
     ''' Gelesen wird über ReadRGBAImageOriented: libtiff setzt dabei die vielen TIFF-Spielarten
     ''' (8/16 Bit, Graustufen, Palette, CMYK, LZW/Deflate/JPEG-komprimiert, Streifen und Kacheln)
-    ''' selbst auf 8-Bit-RGBA um und wendet das Orientierungs-Tag an. Mehrseitige TIFFs liefern
-    ''' die erste Seite - wie bei GIF das erste Einzelbild.
+    ''' selbst auf 8-Bit-RGBA um. Die Ausrichtung legt der Leser hier auf (UprightPlacement).
+    ''' Mehrseitige TIFFs liefern die erste Seite - wie bei GIF das erste Einzelbild.
     ''' </summary>
     Public NotInheritable Class TiffPreviewService
 
@@ -81,8 +81,81 @@ Namespace Services
             End SyncLock
         End Sub
 
+        ' ---------------------------------------------------------------- Ausrichtung
+
+        ''' <summary>Wo ein gespeicherter Bildpunkt im aufrechten Bild liegt, fuer alle acht Werte des
+        ''' Orientierungs-Tags. EINE Rechnung fuer den 8-Bit-, den 16-Bit- und den Gleitkomma-Leser und
+        ''' fuer die Masse aus dem Kopf.
+        '''
+        ''' WARUM NICHT LIBTIFF: ReadRGBAImageOriented spiegelt nur. Die gestuerzten Lagen (5 bis 8)
+        ''' behandelt es wie ihre aufrechten Gegenstuecke, ein Hochformat (6 oder 8) kam so als
+        ''' gespiegeltes Querformat heraus. Mit der Ausrichtung der Datei als Ziel gibt die Bibliothek
+        ''' die gespeicherten Bildpunkte unveraendert zurueck (gemessen, Diagnostics/TiffProbe).
+        '''
+        ''' Der Bildpunkt (x, y) des aufrechten Bilds steht im gespeicherten Feld an
+        ''' Start + x * StepX + y * StepY.</summary>
+        Private Structure UprightPlacement
+            ''' <summary>Die Masse des aufrechten Bilds; bei 5 bis 8 sind sie gegen die Datei getauscht.</summary>
+            Public Width As Integer
+            Public Height As Integer
+            Public Start As Integer
+            Public StepX As Integer
+            Public StepY As Integer
+
+            Public Shared Function ForStored(orientationValue As Integer, storedWidth As Integer, storedHeight As Integer) As UprightPlacement
+                Dim w = storedWidth, h = storedHeight
+                Select Case orientationValue
+                    Case 2 : Return Make(w, h, w - 1, -1, w)
+                    Case 3 : Return Make(w, h, w * h - 1, -1, -w)
+                    Case 4 : Return Make(w, h, (h - 1) * w, 1, -w)
+                    Case 5 : Return Make(h, w, 0, w, 1)
+                    Case 6 : Return Make(h, w, (h - 1) * w, -w, 1)
+                    Case 7 : Return Make(h, w, w * h - 1, -w, -1)
+                    Case 8 : Return Make(h, w, w - 1, w, -1)
+                    Case Else : Return Make(w, h, 0, 1, w)
+                End Select
+            End Function
+
+            ''' <summary>Der umgekehrte Weg: der gespeicherte Bildpunkt (x, y) gehoert im aufrechten
+            ''' Feld an Start + x * StepX + y * StepY.</summary>
+            Public Shared Function ToUpright(orientationValue As Integer, storedWidth As Integer, storedHeight As Integer) As UprightPlacement
+                Dim upright = ForStored(orientationValue, storedWidth, storedHeight)
+                ' Nur 6 und 8 (die beiden Vierteldrehungen) sind nicht ihre eigene Umkehrung.
+                Dim back = If(orientationValue = 6, 8, If(orientationValue = 8, 6, orientationValue))
+                Return ForStored(back, upright.Width, upright.Height)
+            End Function
+
+            Private Shared Function Make(width As Integer, height As Integer, start As Integer, stepX As Integer, stepY As Integer) As UprightPlacement
+                Return New UprightPlacement With {.Width = width, .Height = height, .Start = start, .StepX = stepX, .StepY = stepY}
+            End Function
+        End Structure
+
+        ''' <summary>Die Ausrichtung der ersten Seite, 1 bis 8; ohne Tag oder mit unbekanntem Wert 1.</summary>
+        Private Shared Function ReadOrientationValue(tif As Tiff) As Integer
+            Dim field = tif.GetFieldDefaulted(TiffTag.ORIENTATION)
+            Dim value = If(field Is Nothing, 1, field(0).ToInt())
+            Return If(value >= 1 AndAlso value <= 8, value, 1)
+        End Function
+
+        ''' <summary>Traegt der erste Zusatzkanal Transparenz, die die Datei auch so nennt?
+        '''
+        ''' libtiff liefert dann in BEIDEN Faellen vormultiplizierte Werte: EXTRASAMPLES 1
+        ''' (associated) steht schon so in der Datei, 2 (unassociated) multipliziert es selbst
+        ''' (gemessen, Diagnostics/TiffProbe). Als geradliniges Alpha beschriftet wurde ein zweites
+        ''' Mal multipliziert, und jeder weiche Rand kam zu dunkel heraus. EXTRASAMPLES 0 (nicht
+        ''' angegeben) reicht libtiff unveraendert durch; ob dort ueberhaupt Transparenz gemeint ist,
+        ''' sagt die Datei nicht, und die Werte bleiben geradlinig.</summary>
+        Private Shared Function HasDeclaredAlpha(tif As Tiff) As Boolean
+            Dim extra = tif.GetField(TiffTag.EXTRASAMPLES)
+            If extra Is Nothing OrElse extra.Length < 2 OrElse extra(0).ToInt() <= 0 Then Return False
+            Dim kinds = extra(1).ToShortArray()
+            If kinds Is Nothing OrElse kinds.Length = 0 Then Return False
+            Return kinds(0) = CShort(ExtraSample.ASSOCALPHA) OrElse kinds(0) = CShort(ExtraSample.UNASSALPHA)
+        End Function
+
         ''' <summary>Erste Seite als Bgra8888 (Besitz beim Aufrufer) oder Nothing. Die Orientierung
-        ''' aus dem TIFF-Tag ist bereits angewandt - KEINE zweite Korrektur nachschalten.</summary>
+        ''' aus dem TIFF-Tag ist bereits angewandt - KEINE zweite Korrektur nachschalten. Mit
+        ''' angegebener Transparenz vormultipliziert, sonst geradlinig.</summary>
         Public Shared Function TryDecode(path As String) As SKBitmap
             Return TryDecodeValues(path, keepProfile:=False)
         End Function
@@ -114,7 +187,13 @@ Namespace Services
                     If CLng(width) * CLng(height) > MaxPixels Then Return Nothing
 
                     Dim raster(width * height - 1) As Integer
-                    If Not tif.ReadRGBAImageOriented(width, height, raster, Orientation.TOPLEFT, stopOnError:=False) Then Return Nothing
+                    ' Die eigene Ausrichtung als Ziel: libtiff ruehrt die Lage dann nicht an.
+                    Dim orientationValue = ReadOrientationValue(tif)
+                    If Not tif.ReadRGBAImageOriented(width, height, raster, CType(orientationValue, Orientation), stopOnError:=False) Then Return Nothing
+                    Dim placement = UprightPlacement.ForStored(orientationValue, width, height)
+                    width = placement.Width
+                    height = placement.Height
+                    Dim premultiplied = HasDeclaredAlpha(tif)
 
                     ' libtiff packt je Pixel R,G,B,A in ein Integer (Bit 0-7 = Rot). Auf
                     ' Little-Endian liegen die Bytes damit als R,G,B,A im Speicher - Skia erwartet
@@ -122,19 +201,39 @@ Namespace Services
                     ' Den Tausch Skia zu ueberlassen wie bei JPEG XL brachte hier nichts (74 gegen
                     ' 77 ms bei 20 MP): die Zeit steckt im Lesen durch libtiff, und das Feld muesste
                     ' dafuer einmal mehr kopiert werden.
-                    Dim bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul))
+                    Dim bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888,
+                                                              If(premultiplied, SKAlphaType.Premul, SKAlphaType.Unpremul)))
                     Try
                         Dim rowBytes = width * 4
                         Dim row(rowBytes - 1) As Byte
+                        Dim uprightRow(width - 1) As Integer
                         Dim target = bitmap.GetPixels()
                         Dim targetStride = bitmap.RowBytes
                         For y = 0 To height - 1
-                            Buffer.BlockCopy(raster, y * rowBytes, row, 0, rowBytes)
+                            If orientationValue = 1 Then
+                                Buffer.BlockCopy(raster, y * rowBytes, row, 0, rowBytes)
+                            Else
+                                Dim rowStart = placement.Start + y * placement.StepY
+                                For x = 0 To width - 1
+                                    uprightRow(x) = raster(rowStart + x * placement.StepX)
+                                Next
+                                Buffer.BlockCopy(uprightRow, 0, row, 0, rowBytes)
+                            End If
                             For x = 0 To rowBytes - 4 Step 4
                                 Dim r = row(x)
                                 row(x) = row(x + 2)
                                 row(x + 2) = r
                             Next
+                            If premultiplied Then
+                                ' Ein Farbwert ueber dem Alpha gibt es vormultipliziert nicht; eine
+                                ' Datei, die ihn trotzdem traegt, liefe beim Mischen ueber Weiss hinaus.
+                                For x = 0 To rowBytes - 4 Step 4
+                                    Dim a = row(x + 3)
+                                    If row(x) > a Then row(x) = a
+                                    If row(x + 1) > a Then row(x + 1) = a
+                                    If row(x + 2) > a Then row(x + 2) = a
+                                Next
+                            End If
                             ' Versatz in Integer, siehe HeifDecodeService: IntPtr addiert nur
                             ' Integer. Die Schranke ist hier MaxPixels (300 Millionen).
                             Marshal.Copy(row, 0, target + y * targetStride, rowBytes)
@@ -178,8 +277,7 @@ Namespace Services
             Public Samples As Integer
             Public Separate As Boolean
             Public Inverted As Boolean
-            Public FlipHorizontal As Boolean
-            Public FlipVertical As Boolean
+            Public Orientation As Integer
         End Structure
 
         Private Shared Function ReadDeepLayout(tif As Tiff, ByRef layout As DeepLayout) As Boolean
@@ -217,17 +315,7 @@ Namespace Services
             Dim planar = tif.GetFieldDefaulted(TiffTag.PLANARCONFIG)
             layout.Separate = planar IsNot Nothing AndAlso planar(0).ToInt() = CInt(PlanarConfig.SEPARATE) AndAlso layout.Samples > 1
 
-            ' Die Ausrichtung wie libtiffs ReadRGBAImageOriented mit dem Ziel "oben links": die
-            ' gestürzten Lagen (5 bis 8) behandelt die Bibliothek wie ihre aufrechten Gegenstücke,
-            ' ohne Breite und Höhe zu tauschen. Dasselbe hier, damit beide Bilder deckungsgleich
-            ' bleiben.
-            Dim orientationField = tif.GetFieldDefaulted(TiffTag.ORIENTATION)
-            Dim orientationValue = If(orientationField Is Nothing, 1, orientationField(0).ToInt())
-            Select Case orientationValue
-                Case 2, 6 : layout.FlipHorizontal = True
-                Case 3, 7 : layout.FlipHorizontal = True : layout.FlipVertical = True
-                Case 4, 8 : layout.FlipVertical = True
-            End Select
+            layout.Orientation = ReadOrientationValue(tif)
             Return True
         End Function
 
@@ -379,6 +467,9 @@ Namespace Services
                         Next
                     End If
 
+                    Dim placement = UprightPlacement.ForStored(layout.Orientation, width, height)
+                    width = placement.Width
+                    height = placement.Height
                     Dim bitmap = ImageProcessor.NewDeepBitmap(width, height, SKAlphaType.Opaque)
                     If bitmap Is Nothing Then Return Nothing
                     Try
@@ -386,10 +477,9 @@ Namespace Services
                         Dim target = bitmap.GetPixels()
                         Dim targetStride = bitmap.RowBytes
                         For y = 0 To height - 1
-                            Dim sourceY = If(layout.FlipVertical, height - 1 - y, y)
+                            Dim rowStart = placement.Start + y * placement.StepY
                             For x = 0 To width - 1
-                                Dim sourceX = If(layout.FlipHorizontal, width - 1 - x, x)
-                                Dim index = (sourceY * width + sourceX) * layout.Samples
+                                Dim index = (rowStart + x * placement.StepX) * layout.Samples
                                 Dim r = values(index)
                                 Dim g = If(layout.Samples = 1, r, values(index + 1))
                                 Dim b = If(layout.Samples = 1, r, values(index + 2))
@@ -517,11 +607,11 @@ Namespace Services
 
         ' ---------------------------------------------------------------- Gleitkomma
 
-        ''' <summary>Je Datei die letzte Antwort von <see cref="IsFloatTiff"/>, mit Groesse und
-        ''' Zeitstempel als Schluessel. Gefragt wird sie fuer jedes TIFF an jeder Weiche, weil ein
-        ''' TIFF mit Gleitkomma als RAW gilt (RawPreviewService.IsSupportedRaw); geoeffnet werden
-        ''' soll die Datei dafuer nur einmal.</summary>
-        Private Shared ReadOnly _floatCache As New Collections.Concurrent.ConcurrentDictionary(Of String, (Length As Long, Stamp As Long, IsFloat As Boolean))(StringComparer.Ordinal)
+        ''' <summary>Je Datei die letzte Antwort von <see cref="IsFloatTiff"/> und
+        ''' <see cref="HasTurnedPageOrAlpha"/>, mit Groesse und Zeitstempel als Schluessel. Gefragt
+        ''' wird sie fuer jedes TIFF an jeder Weiche, weil ein TIFF mit Gleitkomma als RAW gilt
+        ''' (RawPreviewService.IsSupportedRaw); geoeffnet werden soll die Datei dafuer nur einmal.</summary>
+        Private Shared ReadOnly _floatCache As New Collections.Concurrent.ConcurrentDictionary(Of String, (Length As Long, Stamp As Long, IsFloat As Boolean, TurnedOrAlpha As Boolean))(StringComparer.Ordinal)
         Private Const FloatCacheLimit As Integer = 4096
 
         ''' <summary>Traegt die erste Seite Gleitkomma (16, 32 oder 64 Bit, SampleFormat 3) in RGB
@@ -529,26 +619,40 @@ Namespace Services
         ''' (RawDecodeServiceLinear.vb) statt durch libtiffs RGBA-Schnittstelle, die Gleitkomma
         ''' ablehnt. 24 Bit Gleitkomma (eine Form aus DNG) bleibt aussen vor.</summary>
         Public Shared Function IsFloatTiff(path As String) As Boolean
-            If Not IsSupportedTiff(path) Then Return False
+            Return ReadPageFacts(path).IsFloat
+        End Function
+
+        ''' <summary>Steht die erste Seite gestuerzt in der Datei (Ausrichtung 5 bis 8), oder nennt sie
+        ''' Transparenz? Fuer den Namen der Kachel (ThumbnailCacheService.TiffTileSuffix).</summary>
+        Friend Shared Function HasTurnedPageOrAlpha(path As String) As Boolean
+            Return ReadPageFacts(path).TurnedOrAlpha
+        End Function
+
+        Private Shared Function ReadPageFacts(path As String) As (IsFloat As Boolean, TurnedOrAlpha As Boolean)
+            If Not IsSupportedTiff(path) Then Return (False, False)
             Try
                 Dim info = New FileInfo(path)
-                If Not info.Exists Then Return False
+                If Not info.Exists Then Return (False, False)
                 Dim stamp = info.LastWriteTimeUtc.Ticks
-                Dim cached As (Length As Long, Stamp As Long, IsFloat As Boolean) = Nothing
-                If _floatCache.TryGetValue(path, cached) AndAlso cached.Length = info.Length AndAlso cached.Stamp = stamp Then Return cached.IsFloat
-                Dim result = False
+                Dim cached As (Length As Long, Stamp As Long, IsFloat As Boolean, TurnedOrAlpha As Boolean) = Nothing
+                If _floatCache.TryGetValue(path, cached) AndAlso cached.Length = info.Length AndAlso cached.Stamp = stamp Then
+                    Return (cached.IsFloat, cached.TurnedOrAlpha)
+                End If
+                Dim isFloat = False
+                Dim turnedOrAlpha = False
                 EnsureSilentHandler()
                 Using tif = Tiff.Open(path, "r")
                     If tif IsNot Nothing Then
                         Dim layout As FloatLayout
-                        result = ReadFloatLayout(tif, layout)
+                        isFloat = ReadFloatLayout(tif, layout)
+                        turnedOrAlpha = ReadOrientationValue(tif) >= 5 OrElse HasDeclaredAlpha(tif)
                     End If
                 End Using
                 If _floatCache.Count >= FloatCacheLimit Then _floatCache.Clear()
-                _floatCache(path) = (info.Length, stamp, result)
-                Return result
+                _floatCache(path) = (info.Length, stamp, isFloat, turnedOrAlpha)
+                Return (isFloat, turnedOrAlpha)
             Catch
-                Return False
+                Return (False, False)
             End Try
         End Function
 
@@ -560,8 +664,7 @@ Namespace Services
             Public Samples As Integer
             Public IsGray As Boolean
             Public Separate As Boolean
-            Public FlipHorizontal As Boolean
-            Public FlipVertical As Boolean
+            Public Orientation As Integer
         End Structure
 
         Private Shared Function ReadFloatLayout(tif As Tiff, ByRef layout As FloatLayout) As Boolean
@@ -593,15 +696,7 @@ Namespace Services
             If layout.Samples > 16 Then Return False
             Dim planar = tif.GetFieldDefaulted(TiffTag.PLANARCONFIG)
             layout.Separate = planar IsNot Nothing AndAlso planar(0).ToInt() = CInt(PlanarConfig.SEPARATE) AndAlso layout.Samples > 1
-            ' Die Ausrichtung wie beim tiefen Leser (ReadDeepLayout): die gestuerzten Lagen wie
-            ' ihre aufrechten Gegenstuecke, ohne Breite und Hoehe zu tauschen.
-            Dim orientationField = tif.GetFieldDefaulted(TiffTag.ORIENTATION)
-            Dim orientationValue = If(orientationField Is Nothing, 1, orientationField(0).ToInt())
-            Select Case orientationValue
-                Case 2, 6 : layout.FlipHorizontal = True
-                Case 3, 7 : layout.FlipHorizontal = True : layout.FlipVertical = True
-                Case 4, 8 : layout.FlipVertical = True
-            End Select
+            layout.Orientation = ReadOrientationValue(tif)
             Return True
         End Function
 
@@ -634,11 +729,10 @@ Namespace Services
                                       End Select
                                   End Function
                     ' Legt einen Wert an seinen Platz im aufrechten Bild.
+                    Dim place = UprightPlacement.ToUpright(layout.Orientation, width, height)
                     Dim Store = Sub(x As Integer, y As Integer, sample As Integer, value As Single)
                                     If sample >= colors Then Return
-                                    Dim tx = If(layout.FlipHorizontal, width - 1 - x, x)
-                                    Dim ty = If(layout.FlipVertical, height - 1 - y, y)
-                                    Dim o = (ty * width + tx) * 3
+                                    Dim o = (place.Start + x * place.StepX + y * place.StepY) * 3
                                     If Not Single.IsFinite(value) Then value = 0.0F
                                     If colors = 1 Then
                                         rgb(o) = value : rgb(o + 1) = value : rgb(o + 2) = value
@@ -699,8 +793,9 @@ Namespace Services
                             Next
                         Next
                     End If
+                    Dim upright = UprightPlacement.ForStored(layout.Orientation, width, height)
                     Return New LinearLightImage With {
-                        .Width = width, .Height = height, .Rgb = rgb,
+                        .Width = upright.Width, .Height = upright.Height, .Rgb = rgb,
                         .Description = $"TIFF {layout.Bits} Bit Gleitkomma, {If(layout.IsGray, "Grau", "RGB")}"}
                 End Using
             Catch ex As Exception
@@ -741,7 +836,8 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Maße aus den Kopfdaten, ohne die Bilddaten zu lesen.</summary>
+        ''' <summary>Maße aus den Kopfdaten, ohne die Bilddaten zu lesen: die des aufrechten Bilds,
+        ''' wie die Leser es liefern.</summary>
         Public Shared Function TryGetSize(path As String) As (Width As Integer, Height As Integer)
             If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return (0, 0)
             EnsureSilentHandler()
@@ -751,6 +847,7 @@ Namespace Services
                     Dim widthField = tif.GetField(TiffTag.IMAGEWIDTH)
                     Dim heightField = tif.GetField(TiffTag.IMAGELENGTH)
                     If widthField Is Nothing OrElse heightField Is Nothing Then Return (0, 0)
+                    If ReadOrientationValue(tif) >= 5 Then Return (heightField(0).ToInt(), widthField(0).ToInt())
                     Return (widthField(0).ToInt(), heightField(0).ToInt())
                 End Using
             Catch

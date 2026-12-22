@@ -618,6 +618,8 @@ Namespace Views
                     AppSettingsService.Flush()
                     ' Ebenso die Suchlisten: sie gehen im Hintergrund hinaus (GalleryViewModel.SaveSearches).
                     vm?.Gallery?.FlushSearchListSaves()
+                    ' Und fuer Stichwoerter und Bewertungen, die noch in die Bilddateien sollen.
+                    PendingFileWriters.FlushOnExit()
                     ' Dasselbe fuer die gesammelten Messungen des Diagnoseprotokolls: sie gehen nur
                     ' alle zwei Sekunden hinaus, der letzte Schritt vor dem Beenden fehlte sonst.
                     PerformanceTraceService.Flush()
@@ -669,6 +671,7 @@ Namespace Views
                 SaveWindowStateOnExit()
                 AppSettingsService.Flush()
                 vm?.Gallery?.FlushSearchListSaves()
+                PendingFileWriters.FlushOnExit()
                 PerformanceTraceService.Flush()
             Catch ex As Exception
                 ' Absicherung: eine Ausnahme in einem Async Sub landet sonst beim Dispatcher

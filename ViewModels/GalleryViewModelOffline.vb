@@ -204,7 +204,7 @@ Namespace ViewModels
             OfflineVolumes.Invalidate()
             SyncExtraFolderRoots()
             For Each root In FolderTree.ToList()
-                root?.RefreshSubtree()
+                RunTreeWork(root?.RefreshSubtreeAsync())
             Next
             If _isVirtualFolder Then
                 If Not FolderListing.ShowCatalogOnlyFolders Then
@@ -225,7 +225,7 @@ Namespace ViewModels
             If state = FolderState.Absent Then state = FolderState.Present
             If node Is Nothing OrElse node.State = state Then Return
             node.State = state
-            node.ReloadChildren()
+            RunTreeWork(node.ReloadChildrenAsync())
         End Sub
 
         ''' <summary>Zeigt einen Ordner allein aus dem Katalog. Der Gegenweg zu Sofortbestand und
@@ -503,13 +503,13 @@ Namespace ViewModels
             Dim node = FindLoadedFolderNode(FolderTree, folderPath)
             If node Is Nothing Then Return
             If FolderTree.Contains(node) Then
-                node.ReloadChildren()
+                RunTreeWork(node.ReloadChildrenAsync())
                 Return
             End If
             Dim parentPath = IO.Path.GetDirectoryName(folderPath.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar))
             Dim parent = If(String.IsNullOrEmpty(parentPath), Nothing, FindLoadedFolderNode(FolderTree, parentPath))
             If parent IsNot Nothing Then
-                parent.ReloadChildren()
+                RunTreeWork(parent.ReloadChildrenAsync())
             End If
         End Sub
 

@@ -178,9 +178,14 @@ Namespace Services
         ''' <see cref="ImageProcessor.WriteFileAtomic"/> die halbe Datei verwirft.
         '''
         ''' <paramref name="exifTiff"/> ist der nackte TIFF-Block, <paramref name="xmp"/> der
-        ''' XMP-Text; beide duerfen Nothing sein.</summary>
+        ''' XMP-Text; beide duerfen Nothing sein.
+        '''
+        ''' <paramref name="orientation"/> (1 bis 8, wie im EXIF) gilt fuer Bildpunkte, die noch
+        ''' ungedreht sind. In JPEG XL zaehlt allein diese Angabe im Codestream, ein Leser dreht
+        ''' danach; der Vermerk im EXIF-Block gilt dort nicht und gehoert auf 1.</summary>
         Public Shared Sub Encode(bitmap As SKBitmap, output As Stream, quality As Integer,
-                                 Optional exifTiff As Byte() = Nothing, Optional xmp As Byte() = Nothing)
+                                 Optional exifTiff As Byte() = Nothing, Optional xmp As Byte() = Nothing,
+                                 Optional orientation As Integer = 1)
             If bitmap Is Nothing OrElse output Is Nothing Then Throw New ArgumentNullException(NameOf(bitmap))
             If Not IsAvailable Then Throw New InvalidOperationException("JPEG XL: kein Encoder geladen")
 
@@ -234,7 +239,7 @@ Namespace Services
                 ' Verlustfrei muss im Farbraum der Bildpunkte gespeichert werden, sonst ist es nicht
                 ' mehr bitgenau; verlustbehaftet ist XYB die bessere Wahl.
                 Marshal.WriteInt32(info, InfoUsesOriginalProfile, If(lossless, 1, 0))
-                Marshal.WriteInt32(info, InfoOrientation, 1)
+                Marshal.WriteInt32(info, InfoOrientation, If(orientation >= 1 AndAlso orientation <= 8, orientation, 1))
                 Marshal.WriteInt32(info, InfoColorChannels, 3)
                 Marshal.WriteInt32(info, InfoExtraChannels, If(hasAlpha, 1, 0))
                 Marshal.WriteInt32(info, InfoAlphaBits, If(hasAlpha, 8 * sampleBytes, 0))

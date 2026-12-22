@@ -34,7 +34,8 @@ Namespace Services
         Private Shared ReadOnly _client As New Lazy(Of HttpClient)(
             Function()
                 Dim k = New HttpClient()
-                k.Timeout = TimeSpan.FromMinutes(30)
+                ' Gilt nur bis zu den Kopfzeilen; danach wacht TransferWatch ueber den Fortschritt.
+                k.Timeout = TimeSpan.FromMinutes(2)
                 ' Kein Kennzeichen, das ueber die Anwendung hinaus etwas verraet.
                 k.DefaultRequestHeaders.UserAgent.ParseAdd("FerrumPix")
                 Return k
@@ -110,21 +111,15 @@ Namespace Services
                     If Not response.IsSuccessStatusCode Then Return Result.NetworkError
                     Dim total = If(response.Content.Headers.ContentLength.HasValue,
                                     response.Content.Headers.ContentLength.Value, entry.Bytes)
-                    Using source = Await response.Content.ReadAsStreamAsync(cancel)
-                        Using sink = New FileStream(half, FileMode.CreateNew, FileAccess.Write, FileShare.None)
-                            Dim buffer(81919) As Byte
-                            Dim bytesRead As Integer
-                            Dim sum As Long = 0
-                            Do
-                                bytesRead = Await source.ReadAsync(buffer, 0, buffer.Length, cancel)
-                                If bytesRead <= 0 Then Exit Do
-                                Await sink.WriteAsync(buffer, 0, bytesRead, cancel)
-                                sum += bytesRead
+                    Using sink = New FileStream(half, FileMode.CreateNew, FileAccess.Write, FileShare.None)
+                        Dim sum As Long = 0
+                        Await TransferWatch.CopyBodyAsync(response.Content, sink, cancel,
+                            Sub(count)
+                                sum += count
                                 If progress IsNot Nothing AndAlso total > 0 Then
                                     progress.Report(Math.Min(1.0, sum / CDbl(total)))
                                 End If
-                            Loop
-                        End Using
+                            End Sub)
                     End Using
                 End Using
 
@@ -145,7 +140,7 @@ Namespace Services
                 File.Move(half, target)
                 AiModelService.CheckAgain()
                 Return Result.Done
-            Catch ex As OperationCanceledException
+            Catch ex As OperationCanceledException When cancel.IsCancellationRequested
                 Try
                     If File.Exists(half) Then File.Delete(half)
                 Catch

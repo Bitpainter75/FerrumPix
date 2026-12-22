@@ -53,6 +53,12 @@ Namespace Services
         Private Const TagExposureProgram As Integer = &H8822
         Private Const TagDateTimeOriginal As Integer = &H9003
         Private Const TagDateTimeDigitized As Integer = &H9004
+        Private Const TagOffsetTime As Integer = &H9010
+        Private Const TagOffsetTimeOriginal As Integer = &H9011
+        Private Const TagOffsetTimeDigitized As Integer = &H9012
+        Private Const TagSubSecTime As Integer = &H9290
+        Private Const TagSubSecTimeOriginal As Integer = &H9291
+        Private Const TagSubSecTimeDigitized As Integer = &H9292
         Private Const TagExposureBias As Integer = &H9204
         Private Const TagSubjectDistance As Integer = &H9206
         Private Const TagMeteringMode As Integer = &H9207
@@ -278,6 +284,13 @@ Namespace Services
 
             AddAscii(fields, TagDateTimeOriginal, FindText(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagDateTimeOriginal))
             AddAscii(fields, TagDateTimeDigitized, FindText(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagDateTimeDigitized))
+            ' Zone und Sekundenbruchteile nur neben der Zeit, zu der sie gehoeren. Ohne die Zone
+            ' zeigte das gespeicherte Bild eine andere Uhrzeit als die RAW (ToDisplayTime).
+            If FindText(Of ExifIfd0Directory)(directories, ExifDirectoryBase.TagDateTime).Length > 0 Then
+                AddTimeDetails(fields, directories, TagOffsetTime, TagSubSecTime)
+            End If
+            If Has(fields, TagDateTimeOriginal) Then AddTimeDetails(fields, directories, TagOffsetTimeOriginal, TagSubSecTimeOriginal)
+            If Has(fields, TagDateTimeDigitized) Then AddTimeDetails(fields, directories, TagOffsetTimeDigitized, TagSubSecTimeDigitized)
             AddAscii(fields, TagLensMake, FindText(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagLensMake))
             ' DERSELBE Name, den die Anwendung anzeigt, nicht nur das EXIF-Feld: viele Gehaeuse
             ' tragen das Objektiv nur im Herstellerteil oder als Nummer (aeltere Canon, Nikon,
@@ -310,6 +323,16 @@ Namespace Services
             AddShort(fields, TagColorSpace, ColorSpaceSrgb)
             Return fields
         End Function
+
+        ''' <summary>Zone und Sekundenbruchteile einer der drei Zeiten; was keine Zone oder keine
+        ''' reine Ziffernfolge ist, bleibt weg.</summary>
+        Private Shared Sub AddTimeDetails(fields As List(Of GeotagService.TiffField),
+                                          directories As IEnumerable(Of MetadataExtractor.Directory),
+                                          offsetTag As Integer, fractionTag As Integer)
+            AddAscii(fields, offsetTag, ExifService.NormalizeOffset(FindText(Of ExifSubIfdDirectory)(directories, offsetTag)))
+            Dim fraction = FindText(Of ExifSubIfdDirectory)(directories, fractionTag)
+            If fraction.Length <= 9 AndAlso fraction.All(Function(c) c >= "0"c AndAlso c <= "9"c) Then AddAscii(fields, fractionTag, fraction)
+        End Sub
 
         ''' <summary>Die Belichtungskorrektur, mit Vorzeichen; 0 ist eine Angabe und kommt mit. Manche
         ''' Kameras schreiben den Nenner negativ, er wird hier positiv gemacht.</summary>

@@ -143,12 +143,55 @@ Namespace Services
             Return RunGpuCheckLocked(measureSpeed, onlyIfUntested:=False)
         End Function
 
-        ''' <summary>Laesst die Selbstpruefung laufen, wenn sie noch aussteht, und wartet sonst auf
-        ''' eine laufende. Fuer die Rechenfaeden, die das Ergebnis brauchen, bevor sie die Karte
-        ''' nehmen; zwei solche Faeden pruefen nicht zweimal hintereinander.</summary>
+        ''' <summary>Fuer die Rechenfaeden, die das Ergebnis brauchen, bevor sie die Karte nehmen.
+        '''
+        ''' <para>In der Anwendung (<see cref="UseBackgroundGpuCheck"/>) WARTET DAS NICHT: steht die
+        ''' Pruefung noch aus, wird sie im Hintergrund angestossen, und der Aufrufer rechnet dieses
+        ''' Mal auf dem Prozessor (der Zustand ist dann noch Untested). Die Pruefung uebersetzt den
+        ''' grossen Shader der Punktkette; ohne Treffer im Shader-Speicher des Treibers dauert das
+        ''' auf einer RTX 5060 rund 5 s, und so lange stand das erste Oeffnen des Editors.</para>
+        '''
+        ''' <para>Sonst (Pruefstand, Messprogramme) laeuft die Pruefung hier, und eine laufende wird
+        ''' abgewartet; zwei solche Faeden pruefen nicht zweimal hintereinander.</para></summary>
         Friend Shared Sub EnsureGpuChecked()
             If LastGpuCheck.State <> GpuCheckState.Untested Then Return
+            If Threading.Volatile.Read(_gpuCheckInBackground) Then
+                StartGpuCheckInBackground()
+                Return
+            End If
             RunGpuCheckLocked(measureSpeed:=False, onlyIfUntested:=True)
+        End Sub
+
+        ''' <summary>Gesetzt von der Anwendung beim Start: die Selbstpruefung laeuft im Hintergrund,
+        ''' niemand wartet auf sie (<see cref="EnsureGpuChecked"/>).</summary>
+        Private Shared _gpuCheckInBackground As Boolean
+
+        ''' <summary>1, solange eine Pruefung aus <see cref="StartGpuCheckInBackground"/> laeuft.</summary>
+        Private Shared _backgroundGpuCheckRunning As Integer
+
+        ''' <summary>Schaltet <see cref="EnsureGpuChecked"/> auf "nicht warten". Nur die Anwendung
+        ''' selbst ruft das (App.StartMainWindow), der Pruefstand nicht.</summary>
+        Friend Shared Sub UseBackgroundGpuCheck()
+            Threading.Volatile.Write(_gpuCheckInBackground, True)
+        End Sub
+
+        ''' <summary>Stoesst die Selbstpruefung im Hintergrund an, wenn sie aussteht, die Karte
+        ''' eingeschaltet ist und nicht schon eine laeuft. Kehrt sofort zurueck; darf vom
+        ''' Anzeigefaden kommen. Das Ergebnis meldet <see cref="GpuCheckChanged"/>, worauf der Editor
+        ''' seine Vorschau abgleicht.</summary>
+        Friend Shared Sub StartGpuCheckInBackground()
+            If LastGpuCheck.State <> GpuCheckState.Untested Then Return
+            If Not GpuImageService.Enabled Then Return
+            If Threading.Interlocked.CompareExchange(_backgroundGpuCheckRunning, 1, 0) <> 0 Then Return
+            Dim ignored = Task.Run(Sub()
+                                       Try
+                                           RunGpuCheckLocked(measureSpeed:=False, onlyIfUntested:=True)
+                                       Catch ex As Exception
+                                           DiagnosticLogService.LogException("GpuImage", ex)
+                                       Finally
+                                           Threading.Volatile.Write(_backgroundGpuCheckRunning, 0)
+                                       End Try
+                                   End Sub)
         End Sub
 
         Private Shared Function RunGpuCheckLocked(measureSpeed As Boolean, onlyIfUntested As Boolean) As GpuCheckResult
@@ -178,10 +221,81 @@ Namespace Services
             End SyncLock
             RaiseEvent GpuCheckChanged(Nothing, EventArgs.Empty)
             If result.State = GpuCheckState.Works AndAlso Not remembered Then
-                Dim checkedWith = result
-                Dim ignored = Task.Run(Sub() MeasureGpuSpeed(checkedWith))
+                If Threading.Volatile.Read(_gpuCheckInBackground) AndAlso Not measureSpeed Then
+                    MeasureGpuSpeedWhenQuiet()
+                Else
+                    Dim checkedWith = result
+                    Dim ignored = Task.Run(Sub() MeasureGpuSpeed(checkedWith, onlyUndisturbed:=False))
+                End If
             End If
             Return result
+        End Function
+
+        ''' <summary>1, solange <see cref="MeasureGpuSpeedWhenQuiet"/> wartet oder misst.</summary>
+        Private Shared _gpuSpeedWaiting As Integer
+
+        ''' <summary>So lange wird die eigene Rechenzeit vor dem Tempovergleich beobachtet.</summary>
+        Private Const GpuSpeedQuietProbeMs As Integer = 1000
+        ''' <summary>Pause bis zum naechsten Versuch, solange noch gearbeitet wird.</summary>
+        Private Const GpuSpeedRetryMs As Integer = 4000
+        ''' <summary>So viele Kerne darf die Anwendung waehrend der Beobachtung belegen und gilt noch
+        ''' als ruhig. Ein einzelner rechnender Faden liegt darueber.</summary>
+        Private Const GpuSpeedQuietCores As Double = 0.5
+
+        ''' <summary>Der Tempovergleich nach dem Start: erst, wenn die Anwendung ruht.
+        '''
+        ''' Die Selbstpruefung beginnt kurz nach dem Oeffnen des Fensters, und dann laedt die Galerie
+        ''' meist noch Vorschaubilder auf mehreren Kernen. Der Prozessorweg des Vergleichs braucht
+        ''' alle Kerne und wuerde davon staerker gebremst als die Karte; eine langsame Karte saehe
+        ''' schneller aus als der Prozessor, und das Ergebnis bliebe fuer diese Karte und Version
+        ''' gemerkt. Gewartet wird im Hintergrund, bis dahin rechnet die Karte. Kommt die Anwendung in
+        ''' dieser Sitzung nicht zur Ruhe, bleibt der Vergleich aus, und die naechste holt ihn
+        ''' nach.</summary>
+        Private Shared Sub MeasureGpuSpeedWhenQuiet()
+            If Threading.Interlocked.CompareExchange(_gpuSpeedWaiting, 1, 0) <> 0 Then Return
+            Dim ignored = Task.Run(
+                Async Function() As Task
+                    Try
+                        Do
+                            Dim quiet = Await IsApplicationQuietAsync()
+                            ' Der Stand kann sich beim Warten geaendert haben: ausgeschaltet, neu
+                            ' geprueft oder ueber "Pruefen" schon gemessen.
+                            Dim check = LastGpuCheck
+                            If check.State <> GpuCheckState.Works OrElse check.CpuMilliseconds > 0 OrElse
+                               Not GpuImageService.Enabled Then Return
+                            If quiet AndAlso MeasureGpuSpeed(check, onlyUndisturbed:=True) Then Return
+                            Await Task.Delay(GpuSpeedRetryMs)
+                        Loop
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("GpuImage", ex)
+                    Finally
+                        Threading.Volatile.Write(_gpuSpeedWaiting, 0)
+                    End Try
+                End Function)
+        End Sub
+
+        ''' <summary>Rechnet die Anwendung gerade etwas, das den Tempovergleich verfaelscht? Billig
+        ''' genug, um es zwischen den Laeufen des Vergleichs zu fragen.</summary>
+        Private Shared Function IsOtherImageWorkRunning() As Boolean
+            Return Models.ImageItem.PendingThumbnails > 0 OrElse DecodeGate.IsBusy OrElse DecodeGate.WaitingCount > 0
+        End Function
+
+        ''' <summary>Ruht die Anwendung? Keine Vorschaubilder und kein Decode, und ueber eine Sekunde
+        ''' kaum eigene Rechenzeit; das faengt auch Indizierung, Modelle und die Vorschau des Editors,
+        ''' ohne dass jeder dieser Wege sich melden muss.</summary>
+        Private Shared Async Function IsApplicationQuietAsync() As Task(Of Boolean)
+            If IsOtherImageWorkRunning() Then Return False
+            Dim cpuBefore = OwnProcessorTime()
+            Dim clock = Diagnostics.Stopwatch.StartNew()
+            Await Task.Delay(GpuSpeedQuietProbeMs)
+            Dim used = (OwnProcessorTime() - cpuBefore).TotalMilliseconds
+            Return used < clock.Elapsed.TotalMilliseconds * GpuSpeedQuietCores AndAlso Not IsOtherImageWorkRunning()
+        End Function
+
+        Private Shared Function OwnProcessorTime() As TimeSpan
+            Using current = Diagnostics.Process.GetCurrentProcess()
+                Return current.TotalProcessorTime
+            End Using
         End Function
 
         ''' <summary>Unter welchem Schluessel der Tempovergleich gemerkt wird: die Karte, wie der
@@ -223,8 +337,14 @@ Namespace Services
         ''' einmal auf dem Prozessor, je das bessere von zwei Laeufen nach einem Aufwaermlauf. Im
         ''' Hintergrund, damit das erste Bild nicht darauf wartet; bis dahin rechnet die Karte.
         ''' Anderswo gemessen: integrierte Grafik kann deutlich langsamer sein als der Prozessor
-        ''' (Intel GT1 15 s gegen 3 s, Radeon 780M 3,6 s gegen 1,9 s fuer denselben Export).</summary>
-        Private Shared Sub MeasureGpuSpeed(checkedWith As GpuCheckResult)
+        ''' (Intel GT1 15 s gegen 3 s, Radeon 780M 3,6 s gegen 1,9 s fuer denselben Export).
+        '''
+        ''' Gemerkt wird nur ein ungestoerter Vergleich. Liefen dabei Vorschaubilder oder ein Decode,
+        ''' gilt er bei "Pruefen" fuer diese Sitzung und wird nicht gespeichert.</summary>
+        ''' <param name="onlyUndisturbed">Beim ersten Anzeichen anderer Bildarbeit abbrechen, ohne
+        ''' Ergebnis (nach dem Start). Sonst zu Ende messen.</param>
+        ''' <returns>False, wenn der Vergleich gestoert abbrach und spaeter noch einmal laufen soll.</returns>
+        Private Shared Function MeasureGpuSpeed(checkedWith As GpuCheckResult, onlyUndisturbed As Boolean) As Boolean
             Try
                 Const W = 2048, H = 1365
                 Using src = New SKBitmap(New SKImageInfo(W, H, SKColorType.Bgra8888, SKAlphaType.Premul))
@@ -257,18 +377,27 @@ Namespace Services
                                   End Try
                               End Function
                     Dim jobsBefore = GpuImageService.CompletedJobs
-                    run(False)
-                    run(True)
-                    Dim gpuMs = Math.Min(run(False), run(False))
-                    Dim cpuMs = Math.Min(run(True), run(True))
+                    Dim gpuMs = Long.MaxValue, cpuMs = Long.MaxValue
+                    Dim disturbed = IsOtherImageWorkRunning()
+                    ' Zuerst je ein Aufwaermlauf, dann je zwei gezaehlte.
+                    For Each pass In {(Cpu:=False, Counts:=False), (Cpu:=True, Counts:=False),
+                                      (Cpu:=False, Counts:=True), (Cpu:=False, Counts:=True),
+                                      (Cpu:=True, Counts:=True), (Cpu:=True, Counts:=True)}
+                        If disturbed AndAlso onlyUndisturbed Then Return False
+                        Dim elapsed = run(pass.Cpu)
+                        disturbed = disturbed OrElse IsOtherImageWorkRunning()
+                        If Not pass.Counts Then Continue For
+                        If pass.Cpu Then cpuMs = Math.Min(cpuMs, elapsed) Else gpuMs = Math.Min(gpuMs, elapsed)
+                    Next
+                    If disturbed AndAlso onlyUndisturbed Then Return False
                     ' Lief der Kartenweg gar nicht ueber die Karte (Rueckfall), sagt der Vergleich nichts.
-                    If GpuImageService.CompletedJobs = jobsBefore Then Return
+                    If GpuImageService.CompletedJobs = jobsBefore Then Return True
                     Dim slower = gpuMs > cpuMs * GpuSlowerFactor
                     SyncLock _gpuCheckLock
                         ' Inzwischen neu geprueft: dieses Ergebnis gehoert zu einem alten Stand.
                         Dim current = LastGpuCheck
                         If current.State <> GpuCheckState.Works OrElse
-                           Not String.Equals(current.Renderer, checkedWith.Renderer, StringComparison.Ordinal) Then Return
+                           Not String.Equals(current.Renderer, checkedWith.Renderer, StringComparison.Ordinal) Then Return True
                         current.GpuMilliseconds = CInt(gpuMs)
                         current.CpuMilliseconds = CInt(cpuMs)
                         If slower Then
@@ -277,16 +406,18 @@ Namespace Services
                         End If
                         PublishGpuCheck(current)
                     End SyncLock
-                    AppSettingsService.SaveGpuSpeedResult(GpuSpeedKey(checkedWith.Renderer), $"{gpuMs},{cpuMs}")
+                    If Not disturbed Then AppSettingsService.SaveGpuSpeedResult(GpuSpeedKey(checkedWith.Renderer), $"{gpuMs},{cpuMs}")
                     DiagnosticLogService.LogAlways("GpuImage",
                         $"Tempovergleich am Probebild {W}x{H}: Grafikkarte {gpuMs} ms, Prozessor {cpuMs} ms" &
-                        If(slower, "; die Karte ist langsamer, die Bildbearbeitung rechnet auf dem Prozessor", ""))
+                        If(slower, "; die Karte ist langsamer, die Bildbearbeitung rechnet auf dem Prozessor", "") &
+                        If(disturbed, "; daneben lief andere Bildarbeit, das Ergebnis gilt nur fuer diese Sitzung", ""))
                     RaiseEvent GpuCheckChanged(Nothing, EventArgs.Empty)
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("GpuImage", ex)
             End Try
-        End Sub
+            Return True
+        End Function
 
         Private Shared Function RunGpuCheck() As GpuCheckResult
             Dim result As New GpuCheckResult With {.Renderer = "", .Detail = ""}
@@ -677,10 +808,11 @@ Namespace Services
                 NoteGpuFallback("Punktkette, Grafikkarte nicht bereit: " & GpuImageService.FailureReason)
                 Return Nothing
             End If
-            ' Vor dem ersten echten Bild einmal gegen den Prozessor rechnen.
+            ' Vor dem ersten echten Bild einmal gegen den Prozessor rechnen. In der Anwendung wartet
+            ' das nicht: bis die Pruefung im Hintergrund durch ist, rechnet der Prozessor.
             EnsureGpuChecked()
             If LastGpuCheck.State <> GpuCheckState.Works Then
-                NoteGpuFallback("Punktkette, Selbstpruefung nicht bestanden: " & If(LastGpuCheck.Detail, ""))
+                NoteGpuFallback(GpuCheckFallbackReason("Punktkette"))
                 Return Nothing
             End If
             ' Die oertliche Basis auf DIESEM Faden: ihr Bezug (_localToneReferenceEdge) ist je
@@ -1161,6 +1293,14 @@ half4 main(float2 p) {
                     Next
                 End Sub)
             Return data
+        End Function
+
+        ''' <summary>Der Grund fuer das Protokoll, wenn die Selbstpruefung eine Stufe auf den Prozessor
+        ''' legt: noch nicht durch (sie laeuft im Hintergrund) oder nicht bestanden.</summary>
+        Friend Shared Function GpuCheckFallbackReason(stage As String) As String
+            Dim check = LastGpuCheck
+            If check.State = GpuCheckState.Untested Then Return stage & ", Selbstpruefung laeuft noch"
+            Return stage & ", Selbstpruefung nicht bestanden: " & If(check.Detail, "")
         End Function
 
         ''' <summary>Schreibt einen Rueckfall ins Diagnoseprotokoll, aber nur bei neuem Grund - beim

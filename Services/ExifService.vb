@@ -763,7 +763,9 @@ Namespace Services
 
                 For Each gpsDir In captureDirectories.OfType(Of GpsDirectory)()
                     Dim geoLoc = gpsDir.GetGeoLocation()
-                    If geoLoc IsNot Nothing Then
+                    ' 0/0 schreiben manche Kameras ohne Empfang. Als Ort genommen verdeckte es den von
+                    ' Hand gesetzten in der Beistelldatei (ExtractSearchFields).
+                    If geoLoc IsNot Nothing AndAlso Not geoLoc.Value.IsZero Then
                         ' GetGeoLocation liefert seit MetadataExtractor 2.9 einen Nullable-Struct
                         ' statt einer Klasse: der Zugriff geht jetzt ueber Value.
                         data.GPS = $"{geoLoc.Value.Latitude:F5}°, {geoLoc.Value.Longitude:F5}°"
@@ -1425,8 +1427,8 @@ Namespace Services
                     ' libheif nennt die Masse nach Drehung und Spiegelung, wie der Decode sie ausgibt.
                     header = HeifDecodeService.TryGetSize(imagePath)
                 ElseIf TiffPreviewService.IsSupportedTiff(imagePath) Then
-                    ' Der TIFF-Decode dreht nicht (nur Spiegeln ueber ReadRGBAImageOriented); die
-                    ' Kopfmasse sind also die angezeigten.
+                    ' Der TIFF-Leser legt die Ausrichtung selbst auf und nennt die Masse so, wie sein
+                    ' Decode sie ausgibt.
                     header = TiffPreviewService.TryGetSize(imagePath)
                 ElseIf PsdPreviewService.IsSupportedPsd(imagePath) Then
                     header = PsdPreviewService.TryGetSize(imagePath)

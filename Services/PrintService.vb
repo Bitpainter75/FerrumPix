@@ -421,24 +421,18 @@ Namespace Services
 
             Try
                 Dim pageSize = GetOrientedPageSize(options)
-                Dim dir = Path.GetDirectoryName(outputPath)
-                If Not String.IsNullOrEmpty(dir) Then Directory.CreateDirectory(dir)
-
-                Using stream = New SKFileWStream(outputPath)
-                    Using doc = SKDocument.CreatePdf(stream)
-                        If doc Is Nothing Then Return False
-                        For Each page In pages
-                            ' Der Canvas von BeginPage gehört dem Dokument - NICHT disposen,
-                            ' EndPage gibt ihn frei.
-                            Dim canvas = doc.BeginPage(pageSize.Width, pageSize.Height)
-                            If canvas IsNot Nothing Then DrawPage(canvas, page, pageSize, options, 1.0F, embedAsJpeg:=True)
-                            doc.EndPage()
-                        Next
-                        doc.Close()
-                    End Using
-                End Using
-                Return File.Exists(outputPath)
-            Catch
+                Return WritePdfDocument(outputPath,
+                                        Sub(doc)
+                                            For Each page In pages
+                                                ' Der Canvas von BeginPage gehört dem Dokument - NICHT
+                                                ' disposen, EndPage gibt ihn frei.
+                                                Dim canvas = doc.BeginPage(pageSize.Width, pageSize.Height)
+                                                If canvas IsNot Nothing Then DrawPage(canvas, page, pageSize, options, 1.0F, embedAsJpeg:=True)
+                                                doc.EndPage()
+                                            Next
+                                        End Sub)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Print.WritePdf", ex)
                 Return False
             End Try
         End Function
@@ -461,29 +455,114 @@ Namespace Services
                 Dim contentRect = New SKRect(margin, margin, pageSize.Width - margin, pageSize.Height - margin)
                 If contentRect.Width <= 0 OrElse contentRect.Height <= 0 Then Return False
 
-                Dim dir = Path.GetDirectoryName(outputPath)
-                If Not String.IsNullOrEmpty(dir) Then Directory.CreateDirectory(dir)
-
-                Using stream = New SKFileWStream(outputPath)
-                    Using doc = SKDocument.CreatePdf(stream)
-                        If doc Is Nothing Then Return False
-                        Dim canvas = doc.BeginPage(pageSize.Width, pageSize.Height)
-                        If canvas IsNot Nothing Then
-                            canvas.Clear(ParseColor(opt.BackgroundColor, SKColors.White))
-                            Dim target = BuildImageRect(contentRect, bitmap.Width, bitmap.Height, opt.EffectiveFitMode())
-                            Using paint = New SKPaint With {.IsAntialias = True}
-                                DrawImageIntoRect(canvas, bitmap, contentRect, target, embedAsJpeg:=True, paint:=paint)
-                            End Using
-                        End If
-                        doc.EndPage()
-                        doc.Close()
-                    End Using
-                End Using
-                Return File.Exists(outputPath)
-            Catch
+                Return WritePdfDocument(outputPath,
+                                        Sub(doc)
+                                            Dim canvas = doc.BeginPage(pageSize.Width, pageSize.Height)
+                                            If canvas IsNot Nothing Then
+                                                canvas.Clear(ParseColor(opt.BackgroundColor, SKColors.White))
+                                                Dim target = BuildImageRect(contentRect, bitmap.Width, bitmap.Height, opt.EffectiveFitMode())
+                                                Using paint = New SKPaint With {.IsAntialias = True}
+                                                    DrawImageIntoRect(canvas, bitmap, contentRect, target, embedAsJpeg:=True, paint:=paint)
+                                                End Using
+                                            End If
+                                            doc.EndPage()
+                                        End Sub)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Print.WriteSinglePagePdf", ex)
                 Return False
             End Try
         End Function
+
+        ''' <summary>Schreibt ein PDF atomar (ImageProcessor.WriteFileAtomic): eine vorhandene Datei am
+        ''' Ziel bleibt stehen, bis das neue Dokument vollstaendig auf der Platte ist. Jeder Fehler
+        ''' fliegt als Ausnahme, auch ein Schreibfehler mitten im Dokument, den Skia selbst nicht
+        ''' meldet.</summary>
+        Private Shared Function WritePdfDocument(outputPath As String, drawPages As Action(Of SKDocument)) As Boolean
+            Return ImageProcessor.WriteFileAtomic(outputPath,
+                Sub(fs)
+                    Using guarded As New PdfOutputStream(fs)
+                        Using skStream As New SKManagedWStream(guarded, disposeManagedStream:=False)
+                            Using doc = SKDocument.CreatePdf(skStream)
+                                If doc Is Nothing Then Throw New IOException("PDF document could not be created")
+                                drawPages(doc)
+                                doc.Close()
+                            End Using
+                        End Using
+                        guarded.ThrowIfFailed()
+                    End Using
+                End Sub)
+        End Function
+
+        ''' <summary>Der Strom, in den Skia das PDF schreibt. Er merkt sich den ersten Schreibfehler,
+        ''' statt ihn zu werfen: Skia ruft aus nativem Code, und eine Ausnahme duerfte dort nicht
+        ''' hindurch. Danach nimmt er weiter alles an, ohne zu schreiben, und
+        ''' <see cref="ThrowIfFailed"/> meldet den Fehler, sobald Skia fertig ist.
+        ''' <see cref="Position"/> zaehlt selbst mit: Skia rechnet daraus die Sprungtabelle.</summary>
+        Private NotInheritable Class PdfOutputStream
+            Inherits Stream
+
+            Private ReadOnly _target As Stream
+            Private _written As Long
+            Private _failure As Exception
+
+            Public Sub New(target As Stream)
+                _target = target
+            End Sub
+
+            Public Sub ThrowIfFailed()
+                If _failure IsNot Nothing Then Throw New IOException(_failure.Message, _failure)
+            End Sub
+
+            Public Overrides Sub Write(buffer As Byte(), offset As Integer, count As Integer)
+                _written += count
+                If _failure IsNot Nothing Then Return
+                Try
+                    _target.Write(buffer, offset, count)
+                Catch ex As Exception
+                    _failure = ex
+                End Try
+            End Sub
+
+            Public Overrides Sub Flush()
+                If _failure IsNot Nothing Then Return
+                Try
+                    _target.Flush()
+                Catch ex As Exception
+                    _failure = ex
+                End Try
+            End Sub
+
+            Public Overrides ReadOnly Property CanRead As Boolean = False
+            Public Overrides ReadOnly Property CanSeek As Boolean = False
+            Public Overrides ReadOnly Property CanWrite As Boolean = True
+
+            Public Overrides ReadOnly Property Length As Long
+                Get
+                    Return _written
+                End Get
+            End Property
+
+            Public Overrides Property Position As Long
+                Get
+                    Return _written
+                End Get
+                Set(value As Long)
+                    Throw New NotSupportedException()
+                End Set
+            End Property
+
+            Public Overrides Function Read(buffer As Byte(), offset As Integer, count As Integer) As Integer
+                Throw New NotSupportedException()
+            End Function
+
+            Public Overrides Function Seek(offset As Long, origin As SeekOrigin) As Long
+                Throw New NotSupportedException()
+            End Function
+
+            Public Overrides Sub SetLength(value As Long)
+                Throw New NotSupportedException()
+            End Sub
+        End Class
 
         ''' <summary>Rendert NUR die erste Seite verkleinert für die Live-Vorschau im Druckdialog -
         ''' identisches Layout wie die Ausgabe, weil dieselbe DrawPage-Routine läuft.</summary>

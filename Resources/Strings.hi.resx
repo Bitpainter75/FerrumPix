@@ -498,12 +498,6 @@
   <data name="Einstellungen_3e5af3d1" xml:space="preserve">
     <value>सेटिंग्स</value>
   </data>
-  <data name="Einstellungen_f_r_Bearbeitung_und_Vorschau_ac3c9c1d" xml:space="preserve">
-    <value>संपादन और पूर्वावलोकन की सेटिंग्स।</value>
-  </data>
-  <data name="Einstellungen_f_r_die_Ordner_und_Dateiansicht_im_2750e4f3" xml:space="preserve">
-    <value>बगल पट्टी में फ़ोल्डर और फ़ाइल दृश्य की सेटिंग्स।</value>
-  </data>
   <data name="Element_49fa9fd8" xml:space="preserve">
     <value>वस्तु</value>
   </data>
@@ -714,9 +708,6 @@
   <data name="Grid_view_d44ec861" xml:space="preserve">
     <value>जाल दृश्य</value>
   </data>
-  <data name="Grundlegende_Einstellungen_f_r_Startverhalten_un_2c001b64" xml:space="preserve">
-    <value>आरंभिक व्यवहार और भाषा की बुनियादी सेटिंग्स।</value>
-  </data>
   <data name="H_he_f0c362ad" xml:space="preserve">
     <value>ऊँचाई</value>
   </data>
@@ -866,9 +857,6 @@
   </data>
   <data name="Legt_fest_welcher_Modus_verwendet_wird_wenn_Ferr_915824a3" xml:space="preserve">
     <value>तय करता है कि जब FerrumPix किसी छवि पैरामीटर के साथ खुले तो कौन-सा मोड इस्तेमाल हो।</value>
-  </data>
-  <data name="Legt_fest_wie_Bilder_beim_ffnen_dargestellt_werd_83b8aead" xml:space="preserve">
-    <value>तय करता है कि खोलने पर छवियाँ कैसे दिखें।</value>
   </data>
   <data name="Legt_fest_wie_lange_ein_Bild_in_der_Diashow_sich_09664a6a" xml:space="preserve">
     <value>तय करता है कि स्लाइड शो में एक छवि कितनी देर दिखती रहे।</value>
@@ -5088,9 +5076,6 @@
   <data name="Drei_Werkzeuge_brauchen_eine_Modelldatei_die_sic_1184d74f" xml:space="preserve">
     <value>तीन उपकरणों को एक मॉडल फ़ाइल चाहिए जो GitHub से डाउनलोड की जा सकती है।</value>
   </data>
-  <data name="Daf_r_fehlt_eine_Modelldatei_Sie_l_sst_sich_in_d_d1423b4c" xml:space="preserve">
-    <value>इसके लिए एक मॉडल फ़ाइल चाहिए। उसे सेटिंग्स में मॉडल के नीचे डाउनलोड किया जा सकता है।</value>
-  </data>
   <data name="Die_Unsch_rfe_kommt_je_Bildpunkt_aus_seiner_Entf_5d0f7dbf" xml:space="preserve">
     <value>धुंधलापन हर बिंदु की दूरी से आता है।</value>
   </data>
@@ -5978,9 +5963,6 @@
   </data>
   <data name="Die_Personenerkennung_ist_ausgeschaltet_388c65b7" xml:space="preserve">
     <value>लोगों की पहचान बंद है।</value>
-  </data>
-  <data name="In_den_Einstellungen_unter_Personen_einschalten__bdca7432" xml:space="preserve">
-    <value>इसे सेटिंग्स में लोग के नीचे चालू करें, फिर किसी फ़ोल्डर में खोज चलवाएँ। सब कुछ इसी उपकरण पर गणना होता है।</value>
   </data>
   <data name="Erkennung_ein_oder_ausschalten_und_die_kleinste__b4df9a8c" xml:space="preserve">
     <value>पहचान चालू या बंद करें और पहचानने योग्य सबसे छोटा व्यक्ति तय करें</value>
@@ -7080,9 +7062,6 @@
   <data name="Diese_Dateien_liegen_in_einem_Ordner_des_Systems_383b92fd" xml:space="preserve">
     <value>ये फ़ाइलें सिस्टम के किसी फ़ोल्डर में हैं। FerrumPix वहाँ कभी कुछ नहीं मिटाता, निजी फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति होने पर भी नहीं।</value>
   </data>
-  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__e73eed7b" xml:space="preserve">
-    <value>ये फ़ाइलें आपके निजी फ़ोल्डर के बाहर हैं। FerrumPix वहाँ कुछ नहीं मिटाता। इसे सेटिंग्स, गैलरी, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
-  </data>
   <data name="Dieser_Ordner_ist_gesch_tzt_etwa_der_pers_nliche_4c7732cb" xml:space="preserve">
     <value>यह फ़ोल्डर सुरक्षित है, जैसे निजी फ़ोल्डर, चित्र फ़ोल्डर या स्वयं कोई ड्राइव या नेटवर्क शेयर। FerrumPix इसे नहीं मिटाता, केवल इसके अंदर की चीज़ें।</value>
   </data>
@@ -8084,9 +8063,6 @@
   </data>
   <data name="KI_Stichw_rter_in_XMP_schreiben_cfd20305" xml:space="preserve">
     <value>एआई कीवर्ड को XMP में लिखें</value>
-  </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_d2a781ac" xml:space="preserve">
-    <value>बंद: परिणाम केवल FerrumPix में रहते हैं। चालू: शब्द नीचे चुनी गई भाषा में अतिरिक्त रूप से XMP में भी लिखे जाते हैं; नई साइडकार फाइलें केवल तभी बनती हैं जब ऊपर मेटाडेटा में इसकी अनुमति हो।</value>
   </data>
   <data name="Lokales_Modell_f_r_automatische_Bild_Stichw_rter_0c4598b6" xml:space="preserve">
     <value>स्वचालित चित्र कीवर्ड के लिए स्थानीय मॉडल</value>
@@ -10855,12 +10831,6 @@
   <data name="make_setzt_den_Hersteller_ein_model_das_Modell_c_c72d8b4c" xml:space="preserve">
     <value>{make} निर्माता डालता है, {model} मॉडल, {camera} दोनों बिना दोहराए निर्माता के। जानकारी न हो तो बिना कैमरा लिखा जाता है, वीडियो के लिए वीडियो।</value>
   </data>
-  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_dac96c74" xml:space="preserve">
-    <value>लक्ष्य उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। इसे सेटिंग्स, गैलरी, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
-  </data>
-  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__79627e93" xml:space="preserve">
-    <value>दूसरा फ़ोल्डर उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। इसे सेटिंग्स, गैलरी, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
-  </data>
   <data name="F_r_die_Sicherung_fehlt_noch_der_zweite_Ordner_4f639344" xml:space="preserve">
     <value>बैकअप के लिए दूसरा फ़ोल्डर अभी बाकी है।</value>
   </data>
@@ -11227,9 +11197,6 @@
   <data name="Ein_paar_Handgriffe_und_FerrumPix_f_hlt_sich_an__35d0f7da" xml:space="preserve">
     <value>कुछ झटपट चुनाव, और FerrumPix आपका अपना लगेगा।</value>
   </data>
-  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_cb77cec0" xml:space="preserve">
-    <value>कुछ टूल ऐसे मॉडलों से काम करते हैं जो इसी कंप्यूटर पर चलते हैं। जो चाहिए वह अभी डाउनलोड करें या बाद में सेटिंग्स, मॉडल में।</value>
-  </data>
   <data name="FerrumPix_kann_rechenintensive_Arbeit_an_die_Gra_a2b6cdca" xml:space="preserve">
     <value>FerrumPix भारी काम ग्राफ़िक्स कार्ड को सौंप सकता है।</value>
   </data>
@@ -11238,9 +11205,6 @@
   </data>
   <data name="Alle_ausgew_hlten_Modelle_sind_bereit_fcb3a710" xml:space="preserve">
     <value>सभी चुने गए मॉडल तैयार हैं।</value>
-  </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_3dc98b97" xml:space="preserve">
-    <value>इसे कभी भी सेटिंग्स, रूप में बदला जा सकता है।</value>
   </data>
   <data name="Ein_Objekt_anklicken_die_Maske_entsteht_von_selb_3371e6e9" xml:space="preserve">
     <value>किसी वस्तु पर क्लिक करें, मास्क अपने आप बन जाता है।</value>
@@ -12356,9 +12320,6 @@
   <data name="Hauptordner_93a2f3f0" xml:space="preserve">
     <value>मुख्य फ़ोल्डर</value>
   </data>
-  <data name="Der_Ordner_f_r_Anpassungen_ist_nicht_erreichbar__c8899bfd" xml:space="preserve">
-    <value>समायोजनों के फ़ोल्डर तक पहुँच नहीं है: {0}। इसे सेटिंग्स में संपादक के अंतर्गत तय किया जाता है।</value>
-  </data>
   <data name="Bitte_einen_Namen_eingeben_79e2b03f" xml:space="preserve">
     <value>कृपया एक नाम दर्ज करें।</value>
   </data>
@@ -12950,9 +12911,6 @@
   <data name="Entsperren_03df2616" xml:space="preserve">
     <value>अनलॉक करें</value>
   </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_980f4874" xml:space="preserve">
-    <value>लॉक करें और साइन-इन विंडो दिखाएँ (केवल पासवर्ड होने पर, सेटिंग्स, पहुँच देखें)</value>
-  </data>
   <data name="STRG_L_7e7e1b77" xml:space="preserve">
     <value>CTRL+L</value>
   </data>
@@ -13484,14 +13442,8 @@
   <data name="F_r_die_mobile_Seite_Meldungen_und_Nachrichten_a_397aed2f" xml:space="preserve">
     <value>मोबाइल पेज, सूचनाओं और इस उपयोगकर्ता को भेजे गए संदेशों के लिए। पूर्ण इंटरफ़ेस ऐप की भाषा में रहता है।</value>
   </data>
-  <data name="Benutzerverwaltung_b05aadc9" xml:space="preserve">
-    <value>उपयोगकर्ता प्रबंधन</value>
-  </data>
   <data name="Browser_und_mobile_Ansicht_0b4f1ff5" xml:space="preserve">
     <value>ब्राउज़र और मोबाइल दृश्य</value>
-  </data>
-  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_f06c516d" xml:space="preserve">
-    <value>लॉक करें और साइन-इन विंडो दिखाएँ (केवल पासवर्ड होने पर, सेटिंग्स, उपयोगकर्ता प्रबंधन देखें)</value>
   </data>
   <data name="Diese_Freigabe_ist_mit_einem_Kennwort_gesch_tzt_7f79b00d" xml:space="preserve">
     <value>यह साझाकरण पासवर्ड से सुरक्षित है।</value>
@@ -13585,9 +13537,6 @@
   </data>
   <data name="Dieser_Ordner_l_sst_sich_nicht_teilen_7fe992a4" xml:space="preserve">
     <value>यह फ़ोल्डर साझा नहीं किया जा सकता।</value>
-  </data>
-  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_d7d1cd50" xml:space="preserve">
-    <value>लिंक 30 दिन तक मान्य है, बिना पासवर्ड, डाउनलोड के साथ, बिना स्थान और लोगों के। आप इसे मोबाइल दृश्य में मेरे साझाकरण के अंतर्गत और सेटिंग में साझाकरण के अंतर्गत बदल या वापस ले सकते हैं।</value>
   </data>
   <data name="Gel_schter_Benutzer_85498453" xml:space="preserve">
     <value>हटाया गया उपयोगकर्ता</value>
@@ -14603,9 +14552,6 @@
   <data name="Wie_soll_der_Editor_aussehen_b328c897" xml:space="preserve">
     <value>संपादक कैसा दिखना चाहिए?</value>
   </data>
-  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_253d178a" xml:space="preserve">
-    <value>आप इसे कभी भी सेटिंग्स में संपादक के अंतर्गत बदल सकते हैं।</value>
-  </data>
   <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
     <value>लेंस सुधार शामिल करें</value>
   </data>
@@ -15397,5 +15343,269 @@
   </data>
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>सूची में बड़े पूर्वावलोकन, ताकि हिली हुई या गलत एक्सपोज़र वाली तस्वीरें मिल सकें</value>
+  </data>
+  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
+    <value>बंद: परिणाम केवल FerrumPix में रहते हैं। चालू: शब्द नीचे चुनी गई भाषा में अतिरिक्त रूप से XMP में भी लिखे जाते हैं; नई साइडकार फाइलें केवल तभी बनती हैं जब लाइब्रेरी और मेटाडेटा, मेटाडेटा लिखना में इसकी अनुमति हो।</value>
+  </data>
+  <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
+    <value>रूप और कार्यक्षेत्र</value>
+  </data>
+  <data name="Durchsehen_und_Bewerten_93032dba" xml:space="preserve">
+    <value>ब्राउज़ करना और रेटिंग</value>
+  </data>
+  <data name="RAW_und_Farbe_67698dad" xml:space="preserve">
+    <value>RAW और रंग</value>
+  </data>
+  <data name="Import_Speichern_und_Export_3d31b0ea" xml:space="preserve">
+    <value>आयात, सहेजना और निर्यात</value>
+  </data>
+  <data name="Bibliothek_und_Metadaten_7058fe6a" xml:space="preserve">
+    <value>लाइब्रेरी और मेटाडेटा</value>
+  </data>
+  <data name="KI_und_Ressourcen_9a06dde0" xml:space="preserve">
+    <value>AI और संसाधन</value>
+  </data>
+  <data name="Verbindungen_und_Karten_a56ddfa5" xml:space="preserve">
+    <value>कनेक्शन और मानचित्र</value>
+  </data>
+  <data name="Leistung_und_Speicher_4695f584" xml:space="preserve">
+    <value>प्रदर्शन और भंडारण</value>
+  </data>
+  <data name="Hilfe_und_Info_704899be" xml:space="preserve">
+    <value>सहायता और परिचय</value>
+  </data>
+  <data name="Ge_nderte_Einstellungen_9c220b6b" xml:space="preserve">
+    <value>बदली गई सेटिंग्स</value>
+  </data>
+  <data name="Nach_Aufgaben_488522b5" xml:space="preserve">
+    <value>कार्य के अनुसार</value>
+  </data>
+  <data name="Start_952f3754" xml:space="preserve">
+    <value>आरंभ</value>
+  </data>
+  <data name="Sprache_und_Datum_71448f13" xml:space="preserve">
+    <value>भाषा और तारीख</value>
+  </data>
+  <data name="L_schen_und_Dateizugriff_6a3f30a4" xml:space="preserve">
+    <value>हटाना और फ़ाइल पहुँच</value>
+  </data>
+  <data name="Kennwort_und_Sperre_3647b4a1" xml:space="preserve">
+    <value>पासवर्ड और लॉक</value>
+  </data>
+  <data name="Design_und_Farben_7858c22c" xml:space="preserve">
+    <value>थीम और रंग</value>
+  </data>
+  <data name="Schrift_und_Skalierung_f9243962" xml:space="preserve">
+    <value>पाठ और स्केलिंग</value>
+  </data>
+  <data name="Maus_Trackpad_und_Stift_1b9611f5" xml:space="preserve">
+    <value>माउस, ट्रैकपैड और पेन</value>
+  </data>
+  <data name="Arbeitsfl_che_des_Editors_ea8df335" xml:space="preserve">
+    <value>एडिटर का कैनवास</value>
+  </data>
+  <data name="Werkzeuge_des_Editors_bbfd1621" xml:space="preserve">
+    <value>एडिटर के टूल</value>
+  </data>
+  <data name="Panels_und_Gruppen_des_Editors_89cd2958" xml:space="preserve">
+    <value>एडिटर के पैनल और समूह</value>
+  </data>
+  <data name="Ordner_und_Inhalte_e75f7821" xml:space="preserve">
+    <value>फ़ोल्डर और सामग्री</value>
+  </data>
+  <data name="Anordnung_und_Beschriftung_der_Galerie_0c438f09" xml:space="preserve">
+    <value>गैलरी का लेआउट और कैप्शन</value>
+  </data>
+  <data name="Navigation_im_Viewer_5f486e32" xml:space="preserve">
+    <value>व्यूअर में नेविगेशन</value>
+  </data>
+  <data name="Bewerten_und_Aussortieren_630008f5" xml:space="preserve">
+    <value>रेटिंग और छँटाई</value>
+  </data>
+  <data name="RAW_Vorschauen_79eb119b" xml:space="preserve">
+    <value>RAW पूर्वावलोकन</value>
+  </data>
+  <data name="Vorgaben_der_Entwicklung_985b0d73" xml:space="preserve">
+    <value>डेवलपमेंट के डिफ़ॉल्ट</value>
+  </data>
+  <data name="Decoder_und_entrauschte_Dateien_f905f178" xml:space="preserve">
+    <value>डिकोडर और शोर-रहित फ़ाइलें</value>
+  </data>
+  <data name="Bildschirmfarben_und_Profile_bea2fa6a" xml:space="preserve">
+    <value>स्क्रीन के रंग और प्रोफ़ाइल</value>
+  </data>
+  <data name="Importziele_und_Dateinamen_3bf69ee2" xml:space="preserve">
+    <value>आयात गंतव्य और फ़ाइल नाम</value>
+  </data>
+  <data name="Format_und_Qualit_t_af826040" xml:space="preserve">
+    <value>फ़ॉर्मेट और गुणवत्ता</value>
+  </data>
+  <data name="Speichern_und_Originale_be4f38a2" xml:space="preserve">
+    <value>सहेजना और मूल फ़ाइलें</value>
+  </data>
+  <data name="Ausgabeziele_und_Dateinamen_dbad2e9d" xml:space="preserve">
+    <value>आउटपुट गंतव्य और फ़ाइल नाम</value>
+  </data>
+  <data name="Text_aus_Photoshop_Dateien_067c0b9d" xml:space="preserve">
+    <value>Photoshop फ़ाइलों का पाठ</value>
+  </data>
+  <data name="berwachte_Ordner_und_Pflege_cbbe78d1" xml:space="preserve">
+    <value>निगरानी वाले फ़ोल्डर और रखरखाव</value>
+  </data>
+  <data name="Indizierung_1751c579" xml:space="preserve">
+    <value>इंडेक्सिंग</value>
+  </data>
+  <data name="Metadaten_schreiben_1e3769da" xml:space="preserve">
+    <value>मेटाडेटा लिखना</value>
+  </data>
+  <data name="Andere_Fotoprogramme_08c68746" xml:space="preserve">
+    <value>अन्य फ़ोटो प्रोग्राम</value>
+  </data>
+  <data name="Aufr_umen_und_Sicherung_27dae949" xml:space="preserve">
+    <value>सफ़ाई और बैकअप</value>
+  </data>
+  <data name="Schriften_und_gespeicherte_Anpassungen_1d47bfcf" xml:space="preserve">
+    <value>फ़ॉन्ट और सहेजे गए समायोजन</value>
+  </data>
+  <data name="Verbindung_zu_Immich_7c5fde8a" xml:space="preserve">
+    <value>Immich से कनेक्शन</value>
+  </data>
+  <data name="Immich_Verhalten_und_Pflege_37d36921" xml:space="preserve">
+    <value>Immich: व्यवहार और रखरखाव</value>
+  </data>
+  <data name="Verbindung_zu_Nextcloud_ecf865ba" xml:space="preserve">
+    <value>Nextcloud से कनेक्शन</value>
+  </data>
+  <data name="Nextcloud_Verhalten_und_Pflege_63c83396" xml:space="preserve">
+    <value>Nextcloud: व्यवहार और रखरखाव</value>
+  </data>
+  <data name="Karten_und_Ortsnamen_1c745013" xml:space="preserve">
+    <value>मानचित्र और स्थानों के नाम</value>
+  </data>
+  <data name="Zwischenspeicher_der_Vorschaubilder_1a556b31" xml:space="preserve">
+    <value>थंबनेल कैश</value>
+  </data>
+  <data name="Grafikkarte_und_Modelle_24d1a504" xml:space="preserve">
+    <value>ग्राफ़िक्स कार्ड और मॉडल</value>
+  </data>
+  <data name="Video_und_Prozessor_3ab27bf6" xml:space="preserve">
+    <value>वीडियो और प्रोसेसर</value>
+  </data>
+  <data name="Speicherort_der_Daten_72a5797b" xml:space="preserve">
+    <value>डेटा का स्थान</value>
+  </data>
+  <data name="Diagnose_3f1c632a" xml:space="preserve">
+    <value>निदान</value>
+  </data>
+  <data name="FerrumPix_und_Hilfe_33aa293b" xml:space="preserve">
+    <value>FerrumPix और सहायता</value>
+  </data>
+  <data name="Alle_Einstellungen_stehen_auf_der_Werksvorgabe_948d4c19" xml:space="preserve">
+    <value>सभी सेटिंग्स फ़ैक्टरी डिफ़ॉल्ट पर हैं।</value>
+  </data>
+  <data name="Diese_Einstellungen_weichen_von_der_Werksvorgabe_c194a9c9" xml:space="preserve">
+    <value>ये सेटिंग्स फ़ैक्टरी डिफ़ॉल्ट से अलग हैं। एक क्लिक आपको उनके स्थान पर ले जाता है, वहाँ आप उन्हें बदल सकते हैं।</value>
+  </data>
+  <data name="Jede_Aufgabe_sammelt_die_Einstellungen_die_dazu__42db855a" xml:space="preserve">
+    <value>हर कार्य उससे जुड़ी सेटिंग्स को एक साथ दिखाता है। सेटिंग्स अपनी तय जगह पर रहती हैं; एक क्लिक आपको वहाँ ले जाता है।</value>
+  </data>
+  <data name="Schnell_aussortieren_964dc240" xml:space="preserve">
+    <value>तेज़ छँटाई</value>
+  </data>
+  <data name="Eine_gro_e_Aufnahmeserie_durchsehen_bl_ttern_bew_f07facf6" xml:space="preserve">
+    <value>बड़ी फ़ोटो शृंखला देखना: पलटना, रेटिंग देना, स्टैक करना, पूर्वावलोकन।</value>
+  </data>
+  <data name="Genaue_Vorschau_2403030c" xml:space="preserve">
+    <value>सटीक पूर्वावलोकन</value>
+  </data>
+  <data name="RAW_Entwicklung_Sch_rfe_zwischengespeicherte_Vor_bff27693" xml:space="preserve">
+    <value>RAW डेवलपमेंट, शार्पनेस, कैश किए गए थंबनेल और स्क्रीन के रंग।</value>
+  </data>
+  <data name="Den_Editor_einrichten_7d1c58c7" xml:space="preserve">
+    <value>एडिटर व्यवस्थित करें</value>
+  </data>
+  <data name="Arbeitsfl_che_Werkzeuge_Panels_Ebenen_und_der_Fi_2c325435" xml:space="preserve">
+    <value>एडिटर में कैनवास, टूल, पैनल, लेयर और फ़िल्मस्ट्रिप।</value>
+  </data>
+  <data name="Durchsehen_anpassen_eafa3c5f" xml:space="preserve">
+    <value>ब्राउज़िंग अनुकूलित करें</value>
+  </data>
+  <data name="Kacheln_Angaben_Info_Leiste_und_Filmstreifen_der_315c3df7" xml:space="preserve">
+    <value>गैलरी और व्यूअर में टाइल, कैप्शन, जानकारी पैनल और फ़िल्मस्ट्रिप।</value>
+  </data>
+  <data name="Import_und_Ausgabe_1f150ee8" xml:space="preserve">
+    <value>आयात और आउटपुट</value>
+  </data>
+  <data name="Namen_beim_Import_Ziele_beim_Speichern_und_Expor_d198279e" xml:space="preserve">
+    <value>आयात पर नाम, सहेजने और निर्यात के गंतव्य, गुणवत्ता और मेटाडेटा।</value>
+  </data>
+  <data name="Ausgangspunkt_f_r_RAWs_1dbab15f" xml:space="preserve">
+    <value>RAW के लिए शुरुआती बिंदु</value>
+  </data>
+  <data name="Vorgaben_je_Kamera_Objektivkorrektur_Sch_rfe_und_ee08a12b" xml:space="preserve">
+    <value>कैमरे के अनुसार डिफ़ॉल्ट, लेंस सुधार, शार्पनेस और शोर, डिकोडर और शोर-रहित फ़ाइलें।</value>
+  </data>
+  <data name="Mit_anderen_Programmen_arbeiten_0d098d8f" xml:space="preserve">
+    <value>अन्य प्रोग्रामों के साथ काम</value>
+  </data>
+  <data name="Bewertungen_Stichw_rter_Beistelldateien_und_Date_02fb6b75" xml:space="preserve">
+    <value>रेटिंग, कीवर्ड, साइडकार फ़ाइलें और अन्य फ़ोटो प्रोग्रामों का डेटा।</value>
+  </data>
+  <data name="Originale_und_Daten_sch_tzen_1a7bfdc1" xml:space="preserve">
+    <value>मूल फ़ाइलें और डेटा सुरक्षित रखें</value>
+  </data>
+  <data name="L_schen_hier_und_auf_Servern_Speichern_Zugang_un_530dc42d" xml:space="preserve">
+    <value>यहाँ और सर्वरों पर हटाना, सहेजना, पहुँच और बैकअप।</value>
+  </data>
+  <data name="Personen_und_KI_Stichw_rter_7100ab2c" xml:space="preserve">
+    <value>लोग और AI कीवर्ड</value>
+  </data>
+  <data name="Erkennung_auf_diesem_Ger_t_Modelle_Indizierung_u_b55389dd" xml:space="preserve">
+    <value>इस डिवाइस पर पहचान, मॉडल, इंडेक्सिंग और फ़ाइलों में क्या जाता है।</value>
+  </data>
+  <data name="Tempo_und_Speicherplatz_49d39565" xml:space="preserve">
+    <value>गति और भंडारण स्थान</value>
+  </data>
+  <data name="Vorschaubilder_Grafikkarte_Prozessor_Datenordner_6b59621b" xml:space="preserve">
+    <value>थंबनेल, ग्राफ़िक्स कार्ड, प्रोसेसर, डेटा फ़ोल्डर और पृष्ठभूमि में इंडेक्सिंग।</value>
+  </data>
+  <data name="Eigener_Fotoserver_aeb39d47" xml:space="preserve">
+    <value>अपना फ़ोटो सर्वर</value>
+  </data>
+  <data name="Immich_oder_Nextcloud_verbinden_abgleichen_hochl_a225d1b8" xml:space="preserve">
+    <value>Immich या Nextcloud को जोड़ें, सिंक करें, अपलोड करें और रखरखाव करें।</value>
+  </data>
+  <data name="Karten_und_Aufnahmeorte_35141ccf" xml:space="preserve">
+    <value>मानचित्र और फ़ोटो के स्थान</value>
+  </data>
+  <data name="Kartenkacheln_aus_dem_Netz_Ortsnamen_auf_diesem__5bd05dc2" xml:space="preserve">
+    <value>इंटरनेट से मानचित्र टाइल, इस डिवाइस पर स्थानों के नाम और फ़ाइलों में क्या जाता है।</value>
+  </data>
+  <data name="Zugang_und_Benutzer_6f767bcd" xml:space="preserve">
+    <value>पहुँच और उपयोगकर्ता</value>
+  </data>
+  <data name="Diese_Dateien_liegen_au_erhalb_des_pers_nlichen__72227487" xml:space="preserve">
+    <value>ये फ़ाइलें आपके निजी फ़ोल्डर के बाहर हैं। FerrumPix वहाँ कुछ नहीं मिटाता। इसे सेटिंग्स, सामान्य, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
+  </data>
+  <data name="Das_Ziel_liegt_au_erhalb_der_Ordner_in_die_Ferru_9cec17d6" xml:space="preserve">
+    <value>लक्ष्य उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। इसे सेटिंग्स, सामान्य, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
+  </data>
+  <data name="Der_zweite_Ordner_liegt_au_erhalb_der_Ordner_in__9262b4ed" xml:space="preserve">
+    <value>दूसरा फ़ोल्डर उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। इसे सेटिंग्स, सामान्य, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value>
+  </data>
+  <data name="Sperren_und_das_Anmeldefenster_zeigen_nur_mit_Ke_9152e3cc" xml:space="preserve">
+    <value>लॉक करें और साइन-इन विंडो दिखाएँ (केवल पासवर्ड होने पर, सेटिंग्स, पहुँच और उपयोगकर्ता देखें)</value>
+  </data>
+  <data name="ndern_l_sst_es_sich_jederzeit_unter_Einstellunge_e69668b6" xml:space="preserve">
+    <value>इसे कभी भी सेटिंग्स, रूप और कार्यक्षेत्र में बदला जा सकता है।</value>
+  </data>
+  <data name="Einige_Werkzeuge_arbeiten_mit_Modellen_die_auf_d_5a7d7db7" xml:space="preserve">
+    <value>कुछ टूल ऐसे मॉडलों से काम करते हैं जो इसी कंप्यूटर पर चलते हैं। जो चाहिए वह अभी डाउनलोड करें या बाद में सेटिंग्स, AI और संसाधन, मॉडल में।</value>
+  </data>
+  <data name="In_den_Einstellungen_unter_KI_und_Ressourcen_Per_2eb96941" xml:space="preserve">
+    <value>इसे सेटिंग्स में AI और संसाधन, लोग के नीचे चालू करें, फिर किसी फ़ोल्डर में खोज चलवाएँ। सब कुछ इसी उपकरण पर गणना होता है।</value>
+  </data>
+  <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
+    <value>लिंक 30 दिन तक मान्य है, बिना पासवर्ड, डाउनलोड के साथ, बिना स्थान और लोगों के। आप इसे मोबाइल दृश्य में मेरे साझाकरण के अंतर्गत और सेटिंग में पहुँच और उपयोगकर्ता, साझाकरण के अंतर्गत बदल या वापस ले सकते हैं।</value>
   </data>
 </root>
