@@ -34,7 +34,9 @@
   and shots at the start or end that are nowhere sharp, which one click leaves out. Each shot also
   shows its scale and how far its centre moved, and a shot whose position jumps against the
   previous one, for example after a knock against the tripod, is marked. Holding X shows the chosen
-  shot on its own instead of the result.
+  shot on its own instead of the result, and on the origin map the chosen shot keeps its color
+  while the others turn pale. The options are grouped in the order of the run, and the workspace
+  asks before mask edits that are not in any result get lost.
   A difference view (D) shows how the chosen shot differs from the reference shot, so a shot that
   is not lined up well stands out with bright double edges; it can then be moved by hand in whole
   or tenths of a pixel, with the arrow keys or two sliders. The correction stays with the shot for
