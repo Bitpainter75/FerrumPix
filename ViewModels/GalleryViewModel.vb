@@ -5025,7 +5025,7 @@ Namespace ViewModels
                     ' Leer ist nicht gleich kaputt: liegt eine Begruendung vor, gehoert SIE dorthin,
                     ' sonst sieht ein Serverfehler aus wie ein leeres Album.
                     Dim serverError = NextcloudService.LastError
-                    StatusText = If(String.IsNullOrEmpty(serverError), $"0 {LocalizationService.T("Bilder")}  •  {name}", serverError)
+                    StatusText = If(String.IsNullOrEmpty(serverError), $"0 {LocalizationService.T("Bilder")}", serverError)
                     Return
                 End If
                 ' Die Gesamtzahl steht schon in der Tagesliste - damit kann der Fortschritt sagen,
@@ -5081,7 +5081,7 @@ Namespace ViewModels
                 End If
 
                 FilterAndSort()
-                StatusText = $"{total} {LocalizationService.T("Bilder")}  •  {name}"
+                StatusText = $"{total} {LocalizationService.T("Bilder")}"
             Catch ex As Exception
                 StatusText = ex.Message
             Finally
@@ -8436,7 +8436,7 @@ Namespace ViewModels
                     FlushPendingFilterAndSort()
                     CleanupSearchListResults(node, foundThisRun, stillExisting)
                     MarkItemsInMissingFolders()
-                    StatusText = $"{foundCount:N0} {LocalizationService.T("Bilder")}  •  {CurrentFolderName}"
+                    StatusText = $"{foundCount:N0} {LocalizationService.T("Bilder")}"
                 End If
             Catch ex As OperationCanceledException
             Catch ex As Exception
@@ -12541,10 +12541,12 @@ Namespace ViewModels
                     folderCount += 1
                 End If
             Next
+            ' Ohne den Namen des Ordners: der steht schon im Pfad ueber der Galerie, und die Breite
+            ' hier unten fehlte der Zoom-Gruppe.
             If _isVirtualFolder Then
-                StatusText = $"{imageCount} {LocalizationService.T("Bilder")}  •  {CurrentFolderName}"
+                StatusText = $"{imageCount} {LocalizationService.T("Bilder")}"
             Else
-                StatusText = $"{imageCount} {LocalizationService.T("Bilder")}  •  {folderCount} {LocalizationService.T("Ordner")}  •  {CurrentFolderName}"
+                StatusText = $"{imageCount} {LocalizationService.T("Bilder")}  •  {folderCount} {LocalizationService.T("Ordner")}"
             End If
             ' Gemessen ab dem ENDE des Laufs: sonst kaeme bei einem Lauf, der selbst laenger als die
             ' Frist dauert, jeder Stapel wieder sofort dran.
@@ -14754,8 +14756,11 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Die Auswahl links in der Fusszeile, mit der Zahl der Elemente. Leer ohne Auswahl: der
+        ''' Text naehme sonst der Zoom-Gruppe in der Mitte den Platz.</summary>
         Public ReadOnly Property FooterStatusText As String
             Get
+                If Not HasSelection Then Return ""
                 Dim itemCount = If(Items Is Nothing, 0, Items.Count)
                 Dim itemText = If(itemCount = 1,
                                   $"1 {LocalizationService.T("Element")}",

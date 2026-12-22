@@ -31,6 +31,12 @@
 - **Aligned shots as layers.** The workspace can save the lined up shots as a PSD or TIFF with one layer
   per shot, for retouching in another image editor.
 
+- **Similar pictures in the gallery footer.** A button at the bottom shows the similar pictures of a
+  folder without opening the filter menu.
+
+- **More room in the gallery footer.** The folder name on the right and the note that nothing is selected
+  are gone, so the size slider has its place.
+
 ### Fixes
 
 - **File names with a dot.** "Save as" suggested a shortened name when the file name itself contained a
