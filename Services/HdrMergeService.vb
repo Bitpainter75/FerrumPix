@@ -540,7 +540,7 @@ Namespace Services
                               If(separateBase, baseSaturated, refSaturated), covered, frameMask, originMap, index, parallel)
                 Else
                     If report.Factor > largestFactor Then
-                        DemoteSaturated(sums, weights, valid, width, height, largestFactor / report.Factor, parallel)
+                        DemoteSaturated(sums, weights, valid, width, height, largestFactor / report.Factor, originMap, parallel)
                         largestFactor = report.Factor
                     End If
                     Accumulate(pixels, width, height, report.Factor, gain, largestFactor, neutral, shiftX, shiftY,
@@ -837,8 +837,10 @@ Namespace Services
         ''' So zaehlt dort am Ende die dunkelste, gleich in welcher Reihenfolge die Aufnahmen kamen und ob
         ''' ihre Aufnahmedaten bekannt sind.</summary>
         Private Shared Sub DemoteSaturated(sums As Single(), weights As Single(), valid As Byte(),
-                                           width As Integer, height As Integer, ratio As Double, parallel As ParallelOptions)
+                                           width As Integer, height As Integer, ratio As Double, originMap As MergeOriginMap,
+                                           parallel As ParallelOptions)
             Dim scale = CSng(Math.Pow(ratio, 8.0))
+            originMap?.ScaleObserved(valid, scale)
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     For p = y * width To (y + 1) * width - 1
