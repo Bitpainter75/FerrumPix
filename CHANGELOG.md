@@ -6,7 +6,8 @@
   needs no extra program, and lens correction and denoising can be built into the file, for a whole
   selection at once. White balance, exposure and highlights stay adjustable, in FerrumPix and in other
   raw editors. FerrumPix remembers what is built in, so nothing is applied twice, and the photo opens
-  as bright as the original raw file. The files are large, about 120 to 270 MB each.
+  as bright as the original raw file. The files are compressed without loss and take about 60 to
+  190 MB each.
 
 ### Fixes
 
