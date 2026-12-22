@@ -3,9 +3,10 @@
 ### Changes
 
 - **Convert raw photos to a linear DNG.** The convert dialog offers "DNG linear" next to "DNG". It
-  needs no extra program, and lens correction and denoising can be built into the file. FerrumPix
-  remembers that when it opens the DNG, so nothing is applied twice, and the photo opens as bright as
-  the original raw file.
+  needs no extra program, and lens correction and denoising can be built into the file, for a whole
+  selection at once. White balance, exposure and highlights stay adjustable, in FerrumPix and in other
+  raw editors. FerrumPix remembers what is built in, so nothing is applied twice, and the photo opens
+  as bright as the original raw file. The files are large, about 120 to 270 MB each.
 
 - **A workspace for merging.** "Merge to HDR" and "Merge to focus stack" open their own view with a
   toolbar like the editor: the shots are listed on the right, and one stage shows the result with the

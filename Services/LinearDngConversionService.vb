@@ -74,6 +74,7 @@ Namespace Services
                     End If
                 End If
                 If cancellation.IsCancellationRequested Then Return False
+                ClampToWhite(image)
                 ' Die Vorschau mit den Startwerten einer RAW: die Bearbeitung der Quelle geht nicht mit.
                 Dim written = LinearDngWriterService.WriteWithPreview(target, image, Nothing, cancellation)
                 DiagnosticLogService.LogAlways("LinearDng",
@@ -86,6 +87,22 @@ Namespace Services
                 Return False
             End Try
         End Function
+
+        ''' <summary>Begrenzt die Werte auf das Weiss des Sensors, damit die Datei ohne Kopfraum auskommt.
+        ''' Eine einzelne Aufnahme hat ueber ihrem Weiss kein Licht; was darueber liegt, kommt aus Rundung,
+        ''' dem Entrauschen, dem Demosaic an heissen Punkten oder dem Aufhellen der Ecken. Schon ein
+        ''' solcher Punkt kostete sonst eine Blende Kopfraum, und Programme, die BaselineExposure nicht
+        ''' auswerten, zeigten das Bild um sie dunkler und gesaettigte Lichter farbig statt weiss.</summary>
+        Friend Shared Sub ClampToWhite(image As LinearDngImage)
+            Dim pixels = image.Pixels
+            Parallel.For(0, image.Height,
+                Sub(y)
+                    Dim first = y * image.Width * 3
+                    For i = first To first + image.Width * 3 - 1
+                        If pixels(i) > 1.0F Then pixels(i) = 1.0F
+                    Next
+                End Sub)
+        End Sub
 
         ''' <summary>Vignettierung, Farbquerfehler und Verzeichnung auf das Kamera-RGB, mit denselben
         ''' Kennlinien und Konventionen wie die RAW-Stufe (RawDecodeService.Convert16Rows und
