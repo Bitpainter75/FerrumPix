@@ -4009,9 +4009,20 @@
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/stack.svg"
                                        Width="18" Height="18"/>
                     </ToggleButton>
+                    <!-- AEHNLICHE BILDER: derselbe Befehl wie im Filtermenue. Ein Knopf und kein
+                         ToggleButton: findet die Suche nichts, bliebe der sonst eingeschaltet
+                         stehen, obwohl sich keine Ansicht geoeffnet hat. -->
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
+                            Margin="11,0,0,0"
+                            Classes.active="{Binding IsSimilarView}"
+                            Command="{Binding ToggleSimilarViewCommand}"
+                            ToolTip.Tip="Ähnliche Bilder zeigen">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/approximate-equals.svg"
+                                       Width="18" Height="18"/>
+                    </Button>
                     <!-- UNTERORDNER EINBEZIEHEN: die Galerie zeigt zum Ordner auch die Bilder aus
-                         allem darunter. Neben dem Stapelknopf, weil beide dasselbe tun: sie
-                         stellen um, was die Kacheln zeigen. Der Akzent heißt "an", was gilt, sagt
+                         allem darunter. In der Gruppe des Stapelknopfs, weil alle dasselbe tun:
+                         sie stellen um, was die Kacheln zeigen. Der Akzent heißt "an", was gilt, sagt
                          ausgeschrieben der Tooltip. Ausgegraut, wo es keinen Ordner gibt.
                          Derselbe Stand wie "Bilder aus Unterordnern zeigen" in den Einstellungen
                          (SettingsViewModel.SyncGalleryIncludeSubfolders). -->
@@ -4035,17 +4046,6 @@
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder-dashed.svg"
                                        Width="18" Height="18"/>
                     </ToggleButton>
-                    <!-- AEHNLICHE BILDER: derselbe Befehl wie im Filtermenue. Ein Knopf und kein
-                         ToggleButton: findet die Suche nichts, bliebe der sonst eingeschaltet
-                         stehen, obwohl sich keine Ansicht geoeffnet hat. -->
-                    <Button Classes="icon-btn" Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
-                            Margin="11,0,0,0"
-                            Classes.active="{Binding IsSimilarView}"
-                            Command="{Binding ToggleSimilarViewCommand}"
-                            ToolTip.Tip="Ähnliche Bilder zeigen">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/approximate-equals.svg"
-                                       Width="18" Height="18"/>
-                    </Button>
                     <TextBlock
                                Text="{Binding FooterStatusText}"
                                IsVisible="{Binding FooterStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
