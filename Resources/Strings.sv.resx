@@ -14878,4 +14878,13 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Länken gäller i 30 dagar, utan lösenord, med hämtning, utan plats och personer. Du kan ändra eller återkalla den i mobilvyn under Mina delningar och i inställningarna under Åtkomst och användare, Delningar.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Bygg in objektivkorrigering</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>Distorsion, vinjettering och färgfransar räknas in i DNG-filen. Filen noterar detta så att ingen profil tillämpas en andra gång när den öppnas. Endast RAW-filer konverteras.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>Brusreducering med modell är redan inräknad i den här filen.</value>
+  </data>
 </root>

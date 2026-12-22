@@ -14838,4 +14838,13 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>El enlace vale 30 días, sin contraseña, con descarga, sin ubicación ni personas. Puede cambiarlo o revocarlo en la vista móvil en Mis enlaces compartidos y en los ajustes en Acceso y usuarios, Enlaces compartidos.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Aplicar corrección de objetivo</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>La distorsión, el viñeteado y los halos de color se incorporan al DNG. El archivo lo anota para que al abrirlo no se aplique ningún perfil por segunda vez. Solo se convierten archivos RAW.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>La reducción de ruido con modelo ya está aplicada en este archivo.</value>
+  </data>
 </root>

@@ -14857,4 +14857,13 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>The link is valid for 30 days, without a password, with downloads allowed, without location and people. You can change or revoke it in the mobile view under My shares and in the settings under Access &amp; users, Shares.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Apply lens correction</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>Distortion, vignetting and colour fringes are written into the DNG. The file notes this so that no profile is applied a second time when it is opened. Only RAW files are converted.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>Model denoising is already applied in this file.</value>
+  </data>
 </root>

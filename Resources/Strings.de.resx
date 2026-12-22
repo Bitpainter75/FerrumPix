@@ -14856,4 +14856,13 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Der Link gilt 30 Tage, ohne Kennwort, mit Herunterladen, ohne Ort und Personen. Ändern und widerrufen lässt er sich in der mobilen Ansicht unter Meine Freigaben und in den Einstellungen unter Zugang und Benutzer, Freigaben.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Objektivkorrektur einrechnen</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>Verzeichnung, Vignettierung und Farbsäume werden in die DNG gerechnet. Die Datei vermerkt das, damit beim Öffnen kein Profil ein zweites Mal greift. Nur RAW-Dateien werden umgewandelt.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>In dieser Datei ist das Entrauschen mit Modell schon eingerechnet.</value>
+  </data>
 </root>

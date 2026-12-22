@@ -14837,4 +14837,13 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>A ligação vale 30 dias, sem palavra-passe, com transferência, sem local nem pessoas. Pode alterá-la ou revogá-la na vista móvel em As minhas partilhas e nas definições em Acesso e usuários, Partilhas.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Aplicar correção da lente</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>A distorção, a vinheta e as franjas de cor são incorporadas no DNG. O ficheiro regista-o para que nenhum perfil seja aplicado uma segunda vez ao abrir. Só são convertidos ficheiros RAW.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>A redução de ruído com modelo já está aplicada neste ficheiro.</value>
+  </data>
 </root>

@@ -14882,4 +14882,13 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>Bağlantı 30 gün geçerlidir; parolasız, indirme açık, konum ve kişiler olmadan. Mobil görünümde Paylaşımlarım altında ve ayarlarda Erişim ve kullanıcılar, Paylaşımlar altında değiştirebilir ya da kaldırabilirsiniz.</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>Objektif düzeltmesini uygula</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>Bozulma, vinyet ve renk saçakları DNG'ye işlenir. Dosya bunu kaydeder; böylece açılırken hiçbir profil ikinci kez uygulanmaz. Yalnızca RAW dosyaları dönüştürülür.</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>Bu dosyada model ile gürültü azaltma zaten uygulanmış.</value>
+  </data>
 </root>

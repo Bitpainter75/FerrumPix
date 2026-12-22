@@ -13039,6 +13039,8 @@ Namespace ViewModels
         Public ReadOnly Property IsModelDenoiseOffered As Boolean
             Get
                 If Not CanRequestModels OrElse Not HasDocument Then Return False
+                ' Eine lineare DNG aus "Konvertieren", in der das Entrauschen schon steckt.
+                If RawDecodeService.OwnLinearDngDenoised(RenderSourcePath) Then Return False
                 If Not ModelDenoiseUsesRawStage Then Return True
                 Return IsRawSourceEditable
             End Get
@@ -13049,6 +13051,9 @@ Namespace ViewModels
         Public ReadOnly Property ModelDenoiseUnavailableText As String
             Get
                 If Not HasDocument OrElse IsModelDenoiseOffered OrElse Not CanRequestModels Then Return ""
+                If RawDecodeService.OwnLinearDngDenoised(RenderSourcePath) Then
+                    Return LocalizationService.T("In dieser Datei ist das Entrauschen mit Modell schon eingerechnet.")
+                End If
                 Return LocalizationService.T("Mit Modell wird vor allem anderen entrauscht. Das geht hier nicht mehr, weil schon etwas in die Bildpunkte gerechnet ist, etwa eine Retusche.")
             End Get
         End Property

@@ -14836,4 +14836,13 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>该链接有效 30 天，无密码，允许下载，不含地点和人物。可在移动视图的我的分享中以及设置的访问与用户、分享中更改或撤销。</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>写入镜头校正</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>畸变、暗角和色边会写入 DNG。文件会记录这一点，打开时不会再次应用配置文件。仅转换 RAW 文件。</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>此文件已包含模型降噪。</value>
+  </data>
 </root>

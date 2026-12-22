@@ -14882,4 +14882,13 @@
   <data name="Der_Link_gilt_30_Tage_ohne_Kennwort_mit_Herunter_788e001b" xml:space="preserve">
     <value>लिंक 30 दिन तक मान्य है, बिना पासवर्ड, डाउनलोड के साथ, बिना स्थान और लोगों के। आप इसे मोबाइल दृश्य में मेरे साझाकरण के अंतर्गत और सेटिंग में पहुँच और उपयोगकर्ता, साझाकरण के अंतर्गत बदल या वापस ले सकते हैं।</value>
   </data>
+  <data name="Objektivkorrektur_einrechnen_0fc4b2a9" xml:space="preserve">
+    <value>लेंस सुधार शामिल करें</value>
+  </data>
+  <data name="Verzeichnung_Vignettierung_und_Farbs_ume_werden__eca74879" xml:space="preserve">
+    <value>विरूपण, विग्नेटिंग और रंगीन किनारे DNG में शामिल किए जाते हैं। फ़ाइल यह दर्ज करती है ताकि खोलते समय कोई प्रोफ़ाइल दोबारा लागू न हो। केवल RAW फ़ाइलें बदली जाती हैं।</value>
+  </data>
+  <data name="In_dieser_Datei_ist_das_Entrauschen_mit_Modell_s_7af706ec" xml:space="preserve">
+    <value>इस फ़ाइल में मॉडल से शोर कम करना पहले ही शामिल है।</value>
+  </data>
 </root>

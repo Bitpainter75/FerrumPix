@@ -1705,6 +1705,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsDialogOverwriteJpgQualityVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertLosslessJpegVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertDenoiseVisible))
+                Me.RaisePropertyChanged(NameOf(IsDialogConvertLensCorrectionVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogBitDepthVisible))
                 ' Verfügbarkeit des Immich-Ziels hängt vom Format ab (FPX: nur lokal); ein zuvor gewähltes
                 ' Immich-Ziel auf Lokal zurücksetzen, damit keine ausgeblendete Option aktiv bleibt.
@@ -2555,12 +2556,32 @@ Namespace ViewModels
 
         ''' <summary>Die Gruppe "Entrauschen" im KONVERTIEREN-Dialog, wie in "Exportieren nach".
         ''' Nicht beim Ziel DNG: das packt die RAW nur um (DngConverterService), ein Entrauschen
-        ''' kaeme darin nicht an.</summary>
+        ''' kaeme darin nicht an. Bei "DNG linear" schon: dort wird es eingerechnet.</summary>
         Public ReadOnly Property IsDialogConvertDenoiseVisible As Boolean
             Get
                 Return _dialogKind = AppDialogKind.BatchConvert AndAlso
                        Not String.Equals(_dialogSelectedFormat, "DNG", StringComparison.OrdinalIgnoreCase)
             End Get
+        End Property
+
+        Private _dialogConvertLensCorrection As Boolean = True
+
+        ''' <summary>Nur im KONVERTIEREN-Dialog mit Ziel "DNG linear": die Objektivkorrektur in die
+        ''' Datei rechnen. Vorbelegt mit der Einstellung zur Objektivkorrektur.</summary>
+        Public ReadOnly Property IsDialogConvertLensCorrectionVisible As Boolean
+            Get
+                Return _dialogKind = AppDialogKind.BatchConvert AndAlso
+                       String.Equals(_dialogSelectedFormat, SaveAsDialogResult.LinearDngFormat, StringComparison.OrdinalIgnoreCase)
+            End Get
+        End Property
+
+        Public Property DialogConvertLensCorrection As Boolean
+            Get
+                Return _dialogConvertLensCorrection
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_dialogConvertLensCorrection, value)
+            End Set
         End Property
 
         Private _dialogLosslessJpegToJxl As Boolean = True
@@ -3786,6 +3807,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertPendingBakedVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertLosslessJpegVisible))
                 Me.RaisePropertyChanged(NameOf(IsDialogConvertDenoiseVisible))
+                Me.RaisePropertyChanged(NameOf(IsDialogConvertLensCorrectionVisible))
                 ' MUSS hier stehen: ResetDialogSaveAsMetaOptions läuft VOR dem Öffnen, also bevor
                 ' _dialogKind gesetzt ist - die Zeile „Übernehmen" wurde dort mit der Art des VORIGEN
                 ' Dialogs gemeldet und blieb je nach Vorgeschichte weg („mal drin, mal
@@ -6962,6 +6984,7 @@ Namespace ViewModels
             SetDialogFormats(includeFpx:=False, includeDng:=True)
             DialogSelectedFormat = NormalizeSaveAsFormat(initialFormat)
             DialogLosslessJpegToJxl = True
+            DialogConvertLensCorrection = AppSettingsService.Load().LensCorrectionEnabled
             ' Entrauschen wie in "Exportieren nach": Gruppe aus, der Haken schaltet, und es
             ' entstehen immer neue Dateien.
             ResetDialogBatchDenoise()
@@ -6995,6 +7018,7 @@ Namespace ViewModels
             If Not Await EnsureBatchModelsAsync(convertDenoise, "", denoiseSources) Then Return Nothing
             Return New SaveAsDialogResult With {
                 .Denoise = convertDenoise,
+                .LensCorrection = IsDialogConvertLensCorrectionVisible AndAlso _dialogConvertLensCorrection,
                 .Format = DialogSelectedFormat,
                 .JpgQuality = DialogJpgQuality,
                 .BitDepth = DialogBitDepth,
@@ -7464,6 +7488,8 @@ Namespace ViewModels
                     Return "PSD"
                 Case "DNG"
                     Return "DNG"
+                Case "DNG LINEAR"
+                    Return SaveAsDialogResult.LinearDngFormat
                 Case Else
                     Return "JPG"
             End Select
@@ -7489,6 +7515,9 @@ Namespace ViewModels
             ' Export noch in "Speichern unter", da sichtbare Editor-Bearbeitungen darin nicht
             ' als gewoehnliches gerendertes Bild landen koennen.
             If includeDng Then DialogFormatOptions.Add("DNG")
+            ' Daneben die lineare DNG aus eigenem Schreiber (LinearDngConversionService): ebenso nur
+            ' aus RAW, ohne dnglab, auf Wunsch mit Objektivkorrektur und Entrauschen darin.
+            If includeDng Then DialogFormatOptions.Add(SaveAsDialogResult.LinearDngFormat)
             ' PSD an derselben Bedingung wie FPX: es traegt den Ebenenstapel hinaus, und den gibt es
             ' nur beim Speichern aus dem Editor. Im Stapel-Konvertieren waere jede Datei einebnig.
             If includeFpx Then DialogFormatOptions.Add("PSD")
