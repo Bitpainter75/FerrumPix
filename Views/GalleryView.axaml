@@ -1589,19 +1589,21 @@
                      der Mitte der Flaeche ueber der Linie steht. -->
                 <Panel x:Name="GallerySidebarTop" Grid.Row="0" Height="{DynamicResource FP.Bar.Height}">
                 <!-- Reiter als Knopfgruppe ueber die ganze Breite zwischen den Raendern der Leiste,
-                     je Reiter Symbol und Name. Das UniformGrid mit einer Zeile zaehlt nur sichtbare
-                     Kinder: fehlen Immich oder Nextcloud, teilen sich die uebrigen die Breite, es
-                     bleibt keine Luecke. Passen die Namen nicht in ihre Zellen (schmale Leiste, lange
-                     Uebersetzung), blendet GalleryView.UpdateSidebarTabLabelsFit sie alle aus; dann
-                     bleiben Symbol und Tooltip, abgeschnitten wird nie. -->
-                <UniformGrid x:Name="GallerySidebarTabs" Rows="1" ColumnSpacing="4"
+                     je Reiter Symbol und Name. EqualColumnsPanel zaehlt nur sichtbare Kinder:
+                     fehlen Immich oder Nextcloud, teilen sich die uebrigen die Breite, es bleibt
+                     keine Luecke, und der letzte Reiter endet genau am Rand. Passen die Namen nicht
+                     in ihre Zellen (schmale Leiste, lange Uebersetzung), blendet
+                     GalleryView.UpdateSidebarTabLabelsFit sie alle aus; dann bleiben Symbol und
+                     Tooltip, abgeschnitten wird nie. Die Symbole kommen alle aus dem fetten Satz:
+                     der Stern ist ein Statussymbol, die uebrigen stehen ihm gleich. -->
+                <icons:EqualColumnsPanel x:Name="GallerySidebarTabs" Spacing="4"
                              VerticalAlignment="Center" Margin="{DynamicResource FP.Bar.Line}">
                     <Button x:Name="GallerySidebarTabFavorites" Classes="segmented sidebar-tab"
                             ToolTip.Tip="Favoriten"
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Favorites"
                             Classes.active="{Binding IsFavoritesTab}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/star.svg"
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/star-bold.svg"
                                            Width="16" Height="16"/>
                             <TextBlock Classes="sidebar-tab-label" Text="Favoriten"/>
                         </StackPanel>
@@ -1611,7 +1613,7 @@
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Folders"
                             Classes.active="{Binding IsFoldersTab}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/folder-bold.svg"
                                            Width="16" Height="16"/>
                             <TextBlock Classes="sidebar-tab-label" Text="Ordner"/>
                         </StackPanel>
@@ -1622,7 +1624,7 @@
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Immich"
                             Classes.active="{Binding IsImmichTab}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/images-square.svg"
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/images-square-bold.svg"
                                            Width="16" Height="16"/>
                             <TextBlock Classes="sidebar-tab-label" Text="Immich"/>
                         </StackPanel>
@@ -1633,12 +1635,12 @@
                             Command="{Binding SetSidebarTabCommand}" CommandParameter="Nextcloud"
                             Classes.active="{Binding IsNextcloudTab}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/cloud.svg"
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/bold/cloud-bold.svg"
                                            Width="16" Height="16"/>
                             <TextBlock Classes="sidebar-tab-label" Text="Nextcloud"/>
                         </StackPanel>
                     </Button>
-                </UniformGrid>
+                </icons:EqualColumnsPanel>
                 </Panel>
 
                 <!-- Der Inhalt der Reiter haelt oben 12 Abstand zum Kopf der Leiste. -->

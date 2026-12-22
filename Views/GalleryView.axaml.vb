@@ -922,7 +922,7 @@ Namespace Views
         ''' <summary>Anstoesse: Breite der Zeile (Leiste gezogen), ein Reiter kommt oder geht (Immich
         ''' oder Nextcloud eingerichtet oder entfernt) und ein neuer Name (Sprachwechsel).</summary>
         Private Sub HookSidebarTabLabelsFit()
-            Dim tabs = Me.FindControl(Of Avalonia.Controls.Primitives.UniformGrid)("GallerySidebarTabs")
+            Dim tabs = Me.FindControl(Of FerrumPix.Controls.EqualColumnsPanel)("GallerySidebarTabs")
             If tabs Is Nothing Then Return
             AddHandler tabs.SizeChanged, Sub(sender, e) QueueSidebarTabLabelsFit()
             For Each tabButton In tabs.Children.OfType(Of Button)()
@@ -959,11 +959,11 @@ Namespace Views
         ''' Breite der Zeile und an den gemessenen Namen, nicht an dem, was gerade gezeigt wird; das
         ''' Ausblenden aendert die Breite der Zeile nicht und kann sich deshalb nicht umstossen.</summary>
         Private Sub UpdateSidebarTabLabelsFit()
-            Dim tabs = Me.FindControl(Of Avalonia.Controls.Primitives.UniformGrid)("GallerySidebarTabs")
+            Dim tabs = Me.FindControl(Of FerrumPix.Controls.EqualColumnsPanel)("GallerySidebarTabs")
             If tabs Is Nothing OrElse tabs.Bounds.Width <= 0 Then Return
             Dim buttons = tabs.Children.OfType(Of Button)().ToList()
             Dim required = buttons.Where(Function(b) b.IsVisible).Select(Function(b) SidebarTabRequiredWidth(b)).ToList()
-            Dim fits = SidebarTabLabelsFit(tabs.Bounds.Width, tabs.ColumnSpacing, required)
+            Dim fits = SidebarTabLabelsFit(tabs.Bounds.Width, tabs.Spacing, required)
             For Each tabButton In buttons
                 Dim label = SidebarTabLabel(tabButton)
                 If label IsNot Nothing AndAlso label.IsVisible <> fits Then label.IsVisible = fits
