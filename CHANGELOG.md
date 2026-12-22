@@ -146,3 +146,8 @@
 
 - **A notice when moving onto a hard link.** Moving a photo into a folder where the very same file
   already lies as a hard link now says so at the top of the window instead of silently doing nothing.
+
+- **Small liquify brushes work everywhere.** On large photos a liquify brush of a few dozen pixels
+  could do nothing at all or only work in some places. Small brushes now push, twirl and bloat the
+  same wherever you paint, in the preview and in the saved picture. Edits you already made look as
+  before.

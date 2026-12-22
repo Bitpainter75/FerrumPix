@@ -763,6 +763,7 @@ Namespace Services
             Dim asObject = TryCast(node, System.Text.Json.Nodes.JsonObject)
             If asObject IsNot Nothing Then
                 For Each pair In asObject
+                    If NestedOnlyFieldSinceFloor(pair.Key, pair.Value) Then Return True
                     Dim neutral As System.Text.Json.Nodes.JsonNode = Nothing
                     If RecipeFieldsSinceFloor.Contains(pair.Key, StringComparer.OrdinalIgnoreCase) AndAlso
                        known.TryGetValue(pair.Key, neutral) AndAlso
@@ -778,6 +779,24 @@ Namespace Services
                 Next
             End If
             Return False
+        End Function
+
+        ''' <summary>Felder nach der Schwelle, die es nur TIEFER im Rezept gibt, nicht auf der obersten
+        ''' Ebene, und die deshalb keinen Wert in einem neuen Rezept haben, mit dem sie sich vergleichen
+        ''' liessen. Gesetzt (ungleich 0) zaehlen sie.
+        '''
+        ''' RefinementVersion (ObjectWarp, eine Verzerrung des Bildes oder eines Objekts): oertlich
+        ''' verfeinerte Maschen des Verfluessigens fuer kleine Pinsel. Eine aeltere Fassung kennt sie
+        ''' nicht, zeichnete die Verzerrung ohne sie und verloere sie beim naechsten Stern.</summary>
+        Friend Shared ReadOnly NestedRecipeFieldsSinceFloor As String() = {"RefinementVersion"}
+
+        Private Shared Function NestedOnlyFieldSinceFloor(key As String, value As System.Text.Json.Nodes.JsonNode) As Boolean
+            If Not NestedRecipeFieldsSinceFloor.Contains(key, StringComparer.OrdinalIgnoreCase) Then Return False
+            Dim asValue = TryCast(value, System.Text.Json.Nodes.JsonValue)
+            If asValue Is Nothing Then Return value IsNot Nothing
+            Dim number As Double
+            If asValue.TryGetValue(number) Then Return number <> 0
+            Return True
         End Function
 
         ''' <summary>Die Felder, die diese Fassung schreibt, mit ihrem Wert in einem neuen Rezept.

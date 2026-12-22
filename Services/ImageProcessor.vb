@@ -6199,6 +6199,8 @@ Namespace Services
             If v Is Nothing OrElse v.IsEmpty OrElse Not String.Equals(v.Kind, "Gitter", StringComparison.Ordinal) Then
                 Return New SKPoint(CSng(x), CSng(y))
             End If
+            Dim refined = RefinedWarpMesh.TryGet(v)
+            If refined IsNot Nothing Then Return refined.Forward(x, y, sourceWidth, sourceHeight)
             Return ImageGeometryMapper.MeshPoint(v.Nodes, v.Columns, v.Rows, x, y, sourceWidth, sourceHeight)
         End Function
 
@@ -6211,6 +6213,8 @@ Namespace Services
                 source = New SKPoint(CSng(x), CSng(y))
                 Return True
             End If
+            Dim refined = RefinedWarpMesh.TryGet(v)
+            If refined IsNot Nothing Then Return refined.TryInverse(x, y, sourceWidth, sourceHeight, source)
             Return ImageGeometryMapper.MeshInversePoint(v.Nodes, v.Columns, v.Rows, x, y,
                                                         sourceWidth, sourceHeight, source)
         End Function
@@ -9272,8 +9276,24 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 sum += v.Nodes(i)
                 weighted += v.Nodes(i) * (i + 1)
             Next
-            Return String.Format(Globalization.CultureInfo.InvariantCulture, "{0}:{1}x{2}:{3:F4}:{4:F4}",
-                                 v.Kind, v.Columns, v.Rows, sum, weighted)
+            Dim plain = String.Format(Globalization.CultureInfo.InvariantCulture, "{0}:{1}x{2}:{3:F4}:{4:F4}",
+                                      v.Kind, v.Columns, v.Rows, sum, weighted)
+            ' Die oertliche Verfeinerung haengt sich nur an, wo es eine gibt: der Schluessel aller
+            ' uebrigen Verzerrungen bleibt, wie er war.
+            If v.RefinementVersion = 0 OrElse v.RefinedNodes Is Nothing Then Return plain
+            Dim fine = 0.0, fineWeighted = 0.0
+            For i = 0 To v.RefinedNodes.Length - 1
+                fine += v.RefinedNodes(i)
+                fineWeighted += v.RefinedNodes(i) * (i + 1)
+            Next
+            Dim cellSum = 0L
+            If v.RefinedCells IsNot Nothing Then
+                For i = 0 To v.RefinedCells.Length - 1
+                    cellSum += CLng(v.RefinedCells(i)) * (i + 1) + If(v.RefinedSubdivisions IsNot Nothing AndAlso i < v.RefinedSubdivisions.Length, v.RefinedSubdivisions(i), 0)
+                Next
+            End If
+            Return String.Format(Globalization.CultureInfo.InvariantCulture, "{0}:r{1}:{2}:{3}:{4:F6}:{5:F6}",
+                                 plain, v.RefinementVersion, v.RefinedNodes.Length, cellSum, fine, fineWeighted)
         End Function
 
         ''' <summary>Die Verzerrung ueber ein KNOTENRASTER (Gitter, Linien, Verformen). Sie steht als
@@ -9293,6 +9313,15 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             If source Is Nothing OrElse adj Is Nothing Then Return source
             Dim v = adj.ImageWarp
             If v Is Nothing OrElse v.IsEmpty OrElse Not String.Equals(v.Kind, "Gitter", StringComparison.Ordinal) Then Return source
+            ' Mit oertlicher Verfeinerung (kleine Pinsel beim Verfluessigen) ueber deren Netz. Ein
+            ' Feld ohne sie nimmt unveraendert den Weg darunter.
+            Dim refined = RefinedWarpMesh.TryGet(v)
+            If refined IsNot Nothing Then
+                Dim refinedResult = ImageGeometryMapper.WarpOverRefinedGrid(source, refined, source.Width, source.Height, 0, 0)
+                If refinedResult Is Nothing Then Return source
+                occupied = Nothing
+                Return refinedResult
+            End If
             Dim count = (v.Columns + 1) * (v.Rows + 1)
             ' Unbewegt heisst unbenutzt: kein Umkopieren, keine Neuabtastung.
             Dim moved = False

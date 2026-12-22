@@ -912,9 +912,12 @@ Namespace ViewModels
 
         ''' <summary>Der gemeinsame Weg fuer Gitter und Verformen: aus den Knoten in ANZEIGE-Prozent
         ''' wird die Kopie in Anzeigegroesse verzerrt und als Vorschau ueber das Bild gelegt.
-        ''' <paramref name="holder"/> vermerkt, wer den Vorschaukanal haelt.</summary>
+        ''' <paramref name="holder"/> vermerkt, wer den Vorschaukanal haelt. <paramref name="refined"/>
+        ''' ist das Feld des Verfluessigens mit verfeinerten Maschen: dann zeichnet die Vorschau
+        ''' dessen Netz, dasselbe, das das Rezept spaeter zeichnet.</summary>
         Private Sub RefreshWarpPreview(columns As Integer, rows As Integer,
-                                       values As Double(), holder As String)
+                                       values As Double(), holder As String,
+                                       Optional refined As RefinedWarpMesh = Nothing)
             If _gridPreviewBase Is Nothing OrElse _gridPreviewSourceX Is Nothing Then Return
             If values Is Nothing OrElse values.Length < 4 Then Return
             Dim bw = _gridPreviewBase.Width, bh = _gridPreviewBase.Height
@@ -949,9 +952,11 @@ Namespace ViewModels
                     zx(i) += ox
                     zy(i) += oy
                 Next
-                Dim wide = ImageGeometryMapper.WarpOverGridTo(
-                    _gridPreviewBase, CInt(bw + 2 * ox), CInt(bh + 2 * oy), columns, rows, zx, zy,
-                    _gridPreviewSourceX, _gridPreviewSourceY)
+                Dim wide = If(refined IsNot Nothing,
+                              ImageGeometryMapper.WarpOverRefinedGrid(_gridPreviewBase, refined, CInt(bw + 2 * ox), CInt(bh + 2 * oy), ox, oy),
+                              ImageGeometryMapper.WarpOverGridTo(
+                                  _gridPreviewBase, CInt(bw + 2 * ox), CInt(bh + 2 * oy), columns, rows, zx, zy,
+                                  _gridPreviewSourceX, _gridPreviewSourceY))
                 If wide Is Nothing Then Return
                 Using wide
                     ' SrcATop: abgedunkelt wird nur, wo Bild liegt - der leere Rand bleibt leer.
@@ -971,9 +976,11 @@ Namespace ViewModels
             End If
             SetToolPreviewMargin(0)
 
-            Dim warped = ImageGeometryMapper.WarpOverGrid(
-                _gridPreviewBase, columns, rows, zx, zy,
-                _gridPreviewSourceX, _gridPreviewSourceY)
+            Dim warped = If(refined IsNot Nothing,
+                            ImageGeometryMapper.WarpOverRefinedGrid(_gridPreviewBase, refined, bw, bh, 0, 0),
+                            ImageGeometryMapper.WarpOverGrid(
+                                _gridPreviewBase, columns, rows, zx, zy,
+                                _gridPreviewSourceX, _gridPreviewSourceY))
             ' Gleiches Objekt zurueck heisst: unbewegt, also nichts zu zeigen.
             If warped Is Nothing OrElse Object.ReferenceEquals(warped, _gridPreviewBase) Then
                 DisposeGridPreview()
@@ -1039,6 +1046,9 @@ Namespace ViewModels
             Public Lines As List(Of WarpLine)
             Public LiquifyX As Double()
             Public LiquifyY As Double()
+            ''' <summary>Die verfeinerten Maschen des Verfluessigens, mit dem Editor geteilt (er
+            ''' kopiert vor dem Schreiben, siehe WritableLiquifyCell).</summary>
+            Public LiquifyCells As Dictionary(Of Integer, RefinedCell)
             ''' <summary>Die Perspektivlinien (EditorViewModelPerspectiveGuides.vb). Ihr Ergebnis
             ''' steht in den Ecken und damit im Rezept des Schritts; die Linien selbst nicht.</summary>
             Public PerspectiveGuides As List(Of PerspectiveGuideLine)
@@ -1063,6 +1073,7 @@ Namespace ViewModels
                 .Lines = _linien.Select(Function(l) l.Clone()).ToList(),
                 .LiquifyX = If(liquifyMoved, CType(_liquifyX.Clone(), Double()), Nothing),
                 .LiquifyY = If(liquifyMoved, CType(_liquifyY.Clone(), Double()), Nothing),
+                .LiquifyCells = If(liquifyMoved, ShareLiquifyCells(), Nothing),
                 .PerspectiveGuides = CapturePerspectiveGuides(),
                 .PerspectiveGuideStraightenBase = _perspectiveGuideStraightenBase}
         End Function
@@ -1088,6 +1099,7 @@ Namespace ViewModels
             If state.LiquifyX IsNot Nothing AndAlso state.LiquifyY IsNot Nothing Then
                 _liquifyX = CType(state.LiquifyX.Clone(), Double())
                 _liquifyY = CType(state.LiquifyY.Clone(), Double())
+                SetLiquifyCells(state.LiquifyCells)
             Else
                 ResetLiquifyNodes()
             End If
@@ -1105,7 +1117,7 @@ Namespace ViewModels
             ' Am Bild zeigt erst die Vorschau, wo das Feld nach dem Zurueckholen steht.
             If IsWarpLiquify AndAlso Not WarpsTheObject AndAlso HasLiquifyChanges Then
                 PrepareWarpPreview(LiquifySteps, LiquifySteps, AddressOf GridPointToDisplay)
-                RefreshWarpPreview(LiquifySteps, LiquifySteps, LiquifyDisplayValues(), "Liquify")
+                RefreshLiquifyPreview()
             End If
             Me.RaisePropertyChanged(NameOf(WarpGridSize))
             Me.RaisePropertyChanged(NameOf(WarpGridValues))
@@ -2773,7 +2785,8 @@ Namespace ViewModels
                                   xs As Double(), ys As Double(),
                                   Optional afterApply As Action = Nothing,
                                   Optional meshSteps As Integer = MaxImageWarpSteps,
-                                  Optional decimals As Integer = -1)
+                                  Optional decimals As Integer = -1,
+                                  Optional refinedWarp As ObjectWarp = Nothing)
             If Not HasDocument Then Return
 
             PushUndo(CombineHistoryLabel("Verzerren", "Verformen"))
@@ -2791,16 +2804,33 @@ Namespace ViewModels
             ' Fuer sie rahmt MapDisplayWarpToObjectSpace die sichtbare Abbildung mit dem passenden
             ' Hin- und Rueckweg ein, wie es die Perspektive bereits tut.
             Dim displayMapping = NodeMapping(columns, rows, xs, ys)
-            ApplyWarpToObjects(MapDisplayWarpToObjectSpace(displayMapping), meshSteps)
+            ' Mit verfeinerten Maschen (Verfluessigen mit kleinem Pinsel) folgen die Objekte dem
+            ' feinen Feld, ausgewertet auf ihrem eigenen Raster; das Rezept bekommt das Feld selbst.
+            Dim refined = RefinedWarpMesh.TryGet(refinedWarp)
+            Dim objectMapping = displayMapping
+            If refined IsNot Nothing Then
+                objectMapping = Function(px As Double, py As Double) As (X As Double, Y As Double)
+                                    Dim p = refined.Forward(px, py, 100.0, 100.0)
+                                    Return (CDbl(p.X), CDbl(p.Y))
+                                End Function
+            End If
+            ApplyWarpToObjects(MapDisplayWarpToObjectSpace(objectMapping), meshSteps)
             ' Nicht mit einer eventuell früheren Verzerrung zusammenfalten: ihre Reihenfolge
             ' gegenüber Crop, Drehung und Leinwand ist sichtbar. Jede bestätigte Verzerrung wird
             ' deshalb als eigener Pipeline-Schritt abgelegt. Ein noch aus einem ALTEN Rezept
             ' stammendes Feld (_imageWarp) bleibt dabei unangetastet: es gehoert an den Anfang der
             ' Kette, und es in den neuen Schritt zu falten wuerde es hinter Beschnitt und Drehung
             ' schieben - das Bild spraenge beim ersten neuen Zug.
+            Dim recipeWarp = BuildWarpMesh(displayMapping, meshSteps, decimals)
+            If refined IsNot Nothing Then
+                recipeWarp.RefinementVersion = refinedWarp.RefinementVersion
+                recipeWarp.RefinedCells = refinedWarp.RefinedCells
+                recipeWarp.RefinedSubdivisions = refinedWarp.RefinedSubdivisions
+                recipeWarp.RefinedNodes = refinedWarp.RefinedNodes
+            End If
             _geometryOperations.Add(New GeometryOperation With {
                 .Kind = "warp",
-                .Adjustments = New ImageAdjustments With {.ImageWarp = BuildWarpMesh(displayMapping, meshSteps, decimals)}})
+                .Adjustments = New ImageAdjustments With {.ImageWarp = recipeWarp}})
             RaiseImageWarpChanged()
             afterApply?.Invoke()
             StatusText = LocalizationService.T("Verzerrung angewendet")

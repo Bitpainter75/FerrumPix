@@ -34,11 +34,41 @@ Namespace ViewModels
         ''' Rezept.</summary>
         Private Const LiquifyDecimals As Integer = 4
 
+        ''' <summary>OERTLICH FEINER. Das Raster von 128 Maschen liegt bei 6000 Bildpunkten rund 47
+        ''' Punkte auseinander; ein Tupfer, kleiner als eine Masche, fiel zwischen die Knoten und
+        ''' wirkte je nach Lage voll, schwach oder gar nicht (gemessen: Pinsel von 10 Punkten an 14 von
+        ''' 16 Stellen ohne Wirkung). Unter einem Tupfer, dem das Raster zu grob ist, bekommen die
+        ''' Maschen deshalb ein eigenes feines Raster (<see cref="RefinedWarpMesh"/>), so fein, dass
+        ''' der Abstand der Knoten hoechstens ein Drittel des Radius ist: soviel braucht die Glocke
+        ''' (Sigma ein Drittel des Radius), um als Glocke anzukommen. Am Bild, nicht am Objekt: dessen
+        ''' Verzerrung kennt keine Verfeinerung.</summary>
+        Private Const LiquifyFineSpacingPerRadius As Double = 1.0 / 3.0
+
+        ''' <summary>Feiner als ein Bildpunkt wird nicht geteilt.</summary>
+        Private Const LiquifyMinFineSpacing As Double = 1.0
+
+        ''' <summary>Hoechstens so viele feine Knoten: je 16 Byte im Editor, im Rezept je Knoten zwei
+        ''' Zahlen, bewegte mit vier Nachkommastellen. Eine Million sind bei 6000 Bildpunkten rund 900
+        ''' Maschen in der feinsten Teilung, gut ein Zwanzigstel des Bildes. Danach wird nicht weiter
+        ''' verfeinert, der Pinsel wirkt dann auf dem, was da ist.</summary>
+        Private Const LiquifyFineNodeBudget As Integer = 1000000
+
         Private _liquifyX As Double() = Nothing
         Private _liquifyY As Double() = Nothing
         ''' Der beiseitegelegte BILD-Stand, solange ein Objekt markiert ist (siehe RefreshWarpSpace).
         Private _liquifyImageX As Double() = Nothing
         Private _liquifyImageY As Double() = Nothing
+        Private _liquifyImageCells As Dictionary(Of Integer, RefinedCell) = Nothing
+
+        ''' <summary>Die verfeinerten Maschen (Schluessel Zeile mal 128 plus Spalte), Versatz gegenueber
+        ''' der unverfeinerten Masche in Verzerrraum-Prozent.</summary>
+        Private _liquifyCells As New Dictionary(Of Integer, RefinedCell)()
+        ''' <summary>Maschen, die ein Rueckgaengig-Stand mitbenutzt: vor dem Schreiben kopieren.</summary>
+        Private ReadOnly _liquifySharedCells As New HashSet(Of Integer)()
+        ''' <summary>Je verfeinerte Masche die Huelle ihrer jetzigen Knoten in Verzerrraum-Prozent
+        ''' (links, oben, rechts, unten): so findet ein Tupfer die Maschen, die er trifft.</summary>
+        Private ReadOnly _liquifyCellBounds As New Dictionary(Of Integer, Double())()
+        Private _liquifyFineNodes As Integer
 
         Private _liquifyBrush As String = "Push"
         Private _liquifySize As Double = 150
@@ -170,7 +200,53 @@ Namespace ViewModels
                     _liquifyY(i) = rowIdx * 100.0 / LiquifySteps
                 Next
             Next
+            SetLiquifyCells(Nothing)
         End Sub
+
+        ''' <summary>Die verfeinerten Maschen ersetzen (Nothing: keine). Die uebergebenen werden
+        ''' mitbenutzt, nicht kopiert; geschrieben wird erst nach einer Kopie.</summary>
+        Private Sub SetLiquifyCells(cells As IDictionary(Of Integer, RefinedCell))
+            _liquifyCells = If(cells Is Nothing, New Dictionary(Of Integer, RefinedCell)(), New Dictionary(Of Integer, RefinedCell)(cells))
+            _liquifySharedCells.Clear()
+            _liquifyCellBounds.Clear()
+            _liquifyFineNodes = 0
+            If _liquifyCells.Count = 0 Then Return
+            Dim nodes = LiquifyNodesInterleaved()
+            For Each pair In _liquifyCells
+                _liquifySharedCells.Add(pair.Key)
+                _liquifyFineNodes += (pair.Value.M + 1) * (pair.Value.M + 1)
+                UpdateLiquifyCellBounds(pair.Key, nodes)
+            Next
+        End Sub
+
+        ''' <summary>Die verfeinerten Maschen fuer einen Rueckgaengig-Stand oder das Beiseitelegen:
+        ''' dieselben Objekte, ab jetzt von beiden Seiten nur noch gelesen.</summary>
+        Private Function ShareLiquifyCells() As Dictionary(Of Integer, RefinedCell)
+            For Each key In _liquifyCells.Keys
+                _liquifySharedCells.Add(key)
+            Next
+            Return New Dictionary(Of Integer, RefinedCell)(_liquifyCells)
+        End Function
+
+        ''' <summary>Eine Masche zum Schreiben holen; teilt sie ein Rueckgaengig-Stand, erst kopieren.</summary>
+        Private Function WritableLiquifyCell(key As Integer) As RefinedCell
+            Dim cell = _liquifyCells(key)
+            If _liquifySharedCells.Remove(key) Then
+                cell = cell.Clone()
+                _liquifyCells(key) = cell
+            End If
+            Return cell
+        End Function
+
+        ''' <summary>Traegt eine verfeinerte Masche einen sichtbaren Versatz?</summary>
+        Private Function LiquifyCellsMoved() As Boolean
+            For Each cell In _liquifyCells.Values
+                For i = 0 To cell.DX.Length - 1
+                    If Math.Abs(cell.DX(i)) > 0.0005 OrElse Math.Abs(cell.DY(i)) > 0.0005 Then Return True
+                Next
+            Next
+            Return False
+        End Function
 
         Public ReadOnly Property HasLiquifyChanges As Boolean
             Get
@@ -183,9 +259,24 @@ Namespace ViewModels
                            Math.Abs(_liquifyY(i) - rowIdx * 100.0 / LiquifySteps) > 0.0005 Then Return True
                     Next
                 Next
-                Return False
+                Return LiquifyCellsMoved()
             End Get
         End Property
+
+        ''' <summary>Das offene Feld als Rezeptwert: das Raster von 128 Maschen samt verfeinerten
+        ''' Maschen, in Verzerrraum-Prozent. Die Vorschau zeichnet daraus, "Anwenden" legt es ab.
+        ''' <paramref name="decimals"/> rundet wie im Rezept, -1 gar nicht.</summary>
+        Friend Function LiquifyFieldAsWarp(Optional decimals As Integer = -1) As ObjectWarp
+            PrepareLiquify()
+            Dim nodes(_liquifyX.Length * 2 - 1) As Double
+            For i = 0 To _liquifyX.Length - 1
+                nodes(i * 2) = If(decimals >= 0, Math.Round(_liquifyX(i), decimals), _liquifyX(i))
+                nodes(i * 2 + 1) = If(decimals >= 0, Math.Round(_liquifyY(i), decimals), _liquifyY(i))
+            Next
+            Dim warp = New ObjectWarp With {.Kind = "Gitter", .Columns = LiquifySteps, .Rows = LiquifySteps, .Nodes = nodes}
+            RefinedWarpMesh.WriteCells(warp, _liquifyCells, decimals)
+            Return warp
+        End Function
 
         ''' <summary>Die Knoten in ANZEIGE-Prozent, in der Form von WarpGridValues: Spalten,
         ''' Zeilen, dann je Knoten x und y. Die Vorschau zeichnet daraus.</summary>
@@ -243,6 +334,12 @@ Namespace ViewModels
             Dim radiusSquared = radius * radius
             Dim twoSigmaSquared = 2.0 * (radius / 3.0) * (radius / 3.0)
             Dim n = LiquifySteps + 1
+
+            ' Ist das Raster fuer diesen Pinsel zu grob, bekommen die Maschen unter ihm ein feines.
+            ' Ihre neue Lage wird VOR dem groben Raster gerechnet: Glaetten liest das Feld vor dem
+            ' Tupfer, und der Versatz gegenueber der Masche ergibt sich erst, wenn deren Ecken stehen.
+            If Not WarpsTheObject Then RefineLiquifyUnder(centerX, centerY, radius, scale)
+            Dim fine = DabLiquifyCells(centerX, centerY, dx, dy, radius, k, scale)
 
             ' Glaetten braucht die Nachbarn VOR dem Tupfer, sonst haengt das Ergebnis an der
             ' Reihenfolge, in der die Knoten durchlaufen werden.
@@ -313,6 +410,259 @@ Namespace ViewModels
                 Next
             Next
             PinLiquifyEdges()
+            CommitLiquifyCells(fine)
+        End Sub
+
+        ' ── Die verfeinerten Maschen ────────────────────────────────────────────
+
+        ''' <summary>Gibt den Maschen unter einem Tupfer ein feines Raster, wenn das grobe fuer
+        ''' diesen Radius zu grob ist (siehe <see cref="LiquifyFineSpacingPerRadius"/>). Getroffen
+        ''' ist jede Masche, deren jetzige Lage die Scheibe samt einem feinen Schritt beruehrt; so
+        ''' liegt jeder Knoten, den der Tupfer bewegt, in einer Masche, die fein genug ist, und keine
+        ''' Kante zu einer groeberen Nachbarin schneidet ihm die Wirkung ab. Eine schon verfeinerte
+        ''' Masche wird nur feiner, nie groeber; die Teilung verdoppelt sich und bildet das Feld dabei
+        ''' exakt ab (die neuen Dreiecke liegen in den alten).</summary>
+        Private Sub RefineLiquifyUnder(centerX As Double, centerY As Double, radius As Double,
+                                       scale As (X As Double, Y As Double))
+            Dim spacing = Math.Max(LiquifyMinFineSpacing, radius * LiquifyFineSpacingPerRadius)
+            Dim cellWidth = scale.X * 100.0 / LiquifySteps, cellHeight = scale.Y * 100.0 / LiquifySteps
+            Dim m = 1
+            Do While m < RefinedWarpMesh.MaxSubdivision AndAlso Math.Max(cellWidth, cellHeight) / m > spacing
+                m *= 2
+            Loop
+            If m < 2 Then Return
+            Dim reach = radius + spacing
+            Dim n = LiquifySteps + 1
+            Dim created As New List(Of Integer)()
+            For rowIdx = 0 To LiquifySteps - 1
+                For colIdx = 0 To LiquifySteps - 1
+                    Dim key = rowIdx * LiquifySteps + colIdx
+                    Dim existing As RefinedCell = Nothing
+                    Dim refined = _liquifyCells.TryGetValue(key, existing)
+                    If refined AndAlso existing.M >= m Then Continue For
+                    Dim left, top, right, bottom As Double
+                    If refined Then
+                        Dim b = _liquifyCellBounds(key)
+                        left = b(0) : top = b(1) : right = b(2) : bottom = b(3)
+                    Else
+                        Dim i00 = rowIdx * n + colIdx, i11 = i00 + n + 1
+                        left = Math.Min(Math.Min(_liquifyX(i00), _liquifyX(i00 + 1)), Math.Min(_liquifyX(i11 - 1), _liquifyX(i11)))
+                        right = Math.Max(Math.Max(_liquifyX(i00), _liquifyX(i00 + 1)), Math.Max(_liquifyX(i11 - 1), _liquifyX(i11)))
+                        top = Math.Min(Math.Min(_liquifyY(i00), _liquifyY(i00 + 1)), Math.Min(_liquifyY(i11 - 1), _liquifyY(i11)))
+                        bottom = Math.Max(Math.Max(_liquifyY(i00), _liquifyY(i00 + 1)), Math.Max(_liquifyY(i11 - 1), _liquifyY(i11)))
+                    End If
+                    Dim gapX = Math.Max(0.0, Math.Max(left * scale.X - centerX, centerX - right * scale.X))
+                    Dim gapY = Math.Max(0.0, Math.Max(top * scale.Y - centerY, centerY - bottom * scale.Y))
+                    If gapX * gapX + gapY * gapY > reach * reach Then Continue For
+                    Dim added = (m + 1) * (m + 1) - If(refined, (existing.M + 1) * (existing.M + 1), 0)
+                    If _liquifyFineNodes + added > LiquifyFineNodeBudget Then Continue For
+                    Dim count = (m + 1) * (m + 1)
+                    Dim cell = If(refined, UpsampleLiquifyCell(existing, m),
+                                  New RefinedCell With {.M = m, .DX = New Double(count - 1) {}, .DY = New Double(count - 1) {}})
+                    _liquifyCells(key) = cell
+                    _liquifySharedCells.Remove(key)
+                    _liquifyFineNodes += added
+                    created.Add(key)
+                Next
+            Next
+            If created.Count = 0 Then Return
+            Dim nodes = LiquifyNodesInterleaved()
+            Dim changed = RefinedWarpMesh.ResolveEdges(LiquifySteps, LiquifySteps, _liquifyCells, created, AddressOf WritableLiquifyCell)
+            For Each key In created
+                UpdateLiquifyCellBounds(key, nodes)
+            Next
+            For Each key In changed
+                UpdateLiquifyCellBounds(key, nodes)
+            Next
+        End Sub
+
+        ''' <summary>Dieselbe Masche mit der Teilung <paramref name="m"/> (ein Vielfaches der alten,
+        ''' beides Zweierpotenzen): der Versatz an den neuen Knoten ueber die Dreiecke des alten feinen
+        ''' Rasters. Die neuen Dreiecke liegen ganz in den alten, das Feld bleibt also, wie es war.</summary>
+        Private Shared Function UpsampleLiquifyCell(cell As RefinedCell, m As Integer) As RefinedCell
+            Dim count = (m + 1) * (m + 1)
+            Dim result As New RefinedCell With {.M = m, .DX = New Double(count - 1) {}, .DY = New Double(count - 1) {}}
+            Dim old = cell.M
+            Dim ratio = m \ old
+            For j = 0 To m
+                Dim fj = Math.Min(old - 1, j \ ratio)
+                Dim tv = (j - fj * ratio) / CDbl(ratio)
+                For i = 0 To m
+                    Dim fi = Math.Min(old - 1, i \ ratio)
+                    Dim tu = (i - fi * ratio) / CDbl(ratio)
+                    Dim a = fj * (old + 1) + fi, b = a + 1, c = a + old + 1, d = c + 1
+                    Dim k = j * (m + 1) + i
+                    RefinedWarpMesh.InterpolateCell(cell.DX(a), cell.DY(a), cell.DX(b), cell.DY(b),
+                                                    cell.DX(c), cell.DY(c), cell.DX(d), cell.DY(d),
+                                                    tu, tv, result.DX(k), result.DY(k))
+                Next
+            Next
+            Return result
+        End Function
+
+        ''' <summary>Die jetzige Lage der feinen Knoten einer Masche, in Verzerrraum-Prozent.</summary>
+        Private Function LiquifyCellPositions(key As Integer, cell As RefinedCell, nodes As Double()) As (X As Double(), Y As Double())
+            Dim count = (cell.M + 1) * (cell.M + 1)
+            Dim x(count - 1) As Double, y(count - 1) As Double
+            RefinedWarpMesh.BaseNodes(LiquifySteps, nodes, key, cell.M, x, y)
+            For i = 0 To count - 1
+                x(i) += cell.DX(i)
+                y(i) += cell.DY(i)
+            Next
+            Return (x, y)
+        End Function
+
+        ''' <summary>Die Knoten des groben Rasters in der Form des Rezepts (je Knoten x, y). Nur fuer
+        ''' die Rechnung an einzelnen Maschen; die Haelfte reichte, aber eine zweite Formel fuer die
+        ''' Masche waere eine zweite Gelegenheit, dass Editor und Renderer auseinanderlaufen.</summary>
+        Private Function LiquifyNodesInterleaved() As Double()
+            If _liquifyInterleaved Is Nothing OrElse _liquifyInterleaved.Length <> _liquifyX.Length * 2 Then
+                ReDim _liquifyInterleaved(_liquifyX.Length * 2 - 1)
+            End If
+            For i = 0 To _liquifyX.Length - 1
+                _liquifyInterleaved(i * 2) = _liquifyX(i)
+                _liquifyInterleaved(i * 2 + 1) = _liquifyY(i)
+            Next
+            Return _liquifyInterleaved
+        End Function
+
+        Private _liquifyInterleaved As Double()
+
+        Private Sub UpdateLiquifyCellBounds(key As Integer, nodes As Double())
+            Dim cell As RefinedCell = Nothing
+            If Not _liquifyCells.TryGetValue(key, cell) Then
+                _liquifyCellBounds.Remove(key)
+                Return
+            End If
+            Dim p = LiquifyCellPositions(key, cell, nodes)
+            _liquifyCellBounds(key) = {p.X.Min(), p.Y.Min(), p.X.Max(), p.Y.Max()}
+        End Sub
+
+        ''' <summary>Was ein Tupfer an den feinen Knoten bewegt: je getroffene Masche die neue Lage
+        ''' aller ihrer Knoten in Verzerrraum-Prozent. Dieselben Profile wie am groben Raster (siehe
+        ''' <see cref="ApplyLiquifyDab"/>); Glaetten mittelt ueber die vier Nachbarn im Abstand der
+        ''' feinen Knoten und liest sie aus dem Feld vor dem Tupfer, auch ueber die Masche hinaus.</summary>
+        Private Function DabLiquifyCells(centerX As Double, centerY As Double, dx As Double, dy As Double,
+                                         radius As Double, k As Double,
+                                         scale As (X As Double, Y As Double)) As List(Of (Key As Integer, X As Double(), Y As Double()))
+            Dim result As New List(Of (Key As Integer, X As Double(), Y As Double()))()
+            If _liquifyCells.Count = 0 Then Return result
+            Dim radiusSquared = radius * radius
+            Dim twoSigmaSquared = 2.0 * (radius / 3.0) * (radius / 3.0)
+            Dim fieldBefore As RefinedWarpMesh = Nothing
+            Dim nodes = LiquifyNodesInterleaved()
+            For Each pair In _liquifyCells
+                Dim b = _liquifyCellBounds(pair.Key)
+                Dim gapX = Math.Max(0.0, Math.Max(b(0) * scale.X - centerX, centerX - b(2) * scale.X))
+                Dim gapY = Math.Max(0.0, Math.Max(b(1) * scale.Y - centerY, centerY - b(3) * scale.Y))
+                If gapX * gapX + gapY * gapY >= radiusSquared Then Continue For
+                Dim cell = pair.Value
+                Dim m = cell.M
+                Dim p = LiquifyCellPositions(pair.Key, cell, nodes)
+                Dim col = pair.Key Mod LiquifySteps, row = pair.Key \ LiquifySteps
+                Dim fineStep = 100.0 / (LiquifySteps * m)
+                Dim newX = CType(p.X.Clone(), Double()), newY = CType(p.Y.Clone(), Double())
+                For j = 0 To m
+                    For i = 0 To m
+                        Dim idx = j * (m + 1) + i
+                        Dim px = p.X(idx) * scale.X, py = p.Y(idx) * scale.Y
+                        Dim ox = px - centerX, oy = py - centerY
+                        Dim distanceSquared = ox * ox + oy * oy
+                        If distanceSquared >= radiusSquared Then Continue For
+                        Dim bell = Math.Exp(-distanceSquared / twoSigmaSquared)
+                        Dim restX = (col * m + i) * 100.0 / (LiquifySteps * m)
+                        Dim restY = (row * m + j) * 100.0 / (LiquifySteps * m)
+                        Dim nx = px, ny = py
+                        Select Case _liquifyBrush
+                            Case "Push"
+                                Dim w = k * bell
+                                nx += dx * scale.X * w
+                                ny += dy * scale.Y * w
+                            Case "Bloat", "Pucker"
+                                Dim distance = Math.Sqrt(distanceSquared)
+                                If distance < 0.000001 Then Continue For
+                                Dim t = distance / radius
+                                Dim profile = t * (1.0 - t) * (1.0 - t) * 27.0 / 4.0
+                                Dim amount = radius * 0.03 * k * profile
+                                If _liquifyBrush = "Pucker" Then amount = -amount
+                                nx += ox / distance * amount
+                                ny += oy / distance * amount
+                            Case "TwirlRight", "TwirlLeft"
+                                Dim angle = 0.06 * k * bell
+                                If _liquifyBrush = "TwirlLeft" Then angle = -angle
+                                Dim c = Math.Cos(angle), s = Math.Sin(angle)
+                                nx = centerX + ox * c - oy * s
+                                ny = centerY + ox * s + oy * c
+                            Case "Reconstruct"
+                                Dim w = Math.Min(1.0, 0.15 * k * bell)
+                                nx += (restX * scale.X - px) * w
+                                ny += (restY * scale.Y - py) * w
+                            Case "Smooth"
+                                If fieldBefore Is Nothing Then fieldBefore = RefinedWarpMesh.TryGet(LiquifyFieldAsWarp())
+                                Dim sumX = 0.0, sumY = 0.0, count = 0
+                                For Each nb In {(restX - fineStep, restY), (restX + fineStep, restY), (restX, restY - fineStep), (restX, restY + fineStep)}
+                                    If nb.Item1 < -0.000001 OrElse nb.Item1 > 100.000001 OrElse nb.Item2 < -0.000001 OrElse nb.Item2 > 100.000001 Then Continue For
+                                    Dim at = If(fieldBefore Is Nothing,
+                                                ImageGeometryMapper.MeshPoint(nodes, LiquifySteps, LiquifySteps, nb.Item1, nb.Item2, 100.0, 100.0),
+                                                fieldBefore.Forward(nb.Item1, nb.Item2, 100.0, 100.0))
+                                    sumX += at.X - nb.Item1
+                                    sumY += at.Y - nb.Item2
+                                    count += 1
+                                Next
+                                If count = 0 Then Continue For
+                                Dim w = Math.Min(1.0, 0.3 * k * bell)
+                                nx += (sumX / count - (p.X(idx) - restX)) * w * scale.X
+                                ny += (sumY / count - (p.Y(idx) - restY)) * w * scale.Y
+                        End Select
+                        newX(idx) = nx / scale.X
+                        newY(idx) = ny / scale.Y
+                    Next
+                Next
+                result.Add((pair.Key, newX, newY))
+            Next
+            Return result
+        End Function
+
+        ''' <summary>Uebernimmt, was <see cref="DabLiquifyCells"/> gerechnet hat, nachdem das grobe
+        ''' Raster steht: der Versatz ist die neue Lage minus die Masche mit ihren NEUEN Ecken. Danach
+        ''' bleiben die Knoten am Bildrand auf ihrer Kante, und die Kanten werden lueckenlos.</summary>
+        Private Sub CommitLiquifyCells(fine As List(Of (Key As Integer, X As Double(), Y As Double())))
+            If fine Is Nothing OrElse fine.Count = 0 Then Return
+            Dim nodes = LiquifyNodesInterleaved()
+            Dim keys As New List(Of Integer)()
+            For Each entry In fine
+                Dim cell = WritableLiquifyCell(entry.Key)
+                Dim m = cell.M
+                Dim count = (m + 1) * (m + 1)
+                Dim baseX(count - 1) As Double, baseY(count - 1) As Double
+                RefinedWarpMesh.BaseNodes(LiquifySteps, nodes, entry.Key, m, baseX, baseY)
+                Dim col = entry.Key Mod LiquifySteps, row = entry.Key \ LiquifySteps
+                For j = 0 To m
+                    For i = 0 To m
+                        Dim idx = j * (m + 1) + i
+                        Dim x = entry.X(idx), y = entry.Y(idx)
+                        ' Wie PinLiquifyEdges: am Bildrand bleibt der Knoten auf seiner Kante.
+                        If (row = 0 AndAlso j = 0) OrElse (row = LiquifySteps - 1 AndAlso j = m) Then
+                            y = baseY(idx)
+                            x = Math.Max(0.0, Math.Min(100.0, x))
+                        End If
+                        If (col = 0 AndAlso i = 0) OrElse (col = LiquifySteps - 1 AndAlso i = m) Then
+                            x = baseX(idx)
+                            y = Math.Max(0.0, Math.Min(100.0, y))
+                        End If
+                        cell.DX(idx) = x - baseX(idx)
+                        cell.DY(idx) = y - baseY(idx)
+                    Next
+                Next
+                keys.Add(entry.Key)
+            Next
+            Dim changed = RefinedWarpMesh.ResolveEdges(LiquifySteps, LiquifySteps, _liquifyCells, keys, AddressOf WritableLiquifyCell)
+            For Each key In keys
+                UpdateLiquifyCellBounds(key, nodes)
+            Next
+            For Each key In changed
+                UpdateLiquifyCellBounds(key, nodes)
+            Next
         End Sub
 
         ''' <summary>Randknoten bleiben auf ihrer Kante und laufen nur an ihr entlang. Sonst zoege
@@ -427,9 +777,17 @@ Namespace ViewModels
             Else
                 QueueWarpPreview(Sub()
                                      If EnsureWarpPreviewBase("Liquify") Then PrepareWarpPreview(LiquifySteps, LiquifySteps, AddressOf GridPointToDisplay)
-                                     RefreshWarpPreview(LiquifySteps, LiquifySteps, LiquifyDisplayValues(), "Liquify")
+                                     RefreshLiquifyPreview()
                                  End Sub)
             End If
+        End Sub
+
+        ''' <summary>Die Vorschau am Bild. Mit verfeinerten Maschen zeichnet sie dasselbe Netz, das
+        ''' "Anwenden" ins Rezept legt; ohne sie wie Gitter und Verformen.</summary>
+        Private Sub RefreshLiquifyPreview()
+            Dim refined As RefinedWarpMesh = Nothing
+            If _liquifyCells.Count > 0 AndAlso Not WarpsTheObject Then refined = RefinedWarpMesh.TryGet(LiquifyFieldAsWarp())
+            RefreshWarpPreview(LiquifySteps, LiquifySteps, LiquifyDisplayValues(), "Liquify", refined)
         End Sub
 
         ' ── Zuruecksetzen und Uebernehmen ───────────────────────────────────────
@@ -454,6 +812,13 @@ Namespace ViewModels
         Public Sub ApplyLiquifyWarp()
             If WarpsTheObject Then Return
             If Not HasLiquifyChanges Then Return
+            ' Mit verfeinerten Maschen kommen sie an den Rezeptschritt; ohne bleibt es der Weg, den
+            ' jedes Verfluessigen vor ihnen nahm.
+            Dim refinedWarp As ObjectWarp = Nothing
+            If _liquifyCells.Count > 0 Then
+                refinedWarp = LiquifyFieldAsWarp(LiquifyDecimals)
+                If RefinedWarpMesh.TryGet(refinedWarp) Is Nothing Then refinedWarp = Nothing
+            End If
             ApplyNodeWarp(LiquifySteps, LiquifySteps,
                           CType(_liquifyX.Clone(), Double()), CType(_liquifyY.Clone(), Double()),
                           afterApply:=Sub()
@@ -461,7 +826,8 @@ Namespace ViewModels
                               ResetLiquifyNodes()
                               Me.RaisePropertyChanged(NameOf(HasLiquifyChanges))
                           End Sub,
-                          meshSteps:=LiquifySteps, decimals:=LiquifyDecimals)
+                          meshSteps:=LiquifySteps, decimals:=LiquifyDecimals,
+                          refinedWarp:=refinedWarp)
         End Sub
 
         ' ── Am markierten Objekt ────────────────────────────────────────────────
@@ -519,6 +885,7 @@ Namespace ViewModels
             PrepareLiquify()
             _liquifyImageX = CType(_liquifyX.Clone(), Double())
             _liquifyImageY = CType(_liquifyY.Clone(), Double())
+            _liquifyImageCells = ShareLiquifyCells()
         End Sub
 
         ''' <summary>Den Bildstand zurueckholen, sobald wieder das Bild gemeint ist.</summary>
@@ -527,6 +894,7 @@ Namespace ViewModels
             If _liquifyImageX IsNot Nothing AndAlso _liquifyImageX.Length = count Then
                 _liquifyX = CType(_liquifyImageX.Clone(), Double())
                 _liquifyY = CType(_liquifyImageY.Clone(), Double())
+                SetLiquifyCells(_liquifyImageCells)
             Else
                 ResetLiquifyNodes()
             End If

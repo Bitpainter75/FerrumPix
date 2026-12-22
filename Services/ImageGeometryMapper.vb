@@ -540,6 +540,147 @@ Namespace Services
             Return True
         End Function
 
+        ''' <summary>Zeichnet ein Knotenraster mit oertlicher Verfeinerung (<see cref="RefinedWarpMesh"/>).
+        ''' Dieselbe Zeichenart wie <see cref="WarpOverGrid"/> (Dreiecke mit dem Bild als Shader,
+        ''' geklemmt, linear, Src auf ein geleertes Ziel); unverfeinerte Maschen bekommen dieselben
+        ''' Ecken und Texturpunkte wie dort. <paramref name="offsetX"/> und <paramref name="offsetY"/>
+        ''' verschieben das Ergebnis im Ziel (die Live-Vorschau zeigt einen Rand um das Bild).
+        '''
+        ''' Anders als bei <see cref="DrawMeshInBands"/> bekommt hier jedes Band nur die Dreiecke,
+        ''' die es beruehrt: ein verfeinertes Feld hat leicht Hunderttausende, und jedes Band alle
+        ''' durchgehen zu lassen kostete mehr als das Zeichnen selbst. Ein Netz aus Dreiecken glaettet
+        ''' Skia nicht, der Ausschnitt je Band aendert also keinen Punkt.</summary>
+        Public Shared Function WarpOverRefinedGrid(source As SKBitmap, mesh As RefinedWarpMesh,
+                                                   targetWidth As Integer, targetHeight As Integer,
+                                                   offsetX As Single, offsetY As Single) As SKBitmap
+            If source Is Nothing OrElse mesh Is Nothing OrElse targetWidth <= 0 OrElse targetHeight <= 0 Then Return Nothing
+            Dim width = source.Width, height = source.Height
+            Dim stepX = width / CSng(mesh.Columns), stepY = height / CSng(mesh.Rows)
+            Dim n = mesh.TriangleCount
+            Dim corners(n * 3 - 1) As SKPoint
+            Dim texture(n * 3 - 1) As SKPoint
+            Dim t = 0
+            ' Ruhelage in Spalten des groben Rasters; ganze Spalten wie in WarpOverGrid.
+            Dim RestPixel = Function(cells As Double, stepSize As Single) As Single
+                                If cells = Math.Floor(cells) Then Return CSng(cells) * stepSize
+                                Return CSng(cells * stepSize)
+                            End Function
+            mesh.ForEachTriangle(
+                Sub(x0, y0, u0, v0, x1, y1, u1, v1, x2, y2, u2, v2)
+                    corners(t) = New SKPoint(CSng(x0 / 100.0 * width) + offsetX, CSng(y0 / 100.0 * height) + offsetY)
+                    texture(t) = New SKPoint(RestPixel(u0, stepX), RestPixel(v0, stepY))
+                    corners(t + 1) = New SKPoint(CSng(x1 / 100.0 * width) + offsetX, CSng(y1 / 100.0 * height) + offsetY)
+                    texture(t + 1) = New SKPoint(RestPixel(u1, stepX), RestPixel(v1, stepY))
+                    corners(t + 2) = New SKPoint(CSng(x2 / 100.0 * width) + offsetX, CSng(y2 / 100.0 * height) + offsetY)
+                    texture(t + 2) = New SKPoint(RestPixel(u2, stepX), RestPixel(v2, stepY))
+                    t += 3
+                End Sub)
+
+            Dim result = New SKBitmap(targetWidth, targetHeight, source.ColorType, source.AlphaType)
+            Using canvas = New SKCanvas(result)
+                canvas.Clear(SKColors.Transparent)
+            End Using
+            If DrawTrianglesInBands(result, source, corners, texture) Then Return result
+            Using canvas = New SKCanvas(result)
+                Using shader = source.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, WarpSampling)
+                    Using paint = New SKPaint With {.IsAntialias = True, .Shader = shader}
+                        Using netz = SKVertices.CreateCopy(SKVertexMode.Triangles, corners, texture, Nothing)
+                            canvas.DrawVertices(netz, SKBlendMode.Src, paint)
+                        End Using
+                    End Using
+                End Using
+            End Using
+            Return result
+        End Function
+
+        ''' <summary>Wie <see cref="DrawMeshInBands"/>, aber mit den Dreiecken je Band vorsortiert.</summary>
+        Private Shared Function DrawTrianglesInBands(result As SKBitmap, source As SKBitmap,
+                                                     corners As SKPoint(), texture As SKPoint()) As Boolean
+            If ImageProcessor.SerialGeometryForChecks OrElse result Is Nothing OrElse source Is Nothing Then Return False
+            Dim info = result.Info
+            If CLng(info.Width) * info.Height < BandedMeshMinPixels Then Return False
+            Dim pixels = result.GetPixels()
+            If pixels = IntPtr.Zero Then Return False
+            Dim rowBytes = result.RowBytes
+            Dim width = info.Width, height = info.Height
+            Dim bandCount = (height + BandedMeshRows - 1) \ BandedMeshRows
+            Dim triangles = corners.Length \ 3
+
+            ' Je Dreieck die Baender, die es beruehrt (ein Punkt Rand gegen Rundung).
+            Dim BandOf = Function(y As Single) As Integer
+                             If Single.IsNaN(y) Then Return 0
+                             Return Math.Max(0, Math.Min(bandCount - 1, CInt(Math.Floor(y / BandedMeshRows))))
+                         End Function
+            Dim counts(bandCount) As Integer
+            Dim firstBand(triangles - 1) As Integer
+            Dim lastBand(triangles - 1) As Integer
+            For tri = 0 To triangles - 1
+                Dim b = tri * 3
+                Dim low = Math.Min(corners(b).Y, Math.Min(corners(b + 1).Y, corners(b + 2).Y))
+                Dim high = Math.Max(corners(b).Y, Math.Max(corners(b + 1).Y, corners(b + 2).Y))
+                firstBand(tri) = BandOf(low - 1.0F)
+                lastBand(tri) = BandOf(high + 1.0F)
+                For band = firstBand(tri) To lastBand(tri)
+                    counts(band) += 1
+                Next
+            Next
+            Dim start(bandCount) As Integer
+            For band = 0 To bandCount - 1
+                start(band + 1) = start(band) + counts(band)
+            Next
+            Dim order(Math.Max(0, start(bandCount) - 1)) As Integer
+            Dim fill = CType(start.Clone(), Integer())
+            For tri = 0 To triangles - 1
+                For band = firstBand(tri) To lastBand(tri)
+                    order(fill(band)) = tri
+                    fill(band) += 1
+                Next
+            Next
+
+            Dim failed = 0
+            Using sourcePixels = source.PeekPixels()
+                If sourcePixels Is Nothing Then Return False
+                Using image = SKImage.FromPixels(sourcePixels)
+                    If image Is Nothing Then Return False
+                    Using shader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, WarpSampling)
+                        Threading.Tasks.Parallel.For(0, bandCount,
+                            Sub(band)
+                                Dim count = start(band + 1) - start(band)
+                                If count = 0 Then Return
+                                Dim bandCorners(count * 3 - 1) As SKPoint
+                                Dim bandTexture(count * 3 - 1) As SKPoint
+                                For q = 0 To count - 1
+                                    Dim b = order(start(band) + q) * 3
+                                    Array.Copy(corners, b, bandCorners, q * 3, 3)
+                                    Array.Copy(texture, b, bandTexture, q * 3, 3)
+                                Next
+                                Using surface = SKSurface.Create(info, pixels, rowBytes)
+                                    If surface Is Nothing Then
+                                        Threading.Interlocked.Exchange(failed, 1)
+                                        Return
+                                    End If
+                                    Dim top = band * BandedMeshRows
+                                    surface.Canvas.ClipRect(New SKRect(0, top, width, Math.Min(height, top + BandedMeshRows)))
+                                    Using paint = New SKPaint With {.IsAntialias = True, .Shader = shader}
+                                        Using netz = SKVertices.CreateCopy(SKVertexMode.Triangles, bandCorners, bandTexture, Nothing)
+                                            surface.Canvas.DrawVertices(netz, SKBlendMode.Src, paint)
+                                        End Using
+                                    End Using
+                                End Using
+                            End Sub)
+                    End Using
+                End Using
+            End Using
+            If failed <> 0 Then
+                Using clear = New SKCanvas(result)
+                    clear.Clear(SKColors.Transparent)
+                End Using
+                Return False
+            End If
+            result.NotifyPixelsChanged()
+            Return True
+        End Function
+
 
         ''' <summary>Wie <see cref="WarpOverGrid"/>, aber mit frei waehlbarer AUSGABEgroesse.
         '''
