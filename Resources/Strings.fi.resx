@@ -15379,4 +15379,7 @@
   <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
     <value>Erotus vaatii kelvollisen kohdistuksen. Suorita ensin Yhdistä tai Esikatselu.</value>
   </data>
+  <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
+    <value>Viimeisen ajon jälkeen muokkaamasi maskit eivät ole missään tuloksessa ja menetetään. Hylätäänkö?</value>
+  </data>
 </root>

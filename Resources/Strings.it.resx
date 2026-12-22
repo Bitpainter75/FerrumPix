@@ -15339,4 +15339,7 @@
   <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
     <value>La differenza richiede un allineamento valido. Esegui prima Unisci o Anteprima.</value>
   </data>
+  <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
+    <value>Le maschere modificate dall'ultima elaborazione non sono in alcun risultato e andranno perse. Scartare?</value>
+  </data>
 </root>

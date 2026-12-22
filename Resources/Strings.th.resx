@@ -15383,4 +15383,7 @@
   <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
     <value>ผลต่างต้องมีการจัดแนวที่ถูกต้อง ให้เรียกใช้ รวม หรือ ภาพตัวอย่าง ก่อน</value>
   </data>
+  <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
+    <value>มาสก์ที่คุณแก้ไขตั้งแต่การประมวลผลครั้งล่าสุดไม่ได้อยู่ในผลลัพธ์ใด และจะหายไป ทิ้งหรือไม่</value>
+  </data>
 </root>

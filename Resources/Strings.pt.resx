@@ -15338,4 +15338,7 @@
   <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
     <value>A diferença requer um alinhamento válido. Execute primeiro Juntar ou Pré-visualização.</value>
   </data>
+  <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
+    <value>As máscaras que editou desde a última execução não estão em nenhum resultado e serão perdidas. Descartar?</value>
+  </data>
 </root>

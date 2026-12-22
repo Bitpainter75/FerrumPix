@@ -15357,4 +15357,7 @@
   <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
     <value>Die Differenz braucht eine gültige Ausrichtung. Erst Zusammenfügen oder Vorschau rechnen.</value>
   </data>
+  <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
+    <value>Die Masken, die du seit dem letzten Lauf bearbeitet hast, stecken in keinem Ergebnis und gehen verloren. Verwerfen?</value>
+  </data>
 </root>

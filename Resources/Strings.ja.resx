@@ -15379,4 +15379,7 @@
   <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
     <value>差分には有効な位置合わせが必要です。先に合成またはプレビューを実行してください。</value>
   </data>
+  <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
+    <value>前回の実行以降に編集したマスクはどの結果にも含まれておらず、失われます。破棄しますか？</value>
+  </data>
 </root>

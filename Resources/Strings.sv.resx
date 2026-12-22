@@ -15379,4 +15379,7 @@
   <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
     <value>Differensen kräver en giltig justering. Kör Slå ihop eller Förhandsvisning först.</value>
   </data>
+  <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
+    <value>Maskerna du har redigerat sedan senaste körningen finns inte i något resultat och går förlorade. Kassera?</value>
+  </data>
 </root>

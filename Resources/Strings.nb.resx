@@ -15379,4 +15379,7 @@
   <data name="Die_Differenz_braucht_eine_g_ltige_Ausrichtung_E_ef495e10" xml:space="preserve">
     <value>Differansen krever en gyldig justering. Kjør Slå sammen eller Forhåndsvisning først.</value>
   </data>
+  <data name="Die_Masken_die_du_seit_dem_letzten_Lauf_bearbeit_23d49989" xml:space="preserve">
+    <value>Maskene du har redigert siden forrige kjøring, finnes ikke i noe resultat og går tapt. Forkaste?</value>
+  </data>
 </root>

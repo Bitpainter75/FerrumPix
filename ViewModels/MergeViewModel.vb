@@ -609,7 +609,7 @@ Namespace ViewModels
             MoveMaskComponentUpCommand = ReactiveCommand.Create(Of Integer)(Sub(index) MoveMaskComponent(index, -1))
             MoveMaskComponentDownCommand = ReactiveCommand.Create(Of Integer)(Sub(index) MoveMaskComponent(index, 1))
             CycleMaskComponentModeCommand = ReactiveCommand.Create(Of Integer)(Sub(index) CycleMaskComponentMode(index))
-            RestoreCheckpointCommand = ReactiveCommand.Create(Of MergeCheckpoint)(Sub(checkpoint) RestoreCheckpoint(checkpoint))
+            RestoreCheckpointCommand = ReactiveCommand.CreateFromTask(Of MergeCheckpoint)(AddressOf RestoreCheckpointAskingAsync)
             UseCheckpointAsSourceCommand = ReactiveCommand.Create(Of MergeCheckpoint)(Sub(checkpoint) UseCheckpointAsSource(checkpoint))
             ExcludeWithoutSharpnessCommand = ReactiveCommand.Create(Sub() ExcludeShotsWithoutSharpness())
             AddHandler Checkpoints.CollectionChanged, Sub(s, e) RefreshCheckpointSources()
@@ -3010,8 +3010,14 @@ Namespace ViewModels
             End If
         End Sub
 
+        ''' <summary>Wurden Masken bearbeitet, seit der letzte Zwischenstand sie festhielt? Dann gingen die
+        ''' Aenderungen beim Zurueckholen eines Zwischenstands oder beim Verlassen verloren, und es wird
+        ''' vorher gefragt.</summary>
+        Private _masksEditedSinceCheckpoint As Boolean
+
         ''' <summary>Merkt den Stand der Maske der Aufnahme fuer Rueckgaengig.</summary>
         Private Sub PushMaskUndo(row As MergeShotRow)
+            _masksEditedSinceCheckpoint = True
             _sliderUndoKey = ""
             _maskUndo.Add((row, row.Shape?.Clone(), row.ActiveComponentIndex))
             While _maskUndo.Count > MaskUndoDepth
@@ -4253,6 +4259,7 @@ Namespace ViewModels
             Next
             checkpoint.IsCurrent = True
             _currentCheckpoint = checkpoint
+            _masksEditedSinceCheckpoint = False
             Checkpoints.Insert(0, checkpoint)
             While Checkpoints.Count > CheckpointLimit
                 Dim oldest = Checkpoints(Checkpoints.Count - 1)
@@ -4310,6 +4317,7 @@ Namespace ViewModels
         ''' Verfahren, mit denen er entstand, so dass ein neuer Lauf dort weitermacht.</summary>
         Public Sub RestoreCheckpoint(checkpoint As MergeCheckpoint)
             If checkpoint Is Nothing OrElse _isRunning OrElse Not Checkpoints.Contains(checkpoint) Then Return
+            _masksEditedSinceCheckpoint = False
             _lastHdr = checkpoint.LastHdr
             _lastStack = checkpoint.LastStack
             RaiseDifferenceState()
@@ -5471,6 +5479,7 @@ Namespace ViewModels
         ''' <summary>Verwirft alles der Sitzung: das gezeigte Ergebnis, alle Zwischenstaende samt ihren
         ''' Dateien und den Zwischenordner (beim Laden neuer Aufnahmen und beim Verlassen).</summary>
         Private Sub DiscardAll()
+            _masksEditedSinceCheckpoint = False
             DiscardResult()
             Checkpoints.Clear()
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
@@ -5666,6 +5675,21 @@ Namespace ViewModels
         ''' <summary>Fragt vor dem Verlassen nach, wenn ein Lauf noch rechnet oder ein Ergebnis nicht
         ''' gespeichert ist; bricht den Lauf dann ab und verwirft das Ergebnis. True, wenn verlassen
         ''' werden darf.</summary>
+        Private Async Function RestoreCheckpointAskingAsync(checkpoint As MergeCheckpoint) As Task
+            If checkpoint Is Nothing OrElse _isRunning OrElse Not Checkpoints.Contains(checkpoint) Then Return
+            If Not Await ConfirmDiscardMaskEditsAsync() Then Return
+            RestoreCheckpoint(checkpoint)
+        End Function
+
+        ''' <summary>Fragt, ob Maskenaenderungen, die in keinem Zwischenstand stecken, verworfen werden duerfen.
+        ''' True ohne solche Aenderungen.</summary>
+        Private Async Function ConfirmDiscardMaskEditsAsync() As Task(Of Boolean)
+            If Not _masksEditedSinceCheckpoint OrElse _mainVm Is Nothing Then Return True
+            Return Await _mainVm.ShowConfirmAsync(Title,
+                LocalizationService.T("Die Masken, die du seit dem letzten Lauf bearbeitet hast, stecken in keinem Ergebnis und gehen verloren. Verwerfen?"),
+                "Verwerfen", "Abbrechen")
+        End Function
+
         Public Async Function ConfirmLeaveAsync() As Task(Of Boolean)
             If _isRunning Then
                 If _mainVm IsNot Nothing AndAlso
@@ -5680,6 +5704,8 @@ Namespace ViewModels
                                                       "Verwerfen", "Abbrechen") Then
                     Return False
                 End If
+            ElseIf Not Await ConfirmDiscardMaskEditsAsync() Then
+                Return False
             End If
             DiscardAll()
             Return True
