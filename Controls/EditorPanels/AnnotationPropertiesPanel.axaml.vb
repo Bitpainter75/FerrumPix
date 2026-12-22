@@ -74,7 +74,7 @@ Namespace Controls.EditorPanels
                 Dim vm = TryCast(DataContext, EditorViewModel)
                 If vm Is Nothing Then Return
                 Dim path = Await PickSingleImagePathAsync("Bild auswählen")
-                If Not String.IsNullOrWhiteSpace(path) Then vm.AddImageAnnotationAtCurrentPosition(path)
+                If Not String.IsNullOrWhiteSpace(path) Then Await vm.InsertImageAtCurrentPositionAsync(path)
             Catch ex As Exception
                 ' Absicherung: eine Ausnahme in einem Async Sub landet sonst beim Dispatcher
                 ' und beendet den Prozess.

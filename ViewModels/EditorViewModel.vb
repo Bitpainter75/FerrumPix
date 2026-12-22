@@ -936,7 +936,7 @@ Namespace ViewModels
                 Return _pendingWorkingCommits > 0 OrElse _depthRunning OrElse _subjectRunning OrElse _salientRunning OrElse
                        _creatingAdjustmentLayer OrElse
                        _pendingLayerModelRuns > 0 OrElse _saving OrElse _fullImageModelRunning OrElse
-                       _autoGeometryRunning OrElse _layerImportRunning OrElse _presetImportRunning OrElse
+                       _autoGeometryRunning OrElse _layerImportRunning OrElse _uprightLayerCopies > 0 OrElse _presetImportRunning OrElse
                        _edgeBackgroundRunning OrElse _modelDenoiseRunning OrElse _modelDenoiseRebuilding OrElse
                        _clipboardWorkCount > 0
             End Get
@@ -31516,11 +31516,17 @@ Namespace ViewModels
 
         ''' Für den Weg über den Knopf im Eigenschaften-Panel: platziert das Bild an der zuletzt
         ''' eingestellten Position, ohne Klick in die Leinwand (siehe PlacePendingWatermark).
-        Public Sub AddImageAnnotationAtCurrentPosition(imagePath As String)
-            AddImageAnnotationAt(imagePath, _annotationXPercent, _annotationYPercent)
-        End Sub
+        Public Function InsertImageAtCurrentPositionAsync(imagePath As String) As Task
+            Return InsertFileAsLayerAtAsync(imagePath, _annotationXPercent, _annotationYPercent)
+        End Function
 
-        Public Sub AddImageAnnotationAt(imagePath As String, xPercent As Double, yPercent As Double)
+        ''' <summary>Legt die Bild-Ebene zu einer Datei an, die sich unveraendert zeichnen laesst.
+        ''' Eine Datei des Nutzers geht ueber <see cref="InsertFileAsLayerAtAsync"/>, das vorher
+        ''' Drehvermerk und Farbprofil klaert.</summary>
+        ''' <param name="sourceFileName">Der Name fuer die Ebenenliste, wenn
+        ''' <paramref name="imagePath"/> nur die aufrechte Abschrift der Datei ist.</param>
+        Public Sub AddImageAnnotationAt(imagePath As String, xPercent As Double, yPercent As Double,
+                                        Optional sourceFileName As String = "")
             If String.IsNullOrWhiteSpace(imagePath) Then Return
             PushUndo(AddHistoryLabel("Image"))
             ClearSelectionForNewLayer()
@@ -31539,6 +31545,7 @@ Namespace ViewModels
                 .Kind = "Image",
                 .Text = "",
                 .ImagePath = imagePath,
+                .SourceFileName = sourceFileName,
                 .XPixels = CSng(PercentXToPixels(storedRect.X)),
                 .YPixels = CSng(PercentYToPixels(storedRect.Y)),
                 .WidthPixels = CSng(Math.Max(1.0, PercentXToPixels(storedRect.Width))),
@@ -31585,7 +31592,12 @@ Namespace ViewModels
         ''' fremden Programm oder ueber das Kontextmenue.
         '''
         ''' Was eine Bild-Ebene direkt zeichnen kann (PNG, JPEG und Verwandte), bleibt eine Ebene mit
-        ''' dem Dateipfad wie bisher. ALLES ANDERE wird im Hintergrund zu dem Bild gerechnet, das der
+        ''' dem Dateipfad. Gezeichnet werden dabei die nackten Bildpunkte: liegt die Datei nur ueber
+        ''' ihren Drehvermerk aufrecht oder traegt sie ein anderes Farbprofil als sRGB, zeigt die Ebene
+        ''' deshalb auf eine aufrechte sRGB-Abschrift im Ebenenordner
+        ''' (<see cref="NeedsUprightLayerCopy"/>). Entschieden wird das hier und nicht beim Zeichnen:
+        ''' dort kippten Ebenen, die jemand von Hand gerade gedreht und gespeichert hat.
+        ''' ALLES ANDERE wird im Hintergrund zu dem Bild gerechnet, das der
         ''' Betrachter davon zeigt, und als Pixel-Ebene eingesetzt, wie ein Bild aus der
         ''' Zwischenablage: eine RAW entwickelt, mit ihrem Rezept, wenn sie eines hat; eine PSD und eine
         ''' .fpx als ihr Gesamtbild; HEIC, JPEG XL, SVG und die uebrigen ueber ihre eigenen Leser. Die
@@ -31596,7 +31608,7 @@ Namespace ViewModels
         Public Async Function InsertFileAsLayerAtAsync(filePath As String, xPercent As Double, yPercent As Double) As Task
             If Not CanInsertAsLayer(filePath) Then Return
             If IsInsertableImagePath(filePath) Then
-                AddImageAnnotationAt(filePath, xPercent, yPercent)
+                Await InsertDrawableFileAsLayerAsync(filePath, xPercent, yPercent)
                 Return
             End If
             If _layerImportRunning Then Return
@@ -31625,6 +31637,77 @@ Namespace ViewModels
             AddSelectionImageAnnotationAt(rendered.Path, x, y, widthPercent, heightPercent,
                                           IO.Path.GetFileNameWithoutExtension(filePath))
             NameHistoryStep(LocalizationService.T("Bild eingefügt"))
+        End Function
+
+        ' Zwei schnell hintereinander eingesetzte Dateien warten aufeinander: nur ein Decode zur Zeit.
+        Private ReadOnly _uprightLayerCopyGate As New SemaphoreSlim(1, 1)
+        Private _uprightLayerCopies As Integer
+
+        ''' <summary>Der Teil von <see cref="InsertFileAsLayerAtAsync"/> fuer Dateien, die eine
+        ''' Bild-Ebene selbst zeichnen kann.</summary>
+        Private Async Function InsertDrawableFileAsLayerAsync(filePath As String, xPercent As Double, yPercent As Double) As Task
+            Dim target = CreateSelectionAssetTempPath("image")
+            Dim documentStamp = _selectionAssetTempDir
+            Dim layerPath = filePath
+            If Await Task.Run(Function() NeedsUprightLayerCopy(filePath)) Then
+                _uprightLayerCopies += 1
+                SetBusyReason(LocalizationService.T("Bild wird als Ebene geladen"))
+                RefreshBusyState()
+                Try
+                    Await _uprightLayerCopyGate.WaitAsync()
+                    Try
+                        ' Gelingt die Abschrift nicht, kommt die Datei selbst: lieber quer als gar nicht.
+                        If Await Task.Run(Function() WriteUprightLayerCopy(filePath, target)) Then layerPath = target
+                    Finally
+                        _uprightLayerCopyGate.Release()
+                    End Try
+                Finally
+                    _uprightLayerCopies -= 1
+                    RefreshBusyState()
+                End Try
+            End If
+            ' Inzwischen ein anderes Bild offen: die Ebene gehoert nicht dorthin.
+            If Not String.Equals(documentStamp, _selectionAssetTempDir, StringComparison.Ordinal) Then Return
+            AddImageAnnotationAt(layerPath, xPercent, yPercent,
+                                 If(String.Equals(layerPath, filePath, StringComparison.Ordinal), "", IO.Path.GetFileName(filePath)))
+        End Function
+
+        ''' <summary>Zeigt der Betrachter diese Datei anders, als ihre nackten Bildpunkte liegen:
+        ''' gedreht nach ihrem Vermerk oder umgerechnet aus ihrem Farbprofil? Nur fuer Dateien, die
+        ''' Skia liest; die eigenen Leser (TIFF, AVIF, JPEG 2000) liefern beides schon richtig.</summary>
+        Private Shared Function NeedsUprightLayerCopy(filePath As String) As Boolean
+            If ForeignImageDecoder.CanDecode(filePath) Then Return False
+            Try
+                Using data = SKData.Create(filePath)
+                    If data Is Nothing Then Return False
+                    Using codec = SKCodec.Create(data)
+                        If codec Is Nothing Then Return False
+                        If codec.EncodedOrigin <> SKEncodedOrigin.TopLeft Then Return True
+                        Return ColorManagementService.NeedsConversion(ColorManagementService.EffectiveProfile(codec.Info.ColorSpace, data))
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Editor.NeedsUprightLayerCopy", ex)
+                Return False
+            End Try
+        End Function
+
+        Private Shared Function WriteUprightLayerCopy(filePath As String, target As String) As Boolean
+            Try
+                Using upright = ImageProcessor.DecodeOriented(filePath)
+                    If upright Is Nothing Then Return False
+                    Using data = PngEncoder.Encode(upright, PngPurpose.Stored)
+                        If data Is Nothing Then Return False
+                        Using fs = File.Create(target)
+                            data.SaveTo(fs)
+                        End Using
+                    End Using
+                End Using
+                Return True
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Editor.WriteUprightLayerCopy", ex)
+                Return False
+            End Try
         End Function
 
         ''' <summary>Eine Datei, die im Browser auf die Buehne abgelegt wurde, als Ebene einsetzen.

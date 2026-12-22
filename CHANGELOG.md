@@ -82,6 +82,9 @@
 
 - **TIFF, AVIF and JPEG 2000 as a layer.** They are now inserted at their real size.
 
+- **Photos as a layer.** Photos taken in portrait are now inserted upright, and photos with a color profile
+  such as Adobe RGB or Display P3 keep their colors. Layers in existing projects stay as they are.
+
 - **TIFF files with transparency or taken in portrait.** Soft edges no longer look too dark, and portrait
   photos that carry only an orientation tag are shown upright.
 
