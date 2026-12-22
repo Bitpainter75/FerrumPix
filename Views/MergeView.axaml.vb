@@ -787,8 +787,9 @@ Namespace Views
         ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); P die Pinselvorschau; D die
         ''' Differenz; C den Zuschnitt; A den Bereich fuer die Ausrichtung; X gehalten zeigt die Aufnahme statt des Ergebnisses; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.
         '''
-        ''' In einem Zahlenfeld, einer Auswahlliste oder einem Regler gehoeren die Tasten dem Element, bis
-        ''' auf ESC: eine hier verbrauchte Taste kommt dort nicht mehr als Zeichen an.</summary>
+        ''' In einem Zahlenfeld oder einer Auswahlliste gehoeren die Tasten dem Element, bis auf ESC: eine
+        ''' hier verbrauchte Taste kommt dort nicht mehr als Zeichen an. Der RoundSlider
+        ''' der Anwendung zaehlt nicht dazu, an ihm bleiben die Buchstaben Kuerzel wie im Editor.</summary>
         Private Sub OnMergeKeyDown(sender As Object, e As KeyEventArgs)
             Dim model = _model
             If model Is Nothing Then Return
