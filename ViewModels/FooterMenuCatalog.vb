@@ -105,6 +105,11 @@ Namespace ViewModels
             Return Build("Collage erstellen", "grid-four", c)
         End Function
 
+        ''' Das Untermenue: HDR, Fokusstapel, mehrere Reihen, Ergebnis wieder oeffnen.
+        Public Shared Function Merging(children As IReadOnlyList(Of Object)) As AppAction
+            Return New AppAction(LocalizationService.T("Zusammenfügen"), "stack", Nothing, Nothing, children)
+        End Function
+
         Public Shared Function MergeToHdr(c As ICommand) As AppAction
             Return Build("Zu HDR zusammenfügen", "circle-half", c)
         End Function

@@ -258,15 +258,19 @@ Namespace ViewModels
                 AddIfOffered(list, commands.Print, FooterMenuCatalog.Print(commands.Print))
             End If
             If showCollage Then AddIfOffered(list, commands.CreateCollage, FooterMenuCatalog.CreateCollage(commands.CreateCollage))
+            ' "Zusammenfuegen" (Untermenue): HDR, Fokusstapel, mehrere Reihen und das Weiterarbeiten an einem
+            ' Ergebnis. Einzeln waeren es bei einer Auswahl von Aufnahmen drei weitere Zeilen im Hauptmenue.
+            Dim mergeChildren As New List(Of Object)()
             ' Im Zusammenfuegen oeffnen: eine einzelne lokale DNG oder ein TIFF mit Arbeitsstand
             ' (MergeSessionFile.HasSession liest nur den Kopf und den Anfang des XMP).
             If isSingle AndAlso first IsNot Nothing AndAlso Not first.IsRemoteAsset AndAlso Not isParentEntry AndAlso
                MergeSessionFile.HasSession(first.FilePath) Then
-                AddIfOffered(list, commands.OpenInMerge, FooterMenuCatalog.OpenInMerge(commands.OpenInMerge))
+                AddIfOffered(mergeChildren, commands.OpenInMerge, FooterMenuCatalog.OpenInMerge(commands.OpenInMerge))
             End If
-            If showMergeHdr Then AddIfOffered(list, commands.MergeToHdr, FooterMenuCatalog.MergeToHdr(commands.MergeToHdr))
-            If showMergeFocus Then AddIfOffered(list, commands.MergeToFocusStack, FooterMenuCatalog.MergeToFocusStack(commands.MergeToFocusStack))
-            If showMergeSeries Then AddIfOffered(list, commands.MergeSeries, FooterMenuCatalog.MergeSeries(commands.MergeSeries))
+            If showMergeHdr Then AddIfOffered(mergeChildren, commands.MergeToHdr, FooterMenuCatalog.MergeToHdr(commands.MergeToHdr))
+            If showMergeFocus Then AddIfOffered(mergeChildren, commands.MergeToFocusStack, FooterMenuCatalog.MergeToFocusStack(commands.MergeToFocusStack))
+            If showMergeSeries Then AddIfOffered(mergeChildren, commands.MergeSeries, FooterMenuCatalog.MergeSeries(commands.MergeSeries))
+            AddGroup(list, mergeChildren, AddressOf FooterMenuCatalog.Merging)
             If imageBatch AndAlso Not videoOnly Then
                 AddIfOffered(list, commands.RotateLeft, FooterMenuCatalog.RotateLeft(commands.RotateLeft))
                 AddIfOffered(list, commands.RotateRight, FooterMenuCatalog.RotateRight(commands.RotateRight))
