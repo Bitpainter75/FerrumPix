@@ -1212,10 +1212,33 @@ Namespace Services
             Return files
         End Function
 
+        ''' <summary>True, wenn die Seite mit {"check": true} nur wissen will, was eine Aenderung noch
+        ''' mitnimmt. Dann aendert der Weg nichts und antwortet mit <see cref="WriteAlsoAffectedAsync"/>.</summary>
+        Private Shared Function IsCheckOnly(message As JsonElement) As Boolean
+            Dim value As JsonElement
+            Return message.TryGetProperty("check", value) AndAlso value.ValueKind = JsonValueKind.True
+        End Function
+
+        ''' <summary>Die Antwort auf eine Vorabfrage: in "also" der Satz mit den Dateien, die ausser den
+        ''' gewaehlten mitgehen (leer ohne solche). Das Paar haengt nur am Namen, ein eigener Export
+        ''' neben der RAW geht also ebenso mit; deshalb nennt die Rueckfrage der Seite sie. Hoechstens
+        ''' zehn Namen, die Anzahl gilt fuer alle.</summary>
+        Private Shared Async Function WriteAlsoAffectedAsync(context As HttpListenerContext, others As IEnumerable(Of String)) As Task
+            Const MaxNames As Integer = 10
+            Dim names = others.Select(Function(p) IO.Path.GetFileName(p)).ToList()
+            Dim text = ""
+            If names.Count > 0 Then
+                text = String.Format(LocalizationService.T("Weitere betroffene Dateien ({0}): {1}"), names.Count,
+                                     String.Join(", ", names.Take(MaxNames)) & If(names.Count > MaxNames, ", ...", ""))
+            End If
+            Await WriteMobileJsonAsync(context, 200, New Dictionary(Of String, Object) From {{"ok", True}, {"also", text}})
+        End Function
+
         ''' <summary>POST /api/m/delete mit {"id"}: loescht das Bild (samt dem Partner eines RAW-Paars
         ''' und den Begleitdateien) wie die Galerie, ab Werk in den Papierkorb. Verlangt "Verwalten".
         ''' Nimmt der Papierkorb es nicht, wird NICHT still endgueltig geloescht: die Antwort nennt
-        ''' den Grund. Die Seite fragt vorher nach. Mit "ids" statt "id" eine Auswahl
+        ''' den Grund. Die Seite fragt vorher nach und nennt dabei, was noch mitgeht
+        ''' (<see cref="IsCheckOnly"/>). Mit "ids" statt "id" eine Auswahl
         ''' (<see cref="HandleMobileDeleteManyAsync"/>).</summary>
         Private Shared Async Function HandleMobileDeleteAsync(context As HttpListenerContext, mobile As MobileContext) As Task
             Dim body = Await ReadMobileJsonAsync(context.Request)
@@ -1225,11 +1248,15 @@ Namespace Services
             End If
             Dim list As JsonElement
             If body.Value.TryGetProperty("ids", list) Then
-                Await HandleMobileDeleteManyAsync(context, mobile, list)
+                Await HandleMobileDeleteManyAsync(context, mobile, list, IsCheckOnly(body.Value))
                 Return
             End If
             Dim files = Await ResolveForChangeAsync(context, mobile, body.Value, AddressOf mobile.CanDelete)
             If files Is Nothing Then Return
+            If IsCheckOnly(body.Value) Then
+                Await WriteAlsoAffectedAsync(context, files.Skip(1))
+                Return
+            End If
             Dim result = Await DeleteMobileFilesAsync(context, mobile, files)
             If result.Refused IsNot Nothing Then
                 Await WriteMobileJsonAsync(context, 409, MobileProblem(MobileDeleteText(result)))
@@ -1313,7 +1340,8 @@ Namespace Services
         ''' Varianten). Nimmt der Papierkorb eine Datei nicht, hoert das Loeschen dort auf, NICHT
         ''' still endgueltig: 409 mit dem Namen. Das Protokoll bekommt EINE Zeile mit allen Dateien,
         ''' die wirklich weg sind.</summary>
-        Private Shared Async Function HandleMobileDeleteManyAsync(context As HttpListenerContext, mobile As MobileContext, list As JsonElement) As Task
+        Private Shared Async Function HandleMobileDeleteManyAsync(context As HttpListenerContext, mobile As MobileContext, list As JsonElement,
+                                                                   checkOnly As Boolean) As Task
             If list.ValueKind <> JsonValueKind.Array Then
                 Await WriteMobileJsonAsync(context, 400, MobileProblem("bad request"))
                 Return
@@ -1332,6 +1360,12 @@ Namespace Services
             If outcome.Done.Count = 0 Then
                 Dim status = If(outcome.Refused > 0, 403, 404)
                 Await WriteMobileJsonAsync(context, status, MobileProblem(MobileSelectionProblemText(outcome.Refused, outcome.Missing, ids.Count)))
+                Return
+            End If
+            If checkOnly Then
+                ' Wer RAW und JPEG beide gewaehlt hat, weiss von beiden.
+                Dim chosen = outcome.Done.Select(Function(id) mobile.ResolveImage(id)).Where(Function(p) p IsNot Nothing)
+                Await WriteAlsoAffectedAsync(context, outcome.Files.Except(chosen, PathIdentity.Comparer))
                 Return
             End If
             Dim result = Await DeleteMobileFilesAsync(context, mobile, outcome.Files)
@@ -1364,6 +1398,11 @@ Namespace Services
             End If
             Dim files = Await ResolveForChangeAsync(context, mobile, body.Value, AddressOf mobile.CanRename)
             If files Is Nothing Then Return
+            If IsCheckOnly(body.Value) Then
+                Dim others = Await Task.Run(Function() files.Skip(1).Concat(LivePhotoService.WithPartners(files).Except(files, PathIdentity.Comparer)).ToList())
+                Await WriteAlsoAffectedAsync(context, others)
+                Return
+            End If
             Dim stem = If(ReadString(body.Value, "name"), "").Trim()
             If Not IsValidMobileStem(stem) Then
                 Await WriteMobileJsonAsync(context, 400, MobileProblem(LocalizationService.T("Der Dateiname ist ungültig")))

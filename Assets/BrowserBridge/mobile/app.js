@@ -1071,9 +1071,11 @@
       const question = chosen.length === 1
         ? fmt(account.deleteForever ? T.deleteForeverConfirm : T.deleteConfirm, chosen[0].n || '')
         : fmt(account.deleteForever ? T.deleteManyForeverConfirm : T.deleteManyConfirm, chosen.length);
-      if (!window.confirm(question)) return;
+      const ids = chosen.map(item => item.i);
+      const asked = await withAlsoAffected('/api/m/delete', { ids }, question);
+      if (asked === null || !window.confirm(asked)) return;
       try {
-        const answer = await postJson('/api/m/delete', { ids: chosen.map(item => item.i) });
+        const answer = await postJson('/api/m/delete', { ids });
         if (answer.message) toast(answer.message);
       } catch (error) { toast(error.message || T.saveFailed); }
       grid.clearSelection();
@@ -1902,7 +1904,9 @@
         close();
         if (!stillShown()) return;
         const stem = (info.name || '').replace(/\.[^.]+$/, '');
-        const wanted = window.prompt(T.newName, stem);
+        const asked = await withAlsoAffected('/api/m/rename', { id: item.i }, T.newName);
+        if (asked === null || !stillShown()) return;
+        const wanted = window.prompt(asked, stem);
         if (wanted === null || wanted.trim() === '' || wanted.trim() === stem || !stillShown()) return;
         try {
           const answer = await postJson('/api/m/rename', { id: item.i, name: wanted.trim() });
@@ -1916,7 +1920,8 @@
         if (!stillShown()) return;
         // Ohne Papierkorb (Einstellung der Anwendung) sagt die Rueckfrage, dass es endgueltig ist.
         const question = info.deleteForever ? T.deleteForeverConfirm : T.deleteConfirm;
-        if (!window.confirm(fmt(question, info.name || '')) || !stillShown()) return;
+        const asked = await withAlsoAffected('/api/m/delete', { id: item.i }, fmt(question, info.name || ''));
+        if (asked === null || !stillShown() || !window.confirm(asked) || !stillShown()) return;
         try {
           const answer = await postJson('/api/m/delete', { id: item.i });
           afterFileChange();
@@ -1925,6 +1930,15 @@
         } catch (error) { toast(error.message || T.saveFailed); }
       }));
     });
+  }
+  // Die Rueckfrage samt den Dateien, die ausser den gewaehlten mitgehen (das JPEG neben der RAW).
+  // Der Server sucht sie im Ordner; die Liste der Seite kennt nicht alle. null: die Abfrage
+  // scheiterte, dann wird nichts geaendert.
+  async function withAlsoAffected(path, body, question) {
+    try {
+      const answer = await postJson(path, { ...body, check: true });
+      return answer.also ? question + '\n\n' + answer.also : question;
+    } catch (error) { toast(error.message || T.saveFailed); return null; }
   }
   function afterFileChange() {
     closeViewer();

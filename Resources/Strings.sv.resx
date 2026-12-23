@@ -15652,4 +15652,7 @@
   <data name="Ergebnis_im_Editor_ffnen_285b6a07" xml:space="preserve">
     <value>Öppna resultatet i redigeraren</value>
   </data>
+  <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
+    <value>Andra filer som påverkas ({0}): {1}</value>
+  </data>
 </root>

@@ -433,9 +433,17 @@ Namespace Services
         ''' NICHT jeder Ordner auf ".lrdata": "Mobile Downloads.lrdata" traegt Originale vom Telefon.</summary>
         Private Const CatalogPreviewFolderEnding As String = " Previews.lrdata"
 
+        ''' <summary>So enden die Mediatheken von macOS (Fotos und seine Vorgaenger). Im Finder sind sie
+        ''' EINE Datei, im Dateisystem ein Ordner voller Vorschauen, Datenbanken und Originale unter
+        ''' kryptischen Namen; darin umzubenennen oder zu loeschen beschaedigt die Mediathek.</summary>
+        Private Shared ReadOnly PhotoLibraryEndings As String() = {
+            ".photoslibrary", ".photolibrary", ".migratedphotolibrary", ".aplibrary", ".migratedaplibrary"
+        }
+
         ''' <summary>True fuer den NAMEN eines Systemordners (siehe <see cref="SystemFolderNames"/>),
-        ''' dazu der Papierkorb je Datentraeger unter Linux (".Trash", ".Trash-1000") und die
-        ''' Vorschauordner fremder Kataloge (<see cref="CatalogPreviewFolderEnding"/>). Die EINE Regel
+        ''' dazu der Papierkorb je Datentraeger unter Linux (".Trash", ".Trash-1000"), die
+        ''' Vorschauordner fremder Kataloge (<see cref="CatalogPreviewFolderEnding"/>) und die
+        ''' Mediatheken von macOS (<see cref="PhotoLibraryEndings"/>). Die EINE Regel
         ''' fuer jede Aufzaehlung von Ordnern: Ordnerbaum, Ordnerkacheln, Katalogindex, Suche, mobile
         ''' Seite, ZIP, Freigaben, Import und der Waehler im Browser. Ein Pfad, der selbst in so
         ''' einen Ordner zeigt (eingetippt), bleibt offen; nur aufgezaehlt wird er nicht.</summary>
@@ -443,6 +451,7 @@ Namespace Services
             If String.IsNullOrEmpty(name) Then Return False
             If SystemFolderNames.Contains(name) Then Return True
             If name.EndsWith(CatalogPreviewFolderEnding, StringComparison.OrdinalIgnoreCase) Then Return True
+            If PhotoLibraryEndings.Any(Function(ending) name.EndsWith(ending, StringComparison.OrdinalIgnoreCase)) Then Return True
             Return String.Equals(name, ".Trash", StringComparison.OrdinalIgnoreCase) OrElse
                    name.StartsWith(".Trash-", StringComparison.OrdinalIgnoreCase)
         End Function

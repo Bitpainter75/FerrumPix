@@ -15656,4 +15656,7 @@
   <data name="Ergebnis_im_Editor_ffnen_285b6a07" xml:space="preserve">
     <value>Buka hasil di penyunting</value>
   </data>
+  <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
+    <value>File lain yang terpengaruh ({0}): {1}</value>
+  </data>
 </root>

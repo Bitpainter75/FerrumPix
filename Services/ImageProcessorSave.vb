@@ -1988,6 +1988,15 @@ Namespace Services
             Return SiblingPath(targetPath, ".", ".tmp")
         End Function
 
+        ''' <summary>Der Dateiname, wie er hinter den Punkt eines versteckten Zwischennamens passt:
+        ''' ohne Punkte vorn (schon versteckt, eine Nachbardatei der zweiten Stufe) und ohne
+        ''' Unterstriche vorn. Aus "_DSC1234.NEF" wuerde sonst "._DSC1234.NEF...", und "._" ist auf
+        ''' Netzfreigaben den Begleitdateien von macOS vorbehalten: manche Freigabe lehnt solche
+        ''' Namen ab oder blendet sie aus.</summary>
+        Friend Shared Function WithoutHiddenPrefix(fileName As String) As String
+            Return fileName.TrimStart("."c, "_"c)
+        End Function
+
         ''' <summary>Ein versteckter Nachbarname im selben Ordner: Punkt, Name des Ziels, dann
         ''' <paramref name="marker"/>, acht zufaellige Hexzeichen und <paramref name="ending"/>.
         ''' Ueberschreitet das die Grenze des Dateisystems (255 Byte in UTF-8), wird der Name hinten
@@ -1999,8 +2008,7 @@ Namespace Services
                                            Optional reserveBytes As Integer = 0) As String
             Const MaxNameBytes As Integer = 255
             Dim folder = IO.Path.GetDirectoryName(targetPath)
-            ' Schon versteckt (eine Nachbardatei der zweiten Stufe): keinen zweiten Punkt davor.
-            Dim name = IO.Path.GetFileName(targetPath).TrimStart("."c)
+            Dim name = WithoutHiddenPrefix(IO.Path.GetFileName(targetPath))
             Dim suffix = marker & Guid.NewGuid().ToString("N").Substring(0, 8) & ending
             Dim room = MaxNameBytes - 1 - Text.Encoding.UTF8.GetByteCount(suffix) - reserveBytes
             While name.Length > 0 AndAlso Text.Encoding.UTF8.GetByteCount(name) > room

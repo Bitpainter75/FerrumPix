@@ -1360,7 +1360,7 @@ Namespace Services
                 Return Nothing
             End If
 
-            Dim partPath = IO.Path.Combine(folder, "." & fileName & "." & Guid.NewGuid().ToString("N").Substring(0, 12) & ".part")
+            Dim partPath = IO.Path.Combine(folder, "." & ImageProcessor.WithoutHiddenPrefix(fileName) & "." & Guid.NewGuid().ToString("N").Substring(0, 12) & ".part")
             Dim finalPath As String = Nothing
             Try
                 Dim complete = Await ReceiveBodyAsync(request.InputStream, partPath, length, ValidSessionKey(request))

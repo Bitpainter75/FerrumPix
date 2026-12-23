@@ -858,7 +858,7 @@ Namespace Services
         End Function
 
         Private Shared Function PartPathFor(folder As String, fileName As String) As String
-            Return Path.Combine(folder, "." & fileName & "." & DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) &
+            Return Path.Combine(folder, "." & ImageProcessor.WithoutHiddenPrefix(fileName) & "." & DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) &
                                         "." & Guid.NewGuid().ToString("N").Substring(0, 8) & PartSuffix)
         End Function
 

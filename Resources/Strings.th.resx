@@ -15656,4 +15656,7 @@
   <data name="Ergebnis_im_Editor_ffnen_285b6a07" xml:space="preserve">
     <value>เปิดผลลัพธ์ในตัวแก้ไข</value>
   </data>
+  <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
+    <value>ไฟล์อื่นที่ได้รับผลกระทบ ({0}): {1}</value>
+  </data>
 </root>
