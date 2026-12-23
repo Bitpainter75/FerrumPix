@@ -480,6 +480,7 @@ Namespace Views
                 _isRestoringPlacement = False
                 _hasRestoredPlacement = True
             End Try
+            WindowsSnapService.Enable(Me)
         End Sub
 
         Private Function ResolveWindowPlacement(left As Integer, top As Integer, width As Double, height As Double) As (Width As Double, Height As Double, Position As PixelPoint)
