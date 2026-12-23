@@ -205,10 +205,6 @@ Namespace ViewModels
             Return Build("KI-Stichwörter neu analysieren", "scan", c)
         End Function
 
-        Public Shared Function AdoptAiTags(c As ICommand) As AppAction
-            Return Build("KI-Stichwörter übernehmen", "tag", c)
-        End Function
-
         Public Shared Function RemoveAiTags(c As ICommand) As AppAction
             Return Build("KI-Stichwörter entfernen", "eraser", c)
         End Function
@@ -276,6 +272,14 @@ Namespace ViewModels
 
         Public Shared Function WriteCatalogToFiles(c As ICommand) As AppAction
             Return Build("Katalogdaten in die Dateien schreiben", "tray-arrow-up", c)
+        End Function
+
+        Public Shared Function WriteKeywordsToFiles(c As ICommand) As AppAction
+            Return Build("Stichwörter in die Bilddatei schreiben", "tray-arrow-up", c)
+        End Function
+
+        Public Shared Function WriteAiTagsToFiles(c As ICommand) As AppAction
+            Return Build("KI-Stichwörter in die Bilddatei schreiben", "tray-arrow-up", c)
         End Function
 
         Public Shared Function SetPlace(c As ICommand) As AppAction

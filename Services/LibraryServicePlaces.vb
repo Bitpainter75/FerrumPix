@@ -297,6 +297,11 @@ Namespace Services
                              filePaths, "Library.AnyGpsCoordinates")
         End Function
 
+        ''' <summary>True, wenn MINDESTENS EINES dieser Bilder eigene Stichwoerter traegt.</summary>
+        Public Function AnyTags(filePaths As IEnumerable(Of String)) As Boolean
+            Return AnyPathIn("ImageMeta", "AND Tags IS NOT NULL AND Tags<>''", filePaths, "Library.AnyTags")
+        End Function
+
         ''' <summary>Wie viele Pfade eine Abfrage von <see cref="AnyPathIn"/> hoechstens traegt. Weit
         ''' unter SQLites Grenze fuer Parameter einer Anweisung (32766 ab 3.32, in aelteren
         ''' Fassungen 999).</summary>

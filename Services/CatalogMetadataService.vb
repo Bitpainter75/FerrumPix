@@ -132,8 +132,9 @@ Namespace Services
             ' Die eigenen KI-Wörter stehen mit "KI-Stichwörter in XMP schreiben" in dc:subject der
             ' Beistelldatei, sind aber keine Stichwörter der Datei: wie beim Einlesen
             ' (KeywordImportService) fallen sie hier heraus. Sonst zeigte der Vergleich sie als
-            ' Abweichung, und "in den Katalog übernehmen" machte sie zu eigenen Stichwörtern. Die
-            ' Bilddatei selbst bekommt nie KI-Wörter; was dort steht, bleibt.
+            ' Abweichung, und "in den Katalog übernehmen" machte sie zu eigenen Stichwörtern. Für die
+            ' Bilddatei gilt dasselbe mit ihrer eigenen Merkliste.
+            result.Embedded.Keywords = LibraryService.Instance.WithoutOwnAiFileWords(imagePath, result.Embedded.Keywords)
             If result.Sidecar IsNot Nothing Then
                 result.Sidecar.Keywords = LibraryService.Instance.WithoutOwnAiTags(imagePath, result.Sidecar.Keywords)
             End If
@@ -240,12 +241,28 @@ Namespace Services
                                 ((fields And CatalogField.ColorLabel) <> 0 AndAlso XmpSidecarService.LabelToXmpWord(values.ColorLabel).Length > 0) OrElse
                                 ((fields And CatalogField.PickState) <> 0 AndAlso values.PickState <> 0) OrElse
                                 ((fields And CatalogField.Keywords) <> 0 AndAlso keywords.Count > 0)
+            ' Eingeschaltete oder schon in der Datei vermerkte KI-Wörter bleiben neben den eigenen.
+            Dim plan As KeywordFileWriter.Plan = Nothing
+            Dim fileValues = values
+            If (fields And CatalogField.Keywords) <> 0 AndAlso ImageProcessor.CanWriteKeywordsInto(imagePath) Then
+                plan = KeywordFileWriter.BuildPlan(imagePath, imagePath, keywords,
+                                                   KeywordFileFields.Xmp Or KeywordFileFields.Iptc, KeywordFileFields.None)
+                If plan.Xmp IsNot Nothing Then
+                    fileValues = values.Clone()
+                    fileValues.Keywords = plan.Xmp
+                    If plan.Xmp.Count > 0 Then createsValues = True
+                End If
+            End If
             Dim iptc As Dictionary(Of Integer, List(Of String)) = Nothing
-            If (fields And CatalogField.Keywords) <> 0 Then iptc = New Dictionary(Of Integer, List(Of String)) From {{25, keywords}}
+            If (fields And CatalogField.Keywords) <> 0 Then
+                iptc = New Dictionary(Of Integer, List(Of String)) From {{25, If(plan?.Iptc, keywords)}}
+            End If
+            Dim fileEdit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
+                Function(descriptions, target) ApplyToXmp(descriptions, target, fileValues, fields)
             Dim edit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
                 Function(descriptions, target) ApplyToXmp(descriptions, target, values, fields)
             ' Die Beistelldatei bekommt mit "KI-Stichwörter in XMP schreiben" dieselbe Liste wie der
-            ' Katalog-Sync, also samt KI-Wörtern; in die Bilddatei gehen sie nie.
+            ' Katalog-Sync, also samt KI-Wörtern.
             Dim sidecarEdit = edit
             Dim aiOnly As New List(Of String)()
             If (fields And CatalogField.Keywords) <> 0 AndAlso AppSettingsService.Load().WriteAiTagsToXmp Then
@@ -255,10 +272,12 @@ Namespace Services
             End If
             Dim exifRating As Integer? = If((fields And CatalogField.Rating) <> 0, CType(values.Rating, Integer?), Nothing)
             Dim modifiedBefore = IO.File.GetLastWriteTime(imagePath)
+            If plan IsNot Nothing Then KeywordFileWriter.NoteBefore(imagePath, plan)
             Dim result = MetadataFileWriter.Write(imagePath,
-                                                  Function() ImageProcessor.EditXmpInFile(imagePath, createsValues, edit, iptc, exifRating),
+                                                  Function() ImageProcessor.EditXmpInFile(imagePath, createsValues, fileEdit, iptc, exifRating),
                                                   sidecarEdit, createsValues, "CatalogMetadata")
-            If result.Success Then LibraryService.Instance.CarryAiTagStamp(imagePath, modifiedBefore)
+            If plan IsNot Nothing Then KeywordFileWriter.NoteAfter(imagePath, plan)
+            If result.Success Then LibraryService.Instance.CarryScanStamps(imagePath, modifiedBefore)
             ' dc:subject der Beistelldatei ist ersetzt: die Merkliste der eigenen KI-Wörter zieht
             ' nach (leer, wenn keine mitgingen).
             If result.Success AndAlso (fields And CatalogField.Keywords) <> 0 AndAlso
@@ -458,6 +477,7 @@ Namespace Services
                 If (what And MetadataRemovalFields.Copyright) <> 0 Then CopyrightService.RemoveCopyrightFromJpeg(imagePath)
                 If (what And MetadataRemovalFields.Place) <> 0 Then GeotagService.RemoveCoordinatesFromJpeg(imagePath)
                 ExifService.Invalidate(imagePath)
+                KeywordFileWriter.RefreshRecord(imagePath)
 
                 ' Die beiden EXIF-Wege melden False sowohl fuer "stand nichts drin" als auch fuer
                 ' "EXIF-Block nicht lesbar"; am Rueckgabewert laesst sich der Erfolg nicht ablesen.

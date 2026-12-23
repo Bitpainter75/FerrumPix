@@ -8153,12 +8153,6 @@
   <data name="Abgebrochen_0_Bilder_mit_KI_Stichw_rtern_aktuali_3126a91e" xml:space="preserve">
     <value>Avbrutt, {0} bilder oppdatert med KI-nøkkelord</value>
   </data>
-  <data name="KI_Stichw_rter_werden_in_XMP_geschrieben_d0bb7242" xml:space="preserve">
-    <value>KI-nøkkelord skrives til XMP…</value>
-  </data>
-  <data name="0_Bilder_mit_KI_Stichw_rtern_in_XMP_synchronisie_56661768" xml:space="preserve">
-    <value>{0} bilder med KI-nøkkelord synkronisert til XMP</value>
-  </data>
   <data name="Jetzt_synchronisieren_8a663dc2" xml:space="preserve">
     <value>Synkroniser nå</value>
   </data>
@@ -14470,15 +14464,6 @@
   <data name="Einstellungen_oder_Daten_liegen_im_Programmordne_5f7c86b9" xml:space="preserve">
     <value>Innstillinger eller data ligger i programmappen ({0}). For at ingenting skal gå tapt, last ned den nye versjonen fra utgivelsessiden og sett den på plass manuelt.</value>
   </data>
-  <data name="Sprache_der_KI_Stichw_rter_in_XMP_a4c6bb7e" xml:space="preserve">
-    <value>Språk for KI-nøkkelord i XMP</value>
-  </data>
-  <data name="Unabh_ngig_von_der_Sprache_der_Oberfl_che_Im_Kat_607aef29" xml:space="preserve">
-    <value>Uavhengig av språket i grensesnittet. I katalogen forblir begrepene på engelsk. Etter et bytte tilbyr FerrumPix å skrive de eksisterende sidecar-filene på nytt; senere gjøres det med knappen Synkroniser nå.</value>
-  </data>
-  <data name="Die_vorhandenen_Beistelldateien_tragen_die_KI_St_3fb54259" xml:space="preserve">
-    <value>De eksisterende sidecar-filene har fortsatt KI-nøkkelordene på det tidligere språket. Skal de skrives på nytt på det nye språket nå?</value>
-  </data>
   <data name="Jetzt_neu_schreiben_2b758f92" xml:space="preserve">
     <value>Skriv på nytt nå</value>
   </data>
@@ -14487,9 +14472,6 @@
   </data>
   <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
     <value>Vis KI-nøkkelord på grensesnittets språk</value>
-  </data>
-  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
-    <value>På: gjenkjente begreper vises oversatt der det finnes en ordbok for språket. Av: de vises på engelsk. Du kan i begge tilfeller søke på grensesnittets språk eller på engelsk; språket i XMP velger du nedenfor.</value>
   </data>
   <data name="Schwedisch_8fc24c99" xml:space="preserve">
     <value>Svensk</value>
@@ -15334,9 +15316,6 @@
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>Store forhåndsvisninger i listen, for å finne uskarpe eller feileksponerte bilder</value>
   </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
-    <value>Av: resultatene blir bare i FerrumPix. På: begrepene skrives også til XMP, på språket som er valgt nedenfor; nye sidecar-filer opprettes bare hvis det er tillatt under Bibliotek og metadata, Skrive metadata.</value>
-  </data>
   <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
     <value>Utseende og arbeidsområde</value>
   </data>
@@ -15655,19 +15634,58 @@
   <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
     <value>Andre berørte filer ({0}): {1}</value>
   </data>
-  <data name="KI_Stichw_rter_bernehmen_8f64e66c" xml:space="preserve">
-    <value>Overta KI-nøkkelord</value>
+  <data name="KI_Stichw_rter_als_XMP_in_die_Bilddatei_schreibe_b81731b2" xml:space="preserve">
+    <value>Skriv KI-nøkkelord som XMP i bildefilen</value>
   </data>
-  <data name="KI_Stichw_rter_von_0_Bildern_bernommen_566b0a83" xml:space="preserve">
-    <value>KI-nøkkelord overtatt for {0} bilder</value>
+  <data name="KI_Stichw_rter_als_IPTC_in_die_Bilddatei_schreib_0abf4139" xml:space="preserve">
+    <value>Skriv KI-nøkkelord som IPTC i bildefilen</value>
   </data>
-  <data name="Die_KI_Stichw_rter_zu_eigenen_Stichw_rtern_mache_0616388e" xml:space="preserve">
-    <value>Gjør KI-nøkkelordene til dine egne nøkkelord</value>
+  <data name="Sprache_der_KI_Stichw_rter_in_Dateien_4cfb52fd" xml:space="preserve">
+    <value>Språk for KI-nøkkelord i filer</value>
   </data>
-  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_zu_eigen_9d54d663" xml:space="preserve">
-    <value>KI-nøkkelordene for {0} bilder blir til dine egne nøkkelord, på språket de vises på.</value>
+  <data name="Stichw_rter_in_die_Bilddatei_schreiben_6794c947" xml:space="preserve">
+    <value>Skriv nøkkelord i bildefilen</value>
   </data>
-  <data name="In_die_Bilddateien_kommen_sie_nicht_Das_Schreibe_c5ad86ca" xml:space="preserve">
-    <value>De skrives ikke i bildefilene: Skriving av nøkkelord som XMP eller IPTC er slått av i kataloginnstillingene.</value>
+  <data name="KI_Stichw_rter_in_die_Bilddatei_schreiben_5b5c6238" xml:space="preserve">
+    <value>Skriv KI-nøkkelord i bildefilen</value>
+  </data>
+  <data name="Keine_Stichw_rter_zum_Schreiben_vorhanden_e10efcb7" xml:space="preserve">
+    <value>Ingen nøkkelord å skrive</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_als_XMP__afcddce1" xml:space="preserve">
+    <value>KI-nøkkelordene for {0} bilder skrives i bildefilene som XMP, for JPEG også som IPTC. Eksisterende nøkkelord beholdes.</value>
+  </data>
+  <data name="Die_eigenen_Stichw_rter_von_0_Bildern_werden_als_c50ce646" xml:space="preserve">
+    <value>Dine egne nøkkelord for {0} bilder skrives i bildefilene som XMP, for JPEG også som IPTC. De erstatter nøkkelordene som står der.</value>
+  </data>
+  <data name="Stichw_rter_in_0_von_1_Bilddateien_geschrieben_747f049f" xml:space="preserve">
+    <value>Nøkkelord skrevet i {0} av {1} bildefiler</value>
+  </data>
+  <data name="KI_Stichw_rter_werden_geschrieben_d346c385" xml:space="preserve">
+    <value>KI-nøkkelord skrives…</value>
+  </data>
+  <data name="0_Bilder_mit_KI_Stichw_rtern_synchronisiert_cb9f7189" xml:space="preserve">
+    <value>{0} bilder med KI-nøkkelord synkronisert</value>
+  </data>
+  <data name="Die_vorhandenen_Dateien_tragen_die_KI_Stichw_rte_1d6fb403" xml:space="preserve">
+    <value>De eksisterende filene har fortsatt KI-nøkkelordene på det tidligere språket. Skal de skrives på nytt på det nye språket nå?</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_1d3bf6f0" xml:space="preserve">
+    <value>På: gjenkjente begreper vises oversatt der det finnes en ordbok for språket. Av: de vises på engelsk. Du kan i begge tilfeller søke på grensesnittets språk eller på engelsk; språket i filene velger du nedenfor.</value>
+  </data>
+  <data name="Schreibt_die_erkannten_Begriffe_in_die_XMP_Beist_0b864cd4" xml:space="preserve">
+    <value>Skriver de gjenkjente begrepene til XMP-sidecar-filen ved siden av bildet. Nye sidecar-filer opprettes bare hvis det er tillatt under Bibliotek og metadata, Skrive metadata.</value>
+  </data>
+  <data name="Schreibt_die_erkannten_Begriffe_zus_tzlich_zu_de_ac4ee8ed" xml:space="preserve">
+    <value>Skriver de gjenkjente begrepene i selve JPEG-, PNG- og WebP-filene i tillegg til eksisterende nøkkelord, etter gjenkjenningen og ved Lagre som, eksport og konvertering. Dermed endrer allerede katalogkjøringen originalfilene.</value>
+  </data>
+  <data name="Gilt_f_r_XMP_und_IPTC_unabh_ngig_von_der_Sprache_0332d247" xml:space="preserve">
+    <value>Gjelder for XMP og IPTC, uavhengig av språket i grensesnittet. I katalogen forblir begrepene på engelsk. Etter et bytte tilbyr FerrumPix å skrive de eksisterende filene på nytt; senere gjøres det med knappen Synkroniser nå.</value>
+  </data>
+  <data name="Vorhandene_KI_Stichw_rter_nachtragen_23d649f7" xml:space="preserve">
+    <value>Legg til eksisterende KI-nøkkelord</value>
+  </data>
+  <data name="Schreibt_die_bereits_erkannten_Begriffe_nach_den_7818d23f" xml:space="preserve">
+    <value>Skriver begrepene som allerede er gjenkjent, til filene etter bryterne ovenfor, uten å kjøre modellen på nytt.</value>
   </data>
 </root>

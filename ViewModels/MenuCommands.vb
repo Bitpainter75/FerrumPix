@@ -103,8 +103,6 @@ Namespace ViewModels
         ''' <summary>Ersetzt die automatisch ermittelten Stichwörter der betroffenen lokalen
         ''' Bilder durch einen neuen Lauf des installierten KI-Modells.</summary>
         Public Property ReanalyzeAiTags As ICommand
-        ''' <summary>Macht aus den KI-Stichwoertern der lokalen Bilder eigene.</summary>
-        Public Property AdoptAiTags As ICommand
         ''' <summary>Entfernt die KI-Stichwoerter der lokalen Bilder aus dem Katalog.</summary>
         Public Property RemoveAiTags As ICommand
         ''' <summary>Sucht Gesichter auf den betroffenen lokalen Bildern.</summary>
@@ -169,6 +167,10 @@ Namespace ViewModels
         Public Property ImportMetadataToCatalog As ICommand
         ''' <summary>Dieselben Angaben aus dem Katalog in Datei bzw. Beistelldatei.</summary>
         Public Property WriteCatalogToFiles As ICommand
+        ''' <summary>Die eigenen Stichwoerter in die Bilddatei, unabhaengig von den Schaltern.</summary>
+        Public Property WriteKeywordsToFiles As ICommand
+        ''' <summary>Dasselbe fuer die KI-Stichwoerter; Vorhandenes in der Datei bleibt.</summary>
+        Public Property WriteAiTagsToFiles As ICommand
         ''' <summary>Datei und Katalog fuer EIN Bild nebeneinander.</summary>
         Public Property CompareMetadata As ICommand
         Public Property OpenPlaceInOsm As ICommand

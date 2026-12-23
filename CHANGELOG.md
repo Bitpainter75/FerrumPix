@@ -2,9 +2,12 @@
 
 ### New
 
-- **AI keywords as your own.** "Carry over AI keywords" in the Metadata menu, and "Carry over" in the info
-  panel, turn the recognized keywords into your own. If writing keywords as IPTC or XMP is
-  switched on in the catalog settings, they also go into the JPEG.
+- **AI keywords in the image file.** Two new switches under Settings, AI & resources, Automatic AI
+  keywords write the recognized terms into the picture itself, as XMP or as IPTC. Both are off by default.
+  With them on, even the catalog run changes your original files. "Synchronise now" adds the terms of
+  pictures that were recognized earlier. In FerrumPix they stay separate from your own keywords.
+- **Write keywords on demand.** The Metadata submenu has two new entries that write your own keywords or
+  the AI keywords of the selected pictures into the image files, whatever the switches say.
 
 ### Changes
 

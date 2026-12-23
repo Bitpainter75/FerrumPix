@@ -87,7 +87,6 @@ Namespace ViewModels
             OpenAiTagSearchCommand = ReactiveCommand.Create(Of AiImageTag)(
                 Sub(tag) OpenTagSearch?.Invoke(If(tag?.Canonical, "")))
             RemoveAiTagCommand = ReactiveCommand.Create(Of AiImageTag)(AddressOf RemoveAiTag)
-            AdoptAiTagsCommand = ReactiveCommand.Create(AddressOf AdoptAiTags)
             AnalyzeAiTagsCommand = ReactiveCommand.CreateFromTask(AddressOf AnalyzeAiTagsAsync)
             ScanFacesCommand = ReactiveCommand.CreateFromTask(AddressOf ScanFacesForImageAsync)
             MarkFaceCommand = ReactiveCommand.Create(
@@ -348,7 +347,7 @@ Namespace ViewModels
                                       NameOf(PlaceText), NameOf(HasPlace),
                                       NameOf(ShowPlaceRow), NameOf(IsReadOnly), NameOf(IsScopeFromThumbnail), NameOf(CanEditData), NameOf(ReadOnlyTip),
                                       NameOf(IsReadOnlyMissing), NameOf(IsReadOnlyDrive), NameOf(ReadOnlyHint),
-                                      NameOf(CanAnalyzeAiTags), NameOf(CanAdoptAiTags)}
+                                      NameOf(CanAnalyzeAiTags)}
                 Me.RaisePropertyChanged(propertyName)
             Next
         End Sub
@@ -1016,7 +1015,6 @@ Namespace ViewModels
             AiTags.Clear()
             If String.IsNullOrWhiteSpace(_path) Then
                 Me.RaisePropertyChanged(NameOf(HasAiTags))
-                Me.RaisePropertyChanged(NameOf(CanAdoptAiTags))
                 Me.RaisePropertyChanged(NameOf(ShowAiTagsSection))
                 Return
             End If
@@ -1028,38 +1026,7 @@ Namespace ViewModels
                 DiagnosticLogService.LogException("InfoPanel.KIStichwörter", ex)
             End Try
             Me.RaisePropertyChanged(NameOf(HasAiTags))
-            Me.RaisePropertyChanged(NameOf(CanAdoptAiTags))
             Me.RaisePropertyChanged(NameOf(ShowAiTagsSection))
-        End Sub
-
-        ''' <summary>Der Knopf "Übernehmen": aus den erkannten Begriffen dieses Bildes werden eigene
-        ''' Stichwörter. Ohne Rückfrage, weil beide Listen übereinander stehen und jedes Wort sich
-        ''' einzeln wieder entfernen lässt. Nur für lokale Bilder.</summary>
-        Private Sub AdoptAiTags()
-            If Not CanAdoptAiTags Then Return
-            Try
-                Dim own = LibraryService.Instance.AdoptAiTags(_path)
-                If own Is Nothing Then Return
-                If _item IsNot Nothing Then _item.Tags = own.ToList()
-            Catch ex As Exception
-                DiagnosticLogService.LogException("InfoPanel.AdoptAiTags", ex)
-            End Try
-            ClearAiTaggingStatus()
-            ReloadLocalTags()
-        End Sub
-
-        Public ReadOnly Property CanAdoptAiTags As Boolean
-            Get
-                Return HasAiTags AndAlso Not IsAiTagging AndAlso Not _isSummary AndAlso Not IsReadOnly AndAlso
-                       Not String.IsNullOrWhiteSpace(_path) AndAlso Not LibraryService.IsServerPseudoPath(_path)
-            End Get
-        End Property
-
-        ''' <summary>Liest eigene und erkannte Stichwörter des gezeigten lokalen Bildes neu aus dem
-        ''' Katalog. Serverbilder bleiben: deren eigene Stichwörter kennt nur der Server.</summary>
-        Public Sub ReloadLocalTags()
-            If _isSummary OrElse String.IsNullOrWhiteSpace(_path) OrElse LibraryService.IsServerPseudoPath(_path) Then Return
-            ApplyOwnedTags(LibraryService.Instance.GetTags(_path))
         End Sub
 
         ''' <summary>Ein falsch erkannter Begriff fällt einzeln weg. Er bleibt weg, bis jemand das Bild
@@ -1097,7 +1064,6 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsAiTagging))
             Me.RaisePropertyChanged(NameOf(AiTaggingStatus))
             Me.RaisePropertyChanged(NameOf(CanAnalyzeAiTags))
-            Me.RaisePropertyChanged(NameOf(CanAdoptAiTags))
             Try
                 Dim found As List(Of AiImageTag)
                 If targetItem IsNot Nothing AndAlso targetItem.IsRemoteAsset Then
@@ -1125,7 +1091,6 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsAiTagging))
                 Me.RaisePropertyChanged(NameOf(AiTaggingStatus))
                 Me.RaisePropertyChanged(NameOf(CanAnalyzeAiTags))
-                Me.RaisePropertyChanged(NameOf(CanAdoptAiTags))
             End Try
         End Function
 
@@ -1700,7 +1665,6 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(ShowAiTagsSection))
             Me.RaisePropertyChanged(NameOf(AiTaggingAvailable))
             Me.RaisePropertyChanged(NameOf(CanAnalyzeAiTags))
-            Me.RaisePropertyChanged(NameOf(CanAdoptAiTags))
             Me.RaisePropertyChanged(NameOf(HasAiTaggingStatus))
             Me.RaisePropertyChanged(NameOf(ShowRatingOrColorLabelSection))
             Me.RaisePropertyChanged(NameOf(ShowRatingAndColorLabelHeading))
@@ -2146,7 +2110,6 @@ Namespace ViewModels
         Public ReadOnly Property RemoveAiTagCommand As ICommand
         Public ReadOnly Property OpenTagSearchCommand As ICommand
         Public ReadOnly Property OpenAiTagSearchCommand As ICommand
-        Public ReadOnly Property AdoptAiTagsCommand As ICommand
         Public ReadOnly Property AnalyzeAiTagsCommand As ICommand
         Public ReadOnly Property ScanFacesCommand As ICommand
 

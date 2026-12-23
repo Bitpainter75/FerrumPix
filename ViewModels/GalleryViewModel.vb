@@ -2321,7 +2321,6 @@ Namespace ViewModels
         Public ReadOnly Property ClearPlaceFilterCommand As ICommand
         Public ReadOnly Property ScanFacesCommand As ICommand
         Public ReadOnly Property ReanalyzeAiTagsCommand As ICommand
-        Public ReadOnly Property AdoptAiTagsCommand As ICommand
         Public ReadOnly Property RemoveAiTagsCommand As ICommand
         Public ReadOnly Property RemoveFacesCommand As ICommand
         Public ReadOnly Property SetSelectedRatingCommand As ICommand
@@ -2754,7 +2753,6 @@ Namespace ViewModels
             ' kommen.
             ScanFacesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, ScanFacesAsync()))
             ReanalyzeAiTagsCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, ReanalyzeAiTagsAsync()))
-            AdoptAiTagsCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, AdoptAiTagsForImageItemsAsync(GetSelectedImageItems())))
             RemoveAiTagsCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, RemoveAiTagsFromImageItemsAsync(GetSelectedImageItems())))
             RemoveFacesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, RemoveFacesFromImageItemsAsync(GetSelectedImageItems())))
             InfoPanel.OpenTagSearch = Sub(tag) OpenTagSearch(tag)
@@ -2780,6 +2778,8 @@ Namespace ViewModels
             SetDescriptionCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, SetDescriptionForSelectedAsync()))
             ImportMetadataToCatalogCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, TransferCatalogForSelectedAsync(toCatalog:=True)))
             WriteCatalogToFilesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, TransferCatalogForSelectedAsync(toCatalog:=False)))
+            WriteKeywordsToFilesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, WriteKeywordsToFilesForSelectedAsync(aiWords:=False)))
+            WriteAiTagsToFilesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, WriteKeywordsToFilesForSelectedAsync(aiWords:=True)))
             CompareMetadataCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, CompareMetadataForSelectedAsync()))
             RemovePlaceCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, RemovePlaceFromSelectedAsync()))
             RenameSelectedCommand = ReactiveCommand.Create(Sub() If Not RefuseOfflineSelection() Then RenameSelected())
@@ -2932,6 +2932,8 @@ Namespace ViewModels
         Public ReadOnly Property SetDescriptionCommand As ICommand
         Public ReadOnly Property ImportMetadataToCatalogCommand As ICommand
         Public ReadOnly Property WriteCatalogToFilesCommand As ICommand
+        Public ReadOnly Property WriteKeywordsToFilesCommand As ICommand
+        Public ReadOnly Property WriteAiTagsToFilesCommand As ICommand
         Public ReadOnly Property CompareMetadataCommand As ICommand
         Public ReadOnly Property RemovePlaceCommand As ICommand
         Public ReadOnly Property OpenPlaceInOsmCommand As ICommand
@@ -3679,6 +3681,58 @@ Namespace ViewModels
                 RefreshContextActions()
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.TransferCatalog", ex)
+            End Try
+        End Function
+
+        ''' <summary>Der Weg fuer Betrachter und Editor.</summary>
+        Public Async Function WriteKeywordsToFilesForImageItemsAsync(items As IList(Of ImageItem), aiWords As Boolean) As Task
+            If items Is Nothing OrElse items.Count = 0 Then Return
+            Await WriteKeywordsToFilesForSelectedAsync(aiWords, items)
+        End Function
+
+        ''' <summary>"Stichwörter in die Bilddatei schreiben" und, mit <paramref name="aiWords"/>,
+        ''' "KI-Stichwörter in die Bilddatei schreiben" fuer die Auswahl, unabhaengig von den Schaltern
+        ''' in den Einstellungen. Nur lokale Bilder in einem Format, das Stichwoerter aufnimmt, und nur,
+        ''' wo es welche gibt. Gezaehlt wird, wo sie danach wirklich in der Datei stehen.</summary>
+        Private Async Function WriteKeywordsToFilesForSelectedAsync(aiWords As Boolean, Optional preset As IList(Of ImageItem) = Nothing) As Task
+            Try
+                If _mainVm Is Nothing Then Return
+                Dim candidates = GetPlaceTargets(preset).Where(Function(i) ImageProcessor.CanWriteKeywordsInto(i.FilePath)).ToList()
+                Dim images = Await Task.Run(
+                    Function() candidates.Where(
+                        Function(i) If(aiWords, LibraryService.Instance.GetAiTags(i.FilePath).Count > 0,
+                                       LibraryService.Instance.GetTags(i.FilePath).Count > 0) AndAlso File.Exists(i.FilePath)).ToList())
+                If images.Count = 0 Then
+                    StatusText = LocalizationService.T("Keine Stichwörter zum Schreiben vorhanden")
+                    Return
+                End If
+                Dim title = If(aiWords, LocalizationService.T("KI-Stichwörter in die Bilddatei schreiben"),
+                               LocalizationService.T("Stichwörter in die Bilddatei schreiben"))
+                Dim message = If(aiWords,
+                    LocalizationService.T("Die KI-Stichwörter von {0} Bildern werden als XMP in die Bilddateien geschrieben, bei JPEG auch als IPTC. Vorhandene Stichwörter bleiben stehen."),
+                    LocalizationService.T("Die eigenen Stichwörter von {0} Bildern werden als XMP in die Bilddateien geschrieben, bei JPEG auch als IPTC. Sie ersetzen dort die vorhandenen Stichwörter."))
+                If Not Await _mainVm.ShowConfirmAsync(title, String.Format(message, images.Count),
+                                                      LocalizationService.T("Schreiben"), LocalizationService.T("Abbrechen")) Then Return
+
+                Dim written = Await Task.Run(
+                    Function()
+                        Dim done As New List(Of ImageItem)()
+                        For Each item In images
+                            Try
+                                If If(aiWords, KeywordFileWriter.WriteAiNow(item.FilePath), KeywordFileWriter.WriteOwnNow(item.FilePath)) Then done.Add(item)
+                            Catch ex As Exception
+                                DiagnosticLogService.LogException("Gallery.WriteKeywordsToFiles", ex)
+                            End Try
+                        Next
+                        Return done
+                    End Function)
+                If written.Count > 0 Then Await RefreshCatalogAfterMetadataWriteAsync(written)
+                StatusText = String.Format(LocalizationService.T("Stichwörter in {0} von {1} Bilddateien geschrieben"), written.Count, images.Count)
+                UpdateInfoPanelTarget()
+                InfoPanel.Refresh()
+                RefreshContextActions()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.WriteKeywordsToFiles", ex)
             End Try
         End Function
 
@@ -7381,54 +7435,6 @@ Namespace ViewModels
         ''' wird nichts geändert.</summary>
         Private Function ReanalyzeAiTagsAsync() As Task
             Return ReanalyzeAiTagsForImageItemsAsync(GetSelectedImageItems())
-        End Function
-
-        ''' <summary>Macht aus den KI-Stichwoertern der lokalen Bilder eigene, nach Rueckfrage;
-        ''' Betrachter und Editor rufen denselben Weg mit ihrem einen Bild. Wie beim Vergeben eines
-        ''' Stichworts gehen die verborgenen Dateien derselben Aufnahme bzw. Serie mit, jede mit
-        ''' ihren eigenen Begriffen. Siehe LibraryService.AdoptAiTags.</summary>
-        Public Async Function AdoptAiTagsForImageItemsAsync(source As IEnumerable(Of ImageItem)) As Task
-            Try
-                If source Is Nothing OrElse _mainVm Is Nothing Then Return
-                Dim items = WithSeriesMembersInNormalGallery(source)
-                Dim paths = LocalCatalogPaths(items)
-                If Not LibraryService.Instance.AnyAiTags(paths) Then Return
-                Dim message = String.Format(
-                    LocalizationService.T("Die KI-Stichwörter von {0} Bildern werden zu eigenen Stichwörtern, in der Sprache, in der sie angezeigt werden."),
-                    paths.Count)
-                If KeywordFileWriter.ConfiguredFields() = KeywordFileFields.None Then
-                    message &= Environment.NewLine & Environment.NewLine &
-                               LocalizationService.T("In die Bilddateien kommen sie nicht: Das Schreiben von Stichwörtern als XMP oder IPTC ist in den Katalog-Einstellungen ausgeschaltet.")
-                End If
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("KI-Stichwörter übernehmen"), message,
-                                                      LocalizationService.T("Übernehmen"),
-                                                      LocalizationService.T("Abbrechen")) Then Return
-                Dim adopted = Await Task.Run(
-                    Function()
-                        Dim result As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
-                        For Each path In paths
-                            Try
-                                Dim own = LibraryService.Instance.AdoptAiTags(path)
-                                If own IsNot Nothing Then result(path) = own
-                            Catch ex As Exception
-                                DiagnosticLogService.LogException("Gallery.AdoptAiTags.File", ex)
-                            End Try
-                        Next
-                        Return result
-                    End Function)
-                For Each item In items
-                    Dim own As List(Of String) = Nothing
-                    If item.IsRemoteAsset OrElse String.IsNullOrEmpty(item.FilePath) OrElse VariantKey.IsVariant(item.ItemPath) Then Continue For
-                    If adopted.TryGetValue(item.FilePath, own) Then item.Tags = own.ToList()
-                Next
-                StatusText = String.Format(LocalizationService.T("KI-Stichwörter von {0} Bildern übernommen"), adopted.Count)
-                RefreshTagFilterOptions()
-                UpdateInfoPanelTarget()
-                InfoPanel.Refresh()
-                RefreshContextActions()
-            Catch ex As Exception
-                DiagnosticLogService.LogException("Gallery.AdoptAiTags", ex)
-            End Try
         End Function
 
         ''' <summary>Entfernt die KI-Stichwoerter der lokalen Bilder aus dem Katalog, nach
@@ -17898,7 +17904,8 @@ Namespace ViewModels
                         Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{IO.Path.GetFileNameWithoutExtension(source)}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Try
                             If File.Exists(source) AndAlso writer(source, temp) AndAlso File.Exists(temp) Then
-                                File.Move(temp, MakeUniquePath(targetFor(source)))
+                                Dim target = MakeUniquePath(targetFor(source))
+                                KeywordFileWriter.MoveWithRecord(temp, target, Sub() File.Move(temp, target))
                                 changedCount += 1
                             End If
                         Finally

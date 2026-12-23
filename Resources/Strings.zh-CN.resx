@@ -8111,12 +8111,6 @@
   <data name="Abgebrochen_0_Bilder_mit_KI_Stichw_rtern_aktuali_3126a91e" xml:space="preserve">
     <value>已取消，已为 {0} 张图片更新 AI 关键词</value>
   </data>
-  <data name="KI_Stichw_rter_werden_in_XMP_geschrieben_d0bb7242" xml:space="preserve">
-    <value>正在将 AI 关键词写入 XMP…</value>
-  </data>
-  <data name="0_Bilder_mit_KI_Stichw_rtern_in_XMP_synchronisie_56661768" xml:space="preserve">
-    <value>已将 {0} 张带 AI 关键词的图片同步到 XMP</value>
-  </data>
   <data name="Jetzt_synchronisieren_8a663dc2" xml:space="preserve">
     <value>立即同步</value>
   </data>
@@ -14428,15 +14422,6 @@
   <data name="Einstellungen_oder_Daten_liegen_im_Programmordne_5f7c86b9" xml:space="preserve">
     <value>设置或数据位于程序文件夹（{0}）中。为避免丢失任何内容，请从发布页面下载新版本并手动替换。</value>
   </data>
-  <data name="Sprache_der_KI_Stichw_rter_in_XMP_a4c6bb7e" xml:space="preserve">
-    <value>XMP 中 AI 关键词的语言</value>
-  </data>
-  <data name="Unabh_ngig_von_der_Sprache_der_Oberfl_che_Im_Kat_607aef29" xml:space="preserve">
-    <value>与界面语言无关。目录中的词条仍为英文。更改后，FerrumPix 会提议重写现有的附属文件；之后也可以使用立即同步按钮完成。</value>
-  </data>
-  <data name="Die_vorhandenen_Beistelldateien_tragen_die_KI_St_3fb54259" xml:space="preserve">
-    <value>现有附属文件中的 AI 关键词仍是之前的语言。现在用新语言重写它们吗？</value>
-  </data>
   <data name="Jetzt_neu_schreiben_2b758f92" xml:space="preserve">
     <value>立即重写</value>
   </data>
@@ -14445,9 +14430,6 @@
   </data>
   <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
     <value>以界面语言显示 AI 关键词</value>
-  </data>
-  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
-    <value>开：如果该语言有词典，识别出的词语以翻译显示。关：以英文显示。两种情况下都可以用界面语言或英文搜索；XMP 中的语言在下方选择。</value>
   </data>
   <data name="Schwedisch_8fc24c99" xml:space="preserve">
     <value>瑞典语</value>
@@ -15292,9 +15274,6 @@
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>在列表中显示大预览图，便于找出抖动或曝光错误的照片</value>
   </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
-    <value>关闭：结果仅保留在 FerrumPix 中。开启：词条同时以下方选择的语言写入 XMP；只有在“图库与元数据”的“写入元数据”中允许时才会新建附属文件。</value>
-  </data>
   <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
     <value>外观与工作区</value>
   </data>
@@ -15613,19 +15592,58 @@
   <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
     <value>其他受影响的文件 ({0}): {1}</value>
   </data>
-  <data name="KI_Stichw_rter_bernehmen_8f64e66c" xml:space="preserve">
-    <value>采用 AI 关键词</value>
+  <data name="KI_Stichw_rter_als_XMP_in_die_Bilddatei_schreibe_b81731b2" xml:space="preserve">
+    <value>将 AI 关键词以 XMP 写入图像文件</value>
   </data>
-  <data name="KI_Stichw_rter_von_0_Bildern_bernommen_566b0a83" xml:space="preserve">
-    <value>已采用 {0} 张图片的 AI 关键词</value>
+  <data name="KI_Stichw_rter_als_IPTC_in_die_Bilddatei_schreib_0abf4139" xml:space="preserve">
+    <value>将 AI 关键词以 IPTC 写入图像文件</value>
   </data>
-  <data name="Die_KI_Stichw_rter_zu_eigenen_Stichw_rtern_mache_0616388e" xml:space="preserve">
-    <value>将 AI 关键词变为自己的关键词</value>
+  <data name="Sprache_der_KI_Stichw_rter_in_Dateien_4cfb52fd" xml:space="preserve">
+    <value>文件中 AI 关键词的语言</value>
   </data>
-  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_zu_eigen_9d54d663" xml:space="preserve">
-    <value>{0} 张图片的 AI 关键词将以当前显示的语言变为自己的关键词。</value>
+  <data name="Stichw_rter_in_die_Bilddatei_schreiben_6794c947" xml:space="preserve">
+    <value>将关键词写入图像文件</value>
   </data>
-  <data name="In_die_Bilddateien_kommen_sie_nicht_Das_Schreibe_c5ad86ca" xml:space="preserve">
-    <value>它们不会写入图像文件：目录设置中已关闭以 XMP 或 IPTC 写入关键词。</value>
+  <data name="KI_Stichw_rter_in_die_Bilddatei_schreiben_5b5c6238" xml:space="preserve">
+    <value>将 AI 关键词写入图像文件</value>
+  </data>
+  <data name="Keine_Stichw_rter_zum_Schreiben_vorhanden_e10efcb7" xml:space="preserve">
+    <value>没有可写入的关键词</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_als_XMP__afcddce1" xml:space="preserve">
+    <value>将把 {0} 张图片的 AI 关键词以 XMP 写入图像文件，JPEG 还会写入 IPTC。现有关键词保留。</value>
+  </data>
+  <data name="Die_eigenen_Stichw_rter_von_0_Bildern_werden_als_c50ce646" xml:space="preserve">
+    <value>将把 {0} 张图片的自有关键词以 XMP 写入图像文件，JPEG 还会写入 IPTC。它们会替换文件中现有的关键词。</value>
+  </data>
+  <data name="Stichw_rter_in_0_von_1_Bilddateien_geschrieben_747f049f" xml:space="preserve">
+    <value>已将关键词写入 {1} 个图像文件中的 {0} 个</value>
+  </data>
+  <data name="KI_Stichw_rter_werden_geschrieben_d346c385" xml:space="preserve">
+    <value>正在写入 AI 关键词…</value>
+  </data>
+  <data name="0_Bilder_mit_KI_Stichw_rtern_synchronisiert_cb9f7189" xml:space="preserve">
+    <value>已同步 {0} 张带 AI 关键词的图片</value>
+  </data>
+  <data name="Die_vorhandenen_Dateien_tragen_die_KI_Stichw_rte_1d6fb403" xml:space="preserve">
+    <value>现有文件中的 AI 关键词仍是之前的语言。现在用新语言重写它们吗？</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_1d3bf6f0" xml:space="preserve">
+    <value>开：如果该语言有词典，识别出的词语以翻译显示。关：以英文显示。两种情况下都可以用界面语言或英文搜索；文件中的语言在下方选择。</value>
+  </data>
+  <data name="Schreibt_die_erkannten_Begriffe_in_die_XMP_Beist_0b864cd4" xml:space="preserve">
+    <value>将识别出的词条写入图片旁边的 XMP 附属文件。只有在“图库与元数据”的“写入元数据”中允许时才会新建附属文件。</value>
+  </data>
+  <data name="Schreibt_die_erkannten_Begriffe_zus_tzlich_zu_de_ac4ee8ed" xml:space="preserve">
+    <value>在现有关键词之外，将识别出的词条直接写入 JPEG、PNG 和 WebP 文件本身，在识别之后以及另存为、导出和转换时进行。开启后，仅目录处理就会更改原始文件。</value>
+  </data>
+  <data name="Gilt_f_r_XMP_und_IPTC_unabh_ngig_von_der_Sprache_0332d247" xml:space="preserve">
+    <value>适用于 XMP 和 IPTC，与界面语言无关。目录中的词条仍为英文。更改后，FerrumPix 会提议重写现有文件；之后也可以使用立即同步按钮完成。</value>
+  </data>
+  <data name="Vorhandene_KI_Stichw_rter_nachtragen_23d649f7" xml:space="preserve">
+    <value>补写现有的 AI 关键词</value>
+  </data>
+  <data name="Schreibt_die_bereits_erkannten_Begriffe_nach_den_7818d23f" xml:space="preserve">
+    <value>按照上面的开关将已识别的词条写入文件，不会重新运行模型。</value>
   </data>
 </root>

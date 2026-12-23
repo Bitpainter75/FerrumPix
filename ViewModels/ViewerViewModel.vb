@@ -1868,9 +1868,10 @@ Namespace ViewModels
                                                     .SetDescription = SetDescriptionCommand,
                                                     .ImportMetadataToCatalog = ImportMetadataToCatalogCommand,
                                                     .WriteCatalogToFiles = WriteCatalogToFilesCommand,
+                                                    .WriteKeywordsToFiles = WriteKeywordsToFilesCommand,
+                                                    .WriteAiTagsToFiles = WriteAiTagsToFilesCommand,
                                                     .CompareMetadata = CompareMetadataCommand,
                                                     .ReanalyzeAiTags = ReanalyzeAiTagsCommand,
-                                                    .AdoptAiTags = AdoptAiTagsCommand,
                                                     .RemoveAiTags = RemoveAiTagsCommand,
                                                     .ScanFaces = ScanFacesCommand,
                                                     .RemoveFaces = RemoveFacesCommand,
@@ -1940,9 +1941,10 @@ Namespace ViewModels
         Public ReadOnly Property SetDescriptionCommand As ICommand
         Public ReadOnly Property ImportMetadataToCatalogCommand As ICommand
         Public ReadOnly Property WriteCatalogToFilesCommand As ICommand
+        Public ReadOnly Property WriteKeywordsToFilesCommand As ICommand
+        Public ReadOnly Property WriteAiTagsToFilesCommand As ICommand
         Public ReadOnly Property CompareMetadataCommand As ICommand
         Public ReadOnly Property ReanalyzeAiTagsCommand As ICommand
-        Public ReadOnly Property AdoptAiTagsCommand As ICommand
         Public ReadOnly Property RemoveAiTagsCommand As ICommand
         Public ReadOnly Property ScanFacesCommand As ICommand
         Public ReadOnly Property RemoveFacesCommand As ICommand
@@ -2057,9 +2059,10 @@ Namespace ViewModels
             SetDescriptionCommand = ReactiveCommand.CreateFromTask(Function() SetDescriptionCurrentAsync())
             ImportMetadataToCatalogCommand = ReactiveCommand.CreateFromTask(Function() TransferCatalogCurrentAsync(toCatalog:=True))
             WriteCatalogToFilesCommand = ReactiveCommand.CreateFromTask(Function() TransferCatalogCurrentAsync(toCatalog:=False))
+            WriteKeywordsToFilesCommand = ReactiveCommand.CreateFromTask(Function() WriteKeywordsToFilesCurrentAsync(aiWords:=False))
+            WriteAiTagsToFilesCommand = ReactiveCommand.CreateFromTask(Function() WriteKeywordsToFilesCurrentAsync(aiWords:=True))
             CompareMetadataCommand = ReactiveCommand.CreateFromTask(Function() CompareMetadataCurrentAsync())
             ReanalyzeAiTagsCommand = ReactiveCommand.CreateFromTask(Function() ReanalyzeAiTagsCurrentAsync())
-            AdoptAiTagsCommand = ReactiveCommand.CreateFromTask(Function() AdoptAiTagsCurrentAsync())
             RemoveAiTagsCommand = ReactiveCommand.CreateFromTask(Function() RemoveAiTagsCurrentAsync())
             ScanFacesCommand = ReactiveCommand.CreateFromTask(Function() ScanFacesCurrentAsync())
             RemoveFacesCommand = ReactiveCommand.CreateFromTask(Function() RemoveFacesCurrentAsync())
@@ -6535,6 +6538,15 @@ Namespace ViewModels
             RefreshContextActions()
         End Function
 
+        ''' <summary>Die Stichwoerter des angezeigten Bildes in seine Datei, ueber die Galerie.</summary>
+        Private Async Function WriteKeywordsToFilesCurrentAsync(aiWords As Boolean) As Task
+            Await WithCurrentImageAsync(Async Function(g, i)
+                                            Await g.WriteKeywordsToFilesForImageItemsAsync(i, aiWords)
+                                        End Function)
+            InfoPanel.Refresh()
+            RefreshContextActions()
+        End Function
+
         ''' <summary>Titel und Beschreibung fuer das angezeigte Bild, auf demselben Weg wie der
         ''' Urheberrechtshinweis darueber.</summary>
         Private Async Function SetDescriptionCurrentAsync() As Task
@@ -6550,16 +6562,6 @@ Namespace ViewModels
                                             Await g.ReanalyzeAiTagsForImageItemsAsync(i)
                                         End Function)
             InfoPanel.Refresh()
-            RefreshContextActions()
-        End Function
-
-        ''' <summary>KI-Stichwoerter als eigene uebernehmen, auf demselben Weg wie die Galerie. Die
-        ''' eigenen Stichwoerter der Leiste laedt die Ansicht selbst, deshalb hier nachziehen.</summary>
-        Private Async Function AdoptAiTagsCurrentAsync() As Task
-            Await WithCurrentImageAsync(Async Function(g, i)
-                                            Await g.AdoptAiTagsForImageItemsAsync(i)
-                                        End Function)
-            InfoPanel.ReloadLocalTags()
             RefreshContextActions()
         End Function
 

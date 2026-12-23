@@ -453,6 +453,15 @@ Namespace ViewModels
                              FooterMenuCatalog.ImportMetadataToCatalog(commands.ImportMetadataToCatalog))
                 AddIfOffered(children, commands.WriteCatalogToFiles,
                              FooterMenuCatalog.WriteCatalogToFiles(commands.WriteCatalogToFiles))
+                ' Nur die Stichwoerter und nur in die Bilddatei, je fuer die eigenen und die der
+                ' Bilderkennung; angeboten, wo ein beschreibbares Bild welche hat.
+                Dim keywordPaths = localImages.Select(Function(i) i.FilePath).Where(AddressOf ImageProcessor.CanWriteKeywordsInto).ToList()
+                If commands.WriteKeywordsToFiles IsNot Nothing AndAlso LibraryService.Instance.AnyTags(keywordPaths) Then
+                    children.Add(FooterMenuCatalog.WriteKeywordsToFiles(commands.WriteKeywordsToFiles))
+                End If
+                If commands.WriteAiTagsToFiles IsNot Nothing AndAlso LibraryService.Instance.AnyAiTags(keywordPaths) Then
+                    children.Add(FooterMenuCatalog.WriteAiTagsToFiles(commands.WriteAiTagsToFiles))
+                End If
 
                 ' Eine bewusste Neu-Analyse ersetzt nur unsere Katalogtags; sie braucht weder die
                 ' aktivierte Katalog-Automatik noch Schreibzugriff auf XMP. Der Eintrag steht bei
@@ -464,13 +473,12 @@ Namespace ViewModels
                     AddIfOffered(children, commands.ReanalyzeAiTags,
                                  FooterMenuCatalog.ReanalyzeAiTags(commands.ReanalyzeAiTags))
                 End If
-                ' UEBERNEHMEN und ENTFERNEN stehen als eigene Aktionen daneben, aber nur, wo es Begriffe gibt
+                ' ENTFERNEN steht als eigene Aktion daneben, aber nur, wo es etwas zu entfernen gibt
                 ' - EINE Abfrage fuer die ganze Auswahl, wie beim Aufnahmeort. Es haengt nicht am
                 ' Modell: wer es deinstalliert hat, will die Begriffe vielleicht gerade loswerden.
                 Dim localPaths = localImages.Select(Function(i) i.FilePath).ToList()
                 If commands.RemoveAiTags IsNot Nothing AndAlso LibraryService.Instance.AnyAiTags(localPaths) Then
                     If Not (ImageTaggingService.Available OrElse AiModelService.RuntimeAvailable) Then children.Add(FooterMenuCatalog.Divider())
-                    AddIfOffered(children, commands.AdoptAiTags, FooterMenuCatalog.AdoptAiTags(commands.AdoptAiTags))
                     children.Add(FooterMenuCatalog.RemoveAiTags(commands.RemoveAiTags))
                 End If
 
