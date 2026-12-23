@@ -24,6 +24,7 @@ It runs on Windows, Linux and macOS, stays fast and local-first, and is built fo
 - View photos and videos fullscreen, compare up to four side by side (also the pictures of the same name from several folders), and check metadata and histogram.
 - Edit: crop, resize, rotate and distort, exposure and colour, curves, filters, masks, retouching, text and shapes, layers.
 - Develop RAW files from the sensor data, Sigma X3F and the small JPEG XL compressed DNGs included, with lens correction from measured data for more than 1500 lenses.
+- Remove the noise of high ISO raw files with FerrumDenoise, a small and fast model made for FerrumPix, working on the sensor data right on your machine.
 - Merge exposure brackets to HDR and focus series to one sharp picture, also from handheld shots, with masks to decide which shot is used where.
 - Stitch overlapping shots into a panorama, as a raw file you can still develop or as a 16-bit TIFF.
 - Run batch work over a whole selection: rename, convert, resize, watermark, filters, metadata, export.
@@ -143,9 +144,23 @@ Pictures from a phone or a scanner open too, and your edit is saved as a new fil
 
 Ten features use an extra file: selecting an object by clicking it, selecting the main subject or the background, working by distance, removing an object, denoising, enlarging with a model, finding the people in your photos, spotting closed eyes within a burst, automatically tagging image contents, and turning coordinates into a place name. The settings have a *Models* section that fetches each file on request, and a function whose file is missing asks whether to download it the first time you use it. Finding people, automatic image tagging and naming places have to be switched on there as well. Automatic image tags appear in the language FerrumPix runs in and can be searched in that language or in English.
 
+Raw files are denoised by **FerrumDenoise**, a model of our own that is small and fast. It works on the sensor data, before exposure and colour, and keeps fine detail while the noise of high ISO values goes. There is one network for cameras with a Bayer sensor and one for Fujifilm cameras with an X-Trans sensor. A second model, TreeNet, can be chosen in Settings and takes over for special formats.
+
 Enlarging offers five models, from twice to four times, thorough or quick, one that keeps the grain and one for drawings, right in the image size tool of the editor. A switch in the same section lets the graphics card do the work, which finishes several times sooner with the same result.
 
 Everything runs on your own machine - nothing is sent anywhere. FerrumDenoise is our own, with one model for Bayer sensors and one for Fujifilm X-Trans sensors (GPL-3.0-only). The other files come from [MobileSAM](https://github.com/ChaoningZhang/MobileSAM) (Apache-2.0), [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (MIT), [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) (Apache-2.0), [LaMa](https://github.com/advimman/lama) (Apache-2.0), [RawForge](https://github.com/rymuelle/RawForge) (MIT, trained on [RawNIND](https://doi.org/10.14428/DVN/DEQCIM), CC BY-SA 4.0), [NAFNet](https://github.com/megvii-research/NAFNet) (MIT), [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3-Clause), the [OpenCV Model Zoo](https://github.com/opencv/opencv_zoo) (MIT and Apache-2.0), [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache-2.0) and [GeoNames](https://www.geonames.org/) (CC BY 4.0), collected with their licences at [FerrumPix-Models](https://github.com/Bitpainter75/FerrumPix-Models). Automatic image tags use [RAM++](https://github.com/xinyu1205/recognize-anything) (Apache-2.0), fetched straight from [its publisher](https://huggingface.co/anakhiu/ram-plus-onnx-int8). It is the largest of the files, so give it a moment. The one that compares faces is fetched straight from its publisher, the [ONNX Model Zoo](https://huggingface.co/onnxmodelzoo/arcfaceresnet100-8): its weights come from [InsightFace](https://github.com/deepinsight/insightface), which limits them to non-commercial research, so it is not passed on with the others.
+
+## HDR, focus stacking and panorama
+
+Some subjects do not fit into a single shot. Select the shots in the gallery, right-click them and choose *Merge*:
+
+- **HDR** turns an exposure bracket into one picture with detail in highlights and shadows.
+- **Focus stack** turns shots focused at different distances into one picture that is sharp from front to back.
+- **Panorama** joins overlapping shots into one wide picture. FerrumPix finds the order by itself, straightens the horizon, matches the brightness, places the seams and crops to the covered area.
+
+RAW files give you a DNG you keep developing like any other RAW, JPEG, PNG and TIFF give you a 16-bit TIFF. The result sits next to your shots, which stay unchanged.
+
+HDR and focus stacks also work with handheld shots: FerrumPix lines them up, and masks let you decide which shot is used where. For a panorama, let neighbouring shots overlap by about a third; you can choose the projection and the shot whose brightness and edits the result follows.
 
 ## Immich
 
