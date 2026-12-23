@@ -123,6 +123,8 @@ Namespace Views
                     Dispatcher.UIThread.Post(AddressOf ApplyView, DispatcherPriority.Render)
                 Case NameOf(MergeViewModel.GradientGeometry)
                     PositionGradientOverlays()
+                Case NameOf(MergeViewModel.LassoPath)
+                    PositionLassoOverlay()
                 Case NameOf(MergeViewModel.CropFrame)
                     PositionCropFrame()
                 Case NameOf(MergeViewModel.AlignmentRegionFrame)
@@ -173,6 +175,29 @@ Namespace Views
                 overlay.IsVisible = True
                 overlay.InvalidateVisual()
             Next
+        End Sub
+
+        ''' <summary>Legt die Laufameisen auf den Weg des Lassos, in der Farbe der Verknuepfung wie im
+        ''' Editor. Erst ab drei Punkten: darunter zeichnete das Overlay sein Rechteck.</summary>
+        Private Sub PositionLassoOverlay()
+            Dim viewport = Me.FindControl(Of Control)("MergeStageViewport")
+            Dim overlay = Me.FindControl(Of SelectionOverlayControl)("MergeLassoOverlay")
+            If viewport Is Nothing OrElse overlay Is Nothing Then Return
+            Dim path = _model?.LassoPath
+            Dim rect = DisplayedRect(viewport)
+            If path Is Nothing OrElse path.Count < 3 OrElse Not rect.HasValue OrElse rect.Value.Width <= 0 OrElse rect.Value.Height <= 0 Then
+                overlay.IsVisible = False
+                overlay.Points = Nothing
+                Return
+            End If
+            Dim r = rect.Value
+            overlay.CombineMode = _model.MaskCombineMode
+            overlay.Points = path.Select(Function(p) New Point(p.X * r.Width, p.Y * r.Height)).ToList()
+            Canvas.SetLeft(overlay, r.Left)
+            Canvas.SetTop(overlay, r.Top)
+            overlay.Width = r.Width
+            overlay.Height = r.Height
+            overlay.IsVisible = True
         End Sub
 
         ' ── Werkzeugleiste ────────────────────────────────────────────────────
@@ -238,6 +263,7 @@ Namespace Views
             Next
             SyncZoomBar()
             PositionGradientOverlays()
+            PositionLassoOverlay()
             PositionCropFrame()
             PositionRegionFrame()
         End Sub

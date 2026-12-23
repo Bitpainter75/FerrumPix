@@ -511,6 +511,8 @@
                              (MergeView.PositionRegionFrame). -->
                         <icons:CropFrame x:Name="MergeRegionFrame" IsVisible="False" />
                         <icons:GradientMaskOverlayControl x:Name="MergeGradientOverlay" IsVisible="False" />
+                        <!-- Laufameisen am Weg des Lassos, solange es gezogen wird (MergeView.PositionLassoOverlay). -->
+                        <icons:SelectionOverlayControl x:Name="MergeLassoOverlay" ShapeMode="Lasso" IsVisible="False" />
                         <Ellipse x:Name="MergeCursorMark" Width="18" Height="18"
                                  StrokeThickness="2" Stroke="White" IsVisible="False" />
                         <Ellipse x:Name="MergeBrushMark" StrokeThickness="1.5" Stroke="White" IsVisible="False" />

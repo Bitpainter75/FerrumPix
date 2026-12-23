@@ -4428,6 +4428,14 @@ Namespace ViewModels
             Return (mask.Width, mask.Height)
         End Function
 
+        ''' <summary>Der Weg des Lassos in Anteilen des Bildes, solange es gezogen wird; sonst Nothing.
+        ''' Die Ansicht zeichnet daraus die Laufameisen.</summary>
+        Public ReadOnly Property LassoPath As IReadOnlyList(Of (X As Double, Y As Double))
+            Get
+                Return If(_shapeStart.HasValue AndAlso _stageTool = MergeStageTool.MaskLasso, _shapePoints, Nothing)
+            End Get
+        End Property
+
         ''' <summary>Beginn einer Form (Verlauf, Radialverlauf, Rechteck, Lasso) an der Bildstelle.</summary>
         Public Function BeginMaskShape(u As Double, v As Double) As Boolean
             If Not IsMaskShapeActive OrElse _selectedRow Is Nothing OrElse _isRunning Then Return False
@@ -4446,6 +4454,7 @@ Namespace ViewModels
             _shapeEnd = (u, v)
             If _stageTool = MergeStageTool.MaskLasso Then
                 _shapePoints.Add((u, v))
+                Me.RaisePropertyChanged(NameOf(LassoPath))
                 Return
             End If
             Dim grid = MaskGrid(_shapeRow)
@@ -4468,6 +4477,7 @@ Namespace ViewModels
             Dim component = ShapeComponent(grid.Width, grid.Height)
             _shapeStart = Nothing
             _shapeRow = Nothing
+            Me.RaisePropertyChanged(NameOf(LassoPath))
             If component Is Nothing Then
                 UpdateMaskOverlay()
                 ' Zu klein, nichts geaendert: eine Vorschau, die der Zug aufhielt, kommt jetzt.
@@ -6207,6 +6217,7 @@ Namespace ViewModels
             _strokeRow = Nothing
             _shapeStart = Nothing
             _shapeRow = Nothing
+            Me.RaisePropertyChanged(NameOf(LassoPath))
             _gradientHandle = MaskGradientHandles.NoHandle
             _gradientRow = Nothing
             _masksEditedSinceCheckpoint = False
