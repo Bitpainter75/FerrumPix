@@ -14745,14 +14745,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Pesi</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Pesi: quale scatto contribuisce di più in ogni punto, nei colori dell'elenco</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Pesi: quale scatto contribuisce di più in ogni punto, nei colori dell'elenco. ALT e clic sul risultato lo seleziona (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Origine</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Origine: quale scatto è il più nitido in ogni punto, nei colori dell'elenco</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Origine: quale scatto è il più nitido in ogni punto, nei colori dell'elenco. ALT e clic sul risultato lo seleziona (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>VERIFICA</value>
@@ -14765,9 +14765,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Saturato: zone bruciate dello scatto a sinistra segnate in rosso</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Contagocce: un clic sul risultato sceglie lo scatto che lì contribuisce di più (anche ALT e clic)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>Si uniscono {0} scatti su {1}</value>
@@ -14990,12 +14987,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Riporta gli anelli scuri e i bordi chiari sui contorni netti alla luminosità che lì hanno gli scatti</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>Quanto deve essere largo almeno un bordo per essere corretto; le macchie più piccole restano</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Larghezza degli aloni</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Fa la media degli scatti sulle aree senza dettagli, come cielo o sfondo sfocato, invece di sceglierne uno; il rumore cala. 0 è spento</value>
@@ -15605,5 +15596,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>Tra gli stati intermedi c'è ancora un risultato completo non salvato. Scartarlo?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Mostra o nascondi altri strumenti</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>I suoi mezzitoni valgono per il risultato; la luce fino a cinque stop sopra di esso viene conservata</value>
   </data>
 </root>

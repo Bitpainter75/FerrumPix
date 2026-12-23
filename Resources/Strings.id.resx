@@ -14789,14 +14789,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Bobot</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Bobot: foto mana yang paling berkontribusi di tiap titik, dengan warna daftar</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Bobot: foto mana yang paling berkontribusi di tiap titik, dengan warna daftar. ALT dan klik pada hasil memilihnya (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Asal</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Asal: foto mana yang paling tajam di tiap titik, dengan warna daftar</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Asal: foto mana yang paling tajam di tiap titik, dengan warna daftar. ALT dan klik pada hasil memilihnya (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>PERIKSA</value>
@@ -14809,9 +14809,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Jenuh: bagian yang terlalu terang pada foto di kiri ditandai merah</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Pipet: klik pada hasil memilih foto yang paling berkontribusi di sana (juga ALT dan klik)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>{0} dari {1} foto digabungkan</value>
@@ -15034,12 +15031,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Mengembalikan cincin gelap dan tepian terang di tepi tajam ke kecerahan yang dimiliki jepretan di sana</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>Seberapa lebar tepian minimal agar dikembalikan; bintik yang lebih kecil tetap</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Lebar halo</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Merata-ratakan jepretan pada area tanpa detail, seperti langit atau latar buram, alih-alih memilih satu; derau berkurang. 0 berarti mati</value>
@@ -15649,5 +15640,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>Di antara tahap antara masih ada hasil penuh yang belum disimpan. Buang?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Tampilkan atau sembunyikan alat lainnya</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>Nada tengahnya berlaku untuk hasil; cahaya hingga lima stop di atasnya tetap dipertahankan</value>
   </data>
 </root>

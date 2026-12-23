@@ -53,7 +53,7 @@ Namespace ViewModels
             Dim cropToCommon = _cropToCommon
             Dim finish = FinishForRun()
             Dim settings As New MergeCheckpoint With {
-                .Blend = blend, .HaloProtection = _haloProtection, .HaloRadius = _haloRadius, .SmoothFeaturelessPercent = _smoothFeaturelessPercent,
+                .Blend = blend, .HaloProtection = _haloProtection, .SmoothFeaturelessPercent = _smoothFeaturelessPercent,
                 .DenoiseMode = _denoiseMode, .DenoiseStrength = _denoiseStrength, .DenoiseGrain = _denoiseGrain,
                 .AutoStartRecipe = autoStart, .CropToCommon = cropToCommon}
             Dim denoise = If(AiModelService.RuntimeAvailable, DenoiseRequestFromSettings(), Nothing)
@@ -160,7 +160,7 @@ Namespace ViewModels
                 Dim checkpoint As New MergeCheckpoint With {
                     .Reference = reference, .Included = New HashSet(Of String)(ordered, StringComparer.Ordinal), .MapPaths = ordered,
                     .GhostLevel = ghostLevel, .WorkResultPath = workTarget, .Blend = blend,
-                    .HaloProtection = settings.HaloProtection, .HaloRadius = settings.HaloRadius,
+                    .HaloProtection = settings.HaloProtection,
                     .SmoothFeaturelessPercent = settings.SmoothFeaturelessPercent, .DenoiseMode = settings.DenoiseMode,
                     .DenoiseStrength = settings.DenoiseStrength, .DenoiseGrain = settings.DenoiseGrain,
                     .AutoStartRecipe = autoStart, .CropToCommon = cropToCommon}

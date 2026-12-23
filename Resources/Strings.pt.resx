@@ -14744,14 +14744,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Pesos</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Pesos: que fotografia contribui mais em cada ponto, nas cores da lista</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Pesos: que fotografia contribui mais em cada ponto, nas cores da lista. ALT e clique no resultado seleciona-a (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Origem</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Origem: que fotografia é a mais nítida em cada ponto, nas cores da lista</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Origem: que fotografia é a mais nítida em cada ponto, nas cores da lista. ALT e clique no resultado seleciona-a (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>VERIFICAR</value>
@@ -14764,9 +14764,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Saturado: zonas queimadas da fotografia à esquerda marcadas a vermelho</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Conta-gotas: um clique no resultado escolhe a fotografia que mais contribui aí (também ALT e clique)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>São juntadas {0} de {1} fotografias</value>
@@ -14989,12 +14986,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Devolve os anéis escuros e as orlas claras em arestas duras ao brilho que as fotos têm aí</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>Que largura mínima uma orla deve ter para ser corrigida; manchas menores ficam</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Largura dos halos</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Faz a média das fotos em áreas sem detalhe, como céu ou fundo desfocado, em vez de escolher uma; o ruído diminui. 0 é desligado</value>
@@ -15604,5 +15595,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>Entre os estados intermédios ainda há um resultado completo por guardar. Descartar?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Mostrar ou ocultar mais ferramentas</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>Os seus meios-tons aplicam-se ao resultado; a luz até cinco stops acima dela é mantida</value>
   </data>
 </root>

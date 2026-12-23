@@ -35,7 +35,7 @@ Namespace ViewModels
                 .GhostLevel = checkpoint.GhostLevel.ToString(),
                 .DenoiseMode = If(checkpoint.DenoiseMode, ""),
                 .DenoiseStrength = checkpoint.DenoiseStrength, .DenoiseGrain = checkpoint.DenoiseGrain,
-                .HaloProtection = checkpoint.HaloProtection, .HaloRadius = checkpoint.HaloRadius,
+                .HaloProtection = checkpoint.HaloProtection,
                 .SmoothFeaturelessPercent = checkpoint.SmoothFeaturelessPercent,
                 .AutoStartRecipe = checkpoint.AutoStartRecipe, .CropToCommon = checkpoint.CropToCommon}
             If checkpoint.CropRect.HasValue Then
@@ -149,7 +149,6 @@ Namespace ViewModels
                 .Blend = ParseEnum(session.Blend, FocusBlendMethod.Pyramid),
                 .GhostLevel = ParseEnum(session.GhostLevel, DefaultGhostLevelFor(kind, session.ImageSeries)),
                 .HaloProtection = If(session.HaloProtection, SessionHaloProtectionIfMissing),
-                .HaloRadius = If(session.HaloRadius, DefaultHaloRadius),
                 .SmoothFeaturelessPercent = If(session.SmoothFeaturelessPercent, DefaultSmoothFeaturelessPercent),
                 .DenoiseMode = _denoiseMode, .DenoiseStrength = _denoiseStrength, .DenoiseGrain = _denoiseGrain,
                 .AutoStartRecipe = _autoStartRecipe, .CropToCommon = _cropToCommon}

@@ -162,20 +162,6 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
-                <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8): derselbe Rahmen wie der Zuschnitt. -->
-                <Button x:Name="MergeToolAlignmentRegion" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Ausrichtungsbereich: nur dieser Teil der Bezugsaufnahme bestimmt die Lage der Aufnahmen, etwa um Bewegtes auszunehmen. Kanten und Ecken ziehen (A)"
-                        Command="{Binding ToggleAlignmentRegionToolCommand}"
-                        IsEnabled="{Binding IsIdle}"
-                        Classes.active="{Binding IsAlignmentRegionToolActive}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/frame-corners.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Ausrichtungsbereich" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
 
                 <!-- PRUEFEN: die Ebenen ueber dem Ergebnis (Stufe V2). Je Art eigene Knoepfe mit festem
                      Text statt eines gebundenen, damit der Baumdurchlauf der Uebersetzung sie trifft. -->
@@ -186,22 +172,9 @@
                     <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource FP.Border.Strong}"
                             IsVisible="{Binding !AreToolLabelsVisible}" />
                 </Panel>
-                <Button x:Name="MergeToolPipette" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Pipette: ein Klick auf das Ergebnis wählt die Aufnahme, die dort am meisten trägt (auch ALT und Klick)"
-                        Command="{Binding TogglePipetteCommand}"
-                        IsEnabled="{Binding HasOriginMap}"
-                        Classes.active="{Binding IsPipetteActive}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Pipette" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
                 <Button x:Name="MergeToolOriginMap" Classes="tool-btn-row"
                         HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Herkunft: welche Aufnahme an jeder Stelle die schärfste ist, in den Farben der Liste"
+                        ToolTip.Tip="Herkunft: welche Aufnahme an jeder Stelle die schärfste ist, in den Farben der Liste. ALT und Klick auf das Ergebnis wählt sie (O)"
                         Command="{Binding ToggleOriginOverlayCommand}"
                         IsEnabled="{Binding HasOriginOverlay}"
                         IsVisible="{Binding IsFocusStack}"
@@ -215,7 +188,7 @@
                 </Button>
                 <Button x:Name="MergeToolWeightMap" Classes="tool-btn-row"
                         HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Gewichte: welche Aufnahme an jeder Stelle am meisten trägt, in den Farben der Liste"
+                        ToolTip.Tip="Gewichte: welche Aufnahme an jeder Stelle am meisten trägt, in den Farben der Liste. ALT und Klick auf das Ergebnis wählt sie (O)"
                         Command="{Binding ToggleOriginOverlayCommand}"
                         IsEnabled="{Binding HasOriginOverlay}"
                         IsVisible="{Binding IsHdr}"
@@ -251,35 +224,6 @@
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/warning.svg"
                                        Width="18" Height="18" />
                         <TextBlock Text="Geistermaske" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="MergeToolSaturation" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Gesättigt: ausgefressene Stellen der links gezeigten Aufnahme rot markiert"
-                        Command="{Binding ToggleSaturationCommand}"
-                        IsVisible="{Binding IsHdr}"
-                        Classes.active="{Binding ShowSaturation}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/sun.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Gesättigt" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
-                <!-- Differenz (Fahrplan Punkt 8): links statt der Aufnahme ihr Unterschied zur
-                     Bezugsaufnahme; wo die Ausrichtung stimmt, bleibt es dunkel. -->
-                <Button x:Name="MergeToolDifference" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D). Braucht eine gültige Ausrichtung aus einem Lauf"
-                        Command="{Binding ToggleDifferenceCommand}"
-                        IsEnabled="{Binding CanShowDifference}"
-                        ToolTip.ShowOnDisabled="True"
-                        Classes.active="{Binding ShowDifference}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/exclude.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Differenz" FontSize="{DynamicResource FP.Font.Body}"
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
@@ -319,45 +263,6 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="MergeToolMaskLinear" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Linearer Verlauf: ziehen von voll zu leer"
-                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskLinear"
-                        IsEnabled="{Binding IsIdle}"
-                        Classes.active="{Binding IsMaskLinearActive}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gradient.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Linearer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="MergeToolMaskRadial" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Radialer Verlauf: von der Mitte zum Rand ziehen"
-                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRadial"
-                        IsEnabled="{Binding IsIdle}"
-                        Classes.active="{Binding IsMaskRadialActive}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-dashed.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Radialer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="MergeToolMaskRectangle" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Rechteck: aufziehen"
-                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRectangle"
-                        IsEnabled="{Binding IsIdle}"
-                        Classes.active="{Binding IsMaskRectangleActive}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/rectangle-dashed.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Rechteck" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
                 <Button x:Name="MergeToolMaskLasso" Classes="tool-btn-row"
                         HorizontalContentAlignment="Left"
                         ToolTip.Tip="Lasso: frei umfahren"
@@ -368,19 +273,6 @@
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/lasso.svg"
                                        Width="18" Height="18" />
                         <TextBlock Text="Lasso" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="MergeToolMaskColor" Classes="tool-btn-row"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Farbe: ein Klick nimmt alles in dieser Farbe"
-                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskColor"
-                        IsEnabled="{Binding IsIdle}"
-                        Classes.active="{Binding IsMaskColorActive}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper-sample.svg"
-                                       Width="18" Height="18" />
-                        <TextBlock Text="Farbe" FontSize="{DynamicResource FP.Font.Body}"
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
@@ -399,6 +291,122 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+
+                <!-- ERWEITERT: selten gebrauchte Werkzeuge, ab Werk eingeklappt. Zuklappen beendet, was davon an
+                     ist; eine Taste (A, D) oder ein Bestandteil der Maske klappt auf. -->
+                <Button x:Name="MergeToolAdvanced" Classes="tool-btn-row" Margin="0,14,0,0"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Weitere Werkzeuge ein- oder ausblenden"
+                        Command="{Binding ToggleAdvancedToolsCommand}"
+                        IsEnabled="{Binding IsIdle}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Panel Width="18" Height="18">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-right.svg"
+                                           Width="18" Height="18" IsVisible="{Binding !ShowAdvancedTools}" />
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-down.svg"
+                                           Width="18" Height="18" IsVisible="{Binding ShowAdvancedTools}" />
+                        </Panel>
+                        <TextBlock Text="Erweitert" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <StackPanel x:Name="MergeAdvancedTools" Spacing="2" IsVisible="{Binding ShowAdvancedTools}">
+                    <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8): derselbe Rahmen wie der Zuschnitt. -->
+                    <Button x:Name="MergeToolAlignmentRegion" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Ausrichtungsbereich: nur dieser Teil der Bezugsaufnahme bestimmt die Lage der Aufnahmen, etwa um Bewegtes auszunehmen. Kanten und Ecken ziehen (A)"
+                            Command="{Binding ToggleAlignmentRegionToolCommand}"
+                            IsEnabled="{Binding IsIdle}"
+                            Classes.active="{Binding IsAlignmentRegionToolActive}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/frame-corners.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Ausrichtungsbereich" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="MergeToolSaturation" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Gesättigt: ausgefressene Stellen der links gezeigten Aufnahme rot markiert"
+                            Command="{Binding ToggleSaturationCommand}"
+                            IsVisible="{Binding IsHdr}"
+                            Classes.active="{Binding ShowSaturation}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/sun.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Gesättigt" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                    <!-- Differenz (Fahrplan Punkt 8): links statt der Aufnahme ihr Unterschied zur
+                         Bezugsaufnahme; wo die Ausrichtung stimmt, bleibt es dunkel. -->
+                    <Button x:Name="MergeToolDifference" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D). Braucht eine gültige Ausrichtung aus einem Lauf"
+                            Command="{Binding ToggleDifferenceCommand}"
+                            IsEnabled="{Binding CanShowDifference}"
+                            ToolTip.ShowOnDisabled="True"
+                            Classes.active="{Binding ShowDifference}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/exclude.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Differenz" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="MergeToolMaskLinear" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Linearer Verlauf: ziehen von voll zu leer"
+                            Command="{Binding SetMaskToolCommand}" CommandParameter="MaskLinear"
+                            IsEnabled="{Binding IsIdle}"
+                            Classes.active="{Binding IsMaskLinearActive}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gradient.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Linearer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="MergeToolMaskRadial" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Radialer Verlauf: von der Mitte zum Rand ziehen"
+                            Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRadial"
+                            IsEnabled="{Binding IsIdle}"
+                            Classes.active="{Binding IsMaskRadialActive}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-dashed.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Radialer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="MergeToolMaskRectangle" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Rechteck: aufziehen"
+                            Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRectangle"
+                            IsEnabled="{Binding IsIdle}"
+                            Classes.active="{Binding IsMaskRectangleActive}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/rectangle-dashed.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Rechteck" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="MergeToolMaskColor" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Farbe: ein Klick nimmt alles in dieser Farbe"
+                            Command="{Binding SetMaskToolCommand}" CommandParameter="MaskColor"
+                            IsEnabled="{Binding IsIdle}"
+                            Classes.active="{Binding IsMaskColorActive}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper-sample.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Farbe" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </StackPanel>
             </ScrollViewer>
         </Border>
@@ -671,15 +679,10 @@
                                           OnContent="" OffContent="" VerticalAlignment="Center"
                                           ToolTip.Tip="Entrauscht jede RAW-Aufnahme beim Zusammenfügen mit dem Modell, ab Werk automatisch. Die Vorschau rechnet ohne Modell." />
                         </Grid>
-                        <!-- Art und Mass des Entrauschens: das Formular der Stapeldialoge in kurzer Fassung,
-                             nur bei eingeschaltetem Entrauschen. -->
-                        <StackPanel x:Name="MergePrepareSection" Spacing="6" IsVisible="{Binding IsDenoiseFormVisible}" IsEnabled="{Binding IsIdle}">
-                            <views:DenoiseFormView x:Name="MergeDenoiseForm" IsCompact="True" />
-                            <TextBlock Text="Die Vorschau rechnet ohne Modell, nur Zusammenfügen entrauscht."
-                                       TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
-                                       Foreground="{DynamicResource FP.Text.Secondary}"
-                                       IsVisible="{Binding IsDenoiseEnabled}" />
-                        </StackPanel>
+                        <TextBlock x:Name="MergeDenoiseMissing" Text="{Binding DialogBatchDenoiseMissingHint}"
+                                   TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                   IsVisible="{Binding IsDenoiseMissingHintVisible}" />
                         <TextBlock Text="Das Ergebnis ist noch mit der vorigen Einstellung gerechnet. Zusammenfügen rechnet es neu."
                                    TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
                                    Foreground="{DynamicResource FP.Accent}"
@@ -733,36 +736,8 @@
                                          ToolTip.Tip="Nimmt je Fläche genau eine Aufnahme, die schärfste; saubere Herkunft, harte Grenzen">
                                 <TextBlock Text="Eine Aufnahme je Fläche" />
                             </RadioButton>
-                            <!-- Nachstufen der weichen Uebergaenge (Fahrplan Punkt 4, Services/FocusStackFinish.vb). -->
-                            <StackPanel x:Name="MergeFinishOptions" Spacing="4" IsVisible="{Binding IsPyramidBlend}">
-                                <CheckBox x:Name="MergeHaloProtection" IsChecked="{Binding HaloProtection, Mode=TwoWay}"
-                                          ToolTip.Tip="Holt dunkle Ringe und helle Säume an harten Kanten zurück in die Helligkeit, die die Aufnahmen dort haben">
-                                    <TextBlock Text="Halos vermeiden" />
-                                </CheckBox>
-                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding HaloProtection}"
-                                      ToolTip.Tip="Wie breit ein Saum mindestens sein muss, damit er zurückgeholt wird; kleinere Flecken bleiben">
-                                    <TextBlock Text="Breite der Halos" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                    <icons:RoundSlider x:Name="MergeHaloRadius" Grid.Column="1" Minimum="1" Maximum="8" DefaultValue="1" Value="{Binding HaloRadius}" Margin="0,0" />
-                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding HaloRadius, Mode=TwoWay}"
-                                                             Minimum="1" Maximum="8" Increment="1" FormatString="F0" />
-                                </Grid>
-                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                                      ToolTip.Tip="Mittelt die Aufnahmen auf Flächen ohne Zeichnung, etwa Himmel oder unscharfem Hintergrund, statt eine zu wählen; das Rauschen wird geringer. 0 ist aus">
-                                    <TextBlock Text="Flächen glätten" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                    <icons:RoundSlider x:Name="MergeSmoothFeatureless" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="30" Value="{Binding SmoothFeaturelessPercent}" Margin="0,0" />
-                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SmoothFeaturelessPercent, Mode=TwoWay}"
-                                                             Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
-                                </Grid>
-                            </StackPanel>
                         </StackPanel>
                         <TextBlock Text="Ergebnis im Editor" FontWeight="SemiBold" Margin="0,4,0,0" />
-                        <CheckBox x:Name="MergeAutoStartRecipe"
-                                  IsChecked="{Binding AutoStartRecipe, Mode=TwoWay}"
-                                  IsEnabled="{Binding IsIdle}"
-                                  IsVisible="{Binding IsRawHdr}"
-                                  ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
-                            <TextBlock Text="Automatische Einstellungen als Startwerte" />
-                        </CheckBox>
                         <CheckBox x:Name="MergeCropToCommon"
                                   IsChecked="{Binding CropToCommon, Mode=TwoWay}"
                                   ToolTip.Tip="Das Ergebnis öffnet im Editor zugeschnitten auf den Bereich, den alle Aufnahmen decken. Die Datei behält die volle Fläche; der Zuschnitt lässt sich im Editor wieder aufziehen">
@@ -789,40 +764,74 @@
                                 <TextBlock Text="Ganzes Bild" />
                             </Button>
                         </Grid>
-                        <!-- Lage von Hand (Fahrplan Punkt 8): Verschiebung der gewaehlten Aufnahme nach der
-                             gefundenen Ausrichtung, in Punkten des vollen Bildes; selten gebraucht, darum
-                             zugeklappt. -->
-                        <Expander x:Name="MergeNudgeExpander" Header="Lage von Hand" icons:ExpanderState.Key="merge-nudge"
-                                  icons:ExpanderState.DefaultExpanded="False"
-                                  IsVisible="{Binding CanNudgeSelectedShot}">
-                            <StackPanel x:Name="MergeNudgeSection" Spacing="4" IsVisible="{Binding CanNudgeSelectedShot}">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Classes="no-translate" Text="{Binding ShotCaption}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource FP.Text.Secondary}" />
-                                    <Button x:Name="MergeNudgeReset" Grid.Column="1" Classes="ghost framed" Padding="8,4"
-                                            Command="{Binding ResetAlignmentOffsetCommand}"
-                                            IsEnabled="{Binding HasSelectedOffset}"
-                                            ToolTip.Tip="Setzt die Aufnahme zurück auf die gefundene Ausrichtung">
-                                        <TextBlock Text="Zurücksetzen" />
-                                    </Button>
-                                </Grid>
-                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                                      ToolTip.Tip="Verschiebt die gewählte Aufnahme nach rechts, in Punkten des vollen Bildes">
-                                    <TextBlock Text="Waagerecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                    <icons:RoundSlider x:Name="MergeNudgeX" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetX}" Margin="0,0" />
-                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetX, Mode=TwoWay}"
-                                                             Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
-                                </Grid>
-                                <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
-                                      ToolTip.Tip="Verschiebt die gewählte Aufnahme nach unten, in Punkten des vollen Bildes">
-                                    <TextBlock Text="Senkrecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                                    <icons:RoundSlider x:Name="MergeNudgeY" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetY}" Margin="0,0" />
-                                    <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetY, Mode=TwoWay}"
-                                                             Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
-                                </Grid>
-                                <TextBlock Text="Pfeiltasten verschieben um einen Punkt, mit SHIFT um ein Zehntel. Die Differenz zeigt, ob es passt."
-                                           TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
-                                           Foreground="{DynamicResource FP.Text.Secondary}" />
+                        <!-- ERWEITERT: was ab Werk passt und selten jemand anfasst. Verborgen, solange nichts davon gilt. -->
+                        <Expander x:Name="MergeAdvancedSettings" Header="Erweitert" icons:ExpanderState.Key="merge-settings-advanced"
+                                  icons:ExpanderState.DefaultExpanded="False" Margin="0,4,0,0"
+                                  IsVisible="{Binding HasAdvancedSettings}">
+                            <StackPanel Spacing="8" Margin="0,4,0,6">
+                                <!-- Art und Mass des Entrauschens: das Formular der Stapeldialoge in kurzer Fassung,
+                                     nur bei eingeschaltetem Entrauschen und vorhandenem Modell. -->
+                                <StackPanel x:Name="MergePrepareSection" Spacing="6" IsVisible="{Binding IsDialogBatchDenoiseModelVisible}" IsEnabled="{Binding IsIdle}">
+                                    <TextBlock Text="Entrauschen" FontWeight="SemiBold" />
+                                    <views:DenoiseFormView x:Name="MergeDenoiseForm" IsCompact="True" />
+                                    <TextBlock Text="Die Vorschau rechnet ohne Modell, nur Zusammenfügen entrauscht."
+                                               TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Secondary}"
+                                               IsVisible="{Binding IsDenoiseEnabled}" />
+                                </StackPanel>
+                                <!-- Nachstufen der weichen Uebergaenge (Fahrplan Punkt 4, Services/FocusStackFinish.vb). -->
+                                <StackPanel x:Name="MergeFinishOptions" Spacing="4" IsVisible="{Binding IsFinishVisible}" IsEnabled="{Binding IsIdle}">
+                                    <CheckBox x:Name="MergeHaloProtection" IsChecked="{Binding HaloProtection, Mode=TwoWay}"
+                                              ToolTip.Tip="Holt dunkle Ringe und helle Säume an harten Kanten zurück in die Helligkeit, die die Aufnahmen dort haben">
+                                        <TextBlock Text="Halos vermeiden" />
+                                    </CheckBox>
+                                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                          ToolTip.Tip="Mittelt die Aufnahmen auf Flächen ohne Zeichnung, etwa Himmel oder unscharfem Hintergrund, statt eine zu wählen; das Rauschen wird geringer. 0 ist aus">
+                                        <TextBlock Text="Flächen glätten" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                        <icons:RoundSlider x:Name="MergeSmoothFeatureless" Grid.Column="1" Minimum="0" Maximum="100" DefaultValue="30" Value="{Binding SmoothFeaturelessPercent}" Margin="0,0" />
+                                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SmoothFeaturelessPercent, Mode=TwoWay}"
+                                                                 Minimum="0" Maximum="100" Increment="1" FormatString="F0" />
+                                    </Grid>
+                                </StackPanel>
+                                <CheckBox x:Name="MergeAutoStartRecipe"
+                                          IsChecked="{Binding AutoStartRecipe, Mode=TwoWay}"
+                                          IsEnabled="{Binding IsIdle}"
+                                          IsVisible="{Binding IsRawHdr}"
+                                          ToolTip.Tip="Das Ergebnis öffnet im Editor mit den Werten der automatischen Bildverbesserung, gemessen am Ergebnis. Aus: mit der Bearbeitung der Bezugsaufnahme ohne Belichtung">
+                                    <TextBlock Text="Automatische Einstellungen als Startwerte" />
+                                </CheckBox>
+                                <!-- Lage von Hand (Fahrplan Punkt 8): Verschiebung der gewaehlten Aufnahme nach der
+                                     gefundenen Ausrichtung, in Punkten des vollen Bildes. -->
+                                <StackPanel x:Name="MergeNudgeSection" Spacing="4" IsVisible="{Binding CanNudgeSelectedShot}">
+                                    <TextBlock Text="Lage von Hand" FontWeight="SemiBold" />
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="no-translate" Text="{Binding ShotCaption}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource FP.Text.Secondary}" />
+                                        <Button x:Name="MergeNudgeReset" Grid.Column="1" Classes="ghost framed" Padding="8,4"
+                                                Command="{Binding ResetAlignmentOffsetCommand}"
+                                                IsEnabled="{Binding HasSelectedOffset}"
+                                                ToolTip.Tip="Setzt die Aufnahme zurück auf die gefundene Ausrichtung">
+                                            <TextBlock Text="Zurücksetzen" />
+                                        </Button>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                          ToolTip.Tip="Verschiebt die gewählte Aufnahme nach rechts, in Punkten des vollen Bildes">
+                                        <TextBlock Text="Waagerecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                        <icons:RoundSlider x:Name="MergeNudgeX" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetX}" Margin="0,0" />
+                                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetX, Mode=TwoWay}"
+                                                                 Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"
+                                          ToolTip.Tip="Verschiebt die gewählte Aufnahme nach unten, in Punkten des vollen Bildes">
+                                        <TextBlock Text="Senkrecht" Foreground="{DynamicResource FP.Text.Secondary}" VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                                        <icons:RoundSlider x:Name="MergeNudgeY" Grid.Column="1" Minimum="-50" Maximum="50" DefaultValue="0" Value="{Binding SelectedOffsetY}" Margin="0,0" />
+                                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value" Value="{Binding SelectedOffsetY, Mode=TwoWay}"
+                                                                 Minimum="-50" Maximum="50" Increment="0.1" FormatString="F1" />
+                                    </Grid>
+                                    <TextBlock Text="Pfeiltasten verschieben um einen Punkt, mit SHIFT um ein Zehntel. Die Differenz zeigt, ob es passt."
+                                               TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Secondary}" />
+                                </StackPanel>
                             </StackPanel>
                         </Expander>
                     </StackPanel>
@@ -850,18 +859,6 @@
                                          IsVisible="{Binding IsFocusStack}"
                                          ToolTip.Tip="Nur die feinen Einzelheiten der Aufnahme, Helligkeit und Farbe aus der Mischung">
                                 <TextBlock Text="Detail" />
-                            </RadioButton>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Lighten"
-                                         IsChecked="{Binding SelectedMaskLighten, Mode=OneWay}"
-                                         ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie heller ist als die Bezugsaufnahme">
-                                <TextBlock Text="Aufhellen" />
-                            </RadioButton>
-                            <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Darken"
-                                         IsChecked="{Binding SelectedMaskDarken, Mode=OneWay}"
-                                         ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie dunkler ist als die Bezugsaufnahme">
-                                <TextBlock Text="Abdunkeln" />
                             </RadioButton>
                         </StackPanel>
                         <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
@@ -949,10 +946,28 @@
                                 <TextBlock Text="Maske löschen" />
                             </Button>
                         </StackPanel>
-                        <!-- Masken aus dem Bild, gerechnet wie im Editor (MergeMaskSources). -->
-                        <Expander Header="Nach Motiv, Helligkeit oder Tiefe" icons:ExpanderState.Key="merge-mask-image"
-                                  icons:ExpanderState.DefaultExpanded="False">
+                        <!-- ERWEITERT: Aufhellen und Abdunkeln (offen, solange eins davon gilt), Kante und Masken aus dem
+                             Bild, gerechnet wie im Editor (MergeMaskSources). -->
+                        <Expander x:Name="MergeAdvancedMask" Header="Erweitert" icons:ExpanderState.Key="merge-mask-advanced"
+                                  icons:ExpanderState.DefaultExpanded="False"
+                                  icons:ExpanderState.ExpandWhen="{Binding ExpandAdvancedMask}">
                             <StackPanel Spacing="6" Margin="0,4,0,6">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Lighten"
+                                                 IsChecked="{Binding SelectedMaskLighten, Mode=OneWay}"
+                                                 ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie heller ist als die Bezugsaufnahme">
+                                        <TextBlock Text="Aufhellen" />
+                                    </RadioButton>
+                                    <RadioButton GroupName="MergeMaskEffect" Command="{Binding SetMaskEffectCommand}" CommandParameter="Darken"
+                                                 IsChecked="{Binding SelectedMaskDarken, Mode=OneWay}"
+                                                 ToolTip.Tip="Die Aufnahme setzt sich in der Maske nur dort durch, wo sie dunkler ist als die Bezugsaufnahme">
+                                        <TextBlock Text="Abdunkeln" />
+                                    </RadioButton>
+                                </StackPanel>
+                                <!-- Kante verfeinern, dasselbe Steuerelement wie im Editor (sichtbar ueber ShowMaskEdgeRefine,
+                                     also wenn die Maske mehr als Verlaeufe traegt). -->
+                                <icons:MaskEdgeRefineSettings x:Name="MergeEdgeRefine" />
+                                <TextBlock Text="Nach Motiv, Helligkeit oder Tiefe" FontWeight="SemiBold" Margin="0,4,0,0" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button x:Name="MergeMaskSubject" Classes="ghost framed" Padding="10,5" Command="{Binding ApplySubjectCommand}"
                                             IsEnabled="{Binding !IsMaskBusy}">
@@ -1003,9 +1018,6 @@
                                 </Button>
                             </StackPanel>
                         </Expander>
-                        <!-- Kante verfeinern, dasselbe Steuerelement wie im Editor (sichtbar ueber
-                             ShowMaskEdgeRefine, also wenn die Maske mehr als Verlaeufe traegt). -->
-                        <icons:MaskEdgeRefineSettings x:Name="MergeEdgeRefine" />
                     </StackPanel>
                 </ScrollViewer>
 

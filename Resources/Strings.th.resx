@@ -14789,14 +14789,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>น้ำหนัก</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>น้ำหนัก: ภาพใดมีส่วนมากที่สุดในแต่ละจุด แสดงด้วยสีของรายการ</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>น้ำหนัก: ภาพใดมีส่วนมากที่สุดในแต่ละจุด แสดงด้วยสีของรายการ กด ALT แล้วคลิกที่ผลลัพธ์เพื่อเลือกภาพนั้น (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>ที่มา</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>ที่มา: ภาพใดคมที่สุดในแต่ละจุด แสดงด้วยสีของรายการ</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>ที่มา: ภาพใดคมที่สุดในแต่ละจุด แสดงด้วยสีของรายการ กด ALT แล้วคลิกที่ผลลัพธ์เพื่อเลือกภาพนั้น (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>ตรวจสอบ</value>
@@ -14809,9 +14809,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>สว่างจนอิ่มตัว: จุดที่สว่างจนหมดรายละเอียดของภาพด้านซ้าย ทำเครื่องหมายสีแดง</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>หลอดดูดสี: คลิกที่ผลลัพธ์จะเลือกภาพที่มีส่วนมากที่สุดตรงนั้น (ใช้ ALT และคลิกได้เช่นกัน)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>รวม {0} จาก {1} ภาพ</value>
@@ -15034,12 +15031,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>ดึงวงมืดและขอบสว่างที่ขอบคมกลับไปสู่ความสว่างที่ภาพถ่ายมีอยู่ ณ ตำแหน่งนั้น</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>ขอบต้องกว้างอย่างน้อยเท่าใดจึงจะถูกดึงกลับ จุดที่เล็กกว่าจะคงอยู่</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>ความกว้างของฮาโล</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>เฉลี่ยภาพถ่ายบนพื้นที่ที่ไม่มีรายละเอียด เช่น ท้องฟ้าหรือฉากหลังที่เบลอ แทนการเลือกภาพเดียว สัญญาณรบกวนจะลดลง 0 คือปิด</value>
@@ -15649,5 +15640,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>ในสถานะระหว่างทางยังมีผลลัพธ์เต็มที่ยังไม่ได้บันทึก ทิ้งหรือไม่</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>แสดงหรือซ่อนเครื่องมือเพิ่มเติม</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>โทนกลางของภาพนี้ใช้กับผลลัพธ์ แสงที่สว่างกว่าภาพนี้ไม่เกินห้าสต็อปจะถูกเก็บไว้</value>
   </data>
 </root>

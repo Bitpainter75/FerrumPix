@@ -14785,14 +14785,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Váhy</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Váhy: který snímek v každém místě přispívá nejvíc, v barvách seznamu</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Váhy: který snímek v každém místě přispívá nejvíc, v barvách seznamu. ALT a kliknutí na výsledek jej vybere (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Původ</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Původ: který snímek je v každém místě nejostřejší, v barvách seznamu</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Původ: který snímek je v každém místě nejostřejší, v barvách seznamu. ALT a kliknutí na výsledek jej vybere (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>KONTROLA</value>
@@ -14805,9 +14805,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Přepal: přepálená místa snímku vlevo označená červeně</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Kapátko: klepnutí na výsledek vybere snímek, který tam přispívá nejvíc (také ALT a klepnutí)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>Slučuje se {0} z {1} snímků</value>
@@ -15030,12 +15027,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Vrací tmavé kroužky a světlé lemy na ostrých hranách zpět na jas, který tam mají snímky</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>Jak široký musí lem nejméně být, aby se vrátil; menší skvrny zůstanou</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Šířka hal</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Průměruje snímky na plochách bez kresby, třeba na obloze nebo neostrém pozadí, místo aby vybíral jeden; šum se sníží. 0 je vypnuto</value>
@@ -15645,5 +15636,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>Mezi mezistavy je ještě neuložený plný výsledek. Zahodit?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Zobrazit nebo skrýt další nástroje</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>Jeho střední tóny platí pro výsledek; světlo až pět EV nad ním zůstane zachováno</value>
   </data>
 </root>

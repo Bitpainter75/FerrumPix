@@ -14785,14 +14785,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Gewichten</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Gewichten: welke opname op elke plek het meest bijdraagt, in de kleuren van de lijst</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Gewichten: welke opname op elke plek het meest bijdraagt, in de kleuren van de lijst. ALT en klikken op het resultaat selecteert deze (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Herkomst</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Herkomst: welke opname op elke plek het scherpst is, in de kleuren van de lijst</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Herkomst: welke opname op elke plek het scherpst is, in de kleuren van de lijst. ALT en klikken op het resultaat selecteert deze (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>CONTROLEREN</value>
@@ -14805,9 +14805,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Verzadigd: uitgebeten plekken van de opname links rood gemarkeerd</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Pipet: een klik op het resultaat kiest de opname die daar het meest bijdraagt (ook ALT en klik)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>{0} van {1} opnamen worden samengevoegd</value>
@@ -15030,12 +15027,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Brengt donkere ringen en heldere randen bij harde randen terug naar de helderheid die de opnamen daar hebben</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>Hoe breed een rand minstens moet zijn om te worden teruggebracht; kleinere vlekken blijven</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Breedte van halo's</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Middelt de opnamen op vlakken zonder tekening, zoals lucht of een onscherpe achtergrond, in plaats van er één te kiezen; de ruis wordt minder. 0 is uit</value>
@@ -15645,5 +15636,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>Onder de tussenstanden is nog een volledig resultaat niet opgeslagen. Verwerpen?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Meer gereedschappen tonen of verbergen</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>De middentonen ervan gelden voor het resultaat; licht tot vijf stops erboven blijft behouden</value>
   </data>
 </root>

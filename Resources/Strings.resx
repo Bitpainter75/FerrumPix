@@ -14764,14 +14764,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Weights</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Weights: which shot contributes most at each spot, in the colors of the list</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Weights: which shot contributes most at each spot, in the colors of the list. ALT and click on the result selects it (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Origin</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Origin: which shot is the sharpest at each spot, in the colors of the list</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Origin: which shot is the sharpest at each spot, in the colors of the list. ALT and click on the result selects it (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>CHECK</value>
@@ -14784,9 +14784,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Saturated: blown-out spots of the shot on the left marked in red</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Eyedropper: a click on the result picks the shot that contributes most there (also ALT and click)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>{0} of {1} shots are merged</value>
@@ -15009,12 +15006,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Brings dark rings and bright fringes at hard edges back to the brightness the shots have there</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>How wide a fringe must be at least to be brought back; smaller spots stay</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Halo width</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Averages the shots on areas without detail, such as sky or a blurred background, instead of choosing one; noise becomes lower. 0 is off</value>
@@ -15624,5 +15615,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>One of the intermediate states is a full result that has not been saved yet. Discard it?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Show or hide more tools</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>Its midtones apply to the result; light up to five stops above it is kept</value>
   </data>
 </root>

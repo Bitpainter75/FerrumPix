@@ -407,7 +407,6 @@ Namespace ViewModels
         Friend Property AlignmentRegion As MergeAlignmentRegion
         ''' <summary>Die Nachstufen des Fokusstapels, mit denen gerechnet wurde.</summary>
         Friend Property HaloProtection As Boolean
-        Friend Property HaloRadius As Double
         Friend Property SmoothFeaturelessPercent As Double
         ''' <summary>Entrauschen, Startrezept und Zuschnitt auf den gemeinsamen Bereich, wie sie beim Lauf
         ''' galten; fuer den Arbeitsstand im gespeicherten Ergebnis (Stufe V5).</summary>
@@ -609,7 +608,7 @@ Namespace ViewModels
             ToggleSaturationCommand = ReactiveCommand.Create(Sub() ShowSaturation = Not ShowSaturation)
             ToggleDifferenceCommand = ReactiveCommand.Create(AddressOf ToggleDifference)
             ResetAlignmentOffsetCommand = ReactiveCommand.Create(Sub() ResetSelectedOffset())
-            TogglePipetteCommand = ReactiveCommand.Create(Sub() IsPipetteActive = Not IsPipetteActive)
+            ToggleAdvancedToolsCommand = ReactiveCommand.Create(Sub() ToggleAdvancedTools())
             ToggleCropToolCommand = ReactiveCommand.Create(Sub() ToggleCropTool())
             ResetCropCommand = ReactiveCommand.Create(Sub() ResetCropFrame())
             ToggleAlignmentRegionToolCommand = ReactiveCommand.Create(Sub() ToggleAlignmentRegionTool())
@@ -696,6 +695,7 @@ Namespace ViewModels
         Public ReadOnly Property ReferenceHint As String
             Get
                 If IsHdr AndAlso IsImageSeries Then Return LocalizationService.T("Auf sie wird ausgerichtet; ihr Farbprofil und ihre Aufnahmedaten gelten für das Ergebnis")
+                If IsHdr AndAlso _autoStartRecipe Then Return LocalizationService.T("Ihre Mitteltöne gelten für das Ergebnis; Licht bis fünf Blenden über ihr bleibt erhalten")
                 Return If(IsFocusStack,
                           LocalizationService.T("Ihr Ausschnitt, ihre Helligkeit und ihr Rezept gelten für das Ergebnis"),
                           LocalizationService.T("Ihre Mitteltöne und ihr Rezept gelten für das Ergebnis; Licht bis fünf Blenden über ihr bleibt erhalten"))
@@ -747,6 +747,13 @@ Namespace ViewModels
         Public ReadOnly Property IsDenoiseFormVisible As Boolean
             Get
                 Return IsDenoiseApplicable AndAlso IsDenoiseEnabled
+            End Get
+        End Property
+
+        ''' <summary>Entrauschen ist an, aber das Modell fehlt: der Grund steht gleich unter dem Schalter.</summary>
+        Public ReadOnly Property IsDenoiseMissingHintVisible As Boolean
+            Get
+                Return IsDenoiseFormVisible AndAlso Not IsDialogBatchDenoiseAvailable
             End Get
         End Property
 
@@ -808,7 +815,7 @@ Namespace ViewModels
                 If v = _denoiseStrength Then Return
                 _denoiseStrength = v
                 Me.RaisePropertyChanged(NameOf(DialogBatchDenoiseStrength))
-                If IsDialogBatchDenoiseFixed Then MarkResultOutdated()
+                If IsDialogBatchDenoiseFixed Then MarkResultOutdated(fullOnly:=True)
             End Set
         End Property
 
@@ -821,7 +828,7 @@ Namespace ViewModels
                 If v = _denoiseGrain Then Return
                 _denoiseGrain = v
                 Me.RaisePropertyChanged(NameOf(DialogBatchDenoiseGrain))
-                If IsDialogBatchDenoiseAuto Then MarkResultOutdated()
+                If IsDialogBatchDenoiseAuto Then MarkResultOutdated(fullOnly:=True)
             End Set
         End Property
 
@@ -855,8 +862,8 @@ Namespace ViewModels
                 .Strength = _denoiseStrength, .Grain = _denoiseGrain}
         End Function
 
-        ''' <summary>Das gezeigte Ergebnis passt nicht mehr zur Einstellung des Entrauschens: erst ein
-        ''' voller Lauf rechnet es neu (die Vorschau entrauscht nie).</summary>
+        ''' <summary>Das gezeigte Ergebnis passt nicht mehr zu den Einstellungen: erst ein
+        ''' neuer Lauf rechnet es neu.</summary>
         Public Property IsResultOutdated As Boolean
             Get
                 Return _isResultOutdated
@@ -866,8 +873,11 @@ Namespace ViewModels
             End Set
         End Property
 
-        Private Sub MarkResultOutdated()
-            If HasResult AndAlso Not IsPreviewResult Then IsResultOutdated = True
+        ''' <summary>Meldet das gezeigte Ergebnis als veraltet. <paramref name="fullOnly"/>: nur ein voll
+        ''' gerechnetes, weil die Vorschau die Einstellung nicht kennt (Entrauschen) oder von selbst neu
+        ''' rechnet (Lage und Bereich der Ausrichtung).</summary>
+        Private Sub MarkResultOutdated(Optional fullOnly As Boolean = False)
+            If HasResult AndAlso Not (fullOnly AndAlso IsPreviewResult) Then IsResultOutdated = True
         End Sub
 
         Private Sub OnDenoiseChanged()
@@ -877,7 +887,9 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseFixed))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseAuto))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseModelVisible))
-            MarkResultOutdated()
+            Me.RaisePropertyChanged(NameOf(IsDenoiseMissingHintVisible))
+            Me.RaisePropertyChanged(NameOf(HasAdvancedSettings))
+            MarkResultOutdated(fullOnly:=True)
         End Sub
 
         Private Sub RaiseDenoiseApplicability()
@@ -885,6 +897,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsDenoiseFormVisible))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseAvailable))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchDenoiseModelVisible))
+            Me.RaisePropertyChanged(NameOf(IsDenoiseMissingHintVisible))
+            Me.RaisePropertyChanged(NameOf(HasAdvancedSettings))
         End Sub
 
         ''' <summary>Laedt eine Aufnahme voll und entrauscht sie mit der Staerke der Reihe (nur im vollen
@@ -908,6 +922,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _autoStartRecipe = value Then Return
                 Me.RaiseAndSetIfChanged(_autoStartRecipe, value)
+                Me.RaisePropertyChanged(NameOf(ReferenceHint))
                 MarkResultOutdated()
             End Set
         End Property
@@ -915,14 +930,15 @@ Namespace ViewModels
         ' ── Nachstufen des Fokusstapels (Fahrplan Punkt 4) ──────────────────────
 
         Private _haloProtection As Boolean = DefaultHaloProtection
-        Private _haloRadius As Double = DefaultHaloRadius
         Private _smoothFeaturelessPercent As Double = DefaultSmoothFeaturelessPercent
 
         ''' <summary>Ab Werk aus der Messung (Plan, Fahrplan Punkt 4 und 13): der Halo-Schutz mit Radius 1
         ''' senkte am Saemling den Anteil ausserhalb der Spanne der Aufnahmen von 13,9 auf 6,25 Prozent bei
         ''' gleicher Schaerfe und aenderte an den uebrigen Reihen wenig.</summary>
         Public Const DefaultHaloProtection As Boolean = True
-        Public Const DefaultHaloRadius As Double = 1
+        ''' <summary>Kleinste Breite (Radius in Punkten) einer Flaeche, die als Halo zurueckgeholt wird; der
+        ''' kleinste Wert schuetzt am staerksten und ist fest.</summary>
+        Private Const HaloRadius As Integer = 1
         Public Const DefaultSmoothFeaturelessPercent As Double = 30
         ''' <summary>Halo-Schutz eines gespeicherten Arbeitsstands ohne diesen Wert: der Stand entstand, als
         ''' der Schutz ab Werk aus war.</summary>
@@ -941,19 +957,6 @@ Namespace ViewModels
             End Set
         End Property
 
-        ''' <summary>Kleinste Breite (Radius in Punkten) einer Flaeche, die als Halo zurueckgeholt wird.</summary>
-        Public Property HaloRadius As Double
-            Get
-                Return _haloRadius
-            End Get
-            Set(value As Double)
-                Dim clamped = Math.Max(1.0, Math.Min(8.0, Math.Round(value)))
-                If _haloRadius = clamped Then Return
-                Me.RaiseAndSetIfChanged(_haloRadius, clamped)
-                MarkResultOutdated()
-            End Set
-        End Property
-
         ''' <summary>Strukturlose Flaechen glaetten, 0 bis 100 (t = Wert / 100); 0 ist aus.</summary>
         Public Property SmoothFeaturelessPercent As Double
             Get
@@ -967,8 +970,22 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Halos und Glaetten wirken nur bei weichen Uebergaengen des Fokusstapels.</summary>
+        Public ReadOnly Property IsFinishVisible As Boolean
+            Get
+                Return IsFocusStack AndAlso IsPyramidBlend
+            End Get
+        End Property
+
+        ''' <summary>Steht unter "Erweitert" in den Einstellungen gerade etwas?</summary>
+        Public ReadOnly Property HasAdvancedSettings As Boolean
+            Get
+                Return IsDialogBatchDenoiseModelVisible OrElse IsFinishVisible OrElse IsRawHdr OrElse CanNudgeSelectedShot
+            End Get
+        End Property
+
         Friend Function FinishForRun() As FocusStackFinish
-            Return New FocusStackFinish With {.HaloRadius = If(_haloProtection, CInt(_haloRadius), 0),
+            Return New FocusStackFinish With {.HaloRadius = If(_haloProtection, HaloRadius, 0),
                                               .SmoothFeatureless = _smoothFeaturelessPercent / 100.0}
         End Function
 
@@ -1195,7 +1212,7 @@ Namespace ViewModels
             End If
             _alignmentRegion = region
             RaiseAlignmentRegionChanged()
-            MarkResultOutdated()
+            MarkResultOutdated(fullOnly:=True)
             SchedulePreviewRefresh()
         End Sub
 
@@ -2111,7 +2128,6 @@ Namespace ViewModels
             AutoStartRecipe = True
             CropToCommon = True
             HaloProtection = DefaultHaloProtection
-            HaloRadius = DefaultHaloRadius
             SmoothFeaturelessPercent = DefaultSmoothFeaturelessPercent
             IsResultOutdated = False
         End Sub
@@ -2124,6 +2140,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(Description))
             Me.RaisePropertyChanged(NameOf(IsImageSeries))
             Me.RaisePropertyChanged(NameOf(IsRawHdr))
+            Me.RaisePropertyChanged(NameOf(IsFinishVisible))
+            Me.RaisePropertyChanged(NameOf(HasAdvancedSettings))
             RaiseDenoiseApplicability()
             Me.RaisePropertyChanged(NameOf(ReferenceHint))
             Me.RaisePropertyChanged(NameOf(TargetText))
@@ -2665,7 +2683,7 @@ Namespace ViewModels
                         Return False
                     End If
                     _workResultPath = workTarget
-                    If Not preview Then IsResultOutdated = False
+                    IsResultOutdated = False
                     If denoiseHint.Length > 0 Then note = WithSentence(note, denoiseHint)
                     ProgressText = LocalizationService.T("Vorschau des Ergebnisses wird gerechnet")
                     ProgressPercent = 100
@@ -2764,11 +2782,10 @@ Namespace ViewModels
 
         ' ── Masken je Aufnahme und Mischverfahren (Stufe V4) ───────────────────
 
-        ''' <summary>Das Werkzeug auf der Buehne: nichts (Zoom und Verschieben), Pipette, Pinsel oder
+        ''' <summary>Das Werkzeug auf der Buehne: nichts (Zoom und Verschieben), Pinsel oder
         ''' Radierer fuer die Maske der gewaehlten Aufnahme.</summary>
         Public Enum MergeStageTool
             None = 0
-            Pipette = 1
             MaskBrush = 2
             MaskEraser = 3
             ''' <summary>Verlauf, Radialverlauf, Rechteck und Lasso: ziehen; Farbe: klicken. Gerechnet mit
@@ -2812,6 +2829,7 @@ Namespace ViewModels
                 If _stageTool = value Then Return
                 Dim wasMaskTool = IsMaskToolActive
                 Me.RaiseAndSetIfChanged(_stageTool, value)
+                If IsAdvancedTool(value) Then ShowAdvancedTools = True
                 ' Das Panel folgt dem Werkzeug: ein Maskenwerkzeug holt seine Optionen nach vorn, sein
                 ' Ende gibt die Einstellungen zurueck.
                 If IsMaskToolActive AndAlso Not wasMaskTool Then
@@ -2819,7 +2837,6 @@ Namespace ViewModels
                 ElseIf wasMaskTool AndAlso Not IsMaskToolActive AndAlso _panelTab = MergePanelTab.Mask Then
                     PanelTab = MergePanelTab.Settings
                 End If
-                Me.RaisePropertyChanged(NameOf(IsPipetteActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskBrushActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskEraserActive))
                 Me.RaisePropertyChanged(NameOf(IsMaskToolActive))
@@ -2839,6 +2856,46 @@ Namespace ViewModels
                 RaiseAlignmentRegionChanged()
             End Set
         End Property
+
+        Private Const AdvancedToolsKey As String = "merge-tools-advanced"
+        Private _showAdvancedTools As Boolean = LoadAdvancedToolsShown()
+
+        Private Shared Function LoadAdvancedToolsShown() As Boolean
+            Dim shown = False
+            AppSettingsService.Load().EditorExpanderStates?.TryGetValue(AdvancedToolsKey, shown)
+            Return shown
+        End Function
+
+        ''' <summary>Die selten gebrauchten Werkzeuge der Leiste (Ausrichtungsbereich, Gesaettigt, Differenz,
+        ''' Verlaeufe, Rechteck, Farbe) sind aufgeklappt. Ein solches Werkzeug klappt sie auf, damit nie
+        ''' etwas Verborgenes an ist; gemerkt wird nur der Klick auf "Erweitert".</summary>
+        Public Property ShowAdvancedTools As Boolean
+            Get
+                Return _showAdvancedTools
+            End Get
+            Private Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_showAdvancedTools, value)
+            End Set
+        End Property
+
+        Public ReadOnly Property ToggleAdvancedToolsCommand As ICommand
+
+        Private Shared Function IsAdvancedTool(tool As MergeStageTool) As Boolean
+            Return tool = MergeStageTool.MaskLinear OrElse tool = MergeStageTool.MaskRadial OrElse
+                   tool = MergeStageTool.MaskRectangle OrElse tool = MergeStageTool.MaskColor OrElse
+                   tool = MergeStageTool.AlignmentRegion
+        End Function
+
+        ''' <summary>Klick auf "Erweitert". Zuklappen beendet, was von den Werkzeugen an ist.</summary>
+        Private Sub ToggleAdvancedTools()
+            If _showAdvancedTools Then
+                If IsAdvancedTool(_stageTool) Then StageTool = MergeStageTool.None
+                ShowDifference = False
+                ShowSaturation = False
+            End If
+            ShowAdvancedTools = Not _showAdvancedTools
+            AppSettingsService.SaveEditorExpanderState(AdvancedToolsKey, _showAdvancedTools)
+        End Sub
 
         ''' <summary>Die Reiter des Panels unter der Liste der Aufnahmen.</summary>
         Public Enum MergePanelTab
@@ -3046,6 +3103,8 @@ Namespace ViewModels
                 If _blendMethod = value Then Return
                 Me.RaiseAndSetIfChanged(_blendMethod, value)
                 Me.RaisePropertyChanged(NameOf(IsPyramidBlend))
+                Me.RaisePropertyChanged(NameOf(IsFinishVisible))
+                Me.RaisePropertyChanged(NameOf(HasAdvancedSettings))
                 Me.RaisePropertyChanged(NameOf(IsOneShotBlend))
                 SchedulePreviewRefresh()
             End Set
@@ -4055,6 +4114,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(SelectedMaskDetail))
             Me.RaisePropertyChanged(NameOf(SelectedMaskLighten))
             Me.RaisePropertyChanged(NameOf(SelectedMaskDarken))
+            Me.RaisePropertyChanged(NameOf(ExpandAdvancedMask))
             Me.RaisePropertyChanged(NameOf(SelectedMaskStrength))
             Me.RaisePropertyChanged(NameOf(SelectedHasMask))
         End Sub
@@ -4080,6 +4140,15 @@ Namespace ViewModels
         Public ReadOnly Property SelectedMaskLighten As Boolean
             Get
                 Return _selectedRow IsNot Nothing AndAlso _selectedRow.MaskEffect = MergeMaskEffect.Lighten
+            End Get
+        End Property
+
+        ''' <summary>"Erweitert" im Reiter Maske bleibt offen, solange Aufhellen oder Abdunkeln gewaehlt ist;
+        ''' sonst gilt der gemerkte Stand (Nothing).</summary>
+        Public ReadOnly Property ExpandAdvancedMask As Boolean?
+            Get
+                If SelectedMaskLighten OrElse SelectedMaskDarken Then Return True
+                Return Nothing
             End Get
         End Property
 
@@ -4593,7 +4662,7 @@ Namespace ViewModels
             Dim checkpoint As New MergeCheckpoint With {
                 .AlignmentRegion = region,
                 .Reference = reference, .Blend = _blendMethod, .GhostLevel = _ghostLevel, .GhostBasePath = _ghostBasePath,
-                .HaloProtection = _haloProtection, .HaloRadius = _haloRadius,
+                .HaloProtection = _haloProtection,
                 .SmoothFeaturelessPercent = _smoothFeaturelessPercent,
                 .DenoiseMode = _denoiseMode, .DenoiseStrength = _denoiseStrength, .DenoiseGrain = _denoiseGrain,
                 .AutoStartRecipe = _autoStartRecipe, .CropToCommon = _cropToCommon}
@@ -4808,6 +4877,8 @@ Namespace ViewModels
             _blendMethod = checkpoint.Blend
             Me.RaisePropertyChanged(NameOf(BlendMethod))
             Me.RaisePropertyChanged(NameOf(IsPyramidBlend))
+            Me.RaisePropertyChanged(NameOf(IsFinishVisible))
+            Me.RaisePropertyChanged(NameOf(HasAdvancedSettings))
             Me.RaisePropertyChanged(NameOf(IsOneShotBlend))
             ' Ohne MarkResultOutdated: rechts steht genau das Ergebnis dieser Einstellung.
             _ghostLevel = checkpoint.GhostLevel
@@ -4824,6 +4895,7 @@ Namespace ViewModels
             RaiseCropChanged()
             _autoStartRecipe = checkpoint.AutoStartRecipe
             Me.RaisePropertyChanged(NameOf(AutoStartRecipe))
+            Me.RaisePropertyChanged(NameOf(ReferenceHint))
             _denoiseMode = If(String.IsNullOrEmpty(checkpoint.DenoiseMode), _denoiseMode, checkpoint.DenoiseMode)
             If _denoiseMode <> MainWindowViewModel.BatchDenoiseOff Then _denoiseOnMode = _denoiseMode
             _denoiseStrength = checkpoint.DenoiseStrength
@@ -4835,10 +4907,8 @@ Namespace ViewModels
             _alignmentRegion = checkpoint.AlignmentRegion
             RaiseAlignmentRegionChanged()
             _haloProtection = checkpoint.HaloProtection
-            _haloRadius = checkpoint.HaloRadius
             _smoothFeaturelessPercent = checkpoint.SmoothFeaturelessPercent
             Me.RaisePropertyChanged(NameOf(HaloProtection))
-            Me.RaisePropertyChanged(NameOf(HaloRadius))
             Me.RaisePropertyChanged(NameOf(SmoothFeaturelessPercent))
             IsResultOutdated = False
             Me.RaisePropertyChanged(NameOf(IncludedCountText))
@@ -5540,7 +5610,6 @@ Namespace ViewModels
         Public ReadOnly Property ToggleSecondOverlayCommand As ICommand
         Public ReadOnly Property ToggleGhostOverlayCommand As ICommand
         Public ReadOnly Property ToggleSaturationCommand As ICommand
-        Public ReadOnly Property TogglePipetteCommand As ICommand
 
         Private _ghostOverlayBitmap As Bitmap
         Private _showGhostOverlay As Boolean
@@ -5593,6 +5662,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _showSaturation = value Then Return
                 Me.RaiseAndSetIfChanged(_showSaturation, value)
+                If value Then ShowAdvancedTools = True
                 Me.RaisePropertyChanged(NameOf(IsSaturationVisible))
                 If value AndAlso _selectedRow IsNot Nothing Then
                     Dim ignored = LoadShotPreviewAsync(_selectedRow)
@@ -5632,6 +5702,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _showDifference = value Then Return
                 Me.RaiseAndSetIfChanged(_showDifference, value)
+                If value Then ShowAdvancedTools = True
                 Me.RaisePropertyChanged(NameOf(IsDifferenceVisible))
                 Me.RaisePropertyChanged(NameOf(ShotCaption))
                 Me.RaisePropertyChanged(NameOf(StageCaption))
@@ -5757,13 +5828,14 @@ Namespace ViewModels
             If clampX = row.AlignmentOffsetX AndAlso clampY = row.AlignmentOffsetY Then Return
             row.AlignmentOffset = New MergeAlignmentOffset(clampX, clampY)
             RaiseNudgeChanged()
-            MarkResultOutdated()
+            MarkResultOutdated(fullOnly:=True)
             Dim ignored = LoadShotPreviewAsync(row)
             SchedulePreviewRefresh()
         End Sub
 
         Private Sub RaiseNudgeChanged()
             Me.RaisePropertyChanged(NameOf(CanNudgeSelectedShot))
+            Me.RaisePropertyChanged(NameOf(HasAdvancedSettings))
             Me.RaisePropertyChanged(NameOf(SelectedOffsetX))
             Me.RaisePropertyChanged(NameOf(SelectedOffsetY))
             Me.RaisePropertyChanged(NameOf(HasSelectedOffset))
@@ -5798,27 +5870,12 @@ Namespace ViewModels
             Return CByte(Math.Min(255, Math.Abs(CInt(a) - CInt(b)) * DifferenceGain))
         End Function
 
-        ' ── Pipette und Farbe unter dem Zeiger ────────────────────────────────
+        ' ── Aufnahme und Farbe unter dem Zeiger ───────────────────────────────
 
         ''' <summary>Die Nummerierung der Karte: die Quellen in der Reihenfolge des letzten Laufs.</summary>
         Private _mapPaths As New List(Of String)()
 
-        ''' <summary>Das Werkzeug Pipette: ein Klick auf das Ergebnis waehlt die Aufnahme, die dort am
-        ''' meisten traegt. ALT und Klick tut dasselbe ohne das Werkzeug.</summary>
-        Public Property IsPipetteActive As Boolean
-            Get
-                Return _stageTool = MergeStageTool.Pipette
-            End Get
-            Set(value As Boolean)
-                If value Then
-                    StageTool = MergeStageTool.Pipette
-                ElseIf _stageTool = MergeStageTool.Pipette Then
-                    StageTool = MergeStageTool.None
-                End If
-            End Set
-        End Property
-
-        ''' <summary>Gibt es eine Karte, an der Pipette und Zeigerfarbe ablesen koennen?</summary>
+        ''' <summary>Gibt es eine Karte, an der sich die Aufnahme unter dem Zeiger ablesen laesst?</summary>
         Public ReadOnly Property HasOriginMap As Boolean
             Get
                 Return CurrentOriginMap() IsNot Nothing
@@ -5859,8 +5916,6 @@ Namespace ViewModels
             Return Rows.FirstOrDefault(Function(r) String.Equals(r.Source.Path, path, StringComparison.Ordinal))
         End Function
 
-        ''' <summary>Pipette: waehlt die Aufnahme unter der Bildstelle in der Liste. True, wenn eine
-        ''' gewaehlt wurde.</summary>
         Private _hoverShotText As String = ""
 
         ''' <summary>Welche Aufnahme an der Stelle unter dem Zeiger am meisten traegt, als "Aufnahme N:
@@ -5884,6 +5939,8 @@ Namespace ViewModels
             HoverShotText = If(row Is Nothing, "", String.Format(LocalizationService.T("Aufnahme {0}: {1}"), row.NumberText, row.FileName))
         End Sub
 
+        ''' <summary>ALT und Klick: waehlt die Aufnahme unter der Bildstelle in der Liste. True, wenn eine
+        ''' gewaehlt wurde.</summary>
         Public Function PickShotAt(imageX As Double, imageY As Double) As Boolean
             If _isRunning Then Return False
             Dim row = ShotAt(imageX, imageY)

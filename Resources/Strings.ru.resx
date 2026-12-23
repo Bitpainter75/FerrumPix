@@ -14785,14 +14785,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Веса</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Веса: какой снимок вносит больше всего в каждой точке, в цветах списка</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Веса: какой снимок вносит больше всего в каждой точке, в цветах списка. ALT и щелчок по результату выбирает его (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Источник</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Источник: какой снимок самый резкий в каждой точке, в цветах списка</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Источник: какой снимок самый резкий в каждой точке, в цветах списка. ALT и щелчок по результату выбирает его (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>ПРОВЕРКА</value>
@@ -14805,9 +14805,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Пересвет: выбитые участки снимка слева отмечены красным</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Пипетка: щелчок по результату выбирает снимок, который вносит там больше всего (также ALT и щелчок)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>Объединяются {0} из {1} снимков</value>
@@ -15030,12 +15027,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Возвращает тёмные кольца и светлые каймы на резких краях к яркости, которую там имеют снимки</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>Какой ширины должна быть кайма, чтобы её вернуть; меньшие пятна остаются</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Ширина ореолов</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Усредняет снимки на областях без деталей, например небе или размытом фоне, вместо выбора одного; шум снижается. 0 выключает</value>
@@ -15645,5 +15636,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>Среди промежуточных этапов есть ещё не сохранённый полный результат. Отклонить?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Показать или скрыть дополнительные инструменты</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>Его средние тона применяются к результату; свет до пяти ступеней выше него сохраняется</value>
   </data>
 </root>

@@ -17,7 +17,7 @@ Namespace Views
     ''' jede Modusansicht; der Fokus kommt beim Betreten, damit ESC und die Tasten wirken.
     '''
     ''' Hier steht, was an Zeiger und Layout haengt: die Automatik der Werkzeugleiste, Zoom und
-    ''' Verschieben beider Flaechen (der Zustand liegt im Modell, in Anteilen des Bildes), Pipette,
+    ''' Verschieben beider Flaechen (der Zustand liegt im Modell, in Anteilen des Bildes), Wahl per ALT,
     ''' ALT und Klick, und der Zeiger in der Farbe der Aufnahme.</summary>
     Public Class MergeView
         Inherits UserControl
@@ -578,8 +578,8 @@ Namespace Views
                 e.Handled = True
                 Return
             End If
-            ' Pipette oder ALT und Klick auf das Ergebnis waehlen die Aufnahme unter dem Zeiger.
-            If _model.HasResult AndAlso (_model.IsPipetteActive OrElse e.KeyModifiers.HasFlag(KeyModifiers.Alt)) Then
+            ' ALT und Klick auf das Ergebnis waehlt die Aufnahme unter dem Zeiger.
+            If _model.HasResult AndAlso e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then
                 Dim imagePoint = ImagePointAt(viewport, e.GetPosition(viewport))
                 If imagePoint.HasValue Then _model.PickShotAt(imagePoint.Value.X, imagePoint.Value.Y)
                 e.Handled = True
@@ -694,16 +694,16 @@ Namespace Views
             e.Handled = True
         End Sub
 
-        ''' <summary>Der Ring am Zeiger in der Farbe der Aufnahme unter ihm, solange Karte oder Pipette an
-        ''' sind; sonst verborgen.</summary>
+        ''' <summary>Der Ring am Zeiger in der Farbe der Aufnahme unter ihm, solange die Karte an
+        ''' ist; sonst verborgen.</summary>
         Private Sub UpdateCursorMark(viewport As Control, e As PointerEventArgs)
             Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)("MergeCursorMark")
             If mark Is Nothing OrElse _model Is Nothing Then Return
             Dim p = e.GetPosition(viewport)
             Dim imagePoint = ImagePointAt(viewport, p)
-            ' Der Name der Aufnahme unter dem Zeiger steht immer ueber der Buehne, der Ring nur mit Karte oder Pipette.
+            ' Der Name der Aufnahme unter dem Zeiger steht immer ueber der Buehne, der Ring nur mit Karte.
             If imagePoint.HasValue Then _model.UpdateHoverShot(imagePoint.Value.X, imagePoint.Value.Y) Else _model.UpdateHoverShot(Double.NaN, Double.NaN)
-            If Not _model.HasResult OrElse Not (_model.IsPipetteActive OrElse _model.IsOriginOverlayVisible) Then
+            If Not _model.HasResult OrElse Not _model.IsOriginOverlayVisible Then
                 mark.IsVisible = False
                 Return
             End If

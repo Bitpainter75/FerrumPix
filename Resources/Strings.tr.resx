@@ -14789,14 +14789,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Ağırlıklar</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Ağırlıklar: her noktada en çok katkıyı veren çekim, listenin renkleriyle</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Ağırlıklar: her noktada en çok katkıyı veren çekim, listenin renkleriyle. ALT ile sonuca tıklamak onu seçer (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Köken</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Köken: her noktada en keskin çekim, listenin renkleriyle</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Köken: her noktada en keskin çekim, listenin renkleriyle. ALT ile sonuca tıklamak onu seçer (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>KONTROL</value>
@@ -14809,9 +14809,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Doymuş: soldaki çekimin patlamış yerleri kırmızıyla işaretli</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Damlalık: sonuca tıklamak orada en çok katkı veren çekimi seçer (ALT ve tıklama da olur)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>{1} çekimden {0} tanesi birleştiriliyor</value>
@@ -15034,12 +15031,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Sert kenarlardaki koyu halkaları ve açık saçakları çekimlerin orada sahip olduğu parlaklığa geri getirir</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>Bir saçağın geri getirilmesi için en az ne kadar geniş olması gerektiği; daha küçük lekeler kalır</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Hale genişliği</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Gökyüzü veya bulanık arka plan gibi ayrıntısız alanlarda birini seçmek yerine çekimlerin ortalamasını alır; gürültü azalır. 0 kapalı</value>
@@ -15649,5 +15640,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>Ara durumlar arasında henüz kaydedilmemiş tam bir sonuç var. Atılsın mı?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Diğer araçları göster veya gizle</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>Orta tonları sonuca uygulanır; onun beş stop üstüne kadar ışık korunur</value>
   </data>
 </root>

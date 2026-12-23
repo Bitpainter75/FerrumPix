@@ -44,7 +44,6 @@ Namespace Services
         Public Property DenoiseStrength As Integer?
         Public Property DenoiseGrain As Integer?
         Public Property HaloProtection As Boolean?
-        Public Property HaloRadius As Double?
         Public Property SmoothFeaturelessPercent As Double?
         Public Property AutoStartRecipe As Boolean?
         Public Property CropToCommon As Boolean?

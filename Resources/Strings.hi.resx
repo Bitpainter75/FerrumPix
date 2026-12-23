@@ -14789,14 +14789,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>भार</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>भार: हर जगह सबसे अधिक योगदान देने वाला शॉट, सूची के रंगों में</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>भार: हर जगह सबसे अधिक योगदान देने वाला शॉट, सूची के रंगों में। परिणाम पर ALT और क्लिक उसे चुनता है (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>स्रोत</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>स्रोत: हर जगह सबसे तीखा शॉट, सूची के रंगों में</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>स्रोत: हर जगह सबसे तीखा शॉट, सूची के रंगों में। परिणाम पर ALT और क्लिक उसे चुनता है (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>जाँच</value>
@@ -14809,9 +14809,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>संतृप्त: बाईं ओर के शॉट के उड़े हुए हिस्से लाल में चिह्नित</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>ड्रॉपर: परिणाम पर क्लिक करने से वह शॉट चुना जाता है जो वहाँ सबसे अधिक योगदान देता है (ALT और क्लिक से भी)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>{1} में से {0} शॉट मिलाए जाते हैं</value>
@@ -15034,12 +15031,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>कठोर किनारों पर गहरे छल्लों और चमकीली किनारियों को उस चमक पर लौटाता है जो वहाँ शॉट्स में है</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>किसी किनारी को लौटाने के लिए उसे कम से कम कितना चौड़ा होना चाहिए; छोटे धब्बे रहते हैं</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>हेलो की चौड़ाई</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>विवरण रहित क्षेत्रों, जैसे आसमान या धुँधली पृष्ठभूमि, पर एक चुनने के बजाय शॉट्स का औसत लेता है; नॉइज़ कम होता है। 0 बंद है</value>
@@ -15649,5 +15640,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>मध्यवर्ती स्थितियों में एक पूरा परिणाम अभी सहेजा नहीं गया है। छोड़ें?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>और टूल दिखाएँ या छिपाएँ</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>इसके मिडटोन परिणाम पर लागू होते हैं; इससे पाँच स्टॉप तक अधिक रोशनी बनी रहती है</value>
   </data>
 </root>

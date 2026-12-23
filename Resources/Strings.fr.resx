@@ -14745,14 +14745,14 @@
   <data name="Gewichte_106d482c" xml:space="preserve">
     <value>Poids</value>
   </data>
-  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_10df9478" xml:space="preserve">
-    <value>Poids : quelle prise contribue le plus à chaque endroit, dans les couleurs de la liste</value>
+  <data name="Gewichte_welche_Aufnahme_an_jeder_Stelle_am_meis_fbc18fc5" xml:space="preserve">
+    <value>Poids : quelle prise contribue le plus à chaque endroit, dans les couleurs de la liste. ALT et clic sur le résultat la sélectionne (O)</value>
   </data>
   <data name="Herkunft_33644860" xml:space="preserve">
     <value>Origine</value>
   </data>
-  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_823d308c" xml:space="preserve">
-    <value>Origine : quelle prise est la plus nette à chaque endroit, dans les couleurs de la liste</value>
+  <data name="Herkunft_welche_Aufnahme_an_jeder_Stelle_die_sch_fa455058" xml:space="preserve">
+    <value>Origine : quelle prise est la plus nette à chaque endroit, dans les couleurs de la liste. ALT et clic sur le résultat la sélectionne (O)</value>
   </data>
   <data name="PR_FEN_4949908e" xml:space="preserve">
     <value>VÉRIFIER</value>
@@ -14765,9 +14765,6 @@
   </data>
   <data name="Ges_ttigt_ausgefressene_Stellen_der_links_gezeig_1e3c5860" xml:space="preserve">
     <value>Saturé : zones brûlées de la prise de gauche marquées en rouge</value>
-  </data>
-  <data name="Pipette_ein_Klick_auf_das_Ergebnis_w_hlt_die_Auf_bf137c90" xml:space="preserve">
-    <value>Pipette : un clic sur le résultat choisit la prise qui y contribue le plus (aussi ALT et clic)</value>
   </data>
   <data name="0_von_1_Aufnahmen_werden_zusammengef_gt_0e47cd38" xml:space="preserve">
     <value>{0} prises sur {1} sont fusionnées</value>
@@ -14990,12 +14987,6 @@
   </data>
   <data name="Holt_dunkle_Ringe_und_helle_S_ume_an_harten_Kant_c3fa9328" xml:space="preserve">
     <value>Ramène les anneaux sombres et les liserés clairs des bords nets à la luminosité qu'ont les prises à cet endroit</value>
-  </data>
-  <data name="Wie_breit_ein_Saum_mindestens_sein_muss_damit_er_1f19055a" xml:space="preserve">
-    <value>Largeur minimale d'un liseré pour qu'il soit corrigé ; les taches plus petites restent</value>
-  </data>
-  <data name="Breite_der_Halos_20a6d722" xml:space="preserve">
-    <value>Largeur des halos</value>
   </data>
   <data name="Mittelt_die_Aufnahmen_auf_Fl_chen_ohne_Zeichnung_e5130b68" xml:space="preserve">
     <value>Fait la moyenne des prises sur les zones sans détail, comme le ciel ou un arrière-plan flou, au lieu d'en choisir une ; le bruit diminue. 0 désactive</value>
@@ -15605,5 +15596,11 @@
   </data>
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>Parmi les états intermédiaires, un résultat complet n'est pas encore enregistré. L'ignorer ?</value>
+  </data>
+  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
+    <value>Afficher ou masquer d'autres outils</value>
+  </data>
+  <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
+    <value>Ses tons moyens s'appliquent au résultat ; la lumière jusqu'à cinq IL au-dessus est conservée</value>
   </data>
 </root>
