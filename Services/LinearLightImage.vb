@@ -28,9 +28,10 @@ Namespace Services
 
         ''' <summary>Hoechstzahl der Bildpunkte, die ein Leser fuer lineares Licht anlegt. Ein
         ''' Bildpunkt kostet hier 12 Byte als Gleitkomma und danach 6 Byte im Zwischenspeicher der
-        ''' RAW-Stufe; 100 Millionen sind damit rund 1,8 GB, mehr wird abgewiesen, bevor ein Feld
-        ''' angelegt wird.</summary>
-        Public Const MaxPixels As Long = 100L * 1000L * 1000L
+        ''' RAW-Stufe; 120 Millionen sind damit rund 2,2 GB, mehr wird abgewiesen, bevor ein Feld
+        ''' angelegt wird. Unter 134 Millionen bleibt auch ein Bild mit 16 Byte je Bildpunkt unter 2 GB,
+        ''' der Grenze eines einzelnen Speicherblocks.</summary>
+        Public Const MaxPixels As Long = 120L * 1000L * 1000L
 
         ''' <summary>Darf ein Bild dieser Masse angelegt werden?</summary>
         Public Shared Function SizeAllowed(width As Long, height As Long) As Boolean
