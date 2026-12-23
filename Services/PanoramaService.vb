@@ -76,7 +76,8 @@ Namespace Services
         Public Property IsReduced As Boolean
         Public Property FullWidth As Long
         Public Property FullHeight As Long
-        ''' <summary>Das Rezept, mit dem das Ergebnis oeffnet; Nothing ohne Zuschnitt.</summary>
+        ''' <summary>Das Rezept, mit dem das Ergebnis oeffnet; Nothing ohne Zuschnitt und ohne uebernommene
+        ''' Werte.</summary>
         Public Property StartRecipe As ImageAdjustments
         ''' <summary>Kopfraum der DNG in Blendenstufen.</summary>
         Public Property HeadroomStops As Integer
@@ -100,11 +101,11 @@ Namespace Services
     '''
     ''' LICHTER UEBER DEM WEISS entstehen durch Angleich, Vignette und wieder aufgebaute Kanaele. Die DNG traegt sie wie
     ''' beim HDR im Kopfraum (halbe Gleitkommazahl, BaselineExposure hebt die Mitten wieder an); ein TIFF
-    ''' hat keinen Kopfraum. Liegt dort vor allem Zeichnung, staucht <see cref="PanoramaHighlights"/> die
+    ''' hat keinen Kopfraum. Liegt dort nennenswert Zeichnung, staucht <see cref="PanoramaHighlights"/> die
     ''' Lichter unter das Weiss, sonst schneidet das Schreiben sie ab.
     '''
-    ''' DAS REZEPT der Bezugsaufnahme geht NICHT mit: Zuschnitt, Masken und Retusche meinen Stellen einer einzelnen
-    ''' Aufnahme. Auch die benannten Gesichter bleiben zurueck, ihre Lage im Ergebnis ist eine andere.
+    ''' DAS REZEPT der Bezugsaufnahme gibt bei RAWs Weissabgleich und Tonwerte her (<see cref="AdoptedEntries"/>), mehr
+    ''' nicht: Zuschnitt, Masken und Retusche meinen Stellen einer einzelnen Aufnahme. Auch die benannten Gesichter bleiben zurueck, ihre Lage im Ergebnis ist eine andere.
     '''
     ''' Nach Abbruch oder Fehler liegt keine neue Datei da.
     ''' </summary>
@@ -115,6 +116,14 @@ Namespace Services
 
         ''' <summary>Der Zusatz am Dateinamen, in jeder Sprache gleich.</summary>
         Public Const FileSuffix As String = "-pano"
+
+        ''' <summary>Was aus dem Rezept der Bezugsaufnahme ins Startrezept geht, als Eintraege aus
+        ''' <see cref="AdjustmentEntries"/>; jeder bringt die Fassung seiner Rechnung mit. Alles andere startet wie bei
+        ''' einer Datei ohne Rezept.</summary>
+        Friend Shared ReadOnly AdoptedEntries As String() = {
+            "color.white-balance",
+            "light.exposure", "light.brightness", "light.contrast", "light.highlights", "light.midtones",
+            "light.shadows", "light.whites", "light.blacks"}
 
         ''' <summary>Aus einem Bild mit wenigstens dieser laengeren Seite entsteht die Vorschau, das Doppelte ihrer
         ''' eigenen.</summary>
@@ -179,9 +188,10 @@ Namespace Services
             outcome.FullHeight = alignment.Projection.FullHeight
 
             Dim referencePath = paths(PanoramaRenderService.ReferenceIndexOf(alignment))
+            Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
             Dim loadPlace As Func(Of Integer, LinearDngImage) = Nothing
             If loadImage IsNot Nothing Then loadPlace = Function(index) loadImage(paths(index))
-            Dim rendered = PanoramaRenderService.Render(alignment, RenderOptionsFor(options.Rendering, referencePath), Nothing, cancellation, loadPlace,
+            Dim rendered = PanoramaRenderService.Render(alignment, RenderOptionsFor(options.Rendering, recipe), Nothing, cancellation, loadPlace,
                 Sub(stage, done, total)
                     If stage = PanoramaRenderStage.Seams Then progress?.Invoke(PanoramaRunStage.Aligning, done, total)
                     If stage = PanoramaRenderStage.Blending Then progress?.Invoke(PanoramaRunStage.Blending, done, total)
@@ -204,7 +214,7 @@ Namespace Services
             Dim existedBefore = File.Exists(target)
             Dim crop = If(options.CropToCovered, rendered.Crop, Nothing)
             Dim written = If(outcome.IsImageSeries, WriteTiff(outcome, target, referencePath, cancellation),
-                             WriteDng(outcome, target, paths, used, options, crop, cancellation))
+                             WriteDng(outcome, target, paths, used, options, recipe, crop, cancellation))
             If cancellation.IsCancellationRequested Then
                 ' Der Abbruch kann noch kommen, waehrend die fertige Datei ihren Namen erhaelt.
                 If written AndAlso Not existedBefore Then DeleteQuietly(target)
@@ -215,7 +225,7 @@ Namespace Services
                 Return
             End If
             outcome.TargetPath = target
-            outcome.StartRecipe = StartRecipeFor(target, crop, outcome.ResultWidth, outcome.ResultHeight)
+            outcome.StartRecipe = StartRecipeFor(target, recipe, crop, outcome.ResultWidth, outcome.ResultHeight)
             If adoptSources Then AdoptSourceData(target, used, outcome.StartRecipe)
             progress?.Invoke(PanoramaRunStage.Writing, 1, 1)
         End Sub
@@ -235,9 +245,9 @@ Namespace Services
 
         ''' <summary>Die Angaben des Aufrufers, eingeschraenkt durch die Einstellungen und ergaenzt um die Wahl des
         ''' Objektivs aus dem Rezept der Bezugsaufnahme.</summary>
-        Private Shared Function RenderOptionsFor(asked As PanoramaRenderOptions, referencePath As String) As PanoramaRenderOptions
+        Private Shared Function RenderOptionsFor(asked As PanoramaRenderOptions, recipe As ImageAdjustments) As PanoramaRenderOptions
             Dim choice = asked.LensChoice
-            If choice Is Nothing AndAlso RawSidecarService.HasRecipeBeside(referencePath) Then choice = ImageProcessor.LensChoiceFrom(RawSidecarService.TryRead(referencePath))
+            If choice Is Nothing AndAlso recipe IsNot Nothing Then choice = ImageProcessor.LensChoiceFrom(recipe)
             Return New PanoramaRenderOptions With {
                 .LensCorrection = asked.LensCorrection AndAlso AppSettingsService.Load().LensCorrectionEnabled,
                 .LensChoice = choice, .MatchBrightness = asked.MatchBrightness, .Strips = asked.Strips}
@@ -255,7 +265,7 @@ Namespace Services
         End Function
 
         Private Shared Function WriteDng(outcome As PanoramaOutcome, target As String, paths As IReadOnlyList(Of String), used As IReadOnlyList(Of String),
-                                         options As PanoramaRunOptions, crop As SKRectI?, cancellation As CancellationToken) As Boolean
+                                         options As PanoramaRunOptions, recipe As ImageAdjustments, crop As SKRectI?, cancellation As CancellationToken) As Boolean
             Dim image = outcome.Image.Image
             image.Keywords = HdrMergeService.SourceKeywords(used)
             image.Denoise = If(options.DenoiseNote, "")
@@ -263,7 +273,7 @@ Namespace Services
             outcome.HeadroomStops = LinearDngWriterService.HeadroomStopsFor(image)
             If outcome.HeadroomStops = LinearDngWriterService.MaxHeadroomStops Then outcome.ClippedSamples = CountAbove(image, CSng(1 << outcome.HeadroomStops))
             cancellation.ThrowIfCancellationRequested()
-            Dim preview = RenderPreview(image, crop, outcome.HeadroomStops, cancellation)
+            Dim preview = RenderPreview(image, recipe, crop, outcome.HeadroomStops, cancellation)
             cancellation.ThrowIfCancellationRequested()
             Return LinearDngWriterService.Write(target, image, LinearDngWriterService.HdrSampleFormat, outcome.HeadroomStops, cancellation, preview)
         End Function
@@ -272,11 +282,12 @@ Namespace Services
         ''' <see cref="LinearDngWriterService.WriteWithPreview"/>, aber ueber eine verkleinerte DNG im
         ''' Zwischenordner: die ganze zu entwickeln braucht bei 100 MP rund zwei Gigabyte mehr als das Mischen.
         ''' Nothing, wenn sie nicht gelingt; dann entsteht die Datei ohne.</summary>
-        Private Shared Function RenderPreview(image As LinearDngImage, crop As SKRectI?, headroomStops As Integer, cancellation As CancellationToken) As LinearDngPreview
+        Private Shared Function RenderPreview(image As LinearDngImage, recipe As ImageAdjustments, crop As SKRectI?, headroomStops As Integer,
+                                              cancellation As CancellationToken) As LinearDngPreview
             Dim probe = Path.Combine(Path.GetTempPath(), "ferrumpix-pano-" & Guid.NewGuid().ToString("N") & ".dng")
             Try
                 If LinearDngWriterService.Write(probe, Shrunk(image, cancellation), LinearDngWriterService.HdrSampleFormat, headroomStops, cancellation) Then
-                    Return LinearDngWriterService.RenderPreview(probe, StartRecipeFor(probe, crop, image.Width, image.Height))
+                    Return LinearDngWriterService.RenderPreview(probe, StartRecipeFor(probe, recipe, crop, image.Width, image.Height))
                 End If
             Catch ex As Exception When TypeOf ex IsNot OperationCanceledException
                 DiagnosticLogService.LogException("Panorama.Preview", ex)
@@ -319,14 +330,41 @@ Namespace Services
             Return image.Pixels.AsParallel().LongCount(Function(v) v > limit)
         End Function
 
-        ''' <summary>Die Startwerte mit dem Zuschnitt; Nothing, wenn nichts zuzuschneiden ist, dann oeffnet die Datei wie
-        ''' jede ohne Rezept.</summary>
-        Private Shared Function StartRecipeFor(resultPath As String, crop As SKRectI?, width As Integer, height As Integer) As ImageAdjustments
-            If Not crop.HasValue OrElse MergeCommonCrop.IsFull(crop.Value, width, height) Then Return Nothing
-            If Not RawPreviewService.IsCameraRaw(resultPath) Then Return MergeCommonCrop.WithCrop(Nothing, Function() New ImageAdjustments(), crop.Value, width, height)
+        ''' <summary>Die Startwerte mit Weissabgleich und Tonwerten der Bezugsaufnahme (nur RAW) und dem Zuschnitt; Nothing,
+        ''' wenn beides nichts aendert, dann oeffnet die Datei wie jede ohne Rezept.</summary>
+        ''' <param name="recipe">Das Rezept der Bezugsaufnahme oder Nothing.</param>
+        Private Shared Function StartRecipeFor(resultPath As String, recipe As ImageAdjustments, crop As SKRectI?, width As Integer, height As Integer) As ImageAdjustments
+            Dim cropped = crop.HasValue AndAlso Not MergeCommonCrop.IsFull(crop.Value, width, height)
+            If Not RawPreviewService.IsCameraRaw(resultPath) Then
+                Return If(cropped, MergeCommonCrop.WithCrop(Nothing, Function() New ImageAdjustments(), crop.Value, width, height), Nothing)
+            End If
+            If Not cropped AndAlso recipe Is Nothing Then Return Nothing
             Dim start = ImageAdjustments.ForUneditedRaw(resultPath)
+            Dim adopted = AdoptTone(start, recipe)
+            If Not cropped Then Return If(adopted, start, Nothing)
             Return MergeCommonCrop.WithCrop(start, Function() start, crop.Value, width, height,
                                             RawDecodeService.SensorEdgeCropFor(resultPath, ImageProcessor.LensChoiceFrom(start)))
+        End Function
+
+        ''' <summary>Setzt die Werte aus <see cref="AdoptedEntries"/> in das Startrezept; True, wenn sich etwas aendert. Ein
+        ''' Filmnegativ gibt nichts her: seine Tonwerte gelten dem umgekehrten Bild, und die Umkehr geht nicht mit.</summary>
+        Friend Shared Function AdoptTone(start As ImageAdjustments, recipe As ImageAdjustments) As Boolean
+            If recipe Is Nothing OrElse recipe.NegativeEnabled Then Return False
+            Dim before = start.Clone()
+            AdjustmentEntries.Apply(start, recipe, AdoptedEntries.Select(Function(key) AdjustmentEntries.Find(key)))
+            If Not CaptureWhiteBalanceService.IsWhiteBalanceUntouched(recipe) Then
+                ' Die Zahlen gelten nur in ihrem Modell. Das Aufnahmeweiss dazu gilt fuer die Matrizen, mit denen
+                ' entwickelt wird; mit einem Kameraprofil auf einer der beiden Seiten sind das andere.
+                start.WhiteBalanceMode = recipe.WhiteBalanceMode
+                start.WhiteBalanceModel = recipe.WhiteBalanceModel
+                If String.IsNullOrEmpty(recipe.CameraProfile) AndAlso String.IsNullOrEmpty(start.CameraProfile) Then
+                    start.WhiteBalanceAnchorX = recipe.WhiteBalanceAnchorX
+                    start.WhiteBalanceAnchorY = recipe.WhiteBalanceAnchorY
+                    start.WhiteBalanceCamera = recipe.WhiteBalanceCamera
+                    start.WhiteBalanceBakedGains = recipe.WhiteBalanceBakedGains
+                End If
+            End If
+            Return start.IsEditedComparedTo(before)
         End Function
 
         ''' <summary>Legt das Ergebnis in den Bestand: Stichwoerter aller Aufnahmen in den Katalog, das Startrezept neben die
