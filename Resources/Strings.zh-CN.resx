@@ -8268,8 +8268,11 @@
   <data name="DNG_Konverter_fehlt_3668e809" xml:space="preserve">
     <value>缺少 DNG 转换器</value>
   </data>
-  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_3f6ed972" xml:space="preserve">
-    <value>将 RAW 转换为 DNG 需要 dnglab 程序。它必须已安装并可通过搜索路径找到。</value>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_8e36113e" xml:space="preserve">
+    <value>将 RAW 转换为 DNG 需要 dnglab 程序。在此计算机上未找到该程序。可在此处获取安装包：{0}</value>
+  </data>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_eacae3e9" xml:space="preserve">
+    <value>将 RAW 转换为 DNG 需要 dnglab 程序。即使已安装，Flatpak 版 FerrumPix 也无法启动它。“DNG linear”无需 dnglab 即可使用。</value>
   </data>
   <data name="dnglab_16941026" xml:space="preserve">
     <value>dnglab</value>

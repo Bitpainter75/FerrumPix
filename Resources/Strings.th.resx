@@ -8314,8 +8314,11 @@
   <data name="DNG_Konverter_fehlt_3668e809" xml:space="preserve">
     <value>ไม่มีตัวแปลง DNG</value>
   </data>
-  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_3f6ed972" xml:space="preserve">
-    <value>การแปลง RAW เป็น DNG ต้องใช้โปรแกรม dnglab โดยต้องติดตั้งไว้และเรียกใช้ได้จากเส้นทางค้นหา</value>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_8e36113e" xml:space="preserve">
+    <value>การแปลง RAW เป็น DNG ต้องใช้โปรแกรม dnglab แต่ไม่พบโปรแกรมนี้ในคอมพิวเตอร์เครื่องนี้ ดาวน์โหลดแพ็กเกจติดตั้งได้ที่นี่: {0}</value>
+  </data>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_eacae3e9" xml:space="preserve">
+    <value>การแปลง RAW เป็น DNG ต้องใช้โปรแกรม dnglab แต่ FerrumPix รุ่น Flatpak ไม่สามารถเรียกใช้โปรแกรมนี้ได้ แม้จะติดตั้งไว้แล้ว “DNG linear” ใช้งานได้โดยไม่ต้องมี dnglab</value>
   </data>
   <data name="dnglab_16941026" xml:space="preserve">
     <value>dnglab</value>

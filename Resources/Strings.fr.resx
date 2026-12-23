@@ -8270,8 +8270,11 @@
   <data name="DNG_Konverter_fehlt_3668e809" xml:space="preserve">
     <value>Convertisseur DNG absent</value>
   </data>
-  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_3f6ed972" xml:space="preserve">
-    <value>La conversion de RAW en DNG nécessite le programme dnglab. Il doit être installé et accessible par le chemin de recherche.</value>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_8e36113e" xml:space="preserve">
+    <value>La conversion de RAW en DNG nécessite le programme dnglab. Il est introuvable sur cet ordinateur. Les paquets d’installation sont disponibles ici : {0}</value>
+  </data>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_eacae3e9" xml:space="preserve">
+    <value>La conversion de RAW en DNG nécessite le programme dnglab. La version Flatpak de FerrumPix ne peut pas le lancer, même s’il est installé. « DNG linear » fonctionne sans dnglab.</value>
   </data>
   <data name="dnglab_16941026" xml:space="preserve">
     <value>dnglab</value>

@@ -15,6 +15,8 @@
   set as the default for a camera, new raw files from that camera start with it switched on.
 - **All tools in sight when merging.** The toolbar of the merge workspace shows every tool in its group;
   there is nothing to unfold any more.
+- **Missing DNG converter.** If dnglab is not installed, the message now links to its download page. In
+  the Flatpak, which cannot start dnglab, it points you to DNG linear instead.
 
 ### Fixes
 

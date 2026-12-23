@@ -8310,8 +8310,11 @@
   <data name="DNG_Konverter_fehlt_3668e809" xml:space="preserve">
     <value>Chybí převodník DNG</value>
   </data>
-  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_3f6ed972" xml:space="preserve">
-    <value>Pro převod z RAW do DNG je potřeba program dnglab. Musí být nainstalovaný a dosažitelný přes vyhledávací cestu.</value>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_8e36113e" xml:space="preserve">
+    <value>Pro převod z RAW do DNG je potřeba program dnglab. V tomto počítači se ho nepodařilo najít. Instalační balíčky najdete zde: {0}</value>
+  </data>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_eacae3e9" xml:space="preserve">
+    <value>Pro převod z RAW do DNG je potřeba program dnglab. Verze FerrumPix pro Flatpak ho nemůže spustit, ani když je nainstalovaný. „DNG linear“ funguje bez dnglab.</value>
   </data>
   <data name="dnglab_16941026" xml:space="preserve">
     <value>dnglab</value>

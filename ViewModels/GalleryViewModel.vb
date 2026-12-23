@@ -19006,8 +19006,18 @@ Namespace ViewModels
                 ' Die Suche nach dnglab startet einen Prozess und wartet bis zu drei Sekunden auf
                 ' ihn. Auf dem Oberflaechenfaden waere das ein sichtbarer Haenger nach dem Klick.
                 If Not Await Task.Run(Function() DngConverterService.IsAvailable()) Then
-                    Await _mainVm.ShowMessageAsync(LocalizationService.T("DNG-Konverter fehlt"),
-                                                   LocalizationService.T("Für die Umwandlung von RAW nach DNG wird das Programm dnglab benötigt. Es muss installiert und über den Suchpfad erreichbar sein."))
+                    ' Im Flatpak hilft Installieren nicht: die Sandbox sieht kein Programm des Systems.
+                    If FlatpakSandbox.AppId <> "" Then
+                        Await _mainVm.ShowMessageAsync(LocalizationService.T("DNG-Konverter fehlt"),
+                                                       LocalizationService.T("Für die Umwandlung von RAW nach DNG wird das Programm dnglab benötigt. Aus dem Flatpak heraus kann FerrumPix es nicht starten, auch wenn es installiert ist. DNG linear funktioniert ohne dnglab."))
+                        Return
+                    End If
+                    Dim openPage = Await _mainVm.ShowConfirmAsync(
+                        LocalizationService.T("DNG-Konverter fehlt"),
+                        String.Format(LocalizationService.T("Für die Umwandlung von RAW nach DNG wird das Programm dnglab benötigt. Auf diesem Rechner ist es nicht zu finden. Pakete zum Installieren gibt es hier: {0}"),
+                                      DngConverterService.ReleasesAddress),
+                        LocalizationService.T("Release-Seite öffnen"))
+                    If openPage Then ShellOpenService.Open(DngConverterService.ReleasesAddress, "DngConverter.ReleasePage")
                     Return
                 End If
             End If

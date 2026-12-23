@@ -8,6 +8,9 @@ Namespace Services
     ''' und kann nicht durch die normale gerenderte Bildausgabe erzeugt werden.</summary>
     Public NotInheritable Class DngConverterService
 
+        ''' <summary>Die Seite mit den fertigen Paketen von dnglab.</summary>
+        Public Const ReleasesAddress As String = "https://github.com/dnglab/dnglab/releases/latest"
+
         Private Sub New()
         End Sub
 

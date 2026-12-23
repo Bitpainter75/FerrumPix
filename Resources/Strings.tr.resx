@@ -8314,8 +8314,11 @@
   <data name="DNG_Konverter_fehlt_3668e809" xml:space="preserve">
     <value>DNG dönüştürücü yok</value>
   </data>
-  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_3f6ed972" xml:space="preserve">
-    <value>RAW dosyalarını DNG biçimine dönüştürmek için dnglab programı gerekir. Kurulu olması ve arama yolundan bulunabilmesi gerekir.</value>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_8e36113e" xml:space="preserve">
+    <value>RAW dosyalarını DNG biçimine dönüştürmek için dnglab programı gerekir. Bu bilgisayarda bulunamadı. Kurulum paketleri burada: {0}</value>
+  </data>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_eacae3e9" xml:space="preserve">
+    <value>RAW dosyalarını DNG biçimine dönüştürmek için dnglab programı gerekir. FerrumPix’in Flatpak sürümü, kurulu olsa bile bu programı başlatamaz. “DNG linear” dnglab olmadan çalışır.</value>
   </data>
   <data name="dnglab_16941026" xml:space="preserve">
     <value>dnglab</value>
