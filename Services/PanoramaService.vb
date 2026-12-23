@@ -81,8 +81,16 @@ Namespace Services
         ''' <summary>Kopfraum der DNG in Blendenstufen.</summary>
         Public Property HeadroomStops As Integer
         ''' <summary>Werte, die in der Datei keinen Platz haben: bei einer DNG die ueber dem groessten Kopfraum,
-        ''' bei einem TIFF alle ueber dem Weiss.</summary>
+        ''' bei einem TIFF alle ueber dem Weiss. Gestauchte Lichter liegen nicht mehr darueber.</summary>
         Public Property ClippedSamples As Long
+        ''' <summary>TIFF: die Lichter sind weich unter das Weiss gestaucht, weil sonst nennenswert Zeichnung verloren
+        ''' ginge.</summary>
+        Public Property HighlightsCompressed As Boolean
+        ''' <summary>TIFF: Anteil der gedeckten Leinwand (0 bis 1), dessen Zeichnung nach dem Angleich ueber dem Weiss
+        ''' liegt, vor dem Stauchen.</summary>
+        Public Property HighlightDetailShare As Double
+        ''' <summary>TIFF: dasselbe mit den Flaechen, die schon in der Aufnahme ausgefressen waren.</summary>
+        Public Property AboveWhiteShare As Double
     End Class
 
     ''' <summary>
@@ -92,7 +100,8 @@ Namespace Services
     '''
     ''' LICHTER UEBER DEM WEISS entstehen durch Angleich, Vignette und wieder aufgebaute Kanaele. Die DNG traegt sie wie
     ''' beim HDR im Kopfraum (halbe Gleitkommazahl, BaselineExposure hebt die Mitten wieder an); ein TIFF
-    ''' schneidet sie ab, <see cref="PanoramaOutcome.ClippedSamples"/> nennt, wie viele.
+    ''' hat keinen Kopfraum. Liegt dort vor allem Zeichnung, staucht <see cref="PanoramaHighlights"/> die
+    ''' Lichter unter das Weiss, sonst schneidet das Schreiben sie ab.
     '''
     ''' DAS REZEPT der Bezugsaufnahme geht NICHT mit: Zuschnitt, Masken und Retusche meinen Stellen einer einzelnen
     ''' Aufnahme. Auch die benannten Gesichter bleiben zurueck, ihre Lage im Ergebnis ist eine andere.
@@ -147,7 +156,7 @@ Namespace Services
             DiagnosticLogService.LogAlways("Panorama",
                 $"{paths?.Count} Aufnahmen, Datei {Path.GetFileName(outcome.TargetPath)}, abgebrochen {outcome.Cancelled}, Fehler {outcome.Failure}, " &
                 $"Lage {outcome.Alignment?.Failure}, {outcome.ResultWidth} x {outcome.ResultHeight}, verkleinert {outcome.IsReduced}, " &
-                $"Kopfraum {outcome.HeadroomStops}, geschnitten {outcome.ClippedSamples}, {started.Elapsed.TotalSeconds:0.0} s")
+                $"Kopfraum {outcome.HeadroomStops}, geschnitten {outcome.ClippedSamples}, gestaucht {outcome.HighlightsCompressed}, {started.Elapsed.TotalSeconds:0.0} s")
             Return outcome
         End Function
 
@@ -236,6 +245,11 @@ Namespace Services
 
         Private Shared Function WriteTiff(outcome As PanoramaOutcome, target As String, referencePath As String, cancellation As CancellationToken) As Boolean
             Dim image = outcome.Image.Image
+            Dim highlights = PanoramaHighlights.Measure(outcome.Alignment, outcome.Image, cancellation)
+            outcome.HighlightDetailShare = highlights.DetailShare
+            outcome.AboveWhiteShare = highlights.AboveShare
+            outcome.HighlightsCompressed = highlights.NeedsCompression
+            If outcome.HighlightsCompressed Then highlights.Compress(image, cancellation)
             outcome.ClippedSamples = CountAbove(image, 1.0F)
             Return FocusStackImageInput.WriteResult(target, image, referencePath, cancellation)
         End Function
