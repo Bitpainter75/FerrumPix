@@ -31,3 +31,8 @@
 - **Folders with an emoji in their name.** Renaming or moving such a folder no longer costs the ratings,
   keywords and people of the pictures inside.
 - **Photo libraries of macOS.** The gallery and the catalog no longer look inside them.
+- **Thumbnails of merged raw files.** The gallery now shows an HDR or focus stack with the crop you saved
+  it with, not the uncropped picture.
+- **Watermark presets.** A preset you have just chosen in the editor can be deleted again. Saving or
+  deleting one preset no longer removes outline, gradient, shadow, glow and font style from the presets.
+  A new watermark now takes shadow, glow, bold, italic and spacing from the chosen preset.

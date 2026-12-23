@@ -142,6 +142,15 @@ Namespace Services
             Return recipe
         End Function
 
+        ''' <summary>Der Vermerk fuer <see cref="RawSidecarService.TryWrite"/>: mit einem Zuschnitt im Startrezept entwickelt die
+        ''' Galerie die Kachel des Ergebnisses. Die eingebettete Vorschau zeigt die volle Flaeche und muss das
+        ''' auch, weil die Kaesten der Gesichter in ihren Bildpunkten liegen. Nothing ohne Zuschnitt.</summary>
+        Public Shared Function TileFlagFor(recipe As ImageAdjustments) As Boolean?
+            Dim cropped = recipe?.GeometryOperations IsNot Nothing AndAlso recipe.GeometryOperations.Any(
+                Function(s) s IsNot Nothing AndAlso String.Equals(s.Kind, "crop", StringComparison.OrdinalIgnoreCase))
+            Return If(cropped, True, CType(Nothing, Boolean?))
+        End Function
+
         ''' <summary>Das Rezept ohne Zuschnitte (Gegenstueck zu <see cref="WithCrop"/>): beim Wiederoeffnen
         ''' eines gespeicherten Ergebnisses steht der Zuschnitt schon im Rezept der Datei, die Arbeitsflaeche
         ''' zeigt die volle Flaeche und legt ihren Rahmen selbst darueber. Nothing bleibt Nothing.</summary>
