@@ -15655,4 +15655,19 @@
   <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
     <value>Inne pliki, których to dotyczy ({0}): {1}</value>
   </data>
+  <data name="KI_Stichw_rter_bernehmen_8f64e66c" xml:space="preserve">
+    <value>Przejmij słowa kluczowe AI</value>
+  </data>
+  <data name="KI_Stichw_rter_von_0_Bildern_bernommen_566b0a83" xml:space="preserve">
+    <value>Przejęto słowa kluczowe AI dla {0} zdjęć</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_zu_eigenen_Stichw_rtern_mache_0616388e" xml:space="preserve">
+    <value>Zamień słowa kluczowe AI na własne słowa kluczowe</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_zu_eigen_9d54d663" xml:space="preserve">
+    <value>Słowa kluczowe AI {0} zdjęć staną się własnymi słowami kluczowymi, w języku, w którym są wyświetlane.</value>
+  </data>
+  <data name="In_die_Bilddateien_kommen_sie_nicht_Das_Schreibe_c5ad86ca" xml:space="preserve">
+    <value>Nie trafią do plików obrazów: zapisywanie słów kluczowych jako XMP lub IPTC jest wyłączone w ustawieniach katalogu.</value>
+  </data>
 </root>

@@ -3378,6 +3378,7 @@ Namespace Views
                 .OpenInMerge = New DelegateCommand(Sub() OnContextOpenInMerge(Nothing, Nothing)),
                 .Print = vm.PrintSelectedCommand,
                 .ReanalyzeAiTags = vm.ReanalyzeAiTagsCommand,
+                .AdoptAiTags = vm.AdoptAiTagsCommand,
                 .RemoveAiTags = vm.RemoveAiTagsCommand,
                 .ScanFaces = vm.ScanFacesCommand,
                 .RemoveFaces = vm.RemoveFacesCommand,

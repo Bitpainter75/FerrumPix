@@ -648,15 +648,21 @@
                         </StackPanel>
 
                         <StackPanel Spacing="8" IsVisible="{Binding ShowAiTagsSection}">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                            <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
                                 <TextBlock Grid.Column="0" Text="KI-Stichwörter" FontSize="{DynamicResource FP.Font.Subtitle}" FontWeight="SemiBold"/>
                                 <Button Grid.Column="1" Classes="ghost" Padding="8,4"
+                                        Command="{Binding AdoptAiTagsCommand}"
+                                        IsVisible="{Binding CanAdoptAiTags}"
+                                        ToolTip.Tip="Die KI-Stichwörter zu eigenen Stichwörtern machen">
+                                    <TextBlock Text="Übernehmen" FontSize="{DynamicResource FP.Font.Small}"/>
+                                </Button>
+                                <Button Grid.Column="2" Classes="ghost" Padding="8,4"
                                         Command="{Binding AnalyzeAiTagsCommand}"
                                         IsEnabled="{Binding CanAnalyzeAiTags}"
                                         ToolTip.Tip="Dieses Bild erneut lokal analysieren">
                                     <TextBlock Text="Neu analysieren" FontSize="{DynamicResource FP.Font.Small}"/>
                                 </Button>
-                                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="Lokal erkannt; nicht von Hand vergeben."
+                                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="Lokal erkannt; nicht von Hand vergeben."
                                            Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Small}"/>
                             </Grid>
                             <TextBlock Text="KI-Modell ist noch nicht installiert. Beim ersten Analysieren wird gefragt, ob es heruntergeladen werden soll."

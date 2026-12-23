@@ -236,6 +236,56 @@ Namespace Services
             Return changed.Count
         End Function
 
+        ''' <summary>Macht aus den KI-Stichwörtern eines lokalen Bildes eigene: die Wörter, wie sie
+        ''' angezeigt werden (<see cref="AiTagLocalizationService.Display"/>), kommen zu den
+        ''' vorhandenen dazu und stehen danach nicht mehr als erkannt da. Geschrieben wird wie beim
+        ''' Vergeben von Hand (<see cref="SetTags"/>), also je nach Einstellung auch in
+        ''' Beistelldatei und Bilddatei; erst danach fallen die KI-Begriffe weg.
+        '''
+        ''' Liefert die neue Liste der eigenen Stichwörter, Nothing, wenn es nichts zu übernehmen
+        ''' gab oder das Bild keinen Katalogeintrag bekommen darf.</summary>
+        Public Function AdoptAiTags(filePath As String) As List(Of String)
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) OrElse Not IsCatalogWritable(filePath) Then Return Nothing
+            Dim words = GetAiTags(filePath).Select(Function(t) NormalizeKeyword(t.DisplayText)).Where(Function(w) w.Length > 0).ToList()
+            If words.Count = 0 Then Return Nothing
+            Dim own = GetTags(filePath)
+            Dim added = False
+            For Each word In words
+                If own.Contains(word, StringComparer.OrdinalIgnoreCase) Then Continue For
+                own.Add(word)
+                added = True
+            Next
+            If added Then SetTags(filePath, own, syncToXmp:=True)
+            RemoveAiTags({filePath})
+            Return own
+        End Function
+
+        ''' <summary>FerrumPix hat nur Angaben in die Bilddatei geschrieben, das Bild ist dasselbe:
+        ''' der Analysevermerk zieht auf die neue Änderungszeit nach. Sonst liefe das Modell beim
+        ''' nächsten Indexlauf erneut und brächte entfernte und übernommene Begriffe zurück. War der
+        ''' Vermerk schon vorher veraltet, bleibt er es.</summary>
+        ''' <param name="modifiedBefore">Änderungszeit der Datei vor dem Schreiben.</param>
+        Friend Sub CarryAiTagStamp(filePath As String, modifiedBefore As DateTime)
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) Then Return
+            Try
+                Dim modifiedAfter = File.GetLastWriteTime(filePath)
+                If modifiedAfter = modifiedBefore Then Return
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "SELECT SourceModifiedAt FROM AiTagScan WHERE FilePath=$p"
+                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                        If Not FileTimeStamp.Matches(TryCast(cmd.ExecuteScalar(), String), modifiedBefore) Then Return
+                        cmd.CommandText = "UPDATE AiTagScan SET SourceModifiedAt=$m WHERE FilePath=$p"
+                        cmd.Parameters.AddWithValue("$m", modifiedAfter.ToString("o", CultureInfo.InvariantCulture))
+                        cmd.ExecuteNonQuery()
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwortVermerk", ex)
+            End Try
+        End Sub
+
         ''' <summary>Entfernt EINEN erkannten Begriff von einem Bild, nach den Regeln von
         ''' <see cref="RemoveAiTags"/>: der Analysevermerk bleibt, und die Beistelldatei zieht nach.
         ''' Serverbilder liegen im Index ihrer Quelle; auf dem Server selbst steht der Begriff nicht.

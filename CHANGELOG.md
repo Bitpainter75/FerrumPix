@@ -1,5 +1,11 @@
 ## Unreleased
 
+### New
+
+- **AI keywords as your own.** "Carry over AI keywords" in the Metadata menu, and "Carry over" in the info
+  panel, turn the recognized keywords into your own. If writing keywords as IPTC or XMP is
+  switched on in the catalog settings, they also go into the JPEG.
+
 ### Changes
 
 - **Default camera profile remembers its tone curve.** If "Profile tone curve" is on for the profile you

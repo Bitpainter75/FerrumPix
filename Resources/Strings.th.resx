@@ -15659,4 +15659,19 @@
   <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
     <value>ไฟล์อื่นที่ได้รับผลกระทบ ({0}): {1}</value>
   </data>
+  <data name="KI_Stichw_rter_bernehmen_8f64e66c" xml:space="preserve">
+    <value>รับคำสำคัญ AI มาใช้</value>
+  </data>
+  <data name="KI_Stichw_rter_von_0_Bildern_bernommen_566b0a83" xml:space="preserve">
+    <value>รับคำสำคัญ AI ของ {0} ภาพมาใช้แล้ว</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_zu_eigenen_Stichw_rtern_mache_0616388e" xml:space="preserve">
+    <value>เปลี่ยนคำสำคัญ AI เป็นคำสำคัญของคุณเอง</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_zu_eigen_9d54d663" xml:space="preserve">
+    <value>คำสำคัญ AI ของ {0} ภาพจะกลายเป็นคำสำคัญของคุณเอง ในภาษาที่แสดงอยู่</value>
+  </data>
+  <data name="In_die_Bilddateien_kommen_sie_nicht_Das_Schreibe_c5ad86ca" xml:space="preserve">
+    <value>จะไม่ถูกเขียนลงในไฟล์ภาพ เพราะการเขียนคีย์เวิร์ดเป็น XMP หรือ IPTC ถูกปิดอยู่ในการตั้งค่าแค็ตตาล็อก</value>
+  </data>
 </root>

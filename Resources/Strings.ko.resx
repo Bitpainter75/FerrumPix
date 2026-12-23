@@ -15659,4 +15659,19 @@
   <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
     <value>영향을 받는 다른 파일 ({0}): {1}</value>
   </data>
+  <data name="KI_Stichw_rter_bernehmen_8f64e66c" xml:space="preserve">
+    <value>AI 키워드 가져오기</value>
+  </data>
+  <data name="KI_Stichw_rter_von_0_Bildern_bernommen_566b0a83" xml:space="preserve">
+    <value>{0}개 이미지의 AI 키워드를 가져왔습니다</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_zu_eigenen_Stichw_rtern_mache_0616388e" xml:space="preserve">
+    <value>AI 키워드를 내 키워드로 만들기</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_zu_eigen_9d54d663" xml:space="preserve">
+    <value>{0}개 이미지의 AI 키워드가 표시된 언어 그대로 내 키워드가 됩니다.</value>
+  </data>
+  <data name="In_die_Bilddateien_kommen_sie_nicht_Das_Schreibe_c5ad86ca" xml:space="preserve">
+    <value>이미지 파일에는 기록되지 않습니다. 카탈로그 설정에서 키워드를 XMP 또는 IPTC로 기록하는 기능이 꺼져 있습니다.</value>
+  </data>
 </root>

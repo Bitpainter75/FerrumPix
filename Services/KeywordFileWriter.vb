@@ -47,7 +47,10 @@ Namespace Services
         Private Shared Sub Write(path As String)
             Dim fields = ConfiguredFields()
             If fields = KeywordFileFields.None Then Return
-            ImageProcessor.WriteKeywordsIntoFile(path, LibraryService.Instance.GetTags(path), fields)
+            Dim modifiedBefore = IO.File.GetLastWriteTime(path)
+            If ImageProcessor.WriteKeywordsIntoFile(path, LibraryService.Instance.GetTags(path), fields) Then
+                LibraryService.Instance.CarryAiTagStamp(path, modifiedBefore)
+            End If
         End Sub
 
         ''' <summary>Eine Datei oder ein Ordner ist umgezogen: wartende Eintraege ziehen mit. Gerufen

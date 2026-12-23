@@ -15615,4 +15615,19 @@
   <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
     <value>Altri file interessati ({0}): {1}</value>
   </data>
+  <data name="KI_Stichw_rter_bernehmen_8f64e66c" xml:space="preserve">
+    <value>Adotta parole chiave IA</value>
+  </data>
+  <data name="KI_Stichw_rter_von_0_Bildern_bernommen_566b0a83" xml:space="preserve">
+    <value>Parole chiave IA adottate per {0} immagini</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_zu_eigenen_Stichw_rtern_mache_0616388e" xml:space="preserve">
+    <value>Trasforma le parole chiave IA in parole chiave proprie</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_zu_eigen_9d54d663" xml:space="preserve">
+    <value>Le parole chiave IA di {0} immagini diventano parole chiave proprie, nella lingua in cui sono mostrate.</value>
+  </data>
+  <data name="In_die_Bilddateien_kommen_sie_nicht_Das_Schreibe_c5ad86ca" xml:space="preserve">
+    <value>Non vengono scritte nei file immagine: la scrittura delle parole chiave come XMP o IPTC è disattivata nelle impostazioni del catalogo.</value>
+  </data>
 </root>

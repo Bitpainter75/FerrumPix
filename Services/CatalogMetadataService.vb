@@ -254,9 +254,11 @@ Namespace Services
                 sidecarEdit = Function(descriptions, target) ApplyToXmp(descriptions, target, sidecarValues, fields)
             End If
             Dim exifRating As Integer? = If((fields And CatalogField.Rating) <> 0, CType(values.Rating, Integer?), Nothing)
+            Dim modifiedBefore = IO.File.GetLastWriteTime(imagePath)
             Dim result = MetadataFileWriter.Write(imagePath,
                                                   Function() ImageProcessor.EditXmpInFile(imagePath, createsValues, edit, iptc, exifRating),
                                                   sidecarEdit, createsValues, "CatalogMetadata")
+            If result.Success Then LibraryService.Instance.CarryAiTagStamp(imagePath, modifiedBefore)
             ' dc:subject der Beistelldatei ist ersetzt: die Merkliste der eigenen KI-Wörter zieht
             ' nach (leer, wenn keine mitgingen).
             If result.Success AndAlso (fields And CatalogField.Keywords) <> 0 AndAlso

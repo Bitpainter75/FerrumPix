@@ -2321,6 +2321,7 @@ Namespace ViewModels
         Public ReadOnly Property ClearPlaceFilterCommand As ICommand
         Public ReadOnly Property ScanFacesCommand As ICommand
         Public ReadOnly Property ReanalyzeAiTagsCommand As ICommand
+        Public ReadOnly Property AdoptAiTagsCommand As ICommand
         Public ReadOnly Property RemoveAiTagsCommand As ICommand
         Public ReadOnly Property RemoveFacesCommand As ICommand
         Public ReadOnly Property SetSelectedRatingCommand As ICommand
@@ -2753,6 +2754,7 @@ Namespace ViewModels
             ' kommen.
             ScanFacesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, ScanFacesAsync()))
             ReanalyzeAiTagsCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, ReanalyzeAiTagsAsync()))
+            AdoptAiTagsCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, AdoptAiTagsForImageItemsAsync(GetSelectedImageItems())))
             RemoveAiTagsCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, RemoveAiTagsFromImageItemsAsync(GetSelectedImageItems())))
             RemoveFacesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, RemoveFacesFromImageItemsAsync(GetSelectedImageItems())))
             InfoPanel.OpenTagSearch = Sub(tag) OpenTagSearch(tag)
@@ -7379,6 +7381,54 @@ Namespace ViewModels
         ''' wird nichts geändert.</summary>
         Private Function ReanalyzeAiTagsAsync() As Task
             Return ReanalyzeAiTagsForImageItemsAsync(GetSelectedImageItems())
+        End Function
+
+        ''' <summary>Macht aus den KI-Stichwoertern der lokalen Bilder eigene, nach Rueckfrage;
+        ''' Betrachter und Editor rufen denselben Weg mit ihrem einen Bild. Wie beim Vergeben eines
+        ''' Stichworts gehen die verborgenen Dateien derselben Aufnahme bzw. Serie mit, jede mit
+        ''' ihren eigenen Begriffen. Siehe LibraryService.AdoptAiTags.</summary>
+        Public Async Function AdoptAiTagsForImageItemsAsync(source As IEnumerable(Of ImageItem)) As Task
+            Try
+                If source Is Nothing OrElse _mainVm Is Nothing Then Return
+                Dim items = WithSeriesMembersInNormalGallery(source)
+                Dim paths = LocalCatalogPaths(items)
+                If Not LibraryService.Instance.AnyAiTags(paths) Then Return
+                Dim message = String.Format(
+                    LocalizationService.T("Die KI-Stichwörter von {0} Bildern werden zu eigenen Stichwörtern, in der Sprache, in der sie angezeigt werden."),
+                    paths.Count)
+                If KeywordFileWriter.ConfiguredFields() = KeywordFileFields.None Then
+                    message &= Environment.NewLine & Environment.NewLine &
+                               LocalizationService.T("In die Bilddateien kommen sie nicht: Das Schreiben von Stichwörtern als XMP oder IPTC ist in den Katalog-Einstellungen ausgeschaltet.")
+                End If
+                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("KI-Stichwörter übernehmen"), message,
+                                                      LocalizationService.T("Übernehmen"),
+                                                      LocalizationService.T("Abbrechen")) Then Return
+                Dim adopted = Await Task.Run(
+                    Function()
+                        Dim result As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
+                        For Each path In paths
+                            Try
+                                Dim own = LibraryService.Instance.AdoptAiTags(path)
+                                If own IsNot Nothing Then result(path) = own
+                            Catch ex As Exception
+                                DiagnosticLogService.LogException("Gallery.AdoptAiTags.File", ex)
+                            End Try
+                        Next
+                        Return result
+                    End Function)
+                For Each item In items
+                    Dim own As List(Of String) = Nothing
+                    If item.IsRemoteAsset OrElse String.IsNullOrEmpty(item.FilePath) OrElse VariantKey.IsVariant(item.ItemPath) Then Continue For
+                    If adopted.TryGetValue(item.FilePath, own) Then item.Tags = own.ToList()
+                Next
+                StatusText = String.Format(LocalizationService.T("KI-Stichwörter von {0} Bildern übernommen"), adopted.Count)
+                RefreshTagFilterOptions()
+                UpdateInfoPanelTarget()
+                InfoPanel.Refresh()
+                RefreshContextActions()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.AdoptAiTags", ex)
+            End Try
         End Function
 
         ''' <summary>Entfernt die KI-Stichwoerter der lokalen Bilder aus dem Katalog, nach

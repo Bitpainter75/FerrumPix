@@ -15659,4 +15659,19 @@
   <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
     <value>File lain yang terpengaruh ({0}): {1}</value>
   </data>
+  <data name="KI_Stichw_rter_bernehmen_8f64e66c" xml:space="preserve">
+    <value>Ambil alih kata kunci AI</value>
+  </data>
+  <data name="KI_Stichw_rter_von_0_Bildern_bernommen_566b0a83" xml:space="preserve">
+    <value>Kata kunci AI diambil alih untuk {0} gambar</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_zu_eigenen_Stichw_rtern_mache_0616388e" xml:space="preserve">
+    <value>Jadikan kata kunci AI sebagai kata kunci Anda sendiri</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_zu_eigen_9d54d663" xml:space="preserve">
+    <value>Kata kunci AI dari {0} gambar menjadi kata kunci Anda sendiri, dalam bahasa yang ditampilkan.</value>
+  </data>
+  <data name="In_die_Bilddateien_kommen_sie_nicht_Das_Schreibe_c5ad86ca" xml:space="preserve">
+    <value>Kata kunci tidak ditulis ke file gambar: penulisan kata kunci sebagai XMP atau IPTC dinonaktifkan di pengaturan katalog.</value>
+  </data>
 </root>

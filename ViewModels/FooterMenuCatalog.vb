@@ -205,6 +205,10 @@ Namespace ViewModels
             Return Build("KI-Stichwörter neu analysieren", "scan", c)
         End Function
 
+        Public Shared Function AdoptAiTags(c As ICommand) As AppAction
+            Return Build("KI-Stichwörter übernehmen", "tag", c)
+        End Function
+
         Public Shared Function RemoveAiTags(c As ICommand) As AppAction
             Return Build("KI-Stichwörter entfernen", "eraser", c)
         End Function

@@ -464,12 +464,13 @@ Namespace ViewModels
                     AddIfOffered(children, commands.ReanalyzeAiTags,
                                  FooterMenuCatalog.ReanalyzeAiTags(commands.ReanalyzeAiTags))
                 End If
-                ' ENTFERNEN steht als eigene Aktion daneben, aber nur, wo es etwas zu entfernen gibt
+                ' UEBERNEHMEN und ENTFERNEN stehen als eigene Aktionen daneben, aber nur, wo es Begriffe gibt
                 ' - EINE Abfrage fuer die ganze Auswahl, wie beim Aufnahmeort. Es haengt nicht am
                 ' Modell: wer es deinstalliert hat, will die Begriffe vielleicht gerade loswerden.
                 Dim localPaths = localImages.Select(Function(i) i.FilePath).ToList()
                 If commands.RemoveAiTags IsNot Nothing AndAlso LibraryService.Instance.AnyAiTags(localPaths) Then
                     If Not (ImageTaggingService.Available OrElse AiModelService.RuntimeAvailable) Then children.Add(FooterMenuCatalog.Divider())
+                    AddIfOffered(children, commands.AdoptAiTags, FooterMenuCatalog.AdoptAiTags(commands.AdoptAiTags))
                     children.Add(FooterMenuCatalog.RemoveAiTags(commands.RemoveAiTags))
                 End If
 

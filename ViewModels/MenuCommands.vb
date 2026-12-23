@@ -103,6 +103,8 @@ Namespace ViewModels
         ''' <summary>Ersetzt die automatisch ermittelten Stichwörter der betroffenen lokalen
         ''' Bilder durch einen neuen Lauf des installierten KI-Modells.</summary>
         Public Property ReanalyzeAiTags As ICommand
+        ''' <summary>Macht aus den KI-Stichwoertern der lokalen Bilder eigene.</summary>
+        Public Property AdoptAiTags As ICommand
         ''' <summary>Entfernt die KI-Stichwoerter der lokalen Bilder aus dem Katalog.</summary>
         Public Property RemoveAiTags As ICommand
         ''' <summary>Sucht Gesichter auf den betroffenen lokalen Bildern.</summary>
