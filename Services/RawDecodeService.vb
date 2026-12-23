@@ -3051,6 +3051,7 @@ Namespace Services
 
         Private Shared Sub DropRawBits()
             Cache.RawBytes = Nothing
+            Cache.RawFraction = Nothing
             FringePlane.Drop()
             Cache.RawPath = ""
             Cache.RawWidth = 0
@@ -3195,7 +3196,9 @@ Namespace Services
                                                Optional magentaRecovery As Boolean = True,
                                                Optional brightColor As BrightColorRequest = Nothing,
                                                Optional cameraProfile As CameraProfileStage = Nothing,
-                                               Optional profileNeutral As Single() = Nothing) As SKBitmap
+                                               Optional profileNeutral As Single() = Nothing,
+                                               Optional fraction As Byte() = Nothing) As SKBitmap
+            ' <fraction>: der Rest zu <data> (RawDecodeServiceOwnFloatDng.vb), Nothing ohne.
             ' <cameraProfile>, <profileNeutral>: das Kameraprofil und die Multiplikatoren der Daten
             ' (RawDecodeServiceCameraProfile.vb). Ohne beides bitgleich wie vorher.
             Dim bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque))
@@ -3234,7 +3237,7 @@ Namespace Services
                               If(deep Is Nothing, Nothing,
                                  Sub(y As Integer, row As Short()) Marshal.Copy(row, 0, IntPtr.Add(deepPtr, y * deepStride), rowLength)),
                               fringeOwner:=fringeOwner, magentaRecovery:=magentaRecovery, brightColor:=brightColor,
-                              profileRequest:=profileRequest)
+                              profileRequest:=profileRequest, fraction:=fraction)
                 KeepCapturedDeep(deep)
                 deep = Nothing
                 Return bitmap
@@ -3261,6 +3264,7 @@ Namespace Services
             ' <highlightColorVersion>: Fassung der Farbe heller Flaechen; sie wirkt beim Umsetzen, die
             ' gesicherten Daten sind fuer jede Fassung dieselben.
             Dim bytes As Byte() = Nothing
+            Dim fraction As Byte() = Nothing
             Dim width = 0, height = 0
             Dim normalization = 1.0
             Dim toneMatrix As Single() = Nothing
@@ -3278,6 +3282,7 @@ Namespace Services
                 ' anfassen: der Inhalt wird nach dem Fuellen nie wieder veraendert, nur das Feld
                 ' zeigt irgendwann woandershin.
                 bytes = Cache.RawBytes
+                fraction = Cache.RawFraction
                 width = Cache.RawWidth
                 height = Cache.RawHeight
                 normalization = Cache.RawNormalization
@@ -3325,11 +3330,11 @@ Namespace Services
                 If deep Then
                     Return BuildDeepFrom16Bit(pin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization, knee, sliderEv,
                                               ShadowSaturationForFile(path), toneMatrix, magenta, brightColor,
-                                              cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
+                                              cameraProfile:=cameraProfile, profileNeutral:=profileNeutral, fraction:=fraction)
                 End If
                 Return BuildFrom16Bit(pin.AddrOfPinnedObject(), width, height, lens, baseEv, normalization, knee, sliderEv,
                                       ShadowSaturationForFile(path), toneMatrix, bytes, magenta, brightColor,
-                                      cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
+                                      cameraProfile:=cameraProfile, profileNeutral:=profileNeutral, fraction:=fraction)
             Finally
                 pin.Free()
             End Try
@@ -4180,6 +4185,9 @@ Namespace Services
             ' Rohdaten in JPEG XL (DNG 1.7) kann LibRaw nicht dekodieren. Dann bekommt sie dieselbe
             ' Datei mit unkomprimierten Rohdaten aus dem Speicher (DngJxlRawService); fuer jedes
             ' andere DNG endet das nach den Verzeichnissen und es bleibt bei open_file.
+            ' Eine eigene lineare DNG mit halber Gleitkommazahl liest der eigene Leser mit voller
+            ' Feinheit (RawDecodeServiceOwnFloatDng.vb); LibRaw oeffnet sie nur fuer Weissabgleich und Matrix.
+            Dim ownFloat = If(mosaicStage Is Nothing, TryReadOwnFloat(path), Nothing)
             Dim plainDng = If(_openBuffer IsNot Nothing, DngJxlRawService.TryBuildUncompressed(path), Nothing)
             Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
@@ -4210,11 +4218,13 @@ Namespace Services
                 ' LibRaw sind die beiden Schritte, deren Dauer an der Einzelkernleistung haengt.
                 ' Mit Datenfehler-Pruefung: beschaedigte Rohdaten gelten als gescheitert, und der
                 ' Rueckfall auf die eingebettete Vorschau greift (siehe UnpackChecked).
-                If NoteIfCancelled(PerformanceTraceService.Measure("RAW: auspacken", Function() UnpackChecked(handle, path)),
+                If ownFloat Is Nothing AndAlso
+                   NoteIfCancelled(PerformanceTraceService.Measure("RAW: auspacken", Function() UnpackChecked(handle, path)),
                                    path, "Auspacken") <> 0 Then Return Nothing
+                If abortable AndAlso ownFloat IsNot Nothing AndAlso IsAbandoned() Then Return Nothing
                 ' Die defekten Bildpunkte, die eine DNG in OpcodeList1 nennt, vor allem, was die
                 ' Rohwerte liest (RawDecodeServiceBadPixels.vb).
-                ApplyDngBadPixels(handle, path)
+                If ownFloat Is Nothing Then ApplyDngBadPixels(handle, path)
 
                 ' Fuer eine Kachel reichen die 2x2-Bayer-Zellen von half_size. Einen C-API-Setter
                 ' gibt es dafuer nicht. Der Zugriff ueber params ist von LibRaw vorgesehen, seine
@@ -4223,7 +4233,7 @@ Namespace Services
                 ' unveraenderten Voll-Decode zurueck.
                 If useHalfSize Then TryEnableHalfSize(handle)
                 ' Kameras, deren Schwarz- und Weisspunkt LibRaw falsch liest (LevelOverrides).
-                TryApplyLevelOverride(handle, path)
+                If ownFloat Is Nothing Then TryApplyLevelOverride(handle, path)
                 ' Hier und nicht erst am Mosaik: das Lesen stellt Ausgabefarbraum und Lichtermodus zurueck.
                 mosaicStage?.ReadUserLevels(handle)
                 ' Kameras, fuer die LibRaw keine Farbmatrix hat (CameraColorMatrixTable). Angewandt
@@ -4393,17 +4403,25 @@ Namespace Services
                 ' Die Abschattung aus OpcodeList2 einer DNG (Telefone, Sigma fp-L), auf den
                 ' Sensordaten vor dem Demosaic, wo die Spezifikation sie vorsieht. LibRaw wendet sie
                 ' nicht an, die Ecken kamen bis zu zwei Blenden zu dunkel (DngGainMapService).
-                ApplyDngGainMaps(handle, path)
+                If ownFloat Is Nothing Then ApplyDngGainMaps(handle, path)
 
                 ' Das Entrauschen auf dem Mosaik als LETZTER Schritt vor LibRaws Entwicklung: im ersten
                 ' Durchgang lesen und aufhoeren, im zweiten das Mosaik ersetzen.
                 If mosaicStage IsNot Nothing AndAlso Not mosaicStage.Exchange(handle) Then Return Nothing
 
-                If NoteIfCancelled(PerformanceTraceService.Measure("RAW: entwickeln (LibRaw)", Function() NativeProcess(handle)),
-                                   path, "Entwickeln") <> 0 Then Return Nothing
-                Dim errc = 0
-                image = NativeMakeMemImage(handle, errc)
-                If image = IntPtr.Zero OrElse errc <> 0 Then Return Nothing
+                Dim ownGains As Double() = Nothing
+                If ownFloat IsNot Nothing Then
+                    ' Ohne lineare Ausgabe (exotische LibRaw) oder brauchbaren Abgleich kein Bild; der
+                    ' Aufrufer faellt auf die eingebettete Vorschau zurueck.
+                    ownGains = If(linearMoeglich, OwnFloatGains(scaling, unclipping), Nothing)
+                    If ownGains Is Nothing OrElse cameraMatrix Is Nothing Then Return Nothing
+                Else
+                    If NoteIfCancelled(PerformanceTraceService.Measure("RAW: entwickeln (LibRaw)", Function() NativeProcess(handle)),
+                                       path, "Entwickeln") <> 0 Then Return Nothing
+                    Dim errc = 0
+                    image = NativeMakeMemImage(handle, errc)
+                    If image = IntPtr.Zero OrElse errc <> 0 Then Return Nothing
+                End If
 
                 ' LIBRAW HIER SCHON SCHLIESSEN. Das Bild aus make_mem_image ist ein eigener Block
                 ' und haengt nicht mehr am Handle; in dem liegen aber noch die Sensordaten und
@@ -4415,12 +4433,20 @@ Namespace Services
                 handleClosed = True
 
                 ' libraw_processed_image_t: type(4) height(2) width(2) colors(2) bits(2) data_size(4) data.
-                Dim imageType = Marshal.ReadInt32(image, 0)
-                Dim height = CInt(CUShort(Marshal.ReadInt16(image, 4)))
-                Dim width = CInt(CUShort(Marshal.ReadInt16(image, 6)))
-                Dim colors = CInt(CUShort(Marshal.ReadInt16(image, 8)))
-                Dim bits = CInt(CUShort(Marshal.ReadInt16(image, 10)))
-                Dim dataSize = Marshal.ReadInt32(image, 12)
+                Dim imageType = 2, colors = 3, bits = 16
+                Dim width, height, dataSize As Integer
+                If ownFloat IsNot Nothing Then
+                    width = ownFloat.Width
+                    height = ownFloat.Height
+                    dataSize = ownFloat.Values.Length * 2
+                Else
+                    imageType = Marshal.ReadInt32(image, 0)
+                    height = CInt(CUShort(Marshal.ReadInt16(image, 4)))
+                    width = CInt(CUShort(Marshal.ReadInt16(image, 6)))
+                    colors = CInt(CUShort(Marshal.ReadInt16(image, 8)))
+                    bits = CInt(CUShort(Marshal.ReadInt16(image, 10)))
+                    dataSize = Marshal.ReadInt32(image, 12)
+                End If
                 ' 2 = Bitmap. Erwartet werden 16 Bit (output_bps oben); eine exotische libraw,
                 ' die trotzdem 8 Bit liefert, wird unveraendert umgepackt.
                 ' EIN KANAL ist ebenfalls gueltig: ein Schwarzweiss-Scan aus VueScan ("Linear Raw"
@@ -4439,7 +4465,10 @@ Namespace Services
                 If pixelCount <= 0 OrElse pixelCount > Integer.MaxValue \ maxBytesProPixel Then Return Nothing
                 If dataSize < pixelCount * colors * (bits \ 8) Then Return Nothing
                 Dim pixels = image + 16
-                If colors = 1 Then
+                If ownFloat IsNot Nothing Then
+                    expanded = OwnFloatTo16Bit(ownFloat, ownGains)
+                    pixels = expanded
+                ElseIf colors = 1 Then
                     expanded = ExpandGrayToRgb(pixels, pixelCount, bits \ 8)
                     If expanded = IntPtr.Zero Then Return Nothing
                     pixels = expanded
@@ -4458,6 +4487,7 @@ Namespace Services
                     ' Erst die Lichter im Kameraraum, dann die Matrix nach sRGB (siehe oben).
                     ' Fuer den Messschalter Lichterzug: die Grenzen nach dem Halbieren fuer den Kopfraum.
                     Dim rebuiltClip As Double() = Nothing
+                    Dim ownScale = 1.0
                     If clipLevels IsNot Nothing AndAlso colors = 3 Then
                         Dim measured = MeasureClipLevels(pixels, width, height, clipLevels)
                         ' PLATZ UEBER DER GRENZE: der hellste Kanal klemmt nach dcraws Normierung genau
@@ -4465,6 +4495,7 @@ Namespace Services
                         ' deshalb um den Faktor geteilt, und die Normierung traegt ihn weiter - die
                         ' Rampe rechnet ungeklemmte Werte also wie vorher.
                         ScaleSamples(pixels, width, height, CSng(1.0 / ReconstructionHeadroom))
+                        ownScale = 1.0 / ReconstructionHeadroom
                         For c = 0 To 2
                             measured(c) /= ReconstructionHeadroom
                         Next
@@ -4526,6 +4557,11 @@ Namespace Services
                                 $"clip={pullClip(0):F0}/{pullClip(1):F0}/{pullClip(2):F0}")
                         End If
                     End If
+                    ' Der Rest auf den genauen Wert, nachdem alles gerechnet ist, was die Ganzzahlen aendert.
+                    ' Nur auf dem Weg in ProPhoto: der alte wendet die Matrix schon auf die Ganzzahlen an.
+                    Dim fraction As Byte() = If(ownFloat IsNot Nothing AndAlso toneMatrix IsNot Nothing,
+                                                OwnFloatFraction(ownFloat, ownGains, ownScale, pixels), Nothing)
+                    ownFloat = Nothing
                     ' DIE LINEAREN DATEN ZUERST SICHERN, dann daraus umsetzen. Der Umweg ueber
                     ' den eigenen Puffer kostet eine Kopie (bei 24 Megapixeln rund 145 MB) und
                     ' spart dafuer jeden weiteren LibRaw-Lauf, solange dieselbe Datei offen ist.
@@ -4536,6 +4572,7 @@ Namespace Services
                             Marshal.Copy(pixels, keep, 0, keep.Length)
                             SyncLock _cacheLock
                                 Cache.RawBytes = keep
+                                Cache.RawFraction = fraction
                                 FringePlane.Drop()
                                 Cache.RawWidth = width
                                 Cache.RawHeight = height
@@ -4582,7 +4619,7 @@ Namespace Services
                             Marshal.FreeHGlobal(expanded)
                             expanded = IntPtr.Zero
                         End If
-                        _clearMem.Invoke(image)
+                        If image <> IntPtr.Zero Then _clearMem.Invoke(image)
                         image = IntPtr.Zero
                     End If
                     ' Mit Entrauschen aus dessen Ergebnis statt aus den verrauschten Daten.
@@ -4602,7 +4639,7 @@ Namespace Services
                     Return BuildFrom16Bit(pixels, width, height, lens, baseEv, normalization, wantedKnee, sliderEv,
                                           ShadowSaturationForFile(path), toneMatrix,
                                           brightColor:=BrightColorFor(highlightColorVersion, pullClipForVersion),
-                                          cameraProfile:=cameraProfile, profileNeutral:=profileNeutral)
+                                          cameraProfile:=cameraProfile, profileNeutral:=profileNeutral, fraction:=fraction)
                 End If
                 ' Ohne lineare Daten gibt es nichts vorzuwaermen.
                 If warmOnly Then Return Nothing
@@ -5084,7 +5121,11 @@ Namespace Services
                                          Optional fringeOwner As Object = Nothing,
                                          Optional magentaRecovery As Boolean = True,
                                          Optional brightColor As BrightColorRequest = Nothing,
-                                         Optional profileRequest As ProfileToneRequest = Nothing)
+                                         Optional profileRequest As ProfileToneRequest = Nothing,
+                                         Optional fraction As Byte() = Nothing)
+            ' <fraction>: je Wert der Rest auf den genauen Wert (RawDecodeServiceOwnFloatDng.vb), nur auf
+            ' dem Weg in ProPhoto. Ohne ihn sind die Zeilen unten ganze Zahlen in Gleitkomma, und es wird
+            ' gerechnet wie mit den Ganzzahlen selbst.
             ' <profileRequest>: die Tabellen eines Kameraprofils (RawDecodeServiceCameraProfile.vb),
             ' angewandt in linearem ProPhoto vor der Tonstufe; nur auf dem Weg in ProPhoto. Nothing
             ' rechnet bitgleich wie vorher.
@@ -5212,7 +5253,8 @@ Namespace Services
             Dim bandCount = (height + BandRows - 1) \ BandRows
             Parallel.For(0, bandCount,
                 Sub(band As Integer)
-                    Dim ring(ringSize - 1)() As Short
+                    Dim ring(ringSize - 1)() As Single
+                    Dim stored(width * 3 - 1) As Short
                     Dim ringRow(ringSize - 1) As Integer
                     For i = 0 To ringSize - 1
                         ReDim ring(i)(width * 3 - 1) : ringRow(i) = -1
@@ -5220,32 +5262,47 @@ Namespace Services
                     Dim rowBuffer(width * 4 - 1) As Byte
                     Dim deepRow As Short() = If(onDeepRow Is Nothing, Nothing, New Short(width * 4 - 1) {})
                     ' MIT Typangabe: ohne sie ist das ein anonymer Delegattyp, und jede Uebergabe an
-                    ' SampleBilinear(Rgb), die Func(Of Integer, Short()) erwarten, baute einen neuen
+                    ' SampleBilinear(Rgb), die Func(Of Integer, Single()) erwarten, baute einen neuen
                     ' Delegaten samt Huelle, zwei je Bildpunkt mit Farbquerfehler (gemessen 3 bis 7,5 GB
                     ' angelegter Speicher und 117 bis 324 ms je Aufbau bei 24 bis 61 MP).
-                    Dim FetchRow As Func(Of Integer, Short()) = Function(zy As Integer) As Short()
+                    Dim FetchRow As Func(Of Integer, Single()) = Function(zy As Integer) As Single()
                                        Dim yy = Math.Min(Math.Max(zy, 0), height - 1)
                                        Dim slot = yy Mod ringSize
                                        If ringRow(slot) <> yy Then
                                            ' Versatz in Integer, siehe HeifDecodeService: IntPtr
                                            ' addiert nur Integer. Die Schranke des Aufrufers ist auf
                                            ' 6 Byte je Pixel bemessen, also auf genau diese Schrittweite.
-                                           Marshal.Copy(data + yy * rowBytes, ring(slot), 0, width * 3)
+                                           Marshal.Copy(data + yy * rowBytes, stored, 0, width * 3)
+                                           ' And &HFFFF hebt die Short-Werte vorzeichenfrei an (VB hat kein
+                                           ' UShort-Marshalling ueber Marshal.Copy).
+                                           Dim line = ring(slot)
+                                           If fraction Is Nothing Then
+                                               For i = 0 To line.Length - 1
+                                                   line(i) = stored(i) And &HFFFF
+                                               Next
+                                           Else
+                                               Dim first = yy * width * 3
+                                               For i = 0 To line.Length - 1
+                                                   line(i) = Math.Max(0.0F, (stored(i) And &HFFFF) + FractionValue(fraction(first + i)))
+                                               Next
+                                           End If
                                            ringRow(slot) = yy
                                        End If
                                        Return ring(slot)
                                    End Function
 
                     For y = band * BandRows To Math.Min(height, (band + 1) * BandRows) - 1
-                        Dim rowShorts = FetchRow(y)
+                        Dim rowValues = FetchRow(y)
                         Dim d = 0
                         Dim ditherRow = (y And 7) << 3
                         Dim dyPix = y - cy
                         For x = 0 To width - 1
-                            ' And &HFFFF hebt die Short-Werte vorzeichenfrei nach Integer (VB hat kein
-                            ' UShort-Marshalling ueber Marshal.Copy).
-                            Dim g = rowShorts(x * 3 + 1) And &HFFFF
-                            Dim r As Integer, b As Integer
+                            ' Auf dem Weg in ProPhoto die Werte der Zeile, sonst die Ganzzahlen daraus.
+                            Dim cameraR = rowValues(x * 3), cameraG = rowValues(x * 3 + 1), cameraB = rowValues(x * 3 + 2)
+                            Dim r = 0, g = 0, b = 0
+                            If Not wide Then
+                                r = CInt(cameraR) : g = CInt(cameraG) : b = CInt(cameraB)
+                            End If
                             Dim vignetteGain = 1.0F
                             ' Farbquerfehler auf dem Weg in ProPhoto: Rot und Blau schon in linearem sRGB.
                             Dim tcaSrgb = False
@@ -5267,8 +5324,6 @@ Namespace Services
                                     tcaRed = fringe(fi)
                                     tcaBlue = fringe(fi + 1)
                                     tcaSrgb = Not Single.IsNaN(tcaRed)
-                                    r = rowShorts(x * 3) And &HFFFF
-                                    b = rowShorts(x * 3 + 2) And &HFFFF
                                 ElseIf korrigiertTca AndAlso rPix > 0.0 Then
                                     ' ACHTUNG Konvention: der Faktor sagt, WIE WEIT AUSSEN der Kanal in der
                                     ' Aufnahme wirklich liegt (Rd = Ru * f, wie die Sammlung ihn definiert).
@@ -5293,9 +5348,9 @@ Namespace Services
                                         ' Abtastungen, aber Lage, Gewichte und die beiden Zeilen nur
                                         ' einmal. Je Kanal einzeln kostete der Farbquerfehler an 33
                                         ' Megapixeln 1,3 Sekunden des Umsetzens.
-                                        Dim red0, red1, red2, blue0, blue1, blue2 As Integer
-                                        SampleBilinearRgb(FetchRow, width, height, rx, ry, red0, red1, red2)
-                                        SampleBilinearRgb(FetchRow, width, height, bx, by, blue0, blue1, blue2)
+                                        Dim red0, red1, red2, blue0, blue1, blue2 As Single
+                                        SampleBilinearRgb(FetchRow, width, height, rx, ry, fraction Is Nothing, red0, red1, red2)
+                                        SampleBilinearRgb(FetchRow, width, height, bx, by, fraction Is Nothing, blue0, blue1, blue2)
                                         If pullOn Then
                                             ' Kanalzug der Fassung auch an den verschobenen Stellen,
                                             ' wie auf den Daten selbst.
@@ -5329,8 +5384,6 @@ Namespace Services
                                             fringeFill(fi) = tcaRed
                                             fringeFill(fi + 1) = tcaBlue
                                         End If
-                                        r = rowShorts(x * 3) And &HFFFF
-                                        b = rowShorts(x * 3 + 2) And &HFFFF
                                     Else
                                         r = SampleBilinear(FetchRow, width, height, cx + dxPix * fr, cy + dyPix * fr, 0)
                                         b = SampleBilinear(FetchRow, width, height, cx + dxPix * fb, cy + dyPix * fb, 2)
@@ -5341,8 +5394,6 @@ Namespace Services
                                         fringeFill(fi) = Single.NaN
                                         fringeFill(fi + 1) = Single.NaN
                                     End If
-                                    r = rowShorts(x * 3) And &HFFFF
-                                    b = rowShorts(x * 3 + 2) And &HFFFF
                                 End If
 
                                 If korrigiertVignette Then
@@ -5367,9 +5418,6 @@ Namespace Services
                                         b = Math.Min(65535, CInt(b * gainB / abfall))
                                     End If
                                 End If
-                            Else
-                                r = rowShorts(x * 3) And &HFFFF
-                                b = rowShorts(x * 3 + 2) And &HFFFF
                             End If
                             ' Rosa Lichter entstehen auf BEIDEN Wegen. Mit Entklemmen holt LibRaw Rot
                             ' und Blau oberhalb des Weisspunkts, waehrend Gruen schon abgeschnitten
@@ -5396,11 +5444,11 @@ Namespace Services
                                 ' Kameraraum nach linearem sRGB, in Gleitkomma und unbegrenzt; dort die
                                 ' Korrektur rosa Lichter, dann nach ProPhoto. Unter null wird auf null
                                 ' gesetzt wie im DNG-SDK; ueber 1 bleibt, was es ist.
-                                Dim fr = r * vignetteGain, fg = g * vignetteGain, fb = b * vignetteGain
+                                Dim fr = cameraR * vignetteGain, fg = cameraG * vignetteGain, fb = cameraB * vignetteGain
                                 If pullOn Then
                                     ' Kanalzug der Fassung auf den Kamerawerten vor Vignettierung und
                                     ' Karten, wie auf den gesicherten Daten.
-                                    Dim cr As Single = r, cg As Single = g, cb As Single = b
+                                    Dim cr = cameraR, cg = cameraG, cb = cameraB
                                     VersionPullPixel(cr, cg, cb, pir, pig, pib, pullLuminance)
                                     fr = cr * vignetteGain : fg = cg * vignetteGain : fb = cb * vignetteGain
                                 End If
@@ -5603,7 +5651,7 @@ Namespace Services
         ''' <summary>Einen Kanal bilinear an einer beliebigen Stelle abtasten. Die Raender werden
         ''' geklemmt statt gespiegelt - beim Farbquerfehler geht es um Bruchteile eines Pixels, da
         ''' ist Klemmen unsichtbar und billiger.</summary>
-        Private Shared Function SampleBilinear(fetchRow As Func(Of Integer, Short()),
+        Private Shared Function SampleBilinear(fetchRow As Func(Of Integer, Single()),
                                                width As Integer, height As Integer,
                                                sx As Double, sy As Double, channel As Integer) As Integer
             If sx < 0 Then sx = 0
@@ -5615,19 +5663,21 @@ Namespace Services
             Dim x1 = Math.Min(x0 + 1, width - 1)
             Dim z0 = fetchRow(y0), z1 = fetchRow(y0 + 1)
             Dim o0 = x0 * 3 + channel, o1 = x1 * 3 + channel
-            Dim top = (z0(o0) And &HFFFF) * (1.0 - fx) + (z0(o1) And &HFFFF) * fx
-            Dim bottom = (z1(o0) And &HFFFF) * (1.0 - fx) + (z1(o1) And &HFFFF) * fx
+            Dim top = z0(o0) * (1.0 - fx) + z0(o1) * fx
+            Dim bottom = z1(o0) * (1.0 - fx) + z1(o1) * fx
             Dim v = top * (1.0 - fy) + bottom * fy
             Return CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
         End Function
 
         ''' <summary>Wie <see cref="SampleBilinear"/> fuer alle drei Kanaele derselben Stelle: Lage,
         ''' Gewichte und die beiden Zeilen einmal, die Rechnung je Kanal Zeichen fuer Zeichen
-        ''' dieselbe. Die Ergebnisse sind die der drei einzelnen Aufrufe.</summary>
-        Private Shared Sub SampleBilinearRgb(fetchRow As Func(Of Integer, Short()),
+        ''' dieselbe. Mit <paramref name="rounded"/> auf ganze Zahlen gerundet, dann die Ergebnisse der drei
+        ''' einzelnen Aufrufe; ohne fuer Daten mit Rest (RawDecodeServiceOwnFloatDng.vb).</summary>
+        Private Shared Sub SampleBilinearRgb(fetchRow As Func(Of Integer, Single()),
                                              width As Integer, height As Integer,
                                              sx As Double, sy As Double,
-                                             ByRef channel0 As Integer, ByRef channel1 As Integer, ByRef channel2 As Integer)
+                                             rounded As Boolean,
+                                             ByRef channel0 As Single, ByRef channel1 As Single, ByRef channel2 As Single)
             If sx < 0 Then sx = 0
             If sy < 0 Then sy = 0
             If sx > width - 1.001 Then sx = width - 1.001
@@ -5637,18 +5687,21 @@ Namespace Services
             Dim x1 = Math.Min(x0 + 1, width - 1)
             Dim z0 = fetchRow(y0), z1 = fetchRow(y0 + 1)
             Dim o0 = x0 * 3, o1 = x1 * 3
-            Dim top = (z0(o0) And &HFFFF) * (1.0 - fx) + (z0(o1) And &HFFFF) * fx
-            Dim bottom = (z1(o0) And &HFFFF) * (1.0 - fx) + (z1(o1) And &HFFFF) * fx
+            Dim top = z0(o0) * (1.0 - fx) + z0(o1) * fx
+            Dim bottom = z1(o0) * (1.0 - fx) + z1(o1) * fx
             Dim v = top * (1.0 - fy) + bottom * fy
-            channel0 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
-            top = (z0(o0 + 1) And &HFFFF) * (1.0 - fx) + (z0(o1 + 1) And &HFFFF) * fx
-            bottom = (z1(o0 + 1) And &HFFFF) * (1.0 - fx) + (z1(o1 + 1) And &HFFFF) * fx
+            v = Math.Min(Math.Max(v, 0.0), 65535.0)
+            channel0 = CSng(If(rounded, CInt(v), v))
+            top = z0(o0 + 1) * (1.0 - fx) + z0(o1 + 1) * fx
+            bottom = z1(o0 + 1) * (1.0 - fx) + z1(o1 + 1) * fx
             v = top * (1.0 - fy) + bottom * fy
-            channel1 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
-            top = (z0(o0 + 2) And &HFFFF) * (1.0 - fx) + (z0(o1 + 2) And &HFFFF) * fx
-            bottom = (z1(o0 + 2) And &HFFFF) * (1.0 - fx) + (z1(o1 + 2) And &HFFFF) * fx
+            v = Math.Min(Math.Max(v, 0.0), 65535.0)
+            channel1 = CSng(If(rounded, CInt(v), v))
+            top = z0(o0 + 2) * (1.0 - fx) + z0(o1 + 2) * fx
+            bottom = z1(o0 + 2) * (1.0 - fx) + z1(o1 + 2) * fx
             v = top * (1.0 - fy) + bottom * fy
-            channel2 = CInt(Math.Min(Math.Max(v, 0.0), 65535.0))
+            v = Math.Min(Math.Max(v, 0.0), 65535.0)
+            channel2 = CSng(If(rounded, CInt(v), v))
         End Sub
 
         ' Die frueher hier stehende SCHAETZUNG des Farbquerfehlers aus dem Bildinhalt ist

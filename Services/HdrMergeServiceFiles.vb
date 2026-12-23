@@ -291,7 +291,7 @@ Namespace Services
                 outcome.ClippedSamples = image.Pixels.LongCount(Function(v) v > limit)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), TargetPathFor(paths(0)), targetPath)
                 Dim start = StartRecipeFrom(recipe)
-                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
+                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat) Then
                     cancellation.ThrowIfCancellationRequested()
                     Return outcome
                 End If
@@ -304,7 +304,7 @@ Namespace Services
                     Dim auto = If(start?.Clone(), ImageAdjustments.ForUneditedRaw(target))
                     HdrAutoStart.ApplyTo(auto, target, image, If(options.CropToCommon, MergeCommonCrop.RegionOf(result.CommonRect, image.Width, image.Height), Nothing))
                     start = auto
-                    If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
+                    If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat) Then
                         cancellation.ThrowIfCancellationRequested()
                         Return outcome
                     End If

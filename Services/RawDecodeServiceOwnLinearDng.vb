@@ -17,6 +17,9 @@ Namespace Services
             ''' <see cref="HasCameraBaseOffset"/>.</summary>
             Public CameraBaseOffset As Double
             Public HasCameraBaseOffset As Boolean
+            ''' <summary>Halbe Gleitkommazahlen laut Herkunftsfeld; dann liest der eigene Leser
+            ''' (<see cref="TryReadOwnFloat"/>).</summary>
+            Public IsHalfFloat As Boolean
         End Structure
 
         ''' <summary>Je DNG das Herkunftsfeld, mit der Aenderungszeit, unter der es galt. Gefragt wird
@@ -42,6 +45,7 @@ Namespace Services
                 info.Denoised = baked.Denoised
                 Dim offset = LinearDngWriterService.CameraBaseOffsetOf(directories)
                 info.HasCameraBaseOffset = Double.IsFinite(offset)
+                info.IsHalfFloat = LinearDngWriterService.IsHalfFloat(directories)
                 info.CameraBaseOffset = If(info.HasCameraBaseOffset, offset, 0.0)
             Catch
                 info = New OwnLinearDngInfo()

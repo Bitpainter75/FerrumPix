@@ -92,6 +92,9 @@ Namespace Services
 
             ' ── Die linearen 16-Bit-Daten (siehe "Der 16-Bit-Zwischenspeicher" in RawDecodeService.vb) ──
             Public RawBytes As Byte()
+            ''' <summary>Je Wert von <see cref="RawBytes"/> der Rest auf den genauen Wert, nur bei einer eigenen
+            ''' linearen DNG mit halber Gleitkommazahl (RawDecodeServiceOwnFloatDng.vb), sonst Nothing.</summary>
+            Public RawFraction As Byte()
             Public RawWidth As Integer
             Public RawHeight As Integer
             Public RawNormalization As Double = 1.0

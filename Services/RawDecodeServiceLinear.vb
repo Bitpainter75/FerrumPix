@@ -224,6 +224,7 @@ Namespace Services
                 If keepRaw Then
                     SyncLock _cacheLock
                         Cache.RawBytes = bytes
+                        Cache.RawFraction = Nothing
                         FringePlane.Drop()
                         Cache.RawWidth = width
                         Cache.RawHeight = height

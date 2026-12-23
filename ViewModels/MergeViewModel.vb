@@ -5447,9 +5447,8 @@ Namespace ViewModels
             Return ""
         End Function
 
-        ''' <summary>Bytes, die das Ergebnis auf der Platte ungefaehr braucht: 16 Bit je Kanal wie ab
-        ''' Werk geschrieben (LinearDngWriterService.DefaultSampleFormat), dazu ein Zuschlag fuer Vorschau
-        ''' und Kopf.</summary>
+        ''' <summary>Bytes, die das Ergebnis auf der Platte hoechstens ungefaehr braucht: 16 Bit je Kanal
+        ''' (HDR aus RAW gepackt, also weniger), dazu ein Zuschlag fuer Vorschau und Kopf.</summary>
         Friend Shared Function EstimatedResultBytes(width As Integer, height As Integer) As Long
             Return CLng(width) * height * 6L + 4L * 1024L * 1024L
         End Function

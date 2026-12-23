@@ -92,8 +92,13 @@ Namespace Services
     ''' skaliert; Gleitkomma steht deshalb mit dem Weiss 32767 in der Datei, das ist ein Bit mehr als
     ''' 16383.
     '''
-    ''' AB WERK 16 Bit Ganzzahl (<see cref="DefaultSampleFormat"/>), in unserer Kette am genauesten
-    ''' (M0), mit dem Kopfraum aus den Daten (<see cref="HeadroomStopsFor"/>): so wenig wie moeglich,
+    ''' EIN HDR AUS RAW steht als halbe Gleitkommazahl in der Datei (<see cref="HdrSampleFormat"/>), und
+    ''' unser eigener Leser nimmt sie mit voller Feinheit (RawDecodeServiceOwnFloatDng.vb). Das Mischen
+    ''' nimmt den Schatten das Rauschen, das die Stufen einer Ganzzahl sonst verwischt; stark angehoben
+    ''' zeigten sie Farbflecken.
+    '''
+    ''' SONST AB WERK 16 Bit Ganzzahl (<see cref="DefaultSampleFormat"/>), ueber LibRaw gelesen am
+    ''' genauesten (M0), mit dem Kopfraum aus den Daten (<see cref="HeadroomStopsFor"/>): so wenig wie moeglich,
     ''' weil jede Blende Kopfraum ein Bit im Bereich der Bezugsaufnahme kostet, und genug, dass nichts
     ''' abgeschnitten wird. Gemessen statt fest 4 Blenden: Tiefen der RAW-Wandlung genauer, nichts
     ''' abgeschnitten (Plan ZUSAMMENFUEGEN.md). Gleitkomma und ein fester Kopfraum bleiben waehlbar.
@@ -132,6 +137,10 @@ Namespace Services
 
         ''' <summary>Die Form ab Werk: 16 Bit Ganzzahl, unkomprimiert.</summary>
         Public Const DefaultSampleFormat As LinearDngSampleFormat = LinearDngSampleFormat.UInt16
+
+        ''' <summary>Die Form eines HDR aus RAW: halbe Gleitkommazahl, elf Bit Genauigkeit in jeder
+        ''' Blendenstufe, auch tief in den Schatten.</summary>
+        Public Const HdrSampleFormat As LinearDngSampleFormat = LinearDngSampleFormat.Float16
 
         ''' <summary>Der kleinste ganze Kopfraum in Blendenstufen, der den hellsten Wert des Bildes
         ''' fasst, also nichts abschneidet: 0 fuer Werte bis 1,0 (Weiss der Bezugsaufnahme), sonst
@@ -226,7 +235,9 @@ Namespace Services
             Dim preview As LinearDngPreview = Nothing
             Dim probe = Path.Combine(Path.GetTempPath(), "ferrumpix-lineardng-" & Guid.NewGuid().ToString("N") & ".dng")
             Try
-                If Write(probe, image, cancellation) Then preview = RenderPreview(probe, startRecipe)
+                ' Gleitkomma auch in der Probe: sie soll aussehen wie das Ziel.
+                Dim probeFormat = If(sampleFormat = LinearDngSampleFormat.Float16, sampleFormat, DefaultSampleFormat)
+                If Write(probe, image, probeFormat, HeadroomStopsFor(image), cancellation) Then preview = RenderPreview(probe, startRecipe)
             Catch ex As Exception
                 DiagnosticLogService.LogException("LinearDngWriter.Preview", ex)
             Finally
@@ -569,15 +580,29 @@ Namespace Services
             Return If(Security.SecurityElement.Escape(If(value, "")), "")
         End Function
 
-        ''' <summary>Liest das Vollbild einer eigenen linearen DNG in 16 Bit Ganzzahl (die Form ab Werk)
-        ''' in die Einheiten zurueck, in denen es geschrieben wurde: das Weiss der Bezugsaufnahme ist 1,
-        ''' der Kopfraum liegt darueber. Bis auf die Stufung von 16 Bit genau das Bild vor dem Schreiben.
+        ''' <summary>Liest das Vollbild einer eigenen linearen DNG in 16 Bit Ganzzahl oder halber
+        ''' Gleitkommazahl (<see cref="DefaultSampleFormat"/>, <see cref="HdrSampleFormat"/>) in die Einheiten zurueck, in denen es geschrieben wurde: das Weiss der Bezugsaufnahme ist 1,
+        ''' der Kopfraum liegt darueber. Bis auf die Stufung der Form genau das Bild vor dem Schreiben.
         ''' Dazu, ob die Objektivkorrektur eingerechnet ist. Gebraucht fuer ein frueheres Ergebnis als
-        ''' Pinselquelle (MergeResultLayers). Nothing bei fremden Dateien und bei Gleitkomma.</summary>
+        ''' Pinselquelle (MergeResultLayers). Nothing bei fremden Dateien und bei jeder anderen Form.</summary>
         Public Shared Function ReadOwn(path As String) As LinearDngImage
             Try
                 Dim directories = ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False)
                 If Not IsOwnLinearDng(directories) Then Return Nothing
+                Dim half = RawDecodeService.TryReadOwnFloat(path)
+                If half IsNot Nothing Then
+                    Dim whiteScale = CSng(Math.Pow(2.0, HeadroomStopsOf(directories)))
+                    Dim values(half.Values.Length - 1) As Single
+                    Parallel.For(0, half.Height,
+                        Sub(y)
+                            Dim start = y * half.Width * 3
+                            For i = start To start + half.Width * 3 - 1
+                                values(i) = RawDecodeService.OwnFloatValues(half.Values(i)) * whiteScale
+                            Next
+                        End Sub)
+                    Return New LinearDngImage With {.Width = half.Width, .Height = half.Height, .Pixels = values,
+                                                    .LensCorrected = BakedStepsOf(directories).LensCorrected}
+                End If
                 Dim width, height As Integer
                 Dim stored = TiffPreviewService.TryReadRgb16(path, width, height)
                 If stored Is Nothing Then Return Nothing
@@ -606,6 +631,21 @@ Namespace Services
                 For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
                     Dim version = xmp.XmpMeta?.GetProperty(OwnNamespace, "Version")?.Value
                     If Not String.IsNullOrEmpty(version) Then Return True
+                Next
+            Catch
+                Return False
+            End Try
+            Return False
+        End Function
+
+        ''' <summary>Nennt das Herkunftsfeld halbe Gleitkommazahlen (<see cref="LinearDngSampleFormat.Float16"/>)?</summary>
+        Friend Shared Function IsHalfFloat(directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
+            If directories Is Nothing Then Return False
+            Try
+                For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim meta = xmp.XmpMeta
+                    If String.IsNullOrEmpty(meta?.GetProperty(OwnNamespace, "Version")?.Value) Then Continue For
+                    Return String.Equals(meta.GetProperty(OwnNamespace, "SampleFormat")?.Value, NameOf(LinearDngSampleFormat.Float16), StringComparison.Ordinal)
                 Next
             Catch
                 Return False
