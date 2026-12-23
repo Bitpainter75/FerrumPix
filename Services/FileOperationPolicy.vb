@@ -451,9 +451,21 @@ Namespace Services
             If String.IsNullOrEmpty(name) Then Return False
             If SystemFolderNames.Contains(name) Then Return True
             If name.EndsWith(CatalogPreviewFolderEnding, StringComparison.OrdinalIgnoreCase) Then Return True
-            If PhotoLibraryEndings.Any(Function(ending) name.EndsWith(ending, StringComparison.OrdinalIgnoreCase)) Then Return True
+            If IsPhotoLibraryName(name) Then Return True
             Return String.Equals(name, ".Trash", StringComparison.OrdinalIgnoreCase) OrElse
                    name.StartsWith(".Trash-", StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        Private Shared Function IsPhotoLibraryName(name As String) As Boolean
+            Return PhotoLibraryEndings.Any(Function(ending) name.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+        End Function
+
+        ''' <summary>True, wenn der Pfad durch eine Mediathek von macOS fuehrt. Anders als in den
+        ''' uebrigen Systemordnern liegen dort Originale, die Katalogzeilen koennen also Handarbeit
+        ''' tragen und werden nie ohne Ansage entfernt.</summary>
+        Public Shared Function IsInPhotoLibrary(path As String) As Boolean
+            If String.IsNullOrEmpty(path) Then Return False
+            Return path.Split(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar).Any(AddressOf IsPhotoLibraryName)
         End Function
 
         ''' <summary>True, wenn irgendein Stueck des Pfads ein Systemordner ist

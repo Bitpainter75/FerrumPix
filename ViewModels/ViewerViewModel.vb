@@ -1868,6 +1868,8 @@ Namespace ViewModels
                                                     .SetDescription = SetDescriptionCommand,
                                                     .ImportMetadataToCatalog = ImportMetadataToCatalogCommand,
                                                     .WriteCatalogToFiles = WriteCatalogToFilesCommand,
+                                                    .WriteKeywordsToFiles = WriteKeywordsToFilesCommand,
+                                                    .WriteAiTagsToFiles = WriteAiTagsToFilesCommand,
                                                     .CompareMetadata = CompareMetadataCommand,
                                                     .ReanalyzeAiTags = ReanalyzeAiTagsCommand,
                                                     .RemoveAiTags = RemoveAiTagsCommand,
@@ -1939,6 +1941,8 @@ Namespace ViewModels
         Public ReadOnly Property SetDescriptionCommand As ICommand
         Public ReadOnly Property ImportMetadataToCatalogCommand As ICommand
         Public ReadOnly Property WriteCatalogToFilesCommand As ICommand
+        Public ReadOnly Property WriteKeywordsToFilesCommand As ICommand
+        Public ReadOnly Property WriteAiTagsToFilesCommand As ICommand
         Public ReadOnly Property CompareMetadataCommand As ICommand
         Public ReadOnly Property ReanalyzeAiTagsCommand As ICommand
         Public ReadOnly Property RemoveAiTagsCommand As ICommand
@@ -2055,6 +2059,8 @@ Namespace ViewModels
             SetDescriptionCommand = ReactiveCommand.CreateFromTask(Function() SetDescriptionCurrentAsync())
             ImportMetadataToCatalogCommand = ReactiveCommand.CreateFromTask(Function() TransferCatalogCurrentAsync(toCatalog:=True))
             WriteCatalogToFilesCommand = ReactiveCommand.CreateFromTask(Function() TransferCatalogCurrentAsync(toCatalog:=False))
+            WriteKeywordsToFilesCommand = ReactiveCommand.CreateFromTask(Function() WriteKeywordsToFilesCurrentAsync(aiWords:=False))
+            WriteAiTagsToFilesCommand = ReactiveCommand.CreateFromTask(Function() WriteKeywordsToFilesCurrentAsync(aiWords:=True))
             CompareMetadataCommand = ReactiveCommand.CreateFromTask(Function() CompareMetadataCurrentAsync())
             ReanalyzeAiTagsCommand = ReactiveCommand.CreateFromTask(Function() ReanalyzeAiTagsCurrentAsync())
             RemoveAiTagsCommand = ReactiveCommand.CreateFromTask(Function() RemoveAiTagsCurrentAsync())
@@ -5714,7 +5720,7 @@ Namespace ViewModels
             End If
 
             Dim ext = IO.Path.GetExtension(source)
-            Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{IO.Path.GetFileNameWithoutExtension(source)}.ferrumpix-rotate-{Guid.NewGuid():N}{ext}")
+            Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-rotate-{Guid.NewGuid():N}{ext}")
             Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, AppSettingsService.Load().PreserveMetadataOnSave)
             Dim ok = False
             Dim errorMessage As String = Nothing
@@ -6527,6 +6533,15 @@ Namespace ViewModels
         Private Async Function TransferCatalogCurrentAsync(toCatalog As Boolean) As Task
             Await WithCurrentImageAsync(Async Function(g, i)
                                             Await g.TransferCatalogForImageItemsAsync(i, toCatalog)
+                                        End Function)
+            InfoPanel.Refresh()
+            RefreshContextActions()
+        End Function
+
+        ''' <summary>Die Stichwoerter des angezeigten Bildes in seine Datei, ueber die Galerie.</summary>
+        Private Async Function WriteKeywordsToFilesCurrentAsync(aiWords As Boolean) As Task
+            Await WithCurrentImageAsync(Async Function(g, i)
+                                            Await g.WriteKeywordsToFilesForImageItemsAsync(i, aiWords)
                                         End Function)
             InfoPanel.Refresh()
             RefreshContextActions()

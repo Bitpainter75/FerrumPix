@@ -274,6 +274,14 @@ Namespace ViewModels
             Return Build("Katalogdaten in die Dateien schreiben", "tray-arrow-up", c)
         End Function
 
+        Public Shared Function WriteKeywordsToFiles(c As ICommand) As AppAction
+            Return Build("Stichwörter in die Bilddatei schreiben", "tray-arrow-up", c)
+        End Function
+
+        Public Shared Function WriteAiTagsToFiles(c As ICommand) As AppAction
+            Return Build("KI-Stichwörter in die Bilddatei schreiben", "tray-arrow-up", c)
+        End Function
+
         Public Shared Function SetPlace(c As ICommand) As AppAction
             ' Ohne Auslassungspunkte, wie die uebrigen Eintraege, die einen Dialog oeffnen
             ' ("Größe ändern", "Exportieren nach").

@@ -45,6 +45,12 @@ Namespace Services
             End Select
         End Function
 
+        ''' <summary>Die Felder, die das Format aufnimmt.</summary>
+        Friend Shared Function KeywordFieldsOf(path As String) As KeywordFileFields
+            If Not CanWriteKeywordsInto(path) Then Return KeywordFileFields.None
+            Return If(IsJpegPath(path), KeywordFileFields.Xmp Or KeywordFileFields.Iptc, KeywordFileFields.Xmp)
+        End Function
+
         ''' <summary>Schreibt die Stichwoerter in die Datei und ERSETZT dabei die vorhandenen:
         ''' was in der Liste fehlt, verschwindet aus dc:subject und IPTC 2:25. Eine leere Liste
         ''' raeumt beide Felder, legt aber kein neues XMP- oder IPTC-Segment an.
@@ -74,6 +80,82 @@ Namespace Services
             Return False
         End Function
 
+        ''' <summary>Aendert die Stichwoerter in den Feldern, statt sie zu ersetzen: die Woerter in
+        ''' <paramref name="remove"/> fallen weg, die in <paramref name="add"/> kommen dazu, alles
+        ''' andere bleibt, wie es in SEINEM Feld steht. Was schon da ist, liest erst der Schreiber aus
+        ''' dem Block, den er ersetzt; ein nicht sicher lesbarer Block laesst die Datei unangetastet.
+        ''' Fuer die KI-Stichwoerter, die neben fremden Stichwoertern stehen.</summary>
+        ''' <returns>True, wenn die Datei neu geschrieben wurde.</returns>
+        Friend Shared Function MergeKeywordsIntoFile(path As String, remove As IEnumerable(Of String), add As IEnumerable(Of String),
+                                                     fields As KeywordFileFields) As Boolean
+            fields = fields And KeywordFieldsOf(path)
+            If fields = KeywordFileFields.None OrElse Not File.Exists(path) Then Return False
+            Dim change As New KeywordChange With {.Remove = CleanKeywordList(remove), .Add = CleanKeywordList(add)}
+            Try
+                If IsJpegPath(path) Then
+                    Return RewriteJpegXmpAndIptc(path,
+                        If((fields And KeywordFileFields.Xmp) <> 0, KeywordXmpBuilder(change), Nothing),
+                        If((fields And KeywordFileFields.Iptc) <> 0,
+                           Function(existing As Byte()) BuildKeywordPhotoshopPayload(existing, change.Apply(ReadIptcKeywords(existing))),
+                           CType(Nothing, Func(Of Byte(), Byte()))))
+                End If
+                If String.Equals(IO.Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase) Then Return RewritePngXmp(path, KeywordXmpBuilder(change))
+                Return RewriteWebpXmp(path, KeywordXmpBuilder(change))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Keywords.MergeIntoFile", ex)
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Was mit den Stichwoertern eines Feldes geschieht: ersetzen (Replacement) oder
+        ''' einzelne heraus und dazu.</summary>
+        Private NotInheritable Class KeywordChange
+            Public Property Replacement As List(Of String)
+            Public Property Remove As New List(Of String)()
+            Public Property Add As New List(Of String)()
+
+            Public Function Apply(existing As List(Of String)) As List(Of String)
+                If Replacement IsNot Nothing Then Return Replacement
+                Dim result = CleanKeywordList(LibraryService.WithoutWords(existing, Remove))
+                result.AddRange(LibraryService.WithoutWords(Add, result))
+                Return result
+            End Function
+
+            ''' <summary>Faellt ein Eintrag aus lr:hierarchicalSubject weg? Beim Ersetzen jeder, dessen
+            ''' letzte Stufe nicht in der neuen Liste steht; sonst nur ein ausdruecklich entfernter.</summary>
+            Public Function DropsLeaf(leaf As String, wanted As HashSet(Of String)) As Boolean
+                If wanted.Contains(leaf) Then Return False
+                Return Replacement IsNot Nothing OrElse Remove.Contains(leaf, StringComparer.OrdinalIgnoreCase)
+            End Function
+        End Class
+
+        ''' <summary>Die Stichwoerter (2:25), die in einem Photoshop-Block stehen. Wirft, wenn er sich
+        ''' nicht zerlegen laesst oder ein anderer Zeichensatz als UTF-8 darin steht: neu geschrieben
+        ''' waeren die Woerter sonst verfaelscht.</summary>
+        Private Shared Function ReadIptcKeywords(existing As Byte()) As List(Of String)
+            Dim result As New List(Of String)()
+            If existing Is Nothing Then Return result
+            Dim resources As New List(Of PhotoshopResource)()
+            If Not ParsePhotoshopResources(existing, resources) Then Throw New InvalidDataException("Photoshop-Block nicht zerlegbar")
+            Dim iptcResource = resources.FirstOrDefault(Function(r) r.Id = &H404 AndAlso IsEightBim(r.Signature))
+            If iptcResource Is Nothing Then Return result
+            Dim dataSets As New List(Of IptcDataSet)()
+            If Not ParseIptcDataSets(iptcResource.Data, dataSets) Then Throw New InvalidDataException("IPTC-Block nicht zerlegbar")
+            Dim charset = dataSets.FirstOrDefault(Function(d) d.Record = 1 AndAlso d.DataSet = 90)
+            Dim isUtf8 = charset IsNot Nothing AndAlso charset.Value.SequenceEqual(IptcUtf8Marker)
+            Dim strict As New UTF8Encoding(False, throwOnInvalidBytes:=True)
+            For Each item In dataSets.Where(Function(d) d.Record = 2 AndAlso d.DataSet <> 0)
+                If item.Value.Any(Function(b) b > 127) Then
+                    If charset IsNot Nothing AndAlso Not isUtf8 Then Throw New InvalidDataException("IPTC-Block mit fremdem Zeichensatz")
+                    ' Ohne Angabe steht dort oft Latin-1; die Angabe UTF-8 kaeme beim Schreiben dazu
+                    ' und machte daraus Unsinn. Gueltiges UTF-8 darf bleiben, sonst wirft das hier.
+                    strict.GetString(item.Value)
+                End If
+                If item.DataSet = 25 Then result.Add(strict.GetString(item.Value))
+            Next
+            Return result
+        End Function
+
         ''' <summary>Leer, doppelt (ohne Ruecksicht auf Gross- und Kleinschreibung) und Leerraum
         ''' fallen weg; die Reihenfolge bleibt.</summary>
         Private Shared Function CleanKeywordList(keywords As IEnumerable(Of String)) As List(Of String)
@@ -96,10 +178,11 @@ Namespace Services
         ''' lr:hierarchicalSubject wird mitgezogen: dort bleibt nur, wessen letzte Stufe noch in
         ''' der Liste steht. Sonst kaeme ein entferntes Stichwort beim naechsten Einlesen ueber die
         ''' Hierarchie zurueck (LibraryService.NormalizeKeyword nimmt von dort das Blatt).</summary>
-        Private Shared Function BuildKeywordXmpPacket(packet As Byte(), keywords As List(Of String),
+        Private Shared Function BuildKeywordXmpPacket(packet As Byte(), change As KeywordChange,
                                                       ByRef failed As Boolean) As Byte()
             failed = False
             If packet Is Nothing Then
+                Dim keywords = change.Apply(New List(Of String)())
                 If keywords.Count = 0 Then Return Nothing
                 Return Encoding.UTF8.GetBytes(NewKeywordXmpPacket(keywords))
             End If
@@ -121,21 +204,31 @@ Namespace Services
                 Return Nothing
             End If
 
-            Dim wanted As New HashSet(Of String)(keywords, StringComparer.OrdinalIgnoreCase)
             Dim descriptions = rdfRoot.Elements(KeywordRdfNs + "Description").ToList()
+            Dim present As New List(Of String)()
+            For Each description In descriptions
+                For Each subject In description.Elements(KeywordDcNs + "subject")
+                    Dim items = subject.Descendants(KeywordRdfNs + "li").Select(Function(e) e.Value).ToList()
+                    present.AddRange(If(items.Count > 0, items, New List(Of String) From {subject.Value}))
+                Next
+                Dim attribute = description.Attribute(KeywordDcNs + "subject")
+                If attribute IsNot Nothing Then present.Add(attribute.Value)
+            Next
+            Dim keywordList = change.Apply(present)
+            Dim wanted As New HashSet(Of String)(keywordList, StringComparer.OrdinalIgnoreCase)
             For Each description In descriptions
                 description.Elements(KeywordDcNs + "subject").Remove()
                 description.Attribute(KeywordDcNs + "subject")?.Remove()
                 For Each hierarchy In description.Elements(KeywordLrNs + "hierarchicalSubject").ToList()
                     For Each item In hierarchy.Descendants(KeywordRdfNs + "li").ToList()
                         Dim leaf = item.Value.Split("|"c).Last().Trim()
-                        If Not wanted.Contains(leaf) Then item.Remove()
+                        If change.DropsLeaf(leaf, wanted) Then item.Remove()
                     Next
                     If Not hierarchy.Descendants(KeywordRdfNs + "li").Any() Then hierarchy.Remove()
                 Next
             Next
 
-            If keywords.Count > 0 Then
+            If keywordList.Count > 0 Then
                 Dim target = descriptions.FirstOrDefault()
                 If target Is Nothing Then
                     target = New XElement(KeywordRdfNs + "Description", New XAttribute(KeywordRdfNs + "about", ""))
@@ -144,7 +237,7 @@ Namespace Services
                 If target.GetPrefixOfNamespace(KeywordDcNs) Is Nothing Then
                     target.SetAttributeValue(XNamespace.Xmlns + "dc", KeywordDcNs.NamespaceName)
                 End If
-                target.Add(BuildKeywordSubject(keywords))
+                target.Add(BuildKeywordSubject(keywordList))
             End If
 
             Return Encoding.UTF8.GetBytes(doc.ToString(SaveOptions.DisableFormatting))
@@ -196,13 +289,17 @@ Namespace Services
             Return RewriteJpegXmpAndIptc(path, xmpBuilder, iptcBuilder)
         End Function
 
+        Private Shared Function KeywordXmpBuilder(keywords As List(Of String)) As Func(Of Byte(), Byte())
+            Return KeywordXmpBuilder(New KeywordChange With {.Replacement = keywords})
+        End Function
+
         ''' <summary>Der XMP-Bauer der Stichwoerter fuer alle drei Formate. Ein unlesbares Paket
         ''' WIRFT (siehe <see cref="RewriteJpegXmpAndIptc"/>): "nichts zu tun" und "geht nicht" sind
         ''' zwei Antworten, und nur die erste darf den anderen Block allein schreiben lassen.</summary>
-        Private Shared Function KeywordXmpBuilder(keywords As List(Of String)) As Func(Of Byte(), Byte())
+        Private Shared Function KeywordXmpBuilder(change As KeywordChange) As Func(Of Byte(), Byte())
             Return Function(existing)
                        Dim failed = False
-                       Dim packet = BuildKeywordXmpPacket(existing, keywords, failed)
+                       Dim packet = BuildKeywordXmpPacket(existing, change, failed)
                        If failed Then Throw New InvalidDataException("XMP-Paket nicht lesbar")
                        Return packet
                    End Function
@@ -828,20 +925,14 @@ Namespace Services
 
         ' ---------------------------------------------------------------- Speichern
 
-        ''' <summary>Nach SaveImage: die manuellen Stichwoerter der Quelle aus dem Katalog in die
-        ''' Zieldatei, wenn die Einstellung das verlangt. KI-Stichwoerter nie, sie stehen gar nicht in
-        ''' der Spalte, aus der hier gelesen wird. Ein Fehlschlag laesst das Speichern nicht
-        ''' scheitern, das Bild steht dann schon auf der Platte (wie beim Urheberrechtshinweis).</summary>
-        Private Shared Sub ApplyCatalogKeywords(sourcePath As String, targetPath As String)
+        ''' <summary>Nach SaveImage: die eigenen und die KI-Stichwoerter der Quelle aus dem Katalog in
+        ''' die Zieldatei, je nach Einstellung (<see cref="KeywordFileWriter.ApplyOnSave"/>). Ein
+        ''' Fehlschlag laesst das Speichern nicht scheitern, das Bild steht dann schon auf der Platte
+        ''' (wie beim Urheberrechtshinweis).</summary>
+        ''' <param name="noteTarget">False fuer eine Kopie im temporaeren Ordner.</param>
+        Private Shared Sub ApplyCatalogKeywords(sourcePath As String, targetPath As String, Optional noteTarget As Boolean = True)
             Try
-                Dim fields = KeywordFileWriter.ConfiguredFields()
-                If fields = KeywordFileFields.None OrElse Not CanWriteKeywordsInto(targetPath) Then Return
-                If LibraryService.IsServerPseudoPath(sourcePath) Then Return
-                Dim tags = LibraryService.Instance.GetTags(sourcePath)
-                ' Speichern unter in eine neue Datei: ohne Stichwoerter gibt es nichts zu tun. Ueber
-                ' das Original gespeichert, kann eine leere Liste ein entferntes Stichwort meinen.
-                If tags.Count = 0 AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then Return
-                WriteKeywordsIntoFile(targetPath, tags, fields)
+                KeywordFileWriter.ApplyOnSave(sourcePath, targetPath, noteTarget)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Save.Keywords", ex)
             End Try

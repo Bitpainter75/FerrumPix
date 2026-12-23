@@ -45,8 +45,8 @@ Namespace Services
             ' Die Beistelldatei zuerst: sie ist die speziellere Angabe, und bei gleicher Schreibweise
             ' behaelt die Vereinigung den ERSTEN Eintrag. Eigene, optional nach XMP geschriebene
             ' KI-Woerter bleiben getrennt von Handarbeit (siehe LibraryService.WithoutOwnAiTags).
-            ' Nur hier: in die .pp3 oder die Bilddatei schreibt FerrumPix nie KI-Woerter, ein
-            ' gleichlautendes Wort dort ist ein Stichwort der Datei.
+            ' Die Bilddatei hat ihre eigene Merkliste (WithoutOwnAiFileWords). In die .pp3 schreibt
+            ' FerrumPix nie KI-Woerter, ein gleichlautendes Wort dort ist ein Stichwort der Datei.
             If sidecarKeywords IsNot Nothing Then
                 all.AddRange(LibraryService.Instance.WithoutOwnAiTags(filePath, sidecarKeywords.ToList()))
             End If
@@ -55,7 +55,7 @@ Namespace Services
             ' reicht sie herein.
             If pp3 Is Nothing Then pp3 = Pp3SidecarService.Read(filePath)
             If pp3 IsNot Nothing Then all.AddRange(pp3.Keywords)
-            If embeddedKeywords IsNot Nothing Then all.AddRange(embeddedKeywords)
+            If embeddedKeywords IsNot Nothing Then all.AddRange(LibraryService.Instance.WithoutOwnAiFileWords(filePath, embeddedKeywords.ToList()))
             If all.Count = 0 Then Return Nothing
             Return LibraryService.Instance.ImportFileKeywords(filePath, all)
         End Function

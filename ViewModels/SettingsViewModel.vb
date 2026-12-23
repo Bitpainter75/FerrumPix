@@ -302,6 +302,8 @@ Namespace ViewModels
         Private _aiTaggingMaximumTags As Integer = 15
         Private _aiTaggingMinimumConfidence As Integer = 70
         Private _writeAiTagsToXmp As Boolean = False
+        Private _writeAiTagsToFileXmp As Boolean = False
+        Private _writeAiTagsToFileIptc As Boolean = False
         Private _aiTagsXmpLanguage As String = ""
         Private _aiTagsXmpSyncMessage As String = ""
         Private _aiTagsXmpSyncRunning As Boolean = False
@@ -5098,21 +5100,21 @@ Namespace ViewModels
             End Try
         End Function
 
-        ''' <summary>Schreibt bereits vorliegende lokale KI-Tags nach XMP, ohne das Modell erneut
-        ''' zu starten. Der Knopf ist das Gegenstück zum Nextcloud-Sync für den Fall, dass die
-        ''' XMP-Option erst nach einem Kataloglauf eingeschaltet wurde, und nach einem Wechsel der
-        ''' XMP-Sprache der Weg, die vorhandenen Beistelldateien neu zu schreiben. Fortschritt und
+        ''' <summary>Schreibt bereits vorliegende lokale KI-Tags nach den Schaltern in Beistelldatei
+        ''' und Bilddatei, ohne das Modell erneut zu starten. Der Knopf ist das Gegenstück zum
+        ''' Nextcloud-Sync für den Fall, dass ein Schalter erst nach einem Kataloglauf eingeschaltet
+        ''' wurde, und nach einem Wechsel der Sprache der Weg, die Dateien neu zu schreiben. Fortschritt und
         ''' Ergebnis stehen auf der Seite Katalog (<see cref="AiTagsXmpSyncMessage"/>); gesperrt
         ''' wird über denselben Merker wie die Serverläufe.</summary>
         Private Async Function SyncLocalAiTagsToXmpAsync() As Task
-            If ServerScanRunning OrElse Not WriteAiTagsToXmp Then Return
+            If ServerScanRunning OrElse Not WritesAiTagsToAnyFile Then Return
             ServerScanRunning = True
             AiTagsXmpSyncRunning = True
             _serverScanCancellation?.Dispose()
             _serverScanCancellation = New System.Threading.CancellationTokenSource()
             Dim token = _serverScanCancellation.Token
             Try
-                AiTagsXmpSyncMessage = LocalizationService.T("KI-Stichwörter werden in XMP geschrieben…")
+                AiTagsXmpSyncMessage = LocalizationService.T("KI-Stichwörter werden geschrieben…")
                 ' Gedrosselt wie beim Serverlauf: gemeldet wird nach jedem Bild.
                 Dim last = 0L
                 Dim reporter As New Progress(Of ServerIndexProgress)(
@@ -5123,7 +5125,7 @@ Namespace ViewModels
                         AiTagsXmpSyncMessage = String.Format(LocalizationService.T("KI-Stichwörter: {0} von {1} Bildern"), p.Done, p.Total)
                     End Sub)
                 Dim synced = Await Task.Run(Function() LibraryService.Instance.SyncAllAiTagsToXmp(token, reporter), token)
-                AiTagsXmpSyncMessage = String.Format(LocalizationService.T("{0} Bilder mit KI-Stichwörtern in XMP synchronisiert"), synced)
+                AiTagsXmpSyncMessage = String.Format(LocalizationService.T("{0} Bilder mit KI-Stichwörtern synchronisiert"), synced)
             Catch ex As OperationCanceledException
                 AiTagsXmpSyncMessage = LocalizationService.T("Abgebrochen")
             Catch ex As Exception
@@ -5634,13 +5636,52 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _writeAiTagsToXmp = value Then Return
                 Me.RaiseAndSetIfChanged(_writeAiTagsToXmp, value)
-                Me.RaisePropertyChanged(NameOf(CanSyncLocalAiTagsToXmp))
+                RaiseAiTagFileSwitches()
                 SaveCatalogIndexSettings()
             End Set
         End Property
 
+        ''' <summary>KI-Stichwörter als XMP in die Bilddatei (JPEG, PNG, WebP).</summary>
+        Public Property WriteAiTagsToFileXmp As Boolean
+            Get
+                Return _writeAiTagsToFileXmp
+            End Get
+            Set(value As Boolean)
+                If _writeAiTagsToFileXmp = value Then Return
+                Me.RaiseAndSetIfChanged(_writeAiTagsToFileXmp, value)
+                RaiseAiTagFileSwitches()
+                SaveCatalogIndexSettings()
+            End Set
+        End Property
+
+        ''' <summary>KI-Stichwörter als IPTC in die Bilddatei, nur JPEG.</summary>
+        Public Property WriteAiTagsToFileIptc As Boolean
+            Get
+                Return _writeAiTagsToFileIptc
+            End Get
+            Set(value As Boolean)
+                If _writeAiTagsToFileIptc = value Then Return
+                Me.RaiseAndSetIfChanged(_writeAiTagsToFileIptc, value)
+                RaiseAiTagFileSwitches()
+                SaveCatalogIndexSettings()
+            End Set
+        End Property
+
+        ''' <summary>Gehen KI-Stichwörter überhaupt in eine Datei, neben das Bild oder hinein? Davon
+        ''' hängen die Sprachwahl und das Nachtragen ab.</summary>
+        Public ReadOnly Property WritesAiTagsToAnyFile As Boolean
+            Get
+                Return _writeAiTagsToXmp OrElse _writeAiTagsToFileXmp OrElse _writeAiTagsToFileIptc
+            End Get
+        End Property
+
+        Private Sub RaiseAiTagFileSwitches()
+            Me.RaisePropertyChanged(NameOf(WritesAiTagsToAnyFile))
+            Me.RaisePropertyChanged(NameOf(CanSyncLocalAiTagsToXmp))
+        End Sub
+
         ''' <summary>KI-Stichwörter in der Sprache der Oberfläche anzeigen. Aus zeigt sie englisch;
-        ''' die Suche findet weiter beide Sprachen, die Sprache in XMP bleibt eigene Wahl.</summary>
+        ''' die Suche findet weiter beide Sprachen, die Sprache in den Dateien bleibt eigene Wahl.</summary>
         Public Property TranslateAiTags As Boolean
             Get
                 Return _translateAiTags
@@ -5657,11 +5698,11 @@ Namespace ViewModels
 
         Public ReadOnly Property CanSyncLocalAiTagsToXmp As Boolean
             Get
-                Return WriteAiTagsToXmp AndAlso Not ServerScanRunning
+                Return WritesAiTagsToAnyFile AndAlso Not ServerScanRunning
             End Get
         End Property
 
-        ''' <summary>Die Auswahl der Sprache für KI-Stichwörter in XMP: Englisch und jede Sprache mit
+        ''' <summary>Die Auswahl der Sprache für KI-Stichwörter in Dateien: Englisch und jede Sprache mit
         ''' Wörterbuch (AiTagLocalizationService.LanguageCodes), die Namen in der Sprache der
         ''' Oberfläche. Gebaut wie <see cref="LanguageOptions"/>: einmal, danach nur die Namen.</summary>
         Public ReadOnly Property AiTagsXmpLanguageOptions As New ObservableCollection(Of LanguageOption)()
@@ -5679,9 +5720,9 @@ Namespace ViewModels
                 _aiTagsXmpLanguage = code
                 Me.RaisePropertyChanged(NameOf(SelectedAiTagsXmpLanguage))
                 SaveCatalogIndexSettings()
-                ' Vorhandene Beistelldateien tragen noch die alte Sprache. Neu geschrieben werden sie
+                ' Vorhandene Dateien tragen noch die alte Sprache. Neu geschrieben werden sie
                 ' nur auf Zustimmung, nie still im Hintergrund.
-                If WriteAiTagsToXmp AndAlso Not ServerScanRunning AndAlso _mainVm IsNot Nothing Then
+                If WritesAiTagsToAnyFile AndAlso Not ServerScanRunning AndAlso _mainVm IsNot Nothing Then
                     Avalonia.Threading.Dispatcher.UIThread.Post(Sub()
                                                                     Dim ignored = OfferAiTagsXmpRewriteAsync()
                                                                 End Sub)
@@ -5763,15 +5804,15 @@ Namespace ViewModels
             End Set
         End Property
 
-        ''' <summary>Nach einem Wechsel der XMP-Sprache: fragt, ob die vorhandenen Beistelldateien
+        ''' <summary>Nach einem Wechsel der Sprache: fragt, ob die vorhandenen Dateien
         ''' jetzt neu geschrieben werden. Ohne KI-Stichwörter im Katalog gibt es nichts zu fragen.
         ''' Abgelehnt bleibt "Jetzt synchronisieren" für später.</summary>
         Private Async Function OfferAiTagsXmpRewriteAsync() As Task
             Try
                 If Not Await Task.Run(Function() LibraryService.Instance.HasAnyAiTags()) Then Return
                 Dim rewrite = Await _mainVm.ShowConfirmAsync(
-                    LocalizationService.T("Sprache der KI-Stichwörter in XMP"),
-                    LocalizationService.T("Die vorhandenen Beistelldateien tragen die KI-Stichwörter noch in der bisherigen Sprache. Sollen sie jetzt in der neuen Sprache neu geschrieben werden?"),
+                    LocalizationService.T("Sprache der KI-Stichwörter in Dateien"),
+                    LocalizationService.T("Die vorhandenen Dateien tragen die KI-Stichwörter noch in der bisherigen Sprache. Sollen sie jetzt in der neuen Sprache neu geschrieben werden?"),
                     LocalizationService.T("Jetzt neu schreiben"),
                     LocalizationService.T("Später"))
                 If rewrite Then Await SyncLocalAiTagsToXmpAsync()
@@ -5858,6 +5899,8 @@ Namespace ViewModels
                                           s.AiTaggingMaximumTags = _aiTaggingMaximumTags
                                           s.AiTaggingMinimumConfidence = _aiTaggingMinimumConfidence
                                           s.WriteAiTagsToXmp = _writeAiTagsToXmp
+                                          s.WriteAiTagsToFileXmp = _writeAiTagsToFileXmp
+                                          s.WriteAiTagsToFileIptc = _writeAiTagsToFileIptc
                                           s.AiTagsXmpLanguage = _aiTagsXmpLanguage
                                           s.TranslateAiTags = _translateAiTags
                                       End Sub)
@@ -5892,6 +5935,8 @@ Namespace ViewModels
             _aiTaggingMaximumTags = Math.Max(1, Math.Min(50, _appSettings.AiTaggingMaximumTags))
             _aiTaggingMinimumConfidence = Math.Max(0, Math.Min(100, _appSettings.AiTaggingMinimumConfidence))
             _writeAiTagsToXmp = _appSettings.WriteAiTagsToXmp
+            _writeAiTagsToFileXmp = _appSettings.WriteAiTagsToFileXmp
+            _writeAiTagsToFileIptc = _appSettings.WriteAiTagsToFileIptc
             _translateAiTags = _appSettings.TranslateAiTags
             ' Gespeichert wie gelesen, auch ein Kürzel, das diese Fassung nicht kennt: es bliebe sonst
             ' beim nächsten Schreiben der Katalogeinstellungen nicht erhalten. Angezeigt und

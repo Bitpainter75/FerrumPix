@@ -1096,6 +1096,8 @@ Namespace Services
                                 If composite Is Nothing Then Return False
                                 FpxService.Save(targetPath, adj, sourcePath, composite)
                             End Using
+                            ' Das Buendel enthaelt die Quelldatei samt ihren Stichwoertern.
+                            KeywordFileWriter.CarryRecord(sourcePath, targetPath)
                             Return IO.File.Exists(targetPath)
                         End If
 
@@ -1228,7 +1230,7 @@ Namespace Services
                     ' Stichwoerter und Beschreibung, sonst nichts, und nichts wird entfernt.
                     Dim parts = If(metadataParts, If(preserveMetadata, SavedMetadataParts.Keywords Or SavedMetadataParts.Description,
                                                      SavedMetadataParts.None))
-                    ' Die manuellen Stichwoerter aus dem Katalog, ebenfalls NACH dem Kopieren der
+                    ' Die Stichwoerter aus dem Katalog, ebenfalls NACH dem Kopieren der
                     ' Metadaten. Ob und wohin, sagt die Einstellung (ApplyCatalogKeywords).
                     If (parts And SavedMetadataParts.Keywords) <> 0 AndAlso Not isPdf AndAlso Not isFpxTarget Then ApplyCatalogKeywords(sourcePath, targetPath)
                     ' Was die Quelle in der Anwendung zeigt, aber nicht in ihrer Datei traegt, und
@@ -1302,7 +1304,9 @@ Namespace Services
                             $"JPEG nicht umpackbar, wird neu kodiert source={IO.Path.GetFileName(sourcePath)}")
                         Return False
                     End If
-                    Return WriteAllBytesAtomic(targetPath, packed.ToArray())
+                    If Not WriteAllBytesAtomic(targetPath, packed.ToArray()) Then Return False
+                    KeywordFileWriter.CarryRecord(sourcePath, targetPath, written:=metadataParts.HasValue)
+                    Return True
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("ImageProcessor.TryTranscodeJpegToJxl", ex)
@@ -1321,7 +1325,7 @@ Namespace Services
             Try
                 Directory.CreateDirectory(folder)
                 File.WriteAllBytes(copy, jpeg)
-                If (parts And SavedMetadataParts.Keywords) <> 0 Then ApplyCatalogKeywords(sourcePath, copy)
+                If (parts And SavedMetadataParts.Keywords) <> 0 Then ApplyCatalogKeywords(sourcePath, copy, noteTarget:=False)
                 CarryShownMetadataIntoSavedFile(sourcePath, copy, "", parts, removeUnselected:=True)
                 Return File.ReadAllBytes(copy)
             Catch ex As Exception
@@ -1693,7 +1697,8 @@ Namespace Services
             Dim deadline = Environment.TickCount64 + CopyOverOriginalWaitMs
             While True
                 Try
-                    ReplaceWithWrittenFile(writtenPath, originalPath)
+                    KeywordFileWriter.MoveWithRecord(writtenPath, originalPath,
+                                                     Sub() ReplaceWithWrittenFile(writtenPath, originalPath))
                     Return
                 Catch ex As Exception When (TypeOf ex Is IOException OrElse
                                             (OperatingSystem.IsWindows() AndAlso TypeOf ex Is UnauthorizedAccessException)) AndAlso

@@ -8114,12 +8114,6 @@
   <data name="Abgebrochen_0_Bilder_mit_KI_Stichw_rtern_aktuali_3126a91e" xml:space="preserve">
     <value>Cancelled, {0} pictures updated with AI keywords</value>
   </data>
-  <data name="KI_Stichw_rter_werden_in_XMP_geschrieben_d0bb7242" xml:space="preserve">
-    <value>Writing AI keywords to XMP…</value>
-  </data>
-  <data name="0_Bilder_mit_KI_Stichw_rtern_in_XMP_synchronisie_56661768" xml:space="preserve">
-    <value>{0} pictures with AI keywords synchronised to XMP</value>
-  </data>
   <data name="Jetzt_synchronisieren_8a663dc2" xml:space="preserve">
     <value>Synchronise now</value>
   </data>
@@ -8277,8 +8271,11 @@
   <data name="DNG_Konverter_fehlt_3668e809" xml:space="preserve">
     <value>DNG converter missing</value>
   </data>
-  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_3f6ed972" xml:space="preserve">
-    <value>Converting RAW to DNG requires the dnglab program. It must be installed and reachable through the search path.</value>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_8e36113e" xml:space="preserve">
+    <value>Converting RAW to DNG requires the dnglab program. It could not be found on this computer. Packages to install are available here: {0}</value>
+  </data>
+  <data name="F_r_die_Umwandlung_von_RAW_nach_DNG_wird_das_Pro_eacae3e9" xml:space="preserve">
+    <value>Converting RAW to DNG requires the dnglab program. The Flatpak version of FerrumPix cannot start it, even if it is installed. “DNG linear” works without dnglab.</value>
   </data>
   <data name="dnglab_16941026" xml:space="preserve">
     <value>dnglab</value>
@@ -14449,15 +14446,6 @@
   <data name="Einstellungen_oder_Daten_liegen_im_Programmordne_5f7c86b9" xml:space="preserve">
     <value>Settings or data are stored in the program folder ({0}). So that none of it is lost, please download the new version from the release page and put it in place by hand.</value>
   </data>
-  <data name="Sprache_der_KI_Stichw_rter_in_XMP_a4c6bb7e" xml:space="preserve">
-    <value>Language of AI keywords in XMP</value>
-  </data>
-  <data name="Unabh_ngig_von_der_Sprache_der_Oberfl_che_Im_Kat_607aef29" xml:space="preserve">
-    <value>Independent of the interface language. In the catalogue the terms stay in English. After a change, FerrumPix offers to rewrite the existing sidecar files; later this is done with the Synchronise now button.</value>
-  </data>
-  <data name="Die_vorhandenen_Beistelldateien_tragen_die_KI_St_3fb54259" xml:space="preserve">
-    <value>The existing sidecar files still carry the AI keywords in the previous language. Rewrite them in the new language now?</value>
-  </data>
   <data name="Jetzt_neu_schreiben_2b758f92" xml:space="preserve">
     <value>Rewrite now</value>
   </data>
@@ -14466,9 +14454,6 @@
   </data>
   <data name="KI_Stichw_rter_in_der_Sprache_der_Oberfl_che_anz_4afb5a9c" xml:space="preserve">
     <value>Show AI keywords in the interface language</value>
-  </data>
-  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_5e3024eb" xml:space="preserve">
-    <value>On: recognised terms are shown translated where a dictionary exists for the language. Off: they are shown in English. Either way you can search in the interface language or in English; the language in XMP is chosen below.</value>
   </data>
   <data name="Schwedisch_8fc24c99" xml:space="preserve">
     <value>Swedish</value>
@@ -15313,9 +15298,6 @@
   <data name="Gro_e_Vorschauen_in_der_Liste_um_verwackelte_ode_9365d6d2" xml:space="preserve">
     <value>Large previews in the list, to spot shaken or badly exposed shots</value>
   </data>
-  <data name="Aus_Ergebnisse_bleiben_nur_in_FerrumPix_An_Die_B_89a578df" xml:space="preserve">
-    <value>Off: results stay inside FerrumPix. On: the terms are also written to XMP, in the language chosen below; new sidecars are created only if that is allowed under Library &amp; metadata, Writing metadata.</value>
-  </data>
   <data name="Darstellung_und_Arbeitsbereich_be3539f8" xml:space="preserve">
     <value>Appearance &amp; workspace</value>
   </data>
@@ -15619,9 +15601,6 @@
   <data name="Unter_den_Zwischenst_nden_ist_noch_ein_volles_Er_85a07d32" xml:space="preserve">
     <value>One of the intermediate states is a full result that has not been saved yet. Discard it?</value>
   </data>
-  <data name="Weitere_Werkzeuge_ein_oder_ausblenden_a2be64b8" xml:space="preserve">
-    <value>Show or hide more tools</value>
-  </data>
   <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
     <value>Its midtones apply to the result; light up to five stops above it is kept</value>
   </data>
@@ -15633,5 +15612,59 @@
   </data>
   <data name="Weitere_betroffene_Dateien_0_1_a745f38c" xml:space="preserve">
     <value>Other files affected ({0}): {1}</value>
+  </data>
+  <data name="KI_Stichw_rter_als_XMP_in_die_Bilddatei_schreibe_b81731b2" xml:space="preserve">
+    <value>Write AI keywords into the image file as XMP</value>
+  </data>
+  <data name="KI_Stichw_rter_als_IPTC_in_die_Bilddatei_schreib_0abf4139" xml:space="preserve">
+    <value>Write AI keywords into the image file as IPTC</value>
+  </data>
+  <data name="Sprache_der_KI_Stichw_rter_in_Dateien_4cfb52fd" xml:space="preserve">
+    <value>Language of AI keywords in files</value>
+  </data>
+  <data name="Stichw_rter_in_die_Bilddatei_schreiben_6794c947" xml:space="preserve">
+    <value>Write keywords into the image file</value>
+  </data>
+  <data name="KI_Stichw_rter_in_die_Bilddatei_schreiben_5b5c6238" xml:space="preserve">
+    <value>Write AI keywords into the image file</value>
+  </data>
+  <data name="Keine_Stichw_rter_zum_Schreiben_vorhanden_e10efcb7" xml:space="preserve">
+    <value>No keywords to write</value>
+  </data>
+  <data name="Die_KI_Stichw_rter_von_0_Bildern_werden_als_XMP__afcddce1" xml:space="preserve">
+    <value>The AI keywords of {0} pictures will be written into the image files as XMP, for JPEG also as IPTC. Existing keywords stay.</value>
+  </data>
+  <data name="Die_eigenen_Stichw_rter_von_0_Bildern_werden_als_c50ce646" xml:space="preserve">
+    <value>Your own keywords of {0} pictures will be written into the image files as XMP, for JPEG also as IPTC. They replace the keywords already there.</value>
+  </data>
+  <data name="Stichw_rter_in_0_von_1_Bilddateien_geschrieben_747f049f" xml:space="preserve">
+    <value>Keywords written into {0} of {1} image files</value>
+  </data>
+  <data name="KI_Stichw_rter_werden_geschrieben_d346c385" xml:space="preserve">
+    <value>Writing AI keywords…</value>
+  </data>
+  <data name="0_Bilder_mit_KI_Stichw_rtern_synchronisiert_cb9f7189" xml:space="preserve">
+    <value>{0} pictures with AI keywords synchronised</value>
+  </data>
+  <data name="Die_vorhandenen_Dateien_tragen_die_KI_Stichw_rte_1d6fb403" xml:space="preserve">
+    <value>The existing files still carry the AI keywords in the previous language. Rewrite them in the new language now?</value>
+  </data>
+  <data name="An_Die_erkannten_Begriffe_erscheinen_bersetzt_so_1d3bf6f0" xml:space="preserve">
+    <value>On: recognised terms are shown translated where a dictionary exists for the language. Off: they are shown in English. Either way you can search in the interface language or in English; the language in the files is chosen below.</value>
+  </data>
+  <data name="Schreibt_die_erkannten_Begriffe_in_die_XMP_Beist_0b864cd4" xml:space="preserve">
+    <value>Writes the recognised terms to the XMP sidecar next to the picture. New sidecars are created only if that is allowed under Library &amp; metadata, Writing metadata.</value>
+  </data>
+  <data name="Schreibt_die_erkannten_Begriffe_zus_tzlich_zu_de_ac4ee8ed" xml:space="preserve">
+    <value>Writes the recognised terms into JPEG, PNG and WebP files themselves, in addition to the keywords already there, after recognition and when saving as, exporting and converting. With this on, even the catalogue run changes the original files.</value>
+  </data>
+  <data name="Gilt_f_r_XMP_und_IPTC_unabh_ngig_von_der_Sprache_0332d247" xml:space="preserve">
+    <value>Applies to XMP and IPTC, independent of the interface language. In the catalogue the terms stay in English. After a change, FerrumPix offers to rewrite the existing files; later this is done with the Synchronise now button.</value>
+  </data>
+  <data name="Vorhandene_KI_Stichw_rter_nachtragen_23d649f7" xml:space="preserve">
+    <value>Add existing AI keywords</value>
+  </data>
+  <data name="Schreibt_die_bereits_erkannten_Begriffe_nach_den_7818d23f" xml:space="preserve">
+    <value>Writes the terms already recognised to the files according to the switches above, without running the model again.</value>
   </data>
 </root>

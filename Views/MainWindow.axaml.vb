@@ -26,6 +26,8 @@ Namespace Views
         Private _allowWindowClose As Boolean = False
         Private _closeButtonRequestActive As Boolean = False
         Private ReadOnly _usesNativeMacWindowChrome As Boolean = OperatingSystem.IsMacOS()
+        ' Rundung des Rahmens im normalen Fenster, gemerkt aus MainWindow.axaml beim ersten Wechsel.
+        Private _normalFrameCorners As CornerRadius? = Nothing
 
         ''' <summary>Wer den Tastaturfokus hatte, bevor ein Overlay-Dialog ihn an sich gezogen hat.</summary>
         Private _focusBeforeDialog As Control = Nothing
@@ -1134,6 +1136,24 @@ Namespace Views
         Private Sub UpdateMaximizeGlyph()
             Dim glyph = Me.FindControl(Of TextBlock)("MaximizeGlyph")
             If glyph IsNot Nothing Then glyph.Text = If(WindowState = WindowState.Maximized, "❐", "□")
+        End Sub
+
+        ''' <summary>Der Fensterzustand wechselt auch ohne unsere Knoepfe (Tastenkuerzel oder Regel des
+        ''' Fensterverwalters), deshalb haengen die Ecken an der Eigenschaft selbst.</summary>
+        Protected Overrides Sub OnPropertyChanged(change As AvaloniaPropertyChangedEventArgs)
+            MyBase.OnPropertyChanged(change)
+            If change.Property Is WindowStateProperty Then UpdateFrameCorners()
+        End Sub
+
+        ''' <summary>Fuellt das Fenster den Bildschirm, sind seine Ecken eckig: in den Rundungen schiene
+        ''' sonst der Schreibtisch durch. Minimiert bleibt der Rahmen, wie er war. Auf macOS gehoeren die
+        ''' Ecken dem System (siehe ConfigurePlatformWindowChrome).</summary>
+        Private Sub UpdateFrameCorners()
+            If _usesNativeMacWindowChrome OrElse WindowState = WindowState.Minimized Then Return
+            Dim frame = Me.FindControl(Of Border)("WindowFrame")
+            If frame Is Nothing Then Return
+            If Not _normalFrameCorners.HasValue Then _normalFrameCorners = frame.CornerRadius
+            frame.CornerRadius = If(WindowState = WindowState.Normal, _normalFrameCorners.Value, New CornerRadius(0))
         End Sub
 
         ''' <summary>Merkt sich beim Beenden, ob das Fenster gross war. Der Viewer-Vollbildmodus zaehlt

@@ -453,6 +453,15 @@ Namespace ViewModels
                              FooterMenuCatalog.ImportMetadataToCatalog(commands.ImportMetadataToCatalog))
                 AddIfOffered(children, commands.WriteCatalogToFiles,
                              FooterMenuCatalog.WriteCatalogToFiles(commands.WriteCatalogToFiles))
+                ' Nur die Stichwoerter und nur in die Bilddatei, je fuer die eigenen und die der
+                ' Bilderkennung; angeboten, wo ein beschreibbares Bild welche hat.
+                Dim keywordPaths = localImages.Select(Function(i) i.FilePath).Where(AddressOf ImageProcessor.CanWriteKeywordsInto).ToList()
+                If commands.WriteKeywordsToFiles IsNot Nothing AndAlso LibraryService.Instance.AnyTags(keywordPaths) Then
+                    children.Add(FooterMenuCatalog.WriteKeywordsToFiles(commands.WriteKeywordsToFiles))
+                End If
+                If commands.WriteAiTagsToFiles IsNot Nothing AndAlso LibraryService.Instance.AnyAiTags(keywordPaths) Then
+                    children.Add(FooterMenuCatalog.WriteAiTagsToFiles(commands.WriteAiTagsToFiles))
+                End If
 
                 ' Eine bewusste Neu-Analyse ersetzt nur unsere Katalogtags; sie braucht weder die
                 ' aktivierte Katalog-Automatik noch Schreibzugriff auf XMP. Der Eintrag steht bei

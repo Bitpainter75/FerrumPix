@@ -1,9 +1,22 @@
 ## Unreleased
 
+### New
+
+- **AI keywords in the image file.** Two new switches under Settings, AI & resources, Automatic AI
+  keywords write the recognized terms into the picture itself, as XMP or as IPTC. Both are off by default.
+  With them on, even the catalog run changes your original files. "Synchronise now" adds the terms of
+  pictures that were recognized earlier. In FerrumPix they stay separate from your own keywords.
+- **Write keywords on demand.** The Metadata submenu has two new entries that write your own keywords or
+  the AI keywords of the selected pictures into the image files, whatever the switches say.
+
 ### Changes
 
 - **Default camera profile remembers its tone curve.** If "Profile tone curve" is on for the profile you
   set as the default for a camera, new raw files from that camera start with it switched on.
+- **All tools in sight when merging.** The toolbar of the merge workspace shows every tool in its group;
+  there is nothing to unfold any more.
+- **Missing DNG converter.** If dnglab is not installed, the message now links to its download page. In
+  the Flatpak, which cannot start dnglab, it points you to DNG linear instead.
 
 ### Fixes
 
@@ -13,4 +26,8 @@
   names every other file that goes with it, such as a JPEG of the same name.
 - **Saving files whose name starts with an underscore.** The temporary file written while saving no longer
   gets a name that some network shares reject.
+- **Square window corners when maximized.** On Linux and Windows the desktop no longer shows through at
+  the corners when the window is maximized or in full screen.
+- **Folders with an emoji in their name.** Renaming or moving such a folder no longer costs the ratings,
+  keywords and people of the pictures inside.
 - **Photo libraries of macOS.** The gallery and the catalog no longer look inside them.

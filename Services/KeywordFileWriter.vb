@@ -1,27 +1,40 @@
 Imports System
+Imports System.Collections.Generic
+Imports System.Linq
 
 Namespace Services
 
     ''' <summary>
-    ''' Zieht die manuellen Stichwoerter eines Bildes in die Datei selbst nach, wenn die Einstellung
-    ''' "Stichwoerter in die Bilddatei schreiben" (XMP, IPTC oder beides) an ist.
+    ''' Zieht die Stichwoerter eines Bildes in die Datei selbst nach: die eigenen, wenn "Stichwoerter
+    ''' in die Bilddatei schreiben" (XMP, IPTC oder beides) an ist, und die KI-Stichwoerter nach
+    ''' ihren beiden eigenen Schaltern.
     '''
-    ''' WANN: nur aus einer bewussten Aenderung (LibraryService.SetTags mit syncToXmp, also Galerie,
-    ''' Betrachter und Editor), nie aus Kopier- oder Importwegen. Das ist dieselbe Grenze wie beim
-    ''' XMP-Katalogabgleich: die Datei aendert sich, weil der Nutzer ein Stichwort vergeben hat, und
-    ''' nur dann.
+    ''' WANN: die eigenen nur aus einer bewussten Aenderung (LibraryService.SetTags mit syncToXmp,
+    ''' also Galerie, Betrachter und Editor), nie aus Kopier- oder Importwegen. Die KI-Stichwoerter
+    ''' nach dem Erkennen und dem Entfernen; mit eingeschaltetem Schalter aendert also auch der
+    ''' Kataloglauf die Dateien, das sagt der Text am Schalter. Dazu die beiden Menuebefehle, die
+    ''' unabhaengig von den Schaltern schreiben, und das Speichern in eine neue Datei.
     '''
     ''' WIE: auf einem eigenen Faden und je Datei zusammengefasst. Ein JPEG wird dabei ganz neu
     ''' geschrieben; ein Stichwort auf fuenfhundert markierten Bildern haelt so die Oberflaeche nicht
     ''' an, und drei schnelle Aenderungen am selben Bild ergeben einen Schreibvorgang. Gelesen wird
     ''' der Stand des Katalogs erst beim Schreiben, nicht beim Einreihen.
     '''
-    ''' WAS NIE: KI-Stichwoerter. Sie stehen in einer eigenen Tabelle, und kaemen sie in die Datei,
-    ''' laese sie der naechste Import als manuelle zurueck (siehe KeywordImportService).
+    ''' DIE HERKUNFT BLEIBT GETRENNT. In der Datei steht nur EINE Liste. Welche Woerter darin von der
+    ''' Bilderkennung stammen, haelt der Katalog fest (LibraryService.NoteAiFileWords); das Einlesen
+    ''' zieht genau diese ab, sonst kaemen sie als eigene Stichwoerter zurueck.
     ''' </summary>
     Public NotInheritable Class KeywordFileWriter
 
-        Private Shared ReadOnly _queue As New PendingFileQueue("Keywords.FileWriter", AddressOf Write)
+        ''' <summary>Eigene Stichwoerter geaendert: sie ersetzen, was in den Feldern steht.</summary>
+        Private Shared ReadOnly _queue As New PendingFileQueue("Keywords.FileWriter", AddressOf WriteConfiguredOwn)
+
+        ''' <summary>KI-Stichwoerter geaendert: alles Uebrige in der Datei bleibt.</summary>
+        Private Shared ReadOnly _aiQueue As New PendingFileQueue("Keywords.AiFileWriter", Sub(path) WriteConfiguredAi(path))
+
+        ''' <summary>Beide Schlangen und die Menuebefehle koennen dieselbe Datei meinen; Lesen,
+        ''' Schreiben und Vermerken gehoeren zusammen.</summary>
+        Private Shared ReadOnly _fileGate As New Object()
 
         Private Sub New()
         End Sub
@@ -35,6 +48,15 @@ Namespace Services
             Return fields
         End Function
 
+        ''' <summary>Die Felder fuer KI-Stichwoerter laut Einstellung.</summary>
+        Public Shared Function ConfiguredAiFields() As KeywordFileFields
+            Dim settings = AppSettingsService.Load()
+            Dim fields = KeywordFileFields.None
+            If settings.WriteAiTagsToFileXmp Then fields = fields Or KeywordFileFields.Xmp
+            If settings.WriteAiTagsToFileIptc Then fields = fields Or KeywordFileFields.Iptc
+            Return fields
+        End Function
+
         ''' <summary>Reiht eine Datei ein, wenn die Einstellung an ist und das Format Stichwoerter
         ''' aufnehmen kann. Serverbilder und Dateien, die es nicht gibt, fallen weg.</summary>
         Public Shared Sub Queue(filePath As String)
@@ -44,23 +66,304 @@ Namespace Services
             _queue.Add(filePath)
         End Sub
 
-        Private Shared Sub Write(path As String)
+        ''' <summary>Ein Bild wurde neu erkannt: eingereiht wird nur mit eingeschaltetem Schalter. Ohne
+        ''' ihn aendert der Kataloglauf keine Bilddatei, auch keine, die schon KI-Woerter traegt.</summary>
+        Friend Shared Sub QueueRecognized(filePath As String)
+            If ConfiguredAiFields() <> KeywordFileFields.None Then QueueAi(filePath)
+        End Sub
+
+        ''' <summary>Die KI-Stichwoerter eines Bildes haben sich geaendert. Eingereiht wird, wenn ihr
+        ''' Schalter an ist oder die Datei schon welche von uns traegt: ein entfernter Begriff faellt
+        ''' dann auch dort weg.</summary>
+        Friend Shared Sub QueueAi(filePath As String)
+            If String.IsNullOrWhiteSpace(filePath) Then Return
+            If LibraryService.IsServerPseudoPath(filePath) OrElse Not ImageProcessor.CanWriteKeywordsInto(filePath) Then Return
+            If ConfiguredAiFields() = KeywordFileFields.None AndAlso
+               LibraryService.Instance.GetAiFileRecord(filePath).Words.Count = 0 Then Return
+            _aiQueue.Add(filePath)
+        End Sub
+
+        Private Shared Sub WriteConfiguredOwn(path As String)
             Dim fields = ConfiguredFields()
             If fields = KeywordFileFields.None Then Return
-            ImageProcessor.WriteKeywordsIntoFile(path, LibraryService.Instance.GetTags(path), fields)
+            Apply(path, path, fields, KeywordFileFields.None)
         End Sub
+
+        ''' <summary>Schreibt die KI-Stichwoerter nach den Schaltern und in die Felder, die schon
+        ''' welche tragen. True, wenn sie danach in der Datei stehen.</summary>
+        Friend Shared Function WriteConfiguredAi(path As String) As Boolean
+            Dim fields = ConfiguredAiFields() Or LibraryService.Instance.GetAiFileRecord(path).Fields
+            Return Apply(path, path, KeywordFileFields.None, fields)
+        End Function
+
+        ''' <summary>Der Menuebefehl "Stichwoerter in die Bilddatei schreiben": XMP und im JPEG auch
+        ''' IPTC, unabhaengig von den Schaltern. True, wenn die Woerter danach in der Datei stehen.</summary>
+        Public Shared Function WriteOwnNow(path As String) As Boolean
+            Return Apply(path, path, KeywordFileFields.Xmp Or KeywordFileFields.Iptc, KeywordFileFields.None)
+        End Function
+
+        ''' <summary>Der Menuebefehl "KI-Stichwoerter in die Bilddatei schreiben", sonst wie
+        ''' <see cref="WriteOwnNow"/>.</summary>
+        Public Shared Function WriteAiNow(path As String) As Boolean
+            Return Apply(path, path, KeywordFileFields.None, KeywordFileFields.Xmp Or KeywordFileFields.Iptc, aiRequested:=True)
+        End Function
+
+        ''' <summary>Nach dem Speichern: die Stichwoerter der Quelle nach den Einstellungen in die
+        ''' Zieldatei. KI-Woerter, die mit den Aufnahmedaten der Quelle hinuebergewandert sind,
+        ''' bekommen dort denselben Vermerk, sonst laese der Katalog sie als eigene ein; das gilt auch
+        ''' fuer Formate, in die hier nichts geschrieben wird (TIFF, JPEG XL).</summary>
+        ''' <param name="noteTarget">False fuer eine Kopie im temporaeren Ordner.</param>
+        Friend Shared Sub ApplyOnSave(sourcePath As String, targetPath As String, Optional noteTarget As Boolean = True)
+            If LibraryService.IsServerPseudoPath(sourcePath) Then Return
+            If IsTransient(targetPath) Then noteTarget = False
+            If Not ImageProcessor.CanWriteKeywordsInto(targetPath) Then
+                If noteTarget Then CarryRecord(sourcePath, targetPath)
+                Return
+            End If
+            ' Eine ueberschriebene fremde Datei kann noch den Vermerk ihres alten Inhalts haben.
+            If noteTarget AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then
+                LibraryService.Instance.NoteAiFileWords(targetPath, KeywordFileFields.None, Nothing)
+            End If
+            Dim own = ConfiguredFields()
+            Dim ai = ConfiguredAiFields() Or LibraryService.Instance.GetAiFileRecord(sourcePath).Fields
+            If own = KeywordFileFields.None AndAlso ai = KeywordFileFields.None Then Return
+            Apply(sourcePath, targetPath, own, ai, noteTarget)
+        End Sub
+
+        ''' <summary>Uebertraegt den Vermerk der Quelle auf eine Datei, die ihre Stichwoerter geerbt
+        ''' hat: nur Woerter, die wirklich darin stehen.</summary>
+        ''' <param name="written">True, wenn die Datei aus einer Kopie entstand, in die die KI-Woerter
+        ''' nach den Schaltern schon geschrieben sind (Umpacken nach JPEG XL): dann zaehlen auch sie,
+        ''' ausser sie standen ohne uns in der Quelle oder sind eigene Stichwoerter.</param>
+        Friend Shared Sub CarryRecord(sourcePath As String, targetPath As String, Optional written As Boolean = False)
+            If PathIdentity.AreSame(sourcePath, targetPath) OrElse LibraryService.IsServerPseudoPath(sourcePath) Then Return
+            If IsTransient(targetPath) Then Return
+            Dim library = LibraryService.Instance
+            Dim record = library.GetAiFileRecord(sourcePath)
+            Dim words = record.Words
+            Dim fields = record.Fields
+            If written AndAlso ConfiguredAiFields() <> KeywordFileFields.None Then
+                Dim foreign = LibraryService.WithoutWords(ReadEmbedded(sourcePath), record.Words)
+                Dim added = LibraryService.WithoutWords(library.GetAiTagXmpWords(sourcePath), foreign)
+                words = CatalogMetadataService.MergeKeywords(words, LibraryService.WithoutWords(added, library.GetTags(sourcePath)))
+                fields = fields Or ConfiguredAiFields()
+            End If
+            If words.Count > 0 Then words = Common(words, ReadEmbedded(targetPath))
+            library.NoteAiFileWords(targetPath, fields, words)
+        End Sub
+
+        ''' <summary>Setzt eine fertig geschriebene Zwischendatei an ihren Platz und zieht ihren
+        ''' Vermerk mit. Geschrieben wurde unter einem versteckten Namen, also steht der Vermerk dort;
+        ''' ohne den Umzug laese der Katalog die KI-Woerter am Zielort als eigene ein. Ohne Vermerk an
+        ''' der Zwischendatei (etwa ohne Metadaten gespeichert) faellt auch der des Ziels weg.</summary>
+        Friend Shared Sub MoveWithRecord(writtenPath As String, finalPath As String, move As Action)
+            Dim library = LibraryService.Instance
+            Dim record = library.GetAiFileRecord(writtenPath)
+            Dim former = library.GetAiFileRecord(finalPath)
+            If record.Words.Count = 0 AndAlso former.Words.Count = 0 Then
+                move()
+                Return
+            End If
+            ' Schon vorher: ein Indexlauf koennte die Datei unmittelbar danach lesen.
+            library.NoteAiFileWords(finalPath, record.Fields Or former.Fields, CatalogMetadataService.MergeKeywords(record.Words, former.Words))
+            Try
+                move()
+            Catch
+                library.NoteAiFileWords(finalPath, former.Fields, former.Words)
+                Throw
+            End Try
+            library.NoteAiFileWords(finalPath, record.Fields, record.Words)
+            library.ForgetAiFileRecord(writtenPath)
+        End Sub
+
+        ''' <summary>Eine Datei in unserem Ordner fuer Zwischendateien (Hochladen, Drucken): sie ist
+        ''' gleich wieder weg und bekommt keinen Vermerk.</summary>
+        Private Shared Function IsTransient(path As String) As Boolean
+            Dim root = IO.Path.Combine(IO.Path.GetTempPath(), "FerrumPix") & IO.Path.DirectorySeparatorChar
+            Return IO.Path.GetFullPath(path).StartsWith(root, StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Stichwoerter wurden auf anderem Weg aus der Datei genommen (Metadaten entfernen):
+        ''' der Vermerk behaelt nur, was noch darin steht.</summary>
+        Friend Shared Sub RefreshRecord(path As String)
+            Dim record = LibraryService.Instance.GetAiFileRecord(path)
+            If record.Words.Count = 0 Then Return
+            LibraryService.Instance.NoteAiFileWords(path, record.Fields, Common(record.Words, ReadEmbedded(path)))
+        End Sub
+
+        ''' <summary>Was in die Felder einer Datei gehoert, und was davon KI-Woerter sind.</summary>
+        Friend NotInheritable Class Plan
+            ''' <summary>Die ganze Liste fuer XMP, wenn dorthin die eigenen gehen; sonst Nothing.</summary>
+            Public Property Xmp As List(Of String)
+            ''' <summary>Die ganze Liste fuer IPTC, wenn dorthin die eigenen gehen; sonst Nothing.</summary>
+            Public Property Iptc As List(Of String)
+            ''' <summary>Felder, in denen nur die KI-Woerter wechseln und alles andere bleibt.</summary>
+            Public Property MergeFields As KeywordFileFields
+            ''' <summary>Vermerkte KI-Woerter, die noch in der Datei stehen.</summary>
+            Public Property Recorded As New List(Of String)()
+            Public Property AiWords As New List(Of String)()
+            ''' <summary>Die eigenen Stichwoerter des Bildes, auch wenn nur KI-Woerter geschrieben werden:
+            ''' ein gleichlautendes wird nie als KI-Wort vermerkt und nie mit einem solchen entfernt.</summary>
+            Public Property Own As New List(Of String)()
+            ''' <summary>Der vorlaeufige Vermerk: der alte und die neuen KI-Woerter.</summary>
+            Public Property Noted As New List(Of String)()
+            Public Property NotedFields As KeywordFileFields
+        End Class
+
+        ''' <summary>Stellt zusammen, was zu schreiben ist.
+        '''
+        ''' Felder in <paramref name="ownFields"/> bekommen die eigenen Stichwoerter
+        ''' (<paramref name="own"/>) und ersetzen, was darin steht. In Feldern, die nur in
+        ''' <paramref name="aiFields"/> stehen, wechseln allein unsere KI-Woerter. KI-Woerter gehen
+        ''' ueberall mit, wo ihr Schalter an ist, der Aufrufer es verlangt oder die Datei schon welche
+        ''' von uns traegt. NEUE KI-Woerter kommen nur mit Schalter oder auf Verlangen
+        ''' (<paramref name="aiRequested"/>) hinein; sonst bleiben allein die vermerkten, deren Begriff
+        ''' das Bild noch traegt.</summary>
+        Friend Shared Function BuildPlan(catalogPath As String, filePath As String, own As List(Of String),
+                                         ownFields As KeywordFileFields, aiFields As KeywordFileFields,
+                                         Optional aiRequested As Boolean = False) As Plan
+            Dim plan As New Plan()
+            Dim possible = ImageProcessor.KeywordFieldsOf(filePath)
+            ownFields = ownFields And possible
+            aiFields = aiFields And possible
+            Dim touched = ownFields Or aiFields
+            Dim library = LibraryService.Instance
+            plan.MergeFields = aiFields And Not ownFields
+
+            ' Ein Vermerk zaehlt nur, solange die Woerter noch in der Datei stehen: wer die Metadaten
+            ' entfernt hat, will sie nicht beim naechsten Schreiben wieder darin finden.
+            Dim record = library.GetAiFileRecord(catalogPath)
+            Dim embedded As New List(Of String)()
+            If record.Words.Count > 0 OrElse plan.MergeFields <> KeywordFileFields.None Then embedded = ReadEmbedded(filePath)
+            plan.Recorded = Common(record.Words, embedded)
+            Dim recordFields = If(plan.Recorded.Count = 0, KeywordFileFields.None, record.Fields And possible)
+
+            Dim carriesAi = (ConfiguredAiFields() And possible) Or aiFields Or recordFields
+            If (carriesAi And touched) <> KeywordFileFields.None Then
+                plan.AiWords = If(aiRequested OrElse ConfiguredAiFields() <> KeywordFileFields.None,
+                                  CatalogMetadataService.MergeKeywords(library.GetAiTagXmpWords(catalogPath)),
+                                  StillRecognized(catalogPath, plan.Recorded))
+            End If
+            ' Nichts erkannt und nichts von uns in der Datei: diese Felder gehen uns nichts an.
+            If plan.AiWords.Count = 0 AndAlso plan.Recorded.Count = 0 Then plan.MergeFields = KeywordFileFields.None
+
+            plan.Own = CatalogMetadataService.MergeKeywords(own)
+            Dim none As New List(Of String)()
+            If (ownFields And KeywordFileFields.Xmp) <> 0 Then
+                plan.Xmp = CatalogMetadataService.MergeKeywords(plan.Own, If((carriesAi And KeywordFileFields.Xmp) <> 0, plan.AiWords, none))
+            End If
+            If (ownFields And KeywordFileFields.Iptc) <> 0 Then
+                plan.Iptc = CatalogMetadataService.MergeKeywords(plan.Own, If((carriesAi And KeywordFileFields.Iptc) <> 0, plan.AiWords, none))
+            End If
+
+            ' Ein Wort, das ohne uns schon in der Datei steht oder zugleich eigenes ist, bleibt das.
+            Dim aiOnly = LibraryService.WithoutWords(plan.AiWords, plan.Own)
+            If plan.MergeFields <> KeywordFileFields.None Then
+                aiOnly = LibraryService.WithoutWords(aiOnly, LibraryService.WithoutWords(embedded, plan.Recorded))
+            End If
+            plan.Noted = CatalogMetadataService.MergeKeywords(plan.Recorded, aiOnly)
+            plan.NotedFields = recordFields Or (carriesAi And touched)
+            ' Die Datei traegt genau das schon: nicht neu schreiben.
+            If (plan.MergeFields And Not recordFields) = KeywordFileFields.None AndAlso SameWords(plan.Recorded, aiOnly) Then
+                plan.MergeFields = KeywordFileFields.None
+            End If
+            Return plan
+        End Function
+
+        ''' <summary>Die vermerkten Woerter, deren Begriff das Bild noch traegt. Verglichen wird in allen
+        ''' Sprachen: geschrieben wurden sie vielleicht vor einem Wechsel der Sprache.</summary>
+        Private Shared Function StillRecognized(catalogPath As String, recorded As List(Of String)) As List(Of String)
+            If recorded.Count = 0 Then Return New List(Of String)()
+            Dim known As New List(Of String)()
+            For Each tag In LibraryService.Instance.GetAiTags(catalogPath)
+                known.Add(tag.Canonical)
+                For Each code In AiTagLocalizationService.LanguageCodes
+                    known.Add(AiTagLocalizationService.XmpWord(tag.Canonical, code))
+                Next
+            Next
+            Return Common(recorded, known)
+        End Function
+
+        ''' <summary>Vor dem Schreiben: der vorlaeufige Vermerk. Ein Indexlauf, der die Datei
+        ''' unmittelbar danach liest, faende die KI-Woerter sonst ohne ihn vor.</summary>
+        Friend Shared Sub NoteBefore(filePath As String, plan As Plan)
+            If plan.Noted.Count > 0 Then LibraryService.Instance.NoteAiFileWords(filePath, plan.NotedFields, plan.Noted)
+        End Sub
+
+        ''' <summary>Nach dem Schreiben: vermerkt bleibt, was wirklich in der Datei steht. Damit
+        ''' stimmt der Vermerk auch, wenn das Schreiben scheiterte.</summary>
+        Friend Shared Sub NoteAfter(filePath As String, plan As Plan)
+            If plan.Noted.Count = 0 Then Return
+            Dim present = LibraryService.WithoutWords(Common(plan.Noted, ReadEmbedded(filePath)), plan.Own)
+            LibraryService.Instance.NoteAiFileWords(filePath, plan.NotedFields, present)
+        End Sub
+
+        ''' <returns>True, wenn die verlangten Woerter danach in der Datei stehen.</returns>
+        Private Shared Function Apply(catalogPath As String, filePath As String, ownFields As KeywordFileFields,
+                                      aiFields As KeywordFileFields, Optional note As Boolean = True,
+                                      Optional aiRequested As Boolean = False) As Boolean
+            If Not ImageProcessor.CanWriteKeywordsInto(filePath) OrElse Not IO.File.Exists(filePath) Then Return False
+            SyncLock _fileGate
+                Dim sameFile = PathIdentity.AreSame(catalogPath, filePath)
+                Dim plan = BuildPlan(catalogPath, filePath, LibraryService.Instance.GetTags(catalogPath), ownFields, aiFields, aiRequested)
+                ' Eine neue Datei: ohne Stichwoerter gibt es nichts zu tun. Ueber das Original
+                ' gespeichert, kann eine leere Liste ein entferntes Stichwort meinen.
+                If Not sameFile Then
+                    If plan.Xmp IsNot Nothing AndAlso plan.Xmp.Count = 0 Then plan.Xmp = Nothing
+                    If plan.Iptc IsNot Nothing AndAlso plan.Iptc.Count = 0 Then plan.Iptc = Nothing
+                End If
+                Dim writes = plan.Xmp IsNot Nothing OrElse plan.Iptc IsNot Nothing OrElse plan.MergeFields <> KeywordFileFields.None
+
+                Dim modifiedBefore = IO.File.GetLastWriteTime(filePath)
+                If note AndAlso (writes OrElse Not sameFile) Then NoteBefore(filePath, plan)
+                If plan.Xmp IsNot Nothing AndAlso plan.Iptc IsNot Nothing AndAlso SameWords(plan.Xmp, plan.Iptc) Then
+                    ImageProcessor.WriteKeywordsIntoFile(filePath, plan.Xmp, KeywordFileFields.Xmp Or KeywordFileFields.Iptc)
+                Else
+                    If plan.Xmp IsNot Nothing Then ImageProcessor.WriteKeywordsIntoFile(filePath, plan.Xmp, KeywordFileFields.Xmp)
+                    If plan.Iptc IsNot Nothing Then ImageProcessor.WriteKeywordsIntoFile(filePath, plan.Iptc, KeywordFileFields.Iptc)
+                End If
+                If plan.MergeFields <> KeywordFileFields.None Then
+                    ImageProcessor.MergeKeywordsIntoFile(filePath, LibraryService.WithoutWords(plan.Recorded, plan.Own), plan.AiWords, plan.MergeFields)
+                End If
+                If writes Then ExifService.Invalidate(filePath)
+                If note AndAlso (writes OrElse Not sameFile) Then NoteAfter(filePath, plan)
+                If writes AndAlso sameFile Then LibraryService.Instance.CarryScanStamps(filePath, modifiedBefore)
+                Dim none As New List(Of String)()
+                Dim wanted = CatalogMetadataService.MergeKeywords(If(ownFields = KeywordFileFields.None, none, plan.Own),
+                                                                  If(aiFields = KeywordFileFields.None, none, plan.AiWords))
+                Return wanted.Count > 0 AndAlso LibraryService.WithoutWords(wanted, ReadEmbedded(filePath)).Count = 0
+            End SyncLock
+        End Function
+
+        Private Shared Function ReadEmbedded(path As String) As List(Of String)
+            Dim data = ExifService.ReadExif(path)
+            Return If(data?.EmbeddedKeywords, New List(Of String)()).ToList()
+        End Function
+
+        ''' <summary>Die Woerter aus <paramref name="words"/>, die auch in
+        ''' <paramref name="others"/> stehen.</summary>
+        Private Shared Function Common(words As List(Of String), others As List(Of String)) As List(Of String)
+            Return LibraryService.WithoutWords(words, LibraryService.WithoutWords(words, others))
+        End Function
+
+        Private Shared Function SameWords(a As List(Of String), b As List(Of String)) As Boolean
+            Return LibraryService.WithoutWords(a, b).Count = 0 AndAlso LibraryService.WithoutWords(b, a).Count = 0
+        End Function
 
         ''' <summary>Eine Datei oder ein Ordner ist umgezogen: wartende Eintraege ziehen mit. Gerufen
         ''' von LibraryService.MoveEverythingForPath, nachdem der Katalog am neuen Ort steht.</summary>
         Friend Shared Sub MovePath(oldPath As String, newPath As String)
             _queue.MovePath(oldPath, newPath)
+            _aiQueue.MovePath(oldPath, newPath)
         End Sub
 
         ''' <summary>Fuer das Beenden (<see cref="PendingFileWriters"/>) und die Pruefung: wartet, bis
-        ''' die Schlange leer und die letzte Datei geschrieben ist (hoechstens
+        ''' beide Schlangen leer und die letzte Datei geschrieben ist (hoechstens
         ''' <paramref name="timeoutMs"/>).</summary>
         Friend Shared Function WaitIdle(timeoutMs As Integer) As Boolean
-            Return _queue.WaitIdle(timeoutMs)
+            Dim deadline = Environment.TickCount64 + timeoutMs
+            Dim ownDone = _queue.WaitIdle(timeoutMs)
+            Return _aiQueue.WaitIdle(CInt(Math.Max(0, deadline - Environment.TickCount64))) AndAlso ownDone
         End Function
 
     End Class

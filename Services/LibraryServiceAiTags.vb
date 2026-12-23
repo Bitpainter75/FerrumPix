@@ -120,6 +120,8 @@ Namespace Services
             ' Spalte gibt. Eine Spalte in AiTagScan statt einer eigenen Tabelle, damit Umbenennen,
             ' Kopieren, Aufräumen und Pfadvereinheitlichung sie ohne eigenen Weg mitnehmen.
             AddMissingColumns(conn, "AiTagScan", {("XmpWords", "TEXT")})
+            ' Dasselbe für die Bilddatei selbst, samt den Feldern (siehe NoteAiFileWords).
+            AddMissingColumns(conn, "AiTagScan", {("FileWords", "TEXT")})
         End Sub
 
         ''' <summary>Ersetzt den Modellstand eines Bildes atomar. Treffer, die beim neuen Lauf nicht
@@ -232,9 +234,38 @@ Namespace Services
                 Dim ours As HashSet(Of String) = Nothing
                 formerOwn.TryGetValue(path, ours)
                 SyncAiTagsToXmp(path, ours)
+                KeywordFileWriter.QueueAi(path)
             Next
             Return changed.Count
         End Function
+
+        ''' <summary>FerrumPix hat nur Angaben in die Bilddatei geschrieben, das Bild ist dasselbe:
+        ''' die Vermerke der Bildanalyse und der Gesichtssuche ziehen auf die neue Änderungszeit
+        ''' nach. Sonst liefe beides beim nächsten Indexlauf erneut und brächte entfernte Begriffe
+        ''' zurück. War ein Vermerk schon vorher veraltet, bleibt er es.</summary>
+        ''' <param name="modifiedBefore">Änderungszeit der Datei vor dem Schreiben.</param>
+        Friend Sub CarryScanStamps(filePath As String, modifiedBefore As DateTime)
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) Then Return
+            Try
+                Dim modifiedAfter = File.GetLastWriteTime(filePath)
+                If modifiedAfter = modifiedBefore Then Return
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    For Each table In {"AiTagScan", "ScannedImage"}
+                        Using cmd = conn.CreateCommand()
+                            cmd.CommandText = $"SELECT SourceModifiedAt FROM {table} WHERE FilePath=$p"
+                            cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                            If Not FileTimeStamp.Matches(TryCast(cmd.ExecuteScalar(), String), modifiedBefore) Then Continue For
+                            cmd.CommandText = $"UPDATE {table} SET SourceModifiedAt=$m WHERE FilePath=$p"
+                            cmd.Parameters.AddWithValue("$m", modifiedAfter.ToString("o", CultureInfo.InvariantCulture))
+                            cmd.ExecuteNonQuery()
+                        End Using
+                    Next
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwortVermerk", ex)
+            End Try
+        End Sub
 
         ''' <summary>Entfernt EINEN erkannten Begriff von einem Bild, nach den Regeln von
         ''' <see cref="RemoveAiTags"/>: der Analysevermerk bleibt, und die Beistelldatei zieht nach.
@@ -272,7 +303,10 @@ Namespace Services
             End Try
             If Not removed Then Return False
             InvalidateAiTagPresence()
-            If File.Exists(filePath) Then SyncAiTagsToXmp(filePath, formerOwn)
+            If File.Exists(filePath) Then
+                SyncAiTagsToXmp(filePath, formerOwn)
+                KeywordFileWriter.QueueAi(filePath)
+            End If
             Return True
         End Function
 
@@ -632,7 +666,8 @@ Namespace Services
         ''' zurück; ohne diesen Filter kippte er in die manuelle Tags-Spalte, und der abgegrenzte
         ''' Bereich im Infopanel wäre nach einem Neustart nur noch Schein.
         '''
-        ''' NUR für die Beistelldatei: in die Bilddatei, eine .pp3 oder andere Quellen schreibt
+        ''' NUR für die Beistelldatei: die Bilddatei hat ihre eigene Merkliste
+        ''' (<see cref="WithoutOwnAiFileWords"/>), und in eine .pp3 oder andere Quellen schreibt
         ''' FerrumPix nie KI-Wörter, ein gleichlautendes Wort dort ist immer ein Stichwort der Datei.
         ''' Und nur Wörter, die nachweislich von uns stammen: ein gleichlautendes eigenes Stichwort
         ''' (etwa "Hund" auf einem Bild mit dem KI-Begriff dog bei englischer XMP-Sprache) bleibt.
@@ -643,6 +678,161 @@ Namespace Services
             Dim ours = GetOwnAiXmpWords(filePath)
             If ours Is Nothing Then Return sidecarKeywords
             Return sidecarKeywords.Where(Function(k) Not ours.Contains(NormalizeAiXmpWord(k))).ToList()
+        End Function
+
+        ''' <summary>Trägt überhaupt eine Bilddatei vermerkte KI-Wörter? Gemerkt wie
+        ''' <see cref="HasAnyAiXmpRecord"/>: der Import ist ein heißer Pfad.</summary>
+        Private Shared _anyAiFileRecord As Boolean?
+
+        Private Function HasAnyAiFileRecord() As Boolean
+            SyncLock _anyAiTagsLock
+                If _anyAiFileRecord.HasValue Then Return _anyAiFileRecord.Value
+            End SyncLock
+            Dim found As Boolean
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "SELECT 1 FROM AiTagScan WHERE FileWords IS NOT NULL LIMIT 1"
+                        found = cmd.ExecuteScalar() IsNot Nothing
+                    End Using
+                End Using
+            Catch
+                Return True
+            End Try
+            SyncLock _anyAiTagsLock
+                _anyAiFileRecord = found
+            End SyncLock
+            Return found
+        End Function
+
+        ''' <summary>Die Merkliste der Bilddatei: welche KI-Wörter FerrumPix selbst hineingeschrieben
+        ''' hat und in welche Felder. Ohne Vermerk None und eine leere Liste. Ob die Wörter noch in
+        ''' der Datei stehen, weiß die Liste nicht; das prüft <see cref="KeywordFileWriter"/>.</summary>
+        Friend Function GetAiFileRecord(filePath As String) As (Fields As KeywordFileFields, Words As List(Of String))
+            Dim none = (Fields:=KeywordFileFields.None, Words:=New List(Of String)())
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) OrElse Not HasAnyAiFileRecord() Then Return none
+            Dim stored As String = Nothing
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "SELECT FileWords FROM AiTagScan WHERE FilePath=$p"
+                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                        stored = TryCast(cmd.ExecuteScalar(), String)
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwörterDateiMerkliste", ex)
+                Return none
+            End Try
+            ' Vorn die Felder als Zahl, danach die Wörter.
+            Dim parts = ParseAiXmpWords(stored)
+            Dim fields = 0
+            If parts.Length < 2 OrElse Not Integer.TryParse(parts(0), NumberStyles.None, CultureInfo.InvariantCulture, fields) Then Return none
+            Return (CType(fields, KeywordFileFields), parts.Skip(1).ToList())
+        End Function
+
+        ''' <summary>Hält fest, welche KI-Wörter in welchen Feldern der Bilddatei stehen. Eine leere
+        ''' Liste löscht den Vermerk. Wörter, die zugleich eigene Stichwörter sind, gehören nicht
+        ''' hinein. Eine Zeile wird nur für Wörter angelegt, wie bei <see cref="NoteAiXmpWords"/>.</summary>
+        Friend Sub NoteAiFileWords(filePath As String, fields As KeywordFileFields, words As IEnumerable(Of String))
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) OrElse VariantKey.IsVariant(filePath) Then Return
+            Dim list = If(words, Enumerable.Empty(Of String)()).
+                Select(Function(w) If(w, "").Replace(AiXmpWordSeparator, " "c).Trim()).Where(Function(w) w.Length > 0).
+                Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            If list.Count = 0 AndAlso Not HasAnyAiFileRecord() Then Return
+            Dim stored As Object = DBNull.Value
+            If list.Count > 0 AndAlso fields <> KeywordFileFields.None Then
+                stored = CInt(fields).ToString(CultureInfo.InvariantCulture) & AiXmpWordSeparator & String.Join(AiXmpWordSeparator, list)
+            End If
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "UPDATE AiTagScan SET FileWords=$w WHERE FilePath=$p"
+                        cmd.Parameters.AddWithValue("$w", stored)
+                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                        If cmd.ExecuteNonQuery() = 0 AndAlso TypeOf stored Is String AndAlso IsCatalogWritable(filePath) Then
+                            cmd.CommandText = "INSERT OR IGNORE INTO AiTagScan(FilePath,FileWords) VALUES($p,$w)"
+                            cmd.ExecuteNonQuery()
+                        End If
+                    End Using
+                End Using
+                SyncLock _anyAiTagsLock
+                    _anyAiFileRecord = Nothing
+                End SyncLock
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwörterDateiMerkliste", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Nimmt die Zeile einer Zwischendatei wieder heraus, die es nur wegen ihres
+        ''' Vermerks gab. Eine Zeile mit Analysestand bleibt.</summary>
+        Friend Sub ForgetAiFileRecord(filePath As String)
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "DELETE FROM AiTagScan WHERE FilePath=$p AND SourceModifiedAt=''"
+                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                        cmd.ExecuteNonQuery()
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwörterDateiMerkliste", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Eine Kopie ist ein neues Bild ohne die Angaben des Originals, ihre Datei und ihre
+        ''' Beistelldatei tragen aber dieselben KI-Wörter. Beide Merklisten gehen deshalb mit, sonst
+        ''' läse der Katalog die Wörter dort als eigene Stichwörter ein. Für eine Datei oder einen
+        ''' ganzen Ordner; der Analysestand bleibt zurück, die Kopie wird wie jedes neue Bild
+        ''' erkannt.</summary>
+        Friend Sub CopyAiWordRecords(sourcePath As String, targetPath As String)
+            If String.IsNullOrWhiteSpace(sourcePath) OrElse String.IsNullOrWhiteSpace(targetPath) Then Return
+            If IsServerPseudoPath(sourcePath) OrElse IsServerPseudoPath(targetPath) OrElse Not IsCatalogWritable(targetPath) Then Return
+            If PathIdentity.IsFilesystemRoot(sourcePath) OrElse PathIdentity.IsFilesystemRoot(targetPath) Then Return
+            If Not HasAnyAiFileRecord() AndAlso Not HasAnyAiXmpRecord() Then Return
+            Dim source = PathKey(sourcePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            Dim target = PathKey(targetPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            If String.Equals(source, target, StringComparison.Ordinal) Then Return
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText =
+                            "INSERT INTO AiTagScan(FilePath,XmpWords,FileWords) " &
+                            "SELECT $target || substr(FilePath, length($source) + 1), XmpWords, FileWords FROM AiTagScan " &
+                            "WHERE (XmpWords IS NOT NULL OR FileWords IS NOT NULL) " &
+                            "AND (FilePath = $source OR (FilePath >= $prefix AND FilePath < $upper)) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET XmpWords=excluded.XmpWords, FileWords=excluded.FileWords"
+                        cmd.Parameters.AddWithValue("$source", source)
+                        cmd.Parameters.AddWithValue("$target", target)
+                        cmd.Parameters.AddWithValue("$prefix", source & Path.DirectorySeparatorChar)
+                        cmd.Parameters.AddWithValue("$upper", source & ChrW(AscW(Path.DirectorySeparatorChar) + 1))
+                        cmd.ExecuteNonQuery()
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwörterKopie", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Das Gegenstück zu <see cref="WithoutOwnAiTags"/> für die Stichwörter, die IN der
+        ''' Bilddatei stehen: nimmt genau die heraus, die FerrumPix als KI-Wörter hineingeschrieben
+        ''' hat. Ohne Vermerk bleibt alles stehen.</summary>
+        Public Function WithoutOwnAiFileWords(filePath As String, embeddedKeywords As List(Of String)) As List(Of String)
+            If embeddedKeywords Is Nothing OrElse embeddedKeywords.Count = 0 Then Return embeddedKeywords
+            Return WithoutWords(embeddedKeywords, GetAiFileRecord(filePath).Words)
+        End Function
+
+        ''' <summary>Die Liste ohne die genannten Wörter, verglichen in der Form der Tags-Spalte und
+        ''' ohne Rücksicht auf Groß- und Kleinschreibung.</summary>
+        Friend Shared Function WithoutWords(keywords As IEnumerable(Of String), words As IEnumerable(Of String)) As List(Of String)
+            Dim unwanted As New HashSet(Of String)(words.Select(Function(w) NormalizeAiXmpWord(NormalizeKeyword(w))), StringComparer.OrdinalIgnoreCase)
+            If unwanted.Count = 0 Then Return keywords.ToList()
+            Return keywords.Where(Function(k) Not unwanted.Contains(NormalizeAiXmpWord(NormalizeKeyword(k)))).ToList()
         End Function
 
         ''' <summary>Die Woerter, unter denen die KI-Begriffe dieses Bildes in XMP gehen, in der
@@ -734,15 +924,16 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Holt das optionale XMP-Schreiben für bereits analysierte lokale Bilder nach.
+        ''' <summary>Holt das optionale Schreiben für bereits analysierte lokale Bilder nach.
         ''' Die Analyse bleibt dabei unangetastet: es werden nur die bereits gespeicherten
-        ''' Begriffe in vorhandene bzw. ausdrücklich erlaubte Sidecars übertragen, in der Sprache aus
-        ''' den Einstellungen. Nach einem Wechsel dieser Sprache ist das der Weg, die vorhandenen
-        ''' Beistelldateien neu zu schreiben.</summary>
+        ''' Begriffe in vorhandene bzw. ausdrücklich erlaubte Sidecars und, je nach Schalter, in die
+        ''' Bilddateien übertragen, in der Sprache aus den Einstellungen. Nach einem Wechsel dieser
+        ''' Sprache ist das der Weg, die vorhandenen Dateien neu zu schreiben.</summary>
         ''' <param name="progress">Erledigte und alle Bilder, nach jedem Bild.</param>
         Public Function SyncAllAiTagsToXmp(Optional cancel As Threading.CancellationToken = Nothing,
                                            Optional progress As IProgress(Of ServerIndexProgress) = Nothing) As Integer
-            If Not AppSettingsService.Load().WriteAiTagsToXmp Then Return 0
+            Dim intoFiles = KeywordFileWriter.ConfiguredAiFields() <> KeywordFileFields.None
+            If Not AppSettingsService.Load().WriteAiTagsToXmp AndAlso Not intoFiles Then Return 0
             Dim paths As New List(Of String)()
             Try
                 Using conn = New SqliteConnection(_connectionString)
@@ -768,7 +959,9 @@ Namespace Services
                 done += 1
                 progress?.Report(New ServerIndexProgress With {.Done = done, .Total = paths.Count})
                 If IsServerPseudoPath(filePath) OrElse Not File.Exists(filePath) Then Continue For
-                If SyncAiTagsToXmp(filePath) Then synced += 1
+                Dim written = SyncAiTagsToXmp(filePath)
+                If intoFiles AndAlso KeywordFileWriter.WriteConfiguredAi(filePath) Then written = True
+                If written Then synced += 1
             Next
             Return synced
         End Function

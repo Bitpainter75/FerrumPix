@@ -2778,6 +2778,8 @@ Namespace ViewModels
             SetDescriptionCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, SetDescriptionForSelectedAsync()))
             ImportMetadataToCatalogCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, TransferCatalogForSelectedAsync(toCatalog:=True)))
             WriteCatalogToFilesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, TransferCatalogForSelectedAsync(toCatalog:=False)))
+            WriteKeywordsToFilesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, WriteKeywordsToFilesForSelectedAsync(aiWords:=False)))
+            WriteAiTagsToFilesCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, WriteKeywordsToFilesForSelectedAsync(aiWords:=True)))
             CompareMetadataCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, CompareMetadataForSelectedAsync()))
             RemovePlaceCommand = ReactiveCommand.CreateFromTask(Function() If(RefuseOfflineSelection(), Task.CompletedTask, RemovePlaceFromSelectedAsync()))
             RenameSelectedCommand = ReactiveCommand.Create(Sub() If Not RefuseOfflineSelection() Then RenameSelected())
@@ -2930,6 +2932,8 @@ Namespace ViewModels
         Public ReadOnly Property SetDescriptionCommand As ICommand
         Public ReadOnly Property ImportMetadataToCatalogCommand As ICommand
         Public ReadOnly Property WriteCatalogToFilesCommand As ICommand
+        Public ReadOnly Property WriteKeywordsToFilesCommand As ICommand
+        Public ReadOnly Property WriteAiTagsToFilesCommand As ICommand
         Public ReadOnly Property CompareMetadataCommand As ICommand
         Public ReadOnly Property RemovePlaceCommand As ICommand
         Public ReadOnly Property OpenPlaceInOsmCommand As ICommand
@@ -3677,6 +3681,58 @@ Namespace ViewModels
                 RefreshContextActions()
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.TransferCatalog", ex)
+            End Try
+        End Function
+
+        ''' <summary>Der Weg fuer Betrachter und Editor.</summary>
+        Public Async Function WriteKeywordsToFilesForImageItemsAsync(items As IList(Of ImageItem), aiWords As Boolean) As Task
+            If items Is Nothing OrElse items.Count = 0 Then Return
+            Await WriteKeywordsToFilesForSelectedAsync(aiWords, items)
+        End Function
+
+        ''' <summary>"Stichwörter in die Bilddatei schreiben" und, mit <paramref name="aiWords"/>,
+        ''' "KI-Stichwörter in die Bilddatei schreiben" fuer die Auswahl, unabhaengig von den Schaltern
+        ''' in den Einstellungen. Nur lokale Bilder in einem Format, das Stichwoerter aufnimmt, und nur,
+        ''' wo es welche gibt. Gezaehlt wird, wo sie danach wirklich in der Datei stehen.</summary>
+        Private Async Function WriteKeywordsToFilesForSelectedAsync(aiWords As Boolean, Optional preset As IList(Of ImageItem) = Nothing) As Task
+            Try
+                If _mainVm Is Nothing Then Return
+                Dim candidates = GetPlaceTargets(preset).Where(Function(i) ImageProcessor.CanWriteKeywordsInto(i.FilePath)).ToList()
+                Dim images = Await Task.Run(
+                    Function() candidates.Where(
+                        Function(i) If(aiWords, LibraryService.Instance.GetAiTags(i.FilePath).Count > 0,
+                                       LibraryService.Instance.GetTags(i.FilePath).Count > 0) AndAlso File.Exists(i.FilePath)).ToList())
+                If images.Count = 0 Then
+                    StatusText = LocalizationService.T("Keine Stichwörter zum Schreiben vorhanden")
+                    Return
+                End If
+                Dim title = If(aiWords, LocalizationService.T("KI-Stichwörter in die Bilddatei schreiben"),
+                               LocalizationService.T("Stichwörter in die Bilddatei schreiben"))
+                Dim message = If(aiWords,
+                    LocalizationService.T("Die KI-Stichwörter von {0} Bildern werden als XMP in die Bilddateien geschrieben, bei JPEG auch als IPTC. Vorhandene Stichwörter bleiben stehen."),
+                    LocalizationService.T("Die eigenen Stichwörter von {0} Bildern werden als XMP in die Bilddateien geschrieben, bei JPEG auch als IPTC. Sie ersetzen dort die vorhandenen Stichwörter."))
+                If Not Await _mainVm.ShowConfirmAsync(title, String.Format(message, images.Count),
+                                                      LocalizationService.T("Schreiben"), LocalizationService.T("Abbrechen")) Then Return
+
+                Dim written = Await Task.Run(
+                    Function()
+                        Dim done As New List(Of ImageItem)()
+                        For Each item In images
+                            Try
+                                If If(aiWords, KeywordFileWriter.WriteAiNow(item.FilePath), KeywordFileWriter.WriteOwnNow(item.FilePath)) Then done.Add(item)
+                            Catch ex As Exception
+                                DiagnosticLogService.LogException("Gallery.WriteKeywordsToFiles", ex)
+                            End Try
+                        Next
+                        Return done
+                    End Function)
+                If written.Count > 0 Then Await RefreshCatalogAfterMetadataWriteAsync(written)
+                StatusText = String.Format(LocalizationService.T("Stichwörter in {0} von {1} Bilddateien geschrieben"), written.Count, images.Count)
+                UpdateInfoPanelTarget()
+                InfoPanel.Refresh()
+                RefreshContextActions()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.WriteKeywordsToFiles", ex)
             End Try
         End Function
 
@@ -17792,7 +17848,7 @@ Namespace ViewModels
                             Continue For
                         End If
                         Dim ext = IO.Path.GetExtension(source)
-                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{IO.Path.GetFileNameWithoutExtension(source)}.ferrumpix-{Guid.NewGuid():N}{ext}")
+                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Try
                             ' NUR UEBER EIN NOCH VORHANDENES ORIGINAL. Die Schreiber nehmen bei einer
                             ' fehlenden Quelle in Kauf, ohne Aufnahmedaten zu schreiben, weil sie auch
@@ -17845,10 +17901,11 @@ Namespace ViewModels
                     For Each source In sources
                         If BatchWasCancelled() Then Exit For
                         Dim ext = IO.Path.GetExtension(source)
-                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{IO.Path.GetFileNameWithoutExtension(source)}.ferrumpix-{Guid.NewGuid():N}{ext}")
+                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Try
                             If File.Exists(source) AndAlso writer(source, temp) AndAlso File.Exists(temp) Then
-                                File.Move(temp, MakeUniquePath(targetFor(source)))
+                                Dim target = MakeUniquePath(targetFor(source))
+                                KeywordFileWriter.MoveWithRecord(temp, target, Sub() File.Move(temp, target))
                                 changedCount += 1
                             End If
                         Finally
@@ -18949,8 +19006,18 @@ Namespace ViewModels
                 ' Die Suche nach dnglab startet einen Prozess und wartet bis zu drei Sekunden auf
                 ' ihn. Auf dem Oberflaechenfaden waere das ein sichtbarer Haenger nach dem Klick.
                 If Not Await Task.Run(Function() DngConverterService.IsAvailable()) Then
-                    Await _mainVm.ShowMessageAsync(LocalizationService.T("DNG-Konverter fehlt"),
-                                                   LocalizationService.T("Für die Umwandlung von RAW nach DNG wird das Programm dnglab benötigt. Es muss installiert und über den Suchpfad erreichbar sein."))
+                    ' Im Flatpak hilft Installieren nicht: die Sandbox sieht kein Programm des Systems.
+                    If FlatpakSandbox.AppId <> "" Then
+                        Await _mainVm.ShowMessageAsync(LocalizationService.T("DNG-Konverter fehlt"),
+                                                       LocalizationService.T("Für die Umwandlung von RAW nach DNG wird das Programm dnglab benötigt. Aus dem Flatpak heraus kann FerrumPix es nicht starten, auch wenn es installiert ist. DNG linear funktioniert ohne dnglab."))
+                        Return
+                    End If
+                    Dim openPage = Await _mainVm.ShowConfirmAsync(
+                        LocalizationService.T("DNG-Konverter fehlt"),
+                        String.Format(LocalizationService.T("Für die Umwandlung von RAW nach DNG wird das Programm dnglab benötigt. Auf diesem Rechner ist es nicht zu finden. Pakete zum Installieren gibt es hier: {0}"),
+                                      DngConverterService.ReleasesAddress),
+                        LocalizationService.T("Release-Seite öffnen"))
+                    If openPage Then ShellOpenService.Open(DngConverterService.ReleasesAddress, "DngConverter.ReleasePage")
                     Return
                 End If
             End If
@@ -19306,6 +19373,8 @@ Namespace ViewModels
                                        LibraryService.Instance.MoveEverythingForPath(source, target)
                                    ElseIf result.MoveBecameCopy OrElse resolved.ReplaceConfirmed Then
                                        LibraryService.Instance.CopyCatalogEntries(source, target)
+                                   Else
+                                       LibraryService.Instance.CopyAiWordRecords(source, target)
                                    End If
                                    Return result
                                End Using

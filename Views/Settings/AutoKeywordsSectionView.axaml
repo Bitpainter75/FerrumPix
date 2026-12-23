@@ -64,33 +64,44 @@
                                     </StackPanel>
                                 </Grid>
                                 <!-- Nur die Anzeige: die Suche findet beide Sprachen, die Sprache in
-                                     XMP ist eine eigene Wahl darunter. Nicht an AiTaggingEnabled
+                                     den Dateien ist eine eigene Wahl darunter. Nicht an AiTaggingEnabled
                                      gebunden, vorhandene Stichwörter werden auch ohne Erkennung gezeigt. -->
                                 <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                         <TextBlock Text="KI-Stichwörter in der Sprache der Oberfläche anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="An: Die erkannten Begriffe erscheinen übersetzt, soweit es für die Sprache ein Wörterbuch gibt. Aus: Sie erscheinen englisch. Gesucht werden kann in beiden Fällen in der Sprache der Oberfläche wie englisch; die Sprache in XMP wählst du unten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="An: Die erkannten Begriffe erscheinen übersetzt, soweit es für die Sprache ein Wörterbuch gibt. Aus: Sie erscheinen englisch. Gesucht werden kann in beiden Fällen in der Sprache der Oberfläche wie englisch; die Sprache in den Dateien wählst du unten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <ToggleSwitch Grid.Column="1" IsChecked="{Binding TranslateAiTags}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                                 </Grid>
                                 <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
                                     <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                         <TextBlock Text="KI-Stichwörter in XMP schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Aus: Ergebnisse bleiben nur in FerrumPix. An: Die Begriffe werden zusätzlich in XMP geschrieben, in der darunter gewählten Sprache; neue Sidecars entstehen nur, wenn das unter Bibliothek und Metadaten, Metadaten schreiben erlaubt ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Schreibt die erkannten Begriffe in die XMP-Beistelldatei neben dem Bild. Neue Beistelldateien entstehen nur, wenn das unter Bibliothek und Metadaten, Metadaten schreiben erlaubt ist." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                        <ToggleSwitch IsChecked="{Binding WriteAiTagsToXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
-                                        <Button Classes="ghost" Padding="12,7" Command="{Binding SyncLocalAiTagsToXmpCommand}" IsEnabled="{Binding CanSyncLocalAiTagsToXmp}">Jetzt synchronisieren</Button>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteAiTagsToXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="KI-Stichwörter als XMP in die Bilddatei schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Schreibt die erkannten Begriffe zusätzlich zu den vorhandenen Stichwörtern in JPEG, PNG und WebP selbst, nach dem Erkennen und beim Speichern unter, Exportieren und Konvertieren. Schon der Kataloglauf ändert damit die Originaldateien." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                     </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteAiTagsToFileXmp}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding AiTaggingEnabled}">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="KI-Stichwörter als IPTC in die Bilddatei schreiben" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Dasselbe als IPTC-Stichwörter, die auch ältere Programme lesen. Nur bei JPEG." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding WriteAiTagsToFileIptc}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                                 </Grid>
                                 <!-- Eine feste Wahl, nicht die Sprache der Oberflaeche: wer die
-                                     Beistelldateien in einem anderen Programm liest, will dort nicht
+                                     Dateien in einem anderen Programm liest, will dort nicht
                                      je nach Oberflaeche andere Woerter. Die Liste kommt aus den
                                      Woerterbuechern (AiTagLocalizationService.LanguageCodes). -->
-                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding WriteAiTagsToXmp}" IsEnabled="{Binding AiTaggingEnabled}">
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding WritesAiTagsToAnyFile}" IsEnabled="{Binding AiTaggingEnabled}">
                                     <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                        <TextBlock Text="Sprache der KI-Stichwörter in XMP" FontSize="{DynamicResource FP.Font.Body}"/>
-                                        <TextBlock Text="Unabhängig von der Sprache der Oberfläche. Im Katalog bleiben die Begriffe englisch. Nach einem Wechsel bietet FerrumPix an, die vorhandenen Beistelldateien neu zu schreiben; später geht das über den Knopf Jetzt synchronisieren." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Sprache der KI-Stichwörter in Dateien" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Gilt für XMP und IPTC, unabhängig von der Sprache der Oberfläche. Im Katalog bleiben die Begriffe englisch. Nach einem Wechsel bietet FerrumPix an, die vorhandenen Dateien neu zu schreiben; später geht das über den Knopf Jetzt synchronisieren." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <ComboBox Grid.Column="1"
                                               ItemsSource="{Binding AiTagsXmpLanguageOptions}"
@@ -104,6 +115,13 @@
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
+                                </Grid>
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding WritesAiTagsToAnyFile}" IsEnabled="{Binding AiTaggingEnabled}">
+                                    <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                        <TextBlock Text="Vorhandene KI-Stichwörter nachtragen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                        <TextBlock Text="Schreibt die bereits erkannten Begriffe nach den Schaltern darüber in die Dateien, ohne das Modell neu zu starten." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="ghost" Padding="12,7" Command="{Binding SyncLocalAiTagsToXmpCommand}" IsEnabled="{Binding CanSyncLocalAiTagsToXmp}" VerticalAlignment="Center">Jetzt synchronisieren</Button>
                                 </Grid>
                                 <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding AiTagsXmpSyncMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                     <TextBlock Classes="no-translate" Text="{Binding AiTagsXmpSyncMessage}" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>

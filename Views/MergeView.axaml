@@ -174,6 +174,20 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+                <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8): derselbe Rahmen wie der Zuschnitt. -->
+                <Button x:Name="MergeToolAlignmentRegion" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Ausrichtungsbereich: nur dieser Teil der Bezugsaufnahme bestimmt die Lage der Aufnahmen, etwa um Bewegtes auszunehmen. Kanten und Ecken ziehen (A)"
+                        Command="{Binding ToggleAlignmentRegionToolCommand}"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsAlignmentRegionToolActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/frame-corners.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Ausrichtungsbereich" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
 
                 <!-- PRUEFEN: die Ebenen ueber dem Ergebnis (Stufe V2). Je Art eigene Knoepfe mit festem
                      Text statt eines gebundenen, damit der Baumdurchlauf der Uebersetzung sie trifft. -->
@@ -239,6 +253,35 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+                <Button x:Name="MergeToolSaturation" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Gesättigt: ausgefressene Stellen der links gezeigten Aufnahme rot markiert"
+                        Command="{Binding ToggleSaturationCommand}"
+                        IsVisible="{Binding IsHdr}"
+                        Classes.active="{Binding ShowSaturation}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/sun.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Gesättigt" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <!-- Differenz (Fahrplan Punkt 8): links statt der Aufnahme ihr Unterschied zur
+                     Bezugsaufnahme; wo die Ausrichtung stimmt, bleibt es dunkel. -->
+                <Button x:Name="MergeToolDifference" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D). Braucht eine gültige Ausrichtung aus einem Lauf"
+                        Command="{Binding ToggleDifferenceCommand}"
+                        IsEnabled="{Binding CanShowDifference}"
+                        ToolTip.ShowOnDisabled="True"
+                        Classes.active="{Binding ShowDifference}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/exclude.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Differenz" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
 
                 <!-- MASKEN (Stufe V4): in die Maske der gewaehlten Aufnahme malen; Wirkung und Staerke
                      stehen im Panel. Ziehen malt, die mittlere Taste verschiebt dann das Bild. -->
@@ -288,6 +331,58 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
+                <Button x:Name="MergeToolMaskLinear" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Linearer Verlauf: ziehen von voll zu leer"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskLinear"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskLinearActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gradient.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Linearer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolMaskRadial" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Radialer Verlauf: von der Mitte zum Rand ziehen"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRadial"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskRadialActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-dashed.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Radialer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolMaskRectangle" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Rechteck: aufziehen"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRectangle"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskRectangleActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/rectangle-dashed.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Rechteck" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="MergeToolMaskColor" Classes="tool-btn-row"
+                        HorizontalContentAlignment="Left"
+                        ToolTip.Tip="Farbe: ein Klick nimmt alles in dieser Farbe"
+                        Command="{Binding SetMaskToolCommand}" CommandParameter="MaskColor"
+                        IsEnabled="{Binding IsIdle}"
+                        Classes.active="{Binding IsMaskColorActive}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper-sample.svg"
+                                       Width="18" Height="18" />
+                        <TextBlock Text="Farbe" FontSize="{DynamicResource FP.Font.Body}"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                    </StackPanel>
+                </Button>
                 <!-- Objekt per Klick, die Objektauswahl des Editors (MergeMaskSources.ObjectAt); ALT und
                      Klick nimmt das Objekt weg, wie dort. -->
                 <Button x:Name="MergeToolMaskObject" Classes="tool-btn-row"
@@ -303,122 +398,6 @@
                                    IsVisible="{Binding AreToolLabelsVisible}" />
                     </StackPanel>
                 </Button>
-
-                <!-- ERWEITERT: selten gebrauchte Werkzeuge, ab Werk eingeklappt. Zuklappen beendet, was davon an
-                     ist; eine Taste (A, D) oder ein Bestandteil der Maske klappt auf. -->
-                <Button x:Name="MergeToolAdvanced" Classes="tool-btn-row" Margin="0,14,0,0"
-                        HorizontalContentAlignment="Left"
-                        ToolTip.Tip="Weitere Werkzeuge ein- oder ausblenden"
-                        Command="{Binding ToggleAdvancedToolsCommand}"
-                        IsEnabled="{Binding IsIdle}">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Panel Width="18" Height="18">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-right.svg"
-                                           Width="18" Height="18" IsVisible="{Binding !ShowAdvancedTools}" />
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/caret-down.svg"
-                                           Width="18" Height="18" IsVisible="{Binding ShowAdvancedTools}" />
-                        </Panel>
-                        <TextBlock Text="Erweitert" FontSize="{DynamicResource FP.Font.Body}"
-                                   IsVisible="{Binding AreToolLabelsVisible}" />
-                    </StackPanel>
-                </Button>
-                <StackPanel x:Name="MergeAdvancedTools" Spacing="2" IsVisible="{Binding ShowAdvancedTools}">
-                    <!-- Bereich fuer die Ausrichtung (Fahrplan Punkt 8): derselbe Rahmen wie der Zuschnitt. -->
-                    <Button x:Name="MergeToolAlignmentRegion" Classes="tool-btn-row"
-                            HorizontalContentAlignment="Left"
-                            ToolTip.Tip="Ausrichtungsbereich: nur dieser Teil der Bezugsaufnahme bestimmt die Lage der Aufnahmen, etwa um Bewegtes auszunehmen. Kanten und Ecken ziehen (A)"
-                            Command="{Binding ToggleAlignmentRegionToolCommand}"
-                            IsEnabled="{Binding IsIdle}"
-                            Classes.active="{Binding IsAlignmentRegionToolActive}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/frame-corners.svg"
-                                           Width="18" Height="18" />
-                            <TextBlock Text="Ausrichtungsbereich" FontSize="{DynamicResource FP.Font.Body}"
-                                       IsVisible="{Binding AreToolLabelsVisible}" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="MergeToolSaturation" Classes="tool-btn-row"
-                            HorizontalContentAlignment="Left"
-                            ToolTip.Tip="Gesättigt: ausgefressene Stellen der links gezeigten Aufnahme rot markiert"
-                            Command="{Binding ToggleSaturationCommand}"
-                            IsVisible="{Binding IsHdr}"
-                            Classes.active="{Binding ShowSaturation}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/sun.svg"
-                                           Width="18" Height="18" />
-                            <TextBlock Text="Gesättigt" FontSize="{DynamicResource FP.Font.Body}"
-                                       IsVisible="{Binding AreToolLabelsVisible}" />
-                        </StackPanel>
-                    </Button>
-                    <!-- Differenz (Fahrplan Punkt 8): links statt der Aufnahme ihr Unterschied zur
-                         Bezugsaufnahme; wo die Ausrichtung stimmt, bleibt es dunkel. -->
-                    <Button x:Name="MergeToolDifference" Classes="tool-btn-row"
-                            HorizontalContentAlignment="Left"
-                            ToolTip.Tip="Differenz: links der Unterschied der gewählten Aufnahme zur Bezugsaufnahme. Wo sie genau liegt, bleibt es dunkel, ein Versatz zeigt helle Doppelkanten (D). Braucht eine gültige Ausrichtung aus einem Lauf"
-                            Command="{Binding ToggleDifferenceCommand}"
-                            IsEnabled="{Binding CanShowDifference}"
-                            ToolTip.ShowOnDisabled="True"
-                            Classes.active="{Binding ShowDifference}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/exclude.svg"
-                                           Width="18" Height="18" />
-                            <TextBlock Text="Differenz" FontSize="{DynamicResource FP.Font.Body}"
-                                       IsVisible="{Binding AreToolLabelsVisible}" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="MergeToolMaskLinear" Classes="tool-btn-row"
-                            HorizontalContentAlignment="Left"
-                            ToolTip.Tip="Linearer Verlauf: ziehen von voll zu leer"
-                            Command="{Binding SetMaskToolCommand}" CommandParameter="MaskLinear"
-                            IsEnabled="{Binding IsIdle}"
-                            Classes.active="{Binding IsMaskLinearActive}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gradient.svg"
-                                           Width="18" Height="18" />
-                            <TextBlock Text="Linearer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
-                                       IsVisible="{Binding AreToolLabelsVisible}" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="MergeToolMaskRadial" Classes="tool-btn-row"
-                            HorizontalContentAlignment="Left"
-                            ToolTip.Tip="Radialer Verlauf: von der Mitte zum Rand ziehen"
-                            Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRadial"
-                            IsEnabled="{Binding IsIdle}"
-                            Classes.active="{Binding IsMaskRadialActive}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/circle-dashed.svg"
-                                           Width="18" Height="18" />
-                            <TextBlock Text="Radialer Verlauf" FontSize="{DynamicResource FP.Font.Body}"
-                                       IsVisible="{Binding AreToolLabelsVisible}" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="MergeToolMaskRectangle" Classes="tool-btn-row"
-                            HorizontalContentAlignment="Left"
-                            ToolTip.Tip="Rechteck: aufziehen"
-                            Command="{Binding SetMaskToolCommand}" CommandParameter="MaskRectangle"
-                            IsEnabled="{Binding IsIdle}"
-                            Classes.active="{Binding IsMaskRectangleActive}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/rectangle-dashed.svg"
-                                           Width="18" Height="18" />
-                            <TextBlock Text="Rechteck" FontSize="{DynamicResource FP.Font.Body}"
-                                       IsVisible="{Binding AreToolLabelsVisible}" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="MergeToolMaskColor" Classes="tool-btn-row"
-                            HorizontalContentAlignment="Left"
-                            ToolTip.Tip="Farbe: ein Klick nimmt alles in dieser Farbe"
-                            Command="{Binding SetMaskToolCommand}" CommandParameter="MaskColor"
-                            IsEnabled="{Binding IsIdle}"
-                            Classes.active="{Binding IsMaskColorActive}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eyedropper-sample.svg"
-                                           Width="18" Height="18" />
-                            <TextBlock Text="Farbe" FontSize="{DynamicResource FP.Font.Body}"
-                                       IsVisible="{Binding AreToolLabelsVisible}" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
             </StackPanel>
             </ScrollViewer>
         </Border>

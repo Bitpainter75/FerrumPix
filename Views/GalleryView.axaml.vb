@@ -3395,6 +3395,8 @@ Namespace Views
                 .SetDescription = vm.SetDescriptionCommand,
                 .ImportMetadataToCatalog = vm.ImportMetadataToCatalogCommand,
                 .WriteCatalogToFiles = vm.WriteCatalogToFilesCommand,
+                .WriteKeywordsToFiles = vm.WriteKeywordsToFilesCommand,
+                .WriteAiTagsToFiles = vm.WriteAiTagsToFilesCommand,
                 .CompareMetadata = vm.CompareMetadataCommand,
                 .CopyPath = New DelegateCommand(Sub() OnContextCopyPath(Nothing, Nothing)),
                 .ShowInFileManager = vm.OpenFileManagerCommand,

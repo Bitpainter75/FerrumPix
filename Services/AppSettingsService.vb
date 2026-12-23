@@ -723,6 +723,11 @@ Namespace Services
         ''' <summary>KI-Stichwörter zusätzlich in vorhandene bzw. erlaubte neue XMP-Sidecars schreiben.
         ''' Standard AUS: KI-Ergebnisse bleiben sonst ausschließlich in der lokalen Bibliothek.</summary>
         Public Property WriteAiTagsToXmp As Boolean = False
+        ''' <summary>KI-Stichwörter zusätzlich IN die Bilddatei schreiben (Standard AUS), getrennt nach
+        ''' XMP (JPEG, PNG, WebP) und IPTC (nur JPEG). Auch der Kataloglauf ändert damit die
+        ''' Originaldateien (siehe KeywordFileWriter).</summary>
+        Public Property WriteAiTagsToFileXmp As Boolean = False
+        Public Property WriteAiTagsToFileIptc As Boolean = False
         ''' <summary>KI-Stichwörter in der Sprache der Oberfläche anzeigen (Wörterbuch
         ''' AiTagNames-&lt;code&gt;.tsv). Vorgabe AN; ältere Dateien ohne das Feld ergeben an. Aus
         ''' zeigt die englischen Begriffe; die Suche findet weiter beide Sprachen, und die Sprache in
@@ -766,7 +771,7 @@ Namespace Services
         Public Property CreateXmpSidecarIfMissing As Boolean = False
         ''' Manuelle Stichwoerter zusaetzlich IN die Bilddatei schreiben (Standard AUS), getrennt nach
         ''' XMP (JPEG, PNG, WebP) und IPTC (nur JPEG). Gilt beim Vergeben und beim Speichern unter,
-        ''' Exportieren und Konvertieren; KI-Stichwoerter nie (siehe KeywordFileWriter).
+        ''' Exportieren und Konvertieren; KI-Stichwoerter haben eigene Schalter (WriteAiTagsToFileXmp).
         Public Property WriteKeywordsToFileXmp As Boolean = False
         Public Property WriteKeywordsToFileIptc As Boolean = False
         ''' Bewertung, Farbetikett und Markierung bei jeder bewussten Aenderung zusaetzlich IN die

@@ -20608,6 +20608,8 @@ Namespace ViewModels
         Public ReadOnly Property SetDescriptionCommand As ICommand
         Public ReadOnly Property ImportMetadataToCatalogCommand As ICommand
         Public ReadOnly Property WriteCatalogToFilesCommand As ICommand
+        Public ReadOnly Property WriteKeywordsToFilesCommand As ICommand
+        Public ReadOnly Property WriteAiTagsToFilesCommand As ICommand
         Public ReadOnly Property CompareMetadataCommand As ICommand
         Public ReadOnly Property ReanalyzeAiTagsCommand As ICommand
         Public ReadOnly Property RemoveAiTagsCommand As ICommand
@@ -21389,6 +21391,8 @@ Namespace ViewModels
             SetDescriptionCommand = ReactiveCommand.CreateFromTask(Function() SetDescriptionCurrentAsync())
             ImportMetadataToCatalogCommand = ReactiveCommand.CreateFromTask(Function() TransferCatalogCurrentAsync(toCatalog:=True))
             WriteCatalogToFilesCommand = ReactiveCommand.CreateFromTask(Function() TransferCatalogCurrentAsync(toCatalog:=False))
+            WriteKeywordsToFilesCommand = ReactiveCommand.CreateFromTask(Function() WriteKeywordsToFilesCurrentAsync(aiWords:=False))
+            WriteAiTagsToFilesCommand = ReactiveCommand.CreateFromTask(Function() WriteKeywordsToFilesCurrentAsync(aiWords:=True))
             CompareMetadataCommand = ReactiveCommand.CreateFromTask(Function() CompareMetadataCurrentAsync())
             ReanalyzeAiTagsCommand = ReactiveCommand.CreateFromTask(Function() ReanalyzeAiTagsCurrentAsync())
             RemoveAiTagsCommand = ReactiveCommand.CreateFromTask(Function() RemoveAiTagsCurrentAsync())
@@ -21653,6 +21657,15 @@ Namespace ViewModels
             RefreshContextActions()
         End Function
 
+        ''' <summary>Die Stichwoerter des angezeigten Bildes in seine Datei, ueber die Galerie.</summary>
+        Private Async Function WriteKeywordsToFilesCurrentAsync(aiWords As Boolean) As Task
+            Await WithCurrentImageAsync(Async Function(g, i)
+                                            Await g.WriteKeywordsToFilesForImageItemsAsync(i, aiWords)
+                                        End Function)
+            InfoPanel.Refresh()
+            RefreshContextActions()
+        End Function
+
         ''' <summary>"Metadaten entfernen" fuer das angezeigte Bild, ueber die Galerie wie im
         ''' Betrachter. Die Datei liegt danach neu geschrieben auf der Platte; ohne Neuladen zeigte
         ''' der Editor weiter das Bild von vorher samt Angaben und EXIF-Drehung. Neu geladen wird nur
@@ -21770,6 +21783,8 @@ Namespace ViewModels
                                                     .SetDescription = SetDescriptionCommand,
                                                     .ImportMetadataToCatalog = ImportMetadataToCatalogCommand,
                                                     .WriteCatalogToFiles = WriteCatalogToFilesCommand,
+                                                    .WriteKeywordsToFiles = WriteKeywordsToFilesCommand,
+                                                    .WriteAiTagsToFiles = WriteAiTagsToFilesCommand,
                                                     .CompareMetadata = CompareMetadataCommand,
                                                     .ReanalyzeAiTags = ReanalyzeAiTagsCommand,
                                                     .RemoveAiTags = RemoveAiTagsCommand,
@@ -26850,6 +26865,14 @@ Namespace ViewModels
                                                                             metadataParts:=metadataParts,
                                                                             bitDepth:=bitDepth,
                                                                             outcome:=saveOutcome))
+                End If
+                ' Welche Stichwoerter der neuen Datei von der Bilderkennung stammen, weiss der Katalog
+                ' vom geoeffneten Dokument. SaveImage kennt es nicht, wenn ein .fpx offen ist (es
+                ' rechnet mit dem ausgepackten Basisbild), und .fpx und .psd gehen nicht darueber.
+                If ok AndAlso deviceDownloadFolder Is Nothing AndAlso
+                   (isFpxSave OrElse isPsdSave OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
+                    Dim recordSource = If(String.IsNullOrEmpty(_currentFpxPath), RenderSourcePath, _currentFpxPath)
+                    Await Task.Run(Sub() KeywordFileWriter.CarryRecord(recordSource, targetPath))
                 End If
                 If deviceDownloadFolder IsNot Nothing Then
                     ' Ziel "Herunterladen": angeboten wird genau diese eine Datei, der Download

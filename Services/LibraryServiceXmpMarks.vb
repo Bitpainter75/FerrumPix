@@ -416,10 +416,10 @@ Namespace Services
             End Using
             Using upd = conn.CreateCommand()
                 upd.Transaction = tx
-                upd.CommandText = "UPDATE XmpMarkSync SET SidecarPath = $target || substr(SidecarPath, $cut) " &
+                upd.CommandText = "UPDATE XmpMarkSync SET SidecarPath = $target || substr(SidecarPath, length($source) + 1) " &
                                   "WHERE SidecarPath >= $from AND SidecarPath < $to"
                 upd.Parameters.AddWithValue("$target", target)
-                upd.Parameters.AddWithValue("$cut", source.Length + 1)
+                upd.Parameters.AddWithValue("$source", source)
                 upd.Parameters.AddWithValue("$from", source & separator)
                 upd.Parameters.AddWithValue("$to", source & upperChar)
                 moved += upd.ExecuteNonQuery()
