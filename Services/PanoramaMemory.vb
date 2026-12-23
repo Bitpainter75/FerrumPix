@@ -19,11 +19,20 @@ Namespace Services
         ''' <summary>Wirft eine OutOfMemoryException, wenn der freie Speicher zum Lesen einer Aufnahme dieser
         ''' Groesse nicht reicht; ohne Angabe des Systems nie.</summary>
         Public Shared Sub RequireForReading(width As Integer, height As Integer)
-            Dim needed = CLng(ReadBytes * width * height)
+            Require(CLng(ReadBytes * width * height), "zum Lesen einer Aufnahme")
+        End Sub
+
+        ''' <summary>Dasselbe fuer das tiefe Bild, aus dem das TIFF geschrieben wird: 8 Byte je Punkt neben dem
+        ''' Ergebnis.</summary>
+        Public Shared Sub RequireForTiff(width As Integer, height As Integer)
+            Require(8L * width * height, "zum Schreiben")
+        End Sub
+
+        Private Shared Sub Require(needed As Long, purpose As String)
             If IsFree(needed) Then Return
             ' Vielleicht haelt die Laufzeit nur noch Seiten frueherer Aufnahmen.
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, True, True)
-            If Not IsFree(needed) Then Throw New OutOfMemoryException("Panorama: zu wenig freier Speicher zum Lesen einer Aufnahme")
+            If Not IsFree(needed) Then Throw New OutOfMemoryException("Panorama: zu wenig freier Speicher " & purpose)
         End Sub
 
         ''' <summary>Was ein Lauf mit dieser Leinwand und diesen Aufnahmen ungefaehr braucht, fuer die Anzeige vor dem Lauf:

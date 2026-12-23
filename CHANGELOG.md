@@ -15,6 +15,7 @@
 
 ### Changes
 
+- **Larger panoramas.** A panorama can now have up to 175 megapixels.
 - **Default camera profile remembers its tone curve.** If "Profile tone curve" is on for the profile you
   set as the default for a camera, new raw files from that camera start with it switched on.
 - **All tools in sight when merging.** The toolbar of the merge workspace shows every tool in its group;

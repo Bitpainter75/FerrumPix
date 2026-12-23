@@ -191,7 +191,7 @@ Namespace ViewModels
         Public ReadOnly Property FileSize As (Width As Integer, Height As Integer)
             Get
                 If Not IsPreview Then Return (Outcome.ResultWidth, Outcome.ResultHeight)
-                Dim scale = Math.Min(1.0, Math.Sqrt(LinearLightImage.MaxPixels / (FullWidth * FullHeight)))
+                Dim scale = Math.Min(1.0, Math.Sqrt(PanoramaOptions.MaxResultPixels / (FullWidth * FullHeight)))
                 scale = Math.Min(scale, 65534.0 / Math.Max(FullWidth, FullHeight))
                 Return (CInt(Math.Floor(FullWidth * scale)), CInt(Math.Floor(FullHeight * scale)))
             End Get

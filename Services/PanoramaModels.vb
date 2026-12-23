@@ -57,8 +57,13 @@ Namespace Services
         ''' <summary>Eine gemeinsame radiale Verzeichnung k1 und den Versatz der optischen Mitte
         ''' mitrechnen, mit Rueckhaltung gegen 0.</summary>
         Public Property EstimateDistortion As Boolean = True
+        ''' <summary>Mehr Bildpunkte bekommt kein Panorama. LibRaw entpackt eine Gleitkomma-DNG nur bis 2 GB
+        ''' (178 Millionen Punkte); darunter laesst sich das Ergebnis auch mit anderen Programmen oeffnen, die LibRaw
+        ''' benutzen, und als Aufnahme eines weiteren Zusammenfuegens laden.
+        ''' <see cref="LinearLightImage.MaxPixels"/> gilt nur fuer fremde Dateien in linearem Licht.</summary>
+        Public Const MaxResultPixels As Long = 175L * 1000L * 1000L
         ''' <summary>Hoechstzahl der Bildpunkte der Leinwand; darueber wird der Massstab kleiner.</summary>
-        Public Property MaxCanvasPixels As Long = LinearLightImage.MaxPixels
+        Public Property MaxCanvasPixels As Long = MaxResultPixels
     End Class
 
     ''' <summary>Zwei Aufnahmen, die sich ueberlappen.</summary>

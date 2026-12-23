@@ -227,7 +227,7 @@ Namespace Services
             End If
             outcome.ResultWidth = rendered.Image.Width
             outcome.ResultHeight = rendered.Image.Height
-            ' Das Schreiben braucht selbst bis zu zwei Gigabyte; die Reste des Mischens vorher freigeben.
+            ' Das Schreiben braucht selbst mehrere Gigabyte; die Reste des Mischens vorher freigeben.
             GC.Collect()
 
             progress?.Invoke(PanoramaRunStage.Writing, 0, 1)
@@ -286,6 +286,7 @@ Namespace Services
             outcome.HighlightsCompressed = highlights.NeedsCompression
             If outcome.HighlightsCompressed Then highlights.Compress(image, cancellation)
             outcome.ClippedSamples = CountAbove(image, 1.0F)
+            PanoramaMemory.RequireForTiff(image.Width, image.Height)
             Return FocusStackImageInput.WriteResult(target, image, referencePath, cancellation)
         End Function
 

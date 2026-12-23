@@ -25,8 +25,7 @@ Namespace Services
         Private Const MinCosine As Double = 0.17364817766693041
         ''' <summary>Bis zu diesem waagerechten Bildwinkel waehlt die Automatik die Ebene (Grad).</summary>
         Public Const PlanarLimitDegrees As Double = 90.0
-        ''' <summary>Laenger wird keine Kante: LibRaw nennt Masse mit 16 Bit, und <see cref="LinearLightImage"/>
-        ''' nimmt nicht mehr an.</summary>
+        ''' <summary>Laenger wird keine Kante: LibRaw nennt Masse mit 16 Bit.</summary>
         Private Const LongestEdge As Double = 65534.0
         ''' <summary>Abstand der Stuetzpunkte am Rand einer Aufnahme, in Punkten.</summary>
         Private Const BorderStep As Integer = 16
@@ -156,7 +155,7 @@ Namespace Services
             End If
             If Not (right > left AndAlso bottom > top) Then Return Nothing
             Dim focalLength = cameras(0).FocalLength
-            Dim allowed = Math.Max(1L, Math.Min(maxPixels, LinearLightImage.MaxPixels))
+            Dim allowed = Math.Max(1L, Math.Min(maxPixels, PanoramaOptions.MaxResultPixels))
             Dim scale = Math.Min(focalLength, Math.Sqrt(allowed / ((right - left) * (bottom - top))))
             scale = Math.Min(scale, LongestEdge / Math.Max(right - left, bottom - top))
             Dim reduced = scale < focalLength
