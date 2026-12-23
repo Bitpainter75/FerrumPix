@@ -114,7 +114,8 @@ Namespace ViewModels
                     _cameraProfile = value.Entry.RelativePath
                     _cameraProfileName = value.Entry.ProfileName
                     _cameraProfileDigest = CameraProfileLibrary.DigestFor(value.Entry)
-                    _cameraProfileToneCurve = False
+                    ' Die Vorgabe der Kamera bringt ihren Schalter mit, jedes andere Profil beginnt ohne.
+                    _cameraProfileToneCurve = CameraProfileIsDefault AndAlso _cameraProfileDefault.ToneCurve
                 End If
                 _cameraProfileMissing = False
                 ' Der Fingerabdruck des Referenzprogramms gilt nur fuer das Profil, mit dem er gelesen wurde.
@@ -191,6 +192,9 @@ Namespace ViewModels
         ''' beide aus RefreshCameraProfileOptions.
         Private _cameraProfileCameraName As String = ""
         Private _cameraProfileDefault As CameraProfileDefault
+        ''' Das Speichern der Vorgabe, eins nach dem anderen: schnelles Umlegen des Schalters endet
+        ''' sonst womoeglich mit dem vorletzten Stand.
+        Private _cameraProfileDefaultSave As Task = Task.CompletedTask
 
         ''' <summary>Ist der gewaehlte Eintrag ein Profil aus dem Profilordner? Nur das laesst sich
         ''' als Vorgabe speichern.</summary>
@@ -229,24 +233,32 @@ Namespace ViewModels
             End Get
             Set(value As Boolean)
                 If value = CameraProfileIsDefault Then Return
-                Dim path = RenderSourcePath
                 Dim entry = SelectedFolderProfile
                 If value AndAlso entry Is Nothing Then Return
-                Task.Run(
-                    Sub()
-                        Try
-                            If value Then
-                                CameraProfileDefaults.SetDefaultFor(path, entry)
-                            Else
-                                CameraProfileDefaults.RemoveDefaultFor(path)
-                            End If
-                        Catch ex As Exception
-                            DiagnosticLogService.LogException("Editor.CameraProfileDefault", ex)
-                        End Try
-                        Avalonia.Threading.Dispatcher.UIThread.Post(Sub() RefreshCameraProfileOptions())
-                    End Sub)
+                StoreCameraProfileDefault(If(value, entry, Nothing))
             End Set
         End Property
+
+        ''' <summary>Speichert <paramref name="entry"/> samt dem Schalter der Tonkurve als Vorgabe der
+        ''' Kamera dieses Bildes, Nothing entfernt sie. Im Hintergrund, in der Reihenfolge der
+        ''' Aufrufe.</summary>
+        Private Sub StoreCameraProfileDefault(entry As CameraProfileEntry)
+            Dim path = RenderSourcePath
+            Dim toneCurve = _cameraProfileToneCurve
+            _cameraProfileDefaultSave = _cameraProfileDefaultSave.ContinueWith(
+                Sub(previous)
+                    Try
+                        If entry IsNot Nothing Then
+                            CameraProfileDefaults.SetDefaultFor(path, entry, toneCurve)
+                        Else
+                            CameraProfileDefaults.RemoveDefaultFor(path)
+                        End If
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("Editor.CameraProfileDefault", ex)
+                    End Try
+                    Avalonia.Threading.Dispatcher.UIThread.Post(Sub() RefreshCameraProfileOptions())
+                End Sub, TaskScheduler.Default)
+        End Sub
 
         ''' <summary>Steht fuer die Kamera eine andere Vorgabe als das gewaehlte Profil, nennt der
         ''' Hinweis sie; sonst leer.</summary>
@@ -372,7 +384,8 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Die Tonkurve des Profils statt der eigenen (ImageAdjustments.CameraProfileToneCurve),
-        ''' ab Werk aus. Sitzt im Decode wie das Profil.</summary>
+        ''' ab Werk aus. Sitzt im Decode wie das Profil. Ist das Profil die Vorgabe der Kamera, merkt
+        ''' sie sich den Schalter: neue Bearbeitungen beginnen dann mit ihm.</summary>
         Public Property CameraProfileToneCurveEnabled As Boolean
             Get
                 Return _cameraProfileToneCurve
@@ -382,6 +395,7 @@ Namespace ViewModels
                 CaptureUndoState(NameOf(CameraProfileToneCurveEnabled))
                 _cameraProfileToneCurve = value
                 Me.RaisePropertyChanged(NameOf(CameraProfileToneCurveEnabled))
+                If CameraProfileIsDefault Then StoreCameraProfileDefault(SelectedFolderProfile)
                 RaiseResetButtonStateChanged()
                 RebuildWorkingImageForLens()
             End Set

@@ -151,13 +151,15 @@ Namespace Services
             values.CameraProfile = chosen.Profile
             values.CameraProfileName = If(chosen.ProfileName, "")
             values.CameraProfileDigest = If(chosen.Digest, "")
+            values.CameraProfileToneCurve = chosen.ToneCurve
         End Sub
 
         ''' <summary>Speichert <paramref name="entry"/> als Vorgabe fuer die Kamera der Datei
         ''' <paramref name="path"/>. Ersetzt eine vorhandene fuer dieselbe Kamera, auch unter einem
         ''' anderen ihrer Schluessel; alle anderen Einstellungen bleiben, wie sie in der Datei stehen.
-        ''' True, wenn gespeichert.</summary>
-        Public Shared Function SetDefaultFor(path As String, entry As CameraProfileEntry) As Boolean
+        ''' <paramref name="toneCurve"/>: neue Bearbeitungen beginnen auch mit der Tonkurve des Profils,
+        ''' sofern es eine traegt. True, wenn gespeichert.</summary>
+        Public Shared Function SetDefaultFor(path As String, entry As CameraProfileEntry, Optional toneCurve As Boolean = False) As Boolean
             If String.IsNullOrWhiteSpace(path) OrElse entry Is Nothing OrElse String.IsNullOrWhiteSpace(entry.RelativePath) Then Return False
             Try
                 Dim facts = CameraFactsOf(path)
@@ -165,7 +167,8 @@ Namespace Services
                 Dim keys = facts.Keys
                 Dim value As New CameraProfileDefault With {
                     .CameraName = facts.Name, .Profile = entry.RelativePath,
-                    .ProfileName = If(entry.ProfileName, ""), .Digest = If(CameraProfileLibrary.DigestFor(entry), "")}
+                    .ProfileName = If(entry.ProfileName, ""), .Digest = If(CameraProfileLibrary.DigestFor(entry), ""),
+                    .ToneCurve = toneCurve AndAlso entry.HasToneCurve}
                 AppSettingsService.Update(
                     Sub(s)
                         If s.CameraProfileDefaults Is Nothing Then s.CameraProfileDefaults = New Dictionary(Of String, CameraProfileDefault)(StringComparer.Ordinal)

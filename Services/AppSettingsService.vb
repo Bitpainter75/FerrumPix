@@ -145,6 +145,9 @@ Namespace Services
         Public Property Profile As String = ""
         Public Property ProfileName As String = ""
         Public Property Digest As String = ""
+        ''' <summary>Mit der Tonkurve des Profils (ImageAdjustments.CameraProfileToneCurve). Fehlt das
+        ''' Feld in einer aelteren Datei, aus.</summary>
+        Public Property ToneCurve As Boolean = False
     End Class
 
     ''' <summary>Was sich EIN Malwerkzeug ueber Bildwechsel und Neustart merkt: Groesse und Haerte,
