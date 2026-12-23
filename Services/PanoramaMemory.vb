@@ -26,6 +26,19 @@ Namespace Services
             If Not IsFree(needed) Then Throw New OutOfMemoryException("Panorama: zu wenig freier Speicher zum Lesen einer Aufnahme")
         End Sub
 
+        ''' <summary>Was ein Lauf mit dieser Leinwand und diesen Aufnahmen ungefaehr braucht, fuer die Anzeige vor dem Lauf:
+        ''' in einem Stueck, wenn <paramref name="available"/> dafuer reicht (oder unbekannt ist), sonst in schmalen
+        ''' Streifen. Dieselben Groessen je Punkt wie <see cref="PanoramaBlender.StripsFor"/>, das im Lauf entscheidet.</summary>
+        Public Shared Function EstimatedBytes(canvasPixels As Long, framePixels As Long, available As Long) As Long
+            Dim result = PanoramaBlender.ResultBytes * canvasPixels
+            Dim reading = Math.Max(ReadBytes, PanoramaBlender.ResultBytes + PanoramaBlender.RegionBytes) * framePixels
+            Dim sums = PanoramaBlender.SumBytes * canvasPixels
+            Dim whole = PanoramaBlender.MemoryReserve * Math.Max(sums + reading, sums + result)
+            If available <= 0 OrElse whole <= available Then Return CLng(whole)
+            ' Schmaler als eine Aufnahme wird ein Streifen selten; ihre Flaeche steht fuer die Summen.
+            Return CLng(Math.Min(whole, PanoramaBlender.MemoryReserve * (result + reading + PanoramaBlender.SumBytes * framePixels)))
+        End Function
+
         Private Shared Function IsFree(needed As Long) As Boolean
             Dim available = AvailableMemoryService.AvailableBytes()
             Return available <= 0 OrElse available >= needed

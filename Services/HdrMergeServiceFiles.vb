@@ -183,7 +183,7 @@ Namespace Services
             Return result
         End Function
 
-        Private Shared Function IsOwnLinearDng(path As String) As Boolean
+        Friend Shared Function IsOwnLinearDng(path As String) As Boolean
             If Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return False
             Try
                 Return LinearDngWriterService.IsOwnLinearDng(ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False))

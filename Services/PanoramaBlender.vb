@@ -38,10 +38,10 @@ Namespace Services
         Private Const SmallestStrip As Integer = 1024
         ''' <summary>Byte je Punkt: Summen aller Stufen (drei Kanaele und Gewicht), Ergebnis, Pyramide einer
         ''' Aufnahme samt Maske und Zwischenzeilen.</summary>
-        Private Const SumBytes As Double = 21.4
-        Private Const ResultBytes As Double = 12.0
-        Private Const RegionBytes As Double = 28.0
-        Private Const MemoryReserve As Double = 1.2
+        Friend Const SumBytes As Double = 21.4
+        Friend Const ResultBytes As Double = 12.0
+        Friend Const RegionBytes As Double = 28.0
+        Friend Const MemoryReserve As Double = 1.2
 
         Private ReadOnly _projection As PanoramaProjection
         Private ReadOnly _periodic As Boolean

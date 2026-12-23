@@ -92,17 +92,21 @@ Namespace ViewModels
         ''' <summary>Zeit, Blende und ISO, wie die Kamera sie nennt.</summary>
         Public ReadOnly Property ExposureText As String
             Get
-                Dim parts As New List(Of String)()
-                If Source.ExposureSeconds > 0 Then
-                    parts.Add(If(Source.ExposureSeconds < 1.0,
-                                 "1/" & Math.Round(1.0 / Source.ExposureSeconds).ToString(CultureInfo.CurrentCulture),
-                                 Source.ExposureSeconds.ToString("0.#", CultureInfo.CurrentCulture)) & " s")
-                End If
-                If Source.Aperture > 0 Then parts.Add("f/" & Source.Aperture.ToString("0.#", CultureInfo.CurrentCulture))
-                If Source.Iso > 0 Then parts.Add("ISO " & Math.Round(Source.Iso).ToString(CultureInfo.CurrentCulture))
-                Return String.Join(", ", parts)
+                Return ExposureTextFor(Source)
             End Get
         End Property
+
+        Friend Shared Function ExposureTextFor(source As HdrSourceInfo) As String
+            Dim parts As New List(Of String)()
+            If source.ExposureSeconds > 0 Then
+                parts.Add(If(source.ExposureSeconds < 1.0,
+                             "1/" & Math.Round(1.0 / source.ExposureSeconds).ToString(CultureInfo.CurrentCulture),
+                             source.ExposureSeconds.ToString("0.#", CultureInfo.CurrentCulture)) & " s")
+            End If
+            If source.Aperture > 0 Then parts.Add("f/" & source.Aperture.ToString("0.#", CultureInfo.CurrentCulture))
+            If source.Iso > 0 Then parts.Add("ISO " & Math.Round(source.Iso).ToString(CultureInfo.CurrentCulture))
+            Return String.Join(", ", parts)
+        End Function
 
         ''' <summary>Abstand zur Bezugsaufnahme in Blenden (nur HDR), leer ohne Belichtungsangaben.</summary>
         Public Property OffsetText As String
