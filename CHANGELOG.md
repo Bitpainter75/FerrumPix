@@ -2,6 +2,10 @@
 
 ### New
 
+- **Panorama.** Select overlapping shots in the gallery and choose Merge, Merge to panorama. FerrumPix finds
+  the order, matches the brightness, straightens the horizon and crops to the covered area. Raw files become
+  a DNG you develop like any raw file, finished pictures a 16-bit TIFF. You choose the projection and,
+  if you like, the reference shot whose brightness and edits apply.
 - **AI keywords in the image file.** Two new switches under Settings, AI & resources, Automatic AI
   keywords write the recognized terms into the picture itself, as XMP or as IPTC. Both are off by default.
   With them on, even the catalog run changes your original files. "Synchronise now" adds the terms of

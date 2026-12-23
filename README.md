@@ -25,6 +25,7 @@ It runs on Windows, Linux and macOS, stays fast and local-first, and is built fo
 - Edit: crop, resize, rotate and distort, exposure and colour, curves, filters, masks, retouching, text and shapes, layers.
 - Develop RAW files from the sensor data, Sigma X3F and the small JPEG XL compressed DNGs included, with lens correction from measured data for more than 1500 lenses.
 - Merge exposure brackets to HDR and focus series to one sharp picture, also from handheld shots, with masks to decide which shot is used where.
+- Stitch overlapping shots into a panorama, as a raw file you can still develop or as a 16-bit TIFF.
 - Run batch work over a whole selection: rename, convert, resize, watermark, filters, metadata, export.
 - Open JPEG, PNG, WEBP, JPEG XL, TIFF, BMP, GIF and RAW, plus AVIF, JPEG 2000, OpenEXR and Radiance HDR read-only, HEIC/HEIF read-only with a decoder installed on your system, in the container image out of the box (see [Good to know](#good-to-know)), Photoshop files with their layers, Affinity files in the editor with the layers FerrumPix can read (gallery and viewer show the small preview stored in them), and view paintings saved as .kra or .ora.
 - Hand a picture to another program with *Open with*, and pass it through G'MIC from the editor if you have it installed.
