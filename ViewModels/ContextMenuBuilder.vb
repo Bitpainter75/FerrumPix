@@ -70,6 +70,9 @@ Namespace ViewModels
             Dim showMergeFocus = Not isParentEntry AndAlso
                                  (images.Where(AddressOf GalleryViewModel.IsFocusStackCandidate).Take(2).Count() = 2 OrElse
                                   seriesBracket = CameraBracketKind.Focus)
+            ' Zu Panorama zusammenfuegen: ab zwei markierten RAWs oder fertigen Bildern.
+            Dim showMergePanorama = Not isParentEntry AndAlso
+                                    images.Where(AddressOf GalleryViewModel.IsFocusStackCandidate).Take(2).Count() = 2
             ' Mehrere Reihen zusammenfuegen: ab vier lokalen Aufnahmen, die als Fokusstapel taugen (also
             ' mindestens zwei Reihen zu zwei); RAWs fuer HDR sind darunter. Serverbilder nicht: das
             ' Ergebnis entsteht neben jeder Reihe, und dort liegt bei ihnen nichts.
@@ -258,7 +261,7 @@ Namespace ViewModels
                 AddIfOffered(list, commands.Print, FooterMenuCatalog.Print(commands.Print))
             End If
             If showCollage Then AddIfOffered(list, commands.CreateCollage, FooterMenuCatalog.CreateCollage(commands.CreateCollage))
-            ' "Zusammenfuegen" (Untermenue): HDR, Fokusstapel, mehrere Reihen und das Weiterarbeiten an einem
+            ' "Zusammenfuegen" (Untermenue): HDR, Fokusstapel, Panorama, mehrere Reihen und das Weiterarbeiten an einem
             ' Ergebnis. Einzeln waeren es bei einer Auswahl von Aufnahmen drei weitere Zeilen im Hauptmenue.
             Dim mergeChildren As New List(Of Object)()
             ' Im Zusammenfuegen oeffnen: eine einzelne lokale DNG oder ein TIFF mit Arbeitsstand
@@ -269,6 +272,7 @@ Namespace ViewModels
             End If
             If showMergeHdr Then AddIfOffered(mergeChildren, commands.MergeToHdr, FooterMenuCatalog.MergeToHdr(commands.MergeToHdr))
             If showMergeFocus Then AddIfOffered(mergeChildren, commands.MergeToFocusStack, FooterMenuCatalog.MergeToFocusStack(commands.MergeToFocusStack))
+            If showMergePanorama Then AddIfOffered(mergeChildren, commands.MergeToPanorama, FooterMenuCatalog.MergeToPanorama(commands.MergeToPanorama))
             If showMergeSeries Then AddIfOffered(mergeChildren, commands.MergeSeries, FooterMenuCatalog.MergeSeries(commands.MergeSeries))
             AddGroup(list, mergeChildren, AddressOf FooterMenuCatalog.Merging)
             If imageBatch AndAlso Not videoOnly Then

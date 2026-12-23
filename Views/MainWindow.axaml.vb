@@ -101,6 +101,7 @@ Namespace Views
             ' (MergeViewModel.ReleaseWorkFolder). Nach ungespeicherten Ergebnissen haben
             ' HandleWindowClosing und OnCloseClick da schon gefragt.
             AddHandler Closed, Sub(s, e) TryCast(DataContext, MainWindowViewModel)?.Merge?.ReleaseWorkFolder()
+            AddHandler Closed, Sub(s, e) TryCast(DataContext, MainWindowViewModel)?.Panorama?.ReleaseWorkFolder()
             AddHandler PositionChanged, Sub(s, e) OnWindowPlacementChanged()
             AddHandler SizeChanged, Sub(s, e) OnWindowPlacementChanged()
             ' Eigener Handler statt Anhängen an OnWindowPlacementChanged: das dort steigt bei
@@ -599,12 +600,13 @@ Namespace Views
             AppSettingsService.SaveMainWindowPlacement(Position.X, Position.Y, Width, Height)
         End Sub
 
-        ''' <summary>Fragt vor dem Schliessen nach dem, was die Arbeitsflaeche zum Zusammenfuegen noch
-        ''' haelt: Lauf, Ebenenausgabe, Speichern, ungespeicherte Ergebnisse, Masken. True ohne solches
+        ''' <summary>Fragt vor dem Schliessen nach dem, was die Ansichten zum Zusammenfuegen (HDR und
+        ''' Fokusstapel, Panorama) noch halten: Lauf, Ebenenausgabe, Speichern, ungespeicherte Ergebnisse, Masken. True ohne solches
         ''' oder wenn der Nutzer zustimmt.</summary>
         Private Shared Async Function ConfirmMergeBeforeClosingAsync(vm As MainWindowViewModel) As Task(Of Boolean)
-            If vm?.Merge Is Nothing OrElse Not vm.Merge.NeedsLeaveConfirmation Then Return True
-            Return Await vm.Merge.ConfirmLeaveAsync()
+            If vm?.Merge IsNot Nothing AndAlso vm.Merge.NeedsLeaveConfirmation AndAlso Not Await vm.Merge.ConfirmLeaveAsync() Then Return False
+            If vm?.Panorama IsNot Nothing AndAlso vm.Panorama.NeedsLeaveConfirmation AndAlso Not Await vm.Panorama.ConfirmLeaveAsync() Then Return False
+            Return True
         End Function
 
         Private Async Sub HandleWindowClosing(sender As Object, e As WindowClosingEventArgs)
@@ -672,8 +674,9 @@ Namespace Views
                     Return
                 End If
 
-                ' Die Arbeitsflaeche zum Zusammenfuegen, auch wenn gerade eine andere Ansicht davor steht.
-                If vm?.Merge IsNot Nothing AndAlso vm.Merge.NeedsLeaveConfirmation AndAlso
+                ' Die Ansichten zum Zusammenfuegen, auch wenn gerade eine andere Ansicht davor steht.
+                If ((vm?.Merge IsNot Nothing AndAlso vm.Merge.NeedsLeaveConfirmation) OrElse
+                    (vm?.Panorama IsNot Nothing AndAlso vm.Panorama.NeedsLeaveConfirmation)) AndAlso
                    e.CloseReason = WindowCloseReason.WindowClosing Then
                     e.Cancel = True
                     If Await ConfirmMergeBeforeClosingAsync(vm) Then

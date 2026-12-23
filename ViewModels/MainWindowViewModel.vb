@@ -241,6 +241,12 @@ Namespace ViewModels
 
         Private _previousModeBeforeMerge As AppMode = AppMode.Gallery
 
+        ''' <summary>Die Ansicht zum Zusammenfuegen eines Panoramas, mit eigenem Rueckweg wie
+        ''' <see cref="Merge"/>.</summary>
+        Public Property Panorama As PanoramaViewModel
+
+        Private _previousModeBeforePanorama As AppMode = AppMode.Gallery
+
         ' ── Ein Bild wird geoeffnet ─────────────────────────────────────────────
         '
         ' Der Editor wechselt den Modus ERST, wenn das Bild offen ist - vorher weiss niemand, ob es
@@ -699,6 +705,7 @@ Namespace ViewModels
                     Case AppMode.Settings : Return " - " & LocalizationService.T("Einstellungen")
                     Case AppMode.People : Return " - " & LocalizationService.T("Personen verwalten")
                     Case AppMode.Merge : Return " - " & If(Merge?.Title, "")
+                    Case AppMode.Panorama : Return " - " & If(Panorama?.Title, "")
                     Case Else : Return ""
                 End Select
             End Get
@@ -748,6 +755,7 @@ Namespace ViewModels
                     Case AppMode.Settings : Return Settings
                     Case AppMode.People : Return People
                     Case AppMode.Merge : Return Merge
+                    Case AppMode.Panorama : Return Panorama
                     Case Else : Return Gallery
                 End Select
             End Get
@@ -826,6 +834,7 @@ Namespace ViewModels
                 End Sub
             People = New PeopleViewModel(Me)
             Merge = New MergeViewModel(Me)
+            Panorama = New PanoramaViewModel(Me)
             ' Zwischenordner abgestuerzter Sitzungen still wegraeumen; juengere als ein Tag bleiben, sie
             ' koennen einer zweiten laufenden Anwendung gehoeren.
             Task.Run(Function() MergeViewModel.DeleteStaleWorkFolders(TimeSpan.FromDays(1)))
@@ -1262,9 +1271,7 @@ Namespace ViewModels
         Friend Async Function OpenMergeAsync(kind As MergeKind, paths As List(Of String), firstSource As String) As Task
             If Merge Is Nothing Then Return
             If Merge.NeedsLeaveConfirmation AndAlso Not Await Merge.ConfirmLeaveAsync() Then Return
-            If CurrentMode <> AppMode.Merge AndAlso CurrentMode <> AppMode.Settings AndAlso CurrentMode <> AppMode.People Then
-                _previousModeBeforeMerge = CurrentMode
-            End If
+            If IsReturnTarget(CurrentMode) Then _previousModeBeforeMerge = CurrentMode
             Await Merge.LoadAsync(kind, paths, firstSource)
             CurrentMode = AppMode.Merge
         End Function
@@ -1284,9 +1291,7 @@ Namespace ViewModels
                 Return
             End If
             If Merge.NeedsLeaveConfirmation AndAlso Not Await Merge.ConfirmLeaveAsync() Then Return
-            If CurrentMode <> AppMode.Merge AndAlso CurrentMode <> AppMode.Settings AndAlso CurrentMode <> AppMode.People Then
-                _previousModeBeforeMerge = CurrentMode
-            End If
+            If IsReturnTarget(CurrentMode) Then _previousModeBeforeMerge = CurrentMode
             Await Merge.LoadSessionAsync(resultPath, read)
             CurrentMode = AppMode.Merge
         End Function
@@ -1295,18 +1300,50 @@ Namespace ViewModels
         ''' Filmstreifen zeigt den Ordner der Galerie, das Ergebnis hinter der ersten Aufnahme; steht dort ein
         ''' anderer Ordner, nur das Ergebnis. Nimmt der Editor die Datei nicht, geht es zurueck wie sonst.</summary>
         Friend Async Function OpenMergeResultInEditorAsync(path As String, firstSource As String) As Task
+            Await OpenResultInEditorAsync(path, firstSource)
+            If CurrentMode = AppMode.Merge Then CloseMerge()
+        End Function
+
+        Private Async Function OpenResultInEditorAsync(path As String, firstSource As String) As Task
             Dim siblings = If(Gallery?.EditablePathsOf(IO.Path.GetDirectoryName(path)), New List(Of String)())
             If Not siblings.Contains(path, PathIdentity.Comparer) Then
                 Dim index = siblings.FindIndex(Function(p) PathIdentity.Comparer.Equals(p, firstSource))
                 siblings.Insert(If(index >= 0, index + 1, siblings.Count), path)
             End If
             Await OpenImageInEditor(path, siblings, Gallery?.CurrentThumbnailCacheScopeId, Gallery?.CurrentThumbnailCacheScopeName)
-            If CurrentMode = AppMode.Merge Then CloseMerge()
         End Function
 
         ''' <summary>Zurueck aus der Arbeitsflaeche dorthin, woher man kam (die Galerie).</summary>
         Friend Sub CloseMerge()
             CurrentMode = If(_previousModeBeforeMerge = AppMode.Merge, AppMode.Gallery, _previousModeBeforeMerge)
+        End Sub
+
+        ''' <summary>Oeffnet die Ansicht fuer ein Panorama mit den Aufnahmen und beginnt die Vorschau. Haelt sie
+        ''' noch ein Ergebnis oder einen vollen Lauf, fragt sie vorher nach.</summary>
+        Friend Async Function OpenPanoramaAsync(paths As List(Of String), firstSource As String) As Task
+            If Panorama Is Nothing Then Return
+            If Panorama.NeedsLeaveConfirmation AndAlso Not Await Panorama.ConfirmLeaveAsync() Then Return
+            If IsReturnTarget(CurrentMode) Then _previousModeBeforePanorama = CurrentMode
+            If Not Await Panorama.LoadAsync(paths, firstSource) Then Return
+            CurrentMode = AppMode.Panorama
+            Panorama.StartRun(preview:=True)
+        End Function
+
+        ''' <summary>Fuehrt der Rueckweg aus einer Ansicht zum Zusammenfuegen hierher? Nicht in eine zweite solche
+        ''' Ansicht und nicht in Einstellungen oder Personenverwaltung.</summary>
+        Private Shared Function IsReturnTarget(mode As AppMode) As Boolean
+            Return mode <> AppMode.Merge AndAlso mode <> AppMode.Panorama AndAlso mode <> AppMode.Settings AndAlso mode <> AppMode.People
+        End Function
+
+        ''' <summary>Wie <see cref="OpenMergeResultInEditorAsync"/>, aus der Ansicht des Panoramas.</summary>
+        Friend Async Function OpenPanoramaResultInEditorAsync(path As String, firstSource As String) As Task
+            Await OpenResultInEditorAsync(path, firstSource)
+            If CurrentMode = AppMode.Panorama Then ClosePanorama()
+        End Function
+
+        ''' <summary>Zurueck aus der Ansicht des Panoramas dorthin, woher man kam (die Galerie).</summary>
+        Friend Sub ClosePanorama()
+            CurrentMode = _previousModeBeforePanorama
         End Sub
 
         ''' <summary>Zurueck aus Einstellungen oder Personenverwaltung an die Stelle, von der aus
@@ -1724,6 +1761,7 @@ Namespace ViewModels
             Viewer?.RefreshLocalization()
             Editor?.RefreshLocalization()
             Merge?.RefreshLocalization()
+            Panorama?.RefreshLocalization()
             Settings?.RefreshLocalization()
             _setupAssistant?.RefreshTexts()
         End Sub

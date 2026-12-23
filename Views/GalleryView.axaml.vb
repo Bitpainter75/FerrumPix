@@ -3156,6 +3156,17 @@ Namespace Views
             vm?.OpenFocusStackView()
         End Sub
 
+        Public Sub OnContextMergeToPanorama(sender As Object, e As RoutedEventArgs)
+            Dim item = GetItemFromSender(sender)
+            Dim vm = GetVm()
+            If item IsNot Nothing AndAlso vm IsNot Nothing AndAlso
+               (vm.SelectedItems Is Nothing OrElse Not vm.SelectedItems.Contains(item)) Then
+                vm.SelectOnly(item)
+                _selectionAnchor = item
+            End If
+            vm?.OpenPanoramaView()
+        End Sub
+
         Public Sub OnContextOpenInMerge(sender As Object, e As RoutedEventArgs)
             Dim item = GetItemFromSender(sender)
             Dim vm = GetVm()
@@ -3374,6 +3385,7 @@ Namespace Views
                 .CreateCollage = New DelegateCommand(Sub() OnContextCreateCollage(Nothing, Nothing)),
                 .MergeToHdr = New DelegateCommand(Sub() OnContextMergeToHdr(Nothing, Nothing)),
                 .MergeToFocusStack = New DelegateCommand(Sub() OnContextMergeToFocusStack(Nothing, Nothing)),
+                .MergeToPanorama = New DelegateCommand(Sub() OnContextMergeToPanorama(Nothing, Nothing)),
                 .MergeSeries = New DelegateCommand(Sub() OnContextMergeSeries(Nothing, Nothing)),
                 .OpenInMerge = New DelegateCommand(Sub() OnContextOpenInMerge(Nothing, Nothing)),
                 .Print = vm.PrintSelectedCommand,

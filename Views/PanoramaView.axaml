@@ -1,0 +1,324 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Views.PanoramaView"
+             Background="{DynamicResource FP.Bg.Root}"
+             Focusable="True"
+             FocusAdorner="{x:Null}"
+             KeyDown="OnPanoramaKeyDown"
+             KeyUp="OnPanoramaKeyUp"
+             LostFocus="OnPanoramaLostFocus">
+
+    <!-- Die Ansicht zum Zusammenfuegen eines Panoramas (PanoramaViewModel), aufgebaut wie MergeView: oben
+         die Leiste, links die Werkzeuge, in der Mitte das Panorama, rechts Aufnahmen, Einstellungen und
+         Meldungen. -->
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*,360">
+
+        <!-- OBERE LEISTE -->
+        <Border Grid.Row="0" Grid.ColumnSpan="3" Classes="toolbar">
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button x:Name="PanoramaBackButton" Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                            Command="{Binding BackCommand}"
+                            ToolTip.Tip="Zurück zur Galerie">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-left.svg"
+                                       Width="20" Height="20" />
+                    </Button>
+                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/panorama.svg"
+                                   Width="22" Height="22" VerticalAlignment="Center" />
+                    <TextBlock Classes="no-translate" Text="{Binding Title}"
+                               FontSize="{DynamicResource FP.Font.Heading}" FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding SummaryText}"
+                           Margin="18,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource FP.Text.Secondary}"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="PanoramaPreviewButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                            Command="{Binding PreviewCommand}"
+                            IsEnabled="{Binding CanMerge}"
+                            IsVisible="{Binding IsIdle}"
+                            ToolTip.Tip="Rechnet das Ergebnis schnell in kleiner Größe, zum Prüfen. Gespeichert wird nur ein voller Lauf.">
+                        <TextBlock Text="Vorschau" />
+                    </Button>
+                    <Button x:Name="PanoramaRunButton" Classes.accent="{Binding IsMergeNextStep}"
+                            Classes.ghost="{Binding !IsMergeNextStep}" Classes.framed="{Binding !IsMergeNextStep}" Height="{DynamicResource FP.Bar.Control}" Padding="16,0"
+                            Command="{Binding MergeCommand}"
+                            IsEnabled="{Binding CanMerge}"
+                            IsVisible="{Binding IsIdle}"
+                            ToolTip.Tip="Rechnet das Ergebnis aus den Aufnahmen. Gespeichert wird erst mit Speichern.">
+                        <TextBlock Text="Zusammenfügen" />
+                    </Button>
+                    <Button x:Name="PanoramaCancelButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                            Command="{Binding CancelCommand}"
+                            IsVisible="{Binding IsRunning}">
+                        <TextBlock Text="Abbrechen" />
+                    </Button>
+                    <Button x:Name="PanoramaSaveButton" Classes.accent="{Binding !IsMergeNextStep}"
+                            Classes.ghost="{Binding IsMergeNextStep}" Classes.framed="{Binding IsMergeNextStep}"
+                            ToolTip.ShowOnDisabled="True" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                            Command="{Binding SaveCommand}"
+                            IsEnabled="{Binding CanSave}"
+                            ToolTip.Tip="Legt das Panorama neben die erste Aufnahme, aus RAW als DNG, aus fertigen Bildern als TIFF">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/floppy-disk.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Speichern" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="PanoramaOpenInEditorButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                            ToolTip.ShowOnDisabled="True"
+                            Command="{Binding OpenInEditorCommand}"
+                            IsEnabled="{Binding CanOpenInEditor}"
+                            ToolTip.Tip="Öffnet das Ergebnis im Editor. Ist es noch nicht gespeichert, wird es vorher gespeichert.">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/pencil-simple.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock x:Name="PanoramaOpenInEditorLabel" Text="Im Editor öffnen" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- WERKZEUGLEISTE wie in MergeView: die Spalte haelt nur die reservierte Breite, in der Automatik
+             klappt die Leiste ueber die Buehne auf. -->
+        <Border Grid.Row="1" Grid.Column="0" Width="{Binding ToolSidebarReservedWidth}" />
+        <Border x:Name="PanoramaToolSidebar" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Classes="sidebar" Padding="8,8"
+                HorizontalAlignment="Left" ZIndex="20"
+                Width="{Binding ToolSidebarWidth}"
+                PointerEntered="OnToolSidebarPointerEntered"
+                PointerExited="OnToolSidebarPointerExited">
+            <ScrollViewer VerticalScrollBarVisibility="Hidden" Background="Transparent">
+                <StackPanel Spacing="2" UseLayoutRounding="False">
+                    <Panel Margin="10,10,10,4">
+                        <TextBlock Text="ANSICHT" Foreground="{DynamicResource FP.Text.Muted}"
+                                   FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                        <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource FP.Border.Strong}"
+                                IsVisible="{Binding !AreToolLabelsVisible}" />
+                    </Panel>
+                    <Button x:Name="PanoramaToolHand" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Hand: Ziehen verschiebt das Bild (H)"
+                            Command="{Binding SelectHandCommand}"
+                            Classes.active="{Binding IsHandActive}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/hand.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Hand" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="PanoramaToolCrop" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Zuschnitt: der Rahmen liegt auf dem größten Rechteck ohne leere Ränder; Kanten und Ecken ziehen, SHIFT hält das Seitenverhältnis (C)"
+                            Command="{Binding ToggleCropToolCommand}"
+                            IsEnabled="{Binding HasResult}"
+                            Classes.active="{Binding IsCropToolActive}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/crop.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Zuschnitt" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                    <Panel Margin="10,14,10,4">
+                        <TextBlock Text="PRÜFEN" Foreground="{DynamicResource FP.Text.Muted}"
+                                   FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
+                                   IsVisible="{Binding AreToolLabelsVisible}" />
+                        <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource FP.Border.Strong}"
+                                IsVisible="{Binding !AreToolLabelsVisible}" />
+                    </Panel>
+                    <Button x:Name="PanoramaToolSeams" Classes="tool-btn-row"
+                            HorizontalContentAlignment="Left"
+                            ToolTip.Tip="Nähte anzeigen: wo im Panorama eine Aufnahme in die nächste übergeht (O)"
+                            Command="{Binding ToggleSeamsCommand}"
+                            IsEnabled="{Binding HasResult}"
+                            Classes.active="{Binding ShowSeams}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/line-segments.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock Text="Nähte anzeigen" FontSize="{DynamicResource FP.Font.Body}"
+                                       IsVisible="{Binding AreToolLabelsVisible}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- BUEHNE -->
+        <Border Grid.Row="1" Grid.Column="1" Margin="12"
+                Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6">
+            <Grid RowDefinitions="*,Auto">
+                <Panel x:Name="PanoramaStageViewport" Margin="8" ClipToBounds="True" Background="Transparent">
+                    <Panel x:Name="PanoramaStageCanvas">
+                        <Image x:Name="PanoramaResultImage" Source="{Binding ResultBitmap}" Stretch="Uniform"
+                               IsVisible="{Binding IsResultVisible}" />
+                        <Image x:Name="PanoramaSeamImage" Source="{Binding SeamBitmap}" Stretch="Uniform"
+                               IsVisible="{Binding IsSeamLayerVisible}" IsHitTestVisible="False" />
+                        <Image x:Name="PanoramaShotImage" Source="{Binding ShotBitmap}" Stretch="Uniform"
+                               IsVisible="{Binding IsShotShownAlone}" IsHitTestVisible="False" />
+                    </Panel>
+                    <!-- Ausserhalb des Zooms, damit Linien und Griffe ihre Staerke behalten. -->
+                    <Canvas IsHitTestVisible="False">
+                        <Border x:Name="PanoramaCropShadeTop" Background="#990B1018" IsVisible="False" />
+                        <Border x:Name="PanoramaCropShadeBottom" Background="#990B1018" IsVisible="False" />
+                        <Border x:Name="PanoramaCropShadeLeft" Background="#990B1018" IsVisible="False" />
+                        <Border x:Name="PanoramaCropShadeRight" Background="#990B1018" IsVisible="False" />
+                        <Path x:Name="PanoramaShotOutline" StrokeThickness="2"
+                              Stroke="{DynamicResource FP.Accent}" IsVisible="False" />
+                        <icons:CropFrame x:Name="PanoramaCropFrame" IsVisible="False" />
+                    </Canvas>
+                </Panel>
+                <StackPanel Spacing="10" Width="360" Margin="0,0,0,20" Background="#B0151B21"
+                            VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                            IsVisible="{Binding IsRunning}">
+                    <TextBlock Classes="no-translate" Text="{Binding ProgressText}"
+                               TextAlignment="Center" TextWrapping="Wrap" />
+                    <ProgressBar Minimum="0" Maximum="100" Height="6" Value="{Binding ProgressPercent}" />
+                </StackPanel>
+                <TextBlock Text="Noch kein Ergebnis. Zusammenfügen rechnet es aus den Aufnahmen."
+                           Margin="24" TextWrapping="Wrap" TextAlignment="Center"
+                           VerticalAlignment="Center" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource FP.Text.Secondary}"
+                           IsVisible="{Binding IsPlaceholderVisible}" />
+                <icons:StageZoomBar x:Name="PanoramaZoomBar" Grid.Row="1" Height="{DynamicResource FP.Footer.Control}" Margin="0,0,0,6"
+                                    HorizontalAlignment="Center"
+                                    ZoomOutRequested="OnZoomOutClick" ZoomInRequested="OnZoomInClick"
+                                    ActualRequested="OnZoomActualClick" FitRequested="OnZoomFitClick" />
+            </Grid>
+        </Border>
+
+        <!-- PANEL rechts: Aufnahmen, Einstellungen, fest unten Meldungen und Ziel. -->
+        <Border Grid.Row="1" Grid.Column="2" Classes="panel-right" Padding="14,12">
+            <Grid RowDefinitions="Auto,*,Auto,Auto">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="Aufnahmen" FontWeight="SemiBold" HorizontalAlignment="Left"
+                               ToolTip.Tip="Von links nach rechts. Ein Klick umrandet die Aufnahme im Panorama, X gehalten zeigt sie allein." />
+                    <TextBlock Classes="no-translate" Text="{Binding IncludedCountText}"
+                               FontSize="{DynamicResource FP.Font.Small}"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               IsVisible="{Binding !!IncludedCountText.Length}" />
+                </StackPanel>
+
+                <ListBox x:Name="PanoramaShotList" Grid.Row="1" Margin="0,6"
+                         ItemsSource="{Binding Rows}"
+                         SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                         IsEnabled="{Binding IsIdle}"
+                         Background="Transparent">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="8"
+                                  AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
+                                <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}" VerticalAlignment="Center"
+                                          ToolTip.Tip="Aufnahme mitrechnen" />
+                                <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding NumberText}"
+                                           MinWidth="16" TextAlignment="Right" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource FP.Text.Secondary}" />
+                                <Border Grid.Column="2" Width="64" Height="44" CornerRadius="3" ClipToBounds="True"
+                                        Background="{DynamicResource FP.Bg.Input}">
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock Classes="no-translate" Text="{Binding FileName}"
+                                               TextTrimming="PrefixCharacterEllipsis"
+                                               ToolTip.Tip="{Binding FileName}" />
+                                    <TextBlock Classes="no-translate" Text="{Binding ExposureText}"
+                                               FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Secondary}" />
+                                    <TextBlock Text="Passt nicht dazu"
+                                               FontSize="{DynamicResource FP.Font.Small}"
+                                               Foreground="{DynamicResource FP.Text.Accent}"
+                                               IsVisible="{Binding IsOmitted}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="2" Spacing="8" Margin="0,6,0,0">
+                    <TextBlock Text="Einstellungen" FontWeight="SemiBold" />
+                    <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding IsIdle}"
+                          ToolTip.Tip="Eben hält gerade Linien gerade und passt zu wenigen Aufnahmen. Zylindrisch passt zu breiten Panoramen. Automatisch wählt nach dem Bildwinkel.">
+                        <TextBlock Text="Projektion" VerticalAlignment="Center" />
+                        <ComboBox x:Name="PanoramaProjection" Grid.Column="1" MinWidth="130"
+                                  ItemsSource="{Binding ProjectionOptions}"
+                                  SelectedIndex="{Binding ProjectionIndex, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Classes="no-translate" Text="{Binding}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <TextBlock Classes="no-translate" Text="{Binding ProjectionText}" TextWrapping="Wrap"
+                               FontSize="{DynamicResource FP.Font.Small}"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               IsVisible="{Binding HasProjectionText}" />
+                    <Grid ColumnDefinitions="*,Auto"
+                          ToolTip.Tip="Das Panorama öffnet im Editor ohne leere Ränder. Die Datei behält die ganze Fläche, der Zuschnitt lässt sich im Editor ändern.">
+                        <TextBlock Text="Auf gedeckten Bereich zuschneiden" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <ToggleSwitch x:Name="PanoramaCropSwitch" Grid.Column="1" IsChecked="{Binding CropToCovered, Mode=TwoWay}"
+                                      IsEnabled="{Binding IsIdle}"
+                                      OnContent="" OffContent="" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasCropText}">
+                        <TextBlock Classes="no-translate" Text="{Binding CropText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   FontSize="{DynamicResource FP.Font.Small}"
+                                   Foreground="{DynamicResource FP.Text.Secondary}" />
+                        <Button x:Name="PanoramaResetCrop" Grid.Column="1" Classes="ghost" Padding="6,4" VerticalAlignment="Center"
+                                Command="{Binding ResetCropCommand}"
+                                IsEnabled="{Binding IsIdle}"
+                                IsVisible="{Binding IsCropToolActive}"
+                                ToolTip.Tip="Rahmen auf den gedeckten Bereich zurücksetzen">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-counter-clockwise.svg"
+                                           Width="16" Height="16" />
+                        </Button>
+                    </Grid>
+                    <Grid x:Name="PanoramaDenoiseSwitch" ColumnDefinitions="*,Auto" IsVisible="{Binding IsDenoiseApplicable}"
+                          ToolTip.Tip="Entrauscht jede RAW-Aufnahme beim Zusammenfügen mit dem Modell, ab Werk automatisch. Die Vorschau rechnet ohne Modell.">
+                        <TextBlock Text="Entrauschen" VerticalAlignment="Center" />
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsDenoiseEnabled, Mode=TwoWay}"
+                                      IsEnabled="{Binding IsIdle}"
+                                      OnContent="" OffContent="" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBlock Classes="no-translate" Text="{Binding DialogBatchDenoiseMissingHint}"
+                               TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               IsVisible="{Binding IsDenoiseMissingHintVisible}" />
+                    <TextBlock Text="Das Ergebnis ist noch mit der vorigen Einstellung gerechnet. Zusammenfügen rechnet es neu."
+                               TextWrapping="Wrap" FontSize="{DynamicResource FP.Font.Small}"
+                               Foreground="{DynamicResource FP.Accent}"
+                               IsVisible="{Binding IsResultOutdated}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="3" Spacing="4" Margin="0,12,0,0">
+                    <ScrollViewer MaxHeight="150">
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="PanoramaProblemText" Classes="no-translate" Text="{Binding ProblemText}"
+                                       IsVisible="{Binding HasProblem}"
+                                       Foreground="{DynamicResource FP.Text.Danger}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="PanoramaNoteText" Classes="no-translate" Text="{Binding NoteText}"
+                                       IsVisible="{Binding HasNote}"
+                                       Foreground="{DynamicResource FP.Text.Accent}" TextWrapping="Wrap" />
+                            <TextBlock Classes="no-translate" Text="{Binding StatusText}"
+                                       IsVisible="{Binding HasStatus}"
+                                       Foreground="{DynamicResource FP.Text.Primary}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <TextBlock Classes="no-translate" Text="{Binding TargetText}"
+                               Foreground="{DynamicResource FP.Text.Secondary}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="no-translate" Text="{Binding SizeText}"
+                               IsVisible="{Binding HasResult}"
+                               Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
+                    <TextBlock Classes="no-translate" Text="{Binding MemoryText}"
+                               IsVisible="{Binding HasResult}"
+                               Foreground="{DynamicResource FP.Text.Secondary}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

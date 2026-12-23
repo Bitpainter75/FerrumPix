@@ -15692,4 +15692,43 @@
   <data name="Schreibt_die_bereits_erkannten_Begriffe_nach_den_7818d23f" xml:space="preserve">
     <value>이미 인식된 용어를 위의 스위치에 따라 파일에 기록합니다. 모델은 다시 실행하지 않습니다.</value>
   </data>
+  <data name="Zu_Panorama_zusammenf_gen_1ce1666e" xml:space="preserve"><value>파노라마로 병합</value></data>
+  <data name="0_ist_schon_zusammengef_gt_oder_in_lineares_Lich_3706718d" xml:space="preserve"><value>{0}은(는) 이미 병합되었거나 선형 광으로 변환되었습니다. 파노라마에는 원본 사진이 필요합니다.</value></data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zu_eine_08a4a3d6" xml:space="preserve"><value>RAW와 완성된 이미지는 하나의 파노라마로 병합할 수 없습니다. RAW만 또는 TIFF, JPEG, PNG만 선택하세요.</value></data>
+  <data name="F_r_ein_Panorama_m_ssen_mindestens_zwei_Aufnahme_092d8d00" xml:space="preserve"><value>파노라마에는 RAW 또는 TIFF, JPEG, PNG 사진을 두 장 이상 선택해야 합니다.</value></data>
+  <data name="1_Aufnahme_passt_nicht_dazu_und_wurde_weggelasse_c5922333" xml:space="preserve"><value>사진 1장이 맞지 않아 제외했습니다.</value></data>
+  <data name="0_Aufnahmen_passen_nicht_dazu_und_wurden_weggela_6f23c82c" xml:space="preserve"><value>사진 {0}장이 맞지 않아 제외했습니다.</value></data>
+  <data name="Auf_0_MP_verkleinert_voll_w_ren_es_1_MP_700c8fcc" xml:space="preserve"><value>{0}MP로 줄였습니다. 전체 크기는 {1}MP입니다.</value></data>
+  <data name="Ergebnis_0_x_1_Punkte_2_MP_25f2a002" xml:space="preserve"><value>결과: {0} x {1} 픽셀, {2}MP</value></data>
+  <data name="Eben_388108ab" xml:space="preserve"><value>평면</value></data>
+  <data name="Zylindrisch_6337cfcd" xml:space="preserve"><value>원통형</value></data>
+  <data name="Bildwinkel_0_x_1_Grad_29558b01" xml:space="preserve"><value>화각 {0} x {1}도</value></data>
+  <data name="Gew_hlt_Eben_Bildwinkel_0_x_1_Grad_18b40a5b" xml:space="preserve"><value>선택됨: 평면. 화각 {0} x {1}도</value></data>
+  <data name="Gew_hlt_Zylindrisch_Bildwinkel_0_x_1_Grad_3ecd99e8" xml:space="preserve"><value>선택됨: 원통형. 화각 {0} x {1}도</value></data>
+  <data name="Panorama_konnte_nicht_erstellt_werden_88f6578b" xml:space="preserve"><value>파노라마를 만들 수 없습니다</value></data>
+  <data name="Panorama_wartet_auf_den_laufenden_Auftrag_29233906" xml:space="preserve"><value>파노라마가 진행 중인 작업을 기다리고 있습니다</value></data>
+  <data name="Panorama_abgebrochen_c5e66fd5" xml:space="preserve"><value>파노라마 취소됨</value></data>
+  <data name="Panorama_0_von_1_Aufnahmen_gelesen_e77c25ee" xml:space="preserve"><value>파노라마: 사진 {1}장 중 {0}장 읽음</value></data>
+  <data name="Panorama_Helligkeit_und_N_hte_bestimmen_e580dc5d" xml:space="preserve"><value>파노라마: 밝기와 이음새 결정 중</value></data>
+  <data name="Panorama_mischen_0_von_1_485b4c7c" xml:space="preserve"><value>파노라마: 혼합 중, {0}/{1}</value></data>
+  <data name="Panorama_schreiben_14b36bd0" xml:space="preserve"><value>파노라마: 쓰는 중</value></data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_dieses_Pano_75f74b7b" xml:space="preserve"><value>이 파노라마에 필요한 여유 메모리가 부족합니다.</value></data>
+  <data name="Die_Aufnahmen_berlappen_sich_zu_wenig_Benachbart_e383f64c" xml:space="preserve"><value>사진이 너무 적게 겹칩니다. 이웃한 사진은 약 3분의 1이 겹쳐야 합니다.</value></data>
+  <data name="Die_Reihe_reicht_f_r_diese_Projektion_zu_weit_be02de79" xml:space="preserve"><value>시리즈가 이 투영법에는 너무 넓습니다.</value></data>
+  <data name="Die_Lage_der_Aufnahmen_lie_sich_nicht_bestimmen_d2f653a6" xml:space="preserve"><value>사진의 위치를 결정할 수 없습니다.</value></data>
+  <data name="Panorama_gespeichert_0_fd68f615" xml:space="preserve"><value>파노라마 저장됨: {0}</value></data>
+  <data name="Legt_das_Panorama_neben_die_erste_Aufnahme_aus_R_41ea0fc1" xml:space="preserve"><value>파노라마를 첫 번째 사진 옆에 저장합니다. RAW는 DNG로, 완성된 이미지는 TIFF로 저장합니다</value></data>
+  <data name="Hand_Ziehen_verschiebt_das_Bild_H_cf98e9fa" xml:space="preserve"><value>손: 끌어서 이미지를 이동합니다 (H)</value></data>
+  <data name="Hand_c65d489c" xml:space="preserve"><value>손</value></data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_gr_ten_Rechte_c34f3b53" xml:space="preserve"><value>자르기: 프레임은 빈 가장자리가 없는 가장 큰 직사각형에 있습니다. 가장자리와 모서리를 끌고, SHIFT는 종횡비를 유지합니다 (C)</value></data>
+  <data name="N_hte_anzeigen_wo_im_Panorama_eine_Aufnahme_in_d_6049c3b6" xml:space="preserve"><value>이음새 표시: 파노라마에서 한 사진이 다음 사진으로 넘어가는 위치 (O)</value></data>
+  <data name="N_hte_anzeigen_00a797c8" xml:space="preserve"><value>이음새 표시</value></data>
+  <data name="Von_links_nach_rechts_Ein_Klick_umrandet_die_Auf_c6a880e0" xml:space="preserve"><value>왼쪽에서 오른쪽 순서입니다. 클릭하면 파노라마에서 사진의 윤곽을 표시하고, X를 누르고 있으면 그 사진만 표시합니다.</value></data>
+  <data name="Aufnahme_mitrechnen_ed01f3c3" xml:space="preserve"><value>이 사진 포함</value></data>
+  <data name="Passt_nicht_dazu_460759bf" xml:space="preserve"><value>맞지 않음</value></data>
+  <data name="Eben_h_lt_gerade_Linien_gerade_und_passt_zu_weni_214b5bed" xml:space="preserve"><value>평면은 직선을 곧게 유지하며 적은 수의 사진에 적합합니다. 원통형은 넓은 파노라마에 적합합니다. 자동은 화각에 따라 선택합니다.</value></data>
+  <data name="Projektion_f5f80779" xml:space="preserve"><value>투영법</value></data>
+  <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>파노라마는 편집기에서 빈 가장자리 없이 열립니다. 파일은 전체 영역을 유지하며, 자르기는 편집기에서 바꿀 수 있습니다.</value></data>
+  <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>덮인 영역으로 자르기</value></data>
+  <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>프레임을 덮인 영역으로 되돌리기</value></data>
 </root>

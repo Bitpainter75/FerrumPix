@@ -15688,4 +15688,43 @@
   <data name="Schreibt_die_bereits_erkannten_Begriffe_nach_den_7818d23f" xml:space="preserve">
     <value>Zapisuje już rozpoznane pojęcia w plikach zgodnie z przełącznikami powyżej, bez ponownego uruchamiania modelu.</value>
   </data>
+  <data name="Zu_Panorama_zusammenf_gen_1ce1666e" xml:space="preserve"><value>Połącz w panoramę</value></data>
+  <data name="0_ist_schon_zusammengef_gt_oder_in_lineares_Lich_3706718d" xml:space="preserve"><value>{0} jest już połączone lub przeliczone na światło liniowe. Panorama wymaga oryginalnych zdjęć.</value></data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zu_eine_08a4a3d6" xml:space="preserve"><value>Plików RAW i gotowych obrazów nie można połączyć w jedną panoramę. Wybierz tylko RAW albo tylko TIFF, JPEG i PNG.</value></data>
+  <data name="F_r_ein_Panorama_m_ssen_mindestens_zwei_Aufnahme_092d8d00" xml:space="preserve"><value>Do panoramy potrzebne są co najmniej dwa zaznaczone zdjęcia, RAW albo TIFF, JPEG i PNG.</value></data>
+  <data name="1_Aufnahme_passt_nicht_dazu_und_wurde_weggelasse_c5922333" xml:space="preserve"><value>1 zdjęcie nie pasuje i zostało pominięte.</value></data>
+  <data name="0_Aufnahmen_passen_nicht_dazu_und_wurden_weggela_6f23c82c" xml:space="preserve"><value>Niepasujące i pominięte zdjęcia: {0}.</value></data>
+  <data name="Auf_0_MP_verkleinert_voll_w_ren_es_1_MP_700c8fcc" xml:space="preserve"><value>Zmniejszono do {0} MP, pełny rozmiar to {1} MP.</value></data>
+  <data name="Ergebnis_0_x_1_Punkte_2_MP_25f2a002" xml:space="preserve"><value>Wynik: {0} x {1} pikseli, {2} MP</value></data>
+  <data name="Eben_388108ab" xml:space="preserve"><value>Płaska</value></data>
+  <data name="Zylindrisch_6337cfcd" xml:space="preserve"><value>Cylindryczna</value></data>
+  <data name="Bildwinkel_0_x_1_Grad_29558b01" xml:space="preserve"><value>Kąt widzenia {0} x {1} stopni</value></data>
+  <data name="Gew_hlt_Eben_Bildwinkel_0_x_1_Grad_18b40a5b" xml:space="preserve"><value>Wybrano: płaska. Kąt widzenia {0} x {1} stopni</value></data>
+  <data name="Gew_hlt_Zylindrisch_Bildwinkel_0_x_1_Grad_3ecd99e8" xml:space="preserve"><value>Wybrano: cylindryczna. Kąt widzenia {0} x {1} stopni</value></data>
+  <data name="Panorama_konnte_nicht_erstellt_werden_88f6578b" xml:space="preserve"><value>Nie udało się utworzyć panoramy</value></data>
+  <data name="Panorama_wartet_auf_den_laufenden_Auftrag_29233906" xml:space="preserve"><value>Panorama czeka na trwające zadanie</value></data>
+  <data name="Panorama_abgebrochen_c5e66fd5" xml:space="preserve"><value>Panorama przerwana</value></data>
+  <data name="Panorama_0_von_1_Aufnahmen_gelesen_e77c25ee" xml:space="preserve"><value>Panorama: wczytano {0} z {1} zdjęć</value></data>
+  <data name="Panorama_Helligkeit_und_N_hte_bestimmen_e580dc5d" xml:space="preserve"><value>Panorama: ustalanie jasności i szwów</value></data>
+  <data name="Panorama_mischen_0_von_1_485b4c7c" xml:space="preserve"><value>Panorama: mieszanie, {0} z {1}</value></data>
+  <data name="Panorama_schreiben_14b36bd0" xml:space="preserve"><value>Panorama: zapisywanie</value></data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_dieses_Pano_75f74b7b" xml:space="preserve"><value>Za mało wolnej pamięci na tę panoramę.</value></data>
+  <data name="Die_Aufnahmen_berlappen_sich_zu_wenig_Benachbart_e383f64c" xml:space="preserve"><value>Zdjęcia zachodzą na siebie zbyt mało. Sąsiednie zdjęcia powinny mieć wspólną około jedną trzecią.</value></data>
+  <data name="Die_Reihe_reicht_f_r_diese_Projektion_zu_weit_be02de79" xml:space="preserve"><value>Seria jest zbyt szeroka dla tego rzutowania.</value></data>
+  <data name="Die_Lage_der_Aufnahmen_lie_sich_nicht_bestimmen_d2f653a6" xml:space="preserve"><value>Nie udało się ustalić położenia zdjęć.</value></data>
+  <data name="Panorama_gespeichert_0_fd68f615" xml:space="preserve"><value>Panorama zapisana: {0}</value></data>
+  <data name="Legt_das_Panorama_neben_die_erste_Aufnahme_aus_R_41ea0fc1" xml:space="preserve"><value>Zapisuje panoramę obok pierwszego zdjęcia, z RAW jako DNG, z gotowych obrazów jako TIFF</value></data>
+  <data name="Hand_Ziehen_verschiebt_das_Bild_H_cf98e9fa" xml:space="preserve"><value>Ręka: przeciąganie przesuwa obraz (H)</value></data>
+  <data name="Hand_c65d489c" xml:space="preserve"><value>Ręka</value></data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_gr_ten_Rechte_c34f3b53" xml:space="preserve"><value>Kadrowanie: ramka leży na największym prostokącie bez pustych brzegów; przeciągaj krawędzie i narożniki, SHIFT zachowuje proporcje (C)</value></data>
+  <data name="N_hte_anzeigen_wo_im_Panorama_eine_Aufnahme_in_d_6049c3b6" xml:space="preserve"><value>Pokaż szwy: gdzie w panoramie jedno zdjęcie przechodzi w następne (O)</value></data>
+  <data name="N_hte_anzeigen_00a797c8" xml:space="preserve"><value>Pokaż szwy</value></data>
+  <data name="Von_links_nach_rechts_Ein_Klick_umrandet_die_Auf_c6a880e0" xml:space="preserve"><value>Od lewej do prawej. Kliknięcie obrysowuje zdjęcie w panoramie, przytrzymanie X pokazuje je osobno.</value></data>
+  <data name="Aufnahme_mitrechnen_ed01f3c3" xml:space="preserve"><value>Uwzględnij zdjęcie</value></data>
+  <data name="Passt_nicht_dazu_460759bf" xml:space="preserve"><value>Nie pasuje</value></data>
+  <data name="Eben_h_lt_gerade_Linien_gerade_und_passt_zu_weni_214b5bed" xml:space="preserve"><value>Płaska zachowuje proste linie i nadaje się do niewielu zdjęć. Cylindryczna nadaje się do szerokich panoram. Automatycznie wybiera według kąta widzenia.</value></data>
+  <data name="Projektion_f5f80779" xml:space="preserve"><value>Rzutowanie</value></data>
+  <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Panorama otwiera się w edytorze bez pustych brzegów. Plik zachowuje całą powierzchnię, a kadr można zmienić w edytorze.</value></data>
+  <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Przytnij do pokrytego obszaru</value></data>
+  <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Przywróć ramkę do pokrytego obszaru</value></data>
 </root>

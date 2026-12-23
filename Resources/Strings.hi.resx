@@ -15692,4 +15692,43 @@
   <data name="Schreibt_die_bereits_erkannten_Begriffe_nach_den_7818d23f" xml:space="preserve">
     <value>पहले से पहचाने गए शब्दों को ऊपर के स्विच के अनुसार फ़ाइलों में लिखता है, मॉडल को फिर से चलाए बिना।</value>
   </data>
+  <data name="Zu_Panorama_zusammenf_gen_1ce1666e" xml:space="preserve"><value>पैनोरमा में मिलाएँ</value></data>
+  <data name="0_ist_schon_zusammengef_gt_oder_in_lineares_Lich_3706718d" xml:space="preserve"><value>{0} पहले से मिलाया गया है या रैखिक प्रकाश में बदला गया है। पैनोरमा के लिए मूल शॉट चाहिए।</value></data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zu_eine_08a4a3d6" xml:space="preserve"><value>RAW और तैयार छवियाँ एक ही पैनोरमा में नहीं मिलाई जा सकतीं। केवल RAW या केवल TIFF, JPEG और PNG चुनें।</value></data>
+  <data name="F_r_ein_Panorama_m_ssen_mindestens_zwei_Aufnahme_092d8d00" xml:space="preserve"><value>पैनोरमा के लिए कम से कम दो चुने हुए शॉट चाहिए, RAW या TIFF, JPEG और PNG।</value></data>
+  <data name="1_Aufnahme_passt_nicht_dazu_und_wurde_weggelasse_c5922333" xml:space="preserve"><value>1 शॉट मेल नहीं खाता और छोड़ दिया गया।</value></data>
+  <data name="0_Aufnahmen_passen_nicht_dazu_und_wurden_weggela_6f23c82c" xml:space="preserve"><value>{0} शॉट मेल नहीं खाते और छोड़ दिए गए।</value></data>
+  <data name="Auf_0_MP_verkleinert_voll_w_ren_es_1_MP_700c8fcc" xml:space="preserve"><value>{0} MP तक छोटा किया गया, पूरा आकार {1} MP होता।</value></data>
+  <data name="Ergebnis_0_x_1_Punkte_2_MP_25f2a002" xml:space="preserve"><value>परिणाम: {0} x {1} पिक्सेल, {2} MP</value></data>
+  <data name="Eben_388108ab" xml:space="preserve"><value>समतल</value></data>
+  <data name="Zylindrisch_6337cfcd" xml:space="preserve"><value>बेलनाकार</value></data>
+  <data name="Bildwinkel_0_x_1_Grad_29558b01" xml:space="preserve"><value>दृश्य कोण {0} x {1} डिग्री</value></data>
+  <data name="Gew_hlt_Eben_Bildwinkel_0_x_1_Grad_18b40a5b" xml:space="preserve"><value>चुना गया: समतल। दृश्य कोण {0} x {1} डिग्री</value></data>
+  <data name="Gew_hlt_Zylindrisch_Bildwinkel_0_x_1_Grad_3ecd99e8" xml:space="preserve"><value>चुना गया: बेलनाकार। दृश्य कोण {0} x {1} डिग्री</value></data>
+  <data name="Panorama_konnte_nicht_erstellt_werden_88f6578b" xml:space="preserve"><value>पैनोरमा नहीं बनाया जा सका</value></data>
+  <data name="Panorama_wartet_auf_den_laufenden_Auftrag_29233906" xml:space="preserve"><value>पैनोरमा चल रहे कार्य की प्रतीक्षा कर रहा है</value></data>
+  <data name="Panorama_abgebrochen_c5e66fd5" xml:space="preserve"><value>पैनोरमा रद्द किया गया</value></data>
+  <data name="Panorama_0_von_1_Aufnahmen_gelesen_e77c25ee" xml:space="preserve"><value>पैनोरमा: {1} में से {0} शॉट पढ़े गए</value></data>
+  <data name="Panorama_Helligkeit_und_N_hte_bestimmen_e580dc5d" xml:space="preserve"><value>पैनोरमा: चमक और जोड़ निर्धारित किए जा रहे हैं</value></data>
+  <data name="Panorama_mischen_0_von_1_485b4c7c" xml:space="preserve"><value>पैनोरमा: मिश्रण, {1} में से {0}</value></data>
+  <data name="Panorama_schreiben_14b36bd0" xml:space="preserve"><value>पैनोरमा: लिखा जा रहा है</value></data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_dieses_Pano_75f74b7b" xml:space="preserve"><value>इस पैनोरमा के लिए खाली मेमोरी पर्याप्त नहीं है।</value></data>
+  <data name="Die_Aufnahmen_berlappen_sich_zu_wenig_Benachbart_e383f64c" xml:space="preserve"><value>शॉट बहुत कम ओवरलैप करते हैं। पड़ोसी शॉट में लगभग एक तिहाई भाग समान होना चाहिए।</value></data>
+  <data name="Die_Reihe_reicht_f_r_diese_Projektion_zu_weit_be02de79" xml:space="preserve"><value>यह शृंखला इस प्रक्षेपण के लिए बहुत चौड़ी है।</value></data>
+  <data name="Die_Lage_der_Aufnahmen_lie_sich_nicht_bestimmen_d2f653a6" xml:space="preserve"><value>शॉट की स्थिति निर्धारित नहीं की जा सकी।</value></data>
+  <data name="Panorama_gespeichert_0_fd68f615" xml:space="preserve"><value>पैनोरमा सहेजा गया: {0}</value></data>
+  <data name="Legt_das_Panorama_neben_die_erste_Aufnahme_aus_R_41ea0fc1" xml:space="preserve"><value>पैनोरमा को पहले शॉट के पास रखता है, RAW से DNG के रूप में, तैयार छवियों से TIFF के रूप में</value></data>
+  <data name="Hand_Ziehen_verschiebt_das_Bild_H_cf98e9fa" xml:space="preserve"><value>हाथ: खींचने से छवि खिसकती है (H)</value></data>
+  <data name="Hand_c65d489c" xml:space="preserve"><value>हाथ</value></data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_gr_ten_Rechte_c34f3b53" xml:space="preserve"><value>क्रॉप: फ़्रेम खाली किनारों के बिना सबसे बड़े आयत पर है; किनारे और कोने खींचें, SHIFT पक्षानुपात बनाए रखता है (C)</value></data>
+  <data name="N_hte_anzeigen_wo_im_Panorama_eine_Aufnahme_in_d_6049c3b6" xml:space="preserve"><value>जोड़ दिखाएँ: पैनोरमा में एक शॉट कहाँ अगले में बदलता है (O)</value></data>
+  <data name="N_hte_anzeigen_00a797c8" xml:space="preserve"><value>जोड़ दिखाएँ</value></data>
+  <data name="Von_links_nach_rechts_Ein_Klick_umrandet_die_Auf_c6a880e0" xml:space="preserve"><value>बाएँ से दाएँ। क्लिक करने पर पैनोरमा में शॉट की रूपरेखा दिखती है, X दबाए रखने पर केवल वही दिखता है।</value></data>
+  <data name="Aufnahme_mitrechnen_ed01f3c3" xml:space="preserve"><value>शॉट शामिल करें</value></data>
+  <data name="Passt_nicht_dazu_460759bf" xml:space="preserve"><value>मेल नहीं खाता</value></data>
+  <data name="Eben_h_lt_gerade_Linien_gerade_und_passt_zu_weni_214b5bed" xml:space="preserve"><value>समतल सीधी रेखाओं को सीधा रखता है और कम शॉट के लिए उपयुक्त है। बेलनाकार चौड़े पैनोरमा के लिए उपयुक्त है। स्वचालित दृश्य कोण के अनुसार चुनता है।</value></data>
+  <data name="Projektion_f5f80779" xml:space="preserve"><value>प्रक्षेपण</value></data>
+  <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>पैनोरमा संपादक में खाली किनारों के बिना खुलता है। फ़ाइल पूरा क्षेत्र रखती है, क्रॉप संपादक में बदला जा सकता है।</value></data>
+  <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>ढके हुए क्षेत्र तक क्रॉप करें</value></data>
+  <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>फ़्रेम को ढके हुए क्षेत्र पर वापस लाएँ</value></data>
 </root>

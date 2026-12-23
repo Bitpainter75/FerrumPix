@@ -91,6 +91,9 @@ Namespace ViewModels
         ''' <summary>Die Arbeitsflaeche zum Zusammenfuegen (HDR, Fokusstapel), geoeffnet aus dem
         ''' Kontextmenue der Galerie.</summary>
         Merge = 5
+        ''' <summary>Die Ansicht zum Zusammenfuegen eines Panoramas, geoeffnet aus dem Kontextmenue der
+        ''' Galerie.</summary>
+        Panorama = 6
     End Enum
 
 End Namespace

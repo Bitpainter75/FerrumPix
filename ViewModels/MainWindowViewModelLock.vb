@@ -58,6 +58,7 @@ Namespace ViewModels
         Friend ReadOnly Property ClosingNeedsQuestion As Boolean
             Get
                 If Merge IsNot Nothing AndAlso Merge.NeedsLeaveConfirmation Then Return True
+                If Panorama IsNot Nothing AndAlso Panorama.NeedsLeaveConfirmation Then Return True
                 Select Case CurrentMode
                     Case AppMode.Editor : Return Editor IsNot Nothing AndAlso Editor.HasUnsavedChanges
                     Case AppMode.Viewer : Return Viewer IsNot Nothing AndAlso Viewer.HasPendingRotationQuestion

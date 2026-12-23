@@ -8,9 +8,9 @@ Imports FerrumPix.Services
 
 Namespace ViewModels
 
-    ' "Zu HDR zusammenfuegen" und "Zu Fokusstapel zusammenfuegen" in der Galerie: welche Aufnahmen
-    ' gemeint sind, Serverbilder vorher holen (wie die Collage), dann die Arbeitsflaeche oeffnen
-    ' (MergeViewModel). Gerechnet, gezeigt und gespeichert wird dort; die Galerie liest danach nur den
+    ' "Zu HDR zusammenfuegen", "Zu Fokusstapel zusammenfuegen" und "Zu Panorama zusammenfuegen" in der
+    ' Galerie: welche Aufnahmen gemeint sind, Serverbilder vorher holen (wie die Collage), dann die Ansicht
+    ' oeffnen (MergeViewModel, PanoramaViewModel). Gerechnet, gezeigt und gespeichert wird dort; die Galerie liest danach nur den
     ' Ordner neu.
     Partial Public Class GalleryViewModel
 
@@ -116,6 +116,22 @@ Namespace ViewModels
             End Try
         End Sub
 
+        ''' <summary>Oeffnet die Ansicht fuer ein Panorama mit den markierten Aufnahmen. Ihre Reihenfolge ist
+        ''' gleich, die Lage findet der Lauf.</summary>
+        Public Async Sub OpenPanoramaView()
+            Try
+                Dim items = FocusStackSources(SelectedItems)
+                Dim resolved = If(items.Count < 2, Nothing, Await ResolveMergeSourcesAsync(items))
+                If resolved.Paths Is Nothing OrElse resolved.Paths.Count < 2 Then
+                    StatusText = LocalizationService.T("Für ein Panorama müssen mindestens zwei Aufnahmen ausgewählt sein, RAW oder TIFF, JPEG und PNG.")
+                    Return
+                End If
+                If _mainVm IsNot Nothing Then Await _mainVm.OpenPanoramaAsync(resolved.Paths, resolved.FirstSource)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Gallery.OpenPanoramaView", ex)
+            End Try
+        End Sub
+
         ''' <summary>Oeffnet ein gespeichertes Ergebnis mit Arbeitsstand wieder in der Arbeitsflaeche
         ''' (Stufe V5); der Eintrag steht nur an einer einzelnen lokalen Datei mit Marke.</summary>
         Public Async Sub OpenInMergeView()
@@ -196,18 +212,24 @@ Namespace ViewModels
                 StatusText = tooFew
                 Return
             End If
-            Dim resolved = Await ResolveLocalPathsAsync(items)
-            Dim paths = resolved.Paths
-            If paths.Count < 2 Then
+            Dim sources = Await ResolveMergeSourcesAsync(items)
+            If sources.Paths.Count < 2 Then
                 StatusText = tooFew
                 Return
             End If
+            If _mainVm IsNot Nothing Then Await _mainVm.OpenMergeAsync(kind, sources.Paths, sources.FirstSource)
+        End Function
+
+        ''' <summary>Die lokalen Pfade der Aufnahmen (Serverbilder geholt) und die Quelle, neben der das Ergebnis
+        ''' entsteht; leer, wenn es keinen lokalen Ort gibt.</summary>
+        Private Async Function ResolveMergeSourcesAsync(items As List(Of ImageItem)) As Task(Of (Paths As List(Of String), FirstSource As String))
+            Dim resolved = Await ResolveLocalPathsAsync(items)
             Dim firstLocal = items.FirstOrDefault(Function(i) Not i.IsRemoteAsset)
             Dim folder = If(firstLocal IsNot Nothing, Path.GetDirectoryName(firstLocal.FilePath),
                             If(Not _isVirtualFolder AndAlso Directory.Exists(If(CurrentFolder, "")), CurrentFolder, ""))
             Dim firstName = If(firstLocal IsNot Nothing, firstLocal.FileName, items(0).FileName)
             Dim firstSource = If(String.IsNullOrEmpty(folder), "", Path.Combine(folder, firstName))
-            If _mainVm IsNot Nothing Then Await _mainVm.OpenMergeAsync(kind, paths, firstSource)
+            Return (resolved.Paths, firstSource)
         End Function
 
         ''' <summary>Die im Editor bearbeitbaren Bilder der Galerie, wenn sie gerade diesen Ordner zeigt;

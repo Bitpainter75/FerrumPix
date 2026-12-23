@@ -15646,4 +15646,43 @@
   <data name="Schreibt_die_bereits_erkannten_Begriffe_nach_den_7818d23f" xml:space="preserve">
     <value>按照上面的开关将已识别的词条写入文件，不会重新运行模型。</value>
   </data>
+  <data name="Zu_Panorama_zusammenf_gen_1ce1666e" xml:space="preserve"><value>合并为全景图</value></data>
+  <data name="0_ist_schon_zusammengef_gt_oder_in_lineares_Lich_3706718d" xml:space="preserve"><value>{0} 已经合并或转换为线性光。全景图需要原始照片。</value></data>
+  <data name="RAW_und_fertige_Bilder_lassen_sich_nicht_zu_eine_08a4a3d6" xml:space="preserve"><value>RAW 和成品图像不能合并为同一张全景图。请只选择 RAW，或只选择 TIFF、JPEG 和 PNG。</value></data>
+  <data name="F_r_ein_Panorama_m_ssen_mindestens_zwei_Aufnahme_092d8d00" xml:space="preserve"><value>全景图至少需要选中两张照片，RAW 或 TIFF、JPEG 和 PNG。</value></data>
+  <data name="1_Aufnahme_passt_nicht_dazu_und_wurde_weggelasse_c5922333" xml:space="preserve"><value>1 张照片不匹配，已略去。</value></data>
+  <data name="0_Aufnahmen_passen_nicht_dazu_und_wurden_weggela_6f23c82c" xml:space="preserve"><value>{0} 张照片不匹配，已略去。</value></data>
+  <data name="Auf_0_MP_verkleinert_voll_w_ren_es_1_MP_700c8fcc" xml:space="preserve"><value>已缩小到 {0} MP，完整尺寸为 {1} MP。</value></data>
+  <data name="Ergebnis_0_x_1_Punkte_2_MP_25f2a002" xml:space="preserve"><value>结果：{0} x {1} 像素，{2} MP</value></data>
+  <data name="Eben_388108ab" xml:space="preserve"><value>平面</value></data>
+  <data name="Zylindrisch_6337cfcd" xml:space="preserve"><value>圆柱</value></data>
+  <data name="Bildwinkel_0_x_1_Grad_29558b01" xml:space="preserve"><value>视角 {0} x {1} 度</value></data>
+  <data name="Gew_hlt_Eben_Bildwinkel_0_x_1_Grad_18b40a5b" xml:space="preserve"><value>已选择：平面。视角 {0} x {1} 度</value></data>
+  <data name="Gew_hlt_Zylindrisch_Bildwinkel_0_x_1_Grad_3ecd99e8" xml:space="preserve"><value>已选择：圆柱。视角 {0} x {1} 度</value></data>
+  <data name="Panorama_konnte_nicht_erstellt_werden_88f6578b" xml:space="preserve"><value>无法创建全景图</value></data>
+  <data name="Panorama_wartet_auf_den_laufenden_Auftrag_29233906" xml:space="preserve"><value>全景图正在等待当前任务</value></data>
+  <data name="Panorama_abgebrochen_c5e66fd5" xml:space="preserve"><value>全景图已取消</value></data>
+  <data name="Panorama_0_von_1_Aufnahmen_gelesen_e77c25ee" xml:space="preserve"><value>全景图：已读取 {0} / {1} 张照片</value></data>
+  <data name="Panorama_Helligkeit_und_N_hte_bestimmen_e580dc5d" xml:space="preserve"><value>全景图：正在确定亮度和接缝</value></data>
+  <data name="Panorama_mischen_0_von_1_485b4c7c" xml:space="preserve"><value>全景图：正在混合，{0} / {1}</value></data>
+  <data name="Panorama_schreiben_14b36bd0" xml:space="preserve"><value>全景图：正在写入</value></data>
+  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_dieses_Pano_75f74b7b" xml:space="preserve"><value>可用内存不足以生成此全景图。</value></data>
+  <data name="Die_Aufnahmen_berlappen_sich_zu_wenig_Benachbart_e383f64c" xml:space="preserve"><value>照片重叠太少。相邻照片应有大约三分之一的共同部分。</value></data>
+  <data name="Die_Reihe_reicht_f_r_diese_Projektion_zu_weit_be02de79" xml:space="preserve"><value>该系列对这种投影来说太宽。</value></data>
+  <data name="Die_Lage_der_Aufnahmen_lie_sich_nicht_bestimmen_d2f653a6" xml:space="preserve"><value>无法确定照片的位置。</value></data>
+  <data name="Panorama_gespeichert_0_fd68f615" xml:space="preserve"><value>全景图已保存：{0}</value></data>
+  <data name="Legt_das_Panorama_neben_die_erste_Aufnahme_aus_R_41ea0fc1" xml:space="preserve"><value>将全景图保存在第一张照片旁边，RAW 存为 DNG，成品图像存为 TIFF</value></data>
+  <data name="Hand_Ziehen_verschiebt_das_Bild_H_cf98e9fa" xml:space="preserve"><value>手形：拖动以移动图像（H）</value></data>
+  <data name="Hand_c65d489c" xml:space="preserve"><value>手形</value></data>
+  <data name="Zuschnitt_der_Rahmen_liegt_auf_dem_gr_ten_Rechte_c34f3b53" xml:space="preserve"><value>裁剪：框位于没有空白边缘的最大矩形上；拖动边和角，按住 SHIFT 保持宽高比（C）</value></data>
+  <data name="N_hte_anzeigen_wo_im_Panorama_eine_Aufnahme_in_d_6049c3b6" xml:space="preserve"><value>显示接缝：全景图中一张照片过渡到下一张的位置（O）</value></data>
+  <data name="N_hte_anzeigen_00a797c8" xml:space="preserve"><value>显示接缝</value></data>
+  <data name="Von_links_nach_rechts_Ein_Klick_umrandet_die_Auf_c6a880e0" xml:space="preserve"><value>从左到右。单击会在全景图中勾出该照片，按住 X 单独显示它。</value></data>
+  <data name="Aufnahme_mitrechnen_ed01f3c3" xml:space="preserve"><value>包含此照片</value></data>
+  <data name="Passt_nicht_dazu_460759bf" xml:space="preserve"><value>不匹配</value></data>
+  <data name="Eben_h_lt_gerade_Linien_gerade_und_passt_zu_weni_214b5bed" xml:space="preserve"><value>平面让直线保持笔直，适合少量照片。圆柱适合宽幅全景图。自动按视角选择。</value></data>
+  <data name="Projektion_f5f80779" xml:space="preserve"><value>投影</value></data>
+  <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>全景图在编辑器中打开时没有空白边缘。文件保留整个画面，裁剪可在编辑器中更改。</value></data>
+  <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>裁剪到覆盖区域</value></data>
+  <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>将框重置为覆盖区域</value></data>
 </root>

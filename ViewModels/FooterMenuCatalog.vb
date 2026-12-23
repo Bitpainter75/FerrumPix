@@ -105,7 +105,7 @@ Namespace ViewModels
             Return Build("Collage erstellen", "grid-four", c)
         End Function
 
-        ''' Das Untermenue: HDR, Fokusstapel, mehrere Reihen, Ergebnis wieder oeffnen.
+        ''' Das Untermenue: HDR, Fokusstapel, Panorama, mehrere Reihen, Ergebnis wieder oeffnen.
         Public Shared Function Merging(children As IReadOnlyList(Of Object)) As AppAction
             Return New AppAction(LocalizationService.T("Zusammenfügen"), "stack", Nothing, Nothing, children)
         End Function
@@ -116,6 +116,10 @@ Namespace ViewModels
 
         Public Shared Function MergeToFocusStack(c As ICommand) As AppAction
             Return Build("Zu Fokusstapel zusammenfügen", "stack", c)
+        End Function
+
+        Public Shared Function MergeToPanorama(c As ICommand) As AppAction
+            Return Build("Zu Panorama zusammenfügen", "panorama", c)
         End Function
 
         Public Shared Function OpenInMerge(c As ICommand) As AppAction
