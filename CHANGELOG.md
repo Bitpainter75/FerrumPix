@@ -15,8 +15,9 @@
   brackets work too and become a 16-bit TIFF.
 
 - **Merge to focus stack.** A series in which the focus moves through the subject, such as a macro
-  series, becomes one picture that is sharp throughout. Slight changes in framing between the shots
-  are evened out, and long series of 30 to 50 shots work as well.
+  series, becomes one picture that is sharp throughout. Handheld series work too: FerrumPix lines the
+  shots up, also where near and far parts moved against each other. Long series of 30 to 50 shots are
+  no problem.
 
 - **A workspace for merging.** Both open in their own view with a toolbar like the editor. Compare each
   shot with the result, see which shot each spot comes from, leave shots out, and paint masks to
