@@ -55,6 +55,9 @@ Namespace Services
                 For Each p In estimate.InlierPoints
                     pair.Points.Add((p.X * f + c, p.Y * f + c, p.U * f + c, p.V * f + c))
                 Next
+                For Each p In FeatureAlignment.MatchAll(first.Working, second.Working, estimate.Detector, parallel)
+                    pair.AllPoints.Add((p.X * f + c, p.Y * f + c, p.U * f + c, p.V * f + c))
+                Next
                 If estimate.Transform IsNot Nothing Then
                     Dim toSmall = {1 / f, 0.0, -c / f, 0.0, 1 / f, -c / f, 0.0, 0.0, 1.0}
                     Dim toFull = {f, 0.0, c, 0.0, f, c, 0.0, 0.0, 1.0}

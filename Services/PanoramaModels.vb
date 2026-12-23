@@ -52,7 +52,8 @@ Namespace Services
 
     Public NotInheritable Class PanoramaOptions
         Public Property Projection As PanoramaProjectionChoice = PanoramaProjectionChoice.Automatic
-        ''' <summary>Eine gemeinsame radiale Verzeichnung k1 mitrechnen, mit Rueckhaltung gegen 0.</summary>
+        ''' <summary>Eine gemeinsame radiale Verzeichnung k1 und den Versatz der optischen Mitte
+        ''' mitrechnen, mit Rueckhaltung gegen 0.</summary>
         Public Property EstimateDistortion As Boolean = True
         ''' <summary>Hoechstzahl der Bildpunkte der Leinwand; darueber wird der Massstab kleiner.</summary>
         Public Property MaxCanvasPixels As Long = LinearLightImage.MaxPixels
@@ -73,7 +74,8 @@ Namespace Services
                 Return Points.Count
             End Get
         End Property
-        ''' <summary>Gilt das Paar nach der Regel von Brown und Lowe (2007)? Nur gueltige Paare kommen in
+        ''' <summary>Gilt das Paar, als Homographie nach der Regel von Brown und Lowe (2007) oder als reine
+        ''' Drehung (<see cref="PanoramaRotationMatcher"/>)? Nur gueltige Paare kommen in
         ''' Gruppe und Ausgleich.</summary>
         Public Property Accepted As Boolean
         ''' <summary>Traegt das Paar zum Ergebnis bei? False bei ungueltigen, bei solchen ausserhalb der Gruppe
@@ -87,6 +89,21 @@ Namespace Services
         ''' <summary>Die tragenden Paare in vollen Punkten: (X, Y) in der ersten, (U, V) in der zweiten
         ''' Aufnahme.</summary>
         Friend Property Points As New List(Of (X As Double, Y As Double, U As Double, V As Double))()
+        ''' <summary>Sitzen die Punkte auf Bruchteilen statt auf dem Raster der kleinen Fassung?</summary>
+        Friend Property Refined As Boolean
+        ''' <summary>Alle Treffer in vollen Punkten, tragend oder nicht.</summary>
+        Friend Property AllPoints As New List(Of (X As Double, Y As Double, U As Double, V As Double))()
+    End Class
+
+    ''' <summary>Eine Luecke zwischen zwei nebeneinander liegenden Aufnahmen, in Stellen der Eingabe.</summary>
+    Public NotInheritable Class PanoramaGap
+        Public Property Left As Integer
+        Public Property Right As Integer
+        ''' <summary>Drehung nach rechts von der einen zur anderen, in Grad.</summary>
+        Public Property Degrees As Double
+        ''' <summary>Verbindet kein Paar ueber diese Stelle hinweg? Dann ist sie nicht gemessen, sondern nur, was
+        ''' auf der anderen Seite des Kreises uebrig blieb. Sonst fehlen hier nur Aufnahmen.</summary>
+        Public Property Unconnected As Boolean
     End Class
 
     ''' <summary>Das Ergebnis von <see cref="PanoramaAlignmentService"/>. Alle Stellen (Frames, Gruppe,
@@ -112,6 +129,12 @@ Namespace Services
         Public Property ResidualRms As Double = Double.NaN
         ''' <summary>Gemeinsame Brennweite in Punkten nach dem Ausgleich.</summary>
         Public Property FocalLength As Double
+        ''' <summary>Ist die Brennweite nur grob bestimmt? Dann sind Bildwinkel und Woelbung der Reihe unsicher,
+        ''' die Nachbarn passen trotzdem so gut wie moeglich.</summary>
+        Public Property FocalLengthUncertain As Boolean
+        ''' <summary>Um diesen Anteil koennte die Brennweite anders sein, ohne dass die Aufnahmen merklich
+        ''' schlechter aufeinanderpassen.</summary>
+        Public Property FocalLengthTolerance As Double
         ''' <summary>Der Startwert und seine Herkunft.</summary>
         Public Property InitialFocalLength As Double
         Public Property FocalSource As PanoramaFocalSource
@@ -122,6 +145,10 @@ Namespace Services
         Public Property MixedFocalLengths As Boolean
         ''' <summary>Gemeinsame radiale Verzeichnung, 0 ohne.</summary>
         Public Property K1 As Double
+        ''' <summary>Versatz der optischen Mitte gegen die Bildmitte in Punkten; 0, wenn hoch und quer
+        ''' gemischt ist oder <see cref="PanoramaOptions.EstimateDistortion"/> aus.</summary>
+        Public Property CenterShiftX As Double
+        Public Property CenterShiftY As Double
         ''' <summary>Wurde der Horizont aus den Querachsen bestimmt? Sonst (etwa bei einer Reihe von unten nach
         ''' oben) steht das Bild nach dem Mittel der Kameras.</summary>
         Public Property HorizonFromAxes As Boolean
@@ -134,6 +161,9 @@ Namespace Services
         ''' <summary>Die Reihe schliesst sich zum Kreis. Die Leinwand ist dann der Zylinder, hinter der Mitte
         ''' aufgeschnitten; dass linker und rechter Rand aneinanderpassen, nutzt sie nicht.</summary>
         Public Property IsFullCircle As Boolean
+        ''' <summary>Stellen, an denen die Reihe nicht wie der Rest belegt ist, von links nach rechts; auch
+        ''' bei einem vollen Kreis moeglich. Leer, wenn alles in Ordnung ist.</summary>
+        Public Property Gaps As New List(Of PanoramaGap)()
     End Class
 
 End Namespace

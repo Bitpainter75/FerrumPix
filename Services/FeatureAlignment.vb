@@ -286,6 +286,21 @@ Namespace Services
             Return Match(a, b, parallel).Count
         End Function
 
+        ''' <summary>Alle gegenseitig naechsten Paare in Punkten der ersten Stufe, ohne Abbildung und ohne
+        ''' Auswahl; dieselben, aus denen <see cref="Estimate"/> mit diesem Verfahren waehlt.</summary>
+        Friend Shared Function MatchAll(reference As AlignmentImage, frame As AlignmentImage, detector As FeatureDetector,
+                                        parallel As ParallelOptions) As List(Of (X As Double, Y As Double, U As Double, V As Double))
+            Dim level = WorkingLevel(reference)
+            Dim a = FeaturesOf(reference, level, detector, parallel)
+            Dim b = FeaturesOf(frame, level, detector, parallel)
+            Dim f = CDbl(1 << level), c = (f - 1) / 2.0
+            Dim result As New List(Of (X As Double, Y As Double, U As Double, V As Double))()
+            For Each pair In Match(a, b, parallel)
+                result.Add((a.X(pair.A) * f + c, a.Y(pair.A) * f + c, b.X(pair.B) * f + c, b.Y(pair.B) * f + c))
+            Next
+            Return result
+        End Function
+
         ''' <summary>Die ersten Merkmale jedes Feldes: <see cref="Detect"/> legt sie Feld fuer Feld ab,
         ''' darin die staerksten zuerst.</summary>
         Private Shared Function StrongestPerCell(image As AlignmentImage, level As Integer, perCell As Integer,

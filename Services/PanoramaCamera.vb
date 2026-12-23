@@ -9,7 +9,7 @@ Namespace Services
     ''' Mit u = (d.x / d.z, d.y / d.z) und r^2 = |u|^2 ist der Bildpunkt
     ''' p = Mitte + FocalLength * u * (1 + K1 * r^2), das radiale Glied nach Brown (1971). Punkte zaehlen
     ''' wie ueberall ab der Mitte des ersten Bildpunkts, die Bildmitte ist also ((Breite - 1) / 2,
-    ''' (Hoehe - 1) / 2).
+    ''' (Hoehe - 1) / 2), dazu kommt der Versatz der optischen Mitte (ShiftX, ShiftY).
     '''
     ''' Die Aufnahme steht aufrecht (Drehung aus den Aufnahmedaten ist beim Lesen angewandt).
     ''' </summary>
@@ -20,18 +20,21 @@ Namespace Services
         Public Property FocalLength As Double
         ''' <summary>Radiale Verzeichnung, 0 ohne.</summary>
         Public Property K1 As Double
+        ''' <summary>Versatz der optischen Mitte gegen die Bildmitte, in Punkten.</summary>
+        Public Property ShiftX As Double
+        Public Property ShiftY As Double
         Public Property Width As Integer
         Public Property Height As Integer
 
         Public ReadOnly Property CenterX As Double
             Get
-                Return (Width - 1) / 2.0
+                Return (Width - 1) / 2.0 + ShiftX
             End Get
         End Property
 
         Public ReadOnly Property CenterY As Double
             Get
-                Return (Height - 1) / 2.0
+                Return (Height - 1) / 2.0 + ShiftY
             End Get
         End Property
 
@@ -113,7 +116,7 @@ Namespace Services
         End Function
 
         Friend Function WithRotation(rotation As Double()) As PanoramaCamera
-            Return New PanoramaCamera With {.Rotation = rotation, .FocalLength = FocalLength, .K1 = K1, .Width = Width, .Height = Height}
+            Return New PanoramaCamera With {.Rotation = rotation, .FocalLength = FocalLength, .K1 = K1, .ShiftX = ShiftX, .ShiftY = ShiftY, .Width = Width, .Height = Height}
         End Function
     End Class
 

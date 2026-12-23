@@ -26,6 +26,15 @@ Namespace Services
 
         ''' <summary>So oft fallen Paare mit grossem Rest heraus und der Ausgleich rechnet neu.</summary>
         Private Const MaxPruningRounds As Integer = 3
+        ''' <summary>Ab dieser Abweichung von den Aufnahmedaten (Logarithmus) gilt die Brennweite als
+        ''' unsicher; Rundung und Fokusatmung bleiben darunter.</summary>
+        Private Const MaxFocalChange As Double = 0.05
+        ''' <summary>Dasselbe ohne Aufnahmedaten, gegen den Spielraum der Rechnung.</summary>
+        Private Const MaxFocalTolerance As Double = 0.05
+        Private Const MinStepDegrees As Double = 1.0
+        Private Const GapStepFactor As Double = 1.6
+        ''' <summary>So oft werden die Treffer mit den gefundenen Kameradaten neu gewaehlt.</summary>
+        Private Const MaxMatchingRounds As Integer = 3
         ''' <summary>Ein Paar hat einen grossen Rest, wenn er das Dreifache des mittleren Paares ...</summary>
         Private Const PruneMedianFactor As Double = 3.0
         ''' <summary>... und zwei Punkte der kleinen Fassung uebersteigt.</summary>
@@ -92,28 +101,44 @@ Namespace Services
             End If
 
             result.Pairs = PanoramaPairFinder.Find(images, running)
-            result.Group = PanoramaPairFinder.LargestGroup(count, result.Pairs)
-            result.Omitted = Enumerable.Range(0, count).Except(result.Group).ToList()
+            Dim used = ChooseGroup(count, result)
             If result.Group.Count < 2 Then
                 result.Failure = PanoramaFailure.NoOverlap
                 Return result
             End If
-            Dim members As New HashSet(Of Integer)(result.Group)
-            Dim used = result.Pairs.Where(Function(p) p.Accepted AndAlso members.Contains(p.First)).ToList()
-
             result.HomographyFocalLength = PanoramaFocalLength.FromHomographies(images, used)
             Dim start = PanoramaFocalLength.Choose(images, metadata, result.Group, result.HomographyFocalLength)
             result.InitialFocalLength = start.FocalLength
             result.FocalSource = start.Source
             result.MixedFocalLengths = start.Mixed
 
-            Dim adjusted = Adjust(images, result, used, options, running)
+            Dim adjusted = Adjust(images, result, used, options, running, Nothing)
+            ' Mit Brennweite und Verzeichnung noch einmal ueber alle Treffer: das holt Paare zurueck, die
+            ' eine Homographie wegen der Verzeichnung nicht traegt.
+            For round = 1 To MaxMatchingRounds
+                If adjusted Is Nothing Then Exit For
+                If Not PanoramaRotationMatcher.Improve(images, result.Pairs, adjusted, running) Then Exit For
+                used = ChooseGroup(count, result)
+                adjusted = Adjust(images, result, used, options, running, adjusted)
+            Next
+            If adjusted IsNot Nothing Then
+                PanoramaPointRefiner.Refine(images, used, adjusted, running)
+                adjusted = Adjust(images, result, used, options, running, adjusted)
+            End If
             If adjusted Is Nothing Then
                 result.Failure = PanoramaFailure.NotSolvable
                 Return result
             End If
+            For Each pair In used
+                pair.Used = True
+            Next
             result.FocalLength = adjusted.FocalLength
             result.K1 = adjusted.K1
+            result.CenterShiftX = adjusted.UnturnedCamera(result.Group(0)).ShiftX
+            result.CenterShiftY = adjusted.UnturnedCamera(result.Group(0)).ShiftY
+            result.FocalLengthTolerance = adjusted.FocalLengthTolerance()
+            Dim change = Math.Abs(Math.Log(result.FocalLength / result.InitialFocalLength))
+            result.FocalLengthUncertain = If(IsTrusted(result.FocalSource), change > MaxFocalChange, result.FocalLengthTolerance > MaxFocalTolerance)
 
             Dim solved = result.Group.Select(Function(i) adjusted.CameraOf(i)).ToList()
             Dim straight = PanoramaHorizon.Straighten(solved.Select(Function(c) c.Rotation).ToList())
@@ -131,20 +156,59 @@ Namespace Services
             For i = 0 To result.Group.Count - 1
                 result.Cameras(result.Group(i)) = solved(i)
             Next
+            result.Gaps = FindGaps(result, used)
             If result.Projection Is Nothing Then result.Failure = PanoramaFailure.ProjectionNotPossible
             Return result
         End Function
 
+        ''' <summary>Kommt die Brennweite aus den Aufnahmedaten?</summary>
+        Private Shared Function IsTrusted(source As PanoramaFocalSource) As Boolean
+            Return source <= PanoramaFocalSource.CameraCropFactor
+        End Function
+
+        ''' <summary>Geht die Aufnahmen von links nach rechts durch: eine Luecke ist, wo kein Paar hinueberreicht
+        ''' (nur beim Kreis moeglich) oder wo Aufnahmen ausgelassen sind und der Schritt viel groesser ist als
+        ''' sonst.</summary>
+        Private Shared Function FindGaps(result As PanoramaAlignment, used As IReadOnlyList(Of PanoramaPair)) As List(Of PanoramaGap)
+            Dim yaw = Function(index As Integer) result.Cameras(index).YawDegrees
+            Dim turn = Function(first As Double, second As Double) second - first - 360.0 * Math.Floor((second - first) / 360.0)
+            Dim ordered = result.Group.OrderBy(Function(i) yaw(i)).ThenBy(Function(i) i).ToList()
+            Dim steps As New List(Of PanoramaGap)()
+            For place = 0 To ordered.Count - If(result.IsFullCircle, 1, 2)
+                Dim left = ordered(place), right = ordered((place + 1) Mod ordered.Count)
+                Dim middle = yaw(left) + turn(yaw(left), yaw(right)) / 2.0
+                Dim spanned = used.Any(
+                    Function(pair)
+                        Dim width = turn(yaw(pair.First), yaw(pair.Second))
+                        ' Der kuerzere Bogen des Paares, nach rechts gelesen.
+                        If width <= 180.0 Then Return turn(yaw(pair.First), middle) <= width
+                        Return turn(yaw(pair.Second), middle) <= 360.0 - width
+                    End Function)
+                steps.Add(New PanoramaGap With {.Left = left, .Right = right, .Degrees = turn(yaw(left), yaw(right)), .Unconnected = Not spanned})
+            Next
+            ' Uebereinander liegende Aufnahmen (mehrere Zeilen) sagen nichts ueber den ueblichen Schritt.
+            Dim usual = PanoramaMath.Median(steps.Where(Function(s) s.Degrees > MinStepDegrees).Select(Function(s) s.Degrees).ToList())
+            Return steps.Where(Function(s) s.Unconnected OrElse (result.Omitted.Count > 0 AndAlso s.Degrees > GapStepFactor * usual)).ToList()
+        End Function
+
+        ''' <summary>Setzt Gruppe und Ausgelassene und gibt die gueltigen Paare der Gruppe zurueck.</summary>
+        Private Shared Function ChooseGroup(count As Integer, result As PanoramaAlignment) As List(Of PanoramaPair)
+            result.Group = PanoramaPairFinder.LargestGroup(count, result.Pairs)
+            result.Omitted = Enumerable.Range(0, count).Except(result.Group).ToList()
+            Dim members As New HashSet(Of Integer)(result.Group)
+            Return result.Pairs.Where(Function(p) p.Accepted AndAlso members.Contains(p.First)).ToList()
+        End Function
+
         ''' <summary>Ausgleich mit Aussortieren: Paare mit grossem Rest fallen heraus, die schlechtesten zuerst,
-        ''' solange die Gruppe ohne sie zusammenhaengt. Kuerzt <paramref name="used"/>, setzt Rest und
-        ''' Verwendung der Paare. Nothing, wenn keine Loesung herauskommt.</summary>
+        ''' solange die Gruppe ohne sie zusammenhaengt. Kuerzt <paramref name="used"/> und setzt den
+        ''' Rest der Paare. Nothing, wenn keine Loesung herauskommt.</summary>
         Private Shared Function Adjust(images As IReadOnlyList(Of PanoramaFrame), result As PanoramaAlignment, used As List(Of PanoramaPair),
-                                       options As PanoramaOptions, parallel As ParallelOptions) As PanoramaBundleAdjustment
-            Dim trusted = result.FocalSource <= PanoramaFocalSource.CameraCropFactor
+                                       options As PanoramaOptions, parallel As ParallelOptions, previous As PanoramaBundleAdjustment) As PanoramaBundleAdjustment
+            Dim trusted = IsTrusted(result.FocalSource)
             Dim noise = CDbl(result.Group.Max(Function(i) images(i).Factor))
             Dim adjusted As PanoramaBundleAdjustment = Nothing
             For round = 0 To MaxPruningRounds
-                adjusted = PanoramaBundleAdjustment.Run(images, result.Group, used, result.InitialFocalLength, trusted, options.EstimateDistortion, parallel)
+                adjusted = PanoramaBundleAdjustment.Run(images, result.Group, used, result.InitialFocalLength, trusted, options.EstimateDistortion, parallel, If(adjusted, previous))
                 If adjusted Is Nothing Then Return Nothing
                 result.ResidualRms = adjusted.MeasureResiduals(used)
                 If round = MaxPruningRounds Then Exit For
@@ -160,9 +224,6 @@ Namespace Services
             Dim first = images(result.Group(0))
             Dim diagonal = Math.Sqrt(CDbl(first.Width) * first.Width + CDbl(first.Height) * first.Height)
             If Not (result.ResidualRms <= MaxResidualShare * diagonal) Then Return Nothing
-            For Each pair In used
-                pair.Used = True
-            Next
             Return adjusted
         End Function
 
