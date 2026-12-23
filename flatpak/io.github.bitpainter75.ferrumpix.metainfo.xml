@@ -112,6 +112,26 @@
 
   <releases>
 
+    <release version="1.0.4-1" date="2026-12-23">
+      <description>
+        <p>This update merges exposure brackets to HDR and focus series to one sharp picture:</p>
+        <p xml:lang="de">Dieses Update fügt Belichtungsreihen zu HDR und Fokusreihen zu einem durchgehend scharfen Bild zusammen:</p>
+        <ul>
+          <li>Merge an exposure bracket to HDR, from a tripod or handheld. Raw files become a DNG that you develop like any other raw, and people or branches that moved are taken from a single shot.</li>
+          <li xml:lang="de">Belichtungsreihen lassen sich zu HDR zusammenfügen, vom Stativ oder aus der Hand. Aus RAW-Dateien wird eine DNG, die du wie jede andere RAW entwickelst, und was sich bewegt hat, kommt aus einer einzigen Aufnahme.</li>
+          <li>Merge a focus series, such as a macro series, into one picture that is sharp throughout, also from handheld shots.</li>
+          <li xml:lang="de">Fokusreihen, etwa Makroaufnahmen, werden zu einem durchgehend scharfen Bild, auch bei Aufnahmen aus der Hand.</li>
+          <li>Both open in their own workspace: compare each shot with the result, see which shot each spot comes from, and paint masks to decide where a shot is used. A saved result can be continued later.</li>
+          <li xml:lang="de">Beides öffnet sich in einer eigenen Arbeitsfläche: Du vergleichst jede Aufnahme mit dem Ergebnis, siehst, woher jede Stelle kommt, und legst mit Masken fest, wo eine Aufnahme verwendet wird. Ein gespeichertes Ergebnis lässt sich später weiter bearbeiten.</li>
+          <li>Several series can be merged in one go, and the lined up shots can be saved as layers in a PSD or TIFF.</li>
+          <li xml:lang="de">Mehrere Reihen lassen sich in einem Durchgang zusammenfügen, und die ausgerichteten Aufnahmen lassen sich als Ebenen in einer PSD oder TIFF speichern.</li>
+          <li>Raw photos can be converted to a linear DNG without any extra program, with lens correction and denoising built in if you like.</li>
+          <li xml:lang="de">RAW-Fotos lassen sich ohne weiteres Programm in eine lineare DNG umwandeln, auf Wunsch mit eingerechneter Objektivkorrektur und Entrauschen.</li>
+          <li>The gallery shows the path of the open folder in the title bar, and a button in the footer finds similar pictures.</li>
+          <li xml:lang="de">Die Galerie zeigt den Pfad des offenen Ordners in der Titelleiste, und ein Knopf in der Fußleiste findet ähnliche Bilder.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.3-1" date="2026-12-22">
       <description>
         <p>This update sorts the settings into categories and fixes many problems found in a review of the whole app:</p>
