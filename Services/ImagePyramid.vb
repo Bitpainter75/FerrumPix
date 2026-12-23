@@ -112,6 +112,53 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Zaehlt die vergroesserte Stufe mal <paramref name="factor"/> zu <paramref name="target"/>
+        ''' hinzu: dasselbe wie <see cref="Expand"/> und danach addieren, aber ohne das vergroesserte Bild je
+        ''' ganz im Speicher zu haben.</summary>
+        Public Shared Sub AddExpanded(target As PyramidLevel, source As PyramidLevel, factor As Single, parallel As ParallelOptions)
+            Const RowsPerPart As Integer = 64
+            Dim width = target.Width, height = target.Height, c = target.Channels
+            Dim sw = source.Width, sh = source.Height
+            Dim src = source.Values, dst = target.Values
+            System.Threading.Tasks.Parallel.For(0, (height + RowsPerPart - 1) \ RowsPerPart, parallel,
+                Sub(part)
+                    ' Drei verbreiterte Zeilen der Quelle, die naechste an der Stelle Zeile Mod 3.
+                    Dim rows = {New Single(width * c - 1) {}, New Single(width * c - 1) {}, New Single(width * c - 1) {}}
+                    Dim held = {-1, -1, -1}
+                    For y = part * RowsPerPart To Math.Min(height, (part + 1) * RowsPerPart) - 1
+                        Dim j = y \ 2
+                        Dim ya = Math.Max(0, j - 1), yb = Math.Min(sh - 1, j), yn = Math.Min(sh - 1, j + 1)
+                        For Each sy In {ya, yb, yn}
+                            If held(sy Mod 3) = sy Then Continue For
+                            WidenRow(src, sy * sw * c, sw, rows(sy Mod 3), width, c)
+                            held(sy Mod 3) = sy
+                        Next
+                        Dim above = rows(ya Mod 3), own = rows(yb Mod 3), below = rows(yn Mod 3)
+                        Dim start = y * width * c
+                        If y Mod 2 = 0 Then
+                            For i = 0 To width * c - 1
+                                dst(start + i) += factor * CSng((above(i) + 6.0 * own(i) + below(i)) / 8.0)
+                            Next
+                        Else
+                            For i = 0 To width * c - 1
+                                dst(start + i) += factor * CSng((own(i) + below(i)) / 2.0)
+                            Next
+                        End If
+                    Next
+                End Sub)
+        End Sub
+
+        ''' <summary>Eine Zeile der Quelle auf <paramref name="width"/> Punkte, wie in <see cref="Expand"/>.</summary>
+        Private Shared Sub WidenRow(src As Single(), start As Integer, sw As Integer, row As Single(), width As Integer, c As Integer)
+            For x = 0 To width - 1
+                Dim i = x \ 2
+                Dim left = start + Math.Max(0, i - 1) * c, own = start + Math.Min(sw - 1, i) * c, right = start + Math.Min(sw - 1, i + 1) * c
+                For k = 0 To c - 1
+                    row(x * c + k) = If(x Mod 2 = 0, CSng((src(left + k) + 6.0 * src(own + k) + src(right + k)) / 8.0), CSng((src(own + k) + src(right + k)) / 2.0))
+                Next
+            Next
+        End Sub
+
         ''' <summary>Die Gauss-Pyramide mit <paramref name="levels"/> Stufen, die erste ist die Quelle.</summary>
         Public Shared Function Gaussian(source As PyramidLevel, levels As Integer, parallel As ParallelOptions) As List(Of PyramidLevel)
             Dim result As New List(Of PyramidLevel) From {source}

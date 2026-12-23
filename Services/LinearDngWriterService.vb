@@ -66,6 +66,14 @@ Namespace Services
         Public Property CameraBaseOffset As Double = Double.NaN
         ''' <summary>Stichwoerter fuer dc:subject im XMP der Datei; leer ohne.</summary>
         Public Property Keywords As New List(Of String)()
+
+        ''' <summary>Alle Angaben ohne die Bildpunkte, damit diese frei werden koennen.</summary>
+        Friend Function WithoutPixels() As LinearDngImage
+            Dim copy = CType(MemberwiseClone(), LinearDngImage)
+            copy.Pixels = Nothing
+            copy.Keywords = New List(Of String)(Keywords)
+            Return copy
+        End Function
     End Class
 
     ''' <summary>Die eingebettete Vorschau einer linearen DNG: ein JPEG in sRGB und seine Masse.</summary>

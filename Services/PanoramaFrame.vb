@@ -71,10 +71,64 @@ Namespace Services
         End Function
     End Class
 
+    ''' <summary>Die Mittel quadratischer Bloecke einer Aufnahme in linearem Licht, wie die Datei sie liefert:
+    ''' ohne Weissabgleich, Vignette oder Helligkeitsangleich. Ein angeschnittener Block am rechten und
+    ''' unteren Rand faellt weg.</summary>
+    Friend NotInheritable Class PanoramaThumbnail
+        ''' <summary>Ab diesem Wert gilt ein Kanal als am Anschlag.</summary>
+        Public Const ClippedLevel As Single = 0.95F
+
+        ''' <summary>Seite eines Blocks in vollen Punkten.</summary>
+        Public Property Block As Integer
+        Public Property Width As Integer
+        Public Property Height As Integer
+        ''' <summary>Drei Werte je Block.</summary>
+        Public Property Pixels As Single()
+        ''' <summary>1, wenn ein Punkt des Blocks am Anschlag ist.</summary>
+        Public Property Clipped As Byte()
+        ''' <summary>Kehrwert des Aufnahmeweiss je Kanal; bei fertigen Bildern 1.</summary>
+        Public Property WhiteBalance As Double()
+        ''' <summary>Kommt die Aufnahme aus einer RAW (Kamera-RGB)?</summary>
+        Public Property IsCameraRgb As Boolean
+
+        Public Shared Function FromImage(image As LinearDngImage, block As Integer, parallel As ParallelOptions) As PanoramaThumbnail
+            If parallel Is Nothing Then parallel = New ParallelOptions()
+            block = Math.Max(1, Math.Min(block, Math.Min(image.Width, image.Height)))
+            Dim w = image.Width \ block, h = image.Height \ block, stride = image.Width
+            Dim values(w * h * 3 - 1) As Single
+            Dim clipped(w * h - 1) As Byte
+            Dim source = image.Pixels
+            System.Threading.Tasks.Parallel.For(0, h, parallel,
+                Sub(y)
+                    For x = 0 To w - 1
+                        Dim r = 0.0, g = 0.0, b = 0.0
+                        Dim highest = 0.0F
+                        For dy = 0 To block - 1
+                            Dim o = ((y * block + dy) * stride + x * block) * 3
+                            For dx = 0 To block - 1
+                                Dim vr = source(o), vg = source(o + 1), vb = source(o + 2)
+                                r += vr : g += vg : b += vb
+                                highest = Math.Max(highest, Math.Max(vr, Math.Max(vg, vb)))
+                                o += 3
+                            Next
+                        Next
+                        Dim t = y * w + x, n = CDbl(block) * block
+                        values(t * 3) = CSng(r / n) : values(t * 3 + 1) = CSng(g / n) : values(t * 3 + 2) = CSng(b / n)
+                        If highest >= ClippedLevel Then clipped(t) = 1
+                    Next
+                End Sub)
+            Dim balance = {1.0, 1.0, 1.0}
+            If image.AsShotNeutral IsNot Nothing Then balance = image.AsShotNeutral.Select(Function(v) If(v > 0, 1.0 / v, 1.0)).ToArray()
+            Return New PanoramaThumbnail With {.Block = block, .Width = w, .Height = h, .Pixels = values, .Clipped = clipped,
+                                               .WhiteBalance = balance, .IsCameraRgb = image.AsShotNeutral IsNot Nothing}
+        End Function
+    End Class
+
     ''' <summary>
     ''' Eine Aufnahme, wie die Bestimmung der Lage sie behaelt: die Masse des vollen Bildes und eine
     ''' kleine Fassung der logarithmischen Helligkeit fuer die Merkmale (hoechstens
-    ''' <see cref="FeatureAlignment.TargetPixels"/> Punkte). Die Bildpunkte selbst bleiben nicht im
+    ''' <see cref="FeatureAlignment.TargetPixels"/> Punkte), dazu eine noch kleinere in Farbe fuer Helligkeit
+    ''' und Naht (<see cref="PanoramaThumbnail"/>). Die Bildpunkte selbst bleiben nicht im
     ''' Speicher: eine Reihe aus vielen Aufnahmen passte sonst nicht hinein.
     ''' </summary>
     Public NotInheritable Class PanoramaFrame
@@ -86,6 +140,7 @@ Namespace Services
         Public Property Factor As Integer = 1
         ''' <summary>Die kleine Fassung mit einer einzigen Stufe.</summary>
         Friend Property Working As AlignmentImage
+        Friend Property Thumbnail As PanoramaThumbnail
 
         ''' <summary>Rechnet die kleine Fassung einer Aufnahme. Danach wird <paramref name="image"/> nicht
         ''' mehr gebraucht. Nothing bei unbrauchbaren Massen.</summary>
@@ -101,7 +156,8 @@ Namespace Services
             Dim small As New AlignmentImage()
             small.Levels.Add(full.Levels(level))
             Return New PanoramaFrame With {.Path = If(image.MetadataSourcePath, ""), .Width = image.Width, .Height = image.Height,
-                                           .Factor = 1 << level, .Working = small}
+                                           .Factor = 1 << level, .Working = small,
+                                           .Thumbnail = PanoramaThumbnail.FromImage(image, 2 << level, parallel)}
         End Function
 
         ''' <summary>Laedt die Bildpunkte einer Datei, aufrecht: eine RAW als lineares Kamera-RGB, sonst das

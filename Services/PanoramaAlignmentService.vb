@@ -95,6 +95,7 @@ Namespace Services
             End If
             Dim count = images.Count
             result.Cameras = New PanoramaCamera(count - 1) {}
+            result.Frames = images
             If Not HaveSameSize(images) Then
                 result.Failure = PanoramaFailure.DifferentSizes
                 Return result
@@ -239,7 +240,7 @@ Namespace Services
 
         ''' <summary>Fadenzahl und Planer des Aufrufers mit dem Abbruch; ohne eigenen Abbruch gilt der des
         ''' Aufrufers.</summary>
-        Private Shared Function WithCancellation(parallel As ParallelOptions, cancellation As CancellationToken) As ParallelOptions
+        Friend Shared Function WithCancellation(parallel As ParallelOptions, cancellation As CancellationToken) As ParallelOptions
             If parallel Is Nothing Then Return New ParallelOptions With {.CancellationToken = cancellation}
             Return New ParallelOptions With {.MaxDegreeOfParallelism = parallel.MaxDegreeOfParallelism, .TaskScheduler = parallel.TaskScheduler,
                                              .CancellationToken = If(cancellation.CanBeCanceled, cancellation, parallel.CancellationToken)}

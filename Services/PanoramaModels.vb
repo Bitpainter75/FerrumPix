@@ -117,6 +117,8 @@ Namespace Services
         End Property
         ''' <summary>Je Aufnahme die Kamera, Nothing fuer eine ausgelassene.</summary>
         Public Property Cameras As PanoramaCamera() = Array.Empty(Of PanoramaCamera)()
+        ''' <summary>Die Aufnahmen in ihren kleinen Fassungen, fuer <see cref="PanoramaRenderService"/>.</summary>
+        Friend Property Frames As IReadOnlyList(Of PanoramaFrame)
         ''' <summary>Die groesste zusammenhaengende Gruppe, aufsteigend.</summary>
         Public Property Group As New List(Of Integer)()
         ''' <summary>Die Aufnahmen, die zu keiner anderen der Gruppe passen.</summary>

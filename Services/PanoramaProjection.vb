@@ -27,6 +27,8 @@ Namespace Services
         Public Const PlanarLimitDegrees As Double = 90.0
         ''' <summary>Abstand der Stuetzpunkte am Rand einer Aufnahme, in Punkten.</summary>
         Private Const BorderStep As Integer = 16
+        ''' <summary>Die Breite eines vollen Kreises ist ein Vielfaches davon.</summary>
+        Friend Const CircleStep As Integer = 128
 
         Public ReadOnly Property Kind As PanoramaProjectionKind
         ''' <summary>Welt nach Rahmen der Projektion, 3 x 3 zeilenweise.</summary>
@@ -154,6 +156,14 @@ Namespace Services
                 width = CInt(Math.Floor((right - left) * scale)) + If(fullCircle, 0, 1)
                 height = CInt(Math.Floor((bottom - top) * scale)) + 1
                 If width < 1 Then Return Nothing
+                If fullCircle Then
+                    ' Der Umfang geht genau auf, sonst laegen der erste Punkt und der hinter dem letzten nicht
+                    ' auf derselben Richtung; ein Vielfaches von CircleStep, damit auch die Stufen der
+                    ' Ueberblendung am Schnitt aufeinanderpassen.
+                    If width >= CircleStep * 8 Then width -= width Mod CircleStep
+                    scale = width / (2.0 * Math.PI)
+                    height = CInt(Math.Floor((bottom - top) * scale)) + 1
+                End If
                 If CLng(width) * height <= allowed Then Exit Do
                 If width = 1 AndAlso height = 1 Then Exit Do
                 scale *= 0.9998
