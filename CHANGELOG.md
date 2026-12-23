@@ -31,3 +31,5 @@
 - **Folders with an emoji in their name.** Renaming or moving such a folder no longer costs the ratings,
   keywords and people of the pictures inside.
 - **Photo libraries of macOS.** The gallery and the catalog no longer look inside them.
+- **Watermark presets.** A preset you have just chosen in the editor can be deleted again. Saving or
+  deleting one preset no longer removes outline, gradient, shadow, glow and font style from the presets.

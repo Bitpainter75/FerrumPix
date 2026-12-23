@@ -2873,23 +2873,9 @@ Namespace ViewModels
 
         Private Sub PersistWatermarkPresets()
             AppSettingsService.Update(Sub(s)
-                                          s.WatermarkPresets = _watermarkPresets.Select(Function(p) New WatermarkPresetSettings With {
-                .Id = p.Id,
-                .Name = p.Name,
-                .Text = p.Text,
-                .ImagePath = p.ImagePath,
-                .OffsetXPixels = p.OffsetXPixels,
-                .OffsetYPixels = p.OffsetYPixels,
-                .WidthPixels = p.WidthPixels,
-                .HeightPixels = p.HeightPixels,
-                .Anchor = p.Anchor,
-                .LockAspect = p.LockAspect,
-                .RotationDegrees = p.RotationDegrees,
-                .Opacity = p.Opacity,
-                .FontFamily = p.FontFamily,
-                .FontSizePixels = p.FontSizePixels,
-                .FillColor = p.FillColor
-            }).ToList()
+                                          ' Ganze Kopien: eine Aufzaehlung der Felder verlor hier jedes, das spaeter dazukam,
+                                          ' und zwar in allen Vorlagen, nicht nur in der gespeicherten.
+                                          s.WatermarkPresets = _watermarkPresets.Select(Function(p) p.Clone()).ToList()
                                       End Sub)
             LoadWatermarkPresets()
         End Sub
@@ -31456,6 +31442,9 @@ Namespace ViewModels
                 .IsVisible = _annotationIsVisible,
                 .FillKind = _annotationFillKind
             }
+            ' Die gewaehlte Vorlage gehoert von Anfang an zum Objekt: das Laden der neuen Markierung
+            ' leert sonst die Wahl, und "Loeschen" findet keine Vorlage mehr.
+            If normalizedKind = "Watermark" Then annotation.WatermarkPresetName = If(_selectedWatermarkPresetName, "")
             ApplyGradientBuffersTo(annotation)
             HardenAnnotationBuffersForNewObject()
             _annotations.Add(annotation)
