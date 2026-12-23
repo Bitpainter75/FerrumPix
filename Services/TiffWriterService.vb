@@ -113,19 +113,21 @@ Namespace Services
         ''' <paramref name="layers"/>: der Ebenenblock fuer Tag 37724
         ''' (<see cref="PsdWriterService.LayerBlock.WriteTiffImageSourceData"/>), Nothing ohne Ebenen. Er
         ''' steht als letztes in der Datei und wird aus dem Block in sie kopiert, nie ganz im Speicher.
-        ''' Passt er nicht in ein klassisches TIFF, entsteht keine Datei (False), statt still ohne Ebenen.</summary>
+        ''' Passt er nicht in ein klassisches TIFF, entsteht keine Datei (False), statt still ohne Ebenen.
+        ''' Ein Abbruch kommt als OperationCanceledException heraus und hinterlaesst keine Datei.</summary>
         Friend Shared Function WriteWithProfile(targetPath As String, bitmap As SKBitmap,
                                                 metadata As ExifBuilderService.ExifFieldSet,
                                                 copyrightText As String,
                                                 iccProfile As Byte(),
-                                                Optional layers As PsdWriterService.LayerBlock = Nothing) As Boolean
+                                                Optional layers As PsdWriterService.LayerBlock = Nothing,
+                                                Optional cancellation As Threading.CancellationToken = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse bitmap Is Nothing Then Return False
             If bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return False
 
             ' Erst in den Speicher: die Verzeichnisse werden hinten angehaengt und der Kopf danach
             ' umgebogen, und die Datei selbst entsteht wie alle anderen ueber die Nachbardatei.
             Using encoded As New MemoryStream()
-                If Not EncodePixelsWithProfile(encoded, bitmap, metadata, copyrightText, iccProfile) Then Return False
+                If Not EncodePixelsWithProfile(encoded, bitmap, metadata, copyrightText, iccProfile, cancellation) Then Return False
                 If metadata IsNot Nothing OrElse layers IsNot Nothing Then
                     If Not AppendDirectories(encoded, metadata, layers) AndAlso layers IsNot Nothing Then Return False
                 End If
@@ -133,6 +135,7 @@ Namespace Services
                     Sub(fs)
                         encoded.WriteTo(fs)
                         layers?.WriteTiffImageSourceData(fs)
+                        cancellation.ThrowIfCancellationRequested()
                     End Sub)
             End Using
         End Function
@@ -146,7 +149,8 @@ Namespace Services
         Private Shared Function EncodePixelsWithProfile(output As MemoryStream, bitmap As SKBitmap,
                                                         metadata As ExifBuilderService.ExifFieldSet,
                                                         copyrightText As String,
-                                                        iccProfile As Byte()) As Boolean
+                                                        iccProfile As Byte(),
+                                                        Optional cancellation As Threading.CancellationToken = Nothing) As Boolean
             Dim width = bitmap.Width
             Dim height = bitmap.Height
 
@@ -202,7 +206,10 @@ Namespace Services
                     Dim ok = StripEncoding.EncodeInOrder(Of Byte(), MemoryStream)(
                         StripEncoding.StripCount(height, rowsPerStrip),
                         Function() New Byte(bufferBytes - 1) {},
-                        Function(buffer, strip) PackStrip(pixmap, strip, rowsPerStrip, deep, samples, buffer, outputs),
+                        Function(buffer, strip)
+                            cancellation.ThrowIfCancellationRequested()
+                            Return PackStrip(pixmap, strip, rowsPerStrip, deep, samples, buffer, outputs)
+                        End Function,
                         Function(strip, packed)
                             Dim written = tif.WriteRawStrip(strip, packed.GetBuffer(), CInt(packed.Length)) >= 0
                             outputs.Return(packed)

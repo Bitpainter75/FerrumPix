@@ -25,6 +25,9 @@ Namespace Services
         Private Const MinCosine As Double = 0.17364817766693041
         ''' <summary>Bis zu diesem waagerechten Bildwinkel waehlt die Automatik die Ebene (Grad).</summary>
         Public Const PlanarLimitDegrees As Double = 90.0
+        ''' <summary>Laenger wird keine Kante: LibRaw nennt Masse mit 16 Bit, und <see cref="LinearLightImage"/>
+        ''' nimmt nicht mehr an.</summary>
+        Private Const LongestEdge As Double = 65534.0
         ''' <summary>Abstand der Stuetzpunkte am Rand einer Aufnahme, in Punkten.</summary>
         Private Const BorderStep As Integer = 16
         ''' <summary>Die Breite eines vollen Kreises ist ein Vielfaches davon.</summary>
@@ -41,6 +44,13 @@ Namespace Services
         Public ReadOnly Property OriginY As Double
         Public ReadOnly Property CanvasWidth As Integer
         Public ReadOnly Property CanvasHeight As Integer
+        ''' <summary>Masse der Leinwand im vollen Massstab der Aufnahmen; groesser als die Leinwand, wenn die
+        ''' Obergrenze griff (<see cref="IsReduced"/>).</summary>
+        Public ReadOnly Property FullWidth As Long
+        Public ReadOnly Property FullHeight As Long
+        ''' <summary>Musste die Leinwand kleiner werden, als die Aufnahmen hergeben? Die Grenze ist
+        ''' <see cref="PanoramaOptions.MaxCanvasPixels"/> oder die laengste erlaubte Kante.</summary>
+        Public ReadOnly Property IsReduced As Boolean
 
         ''' <summary>Was die Aufnahmen am Himmel einnehmen, in der gerade gestellten Welt.</summary>
         Friend NotInheritable Class Coverage
@@ -131,7 +141,7 @@ Namespace Services
         ''' <summary>Leinwand um alle Aufnahmen, im Massstab ihrer Brennweite, solange die Obergrenze reicht.</summary>
         Private Shared Function Fit(cameras As IReadOnlyList(Of PanoramaCamera), kind As PanoramaProjectionKind, view As Double(),
                                     fullCircle As Boolean, maxPixels As Long) As PanoramaProjection
-            Dim unit As New PanoramaProjection(kind, view, 1.0, 1.0, 0.0, 0.0, 0, 0)
+            Dim unit As New PanoramaProjection(kind, view, 1.0, 1.0, 0.0, 0.0, 0, 0, 0, 0, False)
             Dim left = Double.PositiveInfinity, right = Double.NegativeInfinity
             Dim top = Double.PositiveInfinity, bottom = Double.NegativeInfinity
             For Each camera In cameras
@@ -148,7 +158,8 @@ Namespace Services
             Dim focalLength = cameras(0).FocalLength
             Dim allowed = Math.Max(1L, Math.Min(maxPixels, LinearLightImage.MaxPixels))
             Dim scale = Math.Min(focalLength, Math.Sqrt(allowed / ((right - left) * (bottom - top))))
-            scale = Math.Min(scale, 65534.0 / Math.Max(right - left, bottom - top))
+            scale = Math.Min(scale, LongestEdge / Math.Max(right - left, bottom - top))
+            Dim reduced = scale < focalLength
             Dim width As Integer, height As Integer
             Do
                 ' Der letzte Bildpunkt liegt noch im gedeckten Bereich; beim vollen Kreis kommt der Punkt bei
@@ -167,12 +178,19 @@ Namespace Services
                 If CLng(width) * height <= allowed Then Exit Do
                 If width = 1 AndAlso height = 1 Then Exit Do
                 scale *= 0.9998
+                reduced = True
             Loop
-            Return New PanoramaProjection(kind, view, scale, scale / focalLength, left * scale, top * scale, width, height)
+            Dim fullWidth = CLng(width), fullHeight = CLng(height)
+            If reduced Then
+                fullWidth = CLng(Math.Floor((right - left) * focalLength)) + If(fullCircle, 0, 1)
+                fullHeight = CLng(Math.Floor((bottom - top) * focalLength)) + 1
+            End If
+            Return New PanoramaProjection(kind, view, scale, scale / focalLength, left * scale, top * scale, width, height, fullWidth, fullHeight, reduced)
         End Function
 
         Private Sub New(kind As PanoramaProjectionKind, view As Double(), scale As Double, relativeScale As Double,
-                        originX As Double, originY As Double, canvasWidth As Integer, canvasHeight As Integer)
+                        originX As Double, originY As Double, canvasWidth As Integer, canvasHeight As Integer,
+                        fullWidth As Long, fullHeight As Long, isReduced As Boolean)
             Me.Kind = kind
             Me.View = view
             Me.Scale = scale
@@ -181,6 +199,9 @@ Namespace Services
             Me.OriginY = originY
             Me.CanvasWidth = canvasWidth
             Me.CanvasHeight = canvasHeight
+            Me.FullWidth = fullWidth
+            Me.FullHeight = fullHeight
+            Me.IsReduced = isReduced
         End Sub
 
         ''' <summary>Die Richtung der Welt, die ein Leinwandpunkt zeigt (Laenge beliebig).</summary>

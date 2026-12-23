@@ -33,18 +33,28 @@ Namespace Services
             0.212671, 0.71516, 0.072169,
             0.019334, 0.119193, 0.950227}
 
+        ''' <summary>LibRaws Fehlernummer fuer fehlenden Speicher (LIBRAW_UNSUFFICIENT_MEMORY).</summary>
+        Private Const LibRawOutOfMemory As Integer = -100007
+
         ''' <summary>Die RAW als lineares Kamera-RGB mit Matrix, Aufnahmeweiss und Aufnahmedaten fuer
         ''' eine lineare DNG, oder Nothing. Laeuft durch <see cref="DecodeGate"/>.</summary>
         Friend Shared Function TryDecodeCameraRgb(path As String) As LinearDngImage
+            Return DecodeCameraRgb(path, throwWithoutMemory:=False)
+        End Function
+
+        ''' <summary>Wie <see cref="TryDecodeCameraRgb"/>; mit <paramref name="throwWithoutMemory"/> wird
+        ''' fehlender Speicher zur OutOfMemoryException, statt wie eine unlesbare Datei Nothing zu
+        ''' ergeben.</summary>
+        Friend Shared Function DecodeCameraRgb(path As String, throwWithoutMemory As Boolean) As LinearDngImage
             If String.IsNullOrWhiteSpace(path) OrElse IsLinearLightSource(path) OrElse Not IsAvailable Then Return Nothing
             If _setOutputColor Is Nothing OrElse _setUserMul Is Nothing OrElse _setGamma Is Nothing OrElse
                _setNoAutoBright Is Nothing OrElse _setHighlight Is Nothing OrElse _getRgbCam Is Nothing OrElse
                _getPreMul Is Nothing Then Return Nothing
             Dim result = DecodeGate.Run(
                 Function()
-                    If _reentrant Then Return DecodeCameraRgbCore(path)
+                    If _reentrant Then Return DecodeCameraRgbCore(path, throwWithoutMemory)
                     SyncLock _nativeLock
-                        Return DecodeCameraRgbCore(path)
+                        Return DecodeCameraRgbCore(path, throwWithoutMemory)
                     End SyncLock
                 End Function)
             If result Is Nothing Then Return Nothing
@@ -68,7 +78,14 @@ Namespace Services
             Return result
         End Function
 
-        Private Shared Function DecodeCameraRgbCore(path As String) As LinearDngImage
+        ''' <summary>Gibt den Rueckgabewert von LibRaw weiter; fehlender Speicher wird auf Wunsch zur
+        ''' Ausnahme.</summary>
+        Private Shared Function CheckedForMemory(code As Integer, throwWithoutMemory As Boolean) As Integer
+            If throwWithoutMemory AndAlso code = LibRawOutOfMemory Then Throw New OutOfMemoryException("LibRaw")
+            Return code
+        End Function
+
+        Private Shared Function DecodeCameraRgbCore(path As String, throwWithoutMemory As Boolean) As LinearDngImage
             Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
             Dim pathPtr As IntPtr = IntPtr.Zero
@@ -76,7 +93,7 @@ Namespace Services
             Try
                 pathPtr = StringToUtf8(path)
                 If _openFile(handle, pathPtr) <> 0 Then Return Nothing
-                If UnpackChecked(handle, path) <> 0 Then Return Nothing
+                If CheckedForMemory(UnpackChecked(handle, path), throwWithoutMemory) <> 0 Then Return Nothing
                 ApplyDngBadPixels(handle, path)
                 TryApplyLevelOverride(handle, path)
                 If OwnCameraMatrix(handle) IsNot Nothing OrElse HasBakedWhiteBalance(handle) Then Return Nothing
@@ -100,9 +117,10 @@ Namespace Services
                 For i = 0 To 3
                     _setUserMul.Invoke(handle, i, camMul(i))
                 Next
-                If NoteIfCancelled(NativeProcess(handle), path, "Entwickeln") <> 0 Then Return Nothing
+                If CheckedForMemory(NoteIfCancelled(NativeProcess(handle), path, "Entwickeln"), throwWithoutMemory) <> 0 Then Return Nothing
                 Dim errc = 0
                 image = NativeMakeMemImage(handle, errc)
+                CheckedForMemory(errc, throwWithoutMemory)
                 If image = IntPtr.Zero OrElse errc <> 0 Then Return Nothing
                 Dim imageType = Marshal.ReadInt32(image, 0)
                 Dim height = CInt(CUShort(Marshal.ReadInt16(image, 4)))
@@ -136,6 +154,8 @@ Namespace Services
                 Return New LinearDngImage With {
                     .Width = width, .Height = height, .Pixels = pixels,
                     .ColorMatrix = colorMatrix, .AsShotNeutral = neutral}
+            Catch ex As OutOfMemoryException When throwWithoutMemory
+                Throw
             Catch
                 Return Nothing
             Finally

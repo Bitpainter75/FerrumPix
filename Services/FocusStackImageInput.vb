@@ -3,6 +3,7 @@ Imports System.Collections.Generic
 Imports System.IO
 Imports System.IO.Compression
 Imports System.Runtime.InteropServices
+Imports System.Threading
 Imports System.Threading.Tasks
 Imports SkiaSharp
 
@@ -100,6 +101,12 @@ Namespace Services
         ''' <summary>Laedt eine Aufnahme fuer den Kern: RGB je Punkt, Wert der Datei hoch
         ''' <see cref="EncodingGamma"/>. Nothing, wenn unlesbar.</summary>
         Public Shared Function Load(path As String) As LinearDngImage
+            Return LoadValues(path, throwWithoutMemory:=False)
+        End Function
+
+        ''' <summary>Wie <see cref="Load"/>; mit <paramref name="throwWithoutMemory"/> wird fehlender
+        ''' Speicher zur OutOfMemoryException, statt wie eine unlesbare Datei Nothing zu ergeben.</summary>
+        Friend Shared Function LoadValues(path As String, throwWithoutMemory As Boolean) As LinearDngImage
             Try
                 Using bitmap = DecodeValues(path)
                     If bitmap Is Nothing Then Return Nothing
@@ -116,6 +123,8 @@ Namespace Services
                     Return New LinearDngImage With {.Width = bitmap.Width, .Height = bitmap.Height, .Pixels = values,
                                                     .MetadataSourcePath = path}
                 End Using
+            Catch ex As OutOfMemoryException When throwWithoutMemory
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("FocusStackImage.Load", ex)
                 Return Nothing
@@ -228,8 +237,10 @@ Namespace Services
 
         ''' <summary>Schreibt das Ergebnis des Kerns als TIFF mit 16 Bit: Werte zurueck in die der Datei
         ''' (Wurzel von <see cref="EncodingGamma"/>), Profil der Bezugsaufnahme oder sRGB, Aufnahmedaten
-        ''' der Bezugsaufnahme. Atomar; False bei Fehler.</summary>
-        Public Shared Function WriteResult(target As String, image As LinearDngImage, referencePath As String) As Boolean
+        ''' der Bezugsaufnahme. Atomar; False bei Fehler. Ein Abbruch kommt als
+        ''' OperationCanceledException heraus und hinterlaesst keine Datei.</summary>
+        Public Shared Function WriteResult(target As String, image As LinearDngImage, referencePath As String,
+                                           Optional cancellation As CancellationToken = Nothing) As Boolean
             If image Is Nothing OrElse image.Pixels Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return False
             Dim w = image.Width, h = image.Height
             Using bitmap = ImageProcessor.NewDeepBitmap(w, h, SKAlphaType.Opaque)
@@ -238,7 +249,7 @@ Namespace Services
                 Dim src = image.Pixels
                 Dim basePtr = bitmap.GetPixels()
                 Dim stride = bitmap.RowBytes
-                System.Threading.Tasks.Parallel.For(0, h,
+                System.Threading.Tasks.Parallel.For(0, h, New ParallelOptions With {.CancellationToken = cancellation},
                     Sub(y)
                         Dim row(w * 4 - 1) As Short
                         For x = 0 To w - 1
@@ -258,7 +269,7 @@ Namespace Services
                 If icc Is Nothing OrElse icc.Length < 128 OrElse
                    Not String.Equals(Text.Encoding.ASCII.GetString(icc, 16, 4), "RGB ", StringComparison.Ordinal) Then icc = SrgbIccProfile.Bytes()
                 Dim metadata = ExifBuilderService.CollectFields(referencePath)
-                Return TiffWriterService.WriteWithProfile(target, bitmap, metadata, "", icc)
+                Return TiffWriterService.WriteWithProfile(target, bitmap, metadata, "", icc, cancellation:=cancellation)
             End Using
         End Function
 

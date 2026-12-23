@@ -51,6 +51,18 @@ Namespace Services
                                           Optional cancellation As CancellationToken = Nothing,
                                           Optional loadImage As Func(Of String, LinearDngImage) = Nothing,
                                           Optional progress As Action(Of Integer, Integer) = Nothing) As PanoramaAlignment
+            Try
+                Return SolveFilesCore(paths, options, parallel, cancellation, loadImage, progress)
+            Catch ex As Exception When PanoramaMemory.IsShortage(ex)
+                DiagnosticLogService.LogException("PanoramaAlignment", ex)
+                Return New PanoramaAlignment With {.Failure = PanoramaFailure.NotEnoughMemory}
+            End Try
+        End Function
+
+        Private Shared Function SolveFilesCore(paths As IReadOnlyList(Of String), options As PanoramaOptions,
+                                               parallel As ParallelOptions, cancellation As CancellationToken,
+                                               loadImage As Func(Of String, LinearDngImage),
+                                               progress As Action(Of Integer, Integer)) As PanoramaAlignment
             Dim result As New PanoramaAlignment()
             If paths Is Nothing OrElse paths.Count < 2 Then
                 result.Failure = PanoramaFailure.TooFewFrames
@@ -61,6 +73,8 @@ Namespace Services
             Dim metadata As New List(Of PanoramaFrameMetadata)()
             For Each path In paths
                 running.CancellationToken.ThrowIfCancellationRequested()
+                ' Vor der ersten Aufnahme ist die Groesse noch nicht bekannt.
+                If frames.Count > 0 Then PanoramaMemory.RequireForReading(frames(0).Width, frames(0).Height)
                 Dim frame = PanoramaFrame.FromImage(If(loadImage Is Nothing, PanoramaFrame.LoadImage(path), loadImage(path)), running)
                 If frame Is Nothing Then
                     result.UnreadablePaths.Add(path)

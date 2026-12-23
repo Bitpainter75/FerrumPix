@@ -162,10 +162,10 @@ Namespace Services
 
         ''' <summary>Laedt die Bildpunkte einer Datei, aufrecht: eine RAW als lineares Kamera-RGB, sonst das
         ''' Bild in den Werten seiner Datei. Derselbe Weg wie bei HDR und Fokusstapel. Nothing, wenn sie
-        ''' sich nicht lesen laesst.</summary>
+        ''' sich nicht lesen laesst; fehlt nur der Speicher, eine OutOfMemoryException.</summary>
         Public Shared Function LoadImage(path As String) As LinearDngImage
-            If RawPreviewService.IsCameraRaw(path) Then Return RawDecodeService.TryDecodeCameraRgb(path)
-            Return FocusStackImageInput.Load(path)
+            If RawPreviewService.IsCameraRaw(path) Then Return RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True)
+            Return FocusStackImageInput.LoadValues(path, throwWithoutMemory:=True)
         End Function
     End Class
 

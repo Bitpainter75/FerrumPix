@@ -37,11 +37,10 @@ Namespace Services
         ''' <summary>Schmaler wird kein Streifen.</summary>
         Private Const SmallestStrip As Integer = 1024
         ''' <summary>Byte je Punkt: Summen aller Stufen (drei Kanaele und Gewicht), Ergebnis, Pyramide einer
-        ''' Aufnahme samt Maske und Zwischenzeilen, Lesen einer RAW.</summary>
+        ''' Aufnahme samt Maske und Zwischenzeilen.</summary>
         Private Const SumBytes As Double = 21.4
         Private Const ResultBytes As Double = 12.0
         Private Const RegionBytes As Double = 28.0
-        Private Const ReadBytes As Double = 35.0
         Private Const MemoryReserve As Double = 1.2
 
         Private ReadOnly _projection As PanoramaProjection
@@ -130,7 +129,7 @@ Namespace Services
                     region = Math.Max(region, Math.Min(tile, area.Right - area.Left + 2.0 * _padding) * Math.Min(_height, area.Bottom - area.Top + 2.0 * _padding))
                 Next
                 Dim sums = tile * _height * SumBytes
-                Dim reading = Math.Max(ReadBytes * frame, ResultBytes * frame + RegionBytes * region)
+                Dim reading = Math.Max(PanoramaMemory.ReadBytes * frame, ResultBytes * frame + RegionBytes * region)
                 Dim result = ResultBytes * _width * _height
                 Dim needed = If(strips = 1, Math.Max(sums + reading, sums + result), sums + reading + result)
                 If needed * MemoryReserve <= available Then Return strips
@@ -138,7 +137,8 @@ Namespace Services
             Return 0
         End Function
 
-        ''' <summary>Mischt alle Aufnahmen. Nothing, wenn sich eine nicht wie beim ersten Mal lesen laesst.</summary>
+        ''' <summary>Mischt alle Aufnahmen. Nothing, wenn sich eine nicht wie beim ersten Mal lesen laesst; eine
+        ''' OutOfMemoryException, wenn der Speicher dazu fehlt.</summary>
         ''' <param name="load">Liest die Aufnahme an einer Stelle der Gruppe voll. Der Mischer behaelt sie nicht.</param>
         ''' <param name="progress">Fertige und alle Aufnahmen, ueber alle Streifen.</param>
         Public Function Run(load As Func(Of Integer, LinearDngImage), strips As Integer, progress As Action(Of Integer, Integer)) As Single()
@@ -169,8 +169,10 @@ Namespace Services
                 Next
                 For Each group In part.Regions.GroupBy(Function(r) r.Index)
                     _parallel.CancellationToken.ThrowIfCancellationRequested()
+                    PanoramaMemory.RequireForReading(_cameras(group.Key).Width, _cameras(group.Key).Height)
                     Dim image = load(group.Key)
                     If Not Fits(image, _cameras(group.Key)) Then Return Nothing
+                    RebuildHighlights(image)
                     For Each region In group
                         Dim warped = Warp(image, group.Key, region.Place)
                         ' Beim letzten Rechteck einer Aufnahme wird sie frei, bevor ihre Pyramide entsteht. Die Felder
@@ -214,6 +216,22 @@ Namespace Services
         Private Shared Function Fits(image As LinearDngImage, camera As PanoramaCamera) As Boolean
             Return image IsNot Nothing AndAlso image.Pixels IsNot Nothing AndAlso image.Width = camera.Width AndAlso image.Height = camera.Height
         End Function
+
+        ''' <summary>Hebt die abgeschnittenen Kanaele einer RAW an, wie beim HDR
+        ''' (<see cref="HdrMergeService.RebuildClipped"/>). Sie enden vor dem Weissabgleich alle beim selben Wert,
+        ''' nach ihm laegen Rot und Blau ueber Gruen: ausgefressener Himmel stand rosa im Bild. Vor Vignette,
+        ''' Angleich und Abtasten, denn nur hier ist der Anschlag noch genau 1.</summary>
+        Private Sub RebuildHighlights(image As LinearDngImage)
+            If image.AsShotNeutral Is Nothing Then Return
+            Dim white = HdrMergeService.NormalizedNeutral(image.AsShotNeutral)
+            System.Threading.Tasks.Parallel.For(0, image.Height, _parallel,
+                Sub(y)
+                    Dim pixels = image.Pixels
+                    For o = y * image.Width * 3 To (y + 1) * image.Width * 3 - 1 Step 3
+                        HdrMergeService.RebuildClipped(pixels(o), pixels(o + 1), pixels(o + 2), white)
+                    Next
+                End Sub)
+        End Sub
 
         ''' <summary>Die Rechtecke samt Rand, die ein Streifen braucht, in der Reihenfolge der Aufnahmen. Bei einem
         ''' vollen Kreis kann eine Aufnahme links und rechts vorkommen.</summary>

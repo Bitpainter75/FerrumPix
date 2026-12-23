@@ -798,7 +798,7 @@ Namespace Services
         End Function
 
         ''' <summary>Das Aufnahmeweiss mit 1 im groessten Kanal, neutral ohne brauchbare Angabe.</summary>
-        Private Shared Function NormalizedNeutral(asShot As Double()) As Single()
+        Friend Shared Function NormalizedNeutral(asShot As Double()) As Single()
             If asShot Is Nothing OrElse asShot.Length < 3 OrElse asShot.Take(3).Any(Function(v) Not (v > 0) OrElse Double.IsInfinity(v)) Then Return {1.0F, 1.0F, 1.0F}
             Dim largest = Math.Max(asShot(0), Math.Max(asShot(1), asShot(2)))
             Return asShot.Take(3).Select(Function(v) CSng(v / largest)).ToArray()

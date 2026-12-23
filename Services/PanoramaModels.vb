@@ -19,6 +19,8 @@ Namespace Services
         ''' <summary>Die Reihe reicht weiter, als die Projektion abbilden kann (zu hoch oder, bei der
         ''' planaren, zu breit).</summary>
         ProjectionNotPossible = 6
+        ''' <summary>Der freie Speicher reicht nicht, um eine Aufnahme zu lesen.</summary>
+        NotEnoughMemory = 7
     End Enum
 
     ''' <summary>Wie die Aufnahmen auf die Leinwand kommen.</summary>

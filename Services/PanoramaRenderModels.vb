@@ -11,7 +11,7 @@ Namespace Services
         NoAlignment = 1
         ''' <summary>Eine Aufnahme liess sich beim zweiten Lesen nicht oder nur mit anderen Massen lesen.</summary>
         FrameUnreadable = 2
-        ''' <summary>Der freie Speicher reicht auch in schmalen Streifen nicht.</summary>
+        ''' <summary>Der freie Speicher reicht auch in schmalen Streifen nicht, oder nicht zum Lesen.</summary>
         NotEnoughMemory = 3
         ''' <summary>Mehr Aufnahmen, als die Naht unterscheiden kann (<see cref="PanoramaSeamMap.None"/>).</summary>
         TooManyFrames = 4

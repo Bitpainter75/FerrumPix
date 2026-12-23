@@ -20,13 +20,26 @@ Namespace Services
         End Sub
 
         ''' <param name="loadImage">Liest die Aufnahme an einer Stelle der Eingabe, mit denselben Werten wie fuer die
-        ''' Lage; ohne Angabe <see cref="PanoramaFrame.LoadImage"/> mit ihrem Pfad. Sie gehoert danach dem Lauf.</param>
+        ''' Lage; ohne Angabe <see cref="PanoramaFrame.LoadImage"/> mit ihrem Pfad. Sie gehoert danach dem Lauf,
+        ''' der ihre Bildpunkte veraendert.</param>
         ''' <param name="progress">Abschnitt, fertige und alle Schritte darin.</param>
         Public Shared Function Render(alignment As PanoramaAlignment, Optional options As PanoramaRenderOptions = Nothing,
                                       Optional parallel As ParallelOptions = Nothing,
                                       Optional cancellation As CancellationToken = Nothing,
                                       Optional loadImage As Func(Of Integer, LinearDngImage) = Nothing,
                                       Optional progress As Action(Of PanoramaRenderStage, Integer, Integer) = Nothing) As PanoramaImage
+            Try
+                Return RenderCore(alignment, options, parallel, cancellation, loadImage, progress)
+            Catch ex As Exception When PanoramaMemory.IsShortage(ex)
+                DiagnosticLogService.LogException("PanoramaRender", ex)
+                Return New PanoramaImage With {.Failure = PanoramaRenderFailure.NotEnoughMemory}
+            End Try
+        End Function
+
+        Private Shared Function RenderCore(alignment As PanoramaAlignment, options As PanoramaRenderOptions,
+                                           parallel As ParallelOptions, cancellation As CancellationToken,
+                                           loadImage As Func(Of Integer, LinearDngImage),
+                                           progress As Action(Of PanoramaRenderStage, Integer, Integer)) As PanoramaImage
             Dim result As New PanoramaImage()
             If alignment Is Nothing OrElse Not alignment.Success OrElse alignment.Frames Is Nothing Then
                 result.Failure = PanoramaRenderFailure.NoAlignment
@@ -122,6 +135,12 @@ Namespace Services
         Private Shared Function LensFor(frame As PanoramaFrame, options As PanoramaRenderOptions) As LensDataService.Korrektur
             If Not options.LensCorrection OrElse String.IsNullOrEmpty(frame.Path) OrElse Not frame.Thumbnail.IsCameraRgb Then Return Nothing
             Return RawDecodeService.LensCorrectionForCameraRgb(frame.Path, options.LensChoice)
+        End Function
+
+        ''' <summary>Die Bezugsaufnahme einer Lage als Stelle der Eingabe, wie
+        ''' <see cref="PanoramaImage.ReferenceIndex"/>.</summary>
+        Friend Shared Function ReferenceIndexOf(alignment As PanoramaAlignment) As Integer
+            Return alignment.Group(ReferenceOf(alignment.Group.Select(Function(i) alignment.Cameras(i)).ToList(), alignment.Projection))
         End Function
 
         ''' <summary>Die Aufnahme, deren Bildmitte der Mitte der Leinwand am naechsten liegt.</summary>
