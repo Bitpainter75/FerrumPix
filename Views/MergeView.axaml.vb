@@ -140,14 +140,7 @@ Namespace Views
 
         ''' <summary>Das Bild einer Flaeche, wie es nach Zoom und Verschieben auf dem Bildschirm liegt.</summary>
         Private Function DisplayedRect(viewport As Control) As Rect?
-            Dim fitted = FittedRect(viewport, BitmapOf(viewport))
-            If Not fitted.HasValue OrElse _model Is Nothing Then Return Nothing
-            Dim r = fitted.Value
-            Dim z = _model.ZoomFactor
-            Dim cx = viewport.Bounds.Width / 2, cy = viewport.Bounds.Height / 2
-            Dim tx = -z * (_model.ViewCenterX - 0.5) * r.Width
-            Dim ty = -z * (_model.ViewCenterY - 0.5) * r.Height
-            Return New Rect(cx + z * (r.Left - cx) + tx, cy + z * (r.Top - cy) + ty, z * r.Width, z * r.Height)
+            Return MergeStageGeometry.DisplayedRect(viewport, BitmapOf(viewport), _model)
         End Function
 
         ''' <summary>Legt Achse und Griffe des bedienten Verlaufs ueber beide Flaechen (die Geometrie in
@@ -222,13 +215,7 @@ Namespace Views
         ''' <summary>Das eingepasste Bild einer Flaeche: Groesse und linke obere Ecke in der Flaeche, bei
         ''' Zoom 1. Nothing ohne Bild oder Flaeche.</summary>
         Private Shared Function FittedRect(viewport As Control, bitmap As Avalonia.Media.Imaging.Bitmap) As Rect?
-            If viewport Is Nothing OrElse bitmap Is Nothing Then Return Nothing
-            Dim pw = viewport.Bounds.Width, ph = viewport.Bounds.Height
-            Dim bw = CDbl(bitmap.PixelSize.Width), bh = CDbl(bitmap.PixelSize.Height)
-            If pw <= 0 OrElse ph <= 0 OrElse bw <= 0 OrElse bh <= 0 Then Return Nothing
-            Dim scale = Math.Min(pw / bw, ph / bh)
-            Dim dw = bw * scale, dh = bh * scale
-            Return New Rect((pw - dw) / 2, (ph - dh) / 2, dw, dh)
+            Return MergeStageGeometry.FittedRect(viewport, bitmap)
         End Function
 
         Private Function BitmapOf(viewport As Control) As Avalonia.Media.Imaging.Bitmap
@@ -246,19 +233,7 @@ Namespace Views
                 Dim canvas = Me.FindControl(Of Control)(pair.Item2)
                 If viewport Is Nothing OrElse canvas Is Nothing Then Continue For
                 Dim fitted = FittedRect(viewport, BitmapOf(viewport))
-                Dim z = _model.ZoomFactor
-                Dim tx = 0.0, ty = 0.0
-                If fitted.HasValue Then
-                    tx = -z * (_model.ViewCenterX - 0.5) * fitted.Value.Width
-                    ty = -z * (_model.ViewCenterY - 0.5) * fitted.Value.Height
-                End If
-                canvas.RenderTransformOrigin = RelativePoint.Center
-                canvas.RenderTransform = New MatrixTransform(Matrix.CreateScale(z, z) * Matrix.CreateTranslation(tx, ty))
-                ' 100 % heisst ein Punkt der Vorschau je Punkt des Bildschirms, wie im Editor.
-                Dim bitmap = BitmapOf(viewport)
-                If fitted.HasValue AndAlso bitmap IsNot Nothing AndAlso fitted.Value.Width > 0 Then
-                    _model.ActualZoomFactor = bitmap.PixelSize.Width / fitted.Value.Width
-                End If
+                MergeStageGeometry.ApplyTransform(viewport, canvas, BitmapOf(viewport), _model)
                 PlaceComparison(viewport, fitted)
             Next
             SyncZoomBar()
@@ -277,11 +252,7 @@ Namespace Views
 
         ''' <summary>Der Rahmen auf dem Bildschirm, Nothing ohne Zuschnitt.</summary>
         Private Function CropScreenRect(viewport As Control) As Rect?
-            Dim frame = _model?.CropFrame
-            Dim rect = DisplayedRect(viewport)
-            If Not frame.HasValue OrElse Not rect.HasValue OrElse rect.Value.Width <= 0 OrElse rect.Value.Height <= 0 Then Return Nothing
-            Dim r = rect.Value, f = frame.Value
-            Return New Rect(r.Left + f.X * r.Width, r.Top + f.Y * r.Height, f.Width * r.Width, f.Height * r.Height)
+            Return MergeStageGeometry.ToScreen(_model?.CropFrame, DisplayedRect(viewport))
         End Function
 
         ''' <summary>Legt Rahmen und abgedunkelte Flaechen ueber das Ergebnis; der Rahmen nur im Werkzeug.</summary>
@@ -291,46 +262,15 @@ Namespace Views
             Dim shades = {"MergeCropShadeTop", "MergeCropShadeBottom", "MergeCropShadeLeft", "MergeCropShadeRight"}.
                 Select(Function(name) Me.FindControl(Of Border)(name)).ToArray()
             If viewport Is Nothing OrElse frame Is Nothing Then Return
-            Dim crop = CropScreenRect(viewport)
-            Dim image = DisplayedRect(viewport)
-            If Not crop.HasValue OrElse Not image.HasValue Then
-                frame.IsVisible = False
-                For Each shade In shades
-                    If shade IsNot Nothing Then shade.IsVisible = False
-                Next
-                Return
-            End If
-            Dim c = crop.Value
-            Canvas.SetLeft(frame, c.Left)
-            Canvas.SetTop(frame, c.Top)
-            frame.Width = Math.Max(1, c.Width)
-            frame.Height = Math.Max(1, c.Height)
-            frame.ShowsHandles = _model.IsCropToolActive
-            Dim pixel = _model.CropPixelRect()
-            frame.BadgeText = If(_model.IsCropToolActive AndAlso pixel.HasValue, $"{pixel.Value.Width} × {pixel.Value.Height} px", "")
-            ' Ausserhalb des Werkzeugs bleibt nur das Abdunkeln: Linien und Drittelraster stoeren beim Beurteilen.
-            frame.IsVisible = _model.IsCropToolActive
-            Dim rectangles = CropFrameDrag.ShadeRects(image.Value, c)
-            For index = 0 To shades.Length - 1
-                Dim shade = shades(index)
-                If shade Is Nothing Then Continue For
-                Dim rectangle = rectangles(index)
-                shade.IsVisible = rectangle.Width > 0.5 AndAlso rectangle.Height > 0.5
-                Canvas.SetLeft(shade, rectangle.Left)
-                Canvas.SetTop(shade, rectangle.Top)
-                shade.Width = rectangle.Width
-                shade.Height = rectangle.Height
-            Next
+            Dim pixel = _model?.CropPixelRect()
+            MergeStageGeometry.PlaceCrop(frame, shades, CropScreenRect(viewport), DisplayedRect(viewport), _model IsNot Nothing AndAlso _model.IsCropToolActive,
+                                         If(pixel.HasValue, $"{pixel.Value.Width} × {pixel.Value.Height} px", ""))
         End Sub
 
         ''' <summary>Der Bereich fuer die Ausrichtung auf dem Bildschirm, Nothing ohne Bereich und ausserhalb
         ''' des Werkzeugs.</summary>
         Private Function RegionScreenRect(viewport As Control) As Rect?
-            Dim frame = _model?.AlignmentRegionFrame
-            Dim rect = DisplayedRect(viewport)
-            If Not frame.HasValue OrElse Not rect.HasValue OrElse rect.Value.Width <= 0 OrElse rect.Value.Height <= 0 Then Return Nothing
-            Dim r = rect.Value, f = frame.Value
-            Return New Rect(r.Left + f.X * r.Width, r.Top + f.Y * r.Height, f.Width * r.Width, f.Height * r.Height)
+            Return MergeStageGeometry.ToScreen(_model?.AlignmentRegionFrame, DisplayedRect(viewport))
         End Function
 
         ''' <summary>Legt den Rahmen des Bereichs fuer die Ausrichtung ueber die Buehne (Fahrplan Punkt 8):
@@ -388,16 +328,9 @@ Namespace Views
             Dim image = DisplayedRect(viewport)
             If Not image.HasValue OrElse image.Value.Width <= 0 OrElse image.Value.Height <= 0 Then Return
             Dim p = e.GetPosition(viewport)
-            ' SHIFT oder STRG halten das Seitenverhaeltnis, wie im Editor.
-            Dim keep = e.KeyModifiers.HasFlag(KeyModifiers.Shift) OrElse e.KeyModifiers.HasFlag(KeyModifiers.Control)
-            ' Ein Griff laesst mindestens einen Bildpunkt stehen, wie im Editor.
             Dim pixels = _model.ActiveFramePixelSize()
-            Dim onePixel = CropFrameDrag.OnePixelOnScreen(image.Value, pixels.Width, pixels.Height)
-            Dim dragged = CropFrameDrag.DragRect(_cropDragMode, _cropDragInitial, p.X - _cropDragPointerStart.X, p.Y - _cropDragPointerStart.Y,
-                                                 image.Value, onePixel, keep)
-            Dim r = image.Value
-            Dim share As New Rect((dragged.Left - r.Left) / r.Width, (dragged.Top - r.Top) / r.Height,
-                                  dragged.Width / r.Width, dragged.Height / r.Height)
+            Dim share = MergeStageGeometry.DraggedFrame(_cropDragMode, _cropDragInitial, p - _cropDragPointerStart, image.Value,
+                                                        pixels.Width, pixels.Height, e.KeyModifiers)
             If _model.IsAlignmentRegionToolActive Then
                 _model.SetAlignmentRegion(share)
             Else
@@ -458,13 +391,11 @@ Namespace Views
 
         ''' <summary>Der Zoom in Prozent der Vorschau (100 = ein Punkt je Punkt).</summary>
         Private Function ZoomPercent() As Double
-            If _model Is Nothing OrElse _model.ActualZoomFactor <= 0 Then Return 100.0
-            Return _model.ZoomFactor / _model.ActualZoomFactor * 100.0
+            Return MergeStageGeometry.ZoomPercent(_model)
         End Function
 
         Private Sub SetZoomPercent(percent As Double)
-            If _model Is Nothing Then Return
-            _model.SetView(percent / 100.0 * _model.ActualZoomFactor, _model.ViewCenterX, _model.ViewCenterY)
+            MergeStageGeometry.SetZoomPercent(_model, percent)
         End Sub
 
         Private Sub SyncZoomBar()
@@ -478,11 +409,11 @@ Namespace Views
         End Sub
 
         Private Sub OnZoomOutClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
-            SetZoomPercent(StageZoomBar.SliderToZoom(StageZoomBar.ZoomToSlider(ZoomPercent()) - StageZoomBar.ButtonStep))
+            MergeStageGeometry.StepZoom(_model, -1)
         End Sub
 
         Private Sub OnZoomInClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
-            SetZoomPercent(StageZoomBar.SliderToZoom(StageZoomBar.ZoomToSlider(ZoomPercent()) + StageZoomBar.ButtonStep))
+            MergeStageGeometry.StepZoom(_model, 1)
         End Sub
 
         Private Sub OnZoomActualClick(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
@@ -495,14 +426,7 @@ Namespace Views
 
         ''' <summary>Die Bildstelle unter einem Punkt der Flaeche, in Anteilen 0 bis 1; Nothing ohne Bild.</summary>
         Private Function ImagePointAt(viewport As Control, position As Point) As Point?
-            Dim fitted = FittedRect(viewport, BitmapOf(viewport))
-            If Not fitted.HasValue OrElse _model Is Nothing Then Return Nothing
-            Dim r = fitted.Value
-            Dim z = _model.ZoomFactor
-            Dim pw = viewport.Bounds.Width, ph = viewport.Bounds.Height
-            Dim x = _model.ViewCenterX + (position.X - pw / 2) / (z * r.Width)
-            Dim y = _model.ViewCenterY + (position.Y - ph / 2) / (z * r.Height)
-            Return New Point(x, y)
+            Return MergeStageGeometry.ImagePointAt(viewport, BitmapOf(viewport), _model, position)
         End Function
 
         ''' <summary>Mausrad zoomt am Zeiger; mit STRG blaettert es durch die Aufnahmen.</summary>
@@ -514,18 +438,7 @@ Namespace Views
                 e.Handled = True
                 Return
             End If
-            Dim position = e.GetPosition(viewport)
-            Dim fitted = FittedRect(viewport, BitmapOf(viewport))
-            Dim imagePoint = ImagePointAt(viewport, position)
-            If Not fitted.HasValue OrElse Not imagePoint.HasValue Then Return
-            ' Delta kann unter X riesig sein (OBERFLAECHE_UND_AVALONIA.md, Mausrad): nur die Richtung zaehlt.
-            ' Ein Schritt des Rads wie im Editor (StageZoomBar.WheelStep Reglerpunkte).
-            Dim current = ZoomPercent()
-            Dim factor = StageZoomBar.SliderToZoom(StageZoomBar.ZoomToSlider(current) + If(e.Delta.Y > 0, StageZoomBar.WheelStep, -StageZoomBar.WheelStep)) / current
-            Dim offsetX = (position.X - viewport.Bounds.Width / 2) / fitted.Value.Width
-            Dim offsetY = (position.Y - viewport.Bounds.Height / 2) / fitted.Value.Height
-            _model.ZoomAt(factor, imagePoint.Value.X, imagePoint.Value.Y, offsetX, offsetY)
-            e.Handled = True
+            If MergeStageGeometry.ZoomWithWheel(viewport, BitmapOf(viewport), _model, e.GetPosition(viewport), e.Delta.Y) Then e.Handled = True
         End Sub
 
         Private Sub OnViewportPointerPressed(sender As Object, e As PointerPressedEventArgs)
@@ -710,16 +623,7 @@ Namespace Views
         Private Sub OnViewportDoubleTapped(sender As Object, e As TappedEventArgs)
             Dim viewport = TryCast(sender, Control)
             If _model Is Nothing OrElse viewport Is Nothing Then Return
-            If _model.ZoomFactor > 1.0 Then
-                _model.ResetView()
-            Else
-                Dim bitmap = BitmapOf(viewport)
-                Dim fitted = FittedRect(viewport, bitmap)
-                Dim imagePoint = ImagePointAt(viewport, e.GetPosition(viewport))
-                If fitted.HasValue AndAlso imagePoint.HasValue Then
-                    _model.SetView(_model.ActualZoomFactor, imagePoint.Value.X, imagePoint.Value.Y)
-                End If
-            End If
+            MergeStageGeometry.ToggleActualSize(viewport, BitmapOf(viewport), _model, e.GetPosition(viewport))
             e.Handled = True
         End Sub
 
