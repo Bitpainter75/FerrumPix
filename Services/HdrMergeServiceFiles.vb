@@ -362,7 +362,7 @@ Namespace Services
                 Dim keywords = SourceKeywords(paths)
                 If keywords.Count > 0 Then KeywordImportService.Import(target, keywords)
                 LibraryService.Instance.CopyNamedFaces(paths, target, width, height)
-                If start IsNot Nothing Then RawSidecarService.TryWrite(target, start, requireAbsent:=True)
+                If start IsNot Nothing Then RawSidecarService.TryWrite(target, start, developedThumbnail:=MergeCommonCrop.TileFlagFor(start), requireAbsent:=True)
             Catch ex As Exception
                 DiagnosticLogService.LogException("HdrMerge.AdoptSourceData", ex)
             End Try
