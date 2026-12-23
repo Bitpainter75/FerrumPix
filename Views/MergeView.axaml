@@ -79,6 +79,18 @@
                             <TextBlock Text="Speichern" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <!-- Mit dem Ergebnis in den Editor; in schmalen Fenstern nur das Symbol (UpdateHeaderLabels). -->
+                    <Button x:Name="MergeOpenInEditorButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"
+                            ToolTip.ShowOnDisabled="True"
+                            Command="{Binding OpenInEditorCommand}"
+                            IsEnabled="{Binding CanOpenInEditor}"
+                            ToolTip.Tip="Öffnet das Ergebnis im Editor. Ist es noch nicht gespeichert, wird es vorher gespeichert.">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/pencil-simple.svg"
+                                           Width="18" Height="18" />
+                            <TextBlock x:Name="MergeOpenInEditorLabel" Text="Im Editor öffnen" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                     <!-- Ebenen ausgeben (Fahrplan Punkt 11): die ausgerichteten Aufnahmen als PSD oder TIFF
                          mit Ebenen. Der Inhalt des Flyouts entsteht erst beim Oeffnen und wird dann uebersetzt. -->
                     <Button x:Name="MergeExportLayersButton" Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="14,0"

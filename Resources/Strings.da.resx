@@ -15643,4 +15643,10 @@
   <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
     <value>Dens mellemtoner gælder for resultatet; lys op til fem trin over den bevares</value>
   </data>
+  <data name="ffnet_das_Ergebnis_im_Editor_Ist_es_noch_nicht_g_38aac08b" xml:space="preserve">
+    <value>Åbner resultatet i redigeringen. Er det ikke gemt endnu, gemmes det først.</value>
+  </data>
+  <data name="Ergebnis_im_Editor_ffnen_285b6a07" xml:space="preserve">
+    <value>Åbn resultatet i redigeringen</value>
+  </data>
 </root>

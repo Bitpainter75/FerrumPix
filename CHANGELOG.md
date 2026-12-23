@@ -21,7 +21,8 @@
 
 - **A workspace for merging.** Both open in their own view with a toolbar like the editor. Compare each
   shot with the result, see which shot each spot comes from, leave shots out, and paint masks to
-  decide where a shot is used. Nothing is written until you save.
+  decide where a shot is used. Nothing is written until you save. "Open in editor" saves the result and
+  continues in the editor right away.
 
 - **Continue a merge later.** A saved result remembers its shots, masks and settings. Right-click it in
   the gallery and choose "Open in Merge".

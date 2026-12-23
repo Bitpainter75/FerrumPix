@@ -210,6 +210,13 @@ Namespace ViewModels
             If _mainVm IsNot Nothing Then Await _mainVm.OpenMergeAsync(kind, paths, firstSource)
         End Function
 
+        ''' <summary>Die im Editor bearbeitbaren Bilder der Galerie, wenn sie gerade diesen Ordner zeigt;
+        ''' sonst leer.</summary>
+        Friend Function EditablePathsOf(folder As String) As List(Of String)
+            If _isVirtualFolder OrElse Not PathIdentity.Comparer.Equals(If(CurrentFolder, ""), If(folder, "")) Then Return New List(Of String)()
+            Return Items.Where(Function(i) i.IsImage AndAlso i.CanEditFile AndAlso Not i.IsOffline).Select(Function(i) i.ItemPath).ToList()
+        End Function
+
         ''' <summary>Nach dem Speichern in der Arbeitsflaeche: die Meldung in die Statuszeile und, wenn
         ''' der Ordner gerade offen ist, ihn neu lesen, damit das Ergebnis als Kachel erscheint.</summary>
         Friend Sub SyncFolderAfterMerge(folder As String, message As String)

@@ -63,6 +63,7 @@ Namespace Views
                 AddHandler viewport.SizeChanged, Sub(s, e) ApplyView()
             Next
             AddHandler Me.DataContextChanged, AddressOf OnMergeDataContextChanged
+            AddHandler Me.SizeChanged, Sub(s, e) UpdateHeaderLabels()
             ApplySplitterLabels()
             ' Staerke der Maske: neu gerechnet wird erst beim Loslassen des Reglers.
             Dim strength = Me.FindControl(Of Control)("MergeMaskStrength")
@@ -780,6 +781,15 @@ Namespace Views
             If preview IsNot Nothing Then preview.IsVisible = showPreview
         End Sub
 
+        ''' <summary>Ab dieser Breite traegt der Knopf in den Editor seine Beschriftung; darunter fehlte der
+        ''' Kopfleiste der Platz fuer den Titel.</summary>
+        Private Const HeaderLabelWidth As Double = 1200.0
+
+        Private Sub UpdateHeaderLabels()
+            Dim label = Me.FindControl(Of Control)("MergeOpenInEditorLabel")
+            If label IsNot Nothing Then label.IsVisible = Bounds.Width >= HeaderLabelWidth
+        End Sub
+
         ' ── Tasten ────────────────────────────────────────────────────────────
 
         ''' <summary>ESC fuehrt zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
@@ -828,7 +838,11 @@ Namespace Views
                         e.Handled = True
                     End If
                 Case Key.E
-                    If e.KeyModifiers = KeyModifiers.None AndAlso model.IsIdle Then
+                    If PlatformShortcutService.HasApplicationModifier(e.KeyModifiers) Then
+                        ' STRG+E wie in Galerie und Betrachter: in den Editor.
+                        If model.CanOpenInEditor Then model.OpenInEditorCommand.Execute(Nothing)
+                        e.Handled = True
+                    ElseIf e.KeyModifiers = KeyModifiers.None AndAlso model.IsIdle Then
                         model.SetMaskEraserCommand.Execute(Nothing)
                         e.Handled = True
                     End If

@@ -598,6 +598,7 @@ Namespace ViewModels
             MergeCommand = ReactiveCommand.Create(Sub() StartMerge())
             CancelCommand = ReactiveCommand.Create(Sub() CancelRun())
             SaveCommand = ReactiveCommand.Create(Sub() StartSave())
+            OpenInEditorCommand = ReactiveCommand.Create(Sub() StartOpenInEditor())
             ExportLayersCommand = ReactiveCommand.Create(Of String)(Sub(name) StartExportLayers(name))
             ToggleCompareCommand = ReactiveCommand.Create(Sub() ShowCompare = Not ShowCompare)
             ToggleOriginOverlayCommand = ReactiveCommand.Create(Sub() ShowOriginOverlay = Not ShowOriginOverlay)
@@ -643,6 +644,7 @@ Namespace ViewModels
         Public ReadOnly Property MergeCommand As ICommand
         Public ReadOnly Property CancelCommand As ICommand
         Public ReadOnly Property SaveCommand As ICommand
+        Public ReadOnly Property OpenInEditorCommand As ICommand
         ''' <summary>Gibt die ausgerichteten Aufnahmen als Ebenen aus, Parameter "Psd" oder "Tiff" (Fahrplan Punkt 11).</summary>
         Public ReadOnly Property ExportLayersCommand As ICommand
 
@@ -1480,6 +1482,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(IsMergeNextStep))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
+                Me.RaisePropertyChanged(NameOf(CanOpenInEditor))
                 RaiseDifferenceState()
                 Me.RaisePropertyChanged(NameOf(IsIdle))
                 Me.RaisePropertyChanged(NameOf(IsResultPlaceholderVisible))
@@ -1510,6 +1513,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(IsMergeNextStep))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
+                Me.RaisePropertyChanged(NameOf(CanOpenInEditor))
             End Set
         End Property
 
@@ -1726,6 +1730,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(IsMergeNextStep))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
+                Me.RaisePropertyChanged(NameOf(CanOpenInEditor))
                 RaiseDifferenceState()
             End Set
         End Property
@@ -1743,6 +1748,21 @@ Namespace ViewModels
                 Return Not CanSave AndAlso Not _isSaving
             End Get
         End Property
+
+        ''' <summary>In den Editor geht ein volles Ergebnis: ein ungespeichertes wird vorher abgelegt, ein
+        ''' gespeichertes muss noch da sein.</summary>
+        Public ReadOnly Property CanOpenInEditor As Boolean
+            Get
+                If CanSave Then Return True
+                Return Not _isRunning AndAlso Not _isSaving AndAlso Not _isPreviewResult AndAlso CurrentSavedPath().Length > 0
+            End Get
+        End Property
+
+        ''' <summary>Die Datei zu dem Ergebnis rechts, leer ohne oder wenn sie nicht mehr da ist.</summary>
+        Private Function CurrentSavedPath() As String
+            Dim path = If(_currentCheckpoint?.SavedPath, "")
+            Return If(path.Length > 0 AndAlso File.Exists(path), path, "")
+        End Function
 
         ''' <summary>Ebenen ausgeben geht mit einem vollen Ergebnis, auch nach dem Speichern, und braucht die
         ''' gefundenen Abbildungen (nach dem Wiederoeffnen aus dem Arbeitsstand, sonst erst nach neuem Lauf).</summary>
@@ -5082,6 +5102,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(CanSave))
                 Me.RaisePropertyChanged(NameOf(IsMergeNextStep))
                 Me.RaisePropertyChanged(NameOf(CanExportLayers))
+                Me.RaisePropertyChanged(NameOf(CanOpenInEditor))
                 RaiseDifferenceState()
                 Me.RaisePropertyChanged(NameOf(ResultCaption))
                 Me.RaisePropertyChanged(NameOf(StageCaption))
@@ -6267,6 +6288,30 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(TargetText))
             _mainVm?.Gallery?.SyncFolderAfterMerge(If(Path.GetDirectoryName(target), ""), message)
             Return target
+        End Function
+
+        Private Async Sub StartOpenInEditor()
+            Try
+                Await OpenInEditorAsync()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.OpenInEditor", ex)
+                StatusText = LocalizationService.T("Aktion fehlgeschlagen")
+            End Try
+        End Sub
+
+        ''' <summary>Wechselt mit dem Ergebnis in den Editor: legt es ab, falls das noch aussteht, und
+        ''' verlaesst die Arbeitsflaeche. Geht dabei noch etwas anderes verloren (ein weiteres
+        ''' ungespeichertes Ergebnis, neue Masken), fragt sie wie beim Zurueckgehen; die Datei bleibt dann
+        ''' trotzdem gespeichert. Gibt den Pfad zurueck, leer, wenn es hier bleibt.</summary>
+        Public Async Function OpenInEditorAsync() As Task(Of String)
+            If Not CanOpenInEditor Then Return ""
+            Dim path = If(CanSave, Await SaveAsync(), CurrentSavedPath())
+            If String.IsNullOrEmpty(path) Then Return ""
+            Dim firstSource = _firstSource
+            ' Verlassen gibt die Bilder der Arbeitsflaeche frei, bevor der Editor die Datei entwickelt.
+            If Not Await ConfirmLeaveAsync() Then Return ""
+            If _mainVm IsNot Nothing Then Await _mainVm.OpenMergeResultInEditorAsync(path, firstSource)
+            Return path
         End Function
 
         Private Async Sub StartExportLayers(name As String)

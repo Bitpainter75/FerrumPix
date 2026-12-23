@@ -1291,6 +1291,19 @@ Namespace ViewModels
             CurrentMode = AppMode.Merge
         End Function
 
+        ''' <summary>Verlaesst die Arbeitsflaeche in den Editor, mit dem gespeicherten Ergebnis. Der
+        ''' Filmstreifen zeigt den Ordner der Galerie, das Ergebnis hinter der ersten Aufnahme; steht dort ein
+        ''' anderer Ordner, nur das Ergebnis. Nimmt der Editor die Datei nicht, geht es zurueck wie sonst.</summary>
+        Friend Async Function OpenMergeResultInEditorAsync(path As String, firstSource As String) As Task
+            Dim siblings = If(Gallery?.EditablePathsOf(IO.Path.GetDirectoryName(path)), New List(Of String)())
+            If Not siblings.Contains(path, PathIdentity.Comparer) Then
+                Dim index = siblings.FindIndex(Function(p) PathIdentity.Comparer.Equals(p, firstSource))
+                siblings.Insert(If(index >= 0, index + 1, siblings.Count), path)
+            End If
+            Await OpenImageInEditor(path, siblings, Gallery?.CurrentThumbnailCacheScopeId, Gallery?.CurrentThumbnailCacheScopeName)
+            If CurrentMode = AppMode.Merge Then CloseMerge()
+        End Function
+
         ''' <summary>Zurueck aus der Arbeitsflaeche dorthin, woher man kam (die Galerie).</summary>
         Friend Sub CloseMerge()
             CurrentMode = If(_previousModeBeforeMerge = AppMode.Merge, AppMode.Gallery, _previousModeBeforeMerge)

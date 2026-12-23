@@ -15643,4 +15643,10 @@
   <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
     <value>Sen keskisävyt koskevat tulosta; valo enintään viisi aukkoa sen yläpuolella säilyy</value>
   </data>
+  <data name="ffnet_das_Ergebnis_im_Editor_Ist_es_noch_nicht_g_38aac08b" xml:space="preserve">
+    <value>Avaa tuloksen muokkaimessa. Jos sitä ei ole vielä tallennettu, se tallennetaan ensin.</value>
+  </data>
+  <data name="Ergebnis_im_Editor_ffnen_285b6a07" xml:space="preserve">
+    <value>Avaa tulos muokkaimessa</value>
+  </data>
 </root>

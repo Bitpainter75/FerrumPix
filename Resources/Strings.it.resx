@@ -15603,4 +15603,10 @@
   <data name="Ihre_Mittelt_ne_gelten_f_r_das_Ergebnis_Licht_bi_f9c7c3b1" xml:space="preserve">
     <value>I suoi mezzitoni valgono per il risultato; la luce fino a cinque stop sopra di esso viene conservata</value>
   </data>
+  <data name="ffnet_das_Ergebnis_im_Editor_Ist_es_noch_nicht_g_38aac08b" xml:space="preserve">
+    <value>Apre il risultato nell'editor. Se non è ancora salvato, viene prima salvato.</value>
+  </data>
+  <data name="Ergebnis_im_Editor_ffnen_285b6a07" xml:space="preserve">
+    <value>Apri il risultato nell'editor</value>
+  </data>
 </root>
