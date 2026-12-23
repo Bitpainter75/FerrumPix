@@ -22,4 +22,6 @@
   names every other file that goes with it, such as a JPEG of the same name.
 - **Saving files whose name starts with an underscore.** The temporary file written while saving no longer
   gets a name that some network shares reject.
+- **Square window corners when maximized.** On Linux and Windows the desktop no longer shows through at
+  the corners when the window is maximized or in full screen.
 - **Photo libraries of macOS.** The gallery and the catalog no longer look inside them.
