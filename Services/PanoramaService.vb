@@ -227,7 +227,7 @@ Namespace Services
             Dim existedBefore = File.Exists(target)
             Dim crop = If(options.CropToCovered, rendered.Crop, Nothing)
             Dim written = If(outcome.IsImageSeries, WriteTiff(outcome, target, referencePath, cancellation),
-                             WriteDng(outcome, target, paths, used, options, recipe, crop, cancellation))
+                             WriteDng(outcome, target, paths, used, options, recipe, cancellation))
             If cancellation.IsCancellationRequested Then
                 ' Der Abbruch kann noch kommen, waehrend die fertige Datei ihren Namen erhaelt.
                 If written AndAlso Not existedBefore Then DeleteQuietly(target)
@@ -278,7 +278,7 @@ Namespace Services
         End Function
 
         Private Shared Function WriteDng(outcome As PanoramaOutcome, target As String, paths As IReadOnlyList(Of String), used As IReadOnlyList(Of String),
-                                         options As PanoramaRunOptions, recipe As ImageAdjustments, crop As SKRectI?, cancellation As CancellationToken) As Boolean
+                                         options As PanoramaRunOptions, recipe As ImageAdjustments, cancellation As CancellationToken) As Boolean
             Dim image = outcome.Image.Image
             image.Keywords = HdrMergeService.SourceKeywords(used)
             image.Denoise = If(options.DenoiseNote, "")
@@ -286,21 +286,21 @@ Namespace Services
             outcome.HeadroomStops = LinearDngWriterService.HeadroomStopsFor(image)
             If outcome.HeadroomStops = LinearDngWriterService.MaxHeadroomStops Then outcome.ClippedSamples = CountAbove(image, CSng(1 << outcome.HeadroomStops))
             cancellation.ThrowIfCancellationRequested()
-            Dim preview = RenderPreview(image, recipe, crop, outcome.HeadroomStops, cancellation)
+            Dim preview = RenderPreview(image, recipe, outcome.HeadroomStops, cancellation)
             cancellation.ThrowIfCancellationRequested()
             Return LinearDngWriterService.Write(target, image, LinearDngWriterService.HdrSampleFormat, outcome.HeadroomStops, cancellation, preview)
         End Function
 
-        ''' <summary>Die eingebettete Vorschau: zugeschnitten und so entwickelt, wie die Datei oeffnet. Der Weg von
+        ''' <summary>Die eingebettete Vorschau: die ganze Flaeche, sonst so entwickelt, wie die Datei oeffnet. Der Weg von
         ''' <see cref="LinearDngWriterService.WriteWithPreview"/>, aber ueber eine verkleinerte DNG im
         ''' Zwischenordner: die ganze zu entwickeln braucht bei 100 MP rund zwei Gigabyte mehr als das Mischen.
         ''' Nothing, wenn sie nicht gelingt; dann entsteht die Datei ohne.</summary>
-        Private Shared Function RenderPreview(image As LinearDngImage, recipe As ImageAdjustments, crop As SKRectI?, headroomStops As Integer,
+        Private Shared Function RenderPreview(image As LinearDngImage, recipe As ImageAdjustments, headroomStops As Integer,
                                               cancellation As CancellationToken) As LinearDngPreview
             Dim probe = Path.Combine(Path.GetTempPath(), "ferrumpix-pano-" & Guid.NewGuid().ToString("N") & ".dng")
             Try
                 If LinearDngWriterService.Write(probe, Shrunk(image, cancellation), LinearDngWriterService.HdrSampleFormat, headroomStops, cancellation) Then
-                    Return LinearDngWriterService.RenderPreview(probe, StartRecipeFor(probe, recipe, crop, image.Width, image.Height))
+                    Return LinearDngWriterService.RenderPreview(probe, StartRecipeFor(probe, recipe, Nothing, image.Width, image.Height))
                 End If
             Catch ex As Exception When TypeOf ex IsNot OperationCanceledException
                 DiagnosticLogService.LogException("Panorama.Preview", ex)
@@ -393,7 +393,7 @@ Namespace Services
             Try
                 Dim keywords = HdrMergeService.SourceKeywords(paths)
                 If keywords.Count > 0 Then KeywordImportService.Import(target, keywords)
-                If start IsNot Nothing Then RawSidecarService.TryWrite(target, start, requireAbsent:=True)
+                If start IsNot Nothing Then RawSidecarService.TryWrite(target, start, developedThumbnail:=MergeCommonCrop.TileFlagFor(start), requireAbsent:=True)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Panorama.AdoptSourceData", ex)
             End Try
