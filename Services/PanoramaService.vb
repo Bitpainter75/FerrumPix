@@ -25,6 +25,9 @@ Namespace Services
         NotEnoughMemory = 6
         ''' <summary>Das Schreiben scheiterte.</summary>
         Writing = 7
+        ''' <summary>Die gewaehlte Bezugsaufnahme (<see cref="PanoramaRunOptions.ReferencePath"/>) passt zu keiner
+        ''' anderen.</summary>
+        ReferenceOmitted = 8
     End Enum
 
     ''' <summary>Die Abschnitte von <see cref="PanoramaService.Run"/>, fuer den Fortschritt.</summary>
@@ -47,6 +50,9 @@ Namespace Services
         ''' <summary>Das Ergebnis oeffnet auf das groesste ganz gedeckte Rechteck zugeschnitten. Der Zuschnitt steht
         ''' nur im Rezept, die Datei behaelt die ganze Leinwand.</summary>
         Public Property CropToCovered As Boolean = True
+        ''' <summary>Die gewaehlte Bezugsaufnahme: ihre Helligkeit und bei RAWs ihr Rezept gelten fuer das Panorama. Leer
+        ''' laesst die Automatik gelten (<see cref="PanoramaRenderOptions.ReferenceIndex"/>).</summary>
+        Public Property ReferencePath As String = ""
         ''' <summary>Vermerk eines Entrauschens beim Lesen, wie bei HDR und Fokusstapel.</summary>
         Public Property DenoiseNote As String = ""
     End Class
@@ -200,11 +206,16 @@ Namespace Services
             outcome.FullWidth = alignment.Projection.FullWidth
             outcome.FullHeight = alignment.Projection.FullHeight
 
-            Dim referencePath = paths(PanoramaRenderService.ReferenceIndexOf(alignment))
+            Dim chosen = If(String.IsNullOrEmpty(options.ReferencePath), -1, paths.ToList().IndexOf(options.ReferencePath))
+            If Not String.IsNullOrEmpty(options.ReferencePath) AndAlso Not alignment.Group.Contains(chosen) Then
+                outcome.Failure = PanoramaRunFailure.ReferenceOmitted
+                Return
+            End If
+            Dim referencePath = paths(If(chosen >= 0, chosen, PanoramaRenderService.ReferenceIndexOf(alignment)))
             Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
             Dim loadPlace As Func(Of Integer, LinearDngImage) = Nothing
             If loadImage IsNot Nothing Then loadPlace = Function(index) loadImage(paths(index))
-            Dim rendered = PanoramaRenderService.Render(alignment, RenderOptionsFor(options.Rendering, recipe), Nothing, cancellation, loadPlace,
+            Dim rendered = PanoramaRenderService.Render(alignment, RenderOptionsFor(options.Rendering, recipe, chosen), Nothing, cancellation, loadPlace,
                 Sub(stage, done, total)
                     If stage = PanoramaRenderStage.Seams Then progress?.Invoke(PanoramaRunStage.Aligning, done, total)
                     If stage = PanoramaRenderStage.Blending Then progress?.Invoke(PanoramaRunStage.Blending, done, total)
@@ -258,12 +269,13 @@ Namespace Services
 
         ''' <summary>Die Angaben des Aufrufers, eingeschraenkt durch die Einstellungen und ergaenzt um die Wahl des
         ''' Objektivs aus dem Rezept der Bezugsaufnahme.</summary>
-        Private Shared Function RenderOptionsFor(asked As PanoramaRenderOptions, recipe As ImageAdjustments) As PanoramaRenderOptions
+        Private Shared Function RenderOptionsFor(asked As PanoramaRenderOptions, recipe As ImageAdjustments, chosen As Integer) As PanoramaRenderOptions
             Dim choice = asked.LensChoice
             If choice Is Nothing AndAlso recipe IsNot Nothing Then choice = ImageProcessor.LensChoiceFrom(recipe)
             Return New PanoramaRenderOptions With {
                 .LensCorrection = asked.LensCorrection AndAlso AppSettingsService.Load().LensCorrectionEnabled,
-                .LensChoice = choice, .MatchBrightness = asked.MatchBrightness, .Strips = asked.Strips}
+                .LensChoice = choice, .MatchBrightness = asked.MatchBrightness, .Strips = asked.Strips,
+                .ReferenceIndex = If(chosen >= 0, chosen, asked.ReferenceIndex)}
         End Function
 
         Private Shared Function WriteTiff(outcome As PanoramaOutcome, target As String, referencePath As String, cancellation As CancellationToken) As Boolean

@@ -35,6 +35,10 @@ Namespace Services
         Public Property LensChoice As LensDataService.Wahl
         ''' <summary>Helligkeit der Aufnahmen angleichen.</summary>
         Public Property MatchBrightness As Boolean = True
+        ''' <summary>Die gewaehlte Bezugsaufnahme (Stelle der Eingabe): sie behaelt ihre Helligkeit, die anderen gleichen
+        ''' sich ihr an. -1 laesst die Automatik gelten, die Aufnahme der Leinwandmitte bei gemittelter
+        ''' Helligkeit; ebenso eine Aufnahme ausserhalb der Gruppe.</summary>
+        Public Property ReferenceIndex As Integer = -1
         ''' <summary>Zahl der Streifen, in denen gemischt wird; 0 waehlt nach dem freien Speicher. Das Bild haengt
         ''' nicht davon ab.</summary>
         Public Property Strips As Integer
@@ -79,7 +83,8 @@ Namespace Services
         ''' <see cref="ReferenceIndex"/>. LensCorrected steht immer: die Verzeichnung ist eingerechnet, ein
         ''' Profil darf beim Oeffnen nicht noch einmal greifen. Werte ueber 1 sind moeglich.</summary>
         Public Property Image As LinearDngImage
-        ''' <summary>Die Aufnahme, deren Mitte der Leinwandmitte am naechsten ist (Stelle der Eingabe).</summary>
+        ''' <summary>Die Bezugsaufnahme (Stelle der Eingabe): die gewaehlte (<see cref="PanoramaRenderOptions.ReferenceIndex"/>),
+        ''' sonst die, deren Mitte der Leinwandmitte am naechsten ist.</summary>
         Public Property ReferenceIndex As Integer = -1
         ''' <summary>Das groesste ganz gedeckte Rechteck.</summary>
         Public Property Crop As SKRectI?

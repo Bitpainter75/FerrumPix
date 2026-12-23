@@ -63,12 +63,21 @@ Namespace Services
             Dim lenses = frames.Select(Function(f) New PanoramaLens(LensFor(f, options), f.Width, f.Height)).ToList()
             result.LensName = lenses(0).Name
             Dim cells = PanoramaCells.Create(projection, periodic, cameras, thumbnails, lenses, running)
+            Dim chosen = group.IndexOf(options.ReferenceIndex)
+            Dim reference = If(chosen >= 0, chosen, ReferenceOf(cameras, projection))
+            result.ReferenceIndex = group(reference)
             Dim gains = group.Select(Function(i) New Double(2) {}).ToArray()
             Dim shading = (Quadratic:=0.0, Quartic:=0.0)
             If options.MatchBrightness Then
                 Dim perChannel = Not thumbnails.All(Function(t) t.IsCameraRgb)
                 Dim solution = PanoramaExposure.Solve(cells, perChannel, balance, Not lenses.Any(Function(l) l.HasVignetting), running)
                 gains = solution.Gains
+                ' Der Ausgleich legt nur Verhaeltnisse fest, sein Mittel ist gesetzt. Eine gewaehlte Aufnahme
+                ' bekommt den Faktor 1, alle anderen wandern gleich weit mit.
+                If chosen >= 0 Then
+                    Dim origin = gains(chosen).ToArray()
+                    gains = gains.Select(Function(g) g.Select(Function(value, c) value - origin(c)).ToArray()).ToArray()
+                End If
                 shading = (solution.ShadingQuadratic, solution.ShadingQuartic)
                 For Each lens In lenses
                     lens.ShadingQuadratic = shading.Quadratic
@@ -95,8 +104,6 @@ Namespace Services
                 result.Failure = PanoramaRenderFailure.NotEnoughMemory
                 Return result
             End If
-            Dim reference = ReferenceOf(cameras, projection)
-            result.ReferenceIndex = group(reference)
             Dim facts As LinearDngImage = Nothing
             Dim pixels = blender.Run(
                 Function(place)
@@ -137,7 +144,7 @@ Namespace Services
             Return RawDecodeService.LensCorrectionForCameraRgb(frame.Path, options.LensChoice)
         End Function
 
-        ''' <summary>Die Bezugsaufnahme einer Lage als Stelle der Eingabe, wie
+        ''' <summary>Die Bezugsaufnahme der Automatik als Stelle der Eingabe, wie
         ''' <see cref="PanoramaImage.ReferenceIndex"/>.</summary>
         Friend Shared Function ReferenceIndexOf(alignment As PanoramaAlignment) As Integer
             Return alignment.Group(ReferenceOf(alignment.Group.Select(Function(i) alignment.Cameras(i)).ToList(), alignment.Projection))
