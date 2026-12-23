@@ -2227,13 +2227,14 @@ Namespace ViewModels
             Dim offset = If(IsHdr, row.PreviewExposureOffset, 0.0)
             Dim source = row.Source.Path
             Dim alignment = AlignmentFor(source)
+            Dim field = AlignmentFieldFor(source)
             Dim withSaturation = IsHdr AndAlso _showSaturation
             ' Die Differenz braucht die Bezugsaufnahme so hell, wie sie im Ergebnis steht.
             Dim referenceRow = If(_showDifference, Rows.FirstOrDefault(Function(r) r.IsReference), Nothing)
             Dim referencePath = If(referenceRow?.Source.Path, "")
             Dim referenceOffset = If(IsHdr AndAlso referenceRow IsNot Nothing, referenceRow.PreviewExposureOffset, 0.0)
             Dim key = source & "|" & offset.ToString("0.00", CultureInfo.InvariantCulture) & "|" &
-                      If(alignment Is Nothing, "-", String.Join(",", alignment.Select(Function(v) v.ToString("R", CultureInfo.InvariantCulture)))) &
+                      AlignmentKey(alignment, field) &
                       "|" & withSaturation.ToString() & "|" & referencePath & "|" & referenceOffset.ToString("0.00", CultureInfo.InvariantCulture)
             Dim cached = _shotCache.FirstOrDefault(Function(e) e.Key = key)
             If cached.Value IsNot Nothing Then
@@ -2249,7 +2250,7 @@ Namespace ViewModels
             Dim width = _resultPixelWidth, height = _resultPixelHeight
             Dim layers As ShotLayers = Nothing
             Try
-                layers = Await Task.Run(Function() RenderShotLayers(source, offset, alignment, width, height, withSaturation, referencePath, referenceOffset))
+                layers = Await Task.Run(Function() RenderShotLayers(source, offset, alignment, width, height, withSaturation, referencePath, referenceOffset, field))
             Catch ex As Exception
                 DiagnosticLogService.LogException("Merge.ShotPreview", ex)
             End Try
@@ -2291,12 +2292,13 @@ Namespace ViewModels
         ''' entwickelt wird, nie neben der Aufnahme.</summary>
         Friend Shared Function RenderShotLayers(path As String, exposureOffset As Double, alignment As Double(),
                                                 resultWidth As Integer, resultHeight As Integer, withSaturation As Boolean,
-                                                Optional referencePath As String = "", Optional referenceExposureOffset As Double = 0.0) As ShotLayers
+                                                Optional referencePath As String = "", Optional referenceExposureOffset As Double = 0.0,
+                                                Optional field As AlignmentField = Nothing) As ShotLayers
             Dim layers As New ShotLayers()
-            Dim aligned = alignment IsNot Nothing AndAlso resultWidth > 0 AndAlso resultHeight > 0
+            Dim aligned = (alignment IsNot Nothing OrElse field IsNot Nothing) AndAlso resultWidth > 0 AndAlso resultHeight > 0
             Using rendered = RenderShotBitmap(path, exposureOffset, aligned)
                 If rendered Is Nothing Then Return layers
-                Using shown = If(aligned, WarpToReference(rendered, alignment, resultWidth, resultHeight), Nothing)
+                Using shown = If(aligned, PlaceOnReference(rendered, alignment, field, resultWidth, resultHeight), Nothing)
                     layers.Shot = ImageProcessor.ToAvaloniaBitmap(If(shown, rendered))
                     If Not String.IsNullOrEmpty(referencePath) Then
                         Using reference = RenderShotBitmap(referencePath, referenceExposureOffset, aligned)
@@ -2312,7 +2314,7 @@ Namespace ViewModels
                 Using plain = RenderShotBitmap(path, 0.0, aligned)
                     If plain IsNot Nothing Then
                         Using mask = BuildSaturationLayer(plain)
-                            Using shown = If(aligned, WarpToReference(mask, alignment, resultWidth, resultHeight), Nothing)
+                            Using shown = If(aligned, PlaceOnReference(mask, alignment, field, resultWidth, resultHeight), Nothing)
                                 layers.Saturation = ImageProcessor.ToAvaloniaBitmap(If(shown, mask))
                             End Using
                         End Using
@@ -2356,6 +2358,54 @@ Namespace ViewModels
                     canvas.DrawImage(image, 0, 0, New SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.None))
                 End Using
             End Using
+            Return target
+        End Function
+
+        ''' <summary>Wie <see cref="WarpToReference"/>, beim Fokusstapel mit der oertlichen Nachausrichtung des
+        ''' Rechenkerns: dann Punkt fuer Punkt (bilinear), weil das keine Abbildung der ganzen Flaeche ist.</summary>
+        Friend Shared Function PlaceOnReference(source As SkiaSharp.SKBitmap, transform As Double(), field As AlignmentField,
+                                                resultWidth As Integer, resultHeight As Integer) As SkiaSharp.SKBitmap
+            Dim t = If(transform, ImageAlignmentService.IdentityTransform())
+            If field Is Nothing Then Return WarpToReference(source, t, resultWidth, resultHeight)
+            Dim info As New SkiaSharp.SKImageInfo(source.Width, source.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul)
+            Dim w = source.Width, h = source.Height
+            Dim input(w * h * 4 - 1) As Byte, output(w * h * 4 - 1) As Byte
+            Using image = SkiaSharp.SKImage.FromBitmap(source)
+                Dim pin = Runtime.InteropServices.GCHandle.Alloc(input, Runtime.InteropServices.GCHandleType.Pinned)
+                Try
+                    If Not image.ReadPixels(info, pin.AddrOfPinnedObject(), w * 4, 0, 0) Then Return Nothing
+                Finally
+                    pin.Free()
+                End Try
+            End Using
+            Dim scaleX = resultWidth / CDbl(w), scaleY = resultHeight / CDbl(h)
+            Parallel.For(0, h,
+                Sub(y)
+                    Dim dx = 0.0, dy = 0.0
+                    For x = 0 To w - 1
+                        ' Punktmitten: die Abbildung gilt in Punkten des Ergebnisses.
+                        Dim qx = (x + 0.5) * scaleX - 0.5, qy = (y + 0.5) * scaleY - 0.5
+                        field.Offset(qx, qy, dx, dy)
+                        qx += dx
+                        qy += dy
+                        Dim d = t(6) * qx + t(7) * qy + t(8)
+                        Dim sx = ((t(0) * qx + t(1) * qy + t(2)) / d + 0.5) / scaleX - 0.5
+                        Dim sy = ((t(3) * qx + t(4) * qy + t(5)) / d + 0.5) / scaleY - 0.5
+                        If Not (sx >= -0.5 AndAlso sy >= -0.5 AndAlso sx <= w - 0.5 AndAlso sy <= h - 0.5) Then Continue For
+                        sx = Math.Min(w - 1.0, Math.Max(0.0, sx))
+                        sy = Math.Min(h - 1.0, Math.Max(0.0, sy))
+                        Dim x0 = CInt(Math.Floor(sx)), y0 = CInt(Math.Floor(sy))
+                        Dim x1 = Math.Min(w - 1, x0 + 1), y1 = Math.Min(h - 1, y0 + 1)
+                        Dim fx = sx - x0, fy = sy - y0
+                        For c = 0 To 3
+                            Dim top = input((y0 * w + x0) * 4 + c) * (1.0 - fx) + input((y0 * w + x1) * 4 + c) * fx
+                            Dim bottom = input((y1 * w + x0) * 4 + c) * (1.0 - fx) + input((y1 * w + x1) * 4 + c) * fx
+                            output((y * w + x) * 4 + c) = CByte(Math.Round(top * (1.0 - fy) + bottom * fy))
+                        Next
+                    Next
+                End Sub)
+            Dim target As New SkiaSharp.SKBitmap(info)
+            Runtime.InteropServices.Marshal.Copy(output, 0, target.GetPixels(), output.Length)
             Return target
         End Function
 
@@ -2406,6 +2456,23 @@ Namespace ViewModels
             End If
             If found Is Nothing OrElse IsIdentity(found) Then Return Nothing
             Return found
+        End Function
+
+        ''' <summary>Die oertliche Nachausrichtung zu <see cref="AlignmentFor"/> im Raster dieses Laufs, samt der
+        ''' jetzt eingestellten Verschiebung von Hand; Nothing ohne (immer bei HDR).</summary>
+        Public Function AlignmentFieldFor(path As String) As AlignmentField
+            If Not IsFocusStack Then Return Nothing
+            Dim field = _lastStack?.Result?.Frames.FirstOrDefault(Function(f) String.Equals(f.Path, path, StringComparison.Ordinal))?.Field
+            If field Is Nothing Then Return Nothing
+            Dim row = Rows.FirstOrDefault(Function(r) String.Equals(r.Source.Path, path, StringComparison.Ordinal))
+            If row Is Nothing OrElse Not row.HasAlignmentOffset OrElse row.IsReference Then Return field
+            Return field.Shifted(If(_isPreviewResult, row.AlignmentOffset.Scaled(PreviewFactor()), row.AlignmentOffset))
+        End Function
+
+        ''' <summary>Abbildung und Nachausrichtung als Teil eines Schluessels der Zwischenspeicher.</summary>
+        Private Shared Function AlignmentKey(alignment As Double(), field As AlignmentField) As String
+            Return If(alignment Is Nothing, "-", String.Join(",", alignment.Select(Function(v) v.ToString("R", CultureInfo.InvariantCulture)))) &
+                   If(field Is Nothing, "", "~" & field.Signature())
         End Function
 
         Private Shared Function IsIdentity(m As Double()) As Boolean
@@ -2545,7 +2612,7 @@ Namespace ViewModels
                     Dim cancelled As Boolean
                     If focusStack Then
                         Dim aligned As Action(Of FocusStackFrameReport) =
-                            Sub(report) ShowProgressFrame(report.Path, report.PlacedTransform(), report.Brightness, cancel.Token)
+                            Sub(report) ShowProgressFrame(report.Path, report.PlacedTransform(), report.Brightness, cancel.Token, report.PlacedField())
                         Dim outcome = Await Task.Run(Function() FocusStackService.Run(paths, reference, progress, cancel.Token, workTarget, removeGhosts,
                                                                                      adoptSources:=False, loadFrame:=loader, knownPairs:=knownStack,
                                                                                      frameAligned:=aligned, shotMasks:=masks, blendMethod:=blend,
@@ -3667,8 +3734,9 @@ Namespace ViewModels
         Private Function EdgeGuideKey(row As MergeShotRow) As String
             Dim offset = If(IsHdr, row.PreviewExposureOffset, 0.0)
             Dim alignment = AlignmentFor(row.Source.Path)
+            Dim field = AlignmentFieldFor(row.Source.Path)
             Return row.Source.Path & "|" & offset.ToString("0.00", CultureInfo.InvariantCulture) & "|" &
-                   If(alignment Is Nothing, "-", String.Join(",", alignment.Select(Function(v) v.ToString("R", CultureInfo.InvariantCulture)))) &
+                   AlignmentKey(alignment, field) &
                    "|" & _resultPixelWidth.ToString(CultureInfo.InvariantCulture) & "x" & _resultPixelHeight.ToString(CultureInfo.InvariantCulture)
         End Function
 
@@ -3693,6 +3761,7 @@ Namespace ViewModels
             If row.EdgeGuide IsNot Nothing AndAlso String.Equals(row.EdgeGuideKey, key, StringComparison.Ordinal) Then Return True
             Dim offset = If(IsHdr, row.PreviewExposureOffset, 0.0)
             Dim alignment = AlignmentFor(row.Source.Path)
+            Dim field = AlignmentFieldFor(row.Source.Path)
             Dim width = _resultPixelWidth, height = _resultPixelHeight
             Dim grid = If(row.Shape IsNot Nothing, (Width:=row.Shape.SourceWidthPixels, Height:=row.Shape.SourceHeightPixels),
                           (Width:=If(row.Mask, NewMask()).Width, Height:=If(row.Mask, NewMask()).Height))
@@ -3701,7 +3770,7 @@ Namespace ViewModels
             ' Bei einem frueheren Ergebnis fuehrt dessen eigenes Bild.
             Dim resultShown = row.ResultSource?.ResultBitmap
             Dim guide = Await Task.Run(Function()
-                                           Dim shown = If(resultShown, RenderShotLayers(path, offset, alignment, width, height, False)?.Shot)
+                                           Dim shown = If(resultShown, RenderShotLayers(path, offset, alignment, width, height, False, field:=field)?.Shot)
                                            Using shot = ToSkBitmap(shown)
                                                If shot Is Nothing Then Return CType(Nothing, SkiaSharp.SKBitmap)
                                                Dim scaled As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(gw, gh, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
@@ -4816,7 +4885,8 @@ Namespace ViewModels
 
         ''' <summary>Vom Faden des Laufs gerufen: rechnet das Bild der ausgerichteten Aufnahme dort und
         ''' reicht es an die Anzeige weiter. Liest nur die verkleinerte Fassung, keinen Decode.</summary>
-        Private Sub ShowProgressFrame(path As String, transform As Double(), brightness As Double, token As CancellationToken)
+        Private Sub ShowProgressFrame(path As String, transform As Double(), brightness As Double, token As CancellationToken,
+                                      Optional field As AlignmentField = Nothing)
             Try
                 If token.IsCancellationRequested Then Return
                 Dim small As LinearDngImage = Nothing
@@ -4827,8 +4897,8 @@ Namespace ViewModels
                 If Double.IsNaN(_progressScale) Then _progressScale = ProgressScaleFor(small, brightness)
                 Using rendered = RenderProgressFrame(small, brightness, _progressScale)
                     If rendered Is Nothing Then Return
-                    Dim unmoved = transform Is Nothing OrElse IsIdentity(transform)
-                    Using placed = If(unmoved OrElse _runRasterWidth <= 0, Nothing, WarpToReference(rendered, transform, _runRasterWidth, _runRasterHeight))
+                    Dim unmoved = field Is Nothing AndAlso (transform Is Nothing OrElse IsIdentity(transform))
+                    Using placed = If(unmoved OrElse _runRasterWidth <= 0, Nothing, PlaceOnReference(rendered, transform, field, _runRasterWidth, _runRasterHeight))
                         Dim bitmap = ImageProcessor.ToAvaloniaBitmap(If(placed, rendered))
                         Dispatcher.UIThread.Post(
                             Sub()
@@ -5056,7 +5126,9 @@ Namespace ViewModels
             For Each entry In _fullStack
                 result(entry.Key) = New FocusStackPair With {
                     .Model = entry.Value.Model,
-                    .Transform = MergePreviewFrames.ToPreview(entry.Value.Transform, PreviewFactor())}
+                    .Transform = MergePreviewFrames.ToPreview(entry.Value.Transform, PreviewFactor()),
+                    .Field = entry.Value.Field?.Scaled(PreviewFactor()),
+                    .FieldTransform = MergePreviewFrames.ToPreview(entry.Value.FieldTransform, PreviewFactor())}
             Next
             Return result
         End Function
@@ -5083,7 +5155,8 @@ Namespace ViewModels
                 For Each report In If(_lastStack?.Result?.Frames, New List(Of FocusStackFrameReport)())
                     If String.Equals(report.Path, reference, StringComparison.Ordinal) Then Continue For
                     _fullStack(FocusStackService.PairKey(report.PreviousPath, report.Path)) =
-                        New FocusStackPair With {.Transform = report.PairTransform, .Model = report.Model}
+                        New FocusStackPair With {.Transform = report.PairTransform, .Model = report.Model,
+                                                 .Field = report.Field, .FieldTransform = report.Transform}
                 Next
             End If
         End Sub
@@ -6153,7 +6226,7 @@ Namespace ViewModels
                 If Not row.IsIncluded OrElse row.IsResultSource Then Continue For
                 Dim path = row.Source.Path
                 shots.Add(New MergeLayerShot With {
-                    .Path = path, .Transform = AlignmentFor(path),
+                    .Path = path, .Transform = AlignmentFor(path), .Field = AlignmentFieldFor(path),
                     .ExposureOffset = If(hdr AndAlso Not images, row.PreviewExposureOffset, 0.0),
                     .Mask = row.MaskForRun()})
             Next

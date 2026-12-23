@@ -721,17 +721,21 @@ Namespace Services
         ''' Rand, nie unter 0. Ein Zielpunkt, dessen Stelle ausserhalb der Aufnahme liegt, bleibt 0 und
         ''' in <paramref name="covered"/> 0.</summary>
         Public Shared Function Warp(pixels As Single(), width As Integer, height As Integer, transform As Double(),
-                                    ByRef covered As Byte(), Optional parallel As ParallelOptions = Nothing) As Single()
+                                    ByRef covered As Byte(), Optional parallel As ParallelOptions = Nothing,
+                                    Optional field As AlignmentField = Nothing) As Single()
             If parallel Is Nothing Then parallel = New ParallelOptions()
             Dim result(pixels.Length - 1) As Single
             Dim mask(CInt(CLng(width) * height) - 1) As Byte
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     Dim wx(5) As Double, wy(5) As Double
+                    Dim dx = 0.0, dy = 0.0
                     For x = 0 To width - 1
-                        Dim w = transform(6) * x + transform(7) * y + transform(8)
-                        Dim sx = (transform(0) * x + transform(1) * y + transform(2)) / w
-                        Dim sy = (transform(3) * x + transform(4) * y + transform(5)) / w
+                        If field IsNot Nothing Then field.Offset(x, y, dx, dy)
+                        Dim px = x + dx, py = y + dy
+                        Dim w = transform(6) * px + transform(7) * py + transform(8)
+                        Dim sx = (transform(0) * px + transform(1) * py + transform(2)) / w
+                        Dim sy = (transform(3) * px + transform(4) * py + transform(5)) / w
                         If Not (sx >= 0 AndAlso sy >= 0 AndAlso sx <= width - 1 AndAlso sy <= height - 1) Then Continue For
                         Dim x0 = CInt(Math.Floor(sx)), y0 = CInt(Math.Floor(sy))
                         Dim sumX = 0.0, sumY = 0.0

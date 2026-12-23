@@ -163,6 +163,19 @@ Namespace Services
         Public Property Scale As Double?
         Public Property Brightness As Double?
         Public Property AlignmentReused As Boolean?
+        Public Property Field As MergeSessionField
+    End Class
+
+    ''' <summary>Die oertliche Nachausrichtung einer Aufnahme (<see cref="AlignmentField"/>).</summary>
+    Public NotInheritable Class MergeSessionField
+        Public Property Columns As Integer
+        Public Property Rows As Integer
+        Public Property OriginX As Double
+        Public Property OriginY As Double
+        Public Property StepSize As Double
+        Public Property Unit As Double
+        ''' <summary>Je Knoten zwei Int16 (Little Endian), gepackt und als Base64.</summary>
+        Public Property Values As String = ""
     End Class
 
     ''' <summary>Ein Rechteck in Anteilen (0 bis 1).</summary>
@@ -471,7 +484,7 @@ Namespace Services
                 .Source = source, .Previous = previous, .Model = report.Model.ToString(), .Transform = report.Transform?.ToArray(),
                 .PairTransform = report.PairTransform?.ToArray(), .AlignmentFailed = report.AlignmentFailed, .ByFeatures = report.ByFeatures,
                 .GhostFraction = report.GhostFraction, .Scale = Finite(report.Scale), .Brightness = Finite(report.Brightness),
-                .AlignmentReused = report.AlignmentReused}
+                .AlignmentReused = report.AlignmentReused, .Field = FieldToData(report.Field)}
         End Function
 
         ''' <summary>Gegenstueck zu <see cref="StackFrameToData"/>; Nothing bei unbrauchbarer Abbildung.</summary>
@@ -483,7 +496,39 @@ Namespace Services
                 .Path = path, .PreviousPath = If(previousPath, ""), .Model = ParseModel(data.Model), .Transform = data.Transform.ToArray(),
                 .PairTransform = data.PairTransform?.ToArray(), .AlignmentFailed = data.AlignmentFailed, .ByFeatures = data.ByFeatures,
                 .GhostFraction = data.GhostFraction, .Scale = If(data.Scale, 1.0), .Brightness = If(data.Brightness, 1.0),
-                .AlignmentReused = If(data.AlignmentReused, False), .AlignmentOffset = offset}
+                .AlignmentReused = If(data.AlignmentReused, False), .Field = FieldFromData(data.Field), .AlignmentOffset = offset}
+        End Function
+
+        ''' <summary>Das Feld fuer den Arbeitsstand, Nothing ohne.</summary>
+        Private Shared Function FieldToData(field As AlignmentField) As MergeSessionField
+            If field Is Nothing Then Return Nothing
+            Dim bytes(field.Values.Length * 2 - 1) As Byte
+            For i = 0 To field.Values.Length - 1
+                BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i * 2, 2), field.Values(i))
+            Next
+            Return New MergeSessionField With {
+                .Columns = field.Columns, .Rows = field.Rows, .OriginX = field.OriginX, .OriginY = field.OriginY,
+                .StepSize = field.StepSize, .Unit = field.Unit, .Values = PackBytes(bytes)}
+        End Function
+
+        ''' <summary>Gegenstueck zu <see cref="FieldToData"/>; Nothing ohne oder wenn es nicht lesbar ist
+        ''' (dann gilt die globale Abbildung).</summary>
+        Private Shared Function FieldFromData(data As MergeSessionField) As AlignmentField
+            If data Is Nothing OrElse data.Columns < 2 OrElse data.Rows < 2 OrElse data.Columns > 4096 OrElse data.Rows > 4096 OrElse
+               Not (Double.IsFinite(data.OriginX) AndAlso Double.IsFinite(data.OriginY) AndAlso Double.IsFinite(data.Unit) AndAlso
+                    Double.IsFinite(data.StepSize) AndAlso data.StepSize > 0.0) Then Return Nothing
+            Try
+                Dim count = data.Columns * data.Rows * 2
+                Dim bytes = UnpackBytes(data.Values, count * 2)
+                Dim values(count - 1) As Short
+                For i = 0 To count - 1
+                    values(i) = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 2, 2))
+                Next
+                Return New AlignmentField(data.Columns, data.Rows, data.OriginX, data.OriginY, data.StepSize, data.Unit, values)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Merge.SessionField", ex)
+                Return Nothing
+            End Try
         End Function
 
         Private Shared Function ValidTransform(values As Double(), allowNothing As Boolean) As Boolean

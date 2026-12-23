@@ -43,6 +43,15 @@ Namespace Services
         Public Function PlacedTransform() As Double()
             Return AlignmentOffset.Apply(Transform)
         End Function
+
+        ''' <summary>Oertliche Nachausrichtung nach <see cref="Transform"/> (Parallaxe aus der Hand),
+        ''' Nothing ohne.</summary>
+        Public Property Field As AlignmentField
+
+        ''' <summary>Das Feld samt Verschiebung von Hand, passend zu <see cref="PlacedTransform"/>.</summary>
+        Public Function PlacedField() As AlignmentField
+            Return Field?.Shifted(AlignmentOffset)
+        End Function
     End Class
 
     ''' <summary>Eine gemerkte Ausrichtung zweier Nachbarn der Kette: die Abbildung Nachbarin auf
@@ -51,6 +60,11 @@ Namespace Services
     Public NotInheritable Class FocusStackPair
         Public Property Transform As Double()
         Public Property Model As AlignmentModel
+        ''' <summary>Die oertliche Nachausrichtung der Aufnahme gegen die Bezugsaufnahme (Nothing: keine) und die
+        ''' verkettete Lage, fuer die sie gemessen ist. Sie haengt an der ganzen Kette: liegt die Aufnahme in
+        ''' einem Lauf anders (eine ausgeschlossene Nachbarin), wird neu gemessen. Ohne Lage unbekannt.</summary>
+        Public Property Field As AlignmentField
+        Public Property FieldTransform As Double()
     End Class
 
     ''' <summary>Das Ergebnis von <see cref="FocusStackService.Stack"/>.</summary>
@@ -117,6 +131,11 @@ Namespace Services
     ''' sich ueber eine lange Reihe auf viele Punkte. Erst die fertige Lage gegen die Bezugsaufnahme
     ''' entscheidet, ob umgerechnet wird. Umgerechnet wird mit Lanczos-3.
     '''
+    ''' OERTLICH NACHAUSGERICHTET wird danach, was keine Abbildung der ganzen Flaeche trifft: wandert die
+    ''' Kamera zwischen den Aufnahmen, verschiebt sich Nahes gegen Fernes. Das Feld der Verschiebungen
+    ''' (<see cref="AlignmentFieldEstimator"/>) gilt nur, wo es belegt ist, und geht in dieselbe eine
+    ''' Umrechnung ein.
+    '''
     ''' GEWICHTE: das Schaerfemass E ist die Energie des Laplace-Filters auf dem vorgeglaetteten Gruen
     ''' (Quadrat, geglaettet ueber rund 5 Punkte). Der Rauschboden B kommt aus der Bezugsaufnahme
     ''' (<see cref="EstimateNoiseFloor"/>) und wird abgezogen; bezogen wird auf das weite Mass W der Bezugsaufnahme
@@ -163,8 +182,8 @@ Namespace Services
         ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses 235 bis
         ''' 280 Byte (M3: 6 bis 41 Aufnahmen, 2,6 bis 24 MP; je kleiner das Bild, desto mehr zaehlt der
         ''' feste Anteil), unabhaengig von der Zahl der Aufnahmen; mit den Nachstufen (FocusStackFinish:
-        ''' Spanne 8, Glaetten 24 Byte je Punkt mehr) bis 298 gemessen.</summary>
-        Public Const BytesPerPixel As Long = 320
+        ''' Spanne 8, Glaetten 24 Byte je Punkt mehr) und der oertlichen Nachausrichtung bis 326 bei 20 bis 24 MP.</summary>
+        Public Const BytesPerPixel As Long = 340
         ''' <summary>Exponent des Wurzelbereichs, in dem gemischt wird.</summary>
         Private Const FusionGamma As Double = 2.2
 
@@ -259,6 +278,7 @@ Namespace Services
             Dim refSaturated = HdrMergeService.SaturationMask(refPixels, width, height, parallel)
             Dim refAlignment = ImageAlignmentService.BuildImage(refPixels, width, height, parallel:=parallel)
             Dim levels = ImagePyramid.LevelCount(width, height, SmallestLevel)
+            Dim refWorking = AlignmentFieldEstimator.Prepare(refPixels, width, height, parallel)
 
             ' Rauschboden des Schaerfemasses aus der Bezugsaufnahme.
             Dim refFusion = ToFusion(refPixels, 1.0, parallel)
@@ -441,6 +461,8 @@ Namespace Services
             ' Ist die vorige Aufnahme gescheitert, bleibt die letzte gelungene die Nachbarin (eine Luecke).
             Dim chainGap = False
             Dim previousCoarse = refCoarse
+            ' Die vorige Aufnahme der Kette, gelegt und verkleinert, als Gegenprobe des Verschiebungsfelds.
+            Dim previousWorking As AlignmentFieldEstimator.WorkingImage = Nothing
             Dim ghostMask As Byte() = Nothing
             For Each index In order
                 stepNumber += 1
@@ -450,6 +472,7 @@ Namespace Services
                     previousAlignment = refAlignment
                     previousTransform = ImageAlignmentService.IdentityTransform()
                     previousCoarse = refCoarse
+                    previousWorking = Nothing
                     chainPrevious = referenceIndex
                     chainGap = False
                     ghostMask = Nothing
@@ -542,8 +565,17 @@ Namespace Services
                 ' rechnet mit der gefundenen Abbildung weiter.
                 report.AlignmentOffset = MergeAlignmentOffset.Lookup(alignmentOffsets, pathOf(index))
                 Dim placed = report.PlacedTransform()
-                If Not IsIdentity(placed) Then
-                    pixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel)
+                Dim working = AlignmentFieldEstimator.Prepare(pixels, width, height, parallel)
+                ' Der Rest nach der globalen Lage (Parallaxe): ein Feld je Aufnahme, immer unmittelbar gegen
+                ' die Bezugsaufnahme, so summiert sich nichts. Ein gemerktes gilt nur fuer dieselbe Lage.
+                If pair IsNot Nothing AndAlso SamePlacement(pair.FieldTransform, report.Transform, width, height) Then
+                    report.Field = pair.Field
+                Else
+                    report.Field = AlignmentFieldEstimator.Estimate(refWorking, working, report.Transform, previousWorking, parallel)
+                End If
+                previousWorking = AlignmentFieldEstimator.PlaceFrame(working, report.Transform, report.Field, parallel)
+                If Not IsIdentity(placed) OrElse report.Field IsNot Nothing Then
+                    pixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
                     For i = 0 To covered.Length - 1
                         If covered(i) = 0 Then common(i) = 0
                     Next
@@ -724,6 +756,17 @@ Namespace Services
             Dim a = (t(0) - mapped.X * t(6)) / w, b = (t(1) - mapped.X * t(7)) / w
             Dim c = (t(3) - mapped.Y * t(6)) / w, d = (t(4) - mapped.Y * t(7)) / w
             Return Math.Sqrt(Math.Abs(a * d - b * c))
+        End Function
+
+        ''' <summary>Liegen beide Abbildungen an allen Ecken auf ein Tausendstel Punkt gleich?</summary>
+        Private Shared Function SamePlacement(known As Double(), transform As Double(), width As Integer, height As Integer) As Boolean
+            If known Is Nothing Then Return False
+            For Each corner In {(0.0, 0.0), (width - 1.0, 0.0), (0.0, height - 1.0), (width - 1.0, height - 1.0)}
+                Dim a = ImageAlignmentService.MapPoint(known, corner.Item1, corner.Item2)
+                Dim b = ImageAlignmentService.MapPoint(transform, corner.Item1, corner.Item2)
+                If Not (Math.Abs(a.X - b.X) < 0.001 AndAlso Math.Abs(a.Y - b.Y) < 0.001) Then Return False
+            Next
+            Return True
         End Function
 
         Private Shared Function IsIdentity(t As Double()) As Boolean
@@ -1030,7 +1073,7 @@ Namespace Services
 
         ''' <summary>Kasten mit laufender Summe (je Zeile und je Spalte in fester Folge, also bitgleich);
         ''' am Rand wird der naechste Punkt wiederholt wie in <see cref="BoxBlur"/>.</summary>
-        Private Shared Function RunningBoxBlur(values As Single(), width As Integer, height As Integer, radius As Integer, parallel As ParallelOptions) As Single()
+        Friend Shared Function RunningBoxBlur(values As Single(), width As Integer, height As Integer, radius As Integer, parallel As ParallelOptions) As Single()
             Dim size = 2 * radius + 1
             Dim rows(values.Length - 1) As Single
             System.Threading.Tasks.Parallel.For(0, height, parallel,
@@ -1235,6 +1278,7 @@ Namespace Services
                         json.WriteNumber("size", length)
                         json.WriteString("quickSum", HdrMergeService.QuickSum(paths(i)))
                         json.WriteString("transform", String.Join(" ", report.Transform.Select(Function(v) v.ToString("R", inv))))
+                        If report.Field IsNot Nothing Then json.WriteNumber("localShift", Math.Round(report.Field.LargestOffset(), 2))
                         json.WriteNumber("brightness", Math.Round(report.Brightness, 6))
                         json.WriteEndObject()
                     Next

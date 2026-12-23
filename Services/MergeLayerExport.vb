@@ -22,6 +22,8 @@ Namespace Services
         ''' <summary>Abbildung Bezug auf Aufnahme in Punkten des Ergebnisses (wie im Rechenkern, samt
         ''' Verschiebung von Hand); Nothing, wenn die Aufnahme nicht bewegt ist.</summary>
         Public Property Transform As Double()
+        ''' <summary>Beim Fokusstapel die oertliche Nachausrichtung wie im Rechenkern, Nothing ohne.</summary>
+        Public Property Field As AlignmentField
         ''' <summary>Bei HDR aus RAW: so viele Blenden heller entwickelt, dass die Aufnahme so hell wie die
         ''' Bezugsaufnahme erscheint (wie links in der Arbeitsflaeche).</summary>
         Public Property ExposureOffset As Double
@@ -93,7 +95,9 @@ Namespace Services
                         Dim pixels = LoadKernel(shot.Path, If(imageSeries, Nothing, ShotRecipe(shot)), width, height, ignored)
                         If pixels Is Nothing Then Return False
                         Dim covered As Byte() = Nothing
-                        If shot.Transform IsNot Nothing Then pixels = ImageAlignmentService.Warp(pixels, width, height, shot.Transform, covered, parallel)
+                        If shot.Transform IsNot Nothing OrElse shot.Field IsNot Nothing Then
+                            pixels = ImageAlignmentService.Warp(pixels, width, height, If(shot.Transform, ImageAlignmentService.IdentityTransform()), covered, parallel, shot.Field)
+                        End If
                         Using bitmap = ToDeepBitmap(pixels, covered, width, area, opaque:=False),
                               mask = LayerMask(shot.Mask, width, height, area)
                             pixels = Nothing
