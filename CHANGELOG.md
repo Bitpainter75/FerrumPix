@@ -24,4 +24,6 @@
   gets a name that some network shares reject.
 - **Square window corners when maximized.** On Linux and Windows the desktop no longer shows through at
   the corners when the window is maximized or in full screen.
+- **Folders with an emoji in their name.** Renaming or moving such a folder no longer costs the ratings,
+  keywords and people of the pictures inside.
 - **Photo libraries of macOS.** The gallery and the catalog no longer look inside them.

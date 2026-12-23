@@ -5720,7 +5720,7 @@ Namespace ViewModels
             End If
 
             Dim ext = IO.Path.GetExtension(source)
-            Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{IO.Path.GetFileNameWithoutExtension(source)}.ferrumpix-rotate-{Guid.NewGuid():N}{ext}")
+            Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-rotate-{Guid.NewGuid():N}{ext}")
             Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, AppSettingsService.Load().PreserveMetadataOnSave)
             Dim ok = False
             Dim errorMessage As String = Nothing

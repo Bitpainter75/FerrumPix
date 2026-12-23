@@ -66,6 +66,12 @@ Namespace Services
             _queue.Add(filePath)
         End Sub
 
+        ''' <summary>Ein Bild wurde neu erkannt: eingereiht wird nur mit eingeschaltetem Schalter. Ohne
+        ''' ihn aendert der Kataloglauf keine Bilddatei, auch keine, die schon KI-Woerter traegt.</summary>
+        Friend Shared Sub QueueRecognized(filePath As String)
+            If ConfiguredAiFields() <> KeywordFileFields.None Then QueueAi(filePath)
+        End Sub
+
         ''' <summary>Die KI-Stichwoerter eines Bildes haben sich geaendert. Eingereiht wird, wenn ihr
         ''' Schalter an ist oder die Datei schon welche von uns traegt: ein entfernter Begriff faellt
         ''' dann auch dort weg.</summary>
@@ -99,7 +105,7 @@ Namespace Services
         ''' <summary>Der Menuebefehl "KI-Stichwoerter in die Bilddatei schreiben", sonst wie
         ''' <see cref="WriteOwnNow"/>.</summary>
         Public Shared Function WriteAiNow(path As String) As Boolean
-            Return Apply(path, path, KeywordFileFields.None, KeywordFileFields.Xmp Or KeywordFileFields.Iptc)
+            Return Apply(path, path, KeywordFileFields.None, KeywordFileFields.Xmp Or KeywordFileFields.Iptc, aiRequested:=True)
         End Function
 
         ''' <summary>Nach dem Speichern: die Stichwoerter der Quelle nach den Einstellungen in die
@@ -210,9 +216,12 @@ Namespace Services
         ''' (<paramref name="own"/>) und ersetzen, was darin steht. In Feldern, die nur in
         ''' <paramref name="aiFields"/> stehen, wechseln allein unsere KI-Woerter. KI-Woerter gehen
         ''' ueberall mit, wo ihr Schalter an ist, der Aufrufer es verlangt oder die Datei schon welche
-        ''' von uns traegt.</summary>
+        ''' von uns traegt. NEUE KI-Woerter kommen nur mit Schalter oder auf Verlangen
+        ''' (<paramref name="aiRequested"/>) hinein; sonst bleiben allein die vermerkten, deren Begriff
+        ''' das Bild noch traegt.</summary>
         Friend Shared Function BuildPlan(catalogPath As String, filePath As String, own As List(Of String),
-                                         ownFields As KeywordFileFields, aiFields As KeywordFileFields) As Plan
+                                         ownFields As KeywordFileFields, aiFields As KeywordFileFields,
+                                         Optional aiRequested As Boolean = False) As Plan
             Dim plan As New Plan()
             Dim possible = ImageProcessor.KeywordFieldsOf(filePath)
             ownFields = ownFields And possible
@@ -231,7 +240,9 @@ Namespace Services
 
             Dim carriesAi = (ConfiguredAiFields() And possible) Or aiFields Or recordFields
             If (carriesAi And touched) <> KeywordFileFields.None Then
-                plan.AiWords = CatalogMetadataService.MergeKeywords(library.GetAiTagXmpWords(catalogPath))
+                plan.AiWords = If(aiRequested OrElse ConfiguredAiFields() <> KeywordFileFields.None,
+                                  CatalogMetadataService.MergeKeywords(library.GetAiTagXmpWords(catalogPath)),
+                                  StillRecognized(catalogPath, plan.Recorded))
             End If
             ' Nichts erkannt und nichts von uns in der Datei: diese Felder gehen uns nichts an.
             If plan.AiWords.Count = 0 AndAlso plan.Recorded.Count = 0 Then plan.MergeFields = KeywordFileFields.None
@@ -259,6 +270,20 @@ Namespace Services
             Return plan
         End Function
 
+        ''' <summary>Die vermerkten Woerter, deren Begriff das Bild noch traegt. Verglichen wird in allen
+        ''' Sprachen: geschrieben wurden sie vielleicht vor einem Wechsel der Sprache.</summary>
+        Private Shared Function StillRecognized(catalogPath As String, recorded As List(Of String)) As List(Of String)
+            If recorded.Count = 0 Then Return New List(Of String)()
+            Dim known As New List(Of String)()
+            For Each tag In LibraryService.Instance.GetAiTags(catalogPath)
+                known.Add(tag.Canonical)
+                For Each code In AiTagLocalizationService.LanguageCodes
+                    known.Add(AiTagLocalizationService.XmpWord(tag.Canonical, code))
+                Next
+            Next
+            Return Common(recorded, known)
+        End Function
+
         ''' <summary>Vor dem Schreiben: der vorlaeufige Vermerk. Ein Indexlauf, der die Datei
         ''' unmittelbar danach liest, faende die KI-Woerter sonst ohne ihn vor.</summary>
         Friend Shared Sub NoteBefore(filePath As String, plan As Plan)
@@ -275,11 +300,12 @@ Namespace Services
 
         ''' <returns>True, wenn die verlangten Woerter danach in der Datei stehen.</returns>
         Private Shared Function Apply(catalogPath As String, filePath As String, ownFields As KeywordFileFields,
-                                      aiFields As KeywordFileFields, Optional note As Boolean = True) As Boolean
+                                      aiFields As KeywordFileFields, Optional note As Boolean = True,
+                                      Optional aiRequested As Boolean = False) As Boolean
             If Not ImageProcessor.CanWriteKeywordsInto(filePath) OrElse Not IO.File.Exists(filePath) Then Return False
             SyncLock _fileGate
                 Dim sameFile = PathIdentity.AreSame(catalogPath, filePath)
-                Dim plan = BuildPlan(catalogPath, filePath, LibraryService.Instance.GetTags(catalogPath), ownFields, aiFields)
+                Dim plan = BuildPlan(catalogPath, filePath, LibraryService.Instance.GetTags(catalogPath), ownFields, aiFields, aiRequested)
                 ' Eine neue Datei: ohne Stichwoerter gibt es nichts zu tun. Ueber das Original
                 ' gespeichert, kann eine leere Liste ein entferntes Stichwort meinen.
                 If Not sameFile Then

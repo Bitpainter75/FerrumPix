@@ -2352,15 +2352,16 @@ Namespace Services
                                 upd.Transaction = tx
                                 ' substr ab der Länge des alten Pfades plus eins hängt den Rest an
                                 ' den neuen an - so wandert der ganze Baum mit, nicht nur die
-                                ' oberste Ebene.
+                                ' oberste Ebene. Die Länge zählt SQLite selbst: ein Emoji im
+                                ' Ordnernamen ist dort EIN Zeichen, in .NET zwei.
                                 upd.CommandText =
-                                    $"UPDATE {table} SET FilePath = $target || substr(FilePath, $cut) " &
+                                    $"UPDATE {table} SET FilePath = $target || substr(FilePath, length($source) + 1) " &
                                     "WHERE (FilePath >= $prefix AND FilePath < $upper) " &
                                     "OR (FilePath >= $variants AND FilePath < $variantsUpper)"
                                 upd.Parameters.AddWithValue("$variants", source & VariantRowsFrom)
                                 upd.Parameters.AddWithValue("$variantsUpper", source & VariantRowsTo)
                                 upd.Parameters.AddWithValue("$target", target)
-                                upd.Parameters.AddWithValue("$cut", source.Length + 1)
+                                upd.Parameters.AddWithValue("$source", source)
                                 upd.Parameters.AddWithValue("$prefix", prefix)
                                 upd.Parameters.AddWithValue("$upper", upperBound)
                                 moved += upd.ExecuteNonQuery()
@@ -2451,7 +2452,7 @@ Namespace Services
                             If columns.Count = 0 OrElse Not columns.Contains("FilePath") Then Continue For
                             Dim selected = columns.Select(Function(c)
                                                               If c = "FilePath" Then
-                                                                  Return "CASE WHEN FilePath = $source THEN $target ELSE $target || substr(FilePath, $cut) END"
+                                                                  Return "CASE WHEN FilePath = $source THEN $target ELSE $target || substr(FilePath, length($source) + 1) END"
                                                               End If
                                                               If table = "Face" AndAlso c = "Id" Then Return "lower(hex(randomblob(16)))"
                                                               Return """" & c & """"
@@ -2467,7 +2468,6 @@ Namespace Services
                                 ins.Parameters.AddWithValue("$svariantsUpper", source & VariantRowsTo)
                                 ins.Parameters.AddWithValue("$source", source)
                                 ins.Parameters.AddWithValue("$target", target)
-                                ins.Parameters.AddWithValue("$cut", source.Length + 1)
                                 ins.Parameters.AddWithValue("$sprefix", source & separator)
                                 ins.Parameters.AddWithValue("$supper", source & upperChar)
                                 copied += ins.ExecuteNonQuery()
@@ -3408,7 +3408,8 @@ Namespace Services
         ''' ohne Datei und fuer den Papierkorb weiter gilt: in einem Systemordner liegen nie echte
         ''' Fotos, sondern Vorschauen und Schnappschuesse des Systems, und eine nicht eingehaengte
         ''' Platte sieht nicht wie ein Systemordner aus. Papierkoerbe (FileOperationPolicy.
-        ''' IsTrashFolder, auch "#recycle" und "@Recycle" der NAS) bleiben davon ausgenommen.
+        ''' IsTrashFolder, auch "#recycle" und "@Recycle" der NAS) und Mediatheken von macOS
+        ''' (IsInPhotoLibrary) bleiben davon ausgenommen: dort liegen echte Fotos.
         '''
         ''' Auf die Ordner eingegrenzt wie <see cref="CountOrphanedRecordsUnder"/>: der Lauf hat nur
         ''' sie angesehen.</summary>
@@ -3437,7 +3438,7 @@ Namespace Services
                                 If IsServerPseudoPath(p) Then Continue While
                                 ' Ein Papierkorb ("#recycle", ".Trash-1000") ist auch ein Systemordner,
                                 ' bleibt aber bei der Ansage-Regel: dort liegen echte, weggeworfene Fotos.
-                                If FileOperationPolicy.IsTrashFolder(p) Then Continue While
+                                If FileOperationPolicy.IsTrashFolder(p) OrElse FileOperationPolicy.IsInPhotoLibrary(p) Then Continue While
                                 If FileOperationPolicy.IsInSystemFolder(p) AndAlso seen.Add(p) Then doomed.Add(p)
                             End While
                         End Using

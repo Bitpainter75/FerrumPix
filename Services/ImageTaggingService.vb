@@ -104,7 +104,7 @@ Namespace Services
                     If AppSettingsService.Load().WriteAiTagsToXmp Then
                         LibraryService.Instance.SyncAiTagsToXmp(filePath)
                     End If
-                    KeywordFileWriter.QueueAi(filePath)
+                    KeywordFileWriter.QueueRecognized(filePath)
                     Return scored
                 End Using
             Catch ex As Exception

@@ -26866,6 +26866,14 @@ Namespace ViewModels
                                                                             bitDepth:=bitDepth,
                                                                             outcome:=saveOutcome))
                 End If
+                ' Welche Stichwoerter der neuen Datei von der Bilderkennung stammen, weiss der Katalog
+                ' vom geoeffneten Dokument. SaveImage kennt es nicht, wenn ein .fpx offen ist (es
+                ' rechnet mit dem ausgepackten Basisbild), und .fpx und .psd gehen nicht darueber.
+                If ok AndAlso deviceDownloadFolder Is Nothing AndAlso
+                   (isFpxSave OrElse isPsdSave OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
+                    Dim recordSource = If(String.IsNullOrEmpty(_currentFpxPath), RenderSourcePath, _currentFpxPath)
+                    Await Task.Run(Sub() KeywordFileWriter.CarryRecord(recordSource, targetPath))
+                End If
                 If deviceDownloadFolder IsNot Nothing Then
                     ' Ziel "Herunterladen": angeboten wird genau diese eine Datei, der Download
                     ' beginnt gleich. Im Bestand ist nichts entstanden; das offene Bild bleibt, wie

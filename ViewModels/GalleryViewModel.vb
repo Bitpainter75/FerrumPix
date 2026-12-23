@@ -17848,7 +17848,7 @@ Namespace ViewModels
                             Continue For
                         End If
                         Dim ext = IO.Path.GetExtension(source)
-                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{IO.Path.GetFileNameWithoutExtension(source)}.ferrumpix-{Guid.NewGuid():N}{ext}")
+                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Try
                             ' NUR UEBER EIN NOCH VORHANDENES ORIGINAL. Die Schreiber nehmen bei einer
                             ' fehlenden Quelle in Kauf, ohne Aufnahmedaten zu schreiben, weil sie auch
@@ -17901,7 +17901,7 @@ Namespace ViewModels
                     For Each source In sources
                         If BatchWasCancelled() Then Exit For
                         Dim ext = IO.Path.GetExtension(source)
-                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{IO.Path.GetFileNameWithoutExtension(source)}.ferrumpix-{Guid.NewGuid():N}{ext}")
+                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Try
                             If File.Exists(source) AndAlso writer(source, temp) AndAlso File.Exists(temp) Then
                                 Dim target = MakeUniquePath(targetFor(source))
@@ -19363,6 +19363,8 @@ Namespace ViewModels
                                        LibraryService.Instance.MoveEverythingForPath(source, target)
                                    ElseIf result.MoveBecameCopy OrElse resolved.ReplaceConfirmed Then
                                        LibraryService.Instance.CopyCatalogEntries(source, target)
+                                   Else
+                                       LibraryService.Instance.CopyAiWordRecords(source, target)
                                    End If
                                    Return result
                                End Using

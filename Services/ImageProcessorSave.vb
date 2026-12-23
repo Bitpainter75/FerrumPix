@@ -1096,6 +1096,8 @@ Namespace Services
                                 If composite Is Nothing Then Return False
                                 FpxService.Save(targetPath, adj, sourcePath, composite)
                             End Using
+                            ' Das Buendel enthaelt die Quelldatei samt ihren Stichwoertern.
+                            KeywordFileWriter.CarryRecord(sourcePath, targetPath)
                             Return IO.File.Exists(targetPath)
                         End If
 

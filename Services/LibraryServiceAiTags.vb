@@ -784,6 +784,41 @@ Namespace Services
             End Try
         End Sub
 
+        ''' <summary>Eine Kopie ist ein neues Bild ohne die Angaben des Originals, ihre Datei und ihre
+        ''' Beistelldatei tragen aber dieselben KI-Wörter. Beide Merklisten gehen deshalb mit, sonst
+        ''' läse der Katalog die Wörter dort als eigene Stichwörter ein. Für eine Datei oder einen
+        ''' ganzen Ordner; der Analysestand bleibt zurück, die Kopie wird wie jedes neue Bild
+        ''' erkannt.</summary>
+        Friend Sub CopyAiWordRecords(sourcePath As String, targetPath As String)
+            If String.IsNullOrWhiteSpace(sourcePath) OrElse String.IsNullOrWhiteSpace(targetPath) Then Return
+            If IsServerPseudoPath(sourcePath) OrElse IsServerPseudoPath(targetPath) OrElse Not IsCatalogWritable(targetPath) Then Return
+            If PathIdentity.IsFilesystemRoot(sourcePath) OrElse PathIdentity.IsFilesystemRoot(targetPath) Then Return
+            If Not HasAnyAiFileRecord() AndAlso Not HasAnyAiXmpRecord() Then Return
+            Dim source = PathKey(sourcePath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            Dim target = PathKey(targetPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            If String.Equals(source, target, StringComparison.Ordinal) Then Return
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText =
+                            "INSERT INTO AiTagScan(FilePath,XmpWords,FileWords) " &
+                            "SELECT $target || substr(FilePath, length($source) + 1), XmpWords, FileWords FROM AiTagScan " &
+                            "WHERE (XmpWords IS NOT NULL OR FileWords IS NOT NULL) " &
+                            "AND (FilePath = $source OR (FilePath >= $prefix AND FilePath < $upper)) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET XmpWords=excluded.XmpWords, FileWords=excluded.FileWords"
+                        cmd.Parameters.AddWithValue("$source", source)
+                        cmd.Parameters.AddWithValue("$target", target)
+                        cmd.Parameters.AddWithValue("$prefix", source & Path.DirectorySeparatorChar)
+                        cmd.Parameters.AddWithValue("$upper", source & ChrW(AscW(Path.DirectorySeparatorChar) + 1))
+                        cmd.ExecuteNonQuery()
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Bibliothek.KIStichwörterKopie", ex)
+            End Try
+        End Sub
+
         ''' <summary>Das Gegenstück zu <see cref="WithoutOwnAiTags"/> für die Stichwörter, die IN der
         ''' Bilddatei stehen: nimmt genau die heraus, die FerrumPix als KI-Wörter hineingeschrieben
         ''' hat. Ohne Vermerk bleibt alles stehen.</summary>
