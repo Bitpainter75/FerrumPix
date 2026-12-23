@@ -609,7 +609,6 @@ Namespace ViewModels
             ToggleSaturationCommand = ReactiveCommand.Create(Sub() ShowSaturation = Not ShowSaturation)
             ToggleDifferenceCommand = ReactiveCommand.Create(AddressOf ToggleDifference)
             ResetAlignmentOffsetCommand = ReactiveCommand.Create(Sub() ResetSelectedOffset())
-            ToggleAdvancedToolsCommand = ReactiveCommand.Create(Sub() ToggleAdvancedTools())
             ToggleCropToolCommand = ReactiveCommand.Create(Sub() ToggleCropTool())
             ResetCropCommand = ReactiveCommand.Create(Sub() ResetCropFrame())
             ToggleAlignmentRegionToolCommand = ReactiveCommand.Create(Sub() ToggleAlignmentRegionTool())
@@ -2881,7 +2880,6 @@ Namespace ViewModels
                 If _stageTool = value Then Return
                 Dim wasMaskTool = IsMaskToolActive
                 Me.RaiseAndSetIfChanged(_stageTool, value)
-                If IsAdvancedTool(value) Then ShowAdvancedTools = True
                 ' Das Panel folgt dem Werkzeug: ein Maskenwerkzeug holt seine Optionen nach vorn, sein
                 ' Ende gibt die Einstellungen zurueck.
                 If IsMaskToolActive AndAlso Not wasMaskTool Then
@@ -2908,46 +2906,6 @@ Namespace ViewModels
                 RaiseAlignmentRegionChanged()
             End Set
         End Property
-
-        Private Const AdvancedToolsKey As String = "merge-tools-advanced"
-        Private _showAdvancedTools As Boolean = LoadAdvancedToolsShown()
-
-        Private Shared Function LoadAdvancedToolsShown() As Boolean
-            Dim shown = False
-            AppSettingsService.Load().EditorExpanderStates?.TryGetValue(AdvancedToolsKey, shown)
-            Return shown
-        End Function
-
-        ''' <summary>Die selten gebrauchten Werkzeuge der Leiste (Ausrichtungsbereich, Gesaettigt, Differenz,
-        ''' Verlaeufe, Rechteck, Farbe) sind aufgeklappt. Ein solches Werkzeug klappt sie auf, damit nie
-        ''' etwas Verborgenes an ist; gemerkt wird nur der Klick auf "Erweitert".</summary>
-        Public Property ShowAdvancedTools As Boolean
-            Get
-                Return _showAdvancedTools
-            End Get
-            Private Set(value As Boolean)
-                Me.RaiseAndSetIfChanged(_showAdvancedTools, value)
-            End Set
-        End Property
-
-        Public ReadOnly Property ToggleAdvancedToolsCommand As ICommand
-
-        Private Shared Function IsAdvancedTool(tool As MergeStageTool) As Boolean
-            Return tool = MergeStageTool.MaskLinear OrElse tool = MergeStageTool.MaskRadial OrElse
-                   tool = MergeStageTool.MaskRectangle OrElse tool = MergeStageTool.MaskColor OrElse
-                   tool = MergeStageTool.AlignmentRegion
-        End Function
-
-        ''' <summary>Klick auf "Erweitert". Zuklappen beendet, was von den Werkzeugen an ist.</summary>
-        Private Sub ToggleAdvancedTools()
-            If _showAdvancedTools Then
-                If IsAdvancedTool(_stageTool) Then StageTool = MergeStageTool.None
-                ShowDifference = False
-                ShowSaturation = False
-            End If
-            ShowAdvancedTools = Not _showAdvancedTools
-            AppSettingsService.SaveEditorExpanderState(AdvancedToolsKey, _showAdvancedTools)
-        End Sub
 
         ''' <summary>Die Reiter des Panels unter der Liste der Aufnahmen.</summary>
         Public Enum MergePanelTab
@@ -5754,7 +5712,6 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _showSaturation = value Then Return
                 Me.RaiseAndSetIfChanged(_showSaturation, value)
-                If value Then ShowAdvancedTools = True
                 Me.RaisePropertyChanged(NameOf(IsSaturationVisible))
                 If value AndAlso _selectedRow IsNot Nothing Then
                     Dim ignored = LoadShotPreviewAsync(_selectedRow)
@@ -5794,7 +5751,6 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _showDifference = value Then Return
                 Me.RaiseAndSetIfChanged(_showDifference, value)
-                If value Then ShowAdvancedTools = True
                 Me.RaisePropertyChanged(NameOf(IsDifferenceVisible))
                 Me.RaisePropertyChanged(NameOf(ShotCaption))
                 Me.RaisePropertyChanged(NameOf(StageCaption))
