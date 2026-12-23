@@ -586,14 +586,54 @@ Namespace Services
                 all.AddRange(residuals(row))
             Next
             Dim sigma = Double.NaN
-            If all.Count > 0 Then
-                all.Sort()
-                sigma = 1.4826 * all(all.Count \ 2)
-            End If
+            If all.Count > 0 Then sigma = 1.4826 * MiddleValue(all.ToArray())
             For i = 0 To n - 1
                 vector(i) = -vector(i)
             Next
             Return (matrix, vector, total, sigma)
+        End Function
+
+        ''' <summary>Der Wert, der nach dem Sortieren an der Stelle Length \ 2 stuende, ohne alles zu
+        ''' sortieren (Auswahl nach Hoare): das Sortieren war der groesste Teil eines Durchgangs. Ordnet
+        ''' das Feld um.</summary>
+        Friend Shared Function MiddleValue(values As Single()) As Single
+            Dim target = values.Length \ 2
+            ' NaN ordnet nur das Sortieren verlaesslich ein (nach vorn).
+            For Each v In values
+                If Single.IsNaN(v) Then
+                    Array.Sort(values)
+                    Return values(target)
+                End If
+            Next
+            Dim low = 0, high = values.Length - 1
+            While low < high
+                Dim a = values(low), b = values((low + high) >> 1), c = values(high)
+                Dim pivot = Math.Max(Math.Min(a, b), Math.Min(Math.Max(a, b), c))
+                Dim i = low, j = high
+                While i <= j
+                    While values(i) < pivot
+                        i += 1
+                    End While
+                    While values(j) > pivot
+                        j -= 1
+                    End While
+                    If i <= j Then
+                        Dim swap = values(i)
+                        values(i) = values(j)
+                        values(j) = swap
+                        i += 1
+                        j -= 1
+                    End If
+                End While
+                If target <= j Then
+                    high = j
+                ElseIf target >= i Then
+                    low = i
+                Else
+                    Exit While
+                End If
+            End While
+            Return values(target)
         End Function
 
         Private Shared Function Bilinear(values As Single(), width As Integer, x As Double, y As Double) As Double

@@ -1,6 +1,7 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Runtime.Intrinsics
 Imports System.Threading
 Imports System.Threading.Tasks
 
@@ -412,6 +413,9 @@ Namespace Services
             Dim baseSaturated As Byte() = Nothing
             Dim baseFactor = 1.0
             Dim baseGain = 1.0
+            ' Wie sehr jede Aufnahme dem Weiss der Bezugsaufnahme widerspricht (GhostMaskAgainstClipped); erst da,
+            ' wenn eine Aufnahme das tut.
+            Dim contradiction As Single() = Nothing
 
             Dim stepNumber = 1
             For Each index In order.Skip(1)
@@ -505,6 +509,7 @@ Namespace Services
 
                 Dim ghosts As Byte() = Nothing
                 Dim saturatedGhosts As Byte() = Nothing
+                Dim clippedGhosts As Byte() = Nothing
                 ' Belichtungsverschmelzung: statt des Faktors die Kennlinie zum Vergleichsbild.
                 If ghostLevel <> MergeGhostLevel.Off AndAlso Not separateBase Then
                     Dim mapping = If(fusion Is Nothing, Nothing, BrightnessMapping(refPixels, refSaturated, pixels, saturated, width, height, shiftX, shiftY))
@@ -516,10 +521,15 @@ Namespace Services
                     If fusion Is Nothing Then
                         saturatedGhosts = GhostMaskAgainstSum(sums, weights, valid, refSaturated, pixels, saturated, width, height,
                                                               report.Factor, shiftX, shiftY, ghostLevel, gain)
-                        If saturatedGhosts IsNot Nothing Then
+                        ' Und gegen ihr Weiss selbst: zeigt die Aufnahme dort weniger Licht, hat sich etwas bewegt.
+                        clippedGhosts = GhostMaskAgainstClipped(refPixels, pixels, saturated, width, height,
+                                                                report.Factor, shiftX, shiftY, ghostLevel, gain)
+                        If clippedGhosts IsNot Nothing AndAlso contradiction Is Nothing Then contradiction = StartContradiction(valid, parallel)
+                        If saturatedGhosts IsNot Nothing OrElse clippedGhosts IsNot Nothing Then
                             Dim union = 0L
                             For i = 0 To ghosts.Length - 1
-                                If ghosts(i) <> 0 OrElse saturatedGhosts(i) <> 0 Then union += 1
+                                If ghosts(i) <> 0 OrElse (saturatedGhosts IsNot Nothing AndAlso saturatedGhosts(i) <> 0) OrElse
+                                   (clippedGhosts IsNot Nothing AndAlso clippedGhosts(i) <> 0) Then union += 1
                             Next
                             report.GhostFraction = union / CDbl(ghosts.Length)
                         End If
@@ -548,11 +558,12 @@ Namespace Services
                     End If
                     Accumulate(pixels, width, height, report.Factor, gain, largestFactor, neutral, shiftX, shiftY,
                                saturated, ghosts, If(separateBase, baseSaturated, refSaturated), covered, sums, weights, valid, parallel,
-                               frameMask, saturatedGhosts)
+                               frameMask, saturatedGhosts, clippedGhosts, contradiction)
                     originMap?.Observe(index, weights, cumulative:=True)
                 End If
                 If ghosts IsNot Nothing Then originMap?.MarkGhosts(ghosts, GhostBlock)
                 If saturatedGhosts IsNot Nothing Then originMap?.MarkGhosts(saturatedGhosts, GhostBlock)
+                If clippedGhosts IsNot Nothing Then originMap?.MarkGhosts(clippedGhosts, GhostBlock)
                 If separateBase AndAlso index = baseIndex Then
                     ' Die Bezugsaufnahme kommt jetzt dazu, mit der Maske gegen das Basisbild.
                     baseFactor = report.Factor
@@ -603,6 +614,7 @@ Namespace Services
                 saturated = Nothing
                 ghosts = Nothing
                 saturatedGhosts = Nothing
+                clippedGhosts = Nothing
                 covered = Nothing
                 ' Die grossen Felder dieser Aufnahme liegen im Haufen fuer grosse Objekte, den die
                 ' Laufzeit nur selten aufraeumt; ohne das stuende die naechste Aufnahme neben der
@@ -651,6 +663,11 @@ Namespace Services
                     Next
                     allSaturated(y) = rowCount
                 End Sub)
+
+            If contradiction IsNot Nothing Then
+                FillContradicted(sums, refPixels, refSaturated, contradiction, neutral, width, height, parallel)
+                originMap?.Assign(referenceIndex, contradiction, 0.5F, refSaturated)
+            End If
 
             ' Die Mitten auf die Bezugsaufnahme legen (siehe Kopf der Klasse, MITTEN).
             cancellation.ThrowIfCancellationRequested()
@@ -976,14 +993,20 @@ Namespace Services
         ''' <see cref="GhostBlock"/>) nimmt sie in bewegten Feldern heraus, mit weichem Rand
         ''' (<see cref="SoftGhostColumns"/>), ausser die Bezugsaufnahme ist dort gesaettigt; dort gilt
         ''' <paramref name="saturatedGhosts"/> (Vergleich mit dem bisher Gemischten,
-        ''' <see cref="GhostMaskAgainstSum"/>), ebenso weich.</summary>
+        ''' <see cref="GhostMaskAgainstSum"/>), ebenso weich, und <paramref name="clippedGhosts"/> (Vergleich mit dem
+        ''' Weiss der Bezugsaufnahme, <see cref="GhostMaskAgainstClipped"/>). Wie sehr die Aufnahme dort herausfaellt,
+        ''' steht danach in <paramref name="contradiction"/>, je Punkt der kleinste Wert aller Aufnahmen: passt eine
+        ''' zum Weiss, gilt sie, erst wenn alle widersprechen, die Bezugsaufnahme. Bevorzugt eine Maske die
+        ''' Aufnahme, faellt sie nicht heraus.</summary>
         Private Shared Sub Accumulate(pixels As Single(), width As Integer, height As Integer,
                                       factor As Double, gain As Double, largestFactor As Double, white As Single(),
                                       shiftX As Integer, shiftY As Integer,
                                       saturated As Byte(), ghosts As Byte(), refSaturated As Byte(), covered As Byte(),
                                       sums As Single(), weights As Single(), valid As Byte(),
                                       parallel As ParallelOptions, Optional mask As MergeShotMask = Nothing,
-                                      Optional saturatedGhosts As Byte() = Nothing)
+                                      Optional saturatedGhosts As Byte() = Nothing,
+                                      Optional clippedGhosts As Byte() = Nothing,
+                                      Optional contradiction As Single() = Nothing)
             Dim k = CSng(factor)
             Dim scale = 1.0 / (factor * factor * gain)
             ' Gewicht gesaettigter Punkte: verschwindend klein gegen jedes echte Gewicht (das kleinste
@@ -994,6 +1017,8 @@ Namespace Services
             Const rolloffSpan As Single = SaturationLevel - RolloffStart
             Dim softColumns = If(ghosts Is Nothing, Nothing, SoftGhostColumns(ghosts, width, height))
             Dim saturatedColumns = If(saturatedGhosts Is Nothing, Nothing, SoftGhostColumns(saturatedGhosts, width, height))
+            Dim clippedColumns = If(clippedGhosts Is Nothing, Nothing, SoftGhostColumns(clippedGhosts, width, height))
+            Dim prefers = mask IsNot Nothing AndAlso mask.Effect <> MergeMaskEffect.Avoid
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     Dim sy = y + shiftY
@@ -1025,6 +1050,12 @@ Namespace Services
                         If Not real Then RebuildClipped(r, g, b, white)
                         If softColumns IsNot Nothing AndAlso refSaturated(p) = 0 Then w *= 1.0F - SoftGhostAt(softColumns, width, x, y)
                         If saturatedColumns IsNot Nothing AndAlso refSaturated(p) <> 0 Then w *= 1.0F - SoftGhostAt(saturatedColumns, width, x, y)
+                        If contradiction IsNot Nothing AndAlso real AndAlso refSaturated(p) <> 0 Then
+                            Dim against = If(clippedColumns Is Nothing, 0.0F, SoftGhostAt(clippedColumns, width, x, y))
+                            If prefers AndAlso against > 0.0F Then against *= CSng(1.0 - mask.AmountAt((x + 0.5) / width, (y + 0.5) / height))
+                            w *= 1.0F - against
+                            contradiction(p) = If(contradiction(p) < 0.0F, against, Math.Min(contradiction(p), against))
+                        End If
                         ' Maske je Aufnahme: nur auf echte Gewichte, ein gesaettigter Punkt bleibt draussen.
                         If mask IsNot Nothing AndAlso real Then w *= mask.HdrGainAt(x, y, width, height)
                         If w <= 0.0F Then Continue For
@@ -1251,13 +1282,7 @@ Namespace Services
             Dim side = radius * 2 + 1
             Dim costs(side * side - 1) As Double
             Dim counts(side * side - 1) As Long
-            For i = 0 To costs.Length - 1
-                Dim dx = centerX - radius + (i Mod side)
-                Dim dy = centerY - radius + (i \ side)
-                Dim c = ShiftCost(a, b, width, height, dx, dy, stride, parallel)
-                costs(i) = c.Cost
-                counts(i) = c.Count
-            Next
+            ShiftCosts(a, b, width, height, centerX, centerY, radius, stride, costs, counts, parallel)
             ' Zu wenig Ueberdeckung zaehlt nicht: unter einem Viertel der besten.
             Dim most = counts.Max()
             If most < 100 Then Return (0, 0, Nothing)
@@ -1270,41 +1295,133 @@ Namespace Services
             Return (centerX - radius + (bestIndex Mod side), centerY - radius + (bestIndex \ side), costs)
         End Function
 
-        ''' <summary>Streuung von a(x, y) minus b(x+dx, y+dy) ueber die Punkte, die in beiden gelten.
-        ''' Summen je Zeile, danach in Zeilenfolge addiert.</summary>
-        Private Shared Function ShiftCost(a As Single(), b As Single(), width As Integer, height As Integer,
-                                          dx As Integer, dy As Integer, stride As Integer,
-                                          parallel As ParallelOptions) As (Cost As Double, Count As Long)
+        ''' <summary>Fuer jede Lage (dx, dy) um (centerX, centerY) die Streuung von a(x, y) minus
+        ''' b(x+dx, y+dy) ueber die Punkte, die in beiden gelten (<paramref name="costs"/>, NaN ohne
+        ''' Punkte), und deren Zahl.
+        '''
+        ''' Alle Lagen laufen in EINEM Durchgang ueber die Zeilen: je Lage ein eigener Durchgang zog die
+        ''' beiden Bilder dutzendfach durch den Speicher. Summiert wird je Lage und Zeile in der Folge der
+        ''' Punkte, danach in Zeilenfolge; auch die Fassung mit acht Lagen nebeneinander haelt diese Folge
+        ''' ein (gebuendelt sind die Lagen, nicht die Punkte), das Ergebnis haengt also weder am Prozessor
+        ''' noch an der Fadenzahl.</summary>
+        Private Shared Sub ShiftCosts(a As Single(), b As Single(), width As Integer, height As Integer,
+                                      centerX As Integer, centerY As Integer, radius As Integer, stride As Integer,
+                                      costs As Double(), counts As Long(), parallel As ParallelOptions)
+            Dim side = radius * 2 + 1
+            Dim places = side * side
             Dim rows = (height + stride - 1) \ stride
-            Dim sum(rows - 1) As Double
-            Dim square(rows - 1) As Double
-            Dim count(rows - 1) As Long
+            Dim sum(rows * places - 1) As Double
+            Dim square(rows * places - 1) As Double
+            Dim count(rows * places - 1) As Long
+            Dim firstDx = centerX - radius
+            Dim wide = Vector256.IsHardwareAccelerated
             System.Threading.Tasks.Parallel.For(0, rows, parallel,
                 Sub(row)
                     Dim y = row * stride
-                    Dim sy = y + dy
-                    If sy < 0 OrElse sy >= height Then Return
-                    Dim s = 0.0, q = 0.0
-                    Dim n = 0L
-                    For x = 0 To width - 1 Step stride
-                        Dim sx = x + dx
-                        If sx < 0 OrElse sx >= width Then Continue For
-                        Dim va = a(y * width + x), vb = b(sy * width + sx)
-                        If Single.IsNaN(va) OrElse Single.IsNaN(vb) Then Continue For
-                        Dim d = CDbl(va) - vb
-                        s += d : q += d * d : n += 1
+                    For j = 0 To side - 1
+                        Dim sy = y + centerY - radius + j
+                        If sy < 0 OrElse sy >= height Then Continue For
+                        Dim into = row * places + j * side
+                        For i = 0 To side - 1 Step ShiftLanes
+                            If wide Then
+                                ShiftRowWide(a, y * width, b, sy * width, width, firstDx + i, stride, Math.Min(ShiftLanes, side - i), sum, square, count, into + i)
+                            Else
+                                For lane = i To Math.Min(side, i + ShiftLanes) - 1
+                                    ShiftRow(a, y * width, b, sy * width, 0, width, firstDx + lane, width, stride,
+                                             sum(into + lane), square(into + lane), count(into + lane))
+                                Next
+                            End If
+                        Next
                     Next
-                    sum(row) = s : square(row) = q : count(row) = n
                 End Sub)
-            Dim total = 0.0, totalSquare = 0.0
-            Dim totalCount = 0L
-            For row = 0 To rows - 1
-                total += sum(row) : totalSquare += square(row) : totalCount += count(row)
+            For place = 0 To places - 1
+                Dim total = 0.0, totalSquare = 0.0
+                Dim totalCount = 0L
+                For row = 0 To rows - 1
+                    Dim o = row * places + place
+                    total += sum(o) : totalSquare += square(o) : totalCount += count(o)
+                Next
+                counts(place) = totalCount
+                If totalCount = 0 Then
+                    costs(place) = Double.NaN
+                Else
+                    Dim mean = total / totalCount
+                    costs(place) = totalSquare / totalCount - mean * mean
+                End If
             Next
-            If totalCount = 0 Then Return (Double.NaN, 0)
-            Dim mean = total / totalCount
-            Return (totalSquare / totalCount - mean * mean, totalCount)
-        End Function
+        End Sub
+
+        ''' <summary>So viele Lagen nebeneinander rechnet <see cref="ShiftRowWide"/> zugleich.</summary>
+        Private Const ShiftLanes As Integer = 8
+
+        ''' <summary>Eine Zeile einer Lage fuer x ab <paramref name="fromX"/> bis vor
+        ''' <paramref name="toX"/>, zu den Summen dazu.</summary>
+        Private Shared Sub ShiftRow(a As Single(), rowA As Integer, b As Single(), rowB As Integer, fromX As Integer, toX As Integer,
+                                    dx As Integer, width As Integer, stride As Integer,
+                                    ByRef sum As Double, ByRef square As Double, ByRef count As Long)
+            Dim s = sum, q = square
+            Dim n = count
+            For x = fromX To toX - 1 Step stride
+                Dim sx = x + dx
+                If sx < 0 OrElse sx >= width Then Continue For
+                Dim d = CDbl(a(rowA + x)) - b(rowB + sx)
+                If Double.IsNaN(d) Then Continue For
+                s += d : q += d * d : n += 1
+            Next
+            sum = s : square = q : count = n
+        End Sub
+
+        ''' <summary>Dieselbe Zeile fuer <paramref name="lanes"/> Lagen ab <paramref name="dx"/> zugleich:
+        ''' die Mitte, in der alle acht im Bild liegen, gebuendelt, die Raender je Lage einzeln davor und
+        ''' danach, damit die Folge der Summanden dieselbe bleibt.</summary>
+        Private Shared Sub ShiftRowWide(a As Single(), rowA As Integer, b As Single(), rowB As Integer, width As Integer,
+                                        dx As Integer, stride As Integer, lanes As Integer,
+                                        sum As Double(), square As Double(), count As Long(), into As Integer)
+            Dim first = Math.Max(0, -dx)
+            first = Math.Min(width, ((first + stride - 1) \ stride) * stride)
+            ' Bis vor die Stelle, an der die letzte der acht Lagen aus der Zeile liefe.
+            Dim last = Math.Max(first, Math.Min(width, width - dx - ShiftLanes + 1))
+            Dim s0 = Vector256(Of Double).Zero, s1 = Vector256(Of Double).Zero
+            Dim q0 = Vector256(Of Double).Zero, q1 = Vector256(Of Double).Zero
+            Dim n0 = Vector256(Of Double).Zero, n1 = Vector256(Of Double).Zero
+            Dim ones = Vector256.Create(1.0)
+            Dim head(ShiftLanes * 3 - 1) As Double
+            Dim n As Long
+            For lane = 0 To lanes - 1
+                n = 0
+                ShiftRow(a, rowA, b, rowB, 0, first, dx + lane, width, stride, head(lane), head(ShiftLanes + lane), n)
+                head(ShiftLanes * 2 + lane) = n
+            Next
+            s0 = Vector256.Create(head(0), head(1), head(2), head(3)) : s1 = Vector256.Create(head(4), head(5), head(6), head(7))
+            q0 = Vector256.Create(head(8), head(9), head(10), head(11)) : q1 = Vector256.Create(head(12), head(13), head(14), head(15))
+            n0 = Vector256.Create(head(16), head(17), head(18), head(19)) : n1 = Vector256.Create(head(20), head(21), head(22), head(23))
+            Dim x = first
+            While x < last
+                Dim va = a(rowA + x)
+                If Not Single.IsNaN(va) Then
+                    Dim o = rowB + x + dx
+                    Dim va2 = Vector256.Create(CDbl(va))
+                    Dim values = Vector256.LoadUnsafe(b(o))
+                    Dim d0 = Vector256.Subtract(va2, Vector256.WidenLower(values))
+                    Dim d1 = Vector256.Subtract(va2, Vector256.WidenUpper(values))
+                    ' Nur NaN ist ungleich sich selbst; dort wird null addiert, was keine Summe aendert.
+                    Dim m0 = Vector256.Equals(d0, d0), m1 = Vector256.Equals(d1, d1)
+                    d0 = Vector256.BitwiseAnd(d0, m0) : d1 = Vector256.BitwiseAnd(d1, m1)
+                    s0 = Vector256.Add(s0, d0) : s1 = Vector256.Add(s1, d1)
+                    q0 = Vector256.Add(q0, Vector256.Multiply(d0, d0)) : q1 = Vector256.Add(q1, Vector256.Multiply(d1, d1))
+                    n0 = Vector256.Add(n0, Vector256.BitwiseAnd(ones, m0)) : n1 = Vector256.Add(n1, Vector256.BitwiseAnd(ones, m1))
+                End If
+                x += stride
+            End While
+            For lane = 0 To lanes - 1
+                Dim upper = lane >= 4
+                Dim part = lane And 3
+                Dim s = If(upper, s1, s0).GetElement(part), q = If(upper, q1, q0).GetElement(part)
+                n = CLng(If(upper, n1, n0).GetElement(part))
+                ShiftRow(a, rowA, b, rowB, x, width, dx + lane, width, stride, s, q, n)
+                sum(into + lane) = s : square(into + lane) = q : count(into + lane) = n
+            Next
+        End Sub
 
         ''' <summary>Die Werte einer Stufe: Mindestabweichung (Anteil des groesseren Mittels), wie viele
         ''' Standardabweichungen des Rauschens, und um wie viele Felder erweitert wird.</summary>
@@ -1578,17 +1695,250 @@ Namespace Services
                     Next
                 End Sub)
             If any = 0 Then Return Nothing
+            Return GrowBlocks(moving, blocksX, blocksY, parameters.Grow)
+        End Function
+
+        ''' <summary>Felder um <paramref name="grow"/> Felder in jede Richtung erweitert.</summary>
+        Private Shared Function GrowBlocks(moving As Byte(), blocksX As Integer, blocksY As Integer, grow As Integer) As Byte()
             Dim grown(moving.Length - 1) As Byte
             For by = 0 To blocksY - 1
                 For bx = 0 To blocksX - 1
-                    For ny = Math.Max(0, by - parameters.Grow) To Math.Min(blocksY - 1, by + parameters.Grow)
-                        For nx = Math.Max(0, bx - parameters.Grow) To Math.Min(blocksX - 1, bx + parameters.Grow)
+                    For ny = Math.Max(0, by - grow) To Math.Min(blocksY - 1, by + grow)
+                        For nx = Math.Max(0, bx - grow) To Math.Min(blocksX - 1, bx + grow)
                             If moving(ny * blocksX + nx) <> 0 Then grown(by * blocksX + bx) = 1
                         Next
                     Next
                 Next
             Next
             Return grown
+        End Function
+
+        ''' <summary>So weit unter dem Weiss der Bezugsaufnahme muss eine Aufnahme zusaetzlich zur
+        ''' Mindestabweichung der Stufe liegen, damit sie ihm widerspricht (<see cref="GhostMaskAgainstClipped"/>):
+        ''' kurz vor dem Saettigen verlaesst die Kennlinie mancher Kamera die Gerade.</summary>
+        Public Const ClippedMargin As Double = 0.05
+        ''' <summary>So weit muss ein Punkt vom Rand einer abgeschnittenen Flaeche weg sein, damit er dort
+        ''' zaehlt: am Rand zeigt schon ein kleiner Rest der Ausrichtung oder das Demosaic weniger Licht.</summary>
+        Public Const ClippedInset As Integer = 3
+
+        ''' <summary>Die Felder, in denen die Aufnahme dem Weiss der Bezugsaufnahme widerspricht. Ein
+        ''' abgeschnittener Kanal ist eine Untergrenze: jede andere Aufnahme muss dort mindestens so viel Licht
+        ''' zeigen. Zeigt sie deutlich weniger, stand in ihr etwas Dunkleres davor, und ohne diesen Vergleich blieb
+        ''' es im Ergebnis stehen, weil die Bezugsaufnahme dort kein Gewicht hat. Mehr Licht ist kein
+        ''' Widerspruch, das sind die Lichter, fuer die die dunkle Aufnahme da ist. Verglichen werden nur
+        ''' Kanaele, die in der Bezugsaufnahme an der Stelle und <see cref="ClippedInset"/> Punkte rundum
+        ''' abgeschnitten sind; angrenzende Felder, in denen nur der Rand einer solchen Flaeche liegt, kommen
+        ''' dazu. Das Licht zaehlt hoechstens bis zum Weiss, damit helle Punkte im Feld den
+        ''' Widerspruch nicht aufwiegen; was das Rauschen dadurch abzieht, ist herausgerechnet. Nothing ohne
+        ''' ein solches Feld.</summary>
+        Friend Shared Function GhostMaskAgainstClipped(refPixels As Single(), pixels As Single(), saturated As Byte(),
+                                                       width As Integer, height As Integer,
+                                                       factor As Double, shiftX As Integer, shiftY As Integer,
+                                                       level As MergeGhostLevel, Optional gain As Double = 1.0) As Byte()
+            Dim parameters = GhostParameters(level)
+            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
+            Dim blocksY = (height + GhostBlock - 1) \ GhostBlock
+            Dim moving(blocksX * blocksY - 1) As Byte
+            Dim readVariance = ReadNoise * ReadNoise
+            Dim any = 0
+            System.Threading.Tasks.Parallel.For(0, blocksY,
+                Sub(by)
+                    For bx = 0 To blocksX - 1
+                        ' 0: Punkte mit Abstand zum Rand, 1: alle abgeschnittenen.
+                        Dim white(1) As Double, light(1) As Double, variance(1) As Double, bias(1) As Double
+                        Dim n(1) As Integer
+                        For y = Math.Max(ClippedInset, by * GhostBlock) To Math.Min(height - ClippedInset, (by + 1) * GhostBlock) - 1
+                            Dim sy = y + shiftY
+                            If sy < 0 OrElse sy >= height Then Continue For
+                            For x = Math.Max(ClippedInset, bx * GhostBlock) To Math.Min(width - ClippedInset, (bx + 1) * GhostBlock) - 1
+                                Dim sx = x + shiftX
+                                If sx < 0 OrElse sx >= width Then Continue For
+                                Dim o = (y * width + x) * 3
+                                If refPixels(o) < SaturationLevel AndAlso refPixels(o + 1) < SaturationLevel AndAlso refPixels(o + 2) < SaturationLevel Then Continue For
+                                Dim sp = sy * width + sx
+                                If saturated(sp) <> 0 Then Continue For
+                                Dim inside = False
+                                For c = 0 To 2
+                                    If refPixels(o + c) < SaturationLevel Then Continue For
+                                    Dim v = Math.Max(0.0, CDbl(pixels(sp * 3 + c)))
+                                    Dim spread = factor * factor * gain * (v / ShotNoiseGain + readVariance)
+                                    For kind = If(IsClippedAround(refPixels, o + c, width), 0, 1) To 1
+                                        white(kind) += SaturationLevel
+                                        light(kind) += Math.Min(CDbl(SaturationLevel), v * factor)
+                                        variance(kind) += spread
+                                        bias(kind) += 0.4 * Math.Sqrt(spread)
+                                        If kind = 0 Then inside = True
+                                    Next
+                                Next
+                                If inside Then n(0) += 1
+                                n(1) += 1
+                            Next
+                        Next
+                        For kind = 0 To 1
+                            Dim missing = white(kind) - light(kind) - bias(kind)
+                            ' Fehlt mehr als die Haelfte des Lichts, genuegen weniger Punkte (kleine Lampen).
+                            Dim enough = If(kind = 1, 4, If(missing > 0.5 * white(kind), 8, 32))
+                            If n(kind) < enough Then Continue For
+                            If missing > parameters.Sigmas * Math.Sqrt(variance(kind)) AndAlso
+                               missing > (parameters.Relative + ClippedMargin) * white(kind) Then
+                                moving(by * blocksX + bx) = CByte(If(kind = 0, 2, 1))
+                                If kind = 0 Then System.Threading.Interlocked.Exchange(any, 1)
+                                Exit For
+                            End If
+                        Next
+                    Next
+                End Sub)
+            If any = 0 Then Return Nothing
+            ' Von den sicheren Feldern (2) aus auch die angrenzenden, in denen nur der Rand der
+            ' abgeschnittenen Flaeche liegt (1); allein sagen die nichts.
+            Dim open As New Stack(Of Integer)(Enumerable.Range(0, moving.Length).Where(Function(i) moving(i) = 2))
+            Do While open.Count > 0
+                Dim at = open.Pop()
+                For ny = Math.Max(0, at \ blocksX - 1) To Math.Min(blocksY - 1, at \ blocksX + 1)
+                    For nx = Math.Max(0, at Mod blocksX - 1) To Math.Min(blocksX - 1, at Mod blocksX + 1)
+                        If moving(ny * blocksX + nx) = 1 Then
+                            moving(ny * blocksX + nx) = 2
+                            open.Push(ny * blocksX + nx)
+                        End If
+                    Next
+                Next
+            Loop
+            For i = 0 To moving.Length - 1
+                moving(i) = CByte(If(moving(i) = 2, 1, 0))
+            Next
+            Return GrowBlocks(moving, blocksX, blocksY, parameters.Grow)
+        End Function
+
+        ''' <summary>Ist der Kanalwert an <paramref name="o"/> abgeschnitten und auch
+        ''' <see cref="ClippedInset"/> Punkte daneben in jeder der acht Richtungen? Der Punkt liegt so weit
+        ''' vom Bildrand weg.</summary>
+        Private Shared Function IsClippedAround(values As Single(), o As Integer, width As Integer) As Boolean
+            Const across As Integer = ClippedInset * 3
+            Dim down = across * width
+            Return values(o) >= SaturationLevel AndAlso
+                   values(o - across) >= SaturationLevel AndAlso values(o + across) >= SaturationLevel AndAlso
+                   values(o - down) >= SaturationLevel AndAlso values(o + down) >= SaturationLevel AndAlso
+                   values(o - down - across) >= SaturationLevel AndAlso values(o - down + across) >= SaturationLevel AndAlso
+                   values(o + down - across) >= SaturationLevel AndAlso values(o + down + across) >= SaturationLevel
+        End Function
+
+        ''' <summary>So weit reicht der Umkreis, aus dem <see cref="FillContradicted"/> die Farbe nimmt (Felder).</summary>
+        Private Const ContradictionRing As Integer = 4
+        ''' <summary>Ab dieser Helligkeit (hellster Kanal der Bezugsaufnahme) gehoert ein Punkt zur hellen Flaeche.</summary>
+        Private Const ContradictionBright As Single = 0.5F
+
+        ''' <summary>Setzt die Bezugsaufnahme ein, wo alle anderen ihrem Weiss widersprechen
+        ''' (<paramref name="contradiction"/> ueber 0, anteilig). Ihre abgeschnittenen Kanaele sind dort nur
+        ''' Untergrenzen. Meist ist in farbigem Licht nur einer davon betroffen; ergaenzt wird er aus den
+        ''' uebrigen mit den Verhaeltnissen der Kanaele, die das Ergebnis im Umkreis derselben hellen Flaeche
+        ''' hat (wo eine dunklere Aufnahme sie zeigt oder die Bezugsaufnahme hell, aber nicht abgeschnitten ist). Ohne einen solchen Umkreis gilt
+        ''' <see cref="RebuildClipped"/>.</summary>
+        Private Shared Sub FillContradicted(pixels As Single(), refPixels As Single(), refSaturated As Byte(), contradiction As Single(),
+                                            neutral As Single(), width As Integer, height As Integer, parallel As ParallelOptions)
+            Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
+            Dim blocksY = (height + GhostBlock - 1) \ GhostBlock
+            Dim affected(blocksX * blocksY - 1) As Byte
+            System.Threading.Tasks.Parallel.For(0, blocksY, parallel,
+                Sub(by)
+                    For y = by * GhostBlock To Math.Min(height, (by + 1) * GhostBlock) - 1
+                        For x = 0 To width - 1
+                            If contradiction(y * width + x) > 0.0F AndAlso refSaturated(y * width + x) <> 0 Then affected(by * blocksX + x \ GhostBlock) = 1
+                        Next
+                    Next
+                End Sub)
+            Dim seen(affected.Length - 1) As Byte
+            For start = 0 To affected.Length - 1
+                If affected(start) = 0 OrElse seen(start) <> 0 Then Continue For
+                parallel.CancellationToken.ThrowIfCancellationRequested()
+                ' Zusammenhaengende Felder und ihr Umkreis.
+                Dim region As New List(Of Integer) From {start}
+                seen(start) = 1
+                Dim ring As New HashSet(Of Integer)()
+                Dim head = 0
+                Do While head < region.Count
+                    Dim bx = region(head) Mod blocksX, by = region(head) \ blocksX
+                    head += 1
+                    For ny = Math.Max(0, by - ContradictionRing) To Math.Min(blocksY - 1, by + ContradictionRing)
+                        For nx = Math.Max(0, bx - ContradictionRing) To Math.Min(blocksX - 1, bx + ContradictionRing)
+                            Dim at = ny * blocksX + nx
+                            ring.Add(at)
+                            If Math.Abs(ny - by) <= 1 AndAlso Math.Abs(nx - bx) <= 1 AndAlso affected(at) <> 0 AndAlso seen(at) = 0 Then
+                                seen(at) = 1
+                                region.Add(at)
+                            End If
+                        Next
+                    Next
+                Loop
+                Dim red As New List(Of Single)(), blue As New List(Of Single)()
+                For Each at In ring.OrderBy(Function(i) i)
+                    For y = (at \ blocksX) * GhostBlock To Math.Min(height, (at \ blocksX + 1) * GhostBlock) - 1 Step 2
+                        For x = (at Mod blocksX) * GhostBlock To Math.Min(width, (at Mod blocksX + 1) * GhostBlock) - 1 Step 2
+                            Dim p = y * width + x
+                            If Not (pixels(p * 3 + 1) > 0.0F) Then Continue For
+                            If refSaturated(p) <> 0 Then
+                                ' 0: hier traegt eine Aufnahme, die zum Weiss passt.
+                                If contradiction(p) <> 0.0F Then Continue For
+                            ElseIf Math.Max(refPixels(p * 3), Math.Max(refPixels(p * 3 + 1), refPixels(p * 3 + 2))) < ContradictionBright Then
+                                Continue For
+                            End If
+                            red.Add(pixels(p * 3) / pixels(p * 3 + 1))
+                            blue.Add(pixels(p * 3 + 2) / pixels(p * 3 + 1))
+                        Next
+                    Next
+                Next
+                Dim ratios As Single() = Nothing
+                If red.Count >= 64 Then
+                    red.Sort() : blue.Sort()
+                    ratios = {red(red.Count \ 2), 1.0F, blue(blue.Count \ 2)}
+                    If Not (ratios(0) > 0.0F AndAlso ratios(2) > 0.0F) Then ratios = Nothing
+                End If
+                For Each at In region
+                    For y = (at \ blocksX) * GhostBlock To Math.Min(height, (at \ blocksX + 1) * GhostBlock) - 1
+                        For x = (at Mod blocksX) * GhostBlock To Math.Min(width, (at Mod blocksX + 1) * GhostBlock) - 1
+                            Dim p = y * width + x
+                            Dim share = contradiction(p)
+                            If Not (share > 0.0F) OrElse refSaturated(p) = 0 Then Continue For
+                            Dim o = p * 3
+                            Dim r = refPixels(o), g = refPixels(o + 1), b = refPixels(o + 2)
+                            If ratios Is Nothing Then
+                                RebuildClipped(r, g, b, neutral)
+                            Else
+                                CompleteClipped(r, g, b, ratios)
+                            End If
+                            pixels(o) += share * (Math.Max(0.0F, r) - pixels(o))
+                            pixels(o + 1) += share * (Math.Max(0.0F, g) - pixels(o + 1))
+                            pixels(o + 2) += share * (Math.Max(0.0F, b) - pixels(o + 2))
+                        Next
+                    Next
+                Next
+            Next
+        End Sub
+
+        ''' <summary>Hebt abgeschnittene Kanaele auf den Wert, den die uebrigen mit den Verhaeltnissen
+        ''' <paramref name="ratios"/> zu Gruen verlangen, hoechstens auf <see cref="RebuildLimit"/> und nie unter ihren
+        ''' eigenen Wert; sind alle abgeschnitten, gilt die hoechste der drei Untergrenzen.</summary>
+        Friend Shared Sub CompleteClipped(ByRef r As Single, ByRef g As Single, ByRef b As Single, ratios As Single())
+            Dim tr = ClipDegree(r), tg = ClipDegree(g), tb = ClipDegree(b)
+            Const smallest As Single = 0.001F
+            Dim highest = Math.Max(r / ratios(0), Math.Max(g, b / ratios(2)))
+            Dim level = ((1.0F - tr) * r / ratios(0) + (1.0F - tg) * g + (1.0F - tb) * b / ratios(2) + smallest * highest) /
+                        (3.0F - tr - tg - tb + smallest)
+            r += tr * Math.Max(0.0F, Math.Min(level * ratios(0), RebuildLimit) - r)
+            g += tg * Math.Max(0.0F, Math.Min(level, RebuildLimit) - g)
+            b += tb * Math.Max(0.0F, Math.Min(level * ratios(2), RebuildLimit) - b)
+        End Sub
+
+        ''' <summary>Das Feld fuer <see cref="Accumulate"/>, wenn die erste Aufnahme dem Weiss widerspricht: 0,
+        ''' wo schon eine Aufnahme echt beigetragen hat, sonst -1 (noch keine).</summary>
+        Private Shared Function StartContradiction(valid As Byte(), parallel As ParallelOptions) As Single()
+            Dim result(valid.Length - 1) As Single
+            System.Threading.Tasks.Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, valid.Length), parallel,
+                Sub(range)
+                    For i = range.Item1 To range.Item2 - 1
+                        If valid(i) = 0 Then result(i) = -1.0F
+                    Next
+                End Sub)
+            Return result
         End Function
 
     End Class

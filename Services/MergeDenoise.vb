@@ -66,10 +66,12 @@ Namespace Services
         ''' Aufnahmen des Ausschnitts richtet der Kern selbst aus. Ist das Mass dort nicht belastbar
         ''' (Rauschen 0 oder nicht messbar), bleibt das Entrauschen aus und das Protokoll sagt es. Eine
         ''' feste Staerke gilt wie bei <see cref="PlanFor"/>.</summary>
+        ''' <param name="store">Nimmt die dafuer voll gelesenen Aufnahmen fuer den Lauf danach auf.</param>
         Public Shared Function PlanForHdr(paths As IReadOnlyList(Of String), referencePath As String,
                                           request As DenoiseModelService.DenoiseRequest,
                                           Optional cancel As CancellationToken = Nothing,
-                                          Optional cropToCommon As Boolean = False) As SeriesPlan
+                                          Optional cropToCommon As Boolean = False,
+                                          Optional store As MergeFrameStore = Nothing) As SeriesPlan
             If request Is Nothing OrElse Not request.Automatic Then Return PlanFor(referencePath, request)
             Dim plan As New SeriesPlan()
             If String.IsNullOrWhiteSpace(referencePath) OrElse Not DenoiseModelService.SupportsFile(referencePath) Then Return plan
@@ -79,7 +81,7 @@ Namespace Services
                 DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(referencePath)}: Reihe ohne Entrauschen, das Modell fehlt")
                 Return plan
             End If
-            Dim noise = HdrCropNoise(paths, referencePath, cancel, cropToCommon)
+            Dim noise = HdrCropNoise(paths, referencePath, cancel, cropToCommon, store)
             Dim name = IO.Path.GetFileName(referencePath) & " (HDR-Ausschnitt)"
             If Single.IsNaN(noise) OrElse noise <= 0.0F Then
                 DiagnosticLogService.LogAlways("Entrauschen", $"{name}: Rauschen nicht belastbar messbar ({noise:F2}) - ausgelassen")
@@ -101,14 +103,21 @@ Namespace Services
         ''' Startwerten einer RAW und mit dem Mass der Automatik geschaetzt; NaN, wenn es nicht ging.</summary>
         Public Shared Function HdrCropNoise(paths As IReadOnlyList(Of String), referencePath As String,
                                             Optional cancel As CancellationToken = Nothing,
-                                            Optional cropToCommon As Boolean = False) As Single
+                                            Optional cropToCommon As Boolean = False,
+                                            Optional store As MergeFrameStore = Nothing) As Single
             Dim check = HdrMergeService.CheckSources(paths)
             Dim ordered = check.Sources
             Dim referenceIndex = ordered.FindIndex(Function(s) String.Equals(s.Path, referencePath, StringComparison.Ordinal))
             If referenceIndex < 0 Then Return Single.NaN
             Dim frames = ordered.Select(Function(src) New HdrMergeFrame With {
                 .Path = src.Path, .ExposureSeconds = src.ExposureSeconds, .Aperture = src.Aperture, .Iso = src.Iso,
-                .Load = Function() CenterCrop(RawDecodeService.TryDecodeCameraRgb(src.Path), HdrCropWidth, HdrCropHeight)}).ToList()
+                .Load = Function()
+                            Dim whole = RawDecodeService.TryDecodeCameraRgb(src.Path)
+                            Dim part = CenterCrop(whole, HdrCropWidth, HdrCropHeight)
+                            ' Ein kleines Bild IST sein Ausschnitt und gehoert dann dem Kern.
+                            If Not Object.ReferenceEquals(whole, part) Then store?.Keep(src.Path, whole)
+                            Return part
+                        End Function}).ToList()
             Dim result = HdrMergeService.Merge(frames, referenceIndex, New HdrMergeOptions(), cancellation:=cancel)
             If result?.Image Is Nothing OrElse cancel.IsCancellationRequested Then Return Single.NaN
             ' Zugeschnitten oeffnet das Ergebnis nur mit dem gemeinsamen Bereich: der Rand des Ausschnitts,

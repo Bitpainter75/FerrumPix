@@ -718,6 +718,8 @@ Namespace ViewModels
         ''' <summary>Staerke fuer den laufenden vollen Lauf (an der Bezugsaufnahme gemessen), Nothing ohne.</summary>
         Private _runDenoiseStrength As Double?
         Private _runDenoiseFailed As Boolean
+        ''' <summary>Was die Automatik des Entrauschens in diesem Lauf schon gelesen hat.</summary>
+        Private _runFrames As MergeFrameStore
         Private _runDenoiseCancel As CancellationToken
 
         Public Sub SetDialogBatchDenoiseMode(mode As String) Implements IDenoiseFormHost.SetDialogBatchDenoiseMode
@@ -2627,10 +2629,12 @@ Namespace ViewModels
                     Dim denoiseHint = ""
                     Dim denoiseNote = ""
                     If denoiseRequest IsNot Nothing Then
+                        Dim runFrames = New MergeFrameStore()
+                        _runFrames = runFrames
                         ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
                         ' HDR misst die Automatik am ohne Modell gemischten Ausschnitt, der Fokusstapel an der Bezugsaufnahme.
                         Dim plan = Await Task.Run(Function() If(focusStack, MergeDenoise.PlanFor(reference, denoiseRequest),
-                                                                MergeDenoise.PlanForHdr(paths, reference, denoiseRequest, cancel.Token, cropToCommon)))
+                                                                MergeDenoise.PlanForHdr(paths, reference, denoiseRequest, cancel.Token, cropToCommon, runFrames)))
                         cancel.Token.ThrowIfCancellationRequested()
                         _runDenoiseStrength = plan.Strength
                         If plan.Strength.HasValue Then
@@ -2786,7 +2790,12 @@ Namespace ViewModels
                     DiagnosticLogService.LogException("Merge.AbandonedRun", ex)
                     Return False
                 Finally
-                    If entered Then _mergeQueue.Release()
+                    ' Vor der Schlange: der naechste Lauf in ihr setzt seinen eigenen Vorrat.
+                    If entered Then
+                        _runFrames?.Dispose()
+                        _runFrames = Nothing
+                        _mergeQueue.Release()
+                    End If
                     _cancel = Nothing
                     ProgressBitmap = Nothing
                     ProgressText = ""
@@ -5154,7 +5163,7 @@ Namespace ViewModels
         ''' <summary>Laedt eine Aufnahme voll fuer den Rechenkern und behaelt nebenbei ihre verkleinerte
         ''' Fassung fuer spaetere Vorschauen.</summary>
         Private Function LoadFullFrameAndKeep(path As String) As LinearDngImage
-            Dim image = DecodeFrame(path)
+            Dim image = If(_runFrames?.Take(path), DecodeFrame(path))
             If image Is Nothing Then Return Nothing
             _runRasterWidth = image.Width
             _runRasterHeight = image.Height

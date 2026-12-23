@@ -2951,6 +2951,28 @@ Namespace Services
         ''' Schluessel unterscheidet beide Groessen, ein halbes Bild kommt nie als Arbeitsbild heraus.</summary>
         Friend Shared HalfSizeRawCacheForMeasurement As Boolean = False
 
+        ''' <summary>Die Datei, deren halbe Kantenlaenge gerade in den 16-Bit-Zwischenspeicher darf
+        ''' (<see cref="KeepHalfSizeData"/>), sonst Nothing.</summary>
+        Private Shared _keepHalfSizePath As String
+
+        ''' <summary>Bis zum Freigeben der Rueckgabe bleiben die linearen Daten halber Kantenlaenge
+        ''' dieser einen Datei im Zwischenspeicher. Fuer das Probieren vieler Stellungen an ihr
+        ''' (HdrAutoStart): Belichtung und Lichterknie wirken erst beim Umsetzen, LibRaw braucht also nur
+        ''' einmal zu laufen, und die Bilder bleiben dieselben. Kacheln anderer Dateien verdraengen
+        ''' weiterhin nichts.</summary>
+        Friend Shared Function KeepHalfSizeData(path As String) As IDisposable
+            Threading.Volatile.Write(_keepHalfSizePath, path)
+            Return New HalfSizeScope()
+        End Function
+
+        Private NotInheritable Class HalfSizeScope
+            Implements IDisposable
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Threading.Volatile.Write(_keepHalfSizePath, Nothing)
+            End Sub
+        End Class
+
         ''' <summary>Die Schalter, die VOR dem Sichern der linearen Daten auf die Farbe wirken, als
         ''' eine Zahl fuer den Schluessel des Zwischenspeichers.</summary>
         Private Shared Function ColorPathState() As Integer
@@ -4150,8 +4172,8 @@ Namespace Services
             ' ZUERST DER 16-BIT-ZWISCHENSPEICHER. Alles, was die Rampe steuert, wird erst in
             ' Convert16 angewandt; liegen die linearen Daten noch da, ist ein LibRaw-Lauf
             ' vergeudet. Die halbe Kantenlaenge bleibt aussen vor: sie hat eine andere Groesse
-            ' und darf nie als Arbeitsbild herauskommen (ausser unter dem Messschalter
-            ' HalfSizeRawCacheForMeasurement, dann mit eigenem Schluessel).
+            ' und darf nie als Arbeitsbild herauskommen (ausser unter KeepHalfSizeData und dem
+            ' Messschalter HalfSizeRawCacheForMeasurement, dann mit eigenem Schluessel).
             ' sliderEv: der Anteil des Belichtungsreglers an baseEv (ToneRampFor).
             ' Die lineare Entwicklung (LinearToneKnee) ist kein Knie und bleibt auch ohne Lichterrettung.
             Dim wantedKnee = If(recoverHighlights OrElse knee = LinearToneKnee, knee, 1.0)
@@ -4159,7 +4181,8 @@ Namespace Services
                 $"request file={IO.Path.GetFileName(path)}; enabled={recoverHighlights}; knee={wantedKnee:F2}; half={useHalfSize}")
             Dim writeTime As DateTime = Nothing
             Dim demosaic = ConfiguredDemosaic()
-            Dim keepRaw = Not useHalfSize OrElse HalfSizeRawCacheForMeasurement
+            Dim keepRaw = Not useHalfSize OrElse HalfSizeRawCacheForMeasurement OrElse
+                          String.Equals(Threading.Volatile.Read(_keepHalfSizePath), path, StringComparison.Ordinal)
             If keepRaw AndAlso Not legacyChdk AndAlso mosaicStage Is Nothing Then
                 Try
                     writeTime = File.GetLastWriteTimeUtc(path)
