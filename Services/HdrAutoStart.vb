@@ -78,7 +78,8 @@ Namespace Services
             Dim ownHighlights = adj.Highlights
             Dim shadowsLift = If(adj.ShadowsLevel = 0.0F, editor.ShadowsLevel, adj.ShadowsLevel)
             SetExposure(adj, autoExposure)
-            Using target = Render(adj, dngPath)
+            ' LibRaw laeuft fuer alle Stellungen nur einmal.
+            Using halfSizeData = RawDecodeService.KeepHalfSizeData(dngPath), target = Render(adj, dngPath)
                 adj.ShadowsLevel = shadowsLift
                 If target Is Nothing OrElse image?.Pixels Is Nothing Then Return
                 If Double.IsNaN(MeasureRendered(target, image, region).ClippedHeadroomShare) Then Return

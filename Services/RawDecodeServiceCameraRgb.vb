@@ -124,9 +124,13 @@ Namespace Services
                 Dim buffer(CInt(count) - 1) As Short
                 Marshal.Copy(image + 16, buffer, 0, buffer.Length)
                 Dim pixels(CInt(count) - 1) As Single
-                For i = 0 To pixels.Length - 1
-                    pixels(i) = CSng(CUShort(buffer(i) And &HFFFF) / gains(i Mod 3))
-                Next
+                System.Threading.Tasks.Parallel.For(0, height,
+                    Sub(y)
+                        Dim first = y * width * 3
+                        For i = first To first + width * 3 - 1
+                            pixels(i) = CSng(CUShort(buffer(i) And &HFFFF) / gains(i Mod 3))
+                        Next
+                    End Sub)
                 ' Aufnahmeweiss im Kameraraum: das Licht, das nach dem Abgleich neutral ist.
                 Dim neutral = Enumerable.Range(0, 3).Select(Function(c) CDbl(camMul(1)) / camMul(c)).ToArray()
                 Return New LinearDngImage With {

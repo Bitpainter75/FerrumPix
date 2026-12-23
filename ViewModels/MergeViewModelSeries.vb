@@ -101,6 +101,8 @@ Namespace ViewModels
             Dim outcome As New MergeSeriesOutcome With {.Paths = paths}
             Dim failedText = If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
             Dim target = ""
+            ' Was die Automatik des Entrauschens schon gelesen hat, fuer das Zusammenfuegen danach.
+            Dim store As New MergeFrameStore()
             Try
                 Dim check = CheckSeries(kind, paths)
                 If Not check.CanMerge Then
@@ -133,7 +135,7 @@ Namespace ViewModels
                 If denoise IsNot Nothing AndAlso Not images Then
                     report(LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen"), 0)
                     Dim plan = If(focusStack, MergeDenoise.PlanFor(reference, denoise),
-                                  MergeDenoise.PlanForHdr(ordered, reference, denoise, cancel, cropToCommon))
+                                  MergeDenoise.PlanForHdr(ordered, reference, denoise, cancel, cropToCommon, store))
                     strength = plan.Strength
                     If plan.Strength.HasValue Then
                         denoiseNote = plan.Method.KeyText & " " & plan.Strength.Value.ToString("0", CultureInfo.InvariantCulture)
@@ -143,10 +145,10 @@ Namespace ViewModels
                 End If
                 cancel.ThrowIfCancellationRequested()
                 Dim loader As Func(Of String, LinearDngImage) = Nothing
-                If strength.HasValue Then
+                If strength.HasValue OrElse store.Count > 0 Then
                     loader = Function(p)
-                                 Dim image = RawDecodeService.TryDecodeCameraRgb(p)
-                                 If image IsNot Nothing Then MergeDenoise.Apply(p, image, strength.Value, cancel)
+                                 Dim image = If(store.Take(p), RawDecodeService.TryDecodeCameraRgb(p))
+                                 If image IsNot Nothing AndAlso strength.HasValue Then MergeDenoise.Apply(p, image, strength.Value, cancel)
                                  Return image
                              End Function
                 End If
@@ -248,6 +250,7 @@ Namespace ViewModels
                 outcome.Message = failedText
                 Return outcome
             Finally
+                store.Dispose()
                 DeleteFolderQuietly(workFolder)
             End Try
         End Function

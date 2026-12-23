@@ -1,6 +1,7 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Runtime.Intrinsics
 Imports System.Threading
 Imports System.Threading.Tasks
 
@@ -1278,13 +1279,7 @@ Namespace Services
             Dim side = radius * 2 + 1
             Dim costs(side * side - 1) As Double
             Dim counts(side * side - 1) As Long
-            For i = 0 To costs.Length - 1
-                Dim dx = centerX - radius + (i Mod side)
-                Dim dy = centerY - radius + (i \ side)
-                Dim c = ShiftCost(a, b, width, height, dx, dy, stride, parallel)
-                costs(i) = c.Cost
-                counts(i) = c.Count
-            Next
+            ShiftCosts(a, b, width, height, centerX, centerY, radius, stride, costs, counts, parallel)
             ' Zu wenig Ueberdeckung zaehlt nicht: unter einem Viertel der besten.
             Dim most = counts.Max()
             If most < 100 Then Return (0, 0, Nothing)
@@ -1297,41 +1292,133 @@ Namespace Services
             Return (centerX - radius + (bestIndex Mod side), centerY - radius + (bestIndex \ side), costs)
         End Function
 
-        ''' <summary>Streuung von a(x, y) minus b(x+dx, y+dy) ueber die Punkte, die in beiden gelten.
-        ''' Summen je Zeile, danach in Zeilenfolge addiert.</summary>
-        Private Shared Function ShiftCost(a As Single(), b As Single(), width As Integer, height As Integer,
-                                          dx As Integer, dy As Integer, stride As Integer,
-                                          parallel As ParallelOptions) As (Cost As Double, Count As Long)
+        ''' <summary>Fuer jede Lage (dx, dy) um (centerX, centerY) die Streuung von a(x, y) minus
+        ''' b(x+dx, y+dy) ueber die Punkte, die in beiden gelten (<paramref name="costs"/>, NaN ohne
+        ''' Punkte), und deren Zahl.
+        '''
+        ''' Alle Lagen laufen in EINEM Durchgang ueber die Zeilen: je Lage ein eigener Durchgang zog die
+        ''' beiden Bilder dutzendfach durch den Speicher. Summiert wird je Lage und Zeile in der Folge der
+        ''' Punkte, danach in Zeilenfolge; auch die Fassung mit acht Lagen nebeneinander haelt diese Folge
+        ''' ein (gebuendelt sind die Lagen, nicht die Punkte), das Ergebnis haengt also weder am Prozessor
+        ''' noch an der Fadenzahl.</summary>
+        Private Shared Sub ShiftCosts(a As Single(), b As Single(), width As Integer, height As Integer,
+                                      centerX As Integer, centerY As Integer, radius As Integer, stride As Integer,
+                                      costs As Double(), counts As Long(), parallel As ParallelOptions)
+            Dim side = radius * 2 + 1
+            Dim places = side * side
             Dim rows = (height + stride - 1) \ stride
-            Dim sum(rows - 1) As Double
-            Dim square(rows - 1) As Double
-            Dim count(rows - 1) As Long
+            Dim sum(rows * places - 1) As Double
+            Dim square(rows * places - 1) As Double
+            Dim count(rows * places - 1) As Long
+            Dim firstDx = centerX - radius
+            Dim wide = Vector256.IsHardwareAccelerated
             System.Threading.Tasks.Parallel.For(0, rows, parallel,
                 Sub(row)
                     Dim y = row * stride
-                    Dim sy = y + dy
-                    If sy < 0 OrElse sy >= height Then Return
-                    Dim s = 0.0, q = 0.0
-                    Dim n = 0L
-                    For x = 0 To width - 1 Step stride
-                        Dim sx = x + dx
-                        If sx < 0 OrElse sx >= width Then Continue For
-                        Dim va = a(y * width + x), vb = b(sy * width + sx)
-                        If Single.IsNaN(va) OrElse Single.IsNaN(vb) Then Continue For
-                        Dim d = CDbl(va) - vb
-                        s += d : q += d * d : n += 1
+                    For j = 0 To side - 1
+                        Dim sy = y + centerY - radius + j
+                        If sy < 0 OrElse sy >= height Then Continue For
+                        Dim into = row * places + j * side
+                        For i = 0 To side - 1 Step ShiftLanes
+                            If wide Then
+                                ShiftRowWide(a, y * width, b, sy * width, width, firstDx + i, stride, Math.Min(ShiftLanes, side - i), sum, square, count, into + i)
+                            Else
+                                For lane = i To Math.Min(side, i + ShiftLanes) - 1
+                                    ShiftRow(a, y * width, b, sy * width, 0, width, firstDx + lane, width, stride,
+                                             sum(into + lane), square(into + lane), count(into + lane))
+                                Next
+                            End If
+                        Next
                     Next
-                    sum(row) = s : square(row) = q : count(row) = n
                 End Sub)
-            Dim total = 0.0, totalSquare = 0.0
-            Dim totalCount = 0L
-            For row = 0 To rows - 1
-                total += sum(row) : totalSquare += square(row) : totalCount += count(row)
+            For place = 0 To places - 1
+                Dim total = 0.0, totalSquare = 0.0
+                Dim totalCount = 0L
+                For row = 0 To rows - 1
+                    Dim o = row * places + place
+                    total += sum(o) : totalSquare += square(o) : totalCount += count(o)
+                Next
+                counts(place) = totalCount
+                If totalCount = 0 Then
+                    costs(place) = Double.NaN
+                Else
+                    Dim mean = total / totalCount
+                    costs(place) = totalSquare / totalCount - mean * mean
+                End If
             Next
-            If totalCount = 0 Then Return (Double.NaN, 0)
-            Dim mean = total / totalCount
-            Return (totalSquare / totalCount - mean * mean, totalCount)
-        End Function
+        End Sub
+
+        ''' <summary>So viele Lagen nebeneinander rechnet <see cref="ShiftRowWide"/> zugleich.</summary>
+        Private Const ShiftLanes As Integer = 8
+
+        ''' <summary>Eine Zeile einer Lage fuer x ab <paramref name="fromX"/> bis vor
+        ''' <paramref name="toX"/>, zu den Summen dazu.</summary>
+        Private Shared Sub ShiftRow(a As Single(), rowA As Integer, b As Single(), rowB As Integer, fromX As Integer, toX As Integer,
+                                    dx As Integer, width As Integer, stride As Integer,
+                                    ByRef sum As Double, ByRef square As Double, ByRef count As Long)
+            Dim s = sum, q = square
+            Dim n = count
+            For x = fromX To toX - 1 Step stride
+                Dim sx = x + dx
+                If sx < 0 OrElse sx >= width Then Continue For
+                Dim d = CDbl(a(rowA + x)) - b(rowB + sx)
+                If Double.IsNaN(d) Then Continue For
+                s += d : q += d * d : n += 1
+            Next
+            sum = s : square = q : count = n
+        End Sub
+
+        ''' <summary>Dieselbe Zeile fuer <paramref name="lanes"/> Lagen ab <paramref name="dx"/> zugleich:
+        ''' die Mitte, in der alle acht im Bild liegen, gebuendelt, die Raender je Lage einzeln davor und
+        ''' danach, damit die Folge der Summanden dieselbe bleibt.</summary>
+        Private Shared Sub ShiftRowWide(a As Single(), rowA As Integer, b As Single(), rowB As Integer, width As Integer,
+                                        dx As Integer, stride As Integer, lanes As Integer,
+                                        sum As Double(), square As Double(), count As Long(), into As Integer)
+            Dim first = Math.Max(0, -dx)
+            first = Math.Min(width, ((first + stride - 1) \ stride) * stride)
+            ' Bis vor die Stelle, an der die letzte der acht Lagen aus der Zeile liefe.
+            Dim last = Math.Max(first, Math.Min(width, width - dx - ShiftLanes + 1))
+            Dim s0 = Vector256(Of Double).Zero, s1 = Vector256(Of Double).Zero
+            Dim q0 = Vector256(Of Double).Zero, q1 = Vector256(Of Double).Zero
+            Dim n0 = Vector256(Of Double).Zero, n1 = Vector256(Of Double).Zero
+            Dim ones = Vector256.Create(1.0)
+            Dim head(ShiftLanes * 3 - 1) As Double
+            Dim n As Long
+            For lane = 0 To lanes - 1
+                n = 0
+                ShiftRow(a, rowA, b, rowB, 0, first, dx + lane, width, stride, head(lane), head(ShiftLanes + lane), n)
+                head(ShiftLanes * 2 + lane) = n
+            Next
+            s0 = Vector256.Create(head(0), head(1), head(2), head(3)) : s1 = Vector256.Create(head(4), head(5), head(6), head(7))
+            q0 = Vector256.Create(head(8), head(9), head(10), head(11)) : q1 = Vector256.Create(head(12), head(13), head(14), head(15))
+            n0 = Vector256.Create(head(16), head(17), head(18), head(19)) : n1 = Vector256.Create(head(20), head(21), head(22), head(23))
+            Dim x = first
+            While x < last
+                Dim va = a(rowA + x)
+                If Not Single.IsNaN(va) Then
+                    Dim o = rowB + x + dx
+                    Dim va2 = Vector256.Create(CDbl(va))
+                    Dim values = Vector256.LoadUnsafe(b(o))
+                    Dim d0 = Vector256.Subtract(va2, Vector256.WidenLower(values))
+                    Dim d1 = Vector256.Subtract(va2, Vector256.WidenUpper(values))
+                    ' Nur NaN ist ungleich sich selbst; dort wird null addiert, was keine Summe aendert.
+                    Dim m0 = Vector256.Equals(d0, d0), m1 = Vector256.Equals(d1, d1)
+                    d0 = Vector256.BitwiseAnd(d0, m0) : d1 = Vector256.BitwiseAnd(d1, m1)
+                    s0 = Vector256.Add(s0, d0) : s1 = Vector256.Add(s1, d1)
+                    q0 = Vector256.Add(q0, Vector256.Multiply(d0, d0)) : q1 = Vector256.Add(q1, Vector256.Multiply(d1, d1))
+                    n0 = Vector256.Add(n0, Vector256.BitwiseAnd(ones, m0)) : n1 = Vector256.Add(n1, Vector256.BitwiseAnd(ones, m1))
+                End If
+                x += stride
+            End While
+            For lane = 0 To lanes - 1
+                Dim upper = lane >= 4
+                Dim part = lane And 3
+                Dim s = If(upper, s1, s0).GetElement(part), q = If(upper, q1, q0).GetElement(part)
+                n = CLng(If(upper, n1, n0).GetElement(part))
+                ShiftRow(a, rowA, b, rowB, x, width, dx + lane, width, stride, s, q, n)
+                sum(into + lane) = s : square(into + lane) = q : count(into + lane) = n
+            Next
+        End Sub
 
         ''' <summary>Die Werte einer Stufe: Mindestabweichung (Anteil des groesseren Mittels), wie viele
         ''' Standardabweichungen des Rauschens, und um wie viele Felder erweitert wird.</summary>
