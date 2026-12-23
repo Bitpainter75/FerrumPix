@@ -366,6 +366,58 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Die gepackten Streifen eines Vollbilds mit drei halben Gleitkommazahlen je Punkt.</summary>
+        Friend NotInheritable Class HalfFloatStrips
+            Public Width As Integer
+            Public Height As Integer
+            Public RowsPerStrip As Integer
+            Public Packed As Byte()()
+        End Class
+
+        ''' <summary>Die Streifen einer eigenen linearen DNG mit halber Gleitkommazahl, noch gepackt
+        ''' (Deflate mit Gleitkomma-Vorhersage), damit der Aufrufer sie gleichzeitig entpacken kann. Das
+        ''' Vollbild wie in <see cref="TryReadRgb16"/>. Nothing bei jedem anderen Aufbau.</summary>
+        Friend Shared Function TryReadHalfFloatStrips(path As String) As HalfFloatStrips
+            If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return Nothing
+            EnsureSilentHandler()
+            Try
+                Using tif = Tiff.Open(path, "r")
+                    If tif Is Nothing Then Return Nothing
+                    Dim subFileType = tif.GetField(TiffTag.SUBFILETYPE)
+                    If subFileType IsNot Nothing AndAlso (subFileType(0).ToInt() And 1) <> 0 Then
+                        Dim subIfds = tif.GetField(TiffTag.SUBIFD)
+                        If subIfds Is Nothing OrElse subIfds.Length < 2 Then Return Nothing
+                        Dim offsets = subIfds(1).TolongArray()
+                        If offsets Is Nothing OrElse offsets.Length = 0 OrElse Not tif.SetSubDirectory(offsets(0)) Then Return Nothing
+                    End If
+                    Dim w = FirstInt(tif.GetField(TiffTag.IMAGEWIDTH), 0)
+                    Dim h = FirstInt(tif.GetField(TiffTag.IMAGELENGTH), 0)
+                    If w <= 0 OrElse h <= 0 OrElse CLng(w) * h * 6L > Integer.MaxValue OrElse tif.IsTiled() Then Return Nothing
+                    If FirstInt(tif.GetFieldDefaulted(TiffTag.BITSPERSAMPLE), 0) <> 16 OrElse
+                       FirstInt(tif.GetFieldDefaulted(TiffTag.SAMPLESPERPIXEL), 0) <> 3 OrElse
+                       FirstInt(tif.GetFieldDefaulted(TiffTag.PLANARCONFIG), CInt(PlanarConfig.CONTIG)) <> CInt(PlanarConfig.CONTIG) OrElse
+                       FirstInt(tif.GetFieldDefaulted(TiffTag.SAMPLEFORMAT), 0) <> CInt(SampleFormat.IEEEFP) OrElse
+                       FirstInt(tif.GetField(TiffTag.COMPRESSION), 0) <> CInt(Compression.ADOBE_DEFLATE) OrElse
+                       FirstInt(tif.GetField(TiffTag.PREDICTOR), 1) <> CInt(Predictor.FLOATINGPOINT) Then Return Nothing
+                    Dim rowsPerStrip = Math.Min(h, FirstInt(tif.GetField(TiffTag.ROWSPERSTRIP), h))
+                    If rowsPerStrip <= 0 Then Return Nothing
+                    Dim count = tif.NumberOfStrips()
+                    If count <> (h + rowsPerStrip - 1) \ rowsPerStrip Then Return Nothing
+                    Dim packed(count - 1)() As Byte
+                    For s = 0 To count - 1
+                        Dim size = CInt(tif.RawStripSize(s))
+                        If size <= 0 Then Return Nothing
+                        packed(s) = New Byte(size - 1) {}
+                        If tif.ReadRawStrip(s, packed(s), 0, size) <> size Then Return Nothing
+                    Next
+                    Return New HalfFloatStrips With {.Width = w, .Height = h, .RowsPerStrip = rowsPerStrip, .Packed = packed}
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Tiff.ReadHalfFloatStrips", ex)
+                Return Nothing
+            End Try
+        End Function
+
         ''' <summary>Der erste Wert eines Felds als Ganzzahl, <paramref name="fallback"/> ohne Feld.</summary>
         Private Shared Function FirstInt(field As FieldValue(), fallback As Integer) As Integer
             If field Is Nothing OrElse field.Length = 0 Then Return fallback

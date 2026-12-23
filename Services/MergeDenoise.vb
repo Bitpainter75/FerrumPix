@@ -121,7 +121,7 @@ Namespace Services
             IO.Directory.CreateDirectory(folder)
             Try
                 Dim target = IO.Path.Combine(folder, "ausschnitt.dng")
-                If Not LinearDngWriterService.WriteWithPreview(target, result.Image, Nothing, cancel) Then Return Single.NaN
+                If Not LinearDngWriterService.WriteWithPreview(target, result.Image, Nothing, cancel, LinearDngWriterService.HdrSampleFormat) Then Return Single.NaN
                 Using developed = RawDecodeService.TryDecode(target)
                     If developed Is Nothing Then Return Single.NaN
                     Return ImageProcessor.EstimateNoiseLevel(developed)

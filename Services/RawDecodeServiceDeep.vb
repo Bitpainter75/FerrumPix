@@ -267,7 +267,8 @@ Namespace Services
                                                    Optional magentaRecovery As Boolean = True,
                                                    Optional brightColor As BrightColorRequest = Nothing,
                                                    Optional cameraProfile As CameraProfileStage = Nothing,
-                                                   Optional profileNeutral As Single() = Nothing) As SKBitmap
+                                                   Optional profileNeutral As Single() = Nothing,
+                                                   Optional fraction As Byte() = Nothing) As SKBitmap
             Dim bitmap = ImageProcessor.NewDeepBitmap(width, height, SKAlphaType.Opaque)
             If bitmap Is Nothing Then Return Nothing
             Try
@@ -284,7 +285,8 @@ Namespace Services
                               End Sub,
                               lens, ramp.ExposureEv, ramp.BlackLevel, knee, If(linear, Nothing, shadowSaturation), toneMatrix,
                               Sub(y, row) Marshal.Copy(row, 0, IntPtr.Add(targetPtr, y * targetStride), rowLength),
-                              magentaRecovery:=magentaRecovery, brightColor:=brightColor, profileRequest:=profileRequest)
+                              magentaRecovery:=magentaRecovery, brightColor:=brightColor, profileRequest:=profileRequest,
+                              fraction:=fraction)
                 Return bitmap
             Catch ex As Exception
                 DiagnosticLogService.LogException("RawDecodeService.BuildDeepFrom16Bit", ex)
