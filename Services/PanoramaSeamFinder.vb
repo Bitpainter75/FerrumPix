@@ -30,7 +30,7 @@ Namespace Services
         Private Const UnknownDifference As Double = 0.5
         Private Const GradientWeight As Single = 1.0F
         ''' <summary>Eine Zelle am Anschlag kostet: eine andere Aufnahme zeigt dort vielleicht Zeichnung.</summary>
-        Private Const ClippedCost As Double = 0.01
+        Private Const ClippedCost As Double = 0.003
         ''' <summary>Leichter Vorzug der Bildmitte; entscheidet nur zwischen sonst gleichen Aufteilungen.</summary>
         Private Const ReachCost As Double = 0.0005
         ''' <summary>Farbe (3) und Gradient der Helligkeit (2).</summary>
