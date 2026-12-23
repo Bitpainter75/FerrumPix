@@ -429,6 +429,19 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Schreibt die Zellen der Aufnahme <paramref name="frameIndex"/> zu, wo
+        ''' <paramref name="values"/> ueber <paramref name="threshold"/> liegt und <paramref name="where"/> nicht 0
+        ''' ist (HDR: die Bezugsaufnahme gilt, weil alle anderen ihrem Weiss widersprechen).</summary>
+        Friend Sub Assign(frameIndex As Integer, values As Single(), threshold As Single, where As Byte())
+            For cy = 0 To Height - 1
+                Dim y = Math.Min(SourceHeight - 1, cy * CellSize + CellSize \ 2)
+                For cx = 0 To Width - 1
+                    Dim p = y * SourceWidth + Math.Min(SourceWidth - 1, cx * CellSize + CellSize \ 2)
+                    If where(p) <> 0 AndAlso values(p) > threshold Then Origin(cy * Width + cx) = CByte(frameIndex)
+                Next
+            Next
+        End Sub
+
         ''' <summary>Uebernimmt eine Maske fuer Bewegung aus Feldern von <paramref name="blockSize"/>
         ''' Punkten (1 = bewegt) in die Zellen.</summary>
         Public Sub MarkGhosts(mask As Byte(), blockSize As Integer, Optional blocksPerRow As Integer = 0)
