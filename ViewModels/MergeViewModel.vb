@@ -5910,7 +5910,8 @@ Namespace ViewModels
             If imageX < 0 OrElse imageX >= 1 OrElse imageY < 0 OrElse imageY >= 1 Then Return Nothing
             Dim cx = Math.Min(map.Width - 1, CInt(Math.Floor(imageX * map.SourceWidth / map.CellSize)))
             Dim cy = Math.Min(map.Height - 1, CInt(Math.Floor(imageY * map.SourceHeight / map.CellSize)))
-            Dim origin = map.Origin(cy * map.Width + cx)
+            ' Dieselbe Karte, die zu sehen ist.
+            Dim origin = If(IsFocusStack, map.Calmed().Origin, map.Origin)(cy * map.Width + cx)
             If origin = MergeOriginMap.NoSource OrElse origin >= _mapPaths.Count Then Return Nothing
             Dim path = _mapPaths(origin)
             Return Rows.FirstOrDefault(Function(r) String.Equals(r.Source.Path, path, StringComparison.Ordinal))
@@ -5999,7 +6000,7 @@ Namespace ViewModels
                 Dim second As Bitmap = Nothing
                 Dim ghost As Bitmap = Nothing
                 If map IsNot Nothing Then
-                    Using originSk = BuildOriginLayer(map, colors)
+                    Using originSk = BuildOriginLayer(map, colors, focusStack)
                         origin = ImageProcessor.ToAvaloniaBitmap(originSk)
                     End Using
                     If map.HasGhosts Then
@@ -6041,7 +6042,7 @@ Namespace ViewModels
                                                       CByte(Math.Round(gray + SoloOtherSaturation * (c.Blue - gray))), c.Alpha)
                 Next
             End If
-            Using layer = BuildOriginLayer(map, colors)
+            Using layer = BuildOriginLayer(map, colors, IsFocusStack)
                 OriginOverlayBitmap = ImageProcessor.ToAvaloniaBitmap(layer)
             End Using
         End Sub
@@ -6049,14 +6050,22 @@ Namespace ViewModels
         ''' <summary>Die Farbe der Karte, wo keine Aufnahme traegt oder ihre Quelle fehlt.</summary>
         Private Shared ReadOnly NoSourceColor As New SkiaSharp.SKColor(128, 128, 128, 255)
 
-        ''' <summary>Die Karte als Bild in Zellgroesse, deckend; die Deckkraft setzt die Ansicht. Aus einem
-        ''' frueheren Ergebnis gemalte Flaechen tragen dessen Farbe in der Liste (Fahrplan Punkt 12, Teil C).</summary>
-        Friend Shared Function BuildOriginLayer(map As MergeOriginMap, colors As SkiaSharp.SKColor()) As SkiaSharp.SKBitmap
+        ''' <summary>Die Karte als Bild in Zellgroesse; die Deckkraft setzt die Ansicht. Beim Fokusstapel die
+        ''' beruhigte Karte (<see cref="MergeOriginMap.Calmed"/>): ohne Farbe, wo keine Aufnahme klar die schaerfste
+        ''' ist. Aus einem frueheren Ergebnis gemalte Flaechen tragen dessen Farbe in der Liste (Fahrplan
+        ''' Punkt 12, Teil C).</summary>
+        Friend Shared Function BuildOriginLayer(map As MergeOriginMap, colors As SkiaSharp.SKColor(), focusStack As Boolean) As SkiaSharp.SKBitmap
             Dim bitmap As New SkiaSharp.SKBitmap(New SkiaSharp.SKImageInfo(map.Width, map.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Premul))
             Dim pixels(map.Width * map.Height - 1) As SkiaSharp.SKColor
+            Dim calm = If(focusStack, map.Calmed(), (Origin:=map.Origin, Strength:=CType(Nothing, Single())))
             For i = 0 To pixels.Length - 1
-                Dim o = map.Origin(i)
-                pixels(i) = If(map.Painted(i) <> 0, ResultSourceColor, If(o < colors.Length, colors(o), NoSourceColor))
+                If map.Painted(i) <> 0 Then
+                    pixels(i) = ResultSourceColor
+                    Continue For
+                End If
+                Dim o = calm.Origin(i)
+                Dim color = If(o < colors.Length, colors(o), NoSourceColor)
+                pixels(i) = If(calm.Strength Is Nothing, color, color.WithAlpha(CByte(Math.Round(color.Alpha * calm.Strength(i)))))
             Next
             bitmap.Pixels = pixels
             Return bitmap

@@ -146,6 +146,83 @@ Namespace Services
             Return Painted(cy * Width + cx) <> 0
         End Function
 
+        Private _calm As (Origin As Byte(), Strength As Single())?
+
+        ''' <summary>Halbe Fensterbreite von <see cref="Calmed"/> bei einer Karte voller Groesse; eine kleinere
+        ''' Karte nimmt entsprechend weniger.</summary>
+        Private Const CalmRadius As Integer = 10
+        ''' <summary>Anteil der haeufigsten Aufnahme im Fenster, unter dem eine Zelle ohne Farbe bleibt, und der,
+        ''' ab dem sie ihre volle Farbe hat.</summary>
+        Private Const CalmFrom As Single = 0.45F
+        Private Const CalmTo As Single = 0.6F
+
+        ''' <summary>Die Karte zum Ansehen, fuer den Fokusstapel: je Zelle die haeufigste Aufnahme ihrer Umgebung
+        ''' und wie deutlich sie ueberwiegt (0 bis 1). In unscharfen Flaechen ist keine Aufnahme die
+        ''' schaerfste, dort entscheidet das Rauschen von Zelle zu Zelle, und die rohe Karte ist
+        ''' gesprenkelt. <see cref="Origin"/>, Auswertung und Ergebnis bleiben unberuehrt. Erst nach dem Lauf
+        ''' rufen; einmal gerechnet und gemerkt.</summary>
+        Public Function Calmed() As (Origin As Byte(), Strength As Single())
+            If _calm.HasValue Then Return _calm.Value
+            Dim r = Math.Max(1, CInt(Math.Round(Math.Max(Width, Height) * CalmRadius / CDbl(MaxLongSide))))
+            Dim labels(Origin.Length - 1) As Byte
+            Array.Fill(labels, NoSource)
+            Dim best(Origin.Length - 1) As Integer
+            ' Summentafel: Zahl der Zellen links oberhalb, je Aufnahme und fuer alle belegten Zellen.
+            Dim stride = Width + 1
+            Dim sums(stride * (Height + 1) - 1) As Integer
+            Dim total(sums.Length - 1) As Integer
+            Dim present(255) As Boolean
+            For Each o In Origin
+                present(o) = True
+            Next
+            For label = 0 To 255
+                ' Zuletzt (NoSource) alle belegten Zellen, als Bezug der Anteile.
+                Dim all = label = NoSource
+                If Not all AndAlso Not present(label) Then Continue For
+                Dim table = If(all, total, sums)
+                For y = 0 To Height - 1
+                    Dim line = 0
+                    For x = 0 To Width - 1
+                        Dim o = Origin(y * Width + x)
+                        If If(all, o <> NoSource, o = label) Then line += 1
+                        table((y + 1) * stride + x + 1) = table(y * stride + x + 1) + line
+                    Next
+                Next
+                If all Then Continue For
+                For y = 0 To Height - 1
+                    Dim top = Math.Max(0, y - r) * stride
+                    Dim bottom = Math.Min(Height, y + r + 1) * stride
+                    For x = 0 To Width - 1
+                        Dim left = Math.Max(0, x - r)
+                        Dim right = Math.Min(Width, x + r + 1)
+                        Dim votes = sums(bottom + right) - sums(top + right) - sums(bottom + left) + sums(top + left)
+                        Dim c = y * Width + x
+                        If votes > best(c) Then best(c) = votes : labels(c) = CByte(label)
+                    Next
+                Next
+            Next
+            Dim strength(Origin.Length - 1) As Single
+            For y = 0 To Height - 1
+                Dim top = Math.Max(0, y - r) * stride
+                Dim bottom = Math.Min(Height, y + r + 1) * stride
+                For x = 0 To Width - 1
+                    Dim c = y * Width + x
+                    If Origin(c) = NoSource Then
+                        labels(c) = NoSource
+                        strength(c) = 1.0F
+                        Continue For
+                    End If
+                    Dim left = Math.Max(0, x - r)
+                    Dim right = Math.Min(Width, x + r + 1)
+                    Dim count = total(bottom + right) - total(top + right) - total(bottom + left) + total(top + left)
+                    strength(c) = Math.Max(0.0F, Math.Min(1.0F, (CSng(best(c)) / count - CalmFrom) / (CalmTo - CalmFrom)))
+                Next
+            Next
+            Dim result = (labels, strength)
+            _calm = result
+            Return result
+        End Function
+
         ''' <summary>Hat ueberhaupt eine Zelle eine Bewegung?</summary>
         Public ReadOnly Property HasGhosts As Boolean
             Get
