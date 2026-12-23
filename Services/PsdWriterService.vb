@@ -488,9 +488,9 @@ Namespace Services
             Private ReadOnly _records As New MemoryStream()
             Private ReadOnly _channels As Stream
 
-            ''' <param name="littleEndian">Fuer den Block eines TIFF mit der Bytefolge "II": alle Zahlen,
-            ''' Kennungen und Bildwerte liegen dort umgekehrt wie in einer PSD, denn Photoshop liest den
-            ''' Block in der Bytefolge der TIFF-Datei. Nur mit 16 Bit je Kanal.</param>
+            ''' <param name="littleEndian">Fuer den Block eines TIFF mit der Bytefolge "II": alle Zahlen
+            ''' und Kennungen liegen dort umgekehrt wie in einer PSD, denn Photoshop liest den Block in der
+            ''' Bytefolge der TIFF-Datei; nur die Bildwerte bleiben wie in der PSD. Nur mit 16 Bit je Kanal.</param>
             Public Sub New(deep As Boolean, Optional spoolToDisk As Boolean = False, Optional littleEndian As Boolean = False)
                 If littleEndian AndAlso Not deep Then Throw New NotSupportedException("TIFF-Ebenen nur mit 16 Bit")
                 Me.Deep = deep
@@ -863,11 +863,11 @@ Namespace Services
         ''' EIN zlib-Strom ueber alle Zeilen. In jeder Zeile steht statt des Werts die Differenz zum
         ''' linken Nachbarn, als ganzes Wort mit dem oberen Byte zuerst; der erste Wert der Zeile
         ''' steht selbst da. Das Gegenstueck im Leser ist PsdPreviewService.UndoPrediction.
-        ''' Mit <paramref name="littleEndian"/> (Ebenen im TIFF) steht das untere Byte zuerst.</summary>
+        ''' Mit <paramref name="littleEndian"/> (Ebenen im TIFF) steht
+        ''' nur die Kompressionsmarke umgekehrt, die Bildwerte bleiben auch dort mit dem oberen Byte zuerst.</summary>
         Private Shared Function PackPlaneZipDeep(plane As UShort(), width As Integer, height As Integer,
                                                  Optional littleEndian As Boolean = False) As Byte()
             Dim raw(width * height * 2 - 1) As Byte
-            Dim high = If(littleEndian, 1, 0)
             Threading.Tasks.Parallel.For(0, height,
                 Sub(row)
                     Dim source = row * width
@@ -876,8 +876,8 @@ Namespace Services
                     For x = 0 To width - 1
                         Dim value = CInt(plane(source + x))
                         Dim delta = (value - before) And &HFFFF
-                        raw(target + x * 2 + high) = CByte((delta >> 8) And &HFF)
-                        raw(target + x * 2 + 1 - high) = CByte(delta And &HFF)
+                        raw(target + x * 2) = CByte((delta >> 8) And &HFF)
+                        raw(target + x * 2 + 1) = CByte(delta And &HFF)
                         before = value
                     Next
                 End Sub)
