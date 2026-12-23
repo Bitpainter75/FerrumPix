@@ -15727,4 +15727,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Panorama otwiera się w edytorze bez pustych brzegów. Plik zachowuje całą powierzchnię, a kadr można zmienić w edytorze.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Przytnij do pokrytego obszaru</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Przywróć ramkę do pokrytego obszaru</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Wybierz jako zdjęcie odniesienia: jego jasność obowiązuje w panoramie, a w plikach RAW także jego edycja.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Zdjęcie odniesienia wybrane przez Ciebie. Kolejne kliknięcie przywraca tryb automatyczny, w którym jasność jest średnią ze wszystkich zdjęć.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatyczne zdjęcie odniesienia: w plikach RAW obowiązuje jego edycja, a jasność jest średnią ze wszystkich zdjęć. Kliknięcie wybiera je na stałe.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Wybrane zdjęcie odniesienia zbyt mało zachodzi na pozostałe. Wybierz inne albo kliknij jego przycisk, aby wrócić do trybu automatycznego.</value></data>
 </root>

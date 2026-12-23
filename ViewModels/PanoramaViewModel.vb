@@ -23,13 +23,20 @@ Namespace ViewModels
         Private _number As Integer
         Private _isIncluded As Boolean = True
         Private _isOmitted As Boolean
+        Private _isReference As Boolean
+        Private _isReferenceChosen As Boolean
         Private _thumbnail As Bitmap
 
-        Public Sub New(source As HdrSourceInfo, number As Integer, onIncludedChanged As Action(Of PanoramaShotRow))
+        Public Sub New(source As HdrSourceInfo, number As Integer, onIncludedChanged As Action(Of PanoramaShotRow),
+                       onReferenceClicked As Action(Of PanoramaShotRow))
             Me.Source = source
             _number = number
             _onIncludedChanged = onIncludedChanged
+            ReferenceCommand = ReactiveCommand.Create(Sub() onReferenceClicked(Me))
         End Sub
+
+        ''' <summary>Der Knopf der Bezugsaufnahme: waehlt sie oder nimmt ihre Wahl zurueck.</summary>
+        Public ReadOnly Property ReferenceCommand As ICommand
 
         Public ReadOnly Property Source As HdrSourceInfo
 
@@ -62,13 +69,17 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Rechnet die Aufnahme mit?</summary>
+        ''' <summary>Rechnet die Aufnahme mit? Eine selbst gewaehlte Bezugsaufnahme immer.</summary>
         Public Property IsIncluded As Boolean
             Get
                 Return _isIncluded
             End Get
             Set(value As Boolean)
                 If _isIncluded = value Then Return
+                If _isReferenceChosen Then
+                    Me.RaisePropertyChanged(NameOf(IsIncluded))
+                    Return
+                End If
                 Me.RaiseAndSetIfChanged(_isIncluded, value)
                 _onIncludedChanged?.Invoke(Me)
             End Set
@@ -78,6 +89,43 @@ Namespace ViewModels
         Friend Sub RevertIncluded()
             _isIncluded = Not _isIncluded
             Me.RaisePropertyChanged(NameOf(IsIncluded))
+        End Sub
+
+        ''' <summary>Setzt den Haken, ohne ihn zu melden.</summary>
+        Friend Sub SetIncludedQuietly(value As Boolean)
+            If _isIncluded <> value Then RevertIncluded()
+        End Sub
+
+        ''' <summary>Traegt den Knopf der Bezugsaufnahme: die selbst gewaehlte oder die der Automatik.</summary>
+        Public ReadOnly Property IsReference As Boolean
+            Get
+                Return _isReference
+            End Get
+        End Property
+
+        ''' <summary>Nur eine selbst gewaehlte Bezugsaufnahme sperrt ihren Haken.</summary>
+        Public ReadOnly Property CanExclude As Boolean
+            Get
+                Return Not _isReferenceChosen
+            End Get
+        End Property
+
+        Public ReadOnly Property ReferenceHint As String
+            Get
+                If _isReferenceChosen Then Return LocalizationService.T("Selbst gewählte Bezugsaufnahme. Noch ein Klick kehrt zur Automatik zurück, dann ist die Helligkeit das Mittel aller Aufnahmen.")
+                If _isReference Then Return LocalizationService.T("Bezugsaufnahme der Automatik: Bei RAW gilt ihre Bearbeitung, die Helligkeit ist das Mittel aller Aufnahmen. Ein Klick wählt sie fest.")
+                Return LocalizationService.T("Als Bezugsaufnahme wählen: Ihre Helligkeit gilt für das Panorama, bei RAW auch ihre Bearbeitung.")
+            End Get
+        End Property
+
+        Friend Sub SetReference(isReference As Boolean, isChosen As Boolean)
+            If _isReference <> isReference Then
+                _isReference = isReference
+                Me.RaisePropertyChanged(NameOf(IsReference))
+            End If
+            _isReferenceChosen = isChosen
+            Me.RaisePropertyChanged(NameOf(CanExclude))
+            Me.RaisePropertyChanged(NameOf(ReferenceHint))
         End Sub
 
         ''' <summary>Hat der letzte Lauf sie weggelassen, weil sie zu keiner anderen passt?</summary>
@@ -107,6 +155,8 @@ Namespace ViewModels
         ''' <summary>Die Aufnahmen des Laufs; auf ihre Stellen beziehen sich Gruppe und Kameras.</summary>
         Public Property Paths As New List(Of String)()
         Public Property Projection As PanoramaProjectionChoice
+        ''' <summary>Die selbst gewaehlte Bezugsaufnahme des Laufs, leer bei der Automatik.</summary>
+        Public Property ReferencePath As String = ""
         ''' <summary>Die Wahl des Entrauschens im vollen Lauf, leer in einer Vorschau.</summary>
         Public Property DenoiseKey As String = ""
         Public Property IsPreview As Boolean
@@ -189,6 +239,8 @@ Namespace ViewModels
         ''' <summary>Woran der letzte Lauf scheiterte; faellt mit dem naechsten.</summary>
         Private _runProblem As String = ""
         Private _projection As PanoramaProjectionChoice = PanoramaProjectionChoice.Automatic
+        ''' <summary>Die selbst gewaehlte Bezugsaufnahme, leer bei der Automatik.</summary>
+        Private _referencePath As String = ""
         Private _cropToCovered As Boolean = True
         Private _isCropToolActive As Boolean
         Private _showSeams As Boolean
@@ -249,10 +301,11 @@ Namespace ViewModels
             Dim sources = Await Task.Run(Function() ReadSources(_paths))
             If generation <> _loadGeneration Then Return False
             For i = 0 To sources.Count - 1
-                Rows.Add(New PanoramaShotRow(sources(i), i + 1, AddressOf OnIncludedChanged))
+                Rows.Add(New PanoramaShotRow(sources(i), i + 1, AddressOf OnIncludedChanged, AddressOf ChooseReference))
             Next
             ResetDenoise()
             _projection = PanoramaProjectionChoice.Automatic
+            _referencePath = ""
             _cropToCovered = True
             IsCropToolActive = False
             ShowSeams = False
@@ -319,6 +372,48 @@ Namespace ViewModels
             Catch ex As Exception
                 DiagnosticLogService.LogException("Panorama.IncludedChanged", ex)
             End Try
+        End Sub
+
+        ''' <summary>Klick auf den Knopf einer Aufnahme: sie wird Bezugsaufnahme und rechnet damit mit. War sie es schon
+        ''' durch eigene Wahl, gilt wieder die Automatik.</summary>
+        Private Async Sub ChooseReference(row As PanoramaShotRow)
+            Try
+                If Not IsIdle Then Return
+                Dim generation = _loadGeneration
+                Dim before = _referencePath, wasIncluded = row.IsIncluded
+                Dim path = row.Source.Path
+                _referencePath = If(String.Equals(before, path, StringComparison.Ordinal), "", path)
+                If _referencePath.Length > 0 Then row.SetIncludedQuietly(True)
+                MarkReference()
+                If Not Await ConfirmReplaceAsync() Then
+                    If generation <> _loadGeneration Then Return
+                    _referencePath = before
+                    row.SetIncludedQuietly(wasIncluded)
+                    MarkReference()
+                    Return
+                End If
+                If generation <> _loadGeneration Then Return
+                _runProblem = ""
+                RaiseAll()
+                SchedulePreview()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Panorama.ChooseReference", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Zeigt an den Knoepfen, wer Bezugsaufnahme ist: die gewaehlte, sonst die, die der gezeigte Lauf nahm,
+        ''' und ohne einen solchen die mittlere der Aufnahmen mit Haken.</summary>
+        Private Sub MarkReference()
+            Dim shown = _referencePath
+            If shown.Length = 0 Then
+                Dim included = Rows.Where(Function(r) r.IsIncluded).Select(Function(r) r.Source.Path).ToList()
+                If _result IsNot Nothing AndAlso _result.ReferencePath.Length = 0 Then shown = _result.Paths(_result.Outcome.Image.ReferenceIndex)
+                If Not included.Contains(shown) Then shown = If(included.Count > 0, included(included.Count \ 2), "")
+            End If
+            For Each row In Rows
+                row.SetReference(String.Equals(row.Source.Path, shown, StringComparison.Ordinal),
+                                 String.Equals(row.Source.Path, _referencePath, StringComparison.Ordinal))
+            Next
         End Sub
 
         ''' <summary>Fragt, bevor die neue Vorschau nach einer Aenderung ein ungespeichertes volles Ergebnis ersetzt.
@@ -583,7 +678,7 @@ Namespace ViewModels
         Public ReadOnly Property IsResultOutdated As Boolean
             Get
                 If _result Is Nothing OrElse _isRunning Then Return False
-                Return _result.Projection <> _projection OrElse Not _result.Paths.SequenceEqual(IncludedPaths()) OrElse
+                Return _result.Projection <> _projection OrElse _result.ReferencePath <> _referencePath OrElse Not _result.Paths.SequenceEqual(IncludedPaths()) OrElse
                        (Not _result.IsPreview AndAlso _result.DenoiseKey <> DenoiseKey())
             End Get
         End Property
@@ -966,6 +1061,7 @@ Namespace ViewModels
                               NameOf(ResultBitmap), NameOf(SeamBitmap), NameOf(HasResult)}
                 Me.RaisePropertyChanged(name)
             Next
+            MarkReference()
             RaiseDenoiseApplicability()
             RaiseCropChanged()
             RaiseShotState()
@@ -1019,7 +1115,7 @@ Namespace ViewModels
             Dim generation = _loadGeneration
             Dim previous = _result
             Dim result As New PanoramaStageResult With {
-                .Paths = IncludedPaths(), .Projection = _projection, .IsPreview = preview, .DenoiseKey = If(preview, "", DenoiseKey())}
+                .Paths = IncludedPaths(), .Projection = _projection, .ReferencePath = _referencePath, .IsPreview = preview, .DenoiseKey = If(preview, "", DenoiseKey())}
             Dim target = Path.GetFileName(TargetPath())
             Dim finished = False
             Dim entered = False
@@ -1038,7 +1134,7 @@ Namespace ViewModels
                     entered = True
                     result.RunFolder = NewRunFolder()
                     Dim workTarget = Path.Combine(result.RunFolder, target)
-                    Dim options As New PanoramaRunOptions With {.CropToCovered = _cropToCovered}
+                    Dim options As New PanoramaRunOptions With {.CropToCovered = _cropToCovered, .ReferencePath = _referencePath}
                     options.Alignment.Projection = _projection
                     Dim loader As Func(Of String, LinearDngImage) = AddressOf LoadPreviewFrame
                     If preview Then
@@ -1179,6 +1275,8 @@ Namespace ViewModels
                     Return LocalizationService.T("RAW und fertige Bilder lassen sich nicht zu einem Panorama zusammenfügen. Entweder nur RAW oder nur TIFF, JPEG und PNG wählen.")
                 Case PanoramaRunFailure.DifferentCameras
                     Return LocalizationService.T("Die Aufnahmen stammen nicht von derselben Kamera.")
+                Case PanoramaRunFailure.ReferenceOmitted
+                    Return LocalizationService.T("Die gewählte Bezugsaufnahme überlappt sich zu wenig mit den anderen. Wähle eine andere oder kehre mit einem Klick auf ihren Knopf zur Automatik zurück.")
                 Case PanoramaRunFailure.Alignment
                     Select Case outcome.Alignment?.Failure
                         Case PanoramaFailure.NoOverlap
@@ -1285,7 +1383,9 @@ Namespace ViewModels
             If request IsNot Nothing Then
                 ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
                 Dim reference = result.Paths(result.Paths.Count \ 2)
-                If previous IsNot Nothing Then
+                If result.ReferencePath.Length > 0 Then
+                    reference = result.ReferencePath
+                ElseIf previous IsNot Nothing AndAlso previous.ReferencePath.Length = 0 Then
                     Dim shown = previous.Paths(previous.Outcome.Image.ReferenceIndex)
                     If result.Paths.Contains(shown) Then reference = shown
                 End If

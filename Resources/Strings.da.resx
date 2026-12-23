@@ -15727,4 +15727,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Panoramaet åbner i editoren uden tomme kanter. Filen beholder hele fladen, og beskæringen kan ændres i editoren.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Beskær til det dækkede område</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Nulstil rammen til det dækkede område</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Vælg som referenceoptagelse: Dens lysstyrke gælder for panoramaet, ved RAW også dens redigering.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Referenceoptagelse, du selv har valgt. Endnu et klik går tilbage til automatik, hvor lysstyrken er gennemsnittet af alle optagelser.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatisk referenceoptagelse: Ved RAW gælder dens redigering, lysstyrken er gennemsnittet af alle optagelser. Klik for at vælge den fast.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Den valgte referenceoptagelse overlapper for lidt med de andre. Vælg en anden, eller klik på dens knap for at gå tilbage til automatik.</value></data>
 </root>

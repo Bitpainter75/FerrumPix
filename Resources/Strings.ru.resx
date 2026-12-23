@@ -15727,4 +15727,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Панорама открывается в редакторе без пустых краёв. Файл сохраняет всю площадь, кадрирование можно изменить в редакторе.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Кадрировать по покрытой области</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Вернуть рамку к покрытой области</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Выбрать опорным снимком: его яркость применяется к панораме, для RAW также его обработка.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Опорный снимок, выбранный вами. Ещё один щелчок возвращает автоматический выбор, при котором яркость равна средней по всем снимкам.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Автоматический опорный снимок: для RAW применяется его обработка, яркость равна средней по всем снимкам. Щелчок закрепляет его как ваш выбор.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Выбранный опорный снимок слишком мало перекрывается с остальными. Выберите другой или щёлкните его кнопку, чтобы вернуться к автоматическому выбору.</value></data>
 </root>

@@ -15727,4 +15727,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Panoramat öppnas i redigeraren utan tomma kanter. Filen behåller hela ytan, beskärningen kan ändras i redigeraren.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Beskär till det täckta området</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Återställ ramen till det täckta området</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Välj som referensbild: dess ljusstyrka gäller för panoramat, för RAW även dess redigering.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Referensbild som du har valt själv. Ett klick till går tillbaka till automatik, där ljusstyrkan är medelvärdet av alla bilder.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatisk referensbild: för RAW gäller dess redigering, ljusstyrkan är medelvärdet av alla bilder. Klicka för att välja den fast.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Den valda referensbilden överlappar de andra för lite. Välj en annan eller klicka på dess knapp för att gå tillbaka till automatik.</value></data>
 </root>

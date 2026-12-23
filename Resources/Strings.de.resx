@@ -15705,4 +15705,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Das Panorama öffnet im Editor ohne leere Ränder. Die Datei behält die ganze Fläche, der Zuschnitt lässt sich im Editor ändern.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Auf gedeckten Bereich zuschneiden</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Rahmen auf den gedeckten Bereich zurücksetzen</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Als Bezugsaufnahme wählen: Ihre Helligkeit gilt für das Panorama, bei RAW auch ihre Bearbeitung.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Selbst gewählte Bezugsaufnahme. Noch ein Klick kehrt zur Automatik zurück, dann ist die Helligkeit das Mittel aller Aufnahmen.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Bezugsaufnahme der Automatik: Bei RAW gilt ihre Bearbeitung, die Helligkeit ist das Mittel aller Aufnahmen. Ein Klick wählt sie fest.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Die gewählte Bezugsaufnahme überlappt sich zu wenig mit den anderen. Wähle eine andere oder kehre mit einem Klick auf ihren Knopf zur Automatik zurück.</value></data>
 </root>

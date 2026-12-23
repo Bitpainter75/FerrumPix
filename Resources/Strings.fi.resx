@@ -15727,4 +15727,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Panoraama avautuu editoriin ilman tyhjiä reunoja. Tiedosto säilyttää koko alan, ja rajausta voi muuttaa editorissa.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Rajaa peitettyyn alueeseen</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Palauta kehys peitettyyn alueeseen</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Valitse viitekuvaksi: sen kirkkaus koskee panoraamaa, RAW-kuvissa myös sen muokkaukset.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Itse valittu viitekuva. Uusi napsautus palaa automatiikkaan, jolloin kirkkaus on kaikkien kuvien keskiarvo.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automaattinen viitekuva: RAW-kuvissa käytetään sen muokkauksia, kirkkaus on kaikkien kuvien keskiarvo. Napsautus valitsee sen pysyvästi.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Valittu viitekuva menee liian vähän päällekkäin muiden kanssa. Valitse toinen tai palaa automatiikkaan napsauttamalla sen painiketta.</value></data>
 </root>

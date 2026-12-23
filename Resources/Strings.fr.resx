@@ -15687,4 +15687,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Le panorama s'ouvre dans l'éditeur sans bords vides. Le fichier garde toute la surface, le recadrage reste modifiable dans l'éditeur.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Recadrer sur la zone couverte</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Rétablir le cadre sur la zone couverte</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Choisir comme prise de référence : sa luminosité s'applique au panorama, et en RAW ses réglages aussi.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Prise de référence choisie par vous. Un nouveau clic revient au mode automatique, où la luminosité est la moyenne de toutes les prises.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Prise de référence automatique : en RAW, ses réglages s'appliquent, la luminosité est la moyenne de toutes les prises. Un clic la choisit définitivement.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>La prise de référence choisie chevauche trop peu les autres. Choisissez-en une autre ou revenez au mode automatique en cliquant sur son bouton.</value></data>
 </root>

@@ -15731,4 +15731,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>파노라마는 편집기에서 빈 가장자리 없이 열립니다. 파일은 전체 영역을 유지하며, 자르기는 편집기에서 바꿀 수 있습니다.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>덮인 영역으로 자르기</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>프레임을 덮인 영역으로 되돌리기</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>기준 사진으로 선택: 이 사진의 밝기가 파노라마에 적용되고, RAW에서는 편집 내용도 적용됩니다.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>직접 선택한 기준 사진입니다. 한 번 더 클릭하면 자동으로 돌아가며, 밝기는 모든 사진의 평균이 됩니다.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>자동으로 정한 기준 사진: RAW에서는 이 사진의 편집 내용이 적용되고, 밝기는 모든 사진의 평균입니다. 클릭하면 직접 선택한 것으로 고정됩니다.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>선택한 기준 사진이 다른 사진과 너무 적게 겹칩니다. 다른 사진을 선택하거나 해당 버튼을 클릭해 자동으로 돌아가세요.</value></data>
 </root>

@@ -15687,4 +15687,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>El panorama se abre en el editor sin bordes vacíos. El archivo conserva toda la superficie y el recorte se puede cambiar en el editor.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Recortar a la zona cubierta</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Restablecer el marco a la zona cubierta</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Elegir como toma de referencia: su brillo se aplica al panorama y, en RAW, también su edición.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Toma de referencia elegida por ti. Otro clic vuelve al modo automático, en el que el brillo es la media de todas las tomas.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Toma de referencia automática: en RAW se aplica su edición, el brillo es la media de todas las tomas. Un clic la fija como tu elección.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>La toma de referencia elegida se solapa demasiado poco con las demás. Elige otra o vuelve al modo automático con un clic en su botón.</value></data>
 </root>

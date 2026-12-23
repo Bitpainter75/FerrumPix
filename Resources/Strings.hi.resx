@@ -15731,4 +15731,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>पैनोरमा संपादक में खाली किनारों के बिना खुलता है। फ़ाइल पूरा क्षेत्र रखती है, क्रॉप संपादक में बदला जा सकता है।</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>ढके हुए क्षेत्र तक क्रॉप करें</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>फ़्रेम को ढके हुए क्षेत्र पर वापस लाएँ</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>संदर्भ शॉट के रूप में चुनें: पैनोरमा पर इसकी चमक लागू होती है, RAW में इसका संपादन भी।</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>आपका चुना हुआ संदर्भ शॉट। एक और क्लिक से स्वचालित चयन लौट आता है, तब चमक सभी शॉट का औसत होती है।</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>स्वचालित संदर्भ शॉट: RAW में इसका संपादन लागू होता है, चमक सभी शॉट का औसत है। क्लिक करने पर यह आपका चयन बन जाता है।</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>चुना हुआ संदर्भ शॉट बाकी शॉट से बहुत कम ओवरलैप करता है। कोई दूसरा चुनें या उसके बटन पर क्लिक करके स्वचालित चयन पर लौटें।</value></data>
 </root>

@@ -15727,4 +15727,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Het panorama opent in de editor zonder lege randen. Het bestand behoudt het hele vlak, de uitsnede is in de editor aan te passen.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Bijsnijden tot het bedekte gebied</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Kader terugzetten op het bedekte gebied</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Kiezen als referentieopname: de helderheid ervan geldt voor het panorama, bij RAW ook de bewerking.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Zelf gekozen referentieopname. Nog een klik keert terug naar automatisch, waarbij de helderheid het gemiddelde van alle opnamen is.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatische referentieopname: bij RAW geldt de bewerking ervan, de helderheid is het gemiddelde van alle opnamen. Een klik legt de keuze vast.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>De gekozen referentieopname overlapt te weinig met de andere. Kies een andere of keer met een klik op de knop ervan terug naar automatisch.</value></data>
 </root>

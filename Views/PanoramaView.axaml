@@ -210,9 +210,10 @@
                          Background="Transparent">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="8"
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="8"
                                   AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
                                 <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}" VerticalAlignment="Center"
+                                          IsEnabled="{Binding CanExclude}"
                                           ToolTip.Tip="Aufnahme mitrechnen" />
                                 <TextBlock Grid.Column="1" Classes="no-translate" Text="{Binding NumberText}"
                                            MinWidth="16" TextAlignment="Right" VerticalAlignment="Center"
@@ -233,6 +234,10 @@
                                                Foreground="{DynamicResource FP.Text.Accent}"
                                                IsVisible="{Binding IsOmitted}" />
                                 </StackPanel>
+                                <!-- Nur gelesen: ein zweiter Klick nimmt die Wahl zurueck, das meldet erst das Kommando. -->
+                                <RadioButton Grid.Column="4" GroupName="PanoramaReference" MinWidth="0" VerticalAlignment="Center"
+                                             IsChecked="{Binding IsReference, Mode=OneWay}" Command="{Binding ReferenceCommand}"
+                                             ToolTip.Tip="{Binding ReferenceHint}" />
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>

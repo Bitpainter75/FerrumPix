@@ -15727,4 +15727,8 @@
   <data name="Das_Panorama_ffnet_im_Editor_ohne_leere_R_nder_D_c9fdbd1f" xml:space="preserve"><value>Panorama se v editoru otevře bez prázdných okrajů. Soubor si ponechá celou plochu a ořez lze v editoru změnit.</value></data>
   <data name="Auf_gedeckten_Bereich_zuschneiden_cf5f4ff8" xml:space="preserve"><value>Oříznout na pokrytou oblast</value></data>
   <data name="Rahmen_auf_den_gedeckten_Bereich_zur_cksetzen_129b6f5f" xml:space="preserve"><value>Vrátit rámeček na pokrytou oblast</value></data>
+  <data name="Als_Bezugsaufnahme_w_hlen_Ihre_Helligkeit_gilt_f_b155a41a" xml:space="preserve"><value>Zvolit jako referenční snímek: jeho jas platí pro panorama, u RAW i jeho úpravy.</value></data>
+  <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Vámi zvolený referenční snímek. Dalším kliknutím se vrátíte k automatice, jas je pak průměrem všech snímků.</value></data>
+  <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automaticky zvolený referenční snímek: u RAW platí jeho úpravy, jas je průměrem všech snímků. Kliknutím ho zvolíte napevno.</value></data>
+  <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Zvolený referenční snímek se s ostatními překrývá příliš málo. Zvolte jiný nebo se kliknutím na jeho tlačítko vraťte k automatice.</value></data>
 </root>
