@@ -80,7 +80,7 @@ Namespace Services
             Dim parallel As New ParallelOptions With {.CancellationToken = cancel}
             Dim composite As SKBitmap = Nothing
             Try
-                Using block As New PsdWriterService.LayerBlock(deep:=True, spoolToDisk:=True)
+                Using block As New PsdWriterService.LayerBlock(deep:=True, spoolToDisk:=True, littleEndian:=format = MergeLayerFormat.Tiff)
                     Dim icc As Byte() = Nothing
                     Dim result = LoadKernel(resultPath, If(imageSeries, Nothing, RecipeForResult(resultRecipe)), width, height, icc)
                     If result Is Nothing Then Return False

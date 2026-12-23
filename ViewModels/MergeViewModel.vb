@@ -717,7 +717,7 @@ Namespace ViewModels
         Private _isResultOutdated As Boolean
         ''' <summary>Staerke fuer den laufenden vollen Lauf (an der Bezugsaufnahme gemessen), Nothing ohne.</summary>
         Private _runDenoiseStrength As Double?
-        Private _runDenoiseNote As String = ""
+        Private _runDenoiseFailed As Boolean
         Private _runDenoiseCancel As CancellationToken
 
         Public Sub SetDialogBatchDenoiseMode(mode As String) Implements IDenoiseFormHost.SetDialogBatchDenoiseMode
@@ -904,11 +904,10 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Laedt eine Aufnahme voll und entrauscht sie mit der Staerke der Reihe (nur im vollen
-        ''' Lauf mit Entrauschen). Der erste Vermerk gilt fuer das Ergebnis.</summary>
+        ''' Lauf mit Entrauschen). Faellt es bei einer aus, entfaellt der Vermerk im Ergebnis.</summary>
         Private Sub ApplyRunDenoise(path As String, image As LinearDngImage)
             If Not _runDenoiseStrength.HasValue OrElse image Is Nothing Then Return
-            Dim note = MergeDenoise.Apply(path, image, _runDenoiseStrength.Value, _runDenoiseCancel)
-            If note.Length > 0 AndAlso _runDenoiseNote.Length = 0 Then _runDenoiseNote = note
+            If MergeDenoise.Apply(path, image, _runDenoiseStrength.Value, _runDenoiseCancel).Length = 0 Then _runDenoiseFailed = True
         End Sub
 
         ' ── Automatische Einstellungen als Startrezept (Fahrplan Punkt 1) ──────
@@ -1008,6 +1007,11 @@ Namespace ViewModels
             End Get
             Set(value As Boolean)
                 If _cropToCommon = value Then Return
+                If _isSaving Then
+                    Me.RaisePropertyChanged(NameOf(CropToCommon))
+                    Return
+                End If
+                MarkSavedCropChanged()
                 Me.RaiseAndSetIfChanged(_cropToCommon, value)
                 If _currentCheckpoint IsNot Nothing Then _currentCheckpoint.CropToCommon = value
                 If Not value AndAlso _stageTool = MergeStageTool.Crop Then StageTool = MergeStageTool.None
@@ -1075,13 +1079,28 @@ Namespace ViewModels
             Dim right = Math.Max(left, Math.Min(1.0, rect.Right))
             Dim bottom = Math.Max(top, Math.Min(1.0, rect.Bottom))
             If right - left <= 0 OrElse bottom - top <= 0 Then Return
+            ' Waehrend des Speicherns steht der Zuschnitt fest, der in die Datei geht.
+            If _isSaving Then Return
             _cropRect = New Avalonia.Rect(left, top, right - left, bottom - top)
+            MarkSavedCropChanged()
             If _currentCheckpoint IsNot Nothing Then _currentCheckpoint.CropRect = _cropRect
             RaiseCropChanged()
         End Sub
 
+        ''' <summary>Der Zuschnitt eines schon gespeicherten Ergebnisses ist anders als in seiner Datei: es
+        ''' gilt wieder als ungespeichert, damit Speichern geht und das Verlassen danach fragt. Die
+        ''' gespeicherte Datei bleibt, wie sie ist (sie kann inzwischen bearbeitet sein).</summary>
+        Private Sub MarkSavedCropChanged()
+            If _currentCheckpoint Is Nothing OrElse Not _currentCheckpoint.IsSaved Then Return
+            _currentCheckpoint.SavedPath = ""
+            SavedPath = ""
+            HasUnsavedResult = True
+        End Sub
+
         ''' <summary>Zurueck auf den gemeinsamen Bereich des gezeigten Laufs.</summary>
         Public Sub ResetCropFrame()
+            If _isSaving Then Return
+            If _cropRect.HasValue Then MarkSavedCropChanged()
             _cropRect = Nothing
             If _currentCheckpoint IsNot Nothing Then _currentCheckpoint.CropRect = Nothing
             RaiseCropChanged()
@@ -2114,6 +2133,7 @@ Namespace ViewModels
                 problems.Add(LocalizationService.T("Die Aufnahmen stammen nicht von derselben Kamera."))
             End If
             If Not check.SameSize Then problems.Add(LocalizationService.T("Die Aufnahmen haben nicht dieselben Maße."))
+            If Not check.SameRotation Then problems.Add(LocalizationService.T("Die Kamera hat die Aufnahmen verschieden gedreht gespeichert. Zum Zusammenfügen müssen alle dieselbe Drehung haben."))
             If _firstSource.Length = 0 Then problems.Add(LocalizationService.T("Für Bilder vom Server einen lokalen Ordner öffnen; dort entsteht das Ergebnis."))
             ProblemText = String.Join(Environment.NewLine, problems)
             Dim usable = check.Sources.FirstOrDefault(Function(s) s.Supported)
@@ -2583,6 +2603,7 @@ Namespace ViewModels
             Dim previousCrop = _cropRect
             Dim editedBefore = _masksEditedSinceCheckpoint
             _masksEditedSinceCheckpoint = False
+            _sliderUndoKey = ""
             Dim runFolder = ""
             Dim finished = False
             _keepDifferenceForRun = True
@@ -2601,7 +2622,7 @@ Namespace ViewModels
                     ' Entrauschen mit Modell nur im vollen Lauf: EINE Staerke fuer die Reihe, an der
                     ' Bezugsaufnahme gemessen (MergeDenoise); jede Aufnahme bekommt sie beim Lesen.
                     _runDenoiseStrength = Nothing
-                    _runDenoiseNote = ""
+                    _runDenoiseFailed = False
                     _runDenoiseCancel = cancel.Token
                     Dim denoiseHint = ""
                     Dim denoiseNote = ""
@@ -2657,7 +2678,8 @@ Namespace ViewModels
                                                                                      denoiseNote:=denoiseNote, ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium),
                                                                                      finish:=finish, resultLayers:=resultLayers, alignmentOffsets:=offsets,
                                                                                      alignmentRegion:=region,
-                                                                                     resultGrowing:=Sub(image) ShowGrowingResult(image, cancel.Token)))
+                                                                                     resultGrowing:=Sub(image) ShowGrowingResult(image, cancel.Token),
+                                                                                     denoiseComplete:=Function() Not _runDenoiseFailed))
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
@@ -2675,7 +2697,7 @@ Namespace ViewModels
                     Else
                         Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
                             .ResultLayers = resultLayers, .AlignmentOffsets = offsets, .AlignmentRegion = region,
-                            .DenoiseNote = denoiseNote, .AutoStartRecipe = _autoStartRecipe, .CropToCommon = cropToCommon,
+                            .DenoiseNote = denoiseNote, .DenoiseComplete = Function() Not _runDenoiseFailed, .AutoStartRecipe = _autoStartRecipe, .CropToCommon = cropToCommon,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token),
                             .ResultGrowing = Sub(image) ShowGrowingResult(image, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
@@ -2704,6 +2726,7 @@ Namespace ViewModels
                     End If
                     _workResultPath = workTarget
                     IsResultOutdated = False
+                    If _runDenoiseFailed Then denoiseHint = LocalizationService.T("Entrauschen fehlgeschlagen")
                     If denoiseHint.Length > 0 Then note = WithSentence(note, denoiseHint)
                     ProgressText = LocalizationService.T("Vorschau des Ergebnisses wird gerechnet")
                     ProgressPercent = 100
@@ -4849,6 +4872,8 @@ Namespace ViewModels
                 other.IsCurrent = other Is checkpoint
             Next
             _currentCheckpoint = checkpoint
+            ' Haengt am gezeigten Zwischenstand, der erst jetzt feststeht.
+            Me.RaisePropertyChanged(NameOf(CanOpenInEditor))
         End Sub
 
         ''' <summary>Holt einen Zwischenstand zurueck: sein Ergebnis steht wieder rechts (Speichern legt
@@ -4858,6 +4883,7 @@ Namespace ViewModels
             If checkpoint Is Nothing OrElse _isRunning OrElse _isSaving OrElse Not Checkpoints.Contains(checkpoint) Then Return
             CancelScheduledPreview()
             _masksEditedSinceCheckpoint = False
+            _sliderUndoKey = ""
             ShowCheckpointResult(checkpoint)
             For Each row In Rows
                 row.SetIncludedQuietly(checkpoint.Included.Contains(row.Source.Path))
@@ -5285,11 +5311,30 @@ Namespace ViewModels
             Return scheduled IsNot Nothing
         End Function
 
-        ''' <summary>Laeuft gerade ein Zug in der Maske (Strich, Form, Griff eines Verlaufs)?</summary>
+        ''' <summary>Laeuft gerade ein Zug in der Maske (Strich, Form, Griff eines Verlaufs) oder am Rahmen?</summary>
         Private ReadOnly Property IsMaskDragActive As Boolean
             Get
-                Return _strokeIndex >= 0 OrElse _shapeStart.HasValue OrElse _gradientHandle >= 0
+                Return _strokeIndex >= 0 OrElse _shapeStart.HasValue OrElse _gradientHandle >= 0 OrElse _isFrameDragActive
             End Get
+        End Property
+
+        Private _isFrameDragActive As Boolean
+
+        ''' <summary>Zieht die Ansicht gerade am Rahmen (Zuschnitt oder Bereich fuer die Ausrichtung)? Bis
+        ''' zum Loslassen beginnt keine Vorschau, sie naehme dem Zug das Bild weg.</summary>
+        Public Property IsFrameDragActive As Boolean
+            Get
+                Return _isFrameDragActive
+            End Get
+            Set(value As Boolean)
+                If _isFrameDragActive = value Then Return
+                _isFrameDragActive = value
+                If value Then
+                    HoldPreviewForDrag()
+                ElseIf _previewWanted Then
+                    SchedulePreviewRefresh()
+                End If
+            End Set
         End Property
 
         ''' <summary>Beginn eines Zugs in der Maske: eine geplante Vorschau rechnete mit dem halben Strich
@@ -5307,8 +5352,16 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanMerge))
             Me.RaisePropertyChanged(NameOf(HasShotsWithoutSharpness))
             Me.RaisePropertyChanged(NameOf(IncludedCountText))
+            ' Eine Aufnahme, die im gezeigten Ergebnis nicht steckt: es passt nicht mehr zur Liste.
+            If row.IsIncluded AndAlso Not IsPartOfLastRun(row.Source.Path) Then MarkResultOutdated(fullOnly:=True)
             SchedulePreviewRefresh()
         End Sub
+
+        ''' <summary>Steckt die Aufnahme im letzten Lauf (hat er eine Lage fuer sie gefunden)?</summary>
+        Private Function IsPartOfLastRun(path As String) As Boolean
+            If IsFocusStack Then Return _lastStack?.Result IsNot Nothing AndAlso _lastStack.Result.Frames.Any(Function(f) String.Equals(f.Path, path, StringComparison.Ordinal))
+            Return _lastHdr?.Result IsNot Nothing AndAlso _lastHdr.Result.Frames.Any(Function(f) String.Equals(f.Path, path, StringComparison.Ordinal))
+        End Function
 
         ''' <summary>"n von m Aufnahmen", sobald eine ausgeschlossen ist; sonst leer.</summary>
         Public ReadOnly Property IncludedCountText As String
@@ -6148,6 +6201,7 @@ Namespace ViewModels
             _gradientHandle = MaskGradientHandles.NoHandle
             _gradientRow = Nothing
             _masksEditedSinceCheckpoint = False
+            _sliderUndoKey = ""
             DiscardResult()
             Checkpoints.Clear()
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
@@ -6303,15 +6357,24 @@ Namespace ViewModels
         ''' ungespeichertes Ergebnis, neue Masken), fragt sie wie beim Zurueckgehen; die Datei bleibt dann
         ''' trotzdem gespeichert. Gibt den Pfad zurueck, leer, wenn es hier bleibt.</summary>
         Public Async Function OpenInEditorAsync() As Task(Of String)
-            If Not CanOpenInEditor Then Return ""
-            Dim path = If(CanSave, Await SaveAsync(), CurrentSavedPath())
-            If String.IsNullOrEmpty(path) Then Return ""
-            Dim firstSource = _firstSource
-            ' Verlassen gibt die Bilder der Arbeitsflaeche frei, bevor der Editor die Datei entwickelt.
-            If Not Await ConfirmLeaveAsync() Then Return ""
-            If _mainVm IsNot Nothing Then Await _mainVm.OpenMergeResultInEditorAsync(path, firstSource)
-            Return path
+            If Not CanOpenInEditor OrElse _isOpeningInEditor Then Return ""
+            _isOpeningInEditor = True
+            Try
+                Dim path = If(CanSave, Await SaveAsync(), CurrentSavedPath())
+                If String.IsNullOrEmpty(path) Then Return ""
+                Dim firstSource = _firstSource
+                ' Verlassen gibt die Bilder der Arbeitsflaeche frei, bevor der Editor die Datei entwickelt.
+                If Not Await ConfirmLeaveAsync() Then Return ""
+                If _mainVm IsNot Nothing Then Await _mainVm.OpenMergeResultInEditorAsync(path, firstSource)
+                Return path
+            Finally
+                _isOpeningInEditor = False
+            End Try
         End Function
+
+        ''' <summary>Der Wechsel in den Editor ist unterwegs; Zurueck wartet so lange, sonst fuehrte seine
+        ''' Antwort nachtraeglich aus dem Editor wieder heraus.</summary>
+        Private _isOpeningInEditor As Boolean
 
         Private Async Sub StartExportLayers(name As String)
             Try
@@ -6335,6 +6398,8 @@ Namespace ViewModels
             For Each row In Rows
                 If Not row.IsIncluded OrElse row.IsResultSource Then Continue For
                 Dim path = row.Source.Path
+                ' Nach dem Lauf erst dazugenommen: fuer sie gibt es keine Lage, die Ebene laege versetzt.
+                If Not IsPartOfLastRun(path) Then Continue For
                 shots.Add(New MergeLayerShot With {
                     .Path = path, .Transform = AlignmentFor(path), .Field = AlignmentFieldFor(path),
                     .ExposureOffset = If(hdr AndAlso Not images, row.PreviewExposureOffset, 0.0),
@@ -6410,6 +6475,7 @@ Namespace ViewModels
         ' ── Verlassen ─────────────────────────────────────────────────────────
 
         Private Async Sub RequestBack()
+            If _isOpeningInEditor Then Return
             Try
                 If Await ConfirmLeaveAsync() Then _mainVm?.CloseMerge()
             Catch ex As Exception

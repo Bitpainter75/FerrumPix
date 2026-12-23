@@ -242,6 +242,12 @@ Namespace ViewModels
             Checkpoints.Insert(0, checkpoint)
             Me.RaisePropertyChanged(NameOf(HasCheckpoints))
             RaisePanelTabChanged()
+            ' Ein eben abgebrochener Lauf rechnet noch bis zum Ende seines Schritts; solange nimmt die
+            ' Arbeitsflaeche keinen Zwischenstand an.
+            While _isRunning OrElse _isSaving
+                Await Task.Delay(50)
+            End While
+            If generation <> _loadGeneration Then Return
             RestoreCheckpoint(checkpoint)
             ' Die gespeicherten Abbildungen gelten wie die eines vollen Laufs: Vorschau, Ausschliessen,
             ' Ebenen und Differenz brauchen keinen neuen Lauf.

@@ -14609,6 +14609,9 @@
   <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
     <value>사진의 크기가 같지 않습니다.</value>
   </data>
+  <data name="Die_Kamera_hat_die_Aufnahmen_verschieden_gedreht_d3a401b3" xml:space="preserve">
+    <value>카메라가 사진을 서로 다른 회전으로 저장했습니다. 병합하려면 모두 회전이 같아야 합니다.</value>
+  </data>
   <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
     <value>서버의 이미지는 로컬 폴더를 연 상태에서 병합하세요. 결과가 그 폴더에 만들어집니다.</value>
   </data>

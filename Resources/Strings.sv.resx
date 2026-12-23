@@ -14605,6 +14605,9 @@
   <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
     <value>Bilderna har inte samma mått.</value>
   </data>
+  <data name="Die_Kamera_hat_die_Aufnahmen_verschieden_gedreht_d3a401b3" xml:space="preserve">
+    <value>Kameran har sparat bilderna med olika rotation. För att slås samman måste alla ha samma rotation.</value>
+  </data>
   <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
     <value>För bilder från servern, öppna en lokal mapp; där skapas resultatet.</value>
   </data>

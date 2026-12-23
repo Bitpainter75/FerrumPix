@@ -1339,7 +1339,10 @@ Namespace Services
             Dim edge = SensorEdgeCropFor(path, wahl)
             If Not edge.HasValue Then Return image
             Dim e = edge.Value
-            Dim scale = Function(v As Integer) If(halfSize, (v + 1) \ 2, v)
+            ' Nur halbieren, was wirklich halb gross kam: Daten ohne Farbmuster (lineare DNG) liefert
+            ' der Decode auch auf Anfrage in voller Groesse.
+            Dim isHalf = halfSize AndAlso CLng(image.Width) * 4 < CLng(EdgesFor(path).FullWidth) * 3
+            Dim scale = Function(v As Integer) If(isHalf, (v + 1) \ 2, v)
             Dim left = scale(e.Left)
             Dim top = scale(e.Top)
             Dim right = image.Width - scale(e.Right)

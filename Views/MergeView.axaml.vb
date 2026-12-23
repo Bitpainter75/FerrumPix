@@ -350,6 +350,7 @@ Namespace Views
             If mode = CropDragMode.None Then Return False
             _cropViewport = viewport
             _cropDragMode = mode
+            _model.IsFrameDragActive = True
             _cropDragInitial = crop.Value
             _cropDragPointerStart = p
             e.Pointer.Capture(viewport)
@@ -667,6 +668,7 @@ Namespace Views
             _splitterViewport = Nothing
             _cropViewport = Nothing
             _cropDragMode = CropDragMode.None
+            If _model IsNot Nothing Then _model.IsFrameDragActive = False
             _paintViewport = Nothing
             _shapeViewport = Nothing
             _handleViewport = Nothing

@@ -252,7 +252,11 @@ Namespace Services
                         Next
                         Marshal.Copy(row, 0, IntPtr.Add(basePtr, y * stride), w * 4)
                     End Sub)
-                Dim icc = If(ReadIcc(referencePath), SrgbIccProfile.Bytes())
+                ' Ein Profil fuer Graustufen oder CMYK passt nicht zu den drei Kanaelen des Ergebnisses
+                ' (Datenfarbraum im Kopf des Profils, Bytes 16 bis 19).
+                Dim icc = ReadIcc(referencePath)
+                If icc Is Nothing OrElse icc.Length < 128 OrElse
+                   Not String.Equals(Text.Encoding.ASCII.GetString(icc, 16, 4), "RGB ", StringComparison.Ordinal) Then icc = SrgbIccProfile.Bytes()
                 Dim metadata = ExifBuilderService.CollectFields(referencePath)
                 Return TiffWriterService.WriteWithProfile(target, bitmap, metadata, "", icc)
             End Using

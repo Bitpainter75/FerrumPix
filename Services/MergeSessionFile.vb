@@ -589,7 +589,10 @@ Namespace Services
                         Dim same = SameStamp(source, candidate.Path)
                         ' Ueber den Namen allein nur mit passender Groesse: sonst waere es eine andere Datei.
                         If candidate.Moved AndAlso source.Length > 0 AndAlso Not SameLength(source, candidate.Path) Then Continue For
-                        status.FoundPath = IO.Path.GetFullPath(candidate.Path)
+                        ' Zwei gleichnamige Quellen aus verschiedenen Ordnern duerfen nicht dieselbe Datei bekommen.
+                        Dim fullPath = IO.Path.GetFullPath(candidate.Path)
+                        If candidate.Moved AndAlso result.Any(Function(r) String.Equals(r.FoundPath, fullPath, StringComparison.Ordinal)) Then Continue For
+                        status.FoundPath = fullPath
                         status.State = If(Not same, MergeSourceState.Changed, If(candidate.Moved AndAlso
                                           Not String.Equals(status.FoundPath, source.Path, StringComparison.Ordinal),
                                           MergeSourceState.Moved, MergeSourceState.Present))

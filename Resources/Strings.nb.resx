@@ -14605,6 +14605,9 @@
   <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
     <value>Bildene har ikke samme mål.</value>
   </data>
+  <data name="Die_Kamera_hat_die_Aufnahmen_verschieden_gedreht_d3a401b3" xml:space="preserve">
+    <value>Kameraet har lagret bildene med ulik rotasjon. For å slås sammen må alle ha samme rotasjon.</value>
+  </data>
   <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
     <value>For bilder fra serveren må du åpne en lokal mappe; resultatet lages der.</value>
   </data>

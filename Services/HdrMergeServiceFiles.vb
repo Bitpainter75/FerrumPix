@@ -22,6 +22,8 @@ Namespace Services
         ''' <summary>Ein fertiges Bild (TIFF, JPEG, PNG) statt einer RAW; nur beim Fokusstapel
         ''' (<see cref="FocusStackImageInput"/>).</summary>
         Public Property IsImage As Boolean
+        ''' <summary>Die von der Kamera vermerkte Drehung (LibRaws Flip), -1 wenn unbekannt.</summary>
+        Public Property Flip As Integer = -1
     End Class
 
     ''' <summary>Das Ergebnis der Vorpruefung (<see cref="HdrMergeService.CheckSources"/>).</summary>
@@ -30,6 +32,9 @@ Namespace Services
         Public Property Sources As New List(Of HdrSourceInfo)()
         Public Property SameCamera As Boolean
         Public Property SameSize As Boolean
+        ''' <summary>Alle Aufnahmen tragen dieselbe Drehung. Bei senkrecht gehaltener Kamera springt der
+        ''' Lagesensor manchmal mitten in der Reihe um; gedreht gelesen passten die Bilder nicht aufeinander.</summary>
+        Public Property SameRotation As Boolean = True
         ''' <summary>Die Quellen, die sich nicht zusammenfuegen lassen.</summary>
         Public Property Unsupported As New List(Of String)()
         ''' <summary>Geschaetzter Bedarf an Arbeitsspeicher in Byte.</summary>
@@ -42,7 +47,7 @@ Namespace Services
         ''' <summary>Laesst sich zusammenfuegen (Speicher ist nur ein Hinweis).</summary>
         Public ReadOnly Property CanMerge As Boolean
             Get
-                Return Sources.Count >= 2 AndAlso Unsupported.Count = 0 AndAlso SameCamera AndAlso SameSize AndAlso Not MixedKinds
+                Return Sources.Count >= 2 AndAlso Unsupported.Count = 0 AndAlso SameCamera AndAlso SameSize AndAlso SameRotation AndAlso Not MixedKinds
             End Get
         End Property
 
@@ -147,6 +152,7 @@ Namespace Services
                     info.Model = If(meta.Model, "").Trim()
                     info.Width = meta.Width
                     info.Height = meta.Height
+                    info.Flip = meta.Flip
                     info.ExposureSeconds = meta.ShutterSeconds
                     info.Aperture = meta.Aperture
                     info.Iso = meta.Iso
@@ -169,6 +175,7 @@ Namespace Services
                 usable.All(Function(s) String.Equals(s.Make, usable(0).Make, StringComparison.OrdinalIgnoreCase) AndAlso
                                        String.Equals(s.Model, usable(0).Model, StringComparison.OrdinalIgnoreCase))
             result.SameSize = usable.Count > 0 AndAlso usable.All(Function(s) s.Width = usable(0).Width AndAlso s.Height = usable(0).Height)
+            result.SameRotation = usable.Where(Function(s) s.Flip >= 0).Select(Function(s) s.Flip).Distinct().Count() <= 1
             result.MixedKinds = result.Sources.Any(Function(s) s.IsImage) AndAlso result.Sources.Any(Function(s) Not s.IsImage)
             result.DefaultReference = Math.Max(0, (result.Sources.Count - 1) \ 2)
             If usable.Count > 0 Then result.RequiredBytes = CLng(usable(0).Width) * usable(0).Height * pixelBytes
@@ -224,7 +231,7 @@ Namespace Services
             If referenceIndex < 0 Then Return outcome
             Dim check = CheckSources(paths, allowImages:=True)
             If Not check.CanMerge Then
-                DiagnosticLogService.LogAlways("HdrMerge", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
+                DiagnosticLogService.LogAlways("HdrMerge", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, Drehung gleich {check.SameRotation}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
             End If
             ' Fertige Bilder (TIFF, JPEG, PNG): Belichtungsverschmelzung, Ergebnis ein TIFF (Fahrplan Punkt 9).
@@ -284,7 +291,7 @@ Namespace Services
                 ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
                 If options?.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation, result.OriginMap, outcome.UnreadableResultLayers)
                 image.Keywords = SourceKeywords(paths)
-                image.Denoise = If(options?.DenoiseNote, "")
+                image.Denoise = If(options?.DenoiseComplete Is Nothing OrElse options.DenoiseComplete.Invoke(), If(options?.DenoiseNote, ""), "")
                 image.Recipe = ProvenanceText(paths, referenceIndex, options, result, image.LensCorrected)
                 outcome.HeadroomStops = LinearDngWriterService.HeadroomStopsFor(image)
                 Dim limit = CSng(Math.Pow(2.0, outcome.HeadroomStops))

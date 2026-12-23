@@ -14583,6 +14583,9 @@
   <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
     <value>Die Aufnahmen haben nicht dieselben Maße.</value>
   </data>
+  <data name="Die_Kamera_hat_die_Aufnahmen_verschieden_gedreht_d3a401b3" xml:space="preserve">
+    <value>Die Kamera hat die Aufnahmen verschieden gedreht gespeichert. Zum Zusammenfügen müssen alle dieselbe Drehung haben.</value>
+  </data>
   <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
     <value>Für Bilder vom Server einen lokalen Ordner öffnen; dort entsteht das Ergebnis.</value>
   </data>

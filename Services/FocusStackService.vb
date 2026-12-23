@@ -388,7 +388,8 @@ Namespace Services
                         ' Bezugsaufnahme (beide in der Kodierung der Mischung, also vergleichbar).
                         shotMask = MergeShotMask.ForFrame(shotMask, fusion, refFusion, width, height, 1.0)
                         For l = 0 To levels - 1
-                            If shotMask.Effect = MergeMaskEffect.Detail AndAlso l >= MergeShotMask.DetailLevels Then Continue For
+                            ' Eine Aufnahme je Flaeche waehlt nach einer groben Stufe: dort wirkt Detail wie Bevorzugen.
+                            If shotMask.Effect = MergeMaskEffect.Detail AndAlso blendMethod <> FocusBlendMethod.OneShotPerArea AndAlso l >= MergeShotMask.DetailLevels Then Continue For
                             shotMask.ApplyToLevel(weights(l).Values, weights(l).Width, weights(l).Height, MaxLogWeight, parallel)
                         Next
                     End If
@@ -1151,7 +1152,8 @@ Namespace Services
                                    Optional resultLayers As IReadOnlyList(Of MergeResultLayer) = Nothing,
                                    Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing,
                                    Optional alignmentRegion As MergeAlignmentRegion = Nothing,
-                                   Optional resultGrowing As Action(Of LinearDngImage) = Nothing) As FocusStackOutcome
+                                   Optional resultGrowing As Action(Of LinearDngImage) = Nothing,
+                                   Optional denoiseComplete As Func(Of Boolean) = Nothing) As FocusStackOutcome
             Dim outcome As New FocusStackOutcome()
             If paths Is Nothing OrElse paths.Count < 2 Then Return outcome
             Dim referenceIndex = -1
@@ -1161,7 +1163,7 @@ Namespace Services
             If referenceIndex < 0 Then Return outcome
             Dim check = HdrMergeService.CheckSources(paths, keepOrder:=True, pixelBytes:=BytesPerPixel, allowImages:=True)
             If Not check.CanMerge Then
-                DiagnosticLogService.LogAlways("FocusStack", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
+                DiagnosticLogService.LogAlways("FocusStack", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, Drehung gleich {check.SameRotation}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
             End If
             ' Fertige Bilder (TIFF, JPEG, PNG) rechnen im Farbraum ihrer Datei (FocusStackImageInput).
@@ -1212,7 +1214,7 @@ Namespace Services
                 If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation, result.OriginMap, outcome.UnreadableResultLayers)
                 image.Keywords = HdrMergeService.SourceKeywords(paths)
                 ' Vermerk des Entrauschens beim Lesen (wie bei "DNG linear"), damit der Editor nicht noch einmal entrauscht.
-                image.Denoise = If(denoiseNote, "")
+                image.Denoise = If(denoiseComplete Is Nothing OrElse denoiseComplete.Invoke(), If(denoiseNote, ""), "")
                 image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts, ghostStrength, finish)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), HdrMergeService.TargetPathFor(paths(0), FileSuffix), targetPath)
                 Dim start = StartRecipeFrom(recipe)

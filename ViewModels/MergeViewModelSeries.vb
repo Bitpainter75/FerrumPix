@@ -143,10 +143,11 @@ Namespace ViewModels
                 End If
                 cancel.ThrowIfCancellationRequested()
                 Dim loader As Func(Of String, LinearDngImage) = Nothing
+                Dim denoiseFailed = False
                 If strength.HasValue Then
                     loader = Function(p)
                                  Dim image = RawDecodeService.TryDecodeCameraRgb(p)
-                                 If image IsNot Nothing Then MergeDenoise.Apply(p, image, strength.Value, cancel)
+                                 If image IsNot Nothing AndAlso MergeDenoise.Apply(p, image, strength.Value, cancel).Length = 0 Then denoiseFailed = True
                                  Return image
                              End Function
                 End If
@@ -173,7 +174,8 @@ Namespace ViewModels
                     Dim removeGhosts = ghostLevel <> MergeGhostLevel.Off
                     Dim run = FocusStackService.Run(ordered, reference, stageProgress, cancel, workTarget, removeGhosts,
                                                     adoptSources:=False, loadFrame:=loader, blendMethod:=blend, denoiseNote:=denoiseNote,
-                                                    ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium), finish:=finish)
+                                                    ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium), finish:=finish,
+                                                    denoiseComplete:=Function() Not denoiseFailed)
                     success = run.Success
                     cancelled = run.Cancelled
                     start = run.StartRecipe
@@ -183,7 +185,7 @@ Namespace ViewModels
                     If run.Result IsNot Nothing Then run.Result.Image = Nothing
                     checkpoint.LastStack = run
                 Else
-                    Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .DenoiseNote = denoiseNote,
+                    Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .DenoiseNote = denoiseNote, .DenoiseComplete = Function() Not denoiseFailed,
                                                              .AutoStartRecipe = autoStart, .CropToCommon = cropToCommon}
                     Dim run = HdrMergeService.Run(ordered, reference, options, stageProgress, cancel, workTarget,
                                                   adoptSources:=False, loadFrame:=loader)
@@ -232,6 +234,7 @@ Namespace ViewModels
                 HdrMergeService.AdoptSourceData(target, paths, start, width, height)
                 outcome.Success = True
                 outcome.TargetPath = target
+                If denoiseFailed Then denoiseHint = LocalizationService.T("Entrauschen fehlgeschlagen")
                 outcome.Message = WithSentence(message, denoiseHint)
                 If patch Is Nothing Then
                     outcome.Message = WithSentence(outcome.Message, LocalizationService.T("Der Arbeitsstand konnte nicht in der Datei vermerkt werden; sie lässt sich nicht wieder im Zusammenfügen öffnen."))
@@ -261,6 +264,7 @@ Namespace ViewModels
             If check.MixedKinds Then Return LocalizationService.T("RAW und fertige Bilder lassen sich nicht zusammen stapeln. Entweder nur RAW oder nur TIFF, JPEG und PNG wählen.")
             If Not check.SameCamera Then Return LocalizationService.T("Die Aufnahmen stammen nicht von derselben Kamera.")
             If Not check.SameSize Then Return LocalizationService.T("Die Aufnahmen haben nicht dieselben Maße.")
+            If Not check.SameRotation Then Return LocalizationService.T("Die Kamera hat die Aufnahmen verschieden gedreht gespeichert. Zum Zusammenfügen müssen alle dieselbe Drehung haben.")
             Return If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
         End Function
 

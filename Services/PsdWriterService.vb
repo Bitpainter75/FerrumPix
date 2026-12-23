@@ -462,16 +462,6 @@ Namespace Services
             WriteU32(fs, 0)  ' globale Ebenenmaske: keine
         End Sub
 
-        ''' <summary>Der Ebenenblock einer TIFF-Datei (Tag 37724) im Speicher, siehe
-        ''' <see cref="LayerBlock.WriteTiffImageSourceData"/>.</summary>
-        Friend Shared Function BuildTiffImageSourceData(layers As IList(Of PsdLayerInput), deep As Boolean) As Byte()
-            If layers Is Nothing OrElse layers.Count = 0 Then Return Nothing
-            Using block = BuildLayerBlock(layers, deep), ms As New MemoryStream()
-                block.WriteTiffImageSourceData(ms)
-                Return ms.ToArray()
-            End Using
-        End Function
-
         ''' <summary>Das Ebenenverzeichnis samt Kanaldaten im Speicher.</summary>
         Private Shared Function BuildLayerBlock(layers As IList(Of PsdLayerInput), deep As Boolean) As LayerBlock
             Dim block As New LayerBlock(deep)
@@ -498,8 +488,13 @@ Namespace Services
             Private ReadOnly _records As New MemoryStream()
             Private ReadOnly _channels As Stream
 
-            Public Sub New(deep As Boolean, Optional spoolToDisk As Boolean = False)
+            ''' <param name="littleEndian">Fuer den Block eines TIFF mit der Bytefolge "II": alle Zahlen,
+            ''' Kennungen und Bildwerte liegen dort umgekehrt wie in einer PSD, denn Photoshop liest den
+            ''' Block in der Bytefolge der TIFF-Datei. Nur mit 16 Bit je Kanal.</param>
+            Public Sub New(deep As Boolean, Optional spoolToDisk As Boolean = False, Optional littleEndian As Boolean = False)
+                If littleEndian AndAlso Not deep Then Throw New NotSupportedException("TIFF-Ebenen nur mit 16 Bit")
                 Me.Deep = deep
+                Me.LittleEndian = littleEndian
                 If spoolToDisk Then
                     _channels = New FileStream(IO.Path.Combine(IO.Path.GetTempPath(), "ferrumpix-layers-" & Guid.NewGuid().ToString("N") & ".tmp"),
                                                FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1 << 20, FileOptions.DeleteOnClose)
@@ -511,13 +506,24 @@ Namespace Services
             ''' <summary>Ob die Ebenen 16 Bit je Kanal tragen.</summary>
             Public ReadOnly Property Deep As Boolean
 
+            ''' <summary>Ob der Block fuer ein TIFF in der Bytefolge "II" gebaut ist.</summary>
+            Public ReadOnly Property LittleEndian As Boolean
+
             Public Property Count As Integer
 
             ''' <summary>Packt die Kanaele der Ebene und haengt Eintrag und Daten an. Je Ebene vier
             ''' Bloecke in der Reihenfolge Transparenz, Rot, Gruen, Blau, und ein fuenfter mit Maske.</summary>
             Public Sub Add(layer As PsdLayerInput)
-                Dim packed = If(Deep, PackLayerChannelsDeep(layer), PackLayerChannels(layer))
-                WriteLayerRecord(_records, layer, packed)
+                Dim packed = If(Deep, PackLayerChannelsDeep(layer, LittleEndian), PackLayerChannels(layer))
+                If LittleEndian Then
+                    Using record As New MemoryStream()
+                        WriteLayerRecord(record, layer, packed)
+                        Dim swapped = SwapLayerRecord(record.ToArray())
+                        _records.Write(swapped, 0, swapped.Length)
+                    End Using
+                Else
+                    WriteLayerRecord(_records, layer, packed)
+                End If
                 For Each channel In packed
                     _channels.Write(channel, 0, channel.Length)
                 Next
@@ -539,7 +545,13 @@ Namespace Services
                 ' der erste Alpha-Kanal des Gesamtbilds dessen Transparenz enthaelt (PSD-Spez.).
                 ' Ohne die Kennzeichnung deuten Programme, die nur das Composite lesen, ihn als
                 ' gewoehnlichen Zusatzkanal statt als Transparenz.
-                WriteU16(target, If(mergedImageHasTransparency, -Count, Count))
+                Dim signedCount = If(mergedImageHasTransparency, -Count, Count)
+                If LittleEndian Then
+                    target.WriteByte(CByte(signedCount And &HFF))
+                    target.WriteByte(CByte((signedCount >> 8) And &HFF))
+                Else
+                    WriteU16(target, signedCount)
+                End If
                 _records.Position = 0
                 _records.CopyTo(target)
                 _channels.Position = 0
@@ -564,16 +576,24 @@ Namespace Services
             ''' <summary>Der Ebenenblock einer TIFF-Datei (Tag 37724, ImageSourceData; Adobe Photoshop TIFF
             ''' Technical Notes, 2002): die Kennung "Adobe Photoshop Document Data Block" mit Nullbyte,
             ''' danach ein Block "8BIM", Art, Laenge (auf vier Bytes aufgefuellt) mit demselben
-            ''' Ebenenverzeichnis wie in der PSD. Die Art ist "Layr" bei 8 Bit und "Lr16" bei 16 Bit; so
+            ''' Ebenenverzeichnis wie in der PSD, alles in der Bytefolge der TIFF-Datei ("II", also
+            ''' "MIB8" und so weiter). Die Art ist "Layr" bei 8 Bit und "Lr16" bei 16 Bit; so
             ''' unterscheiden Leser die Tiefe der Ebenen (der PSD-Leser von GIMP nimmt fuer "Layr" 8 Bit,
             ''' fuer "Lr16" 16 Bit). Das sichtbare Bild des TIFF ist davon unabhaengig.</summary>
             Public Sub WriteTiffImageSourceData(target As Stream)
+                If Not LittleEndian Then Throw New InvalidOperationException("Ebenenblock nicht in der Bytefolge des TIFF")
                 Dim signature = Encoding.ASCII.GetBytes(TiffSignature)
                 target.Write(signature, 0, signature.Length)
                 target.WriteByte(0)
-                target.Write(Encoding.ASCII.GetBytes("8BIM"), 0, 4)
-                target.Write(Encoding.ASCII.GetBytes(If(Deep, "Lr16", "Layr")), 0, 4)
-                WriteU32(target, InfoLength)
+                Using head As New MemoryStream()
+                    head.Write(Encoding.ASCII.GetBytes("8BIM" & If(Deep, "Lr16", "Layr")), 0, 8)
+                    WriteU32(head, InfoLength)
+                    Dim words = head.ToArray()
+                    For i = 0 To words.Length - 4 Step 4
+                        Array.Reverse(words, i, 4)
+                    Next
+                    target.Write(words, 0, words.Length)
+                End Using
                 WriteInfo(target, False)
             End Sub
 
@@ -584,6 +604,69 @@ Namespace Services
         End Class
 
         Private Const TiffSignature As String = "Adobe Photoshop Document Data Block"
+
+        ''' <summary>Dreht einen Verzeichniseintrag aus <see cref="WriteLayerRecord"/> in die Bytefolge
+        ''' "II": jede Zahl und jede vierstellige Kennung fuer sich, einzelne Bytes und der alte Name
+        ''' bleiben. Ein Zusatzblock, dessen Aufbau hier nicht bekannt ist, wirft, statt falsch
+        ''' geschrieben zu werden.</summary>
+        Private Shared Function SwapLayerRecord(record As Byte()) As Byte()
+            Dim pos = 0
+            Dim swap = Sub(length As Integer)
+                           Array.Reverse(record, pos, length)
+                           pos += length
+                       End Sub
+            Dim number = Function(offset As Integer) As Integer
+                             Return CInt((CLng(record(offset)) << 24) Or (CLng(record(offset + 1)) << 16) Or
+                                         (CLng(record(offset + 2)) << 8) Or CLng(record(offset + 3)))
+                         End Function
+            For i = 1 To 4   ' Rechteck
+                swap(4)
+            Next
+            Dim channelCount = (CInt(record(pos)) << 8) Or CInt(record(pos + 1))
+            swap(2)
+            For c = 1 To channelCount
+                swap(2)
+                swap(4)
+            Next
+            swap(4)          ' Kennung
+            swap(4)          ' Mischmethode
+            pos += 4         ' Deckkraft, Schnitt, Merkmale, Fuellbyte
+            swap(4)          ' Laenge der Zusatzdaten
+            Dim maskLength = number(pos)
+            swap(4)
+            If maskLength > 0 Then
+                For i = 1 To 4
+                    swap(4)
+                Next
+                pos += maskLength - 16
+            End If
+            Dim rangesLength = number(pos)
+            swap(4)
+            If rangesLength > 0 Then Throw New NotSupportedException("Mischbereiche im TIFF")
+            pos += (1 + CInt(record(pos)) + 3) And Not 3
+            While pos < record.Length
+                Dim key = Encoding.ASCII.GetString(record, pos + 4, 4)
+                Dim length = number(pos + 8)
+                For i = 1 To 3
+                    swap(4)
+                Next
+                Dim blockEnd = pos + length
+                Select Case key
+                    Case "luni"
+                        swap(4)
+                        While pos < blockEnd
+                            swap(2)
+                        End While
+                    Case "lsct", "lspf"
+                        While pos < blockEnd
+                            swap(4)
+                        End While
+                    Case Else
+                        Throw New NotSupportedException("Zusatzblock " & key & " im TIFF")
+                End Select
+            End While
+            Return record
+        End Function
 
         ''' <summary>Der Verzeichniseintrag einer Ebene zu ihren gepackten Kanaelen.</summary>
         Private Shared Sub WriteLayerRecord(info As Stream, layer As PsdLayerInput, packed As Byte()())
@@ -745,7 +828,7 @@ Namespace Services
 
         ''' <summary>Wie <see cref="PackLayerChannels"/>, fuer eine Datei mit 16 Bit: Transparenz,
         ''' Rot, Gruen, Blau und gegebenenfalls die Maske, jeder Kanal mit ZIP und Vorhersage.</summary>
-        Private Shared Function PackLayerChannelsDeep(layer As PsdLayerInput) As Byte()()
+        Private Shared Function PackLayerChannelsDeep(layer As PsdLayerInput, Optional littleEndian As Boolean = False) As Byte()()
             Dim maskPlane As Byte() = Nothing
             If layer.HasMask Then maskPlane = ExtractMaskPlane(layer.MaskPixels)
             Dim result As Byte()() = New Byte(If(maskPlane Is Nothing, 3, 4))() {}
@@ -767,11 +850,11 @@ Namespace Services
                 ' ExtractPlanes liefert R, G, B, A - hier wird auf A, R, G, B umsortiert.
                 Dim order = New Integer() {3, 0, 1, 2}
                 For c = 0 To 3
-                    result(c) = PackPlaneZipDeep(planes(order(c)), bmp.Width, bmp.Height)
+                    result(c) = PackPlaneZipDeep(planes(order(c)), bmp.Width, bmp.Height, littleEndian)
                 Next
             End If
             If maskPlane IsNot Nothing Then
-                result(4) = PackPlaneZipDeep(WidenPlane(maskPlane), layer.MaskPixels.Width, layer.MaskPixels.Height)
+                result(4) = PackPlaneZipDeep(WidenPlane(maskPlane), layer.MaskPixels.Width, layer.MaskPixels.Height, littleEndian)
             End If
             Return result
         End Function
@@ -779,9 +862,12 @@ Namespace Services
         ''' <summary>Packt einen Kanal mit 16 Bit: Kompressionsmarke 3 (ZIP mit Vorhersage), danach
         ''' EIN zlib-Strom ueber alle Zeilen. In jeder Zeile steht statt des Werts die Differenz zum
         ''' linken Nachbarn, als ganzes Wort mit dem oberen Byte zuerst; der erste Wert der Zeile
-        ''' steht selbst da. Das Gegenstueck im Leser ist PsdPreviewService.UndoPrediction.</summary>
-        Private Shared Function PackPlaneZipDeep(plane As UShort(), width As Integer, height As Integer) As Byte()
+        ''' steht selbst da. Das Gegenstueck im Leser ist PsdPreviewService.UndoPrediction.
+        ''' Mit <paramref name="littleEndian"/> (Ebenen im TIFF) steht das untere Byte zuerst.</summary>
+        Private Shared Function PackPlaneZipDeep(plane As UShort(), width As Integer, height As Integer,
+                                                 Optional littleEndian As Boolean = False) As Byte()
             Dim raw(width * height * 2 - 1) As Byte
+            Dim high = If(littleEndian, 1, 0)
             Threading.Tasks.Parallel.For(0, height,
                 Sub(row)
                     Dim source = row * width
@@ -790,14 +876,14 @@ Namespace Services
                     For x = 0 To width - 1
                         Dim value = CInt(plane(source + x))
                         Dim delta = (value - before) And &HFFFF
-                        raw(target + x * 2) = CByte((delta >> 8) And &HFF)
-                        raw(target + x * 2 + 1) = CByte(delta And &HFF)
+                        raw(target + x * 2 + high) = CByte((delta >> 8) And &HFF)
+                        raw(target + x * 2 + 1 - high) = CByte(delta And &HFF)
                         before = value
                     Next
                 End Sub)
             Using packed As New MemoryStream()
-                packed.WriteByte(0)
-                packed.WriteByte(3)
+                packed.WriteByte(If(littleEndian, CByte(3), CByte(0)))
+                packed.WriteByte(If(littleEndian, CByte(0), CByte(3)))
                 Using zip As New Compression.ZLibStream(packed, Compression.CompressionLevel.Optimal, leaveOpen:=True)
                     zip.Write(raw, 0, raw.Length)
                 End Using

@@ -14564,6 +14564,9 @@
   <data name="Die_Aufnahmen_haben_nicht_dieselben_Ma_e_95d19c13" xml:space="preserve">
     <value>As fotografias não têm as mesmas dimensões.</value>
   </data>
+  <data name="Die_Kamera_hat_die_Aufnahmen_verschieden_gedreht_d3a401b3" xml:space="preserve">
+    <value>A câmara guardou as fotografias com rotações diferentes. Para as combinar, todas têm de ter a mesma rotação.</value>
+  </data>
   <data name="F_r_Bilder_vom_Server_einen_lokalen_Ordner_ffnen_06167f00" xml:space="preserve">
     <value>Para imagens do servidor, abra uma pasta local; o resultado é criado aí.</value>
   </data>

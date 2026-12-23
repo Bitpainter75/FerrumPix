@@ -28,6 +28,9 @@ Namespace Services
         ''' (Verfahren und Staerke wie bei "DNG linear"); er kommt in die DNG, damit der Editor nicht noch
         ''' einmal entrauscht. Leer ohne.</summary>
         Public Property DenoiseNote As String = ""
+        ''' <summary>Gefragt nach dem Lesen aller Aufnahmen: hat jede ihr Entrauschen bekommen? Bei False
+        ''' entfaellt der Vermerk. Nothing heisst ja.</summary>
+        Public Property DenoiseComplete As Func(Of Boolean)
         ''' <summary>Das Startrezept bekommt die automatischen Einstellungen des Editors, gemessen am
         ''' Ergebnis (Fahrplan Punkt 1); sonst das Rezept der Bezugsaufnahme ohne Belichtung.</summary>
         Public Property AutoStartRecipe As Boolean
