@@ -1508,6 +1508,14 @@ Namespace Services
             Return If(bestScore >= MatchThreshold, best, Nothing)
         End Function
 
+        ''' <summary>Der Formatfaktor der Kamera gegen Kleinbild (Verhaeltnis der Diagonalen) aus der
+        ''' Sammlung, 0 wenn sie die Kamera nicht kennt.</summary>
+        Friend Shared Function CameraCropFactor(maker As String, model As String) As Double
+            LoadOnce()
+            Dim camera = BestCamera(maker, model)
+            Return If(camera Is Nothing, 0.0, camera.CropFactor)
+        End Function
+
         Private Shared Function BestCamera(maker As String, model As String) As CameraEntry
             If String.IsNullOrWhiteSpace(model) Then Return Nothing
             maker = CollectionMaker(maker, model)

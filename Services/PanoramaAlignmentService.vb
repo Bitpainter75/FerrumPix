@@ -1,0 +1,188 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.Linq
+Imports System.Threading
+Imports System.Threading.Tasks
+
+Namespace Services
+
+    ''' <summary>
+    ''' Bestimmt die Lage der Aufnahmen eines Panoramas: Paare, Gruppe, Kameras, Horizont, Projektion und
+    ''' Leinwand (Plan PANORAMA.md, Rechenkern 1 bis 4). Bildpunkte rechnet erst die Ausgabe.
+    '''
+    ''' ANNAHME: die Kamera wurde nur gedreht, und alle Aufnahmen haben dieselbe Brennweite. Eine Verschiebung
+    ''' aus der Hand bleibt als Rest stehen.
+    '''
+    ''' SPEICHER: die Aufnahmen werden nacheinander gelesen, behalten wird je Aufnahme nur die kleine Fassung
+    ''' (<see cref="PanoramaFrame"/>). Eine RAW laeuft beim Lesen durch die Schleuse (DecodeGate).
+    '''
+    ''' Ein Abbruch kommt als OperationCanceledException heraus, jeder andere Ausgang als
+    ''' <see cref="PanoramaAlignment.Failure"/>.
+    ''' </summary>
+    Public NotInheritable Class PanoramaAlignmentService
+
+        Private Sub New()
+        End Sub
+
+        ''' <summary>So oft fallen Paare mit grossem Rest heraus und der Ausgleich rechnet neu.</summary>
+        Private Const MaxPruningRounds As Integer = 3
+        ''' <summary>Ein Paar hat einen grossen Rest, wenn er das Dreifache des mittleren Paares ...</summary>
+        Private Const PruneMedianFactor As Double = 3.0
+        ''' <summary>... und zwei Punkte der kleinen Fassung uebersteigt.</summary>
+        Private Const PruneNoiseFactor As Double = 2.0
+        ''' <summary>Ein Rest ueber diesem Anteil der Diagonale ist keine Loesung mehr.</summary>
+        Private Const MaxResidualShare As Double = 0.03
+
+        ''' <summary>Liest die Dateien nacheinander und bestimmt ihre Lage.</summary>
+        ''' <param name="loadImage">Ersetzt <see cref="PanoramaFrame.LoadImage"/>, etwa durch entrauschte
+        ''' Aufnahmen.</param>
+        ''' <param name="progress">Nach jeder gelesenen Aufnahme: wie viele von wie vielen.</param>
+        Public Shared Function SolveFiles(paths As IReadOnlyList(Of String), Optional options As PanoramaOptions = Nothing,
+                                          Optional parallel As ParallelOptions = Nothing,
+                                          Optional cancellation As CancellationToken = Nothing,
+                                          Optional loadImage As Func(Of String, LinearDngImage) = Nothing,
+                                          Optional progress As Action(Of Integer, Integer) = Nothing) As PanoramaAlignment
+            Dim result As New PanoramaAlignment()
+            If paths Is Nothing OrElse paths.Count < 2 Then
+                result.Failure = PanoramaFailure.TooFewFrames
+                Return result
+            End If
+            Dim running = WithCancellation(parallel, cancellation)
+            Dim frames As New List(Of PanoramaFrame)()
+            Dim metadata As New List(Of PanoramaFrameMetadata)()
+            For Each path In paths
+                running.CancellationToken.ThrowIfCancellationRequested()
+                Dim frame = PanoramaFrame.FromImage(If(loadImage Is Nothing, PanoramaFrame.LoadImage(path), loadImage(path)), running)
+                If frame Is Nothing Then
+                    result.UnreadablePaths.Add(path)
+                Else
+                    frame.Path = path
+                    frames.Add(frame)
+                    metadata.Add(PanoramaFrameMetadata.Read(path))
+                End If
+                progress?.Invoke(frames.Count + result.UnreadablePaths.Count, paths.Count)
+            Next
+            If result.UnreadablePaths.Count > 0 Then
+                result.Failure = PanoramaFailure.FrameUnreadable
+                Return result
+            End If
+            Return Solve(frames, metadata, options, parallel, cancellation)
+        End Function
+
+        ''' <summary>Bestimmt die Lage schon gelesener Aufnahmen.</summary>
+        ''' <param name="images">Die Aufnahmen in ihrer kleinen Fassung, in beliebiger Reihenfolge; ab
+        ''' elf sucht die Rechnung Nachbarn zuerst in dieser Reihenfolge.</param>
+        ''' <param name="metadata">Je Aufnahme die Angaben zur Brennweite, an derselben Stelle; darf fehlen.</param>
+        Public Shared Function Solve(images As IReadOnlyList(Of PanoramaFrame), Optional metadata As IReadOnlyList(Of PanoramaFrameMetadata) = Nothing,
+                                     Optional options As PanoramaOptions = Nothing,
+                                     Optional parallel As ParallelOptions = Nothing,
+                                     Optional cancellation As CancellationToken = Nothing) As PanoramaAlignment
+            If options Is Nothing Then options = New PanoramaOptions()
+            Dim running = WithCancellation(parallel, cancellation)
+            Dim result As New PanoramaAlignment()
+            If images Is Nothing OrElse images.Count < 2 Then
+                result.Failure = PanoramaFailure.TooFewFrames
+                Return result
+            End If
+            Dim count = images.Count
+            result.Cameras = New PanoramaCamera(count - 1) {}
+            If Not HaveSameSize(images) Then
+                result.Failure = PanoramaFailure.DifferentSizes
+                Return result
+            End If
+
+            result.Pairs = PanoramaPairFinder.Find(images, running)
+            result.Group = PanoramaPairFinder.LargestGroup(count, result.Pairs)
+            result.Omitted = Enumerable.Range(0, count).Except(result.Group).ToList()
+            If result.Group.Count < 2 Then
+                result.Failure = PanoramaFailure.NoOverlap
+                Return result
+            End If
+            Dim members As New HashSet(Of Integer)(result.Group)
+            Dim used = result.Pairs.Where(Function(p) p.Accepted AndAlso members.Contains(p.First)).ToList()
+
+            result.HomographyFocalLength = PanoramaFocalLength.FromHomographies(images, used)
+            Dim start = PanoramaFocalLength.Choose(images, metadata, result.Group, result.HomographyFocalLength)
+            result.InitialFocalLength = start.FocalLength
+            result.FocalSource = start.Source
+            result.MixedFocalLengths = start.Mixed
+
+            Dim adjusted = Adjust(images, result, used, options, running)
+            If adjusted Is Nothing Then
+                result.Failure = PanoramaFailure.NotSolvable
+                Return result
+            End If
+            result.FocalLength = adjusted.FocalLength
+            result.K1 = adjusted.K1
+
+            Dim solved = result.Group.Select(Function(i) adjusted.CameraOf(i)).ToList()
+            Dim straight = PanoramaHorizon.Straighten(solved.Select(Function(c) c.Rotation).ToList())
+            result.HorizonFromAxes = straight.FromAxes
+            solved = Rebased(solved, straight.World)
+            Dim coverage = PanoramaProjection.Measure(solved)
+            If coverage IsNot Nothing Then
+                ' Die Mitte des gedeckten Bereichs nach vorn; am gedeckten Winkel aendert das nichts.
+                solved = Rebased(solved, PanoramaHorizon.TurnedBy(coverage.CenterYaw))
+                result.HorizontalDegrees = coverage.HorizontalAngle * 180.0 / Math.PI
+                result.VerticalDegrees = coverage.VerticalAngle * 180.0 / Math.PI
+                result.IsFullCircle = coverage.IsFullCircle
+                result.Projection = PanoramaProjection.Create(solved, coverage, options.Projection, options.MaxCanvasPixels)
+            End If
+            For i = 0 To result.Group.Count - 1
+                result.Cameras(result.Group(i)) = solved(i)
+            Next
+            If result.Projection Is Nothing Then result.Failure = PanoramaFailure.ProjectionNotPossible
+            Return result
+        End Function
+
+        ''' <summary>Ausgleich mit Aussortieren: Paare mit grossem Rest fallen heraus, die schlechtesten zuerst,
+        ''' solange die Gruppe ohne sie zusammenhaengt. Kuerzt <paramref name="used"/>, setzt Rest und
+        ''' Verwendung der Paare. Nothing, wenn keine Loesung herauskommt.</summary>
+        Private Shared Function Adjust(images As IReadOnlyList(Of PanoramaFrame), result As PanoramaAlignment, used As List(Of PanoramaPair),
+                                       options As PanoramaOptions, parallel As ParallelOptions) As PanoramaBundleAdjustment
+            Dim trusted = result.FocalSource <= PanoramaFocalSource.CameraCropFactor
+            Dim noise = CDbl(result.Group.Max(Function(i) images(i).Factor))
+            Dim adjusted As PanoramaBundleAdjustment = Nothing
+            For round = 0 To MaxPruningRounds
+                adjusted = PanoramaBundleAdjustment.Run(images, result.Group, used, result.InitialFocalLength, trusted, options.EstimateDistortion, parallel)
+                If adjusted Is Nothing Then Return Nothing
+                result.ResidualRms = adjusted.MeasureResiduals(used)
+                If round = MaxPruningRounds Then Exit For
+                Dim limit = Math.Max(PruneNoiseFactor * noise, PruneMedianFactor * PanoramaMath.Median(used.Select(Function(p) p.ResidualRms).ToList()))
+                Dim removed = False
+                For Each pair In used.Where(Function(p) p.ResidualRms > limit).OrderByDescending(Function(p) p.ResidualRms).ThenBy(Function(p) p.First).ThenBy(Function(p) p.Second).ToList()
+                    If Not PanoramaPairFinder.IsConnected(images.Count, result.Group, used.Where(Function(p) p IsNot pair)) Then Continue For
+                    used.Remove(pair)
+                    removed = True
+                Next
+                If Not removed Then Exit For
+            Next
+            Dim first = images(result.Group(0))
+            Dim diagonal = Math.Sqrt(CDbl(first.Width) * first.Width + CDbl(first.Height) * first.Height)
+            If Not (result.ResidualRms <= MaxResidualShare * diagonal) Then Return Nothing
+            For Each pair In used
+                pair.Used = True
+            Next
+            Return adjusted
+        End Function
+
+        Private Shared Function Rebased(cameras As IEnumerable(Of PanoramaCamera), world As Double()) As List(Of PanoramaCamera)
+            Return cameras.Select(Function(c) c.WithRotation(PanoramaHorizon.Rebase(c.Rotation, world))).ToList()
+        End Function
+
+        ''' <summary>Gleiche Masse und gleich kleine Fassung; hoch und quer darf gemischt sein.</summary>
+        Private Shared Function HaveSameSize(images As IReadOnlyList(Of PanoramaFrame)) As Boolean
+            Dim longSide = Math.Max(images(0).Width, images(0).Height), shortSide = Math.Min(images(0).Width, images(0).Height)
+            Return images.All(Function(f) Math.Max(f.Width, f.Height) = longSide AndAlso Math.Min(f.Width, f.Height) = shortSide AndAlso f.Factor = images(0).Factor)
+        End Function
+
+        ''' <summary>Fadenzahl und Planer des Aufrufers mit dem Abbruch; ohne eigenen Abbruch gilt der des
+        ''' Aufrufers.</summary>
+        Private Shared Function WithCancellation(parallel As ParallelOptions, cancellation As CancellationToken) As ParallelOptions
+            If parallel Is Nothing Then Return New ParallelOptions With {.CancellationToken = cancellation}
+            Return New ParallelOptions With {.MaxDegreeOfParallelism = parallel.MaxDegreeOfParallelism, .TaskScheduler = parallel.TaskScheduler,
+                                             .CancellationToken = If(cancellation.CanBeCanceled, cancellation, parallel.CancellationToken)}
+        End Function
+    End Class
+
+End Namespace

@@ -15,6 +15,30 @@ Namespace Services
         Eigenvalue = 1
     End Enum
 
+    ''' <summary>Die Grenzen, in denen <see cref="FeatureAlignment.Estimate"/> eine Abbildung gelten
+    ''' laesst. Die Vorgabe ist die fuer fast deckungsgleiche Aufnahmen (HDR, Fokusstapel); das Panorama
+    ''' setzt weitere (PanoramaPairFinder), weil Nachbarn dort oft nur ein Drittel gemeinsam haben.</summary>
+    Public NotInheritable Class FeatureLimits
+        ''' <summary>Groesste Drehung (Grad).</summary>
+        Public Property MaxRotationDegrees As Double = FeatureAlignment.MaxRotationDegrees
+        ''' <summary>Groesster Versatz der Mitte als Anteil der Diagonale.</summary>
+        Public Property MaxOffsetShare As Double = FeatureAlignment.MaxOffsetShare
+        ''' <summary>Massstab zwischen 1/MaxScale und MaxScale.</summary>
+        Public Property MaxScale As Double = FeatureAlignment.MaxScale
+        ''' <summary>Mindestzahl tragender Paare.</summary>
+        Public Property MinInliers As Integer = FeatureAlignment.MinInliers
+        ''' <summary>Mindestanteil der tragenden an allen Paaren.</summary>
+        Public Property MinInlierShare As Double = FeatureAlignment.MinInlierShare
+        ''' <summary>Mindestzahl belegter Felder (Raster 4 x 4 ueber die Bezugsaufnahme).</summary>
+        Public Property MinCells As Integer = FeatureAlignment.MinCells
+        ''' <summary>Nur die Ueberlappung zaehlt: Drehung, Massstab, Versatz und Konvexitaet werden am
+        ''' umschliessenden Rechteck der tragenden Paare geprueft statt am ganzen Bild (dessen ferne Ecken
+        ''' duerfen bei grosser Drehung hinter der Kamera liegen), und der Mindestanteil bezieht sich auf
+        ''' <see cref="FeatureEstimate.OverlapMatches"/>. Ausserdem duerfen Breite und Hoehe der beiden
+        ''' Aufnahmen vertauscht sein.</summary>
+        Public Property OverlapOnly As Boolean
+    End Class
+
     ''' <summary>Das Ergebnis von <see cref="FeatureAlignment.Estimate"/>.</summary>
     Public NotInheritable Class FeatureEstimate
         ''' <summary>3 x 3 zeilenweise in vollen Punkten: Punkt der Bezugsaufnahme auf den Punkt der
@@ -24,6 +48,9 @@ Namespace Services
         Public Property Model As AlignmentModel
         ''' <summary>Gegenseitig naechste Paare von Merkmalen.</summary>
         Public Property Matches As Integer
+        ''' <summary>Paare, deren Punkt der Bezugsaufnahme nach der Abbildung in der Aufnahme liegt, also
+        ''' die in der Ueberlappung; nur mit <see cref="FeatureLimits.OverlapOnly"/> gezaehlt, sonst 0.</summary>
+        Public Property OverlapMatches As Integer
         ''' <summary>Paare, die die Abbildung traegt.</summary>
         Public Property Inliers As Integer
         ''' <summary>Belegte Felder eines Rasters von 4 x 4 ueber die Bezugsaufnahme.</summary>
@@ -123,10 +150,15 @@ Namespace Services
         ''' Vorpruefung) und aenderte an keiner Reihe ein Ergebnis.</summary>
         ''' <param name="model">Aehnlichkeit oder Homographie; Allgemeineres als die Aehnlichkeit gilt als
         ''' Homographie.</param>
+        ''' <param name="limits">Die Grenzen; ohne Angabe die Vorgabe von <see cref="FeatureLimits"/>.</param>
         Public Shared Function Estimate(reference As AlignmentImage, frame As AlignmentImage, model As AlignmentModel,
-                                        Optional parallel As ParallelOptions = Nothing) As FeatureEstimate
+                                        Optional parallel As ParallelOptions = Nothing,
+                                        Optional limits As FeatureLimits = Nothing) As FeatureEstimate
             If parallel Is Nothing Then parallel = New ParallelOptions()
-            If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then Return Nothing
+            If limits Is Nothing Then limits = New FeatureLimits()
+            If reference Is Nothing OrElse frame Is Nothing Then Return Nothing
+            Dim swapped = limits.OverlapOnly AndAlso reference.Width = frame.Height AndAlso reference.Height = frame.Width
+            If Not swapped AndAlso (reference.Width <> frame.Width OrElse reference.Height <> frame.Height) Then Return Nothing
             Dim fitModel = If(model >= AlignmentModel.Affine, AlignmentModel.Homography, AlignmentModel.Similarity)
             Dim level = WorkingLevel(reference)
             Dim attempts As New List(Of (Level As Integer, Detector As FeatureDetector))()
@@ -134,7 +166,7 @@ Namespace Services
             attempts.Add((level, FeatureDetector.Eigenvalue))
             Dim best As FeatureEstimate = Nothing
             For Each attempt In attempts
-                Dim found = EstimateAt(reference, frame, fitModel, attempt.Level, attempt.Detector, parallel)
+                Dim found = EstimateAt(reference, frame, fitModel, attempt.Level, attempt.Detector, parallel, limits)
                 If found.Confident Then Return found
                 If best Is Nothing OrElse found.Inliers > best.Inliers Then best = found
             Next
@@ -176,14 +208,15 @@ Namespace Services
         End Function
 
         Private Shared Function EstimateAt(reference As AlignmentImage, frame As AlignmentImage, model As AlignmentModel,
-                                           level As Integer, detector As FeatureDetector, parallel As ParallelOptions) As FeatureEstimate
+                                           level As Integer, detector As FeatureDetector, parallel As ParallelOptions,
+                                           limits As FeatureLimits) As FeatureEstimate
             Dim result As New FeatureEstimate With {.Model = model, .Detector = detector, .Level = level}
             Dim a = FeaturesOf(reference, level, detector, parallel)
             Dim b = FeaturesOf(frame, level, detector, parallel)
             Dim matches = Match(a, b, parallel)
             result.Matches = matches.Count
             Dim needed = If(model = AlignmentModel.Homography, 4, 2)
-            If matches.Count < Math.Max(needed, MinInliers) Then Return result
+            If matches.Count < Math.Max(needed, limits.MinInliers) Then Return result
             Dim fit = Ransac(a, b, matches, model)
             If fit.Transform Is Nothing Then Return result
             ' Zweimal nachschaetzen ueber die tragenden Paare.
@@ -218,15 +251,70 @@ Namespace Services
                 occupied.Add(Math.Min(3, CInt(Math.Floor(x * 4 / width))) * 4 + Math.Min(3, CInt(Math.Floor(y * 4 / height))))
             Next
             result.Cells = occupied.Count
-            result.Plausible = IsPlausible(full, width, height)
-            result.Confident = result.Plausible AndAlso result.Inliers >= MinInliers AndAlso
-                               result.Inliers >= MinInlierShare * result.Matches AndAlso result.Cells >= MinCells
+            Dim countedMatches = result.Matches
+            If limits.OverlapOnly Then
+                ' Vor der Kamera heisst: auf derselben Seite wie die tragenden Paare. Das Vorzeichen selbst
+                ' haengt an der Ecke (0, 0), auf die die Abbildung normiert ist.
+                Dim side = If(inliers.Count = 0, 1.0, Denominator(full, result.InlierPoints(0).X, result.InlierPoints(0).Y))
+                For Each pair In matches
+                    Dim x = a.X(pair.A) * f + c, y = a.Y(pair.A) * f + c
+                    If Not (Denominator(full, x, y) * side > 0) Then Continue For
+                    Dim mapped = ImageAlignmentService.MapPoint(full, x, y)
+                    If mapped.X >= 0 AndAlso mapped.Y >= 0 AndAlso mapped.X <= frame.Width - 1 AndAlso mapped.Y <= frame.Height - 1 Then result.OverlapMatches += 1
+                Next
+                countedMatches = result.OverlapMatches
+                result.Plausible = IsOverlapPlausible(full, width, height, result.InlierPoints, limits)
+            Else
+                result.Plausible = IsPlausible(full, width, height, limits)
+            End If
+            result.Confident = result.Plausible AndAlso result.Inliers >= limits.MinInliers AndAlso
+                               result.Inliers >= limits.MinInlierShare * countedMatches AndAlso result.Cells >= limits.MinCells
+            Return result
+        End Function
+
+        Private Shared Function Denominator(transform As Double(), x As Double, y As Double) As Double
+            Return transform(6) * x + transform(7) * y + transform(8)
+        End Function
+
+        ''' <summary>Zahl der gegenseitig naechsten Paare unter den staerksten
+        ''' <paramref name="perCell"/> Merkmalen je Feld: eine billige Vorauswahl, welche Aufnahmen
+        ''' ueberhaupt etwas gemeinsam haben, ohne Abbildung.</summary>
+        Friend Shared Function QuickMatchCount(reference As AlignmentImage, frame As AlignmentImage, perCell As Integer,
+                                               parallel As ParallelOptions) As Integer
+            Dim a = StrongestPerCell(reference, WorkingLevel(reference), perCell, parallel)
+            Dim b = StrongestPerCell(frame, WorkingLevel(frame), perCell, parallel)
+            Return Match(a, b, parallel).Count
+        End Function
+
+        ''' <summary>Die ersten Merkmale jedes Feldes: <see cref="Detect"/> legt sie Feld fuer Feld ab,
+        ''' darin die staerksten zuerst.</summary>
+        Private Shared Function StrongestPerCell(image As AlignmentImage, level As Integer, perCell As Integer,
+                                                 parallel As ParallelOptions) As FeatureSet
+            Dim all = FeaturesOf(image, level, FeatureDetector.Segment, parallel)
+            Dim width = image.Levels(level).Width, height = image.Levels(level).Height
+            Dim taken(GridCells * GridCells - 1) As Integer
+            Dim keep As New List(Of Integer)()
+            For i = 0 To all.Count - 1
+                Dim cell = Math.Min(GridCells - 1, CInt(all.Y(i)) * GridCells \ height) * GridCells + Math.Min(GridCells - 1, CInt(all.X(i)) * GridCells \ width)
+                If taken(cell) >= perCell Then Continue For
+                taken(cell) += 1
+                keep.Add(i)
+            Next
+            Dim result As New FeatureSet With {
+                .X = keep.Select(Function(i) all.X(i)).ToArray(),
+                .Y = keep.Select(Function(i) all.Y(i)).ToArray(),
+                .Descriptors = New ULong(keep.Count * 4 - 1) {}}
+            For k = 0 To keep.Count - 1
+                Array.Copy(all.Descriptors, keep(k) * 4, result.Descriptors, k * 4, 4)
+            Next
             Return result
         End Function
 
         ''' <summary>Grenzen fuer Drehung, Massstab und Versatz; die Ecken muessen ein konvexes Viereck
         ''' vor der Kamera bilden.</summary>
-        Friend Shared Function IsPlausible(transform As Double(), width As Integer, height As Integer) As Boolean
+        Friend Shared Function IsPlausible(transform As Double(), width As Integer, height As Integer,
+                                           Optional limits As FeatureLimits = Nothing) As Boolean
+            If limits Is Nothing Then limits = New FeatureLimits()
             Dim corners = {(0.0, 0.0), (width - 1.0, 0.0), (width - 1.0, height - 1.0), (0.0, height - 1.0)}
             Dim mapped(3) As (X As Double, Y As Double)
             For i = 0 To 3
@@ -245,16 +333,45 @@ Namespace Services
             Next
             area /= 2.0
             Dim scale = Math.Sqrt(area / ((width - 1.0) * (height - 1.0)))
-            If Not (scale >= 1 / MaxScale AndAlso scale <= MaxScale) Then Return False
+            If Not (scale >= 1 / limits.MaxScale AndAlso scale <= limits.MaxScale) Then Return False
             ' Drehung an der oberen und der linken Kante.
             Dim top = Math.Atan2(mapped(1).Y - mapped(0).Y, mapped(1).X - mapped(0).X)
             Dim left = Math.Atan2(-(mapped(3).X - mapped(0).X), mapped(3).Y - mapped(0).Y)
-            Dim limit = MaxRotationDegrees * Math.PI / 180.0
+            Dim limit = limits.MaxRotationDegrees * Math.PI / 180.0
             If Math.Abs(top) > limit OrElse Math.Abs(left) > limit Then Return False
             Dim cx = (width - 1) / 2.0, cy = (height - 1) / 2.0
             Dim center = ImageAlignmentService.MapPoint(transform, cx, cy)
             Dim offset = Math.Sqrt((center.X - cx) * (center.X - cx) + (center.Y - cy) * (center.Y - cy))
-            Return offset <= MaxOffsetShare * Math.Sqrt(CDbl(width) * width + CDbl(height) * height)
+            Return offset <= limits.MaxOffsetShare * Math.Sqrt(CDbl(width) * width + CDbl(height) * height)
+        End Function
+
+        ''' <summary>Dieselben Grenzen am umschliessenden Rechteck der tragenden Paare
+        ''' (<see cref="FeatureLimits.OverlapOnly"/>): dort muss die Abbildung vor der Kamera liegen, den
+        ''' Umlauf erhalten und Drehung, Massstab und Versatz einhalten.</summary>
+        Private Shared Function IsOverlapPlausible(transform As Double(), width As Integer, height As Integer,
+                                                   points As List(Of (X As Double, Y As Double, U As Double, V As Double)),
+                                                   limits As FeatureLimits) As Boolean
+            If points.Count = 0 Then Return False
+            Dim left = points.Min(Function(p) p.X), right = points.Max(Function(p) p.X)
+            Dim top = points.Min(Function(p) p.Y), bottom = points.Max(Function(p) p.Y)
+            If Not (right - left >= 1 AndAlso bottom - top >= 1) Then Return False
+            ' Das Rechteck an den Ursprung geschoben, dann gelten die Pruefungen des ganzen Bildes; der
+            ' Versatz wird am Ziel wieder abgezogen.
+            Dim shift = {1.0, 0.0, left, 0.0, 1.0, top, 0.0, 0.0, 1.0}
+            Dim back = {1.0, 0.0, -left, 0.0, 1.0, -top, 0.0, 0.0, 1.0}
+            Dim local = ImageAlignmentService.Compose(ImageAlignmentService.Compose(shift, transform), back)
+            If Math.Abs(local(8)) < 1.0E-12 Then Return False
+            For i = 0 To 8
+                local(i) /= local(8)
+            Next
+            Dim boxWidth = CInt(Math.Floor(right - left)) + 1, boxHeight = CInt(Math.Floor(bottom - top)) + 1
+            If boxWidth < 2 OrElse boxHeight < 2 Then Return False
+            ' Der Versatz zaehlt gegen die Diagonale des ganzen Bildes, nicht gegen die des Rechtecks.
+            Dim boxDiagonal = Math.Sqrt(CDbl(boxWidth) * boxWidth + CDbl(boxHeight) * boxHeight)
+            Dim boxLimits As New FeatureLimits With {
+                .MaxRotationDegrees = limits.MaxRotationDegrees, .MaxScale = limits.MaxScale,
+                .MaxOffsetShare = limits.MaxOffsetShare * Math.Sqrt(CDbl(width) * width + CDbl(height) * height) / boxDiagonal}
+            Return IsPlausible(local, boxWidth, boxHeight, boxLimits)
         End Function
 
         ''' <summary>Merkmale einer Stufe, einmal je Bild gerechnet und am Bild gemerkt.</summary>
