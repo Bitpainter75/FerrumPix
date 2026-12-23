@@ -1504,7 +1504,7 @@ Namespace ViewModels
                 End If
                 result.SavedPath = target
                 StatusText = String.Format(LocalizationService.T("Panorama gespeichert: {0}"), Path.GetFileName(target))
-                _mainVm?.Gallery?.SyncFolderAfterMerge(If(Path.GetDirectoryName(target), ""), StatusText)
+                _mainVm?.Gallery?.SyncFolderAfterMerge(target, StatusText)
                 Return target
             Finally
                 _isSaving = False

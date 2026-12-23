@@ -6003,7 +6003,7 @@ Namespace ViewModels
             End If
             StatusText = message
             Me.RaisePropertyChanged(NameOf(TargetText))
-            _mainVm?.Gallery?.SyncFolderAfterMerge(If(Path.GetDirectoryName(target), ""), message)
+            _mainVm?.Gallery?.SyncFolderAfterMerge(target, message)
             Return target
         End Function
 
@@ -6109,7 +6109,7 @@ Namespace ViewModels
                 End Try
             End Using
             If generation <> _loadGeneration Then
-                If written Then _mainVm?.Gallery?.SyncFolderAfterMerge(If(IO.Path.GetDirectoryName(target), ""),
+                If written Then _mainVm?.Gallery?.SyncFolderAfterMerge(target,
                                                                       String.Format(LocalizationService.T("Ebenen ausgegeben: {0}"), IO.Path.GetFileName(target)))
                 Return If(written, target, "")
             End If
@@ -6122,7 +6122,7 @@ Namespace ViewModels
                 Return ""
             End If
             StatusText = String.Format(LocalizationService.T("Ebenen ausgegeben: {0}"), IO.Path.GetFileName(target))
-            _mainVm?.Gallery?.SyncFolderAfterMerge(If(IO.Path.GetDirectoryName(target), ""), StatusText)
+            _mainVm?.Gallery?.SyncFolderAfterMerge(target, StatusText)
             Return target
         End Function
 

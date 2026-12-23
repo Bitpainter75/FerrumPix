@@ -172,8 +172,8 @@ Namespace ViewModels
                     _mainVm.EndBusyOverlay()
                     _mainVm.EndBusyOverlayCancellation()
                 End Try
-                For Each folder In outcomes.Where(Function(o) o.Success).Select(Function(o) Path.GetDirectoryName(o.TargetPath)).Distinct(PathIdentity.Comparer)
-                    SyncFolderAfterMerge(folder, "")
+                For Each target In outcomes.Where(Function(o) o.Success).Select(Function(o) o.TargetPath).ToList()
+                    SyncFolderAfterMerge(target, "")
                 Next
                 Dim done = outcomes.Where(Function(o) o.Success).ToList()
                 Dim lines As New List(Of String) From {
@@ -240,10 +240,20 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Nach dem Speichern in der Arbeitsflaeche: die Meldung in die Statuszeile und, wenn
-        ''' der Ordner gerade offen ist, ihn neu lesen, damit das Ergebnis als Kachel erscheint.</summary>
-        Friend Sub SyncFolderAfterMerge(folder As String, message As String)
+        ''' der Ordner gerade offen ist, ihn neu lesen, damit das Ergebnis als Kachel erscheint.
+        '''
+        ''' Die Kachel des Ergebnisses wird dabei neu geladen: der Beobachter des Ordners meldet die Datei
+        ''' schon, bevor ihr Rezept danebenliegt. Eine Kachel von da zeigt die eingebettete Vorschau ohne
+        ''' Zuschnitt, und der Abgleich laesst sie stehen, weil sich die Datei selbst nicht mehr aendert.</summary>
+        Friend Sub SyncFolderAfterMerge(target As String, message As String)
             If Not String.IsNullOrEmpty(message) Then StatusText = message
-            If Not _isVirtualFolder AndAlso PathIdentity.Comparer.Equals(If(CurrentFolder, ""), If(folder, "")) Then SyncFolderItems()
+            If String.IsNullOrEmpty(target) Then Return
+            If _mainVm IsNot Nothing Then
+                _mainVm.ReloadThumbnailsForFile(target)
+            Else
+                RefreshThumbnailFor(target)
+            End If
+            If Not _isVirtualFolder AndAlso PathIdentity.Comparer.Equals(If(CurrentFolder, ""), If(Path.GetDirectoryName(target), "")) Then SyncFolderItems()
         End Sub
 
     End Class
