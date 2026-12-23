@@ -19,13 +19,13 @@ Namespace ViewModels
     Public NotInheritable Class PanoramaShotRow
         Inherits ViewModelBase
 
-        Private ReadOnly _onIncludedChanged As Action
+        Private ReadOnly _onIncludedChanged As Action(Of PanoramaShotRow)
         Private _number As Integer
         Private _isIncluded As Boolean = True
         Private _isOmitted As Boolean
         Private _thumbnail As Bitmap
 
-        Public Sub New(source As HdrSourceInfo, number As Integer, onIncludedChanged As Action)
+        Public Sub New(source As HdrSourceInfo, number As Integer, onIncludedChanged As Action(Of PanoramaShotRow))
             Me.Source = source
             _number = number
             _onIncludedChanged = onIncludedChanged
@@ -70,10 +70,15 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _isIncluded = value Then Return
                 Me.RaiseAndSetIfChanged(_isIncluded, value)
-                If Not value Then IsOmitted = False
-                _onIncludedChanged?.Invoke()
+                _onIncludedChanged?.Invoke(Me)
             End Set
         End Property
+
+        ''' <summary>Nimmt den letzten Wechsel des Hakens zurueck, ohne ihn zu melden.</summary>
+        Friend Sub RevertIncluded()
+            _isIncluded = Not _isIncluded
+            Me.RaisePropertyChanged(NameOf(IsIncluded))
+        End Sub
 
         ''' <summary>Hat der letzte Lauf sie weggelassen, weil sie zu keiner anderen passt?</summary>
         Public Property IsOmitted As Boolean
@@ -115,6 +120,9 @@ Namespace ViewModels
         Public Property SeamBitmap As Bitmap
         ''' <summary>Der von Hand gezogene Rahmen in Anteilen, Nothing fuer den gedeckten Bereich.</summary>
         Public Property CropRect As Avalonia.Rect?
+        ''' <summary>Die Rueckfrage ist bejaht: die naechste Vorschau darf dieses ungespeicherte Ergebnis
+        ''' ersetzen.</summary>
+        Public Property IsReplaceConfirmed As Boolean
 
         ''' <summary>Masse des vollen Ergebnisses ohne Obergrenze; in der Vorschau hochgerechnet.</summary>
         Public ReadOnly Property FullWidth As Double
@@ -296,11 +304,36 @@ Namespace ViewModels
             Return _paths.Where(Function(p) included.Contains(p)).Distinct(StringComparer.Ordinal).ToList()
         End Function
 
-        Private Sub OnIncludedChanged()
-            _runProblem = ""
-            RaiseAll()
-            SchedulePreview()
+        Private Async Sub OnIncludedChanged(row As PanoramaShotRow)
+            Try
+                Dim generation = _loadGeneration
+                If Not Await ConfirmReplaceAsync() Then
+                    If generation = _loadGeneration Then row.RevertIncluded()
+                    Return
+                End If
+                If generation <> _loadGeneration Then Return
+                If Not row.IsIncluded Then row.IsOmitted = False
+                _runProblem = ""
+                RaiseAll()
+                SchedulePreview()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Panorama.IncludedChanged", ex)
+            End Try
         End Sub
+
+        ''' <summary>Fragt, bevor die neue Vorschau nach einer Aenderung ein ungespeichertes volles Ergebnis ersetzt.
+        ''' Bis diese Vorschau gerechnet oder abgebrochen ist, fragt eine weitere Aenderung nicht noch
+        ''' einmal. False: es soll bleiben, und die Aenderung ist zurueckzunehmen.</summary>
+        Private Async Function ConfirmReplaceAsync() As Task(Of Boolean)
+            Dim shown = _result
+            If _mainVm Is Nothing OrElse Not HasUnsavedResult OrElse shown.IsReplaceConfirmed Then Return True
+            Dim confirmed = Await _mainVm.ShowConfirmAsync(Title, LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
+                                                           "Verwerfen", "Abbrechen")
+            shown.IsReplaceConfirmed = confirmed
+            ' Das Bedienelement nimmt den alten Wert erst an, wenn es mit seiner eigenen Aenderung fertig ist.
+            If Not confirmed Then Await Task.Yield()
+            Return confirmed
+        End Function
 
         Public ReadOnly Property SummaryText As String
             Get
@@ -477,12 +510,29 @@ Namespace ViewModels
             End Get
             Set(value As Integer)
                 If value < 0 OrElse value > CInt(PanoramaProjectionChoice.Cylindrical) OrElse value = CInt(_projection) Then Return
-                _projection = CType(value, PanoramaProjectionChoice)
+                ChangeProjection(CType(value, PanoramaProjectionChoice))
+            End Set
+        End Property
+
+        Private Async Sub ChangeProjection(value As PanoramaProjectionChoice)
+            Try
+                Dim generation = _loadGeneration
+                Dim before = _projection
+                _projection = value
+                If Not Await ConfirmReplaceAsync() Then
+                    If generation <> _loadGeneration Then Return
+                    _projection = before
+                    Me.RaisePropertyChanged(NameOf(ProjectionIndex))
+                    Return
+                End If
+                If generation <> _loadGeneration Then Return
                 _runProblem = ""
                 RaiseAll()
                 SchedulePreview()
-            End Set
-        End Property
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Panorama.ProjectionChanged", ex)
+            End Try
+        End Sub
 
         ''' <summary>Was die Automatik gewaehlt hat, und der Bildwinkel; leer ohne Ergebnis.</summary>
         Public ReadOnly Property ProjectionText As String
@@ -1049,6 +1099,7 @@ Namespace ViewModels
                         If previous IsNot Nothing Then MergeViewModel.DeleteFolderQuietly(previous.RunFolder)
                     Else
                         MergeViewModel.DeleteFolderQuietly(result.RunFolder)
+                        If previous IsNot Nothing Then previous.IsReplaceConfirmed = False
                         If preview AndAlso _runProblem.Length > 0 Then DropResult()
                     End If
                     RaiseAll()
