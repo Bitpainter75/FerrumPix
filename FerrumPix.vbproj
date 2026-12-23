@@ -23,6 +23,9 @@
     <ApplicationIcon>FerrumPix_Icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Auf GitHub liegt das Build-Repo im Ordner der Anwendung. Seine Pruefprogramme gehoeren nicht
+         in den Bau. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);FerrumBuild/**</DefaultItemExcludes>
     <EnableNETAnalyzers>False</EnableNETAnalyzers>
     <!-- Ohne diesen Schalter gilt der VB-Standard "aus": spaete Bindung und verengende
          Umwandlungen uebersetzen stillschweigend, und die Warnungen, die sie melden wuerden,
