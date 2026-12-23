@@ -31446,13 +31446,44 @@ Namespace ViewModels
             ' leert sonst die Wahl, und "Loeschen" findet keine Vorlage mehr.
             If normalizedKind = "Watermark" Then annotation.WatermarkPresetName = If(_selectedWatermarkPresetName, "")
             ApplyGradientBuffersTo(annotation)
-            HardenAnnotationBuffersForNewObject()
+            ' Schriftschnitt, Abstaende und Effekte uebernimmt nur ein scharfgestelltes Wasserzeichen: seine
+            ' Puffer tragen die gewaehlte Vorlage. Sie gleichen dann dem Objekt, ein Zurueckschreiben im
+            ' Fenster bis zum Laden schadet also nicht.
+            If normalizedKind = "Watermark" AndAlso BuffersDescribePendingInsert(normalizedKind) Then
+                ApplyTextStyleAndEffectBuffersTo(annotation)
+            Else
+                HardenAnnotationBuffersForNewObject()
+            End If
             _annotations.Add(annotation)
             SelectedAnnotationIndex = _annotations.Count - 1
             RaiseResetButtonStateChanged()
             ' Nur die Region des NEUEN Objekts rendern: ein Vollaufbau wuerde grosse weiche
             ' Pinselstriche komplett neu zeichnen (Sekunden), obwohl sich dort nichts geaendert hat.
             RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(annotation))
+        End Sub
+
+        ''' <summary>Schreibt Schriftschnitt, Abstaende, Schatten und Gluehen aus den Puffern ins Objekt.</summary>
+        Private Sub ApplyTextStyleAndEffectBuffersTo(a As ImageAnnotation)
+            a.LetterSpacingPercent = CSng(_annotationLetterSpacingPercent)
+            a.LineSpacingPercent = CSng(_annotationLineSpacingPercent)
+            a.Bold = _annotationBold
+            a.Italic = _annotationItalic
+            a.AllCaps = _annotationAllCaps
+            a.ShadowEnabled = _annotationShadowEnabled
+            a.ShadowOffsetXPercent = CSng(_annotationShadowOffsetX)
+            a.ShadowOffsetYPercent = CSng(_annotationShadowOffsetY)
+            a.ShadowBlur = CSng(_annotationShadowBlur)
+            a.ShadowStrength = CSng(_annotationShadowStrength)
+            a.ShadowColor = _annotationShadowColor
+            a.ShadowRounded = _annotationShadowRounded
+            a.ShadowCornerRadiusPercent = CSng(_annotationShadowCornerRadius)
+            a.ShadowSizePercent = CSng(_annotationShadowSize)
+            a.GlowEnabled = _annotationGlowEnabled
+            a.GlowBlur = CSng(_annotationGlowBlur)
+            a.GlowStrength = CSng(_annotationGlowStrength)
+            a.GlowColor = _annotationGlowColor
+            a.ShadowPlacement = _annotationShadowPlacement
+            a.GlowPlacement = _annotationGlowPlacement
         End Sub
 
         ''' <summary>Haertet die Puffer-Felder, die die Objekt-ERZEUGUNG nicht bewusst uebernimmt, gegen
@@ -34490,27 +34521,8 @@ Namespace ViewModels
             a.TextPathBend = CSng(_annotationTextPathBend)
             a.TextPathStartOffset = CSng(_annotationTextPathStartOffset)
             a.TextAlignment = _annotationTextAlignment
-            a.LetterSpacingPercent = CSng(_annotationLetterSpacingPercent)
-            a.LineSpacingPercent = CSng(_annotationLineSpacingPercent)
-            a.Bold = _annotationBold
-            a.Italic = _annotationItalic
-            a.AllCaps = _annotationAllCaps
             ApplyGradientBuffersTo(a)
-            a.ShadowEnabled = _annotationShadowEnabled
-            a.ShadowOffsetXPercent = CSng(_annotationShadowOffsetX)
-            a.ShadowOffsetYPercent = CSng(_annotationShadowOffsetY)
-            a.ShadowBlur = CSng(_annotationShadowBlur)
-            a.ShadowStrength = CSng(_annotationShadowStrength)
-            a.ShadowColor = _annotationShadowColor
-            a.ShadowRounded = _annotationShadowRounded
-            a.ShadowCornerRadiusPercent = CSng(_annotationShadowCornerRadius)
-            a.ShadowSizePercent = CSng(_annotationShadowSize)
-            a.GlowEnabled = _annotationGlowEnabled
-            a.GlowBlur = CSng(_annotationGlowBlur)
-            a.GlowStrength = CSng(_annotationGlowStrength)
-            a.GlowColor = _annotationGlowColor
-            a.ShadowPlacement = _annotationShadowPlacement
-            a.GlowPlacement = _annotationGlowPlacement
+            ApplyTextStyleAndEffectBuffersTo(a)
             If frameStyleBefore IsNot Nothing Then RememberFrameStyleIfChanged(frameStyleBefore, a)
             _annotationModelVersion += 1
             ' Auch waehrend eines Zuges AKKUMULIEREND vereinen: der Region-Worker koalesziert
