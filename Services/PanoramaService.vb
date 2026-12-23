@@ -104,8 +104,9 @@ Namespace Services
     ''' hat keinen Kopfraum. Liegt dort nennenswert Zeichnung, staucht <see cref="PanoramaHighlights"/> die
     ''' Lichter unter das Weiss, sonst schneidet das Schreiben sie ab.
     '''
-    ''' DAS REZEPT der Bezugsaufnahme gibt bei RAWs Weissabgleich und Tonwerte her (<see cref="AdoptedEntries"/>), mehr
-    ''' nicht: Zuschnitt, Masken und Retusche meinen Stellen einer einzelnen Aufnahme. Auch die benannten Gesichter bleiben zurueck, ihre Lage im Ergebnis ist eine andere.
+    ''' DAS REZEPT der Bezugsaufnahme gibt bei RAWs Weissabgleich, Tonwerte, Farbe und Kameraprofil her
+    ''' (<see cref="AdoptedEntries"/>), mehr nicht: Zuschnitt, Masken und Retusche meinen Stellen einer einzelnen
+    ''' Aufnahme. Auch die benannten Gesichter bleiben zurueck, ihre Lage im Ergebnis ist eine andere.
     '''
     ''' Nach Abbruch oder Fehler liegt keine neue Datei da.
     ''' </summary>
@@ -123,7 +124,19 @@ Namespace Services
         Friend Shared ReadOnly AdoptedEntries As String() = {
             "color.white-balance",
             "light.exposure", "light.brightness", "light.contrast", "light.highlights", "light.midtones",
-            "light.shadows", "light.whites", "light.blacks"}
+            "light.shadows", "light.whites", "light.blacks",
+            "curve.rgb", "curve.red", "curve.green", "curve.blue", "curve.luminance",
+            "color.saturation", "color.vibrance",
+            "hsl.red", "hsl.orange", "hsl.yellow", "hsl.green", "hsl.aqua", "hsl.blue", "hsl.purple", "hsl.magenta", "hsl.point-color",
+            "color-grading.shadow", "color-grading.midtone", "color-grading.highlight", "color-grading.global",
+            "color-grading.balance", "color-grading.blending",
+            AdjustmentEntries.CameraProfileKey}
+
+        ''' <summary>Dazu die Kalibrierung. Sie ist auf die Matrizen eingestellt, mit denen die Aufnahme entwickelt wird, und
+        ''' geht deshalb nur mit, wenn das Panorama dieselben hat.</summary>
+        Friend Shared ReadOnly CalibrationEntries As String() = {
+            "calibration.shadow-tint", "calibration.red-hue", "calibration.red-saturation", "calibration.green-hue",
+            "calibration.green-saturation", "calibration.blue-hue", "calibration.blue-saturation"}
 
         ''' <summary>Aus einem Bild mit wenigstens dieser laengeren Seite entsteht die Vorschau, das Doppelte ihrer
         ''' eigenen.</summary>
@@ -330,8 +343,8 @@ Namespace Services
             Return image.Pixels.AsParallel().LongCount(Function(v) v > limit)
         End Function
 
-        ''' <summary>Die Startwerte mit Weissabgleich und Tonwerten der Bezugsaufnahme (nur RAW) und dem Zuschnitt; Nothing,
-        ''' wenn beides nichts aendert, dann oeffnet die Datei wie jede ohne Rezept.</summary>
+        ''' <summary>Die Startwerte mit dem Aussehen der Bezugsaufnahme (nur RAW) und dem Zuschnitt; Nothing, wenn beides
+        ''' nichts aendert, dann oeffnet die Datei wie jede ohne Rezept.</summary>
         ''' <param name="recipe">Das Rezept der Bezugsaufnahme oder Nothing.</param>
         Private Shared Function StartRecipeFor(resultPath As String, recipe As ImageAdjustments, crop As SKRectI?, width As Integer, height As Integer) As ImageAdjustments
             Dim cropped = crop.HasValue AndAlso Not MergeCommonCrop.IsFull(crop.Value, width, height)
@@ -340,24 +353,31 @@ Namespace Services
             End If
             If Not cropped AndAlso recipe Is Nothing Then Return Nothing
             Dim start = ImageAdjustments.ForUneditedRaw(resultPath)
-            Dim adopted = AdoptTone(start, recipe)
+            Dim adopted = AdoptLook(start, recipe, resultPath)
             If Not cropped Then Return If(adopted, start, Nothing)
             Return MergeCommonCrop.WithCrop(start, Function() start, crop.Value, width, height,
                                             RawDecodeService.SensorEdgeCropFor(resultPath, ImageProcessor.LensChoiceFrom(start)))
         End Function
 
         ''' <summary>Setzt die Werte aus <see cref="AdoptedEntries"/> in das Startrezept; True, wenn sich etwas aendert. Ein
-        ''' Filmnegativ gibt nichts her: seine Tonwerte gelten dem umgekehrten Bild, und die Umkehr geht nicht mit.</summary>
-        Friend Shared Function AdoptTone(start As ImageAdjustments, recipe As ImageAdjustments) As Boolean
+        ''' Filmnegativ gibt nichts her: seine Werte gelten dem umgekehrten Bild, und die Umkehr geht nicht mit.</summary>
+        Friend Shared Function AdoptLook(start As ImageAdjustments, recipe As ImageAdjustments, resultPath As String) As Boolean
             If recipe Is Nothing OrElse recipe.NegativeEnabled Then Return False
             Dim before = start.Clone()
-            AdjustmentEntries.Apply(start, recipe, AdoptedEntries.Select(Function(key) AdjustmentEntries.Find(key)))
+            ' Das Profil, das die Aufnahme selbst traegt (DNG), steht nicht in der Datei des Panoramas: dann der Standard,
+            ' ebenso, wenn das Rezept keines nennt. Eine Vorgabe des Nutzers fuer die Kamera galt der Aufnahme nicht.
+            Dim fromFile = CameraProfileLibrary.IsFileProfileKey(recipe.CameraProfile)
+            start.ApplyTransferredCameraProfileFrom(If(fromFile OrElse Not recipe.CameraProfileKnown,
+                                                       New ImageAdjustments With {.CameraProfile = ""}, recipe), resultPath)
+            AdjustmentEntries.Apply(start, recipe, If(fromFile, AdoptedEntries, AdoptedEntries.Concat(CalibrationEntries)).
+                                                       Select(Function(key) AdjustmentEntries.Find(key)))
             If Not CaptureWhiteBalanceService.IsWhiteBalanceUntouched(recipe) Then
                 ' Die Zahlen gelten nur in ihrem Modell. Das Aufnahmeweiss dazu gilt fuer die Matrizen, mit denen
-                ' entwickelt wird; mit einem Kameraprofil auf einer der beiden Seiten sind das andere.
+                ' entwickelt wird, also nur mit demselben Kameraprofil oder auf beiden Seiten ohne.
                 start.WhiteBalanceMode = recipe.WhiteBalanceMode
                 start.WhiteBalanceModel = recipe.WhiteBalanceModel
-                If String.IsNullOrEmpty(recipe.CameraProfile) AndAlso String.IsNullOrEmpty(start.CameraProfile) Then
+                If If(String.IsNullOrEmpty(recipe.CameraProfile), String.IsNullOrEmpty(start.CameraProfile),
+                      Not String.IsNullOrEmpty(start.CameraProfile) AndAlso String.Equals(recipe.CameraProfileDigest, start.CameraProfileDigest, StringComparison.OrdinalIgnoreCase)) Then
                     start.WhiteBalanceAnchorX = recipe.WhiteBalanceAnchorX
                     start.WhiteBalanceAnchorY = recipe.WhiteBalanceAnchorY
                     start.WhiteBalanceCamera = recipe.WhiteBalanceCamera
