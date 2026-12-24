@@ -15731,4 +15731,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Zelf gekozen referentieopname. Nog een klik keert terug naar automatisch, waarbij de helderheid het gemiddelde van alle opnamen is.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatische referentieopname: bij RAW geldt de bewerking ervan, de helderheid is het gemiddelde van alle opnamen. Een klik legt de keuze vast.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>De gekozen referentieopname overlapt te weinig met de andere. Kies een andere of keer met een klik op de knop ervan terug naar automatisch.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Andere afmetingen dan de referentieopname: {0}</value></data>
 </root>

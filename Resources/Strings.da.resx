@@ -15731,4 +15731,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Referenceoptagelse, du selv har valgt. Endnu et klik går tilbage til automatik, hvor lysstyrken er gennemsnittet af alle optagelser.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatisk referenceoptagelse: Ved RAW gælder dens redigering, lysstyrken er gennemsnittet af alle optagelser. Klik for at vælge den fast.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Den valgte referenceoptagelse overlapper for lidt med de andre. Vælg en anden, eller klik på dens knap for at gå tilbage til automatik.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Andre mål end referenceoptagelsen: {0}</value></data>
 </root>

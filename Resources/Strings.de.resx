@@ -15709,4 +15709,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Selbst gewählte Bezugsaufnahme. Noch ein Klick kehrt zur Automatik zurück, dann ist die Helligkeit das Mittel aller Aufnahmen.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Bezugsaufnahme der Automatik: Bei RAW gilt ihre Bearbeitung, die Helligkeit ist das Mittel aller Aufnahmen. Ein Klick wählt sie fest.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Die gewählte Bezugsaufnahme überlappt sich zu wenig mit den anderen. Wähle eine andere oder kehre mit einem Klick auf ihren Knopf zur Automatik zurück.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Andere Maße als die Bezugsaufnahme: {0}</value></data>
 </root>

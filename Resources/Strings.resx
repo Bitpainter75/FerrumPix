@@ -15710,4 +15710,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Reference shot you chose. Another click returns to automatic, where the brightness is the average of all shots.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatic reference shot: for raw files its edits apply, the brightness is the average of all shots. Click to keep it as your choice.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>The chosen reference shot overlaps too little with the others. Choose another one, or click its button to return to automatic.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Different dimensions than the reference shot: {0}</value></data>
 </root>

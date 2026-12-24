@@ -100,6 +100,10 @@ Namespace Services
         Public Property Cancelled As Boolean
         ''' <summary>Gescheitert, weil der Arbeitsspeicher nicht reichte (keine unlesbare Datei).</summary>
         Public Property NotEnoughMemory As Boolean
+        ''' <summary>Gescheitert an dieser Aufnahme (nicht lesbar oder andere Masse), sonst Nothing.</summary>
+        Public Property FrameProblem As MergeFrameProblem
+        ''' <summary>Gescheitert an der Vorpruefung: ihr Ergebnis, sonst Nothing.</summary>
+        Public Property FailedCheck As HdrMergeCheck
         Public Property TargetPath As String = ""
         Public Property Result As FocusStackResult
         ''' <summary>Das Startrezept des Ergebnisses (<see cref="FocusStackService.StartRecipeFrom"/>).</summary>
@@ -1172,6 +1176,7 @@ Namespace Services
                 Return outcome
             End Try
             If Not check.CanMerge Then
+                outcome.FailedCheck = check
                 DiagnosticLogService.LogAlways("FocusStack", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, Drehung gleich {check.SameRotation}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
             End If
@@ -1182,10 +1187,18 @@ Namespace Services
                 .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
                            If(images, Function() FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
                               Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))}).ToList()
+            Dim watch As New MergeFrameWatch(referencePath)
+            For Each frame In frames
+                frame.Load = watch.Watch(frame.Path, frame.Load)
+            Next
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
                 Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing)
-                If result Is Nothing Then Return outcome
+                If result Is Nothing Then
+                    outcome.FrameProblem = watch.Problem()
+                    DiagnosticLogService.LogAlways("FocusStack", $"Stapeln fehlgeschlagen: {Path.GetFileName(outcome.FrameProblem?.Path)} {outcome.FrameProblem?.Kind}")
+                    Return outcome
+                End If
                 outcome.Result = result
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)

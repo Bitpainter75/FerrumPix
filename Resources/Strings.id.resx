@@ -15735,4 +15735,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Foto acuan pilihan Anda. Satu klik lagi kembali ke otomatis, dengan kecerahan rata-rata dari semua foto.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Foto acuan otomatis: pada RAW hasil editnya berlaku, kecerahannya rata-rata dari semua foto. Klik untuk menetapkannya sebagai pilihan.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Foto acuan yang dipilih terlalu sedikit tumpang tindih dengan yang lain. Pilih foto lain, atau klik tombolnya untuk kembali ke otomatis.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Ukuran berbeda dari foto acuan: {0}</value></data>
 </root>

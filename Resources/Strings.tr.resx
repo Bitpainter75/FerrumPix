@@ -15735,4 +15735,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Sizin seçtiğiniz referans çekim. Bir tıklama daha otomatiğe döner; o zaman parlaklık tüm çekimlerin ortalamasıdır.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Otomatik referans çekim: RAW dosyalarında bunun düzenlemesi geçerlidir, parlaklık tüm çekimlerin ortalamasıdır. Tıklama onu kalıcı olarak seçer.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Seçilen referans çekim diğerleriyle çok az örtüşüyor. Başka birini seçin veya düğmesine tıklayarak otomatiğe dönün.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Boyutları referans çekimden farklı: {0}</value></data>
 </root>

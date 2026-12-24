@@ -15731,4 +15731,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Itse valittu viitekuva. Uusi napsautus palaa automatiikkaan, jolloin kirkkaus on kaikkien kuvien keskiarvo.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automaattinen viitekuva: RAW-kuvissa käytetään sen muokkauksia, kirkkaus on kaikkien kuvien keskiarvo. Napsautus valitsee sen pysyvästi.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Valittu viitekuva menee liian vähän päällekkäin muiden kanssa. Valitse toinen tai palaa automatiikkaan napsauttamalla sen painiketta.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Eri mitat kuin vertailukuvalla: {0}</value></data>
 </root>

@@ -1322,10 +1322,13 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Laedt eine Aufnahme voll fuer den Kern: eine RAW als Kamera-RGB, ein fertiges Bild in
-        ''' den Werten seiner Datei (FocusStackImageInput).</summary>
+        ''' den Werten seiner Datei (FocusStackImageInput). Nothing, wenn sie sich nicht lesen laesst; fehlt
+        ''' nur der Speicher, eine OutOfMemoryException, damit der Lauf den Mangel nennt.</summary>
         Private Function DecodeFrame(path As String) As LinearDngImage
-            If IsImageSeries Then Return FocusStackImageInput.Load(path)
-            Return RawDecodeService.TryDecodeCameraRgb(path)
+            Dim forChecks = SeriesLoaderForChecks.Value
+            If forChecks IsNot Nothing Then Return forChecks(path)
+            If IsImageSeries Then Return FocusStackImageInput.LoadValues(path, throwWithoutMemory:=True)
+            Return RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True)
         End Function
 
         Private ReadOnly Property FileSuffix As String
@@ -2241,7 +2244,7 @@ Namespace ViewModels
                 Await RunAsync()
             Catch ex As Exception
                 DiagnosticLogService.LogException("Merge.Run", ex)
-                StatusText = If(IsFocusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
+                StatusText = RunFailureText(PanoramaMemory.IsShortageOrNoBitmap(ex), Nothing, Nothing, IsFocusStack)
             End Try
         End Sub
 
@@ -2360,6 +2363,7 @@ Namespace ViewModels
                     Dim width, height As Integer
                     Dim note = ""
                     Dim cancelled As Boolean
+                    Dim runFailure = ""
                     If focusStack Then
                         Dim aligned As Action(Of FocusStackFrameReport) =
                             Sub(report) ShowProgressFrame(report.Path, report.PlacedTransform(), report.Brightness, cancel.Token, report.PlacedField())
@@ -2375,6 +2379,7 @@ Namespace ViewModels
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
                         _lastStack = outcome
+                        runFailure = RunFailureText(outcome.NotEnoughMemory, outcome.FrameProblem, outcome.FailedCheck, focusStack)
                         success = outcome.Success
                         cancelled = outcome.Cancelled
                         start = outcome.StartRecipe
@@ -2396,6 +2401,7 @@ Namespace ViewModels
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
                         _lastHdr = outcome
+                        runFailure = RunFailureText(outcome.NotEnoughMemory, outcome.FrameProblem, outcome.FailedCheck, focusStack)
                         success = outcome.Success
                         cancelled = outcome.Cancelled
                         start = outcome.StartRecipe
@@ -2412,7 +2418,7 @@ Namespace ViewModels
                         Return False
                     End If
                     If Not success Then
-                        StatusText = If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
+                        StatusText = runFailure
                         Return False
                     End If
                     _workResultPath = workTarget

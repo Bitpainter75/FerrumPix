@@ -15731,4 +15731,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Опорный снимок, выбранный вами. Ещё один щелчок возвращает автоматический выбор, при котором яркость равна средней по всем снимкам.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Автоматический опорный снимок: для RAW применяется его обработка, яркость равна средней по всем снимкам. Щелчок закрепляет его как ваш выбор.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Выбранный опорный снимок слишком мало перекрывается с остальными. Выберите другой или щёлкните его кнопку, чтобы вернуться к автоматическому выбору.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Размеры отличаются от опорного снимка: {0}</value></data>
 </root>

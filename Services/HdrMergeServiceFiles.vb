@@ -86,6 +86,10 @@ Namespace Services
         Public Property Cancelled As Boolean
         ''' <summary>Gescheitert, weil der Arbeitsspeicher nicht reichte (keine unlesbare Datei).</summary>
         Public Property NotEnoughMemory As Boolean
+        ''' <summary>Gescheitert an dieser Aufnahme (nicht lesbar oder andere Masse), sonst Nothing.</summary>
+        Public Property FrameProblem As MergeFrameProblem
+        ''' <summary>Gescheitert an der Vorpruefung: ihr Ergebnis, sonst Nothing.</summary>
+        Public Property FailedCheck As HdrMergeCheck
         ''' <summary>Die geschriebene Datei, leer ohne.</summary>
         Public Property TargetPath As String = ""
         Public Property Result As HdrMergeResult
@@ -243,6 +247,7 @@ Namespace Services
                 Return outcome
             End Try
             If Not check.CanMerge Then
+                outcome.FailedCheck = check
                 DiagnosticLogService.LogAlways("HdrMerge", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, Drehung gleich {check.SameRotation}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
             End If
@@ -259,11 +264,16 @@ Namespace Services
                 .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
                            If(images, Function() FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
                               Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))}).ToList()
+            Dim watch As New MergeFrameWatch(referencePath)
+            For Each frame In frames
+                frame.Load = watch.Watch(frame.Path, frame.Load)
+            Next
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
                 Dim result = Merge(frames, referenceIndex, options, progress, cancellation)
                 If result Is Nothing Then
-                    DiagnosticLogService.LogAlways("HdrMerge", "Zusammenfuegen fehlgeschlagen (Aufnahme nicht lesbar oder andere Masse)")
+                    outcome.FrameProblem = watch.Problem()
+                    DiagnosticLogService.LogAlways("HdrMerge", $"Zusammenfuegen fehlgeschlagen: {Path.GetFileName(outcome.FrameProblem?.Path)} {outcome.FrameProblem?.Kind}")
                     Return outcome
                 End If
                 outcome.Result = result

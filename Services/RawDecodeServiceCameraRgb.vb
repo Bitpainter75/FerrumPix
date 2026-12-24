@@ -23,8 +23,13 @@ Namespace Services
     ' inv(rgb_cam) * inv(xyz_rgb). Eine DNG mit dieser Matrix ergibt in LibRaw wieder dieselben rgb_cam
     ' und pre_mul.
     '
-    ' NICHT ABGEDECKT (dann Nothing): Kameras ohne LibRaw-Matrix (eigene Tabelle), Daten mit schon
-    ' angewandtem Weissabgleich, einkanalige und vierfarbige Sensoren.
+    ' KAMERAS OHNE LIBRAW-MATRIX: rgb_cam und pre_mul kommen aus der eigenen Tabelle
+    ' (CameraColorMatrixTable). Die Pixel sind dieselben wie bei jeder anderen Kamera, denn im
+    ' Kameraraum wendet LibRaw keine Matrix an. Die DNG traegt die Matrix dann selbst; beim Oeffnen
+    ' meldet LibRaw sie, und OwnCameraMatrix greift nicht ein zweites Mal.
+    '
+    ' NICHT ABGEDECKT (dann Nothing): Kameras, fuer die weder LibRaw noch die eigene Tabelle eine Matrix
+    ' hat, Daten mit schon angewandtem Weissabgleich, einkanalige und vierfarbige Sensoren.
     Partial Public NotInheritable Class RawDecodeService
 
         ''' <summary>sRGB (D65) nach XYZ, wie LibRaw sie fuehrt (xyz_rgb in dcraw).</summary>
@@ -96,11 +101,17 @@ Namespace Services
                 If CheckedForMemory(UnpackChecked(handle, path), throwWithoutMemory) <> 0 Then Return Nothing
                 ApplyDngBadPixels(handle, path)
                 TryApplyLevelOverride(handle, path)
-                If OwnCameraMatrix(handle) IsNot Nothing OrElse HasBakedWhiteBalance(handle) Then Return Nothing
+                If HasBakedWhiteBalance(handle) Then Return Nothing
+                ' Kennt LibRaw die Kamera nicht, stehen dort Einheitsmatrix und 1/1/1; dann kommen beide aus
+                ' der eigenen Tabelle, wie in ReadColorFactsFromHandle.
+                Dim own = OwnCameraMatrix(handle)
                 Dim camMul = AsShotMultipliers(handle, path)
+                ' Ohne lesbaren Aufnahme-Weissabgleich gilt fuer diese Kameras Tageslicht, wie beim Entwickeln
+                ' der RAW; das Aufnahmeweiss der DNG ist dann dasselbe.
+                If own IsNot Nothing AndAlso Not AreUsableMultipliers(camMul) Then camMul = own.DaylightMultipliers
                 If Not AreUsableMultipliers(camMul) Then Return Nothing
-                Dim rgbCam = ReadRgbCamMatrix(handle)
-                Dim preMul = ReadFourMultipliers(_getPreMul, handle)
+                Dim rgbCam = If(own?.RgbFromCamera, ReadRgbCamMatrix(handle))
+                Dim preMul = If(own?.DaylightMultipliers, ReadFourMultipliers(_getPreMul, handle))
                 If Not IsUsableCameraMatrix(rgbCam) OrElse Not preMul.Take(3).All(Function(v) v > 0 AndAlso Single.IsFinite(v)) Then Return Nothing
                 Dim colorMatrix = ColorMatrixFrom(rgbCam, preMul)
                 If colorMatrix Is Nothing Then Return Nothing

@@ -15735,4 +15735,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>직접 선택한 기준 사진입니다. 한 번 더 클릭하면 자동으로 돌아가며, 밝기는 모든 사진의 평균이 됩니다.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>자동으로 정한 기준 사진: RAW에서는 이 사진의 편집 내용이 적용되고, 밝기는 모든 사진의 평균입니다. 클릭하면 직접 선택한 것으로 고정됩니다.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>선택한 기준 사진이 다른 사진과 너무 적게 겹칩니다. 다른 사진을 선택하거나 해당 버튼을 클릭해 자동으로 돌아가세요.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>기준 사진과 크기가 다름: {0}</value></data>
 </root>

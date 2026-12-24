@@ -15731,4 +15731,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>自分で選んだ基準ショットです。もう一度クリックすると自動に戻り、明るさは全ショットの平均になります。</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>自動で選ばれた基準ショットです。RAW ではこのショットの編集内容が適用され、明るさは全ショットの平均です。クリックすると固定します。</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>選んだ基準ショットは他のショットとの重なりが少なすぎます。別のショットを選ぶか、そのボタンをクリックして自動に戻してください。</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>基準ショットとサイズが異なります: {0}</value></data>
 </root>

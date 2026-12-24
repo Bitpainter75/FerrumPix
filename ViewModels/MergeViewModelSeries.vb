@@ -32,7 +32,8 @@ Namespace ViewModels
     ' in der Arbeitsflaeche oeffnen). Bezugsaufnahme ist die Vorgabe der Arbeitsflaeche (die mittlere).
     Partial Public Class MergeViewModel
 
-        ''' <summary>Ersetzt fuer die Pruefung das Lesen der Aufnahmen, nur in deren Ausfuehrungskontext.</summary>
+        ''' <summary>Ersetzt fuer die Pruefung das Lesen der Aufnahmen, nur in deren Ausfuehrungskontext, bei
+        ''' mehreren Reihen und bei der Einzelreihe der Arbeitsflaeche (DecodeFrame).</summary>
         Friend Shared ReadOnly SeriesLoaderForChecks As New AsyncLocal(Of Func(Of String, LinearDngImage))()
 
         ''' <summary>Rechnet die Reihen nacheinander. Laeuft schon ein Auftrag der Arbeitsflaeche, wartet
@@ -108,6 +109,7 @@ Namespace ViewModels
             Dim focusStack = kind = MergeKind.FocusStack
             Dim outcome As New MergeSeriesOutcome With {.Paths = paths}
             Dim failedText = If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
+            Dim runFailure = ""
             Dim target = ""
             ' Was die Automatik des Entrauschens schon gelesen hat, fuer das Zusammenfuegen danach.
             Dim store As New MergeFrameStore()
@@ -188,6 +190,7 @@ Namespace ViewModels
                     success = run.Success
                     cancelled = run.Cancelled
                     outcome.NotEnoughMemory = run.NotEnoughMemory
+                    runFailure = RunFailureText(run.NotEnoughMemory, run.FrameProblem, run.FailedCheck, focusStack)
                     start = run.StartRecipe
                     width = run.ResultWidth
                     height = run.ResultHeight
@@ -202,6 +205,7 @@ Namespace ViewModels
                     success = run.Success
                     cancelled = run.Cancelled
                     outcome.NotEnoughMemory = run.NotEnoughMemory
+                    runFailure = RunFailureText(run.NotEnoughMemory, run.FrameProblem, run.FailedCheck, focusStack)
                     start = run.StartRecipe
                     width = run.ResultWidth
                     height = run.ResultHeight
@@ -215,7 +219,7 @@ Namespace ViewModels
                     Return outcome
                 End If
                 If Not success Then
-                    outcome.Message = If(outcome.NotEnoughMemory, SeriesShortageText(), failedText)
+                    outcome.Message = runFailure
                     Return outcome
                 End If
                 checkpoint.Width = width
@@ -273,10 +277,28 @@ Namespace ViewModels
             Return LocalizationService.T("Der Arbeitsspeicher hat für diese Reihe nicht gereicht.")
         End Function
 
+        ''' <summary>Warum ein Lauf ohne Ergebnis blieb, fuer die Arbeitsflaeche und mehrere Reihen: fehlender
+        ''' Speicher, die Aufnahme, die sich nicht lesen liess oder andere Masse hat, die Vorpruefung;
+        ''' sonst der allgemeine Satz.</summary>
+        Private Shared Function RunFailureText(notEnoughMemory As Boolean, problem As MergeFrameProblem, failedCheck As HdrMergeCheck,
+                                               focusStack As Boolean) As String
+            If notEnoughMemory Then Return SeriesShortageText()
+            If problem IsNot Nothing Then
+                Dim name = Path.GetFileName(problem.Path)
+                If problem.Kind = MergeFrameProblemKind.DifferentSize Then
+                    Return String.Format(LocalizationService.T("Andere Maße als die Bezugsaufnahme: {0}"), name)
+                End If
+                Return String.Format(If(RawPreviewService.IsCameraRaw(problem.Path), LocalizationService.T("Nicht als RAW lesbar: {0}"), LocalizationService.T("Nicht lesbar: {0}")), name)
+            End If
+            If failedCheck IsNot Nothing Then Return SeriesProblemText(failedCheck, focusStack)
+            Return If(focusStack, LocalizationService.T("Fokusstapel konnte nicht erstellt werden"), LocalizationService.T("HDR konnte nicht erstellt werden"))
+        End Function
+
         ''' <summary>Warum eine Reihe nicht passt, mit denselben Saetzen wie die Arbeitsflaeche.</summary>
         Private Shared Function SeriesProblemText(check As HdrMergeCheck, focusStack As Boolean) As String
             If check.Unsupported.Count > 0 Then
-                Return String.Format(If(focusStack, LocalizationService.T("Nicht lesbar: {0}"), LocalizationService.T("Nicht als RAW lesbar: {0}")),
+                Return String.Format(If(focusStack OrElse Not check.Unsupported.All(Function(p) RawPreviewService.IsCameraRaw(p)),
+                                        LocalizationService.T("Nicht lesbar: {0}"), LocalizationService.T("Nicht als RAW lesbar: {0}")),
                                      String.Join(", ", check.Unsupported.Select(Function(p) Path.GetFileName(p))))
             End If
             If check.MixedKinds Then Return LocalizationService.T("RAW und fertige Bilder lassen sich nicht zusammen stapeln. Entweder nur RAW oder nur TIFF, JPEG und PNG wählen.")

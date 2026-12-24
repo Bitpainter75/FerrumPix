@@ -15731,4 +15731,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Zdjęcie odniesienia wybrane przez Ciebie. Kolejne kliknięcie przywraca tryb automatyczny, w którym jasność jest średnią ze wszystkich zdjęć.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatyczne zdjęcie odniesienia: w plikach RAW obowiązuje jego edycja, a jasność jest średnią ze wszystkich zdjęć. Kliknięcie wybiera je na stałe.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Wybrane zdjęcie odniesienia zbyt mało zachodzi na pozostałe. Wybierz inne albo kliknij jego przycisk, aby wrócić do trybu automatycznego.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Inne wymiary niż zdjęcie odniesienia: {0}</value></data>
 </root>

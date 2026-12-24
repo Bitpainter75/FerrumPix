@@ -15691,4 +15691,5 @@
   <data name="Selbst_gew_hlte_Bezugsaufnahme_Noch_ein_Klick_ke_5caccd5e" xml:space="preserve"><value>Scatto di riferimento scelto da te. Un altro clic torna all'automatico, dove la luminosità è la media di tutti gli scatti.</value></data>
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Scatto di riferimento automatico: con i RAW valgono le sue modifiche, la luminosità è la media di tutti gli scatti. Un clic lo fissa come scelta.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Lo scatto di riferimento scelto si sovrappone troppo poco agli altri. Scegline un altro o torna all'automatico con un clic sul suo pulsante.</value></data>
+  <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Dimensioni diverse dallo scatto di riferimento: {0}</value></data>
 </root>
