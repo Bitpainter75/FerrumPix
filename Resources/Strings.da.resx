@@ -14605,8 +14605,8 @@
   <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
     <value>Hukommelsesbehov ca. {0} GB</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
-    <value>Den ledige hukommelse rækker sandsynligvis ikke. Luk andre programmer eller vælg færre optagelser.</value>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_28605905" xml:space="preserve">
+    <value>Den ledige hukommelse rækker sandsynligvis ikke. Du kan stadig forsøge at sammenføje, men det kan tage længere tid. Det hjælper at lukke andre programmer.</value>
   </data>
   <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
     <value>Lys mere end fem trin over referenceoptagelsen bliver klippet. Vælg en mørkere referenceoptagelse.</value>
@@ -15136,8 +15136,8 @@
   <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
     <value>Serie {0} af {1}: {2} ({3} % i alt)</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
-    <value>Den ledige hukommelse rækker sandsynligvis ikke til denne serie.</value>
+  <data name="Der_Arbeitsspeicher_hat_f_r_diese_Reihe_nicht_ge_8026ae04" xml:space="preserve">
+    <value>Der var ikke hukommelse nok til denne serie.</value>
   </data>
   <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
     <value>Serie {0}: {1} billeder</value>

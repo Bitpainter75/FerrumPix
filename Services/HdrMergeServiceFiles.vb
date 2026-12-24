@@ -84,6 +84,8 @@ Namespace Services
     Public NotInheritable Class HdrMergeOutcome
         Public Property Success As Boolean
         Public Property Cancelled As Boolean
+        ''' <summary>Gescheitert, weil der Arbeitsspeicher nicht reichte (keine unlesbare Datei).</summary>
+        Public Property NotEnoughMemory As Boolean
         ''' <summary>Die geschriebene Datei, leer ohne.</summary>
         Public Property TargetPath As String = ""
         Public Property Result As HdrMergeResult
@@ -119,16 +121,19 @@ Namespace Services
         ''' <param name="pixelBytes">Bedarf je Punkt fuer die Schaetzung, ab Werk der des HDR.</param>
         ''' <param name="allowImages">Auch fertige Bilder (TIFF mit Ganzzahlen, JPEG, PNG) annehmen: der
         ''' Fokusstapel im Farbraum der Bilder, HDR als Belichtungsverschmelzung. Gemischt mit RAW nie.</param>
+        ''' <param name="throwWithoutMemory">Fehlender Speicher beim Lesen eines fertigen Bildes wird zur
+        ''' OutOfMemoryException, statt das Bild als nicht lesbar zu melden.</param>
         Public Shared Function CheckSources(paths As IEnumerable(Of String), Optional keepOrder As Boolean = False,
                                             Optional pixelBytes As Long = BytesPerPixel,
-                                            Optional allowImages As Boolean = False) As HdrMergeCheck
+                                            Optional allowImages As Boolean = False,
+                                            Optional throwWithoutMemory As Boolean = False) As HdrMergeCheck
             Dim result As New HdrMergeCheck()
             For Each path In If(paths, Enumerable.Empty(Of String)()).Where(Function(p) Not String.IsNullOrWhiteSpace(p)).Distinct(StringComparer.Ordinal)
                 Dim info As New HdrSourceInfo With {.Path = path}
                 If allowImages AndAlso FocusStackImageInput.IsStackImage(path) Then
                     ' Fertiges Bild: die Groesse und, fuer Reihenfolge und Faktor der Belichtungsverschmelzung,
                     ' Zeit, Blende und ISO aus dem EXIF (fehlen sie, bleibt die Reihenfolge der Auswahl).
-                    Dim size = FocusStackImageInput.ReadSize(path)
+                    Dim size = FocusStackImageInput.ReadSize(path, throwWithoutMemory)
                     info.IsImage = True
                     info.Width = size.Width
                     info.Height = size.Height
@@ -229,7 +234,14 @@ Namespace Services
                 If String.Equals(paths(i), referencePath, StringComparison.Ordinal) Then referenceIndex = i
             Next
             If referenceIndex < 0 Then Return outcome
-            Dim check = CheckSources(paths, allowImages:=True)
+            Dim check As HdrMergeCheck
+            Try
+                check = CheckSources(paths, allowImages:=True, throwWithoutMemory:=True)
+            Catch ex As OutOfMemoryException
+                DiagnosticLogService.LogException("HdrMerge", ex)
+                outcome.NotEnoughMemory = True
+                Return outcome
+            End Try
             If Not check.CanMerge Then
                 DiagnosticLogService.LogAlways("HdrMerge", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, Drehung gleich {check.SameRotation}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
@@ -245,7 +257,8 @@ Namespace Services
                 .Path = p, .ExposureSeconds = infoByPath(p).ExposureSeconds,
                 .Aperture = infoByPath(p).Aperture, .Iso = infoByPath(p).Iso,
                 .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
-                           If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
+                           If(images, Function() FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
+                              Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
                 Dim result = Merge(frames, referenceIndex, options, progress, cancellation)
@@ -298,7 +311,7 @@ Namespace Services
                 outcome.ClippedSamples = image.Pixels.LongCount(Function(v) v > limit)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), TargetPathFor(paths(0)), targetPath)
                 Dim start = StartRecipeFrom(recipe)
-                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat) Then
+                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat, throwWithoutMemory:=True) Then
                     cancellation.ThrowIfCancellationRequested()
                     Return outcome
                 End If
@@ -311,7 +324,7 @@ Namespace Services
                     Dim auto = If(start?.Clone(), ImageAdjustments.ForUneditedRaw(target))
                     HdrAutoStart.ApplyTo(auto, target, image, If(options.CropToCommon, MergeCommonCrop.RegionOf(result.CommonRect, image.Width, image.Height), Nothing))
                     start = auto
-                    If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat) Then
+                    If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat, throwWithoutMemory:=True) Then
                         cancellation.ThrowIfCancellationRequested()
                         Return outcome
                     End If
@@ -333,6 +346,7 @@ Namespace Services
                 Return outcome
             Catch ex As Exception
                 DiagnosticLogService.LogException("HdrMerge", ex)
+                outcome.NotEnoughMemory = Not outcome.Success AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
                 Return outcome
             End Try
         End Function

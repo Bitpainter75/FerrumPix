@@ -14565,8 +14565,8 @@
   <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
     <value>Memoria necesaria unos {0} GB</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
-    <value>Probablemente la memoria libre no basta. Cierra otros programas o elige menos tomas.</value>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_28605905" xml:space="preserve">
+    <value>Probablemente la memoria libre no basta. Aun así puedes intentar la combinación, pero puede tardar más. Cerrar otros programas ayuda.</value>
   </data>
   <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
     <value>La luz a más de cinco pasos por encima de la toma de referencia se recorta. Elige una toma de referencia más oscura.</value>
@@ -15096,8 +15096,8 @@
   <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
     <value>Serie {0} de {1}: {2} ({3} % en total)</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
-    <value>La memoria libre probablemente no basta para esta serie.</value>
+  <data name="Der_Arbeitsspeicher_hat_f_r_diese_Reihe_nicht_ge_8026ae04" xml:space="preserve">
+    <value>No hubo memoria suficiente para esta serie.</value>
   </data>
   <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
     <value>Serie {0}: {1} tomas</value>

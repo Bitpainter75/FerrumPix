@@ -14583,8 +14583,8 @@
   <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
     <value>Speicherbedarf rund {0} GB</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
-    <value>Der freie Arbeitsspeicher reicht vermutlich nicht. Andere Programme schließen oder weniger Aufnahmen wählen.</value>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_28605905" xml:space="preserve">
+    <value>Der freie Arbeitsspeicher reicht vermutlich nicht. Das Zusammenfügen lässt sich trotzdem versuchen, kann aber länger dauern. Andere Programme zu schließen hilft.</value>
   </data>
   <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
     <value>Licht mehr als fünf Blenden über der Bezugsaufnahme wird abgeschnitten. Eine dunklere Bezugsaufnahme wählen.</value>
@@ -15114,8 +15114,8 @@
   <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
     <value>Reihe {0} von {1}: {2} ({3} % insgesamt)</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
-    <value>Der freie Arbeitsspeicher reicht für diese Reihe vermutlich nicht.</value>
+  <data name="Der_Arbeitsspeicher_hat_f_r_diese_Reihe_nicht_ge_8026ae04" xml:space="preserve">
+    <value>Der Arbeitsspeicher hat für diese Reihe nicht gereicht.</value>
   </data>
   <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
     <value>Reihe {0}: {1} Aufnahmen</value>

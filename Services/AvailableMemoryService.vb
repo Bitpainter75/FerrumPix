@@ -22,8 +22,12 @@ Namespace Services
         Private Sub New()
         End Sub
 
+        ''' <summary>Ersetzt fuer die Pruefung den freien Speicher (Byte), nur in deren Ausfuehrungskontext.</summary>
+        Friend Shared ReadOnly AvailableBytesForChecks As New Threading.AsyncLocal(Of Long?)()
+
         ''' <summary>Freier Speicher in Byte, 0 wenn unbekannt.</summary>
         Public Shared Function AvailableBytes() As Long
+            If AvailableBytesForChecks.Value.HasValue Then Return AvailableBytesForChecks.Value.Value
             Try
                 If OperatingSystem.IsLinux() Then
                     Dim fromKernel = ReadMemAvailable("/proc/meminfo")

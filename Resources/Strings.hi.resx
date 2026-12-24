@@ -14609,8 +14609,8 @@
   <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
     <value>आवश्यक मेमोरी लगभग {0} GB</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
-    <value>खाली मेमोरी शायद पर्याप्त नहीं है। दूसरे प्रोग्राम बंद करें या कम शॉट चुनें।</value>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_28605905" xml:space="preserve">
+    <value>खाली मेमोरी शायद पर्याप्त नहीं है। फिर भी आप मर्ज करके देख सकते हैं, लेकिन इसमें अधिक समय लग सकता है। दूसरे प्रोग्राम बंद करने से मदद मिलती है।</value>
   </data>
   <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
     <value>संदर्भ शॉट से पाँच स्टॉप से अधिक की रोशनी कट जाएगी। कोई गहरा संदर्भ शॉट चुनें।</value>
@@ -15140,8 +15140,8 @@
   <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
     <value>शृंखला {0} / {1}: {2} (कुल {3} %)</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
-    <value>इस शृंखला के लिए खाली मेमोरी शायद पर्याप्त नहीं है।</value>
+  <data name="Der_Arbeitsspeicher_hat_f_r_diese_Reihe_nicht_ge_8026ae04" xml:space="preserve">
+    <value>इस शृंखला के लिए मेमोरी पर्याप्त नहीं थी।</value>
   </data>
   <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
     <value>शृंखला {0}: {1} तस्वीरें</value>

@@ -164,7 +164,10 @@ Namespace Services
         ''' <param name="keepProfile">True laesst die Bildpunkte in den Werten der Datei (keine
         ''' Umrechnung des eingebetteten Profils nach sRGB); fuer den Fokusstapel aus TIFF, der im
         ''' Farbraum der Quellen rechnet und ihr Profil wieder einbettet.</param>
-        Friend Shared Function TryDecodeValues(path As String, keepProfile As Boolean) As SKBitmap
+        ''' <param name="throwWithoutMemory">Fehlt der Speicher fuer das Bild, eine OutOfMemoryException statt
+        ''' Nothing. Erst ab der gelesenen Groesse: scheitert schon der Kopf an einer unsinnigen Laenge, ist
+        ''' die Datei beschaedigt und nicht der Speicher knapp.</param>
+        Friend Shared Function TryDecodeValues(path As String, keepProfile As Boolean, Optional throwWithoutMemory As Boolean = False) As SKBitmap
             If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return Nothing
             ' Gleitkomma lehnt libtiffs RGBA-Schnittstelle ab; die Datei traegt lineares Licht und
             ' geht wie ein entwickeltes RAW durch die RAW-Grundstufe, hier mit deren Vorgaben.
@@ -174,6 +177,7 @@ Namespace Services
             ' ShallowFromDeep). Alle anderen gehen den Weg darunter.
             Dim fromDeep = If(keepProfile, Nothing, ShallowFromDeep(path))
             If fromDeep IsNot Nothing Then Return fromDeep
+            Dim sizeKnown = False
             Try
                 Using tif = Tiff.Open(path, "r")
                     If tif Is Nothing Then Return Nothing
@@ -186,6 +190,7 @@ Namespace Services
                     If width <= 0 OrElse height <= 0 Then Return Nothing
                     If CLng(width) * CLng(height) > MaxPixels Then Return Nothing
 
+                    sizeKnown = True
                     Dim raster(width * height - 1) As Integer
                     ' Die eigene Ausrichtung als Ziel: libtiff ruehrt die Lage dann nicht an.
                     Dim orientationValue = ReadOrientationValue(tif)
@@ -253,11 +258,14 @@ Namespace Services
                             If Not Object.ReferenceEquals(managed, bitmap) Then bitmap.Dispose()
                             Return managed
                         End Using
-                    Catch
+                    Catch ex As Exception
                         bitmap.Dispose()
+                        If throwWithoutMemory AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex) Then Throw
                         Return Nothing
                     End Try
                 End Using
+            Catch ex As Exception When throwWithoutMemory AndAlso sizeKnown AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
+                Throw New OutOfMemoryException(ex.Message, ex)
             Catch
                 Return Nothing
             End Try
@@ -454,10 +462,12 @@ Namespace Services
         End Function
 
         ''' <summary>Wie <see cref="TryDecodeDeep"/>; mit <paramref name="keepProfile"/> bleiben die
-        ''' Werte der Datei (keine Umrechnung des Profils nach sRGB), fuer den Fokusstapel aus TIFF.</summary>
-        Friend Shared Function TryDecodeDeepValues(path As String, keepProfile As Boolean) As SKBitmap
+        ''' Werte der Datei (keine Umrechnung des Profils nach sRGB), fuer den Fokusstapel aus TIFF.
+        ''' <paramref name="throwWithoutMemory"/> wie bei <see cref="TryDecodeValues"/>.</summary>
+        Friend Shared Function TryDecodeDeepValues(path As String, keepProfile As Boolean, Optional throwWithoutMemory As Boolean = False) As SKBitmap
             If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return Nothing
             EnsureSilentHandler()
+            Dim sizeKnown = False
             Try
                 Using tif = Tiff.Open(path, "r")
                     If tif Is Nothing Then Return Nothing
@@ -468,6 +478,7 @@ Namespace Services
                     Dim planes = If(layout.Separate, layout.Samples, 1)
                     Dim samplesPerPlane = If(layout.Separate, 1, layout.Samples)
 
+                    sizeKnown = True
                     ' Alle Werte der Seite, Zeile für Zeile, je Bildpunkt Samples Werte.
                     Dim values(width * layout.Samples * height - 1) As UShort
                     If tif.IsTiled() Then
@@ -523,7 +534,10 @@ Namespace Services
                     width = placement.Width
                     height = placement.Height
                     Dim bitmap = ImageProcessor.NewDeepBitmap(width, height, SKAlphaType.Opaque)
-                    If bitmap Is Nothing Then Return Nothing
+                    If bitmap Is Nothing Then
+                        If throwWithoutMemory Then Throw New OutOfMemoryException("TIFF mit 16 Bit")
+                        Return Nothing
+                    End If
                     Try
                         Dim row(width * 4 - 1) As Short
                         Dim target = bitmap.GetPixels()
@@ -555,11 +569,14 @@ Namespace Services
                             If Not Object.ReferenceEquals(managed, bitmap) Then bitmap.Dispose()
                             Return managed
                         End Using
-                    Catch
+                    Catch ex As Exception
                         bitmap.Dispose()
+                        If throwWithoutMemory AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex) Then Throw
                         Return Nothing
                     End Try
                 End Using
+            Catch ex As Exception When throwWithoutMemory AndAlso sizeKnown AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
+                Throw New OutOfMemoryException(ex.Message, ex)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Tiff.TryDecodeDeep", ex)
                 Return Nothing

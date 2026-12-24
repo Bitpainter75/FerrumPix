@@ -98,6 +98,8 @@ Namespace Services
     Public NotInheritable Class FocusStackOutcome
         Public Property Success As Boolean
         Public Property Cancelled As Boolean
+        ''' <summary>Gescheitert, weil der Arbeitsspeicher nicht reichte (keine unlesbare Datei).</summary>
+        Public Property NotEnoughMemory As Boolean
         Public Property TargetPath As String = ""
         Public Property Result As FocusStackResult
         ''' <summary>Das Startrezept des Ergebnisses (<see cref="FocusStackService.StartRecipeFrom"/>).</summary>
@@ -1161,7 +1163,14 @@ Namespace Services
                 If String.Equals(paths(i), referencePath, StringComparison.Ordinal) Then referenceIndex = i
             Next
             If referenceIndex < 0 Then Return outcome
-            Dim check = HdrMergeService.CheckSources(paths, keepOrder:=True, pixelBytes:=BytesPerPixel, allowImages:=True)
+            Dim check As HdrMergeCheck
+            Try
+                check = HdrMergeService.CheckSources(paths, keepOrder:=True, pixelBytes:=BytesPerPixel, allowImages:=True, throwWithoutMemory:=True)
+            Catch ex As OutOfMemoryException
+                DiagnosticLogService.LogException("FocusStack", ex)
+                outcome.NotEnoughMemory = True
+                Return outcome
+            End Try
             If Not check.CanMerge Then
                 DiagnosticLogService.LogAlways("FocusStack", $"Quellen passen nicht: Kamera gleich {check.SameCamera}, Masse gleich {check.SameSize}, Drehung gleich {check.SameRotation}, gemischt {check.MixedKinds}, nicht lesbar {check.Unsupported.Count}")
                 Return outcome
@@ -1171,7 +1180,8 @@ Namespace Services
             outcome.IsImageSeries = images
             Dim frames = paths.Select(Function(p) New HdrMergeFrame With {.Path = p,
                 .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
-                           If(images, Function() FocusStackImageInput.Load(p), Function() RawDecodeService.TryDecodeCameraRgb(p)))}).ToList()
+                           If(images, Function() FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
+                              Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))}).ToList()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
                 Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing)
@@ -1218,7 +1228,7 @@ Namespace Services
                 image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts, ghostStrength, finish)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), HdrMergeService.TargetPathFor(paths(0), FileSuffix), targetPath)
                 Dim start = StartRecipeFrom(recipe)
-                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation) Then
+                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, throwWithoutMemory:=True) Then
                     cancellation.ThrowIfCancellationRequested()
                     Return outcome
                 End If
@@ -1237,6 +1247,7 @@ Namespace Services
                 Return outcome
             Catch ex As Exception
                 DiagnosticLogService.LogException("FocusStack", ex)
+                outcome.NotEnoughMemory = Not outcome.Success AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
                 Return outcome
             End Try
         End Function

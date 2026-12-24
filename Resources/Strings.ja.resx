@@ -14605,8 +14605,8 @@
   <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
     <value>必要なメモリ 約 {0} GB</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
-    <value>空きメモリが足りない可能性があります。他のプログラムを閉じるか、ショットの数を減らしてください。</value>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_28605905" xml:space="preserve">
+    <value>空きメモリが足りない可能性があります。それでも合成を試すことはできますが、時間が長くかかる場合があります。他のプログラムを閉じると改善します。</value>
   </data>
   <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
     <value>基準ショットより 5 段以上明るい光はクリップされます。より暗い基準ショットを選んでください。</value>
@@ -15136,8 +15136,8 @@
   <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
     <value>シリーズ {0}/{1}: {2}（全体 {3} %）</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
-    <value>このシリーズには空きメモリが足りない可能性があります。</value>
+  <data name="Der_Arbeitsspeicher_hat_f_r_diese_Reihe_nicht_ge_8026ae04" xml:space="preserve">
+    <value>このシリーズにはメモリが足りませんでした。</value>
   </data>
   <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
     <value>シリーズ {0}: {1} 枚</value>

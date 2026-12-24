@@ -59,6 +59,27 @@ Namespace Services
             Dim several = TryCast(ex, AggregateException)
             Return several IsNot Nothing AndAlso several.Flatten().InnerExceptions.Any(Function(inner) TypeOf inner Is OutOfMemoryException)
         End Function
+
+        ''' <summary>Der Text, mit dem SKBitmap meldet, dass es seine Bildpunkte nicht anlegen konnte. Es wirft
+        ''' dafuer eine einfache Exception ohne eigenen Typ.</summary>
+        Private Const NoBitmapMessage As String = "Unable to allocate pixels for the bitmap."
+
+        ''' <summary>Wie <see cref="IsShortage"/>, dazu ein Bitmap, fuer das Skia keinen Speicher bekam. Fuer
+        ''' HDR, Belichtungsverschmelzung und Fokusstapel samt dem Leser ihrer fertigen Bilder.</summary>
+        Public Shared Function IsShortageOrNoBitmap(ex As Exception) As Boolean
+            Return IsShortage(ex) OrElse (ex IsNot Nothing AndAlso ex.GetType() Is GetType(Exception) AndAlso
+                                          String.Equals(ex.Message, NoBitmapMessage, StringComparison.Ordinal))
+        End Function
+
+        ''' <summary>Nach einem Lauf, dem der Speicher fehlte: gibt seine Puffer zurueck, bevor der naechste
+        ''' beginnt, auch die nativen, die erst mit dem Finalisierer gehen, und die zuletzt gelesene RAW.</summary>
+        Public Shared Sub ReleaseAfterShortage()
+            RawDecodeService.ClearCache()
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking:=True, compacting:=False)
+            GC.WaitForPendingFinalizers()
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking:=True, compacting:=True)
+            NativeHeap.TrimSoon()
+        End Sub
     End Class
 
 End Namespace

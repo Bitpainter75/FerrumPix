@@ -50,13 +50,15 @@ Namespace Services
             Return ext = ".tif" OrElse ext = ".tiff"
         End Function
 
-        ''' <summary>Breite und Hoehe nach der Ausrichtung der Datei, (0, 0) wenn unlesbar.</summary>
-        Public Shared Function ReadSize(path As String) As (Width As Integer, Height As Integer)
+        ''' <summary>Breite und Hoehe nach der Ausrichtung der Datei, (0, 0) wenn unlesbar. Mit
+        ''' <paramref name="throwWithoutMemory"/> wird fehlender Speicher zur OutOfMemoryException: ein TIFF
+        ''' wird dafuer ganz gelesen.</summary>
+        Public Shared Function ReadSize(path As String, Optional throwWithoutMemory As Boolean = False) As (Width As Integer, Height As Integer)
             Try
                 If IsTiff(path) Then
                     ' Der Leser legt die Ausrichtung an; die Groesse kommt deshalb aus dem gelesenen Bild,
                     ' nicht aus dem Kopf (sonst stuenden gedrehte Aufnahmen quer).
-                    Using bitmap = DecodeValues(path)
+                    Using bitmap = DecodeValues(path, throwWithoutMemory)
                         Return If(bitmap Is Nothing, (0, 0), (bitmap.Width, bitmap.Height))
                     End Using
                 End If
@@ -68,6 +70,8 @@ Namespace Services
                                   origin = SKEncodedOrigin.RightBottom OrElse origin = SKEncodedOrigin.LeftBottom
                     Return If(swapped, (h, w), (w, h))
                 End Using
+            Catch ex As OutOfMemoryException When throwWithoutMemory
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("FocusStackImage.ReadSize", ex)
                 Return (0, 0)
@@ -76,11 +80,12 @@ Namespace Services
 
         ''' <summary>Die Bildpunkte in den Werten der Datei (keine Umrechnung des Profils), aufrecht.
         ''' TIFF mit 16 Bit als Rgba16161616, sonst Bgra8888 bzw. bei JPEG und PNG RgbaF16. Nothing,
-        ''' wenn unlesbar.</summary>
-        Private Shared Function DecodeValues(path As String) As SKBitmap
+        ''' wenn unlesbar; fehlt beim TIFF nur der Speicher, mit <paramref name="throwWithoutMemory"/> eine
+        ''' OutOfMemoryException.</summary>
+        Private Shared Function DecodeValues(path As String, throwWithoutMemory As Boolean) As SKBitmap
             If IsTiff(path) Then
-                If TiffPreviewService.IsDeepTiff(path) Then Return TiffPreviewService.TryDecodeDeepValues(path, keepProfile:=True)
-                Return TiffPreviewService.TryDecodeValues(path, keepProfile:=True)
+                If TiffPreviewService.IsDeepTiff(path) Then Return TiffPreviewService.TryDecodeDeepValues(path, keepProfile:=True, throwWithoutMemory:=throwWithoutMemory)
+                Return TiffPreviewService.TryDecodeValues(path, keepProfile:=True, throwWithoutMemory:=throwWithoutMemory)
             End If
             Using codec = SKCodec.Create(path)
                 If codec Is Nothing Then Return Nothing
@@ -108,7 +113,7 @@ Namespace Services
         ''' Speicher zur OutOfMemoryException, statt wie eine unlesbare Datei Nothing zu ergeben.</summary>
         Friend Shared Function LoadValues(path As String, throwWithoutMemory As Boolean) As LinearDngImage
             Try
-                Using bitmap = DecodeValues(path)
+                Using bitmap = DecodeValues(path, throwWithoutMemory)
                     If bitmap Is Nothing Then Return Nothing
                     Dim values = ReadValues(bitmap)
                     If values Is Nothing Then Return Nothing
@@ -125,6 +130,8 @@ Namespace Services
                 End Using
             Catch ex As OutOfMemoryException When throwWithoutMemory
                 Throw
+            Catch ex As Exception When throwWithoutMemory AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
+                Throw New OutOfMemoryException(ex.Message, ex)
             Catch ex As Exception
                 DiagnosticLogService.LogException("FocusStackImage.Load", ex)
                 Return Nothing

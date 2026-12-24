@@ -1938,7 +1938,7 @@ Namespace ViewModels
             Next
             Dim warnings As New List(Of String)()
             If check.MemoryTight Then
-                warnings.Add(LocalizationService.T("Der freie Arbeitsspeicher reicht vermutlich nicht. Andere Programme schließen oder weniger Aufnahmen wählen."))
+                warnings.Add(LocalizationService.T("Der freie Arbeitsspeicher reicht vermutlich nicht. Das Zusammenfügen lässt sich trotzdem versuchen, kann aber länger dauern. Andere Programme zu schließen hilft."))
             End If
             Dim span = If(reference < 0, Double.NaN, check.StopsAboveReference(reference))
             If IsRawHdr AndAlso Not Double.IsNaN(span) AndAlso span > LinearDngWriterService.MaxHeadroomStops + 0.05 Then
@@ -5130,12 +5130,14 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Die Vorpruefung einer Reihe samt Schaetzung des Arbeitsspeichers. Arbeitsflaeche und
-        ''' mehrere Reihen rufen beide diese eine Stelle, damit sie dieselbe Schaetzung lesen.</summary>
-        Friend Shared Function CheckSeries(kind As MergeKind, paths As IEnumerable(Of String)) As HdrMergeCheck
+        ''' mehrere Reihen rufen beide diese eine Stelle, damit sie dieselbe Schaetzung lesen. Mit
+        ''' <paramref name="throwWithoutMemory"/> wird fehlender Speicher beim Lesen zur
+        ''' OutOfMemoryException, statt eine Aufnahme als nicht lesbar zu melden.</summary>
+        Friend Shared Function CheckSeries(kind As MergeKind, paths As IEnumerable(Of String), Optional throwWithoutMemory As Boolean = False) As HdrMergeCheck
             Dim focusStack = kind = MergeKind.FocusStack
             Dim check = HdrMergeService.CheckSources(paths, keepOrder:=focusStack,
                                                      pixelBytes:=If(focusStack, FocusStackService.BytesPerPixel, HdrMergeService.BytesPerPixel),
-                                                     allowImages:=True)
+                                                     allowImages:=True, throwWithoutMemory:=throwWithoutMemory)
             ' HDR aus fertigen Bildern ist die Belichtungsverschmelzung mit eigenem Bedarf.
             Dim usable = check.Sources.FirstOrDefault(Function(s) s.Supported)
             If Not focusStack AndAlso check.IsImageSeries AndAlso usable IsNot Nothing Then

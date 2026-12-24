@@ -14605,8 +14605,8 @@
   <data name="Speicherbedarf_rund_0_GB_55413b5a" xml:space="preserve">
     <value>Нужно памяти около {0} ГБ</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_de1ecfab" xml:space="preserve">
-    <value>Свободной памяти, вероятно, не хватит. Закройте другие программы или выберите меньше снимков.</value>
+  <data name="Der_freie_Arbeitsspeicher_reicht_vermutlich_nich_28605905" xml:space="preserve">
+    <value>Свободной памяти, вероятно, не хватит. Объединение всё равно можно попробовать, но оно может занять больше времени. Поможет закрытие других программ.</value>
   </data>
   <data name="Licht_mehr_als_f_nf_Blenden_ber_der_Bezugsaufnah_fba0401e" xml:space="preserve">
     <value>Свет более чем на пять ступеней выше опорного снимка будет обрезан. Выберите более тёмный опорный снимок.</value>
@@ -15136,8 +15136,8 @@
   <data name="Reihe_0_von_1_2_3_insgesamt_b8de34b3" xml:space="preserve">
     <value>Серия {0} из {1}: {2} ({3} % всего)</value>
   </data>
-  <data name="Der_freie_Arbeitsspeicher_reicht_f_r_diese_Reihe_421566a0" xml:space="preserve">
-    <value>Свободной памяти для этой серии, вероятно, не хватит.</value>
+  <data name="Der_Arbeitsspeicher_hat_f_r_diese_Reihe_nicht_ge_8026ae04" xml:space="preserve">
+    <value>Для этой серии не хватило памяти.</value>
   </data>
   <data name="Reihe_0_1_Aufnahmen_6a7d40e2" xml:space="preserve">
     <value>Серия {0}: {1} снимков</value>

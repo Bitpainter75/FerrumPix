@@ -236,9 +236,12 @@ Namespace Services
         ''' mit halbem Decode, durch DecodeGate); erst dann entsteht das Ziel mit Vorschau. So gibt es
         ''' keinen zweiten Entwicklungsweg, der von dem des Editors abweichen koennte. Gelingt die Vorschau
         ''' nicht, entsteht die Datei ohne sie, wie bisher.</summary>
+        ''' <param name="throwWithoutMemory">Fehlt der Speicher fuer die Datei selbst, kommt die Ausnahme beim
+        ''' Aufrufer an, statt dass es bei False bleibt. Fuer die Vorschau gilt das nicht.</param>
         Public Shared Function WriteWithPreview(targetPath As String, image As LinearDngImage, startRecipe As ImageAdjustments,
                                                 Optional cancellation As CancellationToken = Nothing,
-                                                Optional sampleFormat As LinearDngSampleFormat = DefaultSampleFormat) As Boolean
+                                                Optional sampleFormat As LinearDngSampleFormat = DefaultSampleFormat,
+                                                Optional throwWithoutMemory As Boolean = False) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
             Dim preview As LinearDngPreview = Nothing
             Dim probe = Path.Combine(Path.GetTempPath(), "ferrumpix-lineardng-" & Guid.NewGuid().ToString("N") & ".dng")
@@ -256,7 +259,7 @@ Namespace Services
             End Try
             If cancellation.IsCancellationRequested Then Return False
             If preview Is Nothing Then DiagnosticLogService.LogAlways("LinearDngWriter", "Vorschau nicht gerechnet, DNG ohne Vorschau: " & Path.GetFileName(targetPath))
-            Return Write(targetPath, image, sampleFormat, HeadroomStopsFor(image), cancellation, preview)
+            Return Write(targetPath, image, sampleFormat, HeadroomStopsFor(image), cancellation, preview, throwWithoutMemory)
         End Function
 
         ''' <summary>Die Vorschau einer schon geschriebenen linearen DNG, gerechnet wie ihre Kachel.</summary>
@@ -282,11 +285,13 @@ Namespace Services
         ''' <summary>Schreibt <paramref name="image"/> als lineare DNG nach <paramref name="targetPath"/>.
         ''' False bei ungueltigem Bild, Fehler oder Abbruch; dann liegt am Ziel, was vorher dort lag, und
         ''' keine halbe Datei. Mit <paramref name="preview"/> ist IFD0 die Vorschau und das Vollbild
-        ''' ein Unterverzeichnis (siehe <see cref="WriteWithPreview"/>); ohne steht das Vollbild in IFD0.</summary>
+        ''' ein Unterverzeichnis (siehe <see cref="WriteWithPreview"/>); ohne steht das Vollbild in IFD0.
+        ''' Mit <paramref name="throwWithoutMemory"/> kommt fehlender Speicher als Ausnahme heraus.</summary>
         Public Shared Function Write(targetPath As String, image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
                                      headroomStops As Integer,
                                      Optional cancellation As CancellationToken = Nothing,
-                                     Optional preview As LinearDngPreview = Nothing) As Boolean
+                                     Optional preview As LinearDngPreview = Nothing,
+                                     Optional throwWithoutMemory As Boolean = False) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
             If headroomStops < 0 OrElse headroomStops > MaxHeadroomStops Then Return False
             Try
@@ -294,6 +299,8 @@ Namespace Services
                     Sub(stream) WriteTo(stream, image, sampleFormat, headroomStops, cancellation, preview))
             Catch ex As OperationCanceledException
                 Return False
+            Catch ex As Exception When throwWithoutMemory AndAlso PanoramaMemory.IsShortage(ex)
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("LinearDngWriter", ex)
                 Return False

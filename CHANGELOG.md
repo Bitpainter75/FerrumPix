@@ -40,6 +40,9 @@
   the corners when the window is maximized or in full screen.
 - **Snapping the window on Windows.** WIN with the arrow keys and dragging the window to the edge of the
   screen now place FerrumPix in a half or a quarter of the screen.
+- **Merging with little free memory.** The hint no longer suggests choosing fewer shots, which does not
+  save memory. If you merge several series, FerrumPix now tries each one instead of skipping it, and tells
+  you if the memory really was not enough.
 - **Rejected shots in a series.** A collapsed series no longer shows a rejected shot as long as there is
   another one. A shot you marked as kept comes first.
 - **Closing while the graphics card is busy.** FerrumPix now briefly waits for the graphics card before it

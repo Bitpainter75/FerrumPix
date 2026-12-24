@@ -17,6 +17,8 @@ Namespace ViewModels
         Public Property TargetPath As String = ""
         Public Property Success As Boolean
         Public Property Cancelled As Boolean
+        ''' <summary>Gescheitert, weil der Arbeitsspeicher nicht reichte.</summary>
+        Public Property NotEnoughMemory As Boolean
         ''' <summary>Fertig uebersetzt: der Name des Ergebnisses samt Hinweisen oder der Grund des Scheiterns.</summary>
         Public Property Message As String = ""
     End Class
@@ -30,10 +32,14 @@ Namespace ViewModels
     ' in der Arbeitsflaeche oeffnen). Bezugsaufnahme ist die Vorgabe der Arbeitsflaeche (die mittlere).
     Partial Public Class MergeViewModel
 
+        ''' <summary>Ersetzt fuer die Pruefung das Lesen der Aufnahmen, nur in deren Ausfuehrungskontext.</summary>
+        Friend Shared ReadOnly SeriesLoaderForChecks As New AsyncLocal(Of Func(Of String, LinearDngImage))()
+
         ''' <summary>Rechnet die Reihen nacheinander. Laeuft schon ein Auftrag der Arbeitsflaeche, wartet
         ''' der erste Schritt auf ihn (dieselbe Warteschlange); Decodes gehen wie sonst einzeln durch die
-        ''' Schleuse. Eine Reihe, die nicht passt, nicht in den Speicher oder auf das Laufwerk passt oder
-        ''' scheitert, wird gemeldet und die naechste beginnt. Ein Abbruch beendet die laufende Reihe ohne
+        ''' Schleuse. Eine Reihe, die nicht passt, nicht auf das Laufwerk passt oder scheitert, wird
+        ''' gemeldet und die naechste beginnt. Knapper Speicher laesst keine Reihe aus; fehlt er im Lauf
+        ''' wirklich, faellt nur diese aus, und ihre Puffer sind vor der naechsten frei. Ein Abbruch beendet die laufende Reihe ohne
         ''' Rueckstand am Ziel; fertige Ergebnisse bleiben.</summary>
         ''' <param name="progress">Bekommt den fertigen Text des Fortschritts (aus dem Hintergrund).</param>
         Friend Async Function RunSeriesAsync(kind As MergeKind, series As IReadOnlyList(Of IReadOnlyList(Of String)),
@@ -79,6 +85,8 @@ Namespace ViewModels
                     outcome.Number = number
                     outcomes.Add(outcome)
                     If outcome.Cancelled Then Exit For
+                    ' Erst hier: solange RunOneSeries laeuft, haelt es seine Puffer selbst noch.
+                    If outcome.NotEnoughMemory Then Await Task.Run(Sub() PanoramaMemory.ReleaseAfterShortage())
                 Next
             Finally
                 _mergeQueue.Release()
@@ -104,16 +112,15 @@ Namespace ViewModels
             ' Was die Automatik des Entrauschens schon gelesen hat, fuer das Zusammenfuegen danach.
             Dim store As New MergeFrameStore()
             Try
-                Dim check = CheckSeries(kind, paths)
+                Dim check = CheckSeries(kind, paths, throwWithoutMemory:=True)
                 If Not check.CanMerge Then
                     outcome.Message = SeriesProblemText(check, focusStack)
                     Return outcome
                 End If
-                ' Vorpruefung je Reihe: ohne Ansicht wartet niemand auf eine Warnung, also auslassen statt
-                ' den Speicher zu sprengen und alle folgenden Reihen mitzureissen.
+                ' Die Schaetzung des Speichers haelt keine Reihe auf (sie kennt den Auslagerungsspeicher
+                ' nicht); im Protokoll steht sie, falls die Reihe daran scheitert.
                 If check.MemoryTight Then
-                    outcome.Message = LocalizationService.T("Der freie Arbeitsspeicher reicht für diese Reihe vermutlich nicht.")
-                    Return outcome
+                    DiagnosticLogService.LogAlways("MergeSeries", $"Speicher knapp: Bedarf geschaetzt {check.RequiredBytes \ (1024 * 1024)} MB, frei {check.AvailableBytes \ (1024 * 1024)} MB")
                 End If
                 ' Bei HDR die Reihenfolge der Vorpruefung (dunkelste zuerst) wie in der Arbeitsflaeche, das
                 ' Ergebnis neben der ersten Aufnahme nach dem Namen; beim Fokusstapel die Folge der Aufnahme.
@@ -144,11 +151,11 @@ Namespace ViewModels
                     End If
                 End If
                 cancel.ThrowIfCancellationRequested()
-                Dim loader As Func(Of String, LinearDngImage) = Nothing
+                Dim loader = SeriesLoaderForChecks.Value
                 Dim denoiseFailed = False
                 If strength.HasValue OrElse store.Count > 0 Then
                     loader = Function(p)
-                                 Dim image = If(store.Take(p), RawDecodeService.TryDecodeCameraRgb(p))
+                                 Dim image = If(store.Take(p), RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True))
                                  If image IsNot Nothing AndAlso strength.HasValue AndAlso MergeDenoise.Apply(p, image, strength.Value, cancel).Length = 0 Then denoiseFailed = True
                                  Return image
                              End Function
@@ -180,6 +187,7 @@ Namespace ViewModels
                                                     denoiseComplete:=Function() Not denoiseFailed)
                     success = run.Success
                     cancelled = run.Cancelled
+                    outcome.NotEnoughMemory = run.NotEnoughMemory
                     start = run.StartRecipe
                     width = run.ResultWidth
                     height = run.ResultHeight
@@ -193,6 +201,7 @@ Namespace ViewModels
                                                   adoptSources:=False, loadFrame:=loader)
                     success = run.Success
                     cancelled = run.Cancelled
+                    outcome.NotEnoughMemory = run.NotEnoughMemory
                     start = run.StartRecipe
                     width = run.ResultWidth
                     height = run.ResultHeight
@@ -206,7 +215,7 @@ Namespace ViewModels
                     Return outcome
                 End If
                 If Not success Then
-                    outcome.Message = failedText
+                    outcome.Message = If(outcome.NotEnoughMemory, SeriesShortageText(), failedText)
                     Return outcome
                 End If
                 checkpoint.Width = width
@@ -250,12 +259,18 @@ Namespace ViewModels
             Catch ex As Exception
                 DiagnosticLogService.LogException("MergeSeries", ex)
                 DeleteQuietly(target)
-                outcome.Message = failedText
+                outcome.NotEnoughMemory = PanoramaMemory.IsShortageOrNoBitmap(ex)
+                outcome.Message = If(outcome.NotEnoughMemory, SeriesShortageText(), failedText)
                 Return outcome
             Finally
                 store.Dispose()
                 DeleteFolderQuietly(workFolder)
             End Try
+        End Function
+
+        ''' <summary>Die Meldung einer Reihe, der im Lauf der Speicher fehlte.</summary>
+        Private Shared Function SeriesShortageText() As String
+            Return LocalizationService.T("Der Arbeitsspeicher hat für diese Reihe nicht gereicht.")
         End Function
 
         ''' <summary>Warum eine Reihe nicht passt, mit denselben Saetzen wie die Arbeitsflaeche.</summary>
