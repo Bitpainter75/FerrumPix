@@ -169,7 +169,7 @@ Namespace Services
                 RunCore(outcome, paths, options, progress, cancellation, targetPath, adoptSources, loadImage)
             Catch ex As OperationCanceledException
                 outcome.Cancelled = True
-            Catch ex As Exception When PanoramaMemory.IsShortage(ex)
+            Catch ex As Exception When PanoramaMemory.IsShortageOrNoBitmap(ex)
                 DiagnosticLogService.LogException("Panorama", ex)
                 outcome.Failure = PanoramaRunFailure.NotEnoughMemory
             Catch ex As Exception

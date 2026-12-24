@@ -362,13 +362,15 @@ Namespace Services
             Dim currentFrame = referenceIndex
             Dim addFrame As Action(Of Single(), Byte(), Byte()) =
                 Sub(fusion, covered, ghost)
-                    Dim energy = FocusEnergy(fusion, width, height, parallel)
                     ' Wo die Aufnahme nicht hinreicht, die Bezugsaufnahme einsetzen (Gewicht dort 0): eine
                     ' schwarze Flaeche gaebe in den Baendern eine harte Kante, und die groben Stufen der
                     ' Gewichte reichen ueber den Rand hinaus; das ergab helle und dunkle Saeume am Rand.
                     If covered IsNot Nothing Then FillUncovered(fusion, refPixels, covered, width, height, parallel)
+                    ' Erst danach messen: sonst gilt die schwarze Kante am Ende der Aufnahme als sehr scharf und
+                    ' verdraengt dort die wirklich scharfen Aufnahmen (Streifen am Bildrand).
+                    Dim energy = FocusEnergyInside(fusion, covered, width, height, parallel)
                     If useRange Then FocusStackFinish.ObserveRange(fusion, covered, width, height, rangeMin, rangeMax, parallel)
-                    Dim wide = WideEnergy(energy, width, height, parallel)
+                    Dim wide = WideEnergyInside(energy, covered, width, height, parallel)
                     Dim weight = PyramidLevel.Create(width, height, 1)
                     Dim w = weight.Values
                     Dim floorValue = noiseFloor
@@ -907,6 +909,79 @@ Namespace Services
         ''' des Wurzelbereichs, dreimal mit einem Kasten von 5 Punkten geglaettet (rund Gauss mit 2,5).</summary>
         Friend Shared Function FocusEnergy(fusion As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
             Return SmoothEnergy(LaplaceSquared(fusion, width, height, parallel), width, height, parallel)
+        End Function
+
+        ''' <summary>Wie <see cref="FocusEnergy"/>, aber wo der Filter einen Punkt ohne Deckung beruehrt, zaehlt
+        ''' nichts: dort steht die Kante zur eingesetzten Bezugsaufnahme. Geglaettet wird nur ueber die uebrigen
+        ''' Punkte, damit eine Aufnahme bis an ihr Ende so scharf gilt, wie sie ist.</summary>
+        Private Shared Function FocusEnergyInside(fusion As Single(), covered As Byte(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
+            Return SmoothEnergyInside(LaplaceSquared(fusion, width, height, parallel), covered, width, height, parallel)
+        End Function
+
+        ''' <summary><see cref="SmoothEnergy"/> nur ueber die Punkte, deren Filter ganz in der Deckung liegt.</summary>
+        Private Shared Function SmoothEnergyInside(laplaceSquared As Single(), covered As Byte(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
+            If covered Is Nothing OrElse Not covered.Contains(CByte(0)) Then Return SmoothEnergy(laplaceSquared, width, height, parallel)
+            Dim share = ClearAtCoverageEdge(laplaceSquared, covered, width, height, parallel)
+            Dim energy = SmoothEnergy(laplaceSquared, width, height, parallel)
+            DivideByShare(energy, SmoothEnergy(share, width, height, parallel), width, height, parallel)
+            Return energy
+        End Function
+
+        ''' <summary><see cref="WideEnergy"/> nur ueber die gedeckten Punkte; ausserhalb wird
+        ''' <paramref name="energy"/> dabei null.</summary>
+        Private Shared Function WideEnergyInside(energy As Single(), covered As Byte(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
+            If covered Is Nothing OrElse Not covered.Contains(CByte(0)) Then Return WideEnergy(energy, width, height, parallel)
+            Dim share(energy.Length - 1) As Single
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For p = y * width To (y + 1) * width - 1
+                        If covered(p) = 0 Then energy(p) = 0.0F Else share(p) = 1.0F
+                    Next
+                End Sub)
+            share = WideEnergy(share, width, height, parallel)
+            Dim wide = WideEnergy(energy, width, height, parallel)
+            DivideByShare(wide, share, width, height, parallel)
+            Return wide
+        End Function
+
+        ''' <summary>Teilt eine geglaettete Summe durch den Anteil der Punkte, die eingingen; wo fast keiner
+        ''' einging, null.</summary>
+        Private Shared Sub DivideByShare(values As Single(), share As Single(), width As Integer, height As Integer, parallel As ParallelOptions)
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    For p = y * width To (y + 1) * width - 1
+                        If share(p) < 0.01F Then
+                            values(p) = 0.0F
+                        ElseIf share(p) < 0.9999F Then
+                            values(p) /= share(p)
+                        End If
+                    Next
+                End Sub)
+        End Sub
+
+        ''' <summary>Setzt die Energie auf null, wo der Filter (5 x 5 mit dem Vorglaetten) einen Punkt ohne
+        ''' Deckung beruehrt, und gibt zurueck, welche Punkte bleiben (1, sonst 0).</summary>
+        Private Shared Function ClearAtCoverageEdge(energy As Single(), covered As Byte(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
+            Dim remaining(energy.Length - 1) As Single
+            System.Threading.Tasks.Parallel.For(0, height, parallel,
+                Sub(y)
+                    Dim ya = Math.Max(0, y - 2), yb = Math.Min(height - 1, y + 2)
+                    For x = 0 To width - 1
+                        Dim xa = Math.Max(0, x - 2), xb = Math.Min(width - 1, x + 2)
+                        Dim complete = True
+                        For j = ya To yb
+                            For i = xa To xb
+                                If covered(j * width + i) = 0 Then
+                                    complete = False
+                                    Exit For
+                                End If
+                            Next
+                            If Not complete Then Exit For
+                        Next
+                        If complete Then remaining(y * width + x) = 1.0F Else energy(y * width + x) = 0.0F
+                    Next
+                End Sub)
+            Return remaining
         End Function
 
         ''' <summary>Glaettet das Quadrat des Laplace (<see cref="LaplaceSquared"/>) zum Schaerfemass, an Ort und

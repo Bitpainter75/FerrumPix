@@ -245,8 +245,8 @@ Namespace Services
         ''' <summary>Schreibt das Ergebnis des Kerns als TIFF mit 16 Bit: Werte zurueck in die der Datei
         ''' (Wurzel von <see cref="EncodingGamma"/>), Profil der Bezugsaufnahme oder sRGB, Aufnahmedaten
         ''' der Bezugsaufnahme. Atomar; False bei Fehler. Ein Abbruch kommt als
-        ''' OperationCanceledException heraus, fehlender Speicher als OutOfMemoryException; beide hinterlassen
-        ''' keine Datei.</summary>
+        ''' OperationCanceledException heraus, fehlender Speicher als Ausnahme, die
+        ''' <see cref="PanoramaMemory.IsShortageOrNoBitmap"/> erkennt; beide hinterlassen keine Datei.</summary>
         Public Shared Function WriteResult(target As String, image As LinearDngImage, referencePath As String,
                                            Optional cancellation As CancellationToken = Nothing) As Boolean
             If image Is Nothing OrElse image.Pixels Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return False

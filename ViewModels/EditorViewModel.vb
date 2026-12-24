@@ -35049,6 +35049,7 @@ Namespace ViewModels
         ''' gebackene Retusche und Pinselstriche weg. Wer die Bildverbesserung zuruecknehmen will,
         ''' will nicht seine Retusche verlieren.</summary>
         Private Sub ResetPixelAdjustmentsInternal()
+            LeavePresetLayer()
             ClearAutoAdjustState()
             ResetLightInternal()
             ResetCurvePoints()
@@ -35457,6 +35458,7 @@ Namespace ViewModels
         ''' hinter jedem Preset-Wechsel (ein Preset ERSETZT den Look) - NICHT der Gruppen-Zurücksetzer,
         ''' dafür gibt es ResetFilterGroupInternal.
         Private Sub ResetFilterInternal()
+            LeavePresetLayer()
             ' Der weite Look-Neutralisierer nullt Licht und Farbe ohnehin gleich mit - die Automatik
             ' ist damit weg und darf sich nicht weiter als aktiv ausgeben.
             ClearAutoAdjustState()
@@ -36588,6 +36590,16 @@ Namespace ViewModels
             If removedLayerIds.Contains(_selectedMaskedAdjustmentLayerId) Then _selectedMaskedAdjustmentLayerId = ""
             If removedLayerIds.Contains(_selectionAdjustLayerId) Then _selectionAdjustLayerId = ""
             If removedMaskIds.Contains(_editingLayerMaskId) Then _editingLayerMaskId = ""
+            If removedLayerIds.Contains(_runningSelectionLayerId) Then _runningSelectionLayerId = ""
+        End Sub
+
+        ''' <summary>Zeigen die Regler auf eine Ebene aus einem Preset, gehen sie zurueck auf das Bild. Aufzurufen,
+        ''' bevor der Look zurueckgesetzt wird: dabei faellt die Ebene weg (<see cref="ClearPresetImportedLayers"/>),
+        ''' und ihre Werte stuenden danach als Werte des ganzen Bildes da.</summary>
+        Private Sub LeavePresetLayer()
+            If Not IsSelectionAdjustModeActive() Then Return
+            Dim active = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = _selectionAdjustLayerId)
+            If active IsNot Nothing AndAlso active.FromPreset Then CommitSelectionAdjustModeToModel()
         End Sub
 
         ''' <summary>Importiert die lokalen Korrekturen (Verläufe, Kreise, Pinsel) eines Presets als
