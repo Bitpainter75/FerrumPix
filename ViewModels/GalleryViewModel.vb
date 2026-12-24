@@ -18783,19 +18783,18 @@ Namespace ViewModels
         ''' <summary>Mantel um den Ablauf, siehe <see cref="ResizeImageItemsAsync"/>.</summary>
         ''' <param name="vorgabe">Siehe BatchConvertSelected.</param>
         Private Async Function ExportSelectedAsync(Optional vorgabe As IList(Of ImageItem) = Nothing) As Task
+            ' Haelt den Rechner wach, vom Bestaetigen des Exports bis zu seinem Ende; je Export eine eigene Sperre.
+            Dim awake As IDisposable = Nothing
             Try
-                Await ExportSelectedCoreAsync(vorgabe)
+                Await ExportSelectedCoreAsync(vorgabe, Sub() awake = SleepInhibitService.Acquire(LocalizationService.T("Exportiere…")))
             Finally
                 EndBatchRun()
-                _exportAwake?.Dispose()
-                _exportAwake = Nothing
+                awake?.Dispose()
             End Try
         End Function
 
-        ''' <summary>Haelt den Rechner wach, vom Bestaetigen des Exports bis zu seinem Ende.</summary>
-        Private _exportAwake As IDisposable
-
-        Private Async Function ExportSelectedCoreAsync(vorgabe As IList(Of ImageItem)) As Task
+        ''' <param name="keepAwake">Einmal gerufen, sobald der Export bestaetigt ist.</param>
+        Private Async Function ExportSelectedCoreAsync(vorgabe As IList(Of ImageItem), keepAwake As Action) As Task
             Dim targetItems = If(vorgabe, GetSelectedImageItems()).
                 Where(Function(i) i IsNot Nothing AndAlso Not i.IsFolder).
                 Where(Function(i) Not BatchConvertExcludedExtensions.Contains(IO.Path.GetExtension(i.FilePath).ToLowerInvariant())).
@@ -18891,8 +18890,7 @@ Namespace ViewModels
             End If
 
             StatusText = LocalizationService.T("Exportiere…")
-            _exportAwake?.Dispose()
-            _exportAwake = SleepInhibitService.Acquire(LocalizationService.T("Exportiere…"))
+            keepAwake()
             Dim cancel = BeginBatchRun(targetItems.Count)
             ' Was "Entrauschen auch in der Beistelldatei vermerken" geschrieben hat, je RAW.
             Dim denoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()
