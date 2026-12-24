@@ -148,16 +148,24 @@
 
                     <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding RotateLeftCommand}"
-                            IsEnabled="{Binding IsSingleImageMode}"
+                            IsEnabled="{Binding CanRotateView}"
                             ToolTip.Tip="Bild nach links drehen (STRG+PFEIL LINKS)">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-counter-clockwise.svg"
                                Width="20" Height="20"/>
                     </Button>
                     <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding RotateRightCommand}"
-                            IsEnabled="{Binding IsSingleImageMode}"
+                            IsEnabled="{Binding CanRotateView}"
                             ToolTip.Tip="Bild nach rechts drehen (STRG+PFEIL RECHTS)">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-clockwise.svg"
+                               Width="20" Height="20"/>
+                    </Button>
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                            Command="{Binding ToggleCropCommand}"
+                            IsEnabled="{Binding CanCrop}"
+                            Classes.active="{Binding IsCropping}"
+                            ToolTip.Tip="Bild zuschneiden">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/crop.svg"
                                Width="20" Height="20"/>
                     </Button>
                 </StackPanel>
@@ -232,7 +240,9 @@
                  diesen Rand ändert, muss ApplyVideoLayout mitziehen - das Videobild liegt als
                  eigene Ebene darüber und braucht denselben Rand. -->
             <Border Margin="88,0,88,0" ClipToBounds="True">
-                <Grid>
+                <!-- Die zweite Zeile traegt die Leiste beim Zuschneiden: sie nimmt dem Bild Hoehe,
+                     statt die unteren Griffe des Rahmens zu verdecken. -->
+                <Grid RowDefinitions="*,Auto">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10"
                                 IsVisible="{Binding HasNoMedia}">
                         <TextBlock Text="Kein Bild geöffnet" Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Subtitle}" HorizontalAlignment="Center"/>
@@ -279,7 +289,7 @@
                              dort, und ein am Bild angemeldeter DoubleTapped kam dadurch nie mehr an
                              (Befund: Doppelklick oeffnete den Editor nicht mehr). Ob der Klick das
                              BILD traf, prueft der Handler geometrisch - ins Leere oeffnet weiter nichts. -->
-                        <Panel Background="Transparent"
+                        <Panel Name="ImageStagePanel" Background="Transparent"
                                PointerPressed="OnImagePointerPressed"
                                PointerMoved="OnImagePointerMoved"
                                PointerReleased="OnImagePointerReleased"
@@ -353,8 +363,84 @@
                                     </Border>
                                 </Border>
                             </Canvas>
+                            <!-- Der Rahmen beim Zuschneiden, derselbe wie im Editor, und die Flaechen, die
+                                 dabei wegfallen. Lage und Groesse setzt ViewerView.UpdateCropFrame. -->
+                            <Canvas Name="CropFrameCanvas" IsHitTestVisible="False"
+                                    IsVisible="{Binding IsCropping}">
+                                <Border Name="CropShadeTop" Background="#990B1018" IsVisible="False" />
+                                <Border Name="CropShadeBottom" Background="#990B1018" IsVisible="False" />
+                                <Border Name="CropShadeLeft" Background="#990B1018" IsVisible="False" />
+                                <Border Name="CropShadeRight" Background="#990B1018" IsVisible="False" />
+                                <icons:CropFrame x:Name="ViewerCropFrame" IsVisible="False" />
+                            </Canvas>
                         </Panel>
                     </ScrollViewer>
+
+                    <!-- Leiste beim Zuschneiden: Seitenverhaeltnis, Hoch oder Quer, Uebernehmen, Abbrechen. -->
+                    <Border Grid.Row="1" IsVisible="{Binding IsCropping}" Padding="0,8">
+                        <WrapPanel HorizontalAlignment="Center" ItemSpacing="6" LineSpacing="6">
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="Frei"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding IsCropAspectFree}">
+                                <TextBlock Text="Frei" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="Original"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='Original'}">
+                                <TextBlock Text="Original" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="1:1"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='1:1'}">
+                                <TextBlock Text="1:1" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="3:2"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='3:2'}">
+                                <TextBlock Text="3:2" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="4:3"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='4:3'}">
+                                <TextBlock Text="4:3" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="16:9"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='16:9'}">
+                                <TextBlock Text="16:9" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5" Margin="10,0,0,0"
+                                    Command="{Binding SetCropOrientationCommand}" CommandParameter="Portrait"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding IsCropPortrait}">
+                                <TextBlock Text="Hoch" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropOrientationCommand}" CommandParameter="Landscape"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding IsCropLandscape}">
+                                <TextBlock Text="Quer" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost framed" Padding="10,5" Margin="10,0,0,0"
+                                    Command="{Binding ApplyCropCommand}"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    ToolTip.Tip="Zuschnitt übernehmen (ENTER)">
+                                <TextBlock Text="Zuschnitt übernehmen" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost framed" Padding="10,5"
+                                    Command="{Binding CancelCropCommand}"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    ToolTip.Tip="Zuschnitt abbrechen (ESC)">
+                                <TextBlock Text="Abbrechen" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                        </WrapPanel>
+                    </Border>
 
                     <!-- Vergleichsbuehne: zwei Flaechen nebeneinander oder vier als 2 mal 2, EIN Zoom
                          (alle rechnen mit vm.ZoomLevel), Ausschnitt gespiegelt (Code-behind). Jede

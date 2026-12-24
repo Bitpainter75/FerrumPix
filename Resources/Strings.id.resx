@@ -10096,8 +10096,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Pangkas dengan menyeret</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Menyeret dengan tombol kiri tetikus menggambar bingkai pangkasan dan membuka gambar dengannya di penyunting. Jika mati, menyeret menggeser gambar yang diperbesar.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Menyeret dengan tombol kiri tetikus menggambar bingkai pangkasan. Gambar yang hanya dapat dipangkas di penyunting akan terbuka di sana. Jika mati, menyeret menggeser gambar yang diperbesar.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Pertunjukan salindia acak</value>
@@ -15736,4 +15736,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Foto acuan otomatis: pada RAW hasil editnya berlaku, kecerahannya rata-rata dari semua foto. Klik untuk menetapkannya sebagai pilihan.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Foto acuan yang dipilih terlalu sedikit tumpang tindih dengan yang lain. Pilih foto lain, atau klik tombolnya untuk kembali ke otomatis.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Ukuran berbeda dari foto acuan: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Pangkas gambar</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Terapkan pemangkasan</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Terapkan pemangkasan (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Batalkan pemangkasan (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Simpan pemangkasan</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>Saat disimpan, {0} dipangkas di berkas itu sendiri dan sisa gambar akan hilang. Sebagai salinan, berkas tetap seperti semula dan hasil pangkasan masuk ke berkas baru di sebelahnya.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Terapkan atau batalkan pemangkasan terlebih dahulu</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Pemangkasan tidak dapat disimpan</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Pemangkasan disimpan sebagai salinan: {0}</value></data>
 </root>

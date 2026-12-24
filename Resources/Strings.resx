@@ -10071,8 +10071,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Crop by dragging</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Dragging with the left mouse button draws a crop frame and opens the picture in the editor with it. When off, dragging moves a zoomed picture.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Dragging with the left mouse button draws a crop frame. Pictures that can only be cropped in the editor open there. When off, dragging moves a zoomed picture.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Shuffle slideshow</value>
@@ -15711,4 +15711,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatic reference shot: for raw files its edits apply, the brightness is the average of all shots. Click to keep it as your choice.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>The chosen reference shot overlaps too little with the others. Choose another one, or click its button to return to automatic.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Different dimensions than the reference shot: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Crop picture</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Apply crop</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Apply crop (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Cancel crop (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Save crop</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>Saving crops {0} in the file itself; the rest of the picture is gone afterwards. As a copy, the file stays as it is and the cropped picture goes into a new file next to it.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Apply or cancel the crop first</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Crop could not be saved</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Crop saved as a copy: {0}</value></data>
 </root>

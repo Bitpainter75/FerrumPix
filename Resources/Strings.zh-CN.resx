@@ -10050,8 +10050,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>拖动裁剪</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>用鼠标左键拖动会绘制裁剪框，并带着该裁剪框在编辑器中打开图像。关闭时，拖动会移动放大的图像。</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>用鼠标左键拖动会绘制裁剪框。只能在编辑器中裁剪的图像会在那里打开。关闭时，拖动会移动放大的图像。</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>随机顺序播放幻灯片</value>
@@ -15690,4 +15690,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>自动选择的参考照片：RAW 采用它的编辑，亮度为所有照片的平均值。点击可将其固定为您的选择。</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>所选参考照片与其他照片重叠太少。请选择另一张，或点击它的按钮恢复自动。</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>尺寸与参考照片不同：{0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>裁剪图像</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>应用裁剪</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>应用裁剪 (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>取消裁剪 (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>保存裁剪</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>保存时会直接在文件中裁剪 {0}，图像的其余部分将不复存在。另存为副本时，文件保持不变，裁剪结果会存入旁边的新文件。</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>请先应用或取消裁剪</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>无法保存裁剪</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>裁剪已另存为副本：{0}</value></data>
 </root>

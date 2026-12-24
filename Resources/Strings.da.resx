@@ -10092,8 +10092,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Beskær ved at trække</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Træk med venstre museknap tegner en beskæringsramme og åbner billedet med den i editoren. Når det er slået fra, flytter træk et forstørret billede.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Træk med venstre museknap tegner en beskæringsramme. Billeder, der kun kan beskæres i editoren, åbnes dér. Når det er slået fra, flytter træk et forstørret billede.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Diasshow i tilfældig rækkefølge</value>
@@ -15732,4 +15732,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatisk referenceoptagelse: Ved RAW gælder dens redigering, lysstyrken er gennemsnittet af alle optagelser. Klik for at vælge den fast.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Den valgte referenceoptagelse overlapper for lidt med de andre. Vælg en anden, eller klik på dens knap for at gå tilbage til automatik.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Andre mål end referenceoptagelsen: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Beskær billedet</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Anvend beskæringen</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Anvend beskæringen (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Annuller beskæringen (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Gem beskæringen</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>Når du gemmer, beskæres {0} i selve filen, og resten af billedet er væk bagefter. Som kopi forbliver filen, som den er, og udsnittet kommer i en ny fil ved siden af.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Anvend eller annuller beskæringen først</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Beskæringen kunne ikke gemmes</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Beskæringen er gemt som kopi: {0}</value></data>
 </root>

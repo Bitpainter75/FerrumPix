@@ -62,6 +62,8 @@ Namespace Views
                 Function() If(GetVm() Is Nothing, -1, GetVm().CurrentFilmstripIndex))
             _filmstripController.KeepSelectionCentered = Function() GetVm() IsNot Nothing AndAlso GetVm().FilmstripKeepSelectionCentered
             AddHandler DataContextChanged, AddressOf HandleDataContextChanged
+            ' Im Tunnel: ein Knopf der Leiste mit Fokus naehme ENTER sonst als Klick auf sich.
+            Me.AddHandler(InputElement.KeyDownEvent, AddressOf OnCropKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel)
             ContextMenuAttachment.Attach(Me.FindControl(Of Grid)("ViewerRootGrid"), AddressOf OnContextRequested)
             AddHandler Loaded, Sub(s, e)
                                    Me.AddHandler(InputElement.PointerWheelChangedEvent, AddressOf OnPointerWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel)
@@ -262,6 +264,11 @@ Namespace Views
             Dim vm = GetVm()
             Dim menu = Me.FindControl(Of ContextMenu)("ViewerKontextMenu")
             If vm Is Nothing OrElse menu Is Nothing Then Return
+            ' Beim Zuschneiden verschiebt die rechte Taste nur den Ausschnitt.
+            If vm.IsCropping Then
+                e.Handled = True
+                Return
+            End If
 
             Dim filmstrip = Me.FindControl(Of ListBox)("FilmstripListBox")
             Dim hit = ContextTarget.UnderPointer(e, filmstrip)
@@ -355,6 +362,14 @@ Namespace Views
             If e.Key = Key.Escape AndAlso vm.IsMarkingFace Then
                 EndFaceMarkDrag()
                 vm.CancelFaceMarking()
+                e.Handled = True
+                Return
+            End If
+
+            ' Beim Zuschneiden gehoeren die Tasten dem Rahmen (ENTER und ESC: OnCropKeyDown). Uebrig
+            ' bleiben Zoom, Verschieben des Ausschnitts und die Info-Leiste.
+            If vm.IsCropping Then
+                If Not HandleCropViewKey(vm, e) AndAlso e.Key = Key.Tab Then Return
                 e.Handled = True
                 Return
             End If
@@ -625,6 +640,17 @@ Namespace Views
                 End If
             End If
 
+            ' Beim Zuschneiden blaettert das Rad nicht, es zoomt immer.
+            If vm.IsCropping Then
+                Dim cropScroll = Me.FindControl(Of ScrollViewer)("ImageScrollViewer")
+                If cropScroll IsNot Nothing AndAlso e.Delta.Y <> 0 AndAlso Not IsWithinFilmstrip(e.Source) Then
+                    If e.GetCurrentPoint(cropScroll).Properties.IsRightButtonPressed Then _suppressNextImageContextMenu = True
+                    ZoomImageAtViewportPoint(e.GetPosition(cropScroll), If(e.Delta.Y > 0, WheelZoomFactor, 1.0 / WheelZoomFactor))
+                End If
+                e.Handled = True
+                Return
+            End If
+
             ' Der Modus ist absichtlich opt-in: Avalonia liefert Trackpad-Scrollen und Mausrad
             ' beide als PointerWheel. Nur wer ihn einschaltet, tauscht im Viewer vertikales Rad-
             ' Blättern gegen Zoom und bekommt horizontales Zwei-Finger-Wischen zum Blättern.
@@ -873,6 +899,14 @@ Namespace Views
                 Return
             End If
 
+            ' Steht der Zuschneiderahmen, gehoert der linke Zug ihm: Griffe, Kanten, Verschieben oder
+            ' daneben ein neuer Rahmen. Die rechte Taste verschiebt weiter den Ausschnitt.
+            If vm.IsCropping AndAlso isLeftButton Then
+                BeginCropFrameDrag(vm, TryCast(sender, Control), e)
+                e.Handled = True
+                Return
+            End If
+
             ' Ab Werk verschiebt ein Zug mit jeder der beiden Tasten ein Bild, das groesser ist als die
             ' Ansicht, wie man es von einem Bildbetrachter erwartet. Den Zuschnittrahmen gibt es nur,
             ' wenn er in den Einstellungen eingeschaltet ist; dann bleibt links (im Trackpad-Modus
@@ -916,7 +950,7 @@ Namespace Views
 
         Private Sub OnImageDoubleTapped(sender As Object, e As TappedEventArgs)
             Dim vm = GetVm()
-            If vm Is Nothing OrElse Not vm.CanEdit Then Return
+            If vm Is Nothing OrElse Not vm.CanEdit OrElse vm.IsCropping Then Return
             ' Der Handler haengt am Panel der Buehne (der Zuschneide-Zug faengt dort den Zeiger,
             ' am Bild kam der Doppelklick nicht mehr an). Ob das BILD gemeint war, entscheidet
             ' deshalb die Geometrie - ein Doppelklick ins Leere oeffnet weiterhin nichts.
@@ -954,6 +988,18 @@ Namespace Views
                 e.Handled = True
                 Return
             End If
+
+            If _cropFrameDragMode <> CropDragMode.None Then
+                ' Ohne gedrueckte Taste ist der Zug vorbei; der Rahmen bleibt, wo er ist.
+                If Not e.GetCurrentPoint(Me).Properties.IsLeftButtonPressed Then
+                    _cropFrameDragMode = CropDragMode.None
+                    Return
+                End If
+                ContinueCropFrameDrag(e)
+                e.Handled = True
+                Return
+            End If
+            UpdateCropCursor(e)
 
             ' Beim Zeichenstift bleibt das Loslassen aus, wenn der Stift das Tablett verlaesst; der
             ' Fang bleibt dabei bestehen, der Weg ueber den Fangverlust greift also nicht. Ohne
@@ -1018,6 +1064,12 @@ Namespace Views
                 CommitFaceMark(markVm, startNorm, endNorm)
                 Return
             End If
+            If _cropFrameDragMode <> CropDragMode.None Then
+                _cropFrameDragMode = CropDragMode.None
+                e.Pointer.Capture(Nothing)
+                e.Handled = True
+                Return
+            End If
             If _isCropDragging Then
                 Dim wasMoved = _cropDragMoved
                 Dim startNorm = _cropDragStartNorm
@@ -1030,11 +1082,7 @@ Namespace Views
                 If wasMoved Then
                     Dim vm = GetVm()
                     If vm IsNot Nothing Then
-                        Dim left = Math.Min(startNorm.X, endNorm.X) * 100.0
-                        Dim right = (1.0 - Math.Max(startNorm.X, endNorm.X)) * 100.0
-                        Dim top = Math.Min(startNorm.Y, endNorm.Y) * 100.0
-                        Dim bottom = (1.0 - Math.Max(startNorm.Y, endNorm.Y)) * 100.0
-                        vm.OpenCropInEditor(left, top, right, bottom)
+                        CommitCropDrag(vm, startNorm, endNorm)
                     End If
                 End If
                 Return
@@ -1046,6 +1094,7 @@ Namespace Views
 
         Private Sub OnImagePointerCaptureLost(sender As Object, e As PointerCaptureLostEventArgs)
             EndPanning()
+            _cropFrameDragMode = CropDragMode.None
             If _isFaceMarkDragging Then EndFaceMarkDrag()
             If _isCropDragging Then
                 _isCropDragging = False
@@ -1054,9 +1103,11 @@ Namespace Views
             End If
         End Sub
 
+        ''' <summary>Darf ein Zug im Bild ein Rechteck aufziehen? Wo der Betrachter selbst zuschneidet, auch
+        ''' bei gedrehter Ansicht; sonst geht es in den Editor, und der kennt die Drehung nicht.</summary>
         Private Function CanCropDrag(vm As ViewerViewModel) As Boolean
             Return vm IsNot Nothing AndAlso vm.CurrentImage IsNot Nothing AndAlso vm.CanEdit AndAlso
-                   vm.RotationAngle = 0 AndAlso vm.ScaleX = 1.0
+                   vm.ScaleX = 1.0 AndAlso (vm.CanCrop OrElse vm.RotationAngle = 0)
         End Function
 
         Private Function IsViewerCropDragEnabled() As Boolean
@@ -1118,19 +1169,17 @@ Namespace Views
             Dim rect = Me.FindControl(Of Border)("CropSelectionRect")
             If image Is Nothing OrElse canvas Is Nothing OrElse rect Is Nothing Then Return
 
-            Dim origin = image.TranslatePoint(New Point(0, 0), canvas)
-            If Not origin.HasValue Then Return
-
+            ' Durch die Huelle des Bildes gerechnet, damit es auch bei gedrehter Ansicht stimmt.
             Dim size = image.Bounds.Size
-            Dim x1 = origin.Value.X + Math.Min(_cropDragStartNorm.X, _cropDragCurrentNorm.X) * size.Width
-            Dim y1 = origin.Value.Y + Math.Min(_cropDragStartNorm.Y, _cropDragCurrentNorm.Y) * size.Height
-            Dim x2 = origin.Value.X + Math.Max(_cropDragStartNorm.X, _cropDragCurrentNorm.X) * size.Width
-            Dim y2 = origin.Value.Y + Math.Max(_cropDragStartNorm.Y, _cropDragCurrentNorm.Y) * size.Height
+            Dim startPoint = image.TranslatePoint(New Point(_cropDragStartNorm.X * size.Width, _cropDragStartNorm.Y * size.Height), canvas)
+            Dim endPoint = image.TranslatePoint(New Point(_cropDragCurrentNorm.X * size.Width, _cropDragCurrentNorm.Y * size.Height), canvas)
+            If Not startPoint.HasValue OrElse Not endPoint.HasValue Then Return
+            Dim area = SpanningRect(startPoint.Value, endPoint.Value)
 
-            Canvas.SetLeft(rect, x1)
-            Canvas.SetTop(rect, y1)
-            rect.Width = Math.Max(0, x2 - x1)
-            rect.Height = Math.Max(0, y2 - y1)
+            Canvas.SetLeft(rect, area.Left)
+            Canvas.SetTop(rect, area.Top)
+            rect.Width = area.Width
+            rect.Height = area.Height
             rect.IsVisible = True
 
             Dim badge = Me.FindControl(Of TextBlock)("CropSelectionSizeBadgeText")
@@ -1141,6 +1190,205 @@ Namespace Views
                 badge.Text = $"{pixelWidth} × {pixelHeight} px"
             End If
         End Sub
+
+        ' ── Zuschneiden im Betrachter ─────────────────────────────────────────────
+        '
+        ' Der Zustand liegt im ViewModel (ViewerViewModelCrop.vb), in Anteilen des gezeigten Bildes;
+        ' hier steht die Lage auf der Flaeche und der Zug. Rahmen, Griffe und Rechnung sind die des
+        ' Editors (CropFrame, CropFrameDrag).
+
+        Private _cropFrameDragMode As CropDragMode = CropDragMode.None
+        Private _cropFrameDragStart As Point
+        Private _cropFrameDragInitial As Rect
+        Private _cropFrameNewSelection As Boolean
+        Private _cropLayoutHooked As Boolean
+
+        Private Shared Function SpanningRect(a As Point, b As Point) As Rect
+            Return New Rect(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y))
+        End Function
+
+        ''' <summary>Das gezeigte Bild auf der Ebene des Rahmens, nach Zoom und Drehung.</summary>
+        Private Function CropImageRect() As Rect?
+            Dim image = Me.FindControl(Of Image)("MainImage")
+            Dim layer = Me.FindControl(Of Canvas)("CropFrameCanvas")
+            If image Is Nothing OrElse layer Is Nothing OrElse image.Bounds.Width <= 0 OrElse image.Bounds.Height <= 0 Then Return Nothing
+            Dim first = image.TranslatePoint(New Point(0, 0), layer)
+            Dim second = image.TranslatePoint(New Point(image.Bounds.Width, image.Bounds.Height), layer)
+            If Not first.HasValue OrElse Not second.HasValue Then Return Nothing
+            Return SpanningRect(first.Value, second.Value)
+        End Function
+
+        Private Sub UpdateCropFrame()
+            Dim vm = GetVm()
+            Dim frame = Me.FindControl(Of CropFrame)("ViewerCropFrame")
+            If vm Is Nothing OrElse frame Is Nothing Then Return
+            Dim area = If(vm.IsCropping, CropImageRect(), Nothing)
+            Dim shades = {Me.FindControl(Of Border)("CropShadeTop"), Me.FindControl(Of Border)("CropShadeBottom"),
+                          Me.FindControl(Of Border)("CropShadeLeft"), Me.FindControl(Of Border)("CropShadeRight")}
+            MergeStageGeometry.PlaceCrop(frame, shades, MergeStageGeometry.ToScreen(vm.CropShare, area), area, True, vm.CropSizeText)
+        End Sub
+
+        ''' <summary>Rahmen auf- oder abbauen, wenn das Zuschneiden beginnt oder endet.</summary>
+        Private Sub ApplyCropMode()
+            Dim vm = GetVm()
+            If vm Is Nothing Then Return
+            If vm.IsCropping Then
+                If Not _cropLayoutHooked Then
+                    Dim image = Me.FindControl(Of Image)("MainImage")
+                    If image IsNot Nothing Then
+                        AddHandler image.LayoutUpdated, Sub(s, e)
+                                                            If GetVm()?.IsCropping = True Then UpdateCropFrame()
+                                                        End Sub
+                        _cropLayoutHooked = True
+                    End If
+                End If
+                Me.Focus()
+            Else
+                _cropFrameDragMode = CropDragMode.None
+                Dim stage = Me.FindControl(Of Panel)("ImageStagePanel")
+                If stage IsNot Nothing Then stage.Cursor = Nothing
+            End If
+            UpdateCropFrame()
+        End Sub
+
+        Private Sub BeginCropFrameDrag(vm As ViewerViewModel, stage As Control, e As PointerPressedEventArgs)
+            Dim layer = Me.FindControl(Of Canvas)("CropFrameCanvas")
+            Dim area = CropImageRect()
+            Dim frame = MergeStageGeometry.ToScreen(vm.CropShare, area)
+            If Not vm.IsCropEditable OrElse layer Is Nothing OrElse Not frame.HasValue Then Return
+            _cropFrameDragStart = e.GetPosition(layer)
+            _cropFrameDragInitial = frame.Value
+            _cropFrameDragMode = CropFrameDrag.HitTest(frame.Value, _cropFrameDragStart)
+            _cropFrameNewSelection = False
+            If _cropFrameDragMode = CropDragMode.None Then
+                ' Neben dem Rahmen: ein neuer, der an dieser Stelle beginnt.
+                _cropFrameDragStart = New Point(Math.Clamp(_cropFrameDragStart.X, area.Value.Left, area.Value.Right),
+                                                Math.Clamp(_cropFrameDragStart.Y, area.Value.Top, area.Value.Bottom))
+                _cropFrameDragMode = CropDragMode.NewSelection
+                _cropFrameNewSelection = True
+            End If
+            e.Pointer.Capture(If(stage, Me))
+        End Sub
+
+        Private Sub ContinueCropFrameDrag(e As PointerEventArgs)
+            Dim vm = GetVm()
+            Dim layer = Me.FindControl(Of Canvas)("CropFrameCanvas")
+            Dim area = CropImageRect()
+            If vm Is Nothing OrElse Not vm.IsCropEditable OrElse layer Is Nothing OrElse Not area.HasValue Then Return
+            Dim offset = e.GetPosition(layer) - _cropFrameDragStart
+            Dim mode = _cropFrameDragMode
+            Dim initial = _cropFrameDragInitial
+            Dim keepAspect = e.KeyModifiers.HasFlag(KeyModifiers.Shift) OrElse e.KeyModifiers.HasFlag(KeyModifiers.Control)
+            If _cropFrameNewSelection Then
+                ' Ein Klick daneben laesst den Rahmen stehen, erst ein Zug ersetzt ihn.
+                If mode = CropDragMode.NewSelection Then
+                    If Math.Abs(offset.X) <= CropDragMinPixels AndAlso Math.Abs(offset.Y) <= CropDragMinPixels Then Return
+                    _cropFrameDragMode = CropDragMode.BottomRight
+                End If
+                ' Welche Ecke gezogen wird, sagt die Richtung; ein Ausgangsrechteck gibt es nicht.
+                mode = If(offset.X >= 0,
+                          If(offset.Y >= 0, CropDragMode.BottomRight, CropDragMode.TopRight),
+                          If(offset.Y >= 0, CropDragMode.BottomLeft, CropDragMode.TopLeft))
+                initial = New Rect(_cropFrameDragStart, New Size(0, 0))
+                keepAspect = False
+            End If
+            Dim onePixel = CropFrameDrag.OnePixelOnScreen(area.Value, vm.CropPixelWidth, vm.CropPixelHeight)
+            Dim dragged = CropFrameDrag.DragRect(mode, initial, offset.X, offset.Y, area.Value, onePixel, keepAspect, vm.CropAspectRatio)
+            vm.SetCropShare(MergeStageGeometry.ToShare(dragged, area.Value))
+        End Sub
+
+        ''' <summary>Der Mauszeiger zeigt, was ein Zug an dieser Stelle fasst.</summary>
+        Private Sub UpdateCropCursor(e As PointerEventArgs)
+            Dim vm = GetVm()
+            If vm Is Nothing OrElse Not vm.IsCropping Then Return
+            Dim stage = Me.FindControl(Of Panel)("ImageStagePanel")
+            Dim layer = Me.FindControl(Of Canvas)("CropFrameCanvas")
+            Dim frame = MergeStageGeometry.ToScreen(vm.CropShare, CropImageRect())
+            If stage Is Nothing OrElse layer Is Nothing OrElse Not frame.HasValue Then Return
+            Dim cursorType = StandardCursorType.Cross
+            Select Case CropFrameDrag.HitTest(frame.Value, e.GetPosition(layer))
+                Case CropDragMode.TopLeft : cursorType = StandardCursorType.TopLeftCorner
+                Case CropDragMode.TopRight : cursorType = StandardCursorType.TopRightCorner
+                Case CropDragMode.BottomLeft : cursorType = StandardCursorType.BottomLeftCorner
+                Case CropDragMode.BottomRight : cursorType = StandardCursorType.BottomRightCorner
+                Case CropDragMode.Left : cursorType = StandardCursorType.LeftSide
+                Case CropDragMode.Right : cursorType = StandardCursorType.RightSide
+                Case CropDragMode.Top : cursorType = StandardCursorType.TopSide
+                Case CropDragMode.Bottom : cursorType = StandardCursorType.BottomSide
+                Case CropDragMode.Move : cursorType = StandardCursorType.SizeAll
+            End Select
+            If stage.Cursor Is Nothing OrElse _cropCursorType <> cursorType Then
+                _cropCursorType = cursorType
+                stage.Cursor = New Cursor(cursorType)
+            End If
+        End Sub
+
+        Private _cropCursorType As StandardCursorType
+
+        ''' <summary>Das aufgezogene Rechteck wird zum Rahmen. Wo der Betrachter nicht speichern kann
+        ''' (Bilder vom Server, Projektbuendel), oeffnet es sich wie eh und je im Editor.</summary>
+        Private Shared Async Sub CommitCropDrag(vm As ViewerViewModel, startNorm As Point, endNorm As Point)
+            Try
+                Dim share = SpanningRect(startNorm, endNorm)
+                If vm.CanCrop Then
+                    Await vm.BeginCropAsync(RotateShare(share, vm.RotationAngle))
+                ElseIf vm.RotationAngle = 0 Then
+                    vm.OpenCropInEditor(share.Left * 100.0, share.Top * 100.0, (1.0 - share.Right) * 100.0, (1.0 - share.Bottom) * 100.0)
+                End If
+            Catch ex As Exception
+                ' Async Sub: eine Ausnahme landete sonst beim Dispatcher.
+                DiagnosticLogService.LogException("ViewerView.CommitCropDrag", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Ein Rechteck in Anteilen des ungedrehten Bildes, wie es nach einer Vierteldrehung im
+        ''' Uhrzeigersinn liegt.</summary>
+        Friend Shared Function RotateShare(share As Rect, degrees As Double) As Rect
+            Select Case ((CInt(Math.Round(degrees / 90.0)) Mod 4) + 4) Mod 4
+                Case 1 : Return New Rect(1.0 - share.Bottom, share.Left, share.Height, share.Width)
+                Case 2 : Return New Rect(1.0 - share.Right, 1.0 - share.Bottom, share.Width, share.Height)
+                Case 3 : Return New Rect(share.Top, 1.0 - share.Right, share.Height, share.Width)
+                Case Else : Return share
+            End Select
+        End Function
+
+        ''' <summary>ENTER uebernimmt, ESC verwirft nur den Zuschnitt. Ein Eingabefeld der Info-Leiste
+        ''' behaelt seine Tasten.</summary>
+        Private Sub OnCropKeyDown(sender As Object, e As KeyEventArgs)
+            Dim vm = GetVm()
+            If vm Is Nothing OrElse Not vm.IsCropping OrElse e.Handled OrElse PlatformShortcutService.IsInputFieldSource(e.Source) Then Return
+            If e.Key = Key.Escape Then
+                vm.CancelCropCommand.Execute(Nothing)
+                e.Handled = True
+            ElseIf (e.Key = Key.Return OrElse e.Key = Key.Enter) AndAlso e.KeyModifiers = KeyModifiers.None Then
+                vm.ApplyCropCommand.Execute(Nothing)
+                e.Handled = True
+            End If
+        End Sub
+
+        ''' <summary>Die Tasten der Ansicht, die beim Zuschneiden weiter gelten. False, wenn es keine davon
+        ''' war.</summary>
+        Private Function HandleCropViewKey(vm As ViewerViewModel, e As KeyEventArgs) As Boolean
+            Dim panDirectionValue = PanDirection(e.Key, e.KeyModifiers)
+            If panDirectionValue.HasValue Then
+                PanBy(panDirectionValue.Value)
+                Return True
+            End If
+            If e.KeyModifiers.HasFlag(KeyModifiers.Alt) Then Return False
+            Select Case e.Key
+                Case Key.Add, Key.OemPlus : vm.ZoomIn()
+                Case Key.Subtract, Key.OemMinus : vm.ZoomOut()
+                Case Key.F
+                    vm.ZoomFitCommand.Execute(Nothing)
+                    ApplyImageFitMode()
+                Case Key.Z
+                    vm.ToggleActualZoom()
+                    ApplyImageFitMode()
+                Case Key.I : vm.ToggleInfoSidebarCommand.Execute(Nothing)
+                Case Else : Return False
+            End Select
+            Return True
+        End Function
 
         Private Sub HideCropSelectionVisual()
             Dim rect = Me.FindControl(Of Border)("CropSelectionRect")
@@ -1519,6 +1767,8 @@ Namespace Views
         Protected Overrides Sub OnDetachedFromVisualTree(e As VisualTreeAttachmentEventArgs)
             MyBase.OnDetachedFromVisualTree(e)
             _isAttached = False
+            ' Eine andere Ansicht: der Rahmen soll bei der Rueckkehr nicht noch stehen.
+            GetVm()?.EndCrop()
             UnsubscribeViewModel()
         End Sub
 
@@ -2022,7 +2272,12 @@ Namespace Views
                 Dispatcher.UIThread.Post(AddressOf UpdateImageMarkPositions, DispatcherPriority.Render)
             End If
 
+            If e.PropertyName = NameOf(ViewerViewModel.IsCropping) Then ApplyCropMode()
+            If e.PropertyName = NameOf(ViewerViewModel.CropShare) Then UpdateCropFrame()
+
             If e.PropertyName = NameOf(ViewerViewModel.IsFullscreenMode) Then
+                ' Das Vollbild hat seine eigene Bildflaeche, der Rahmen laege dort nicht.
+                GetVm()?.EndCrop()
                 ' Rein und raus beginnt eingepasst, und ein Filmstreifen im Vollbild geht an seinen
                 ' Platz im Fenster zurueck.
                 _fullscreenZoom = 0

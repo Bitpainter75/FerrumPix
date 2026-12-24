@@ -10092,8 +10092,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Oříznutí tažením</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Tažení levým tlačítkem myši vytvoří rámeček ořezu a otevře s ním obrázek v editoru. Když je vypnuto, tažení posouvá zvětšený obrázek.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Tažení levým tlačítkem myši vytvoří rámeček ořezu. Obrázky, které lze oříznout jen v editoru, se otevřou tam. Když je vypnuto, tažení posouvá zvětšený obrázek.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Prezentace v náhodném pořadí</value>
@@ -15732,4 +15732,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automaticky zvolený referenční snímek: u RAW platí jeho úpravy, jas je průměrem všech snímků. Kliknutím ho zvolíte napevno.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Zvolený referenční snímek se s ostatními překrývá příliš málo. Zvolte jiný nebo se kliknutím na jeho tlačítko vraťte k automatice.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Jiné rozměry než referenční snímek: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Oříznout obrázek</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Použít ořez</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Použít ořez (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Zrušit ořez (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Uložit ořez</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>Při uložení se {0} ořízne přímo v souboru a zbytek obrázku je pak pryč. Při uložení jako kopie zůstane soubor beze změny a výřez se uloží do nového souboru vedle.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Nejprve použijte nebo zrušte ořez</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Ořez se nepodařilo uložit</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Ořez uložen jako kopie: {0}</value></data>
 </root>

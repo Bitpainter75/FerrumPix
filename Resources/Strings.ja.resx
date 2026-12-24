@@ -10092,8 +10092,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>ドラッグで切り抜き</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>マウスの左ボタンでドラッグすると切り抜き枠を描き、その枠で画像をエディターで開きます。オフのときは、ドラッグで拡大画像を移動します。</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>マウスの左ボタンでドラッグすると切り抜き枠を描きます。エディターでしか切り抜けない画像はエディターで開きます。オフのときは、ドラッグで拡大画像を移動します。</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>スライドショーをランダムな順序で</value>
@@ -15732,4 +15732,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>自動で選ばれた基準ショットです。RAW ではこのショットの編集内容が適用され、明るさは全ショットの平均です。クリックすると固定します。</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>選んだ基準ショットは他のショットとの重なりが少なすぎます。別のショットを選ぶか、そのボタンをクリックして自動に戻してください。</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>基準ショットとサイズが異なります: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>画像を切り抜く</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>切り抜きを適用</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>切り抜きを適用 (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>切り抜きをキャンセル (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>切り抜きを保存</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>保存すると {0} のファイル自体が切り抜かれ、残りの部分は失われます。コピーとして保存すると、ファイルはそのまま残り、切り抜いた画像は隣の新しいファイルに入ります。</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>先に切り抜きを適用するかキャンセルしてください</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>切り抜きを保存できませんでした</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>切り抜きをコピーとして保存しました: {0}</value></data>
 </root>

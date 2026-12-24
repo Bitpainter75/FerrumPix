@@ -7563,6 +7563,14 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             Return result
         End Function
 
+        ''' <summary>Nur die Geometrie eines Rezepts auf ein fertiges Bild, ohne Regler, Masken und
+        ''' Objekte. Die Quelle gehoert weiter dem Aufrufer; ohne wirksamen Schritt kommt sie selbst
+        ''' zurueck.</summary>
+        Friend Shared Function ApplyRecipeGeometry(source As SKBitmap, recipe As ImageAdjustments) As SKBitmap
+            Dim owned = False
+            Return ApplyGeometryPipelineOwned(source, recipe, owned)
+        End Function
+
         ''' <summary>Das Rechteck des Beschnitts in Punkten eines Bilds dieser Groesse; Nothing, wenn
         ''' der Beschnitt nichts wegnimmt. Geteilt von ApplyCrop und der Geometrie auf der Karte
         ''' (ImageProcessorGpuGeometry.vb).</summary>

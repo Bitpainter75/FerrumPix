@@ -10092,8 +10092,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Kadrowanie przeciąganiem</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Przeciąganie lewym przyciskiem myszy rysuje ramkę kadrowania i otwiera z nią obraz w edytorze. Po wyłączeniu przeciąganie przesuwa powiększony obraz.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Przeciąganie lewym przyciskiem myszy rysuje ramkę kadrowania. Obrazy, które można kadrować tylko w edytorze, otwierają się tam. Po wyłączeniu przeciąganie przesuwa powiększony obraz.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Pokaz slajdów w losowej kolejności</value>
@@ -15732,4 +15732,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatyczne zdjęcie odniesienia: w plikach RAW obowiązuje jego edycja, a jasność jest średnią ze wszystkich zdjęć. Kliknięcie wybiera je na stałe.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Wybrane zdjęcie odniesienia zbyt mało zachodzi na pozostałe. Wybierz inne albo kliknij jego przycisk, aby wrócić do trybu automatycznego.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Inne wymiary niż zdjęcie odniesienia: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Kadruj obraz</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Zastosuj kadrowanie</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Zastosuj kadrowanie (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Anuluj kadrowanie (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Zapisz kadrowanie</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>Zapis przycina {0} w samym pliku, a reszta obrazu przepada. Przy zapisie jako kopia plik pozostaje bez zmian, a kadr trafia do nowego pliku obok.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Najpierw zastosuj lub anuluj kadrowanie</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Nie udało się zapisać kadrowania</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Kadr zapisano jako kopię: {0}</value></data>
 </root>

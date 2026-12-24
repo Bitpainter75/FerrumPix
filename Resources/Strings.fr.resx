@@ -10052,8 +10052,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Recadrer en faisant glisser</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Faire glisser avec le bouton gauche de la souris trace un cadre de recadrage et ouvre l'image avec celui-ci dans l'éditeur. Désactivé, le glissement déplace une image agrandie.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Faire glisser avec le bouton gauche de la souris trace un cadre de recadrage. Les images qui ne peuvent être recadrées que dans l'éditeur s'y ouvrent. Désactivé, le glissement déplace une image agrandie.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Diaporama aléatoire</value>
@@ -15692,4 +15692,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Prise de référence automatique : en RAW, ses réglages s'appliquent, la luminosité est la moyenne de toutes les prises. Un clic la choisit définitivement.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>La prise de référence choisie chevauche trop peu les autres. Choisissez-en une autre ou revenez au mode automatique en cliquant sur son bouton.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Dimensions différentes de celles de la prise de référence : {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Recadrer l'image</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Appliquer le recadrage</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Appliquer le recadrage (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Annuler le recadrage (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Enregistrer le recadrage</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>L'enregistrement recadre {0} dans le fichier même ; le reste de l'image est ensuite perdu. Avec une copie, le fichier reste tel quel et l'image recadrée va dans un nouveau fichier à côté.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Appliquez ou annulez d'abord le recadrage</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Le recadrage n'a pas pu être enregistré</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Recadrage enregistré comme copie : {0}</value></data>
 </root>

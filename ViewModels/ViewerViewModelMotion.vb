@@ -93,7 +93,8 @@ Namespace ViewModels
         Public ReadOnly Property ShowsMotionPlayOverlay As Boolean
             Get
                 EnsureMotionWiring()
-                Return HasMotionClip AndAlso Not _isMotionPlaying
+                ' Beim Zuschneiden laege der Knopf mitten im Rahmen.
+                Return HasMotionClip AndAlso Not _isMotionPlaying AndAlso Not _isCropping
             End Get
         End Property
 

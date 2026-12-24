@@ -517,6 +517,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsSingleImageVisible))
                 Me.RaisePropertyChanged(NameOf(ShowBitmapLoading))
                 Me.RaisePropertyChanged(NameOf(ShowTransitionImage))
+                Me.RaisePropertyChanged(NameOf(CanCrop))
                 If Not Object.ReferenceEquals(previous, value) Then
                     ' Die Akzentfarbe des Titels haengt am gezeigten Bild (IsRawDeveloped).
                     Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
@@ -742,8 +743,9 @@ Namespace ViewModels
             Dim recipeKey = ItemPathFor(path)
             Dim developed = IsRawDeveloped
             Dim readFocus = _showFocusPoints
+            Dim shown = _currentImage.PixelSize
             Task.Run(Function()
-                         Dim geometry = ReadFaceFrameGeometry(path, recipeKey, developed)
+                         Dim geometry = ReadFaceFrameGeometry(path, recipeKey, developed, shown.Width, shown.Height)
                          Dim reading = If(readFocus, FocusPointService.ReadFile(VariantKey.FileOf(path)), Nothing)
                          Return (Geometry:=geometry, Reading:=reading)
                      End Function).ContinueWith(
@@ -767,8 +769,10 @@ Namespace ViewModels
         ''' wie <see cref="DecodeViewerBitmapWithState"/> und <see cref="DecodeNonRawViewerBitmap"/>:
         ''' eine entwickelte RAW und ein Bild mit Rezept durchlaufen die Geometrie des Rezepts, die
         ''' eingebettete Vorschau einer RAW und eine PSD nur ihre gespeicherte Vierteldrehung, alles
-        ''' andere wird gezeigt, wie es in der Datei steht.</summary>
-        Private Shared Function ReadFaceFrameGeometry(path As String, recipeKey As String, developed As Boolean) As (Reference As (Width As Integer, Height As Integer), Geometry As ImageAdjustments, QuarterTurn As Integer)
+        ''' andere wird gezeigt, wie es in der Datei steht. Traegt die Vorschau auch den Zuschnitt
+        ''' (RawPreviewGeometry), ist das an ihren Massen zu sehen.</summary>
+        Private Shared Function ReadFaceFrameGeometry(path As String, recipeKey As String, developed As Boolean,
+                                                      Optional shownWidth As Integer = 0, Optional shownHeight As Integer = 0) As (Reference As (Width As Integer, Height As Integer), Geometry As ImageAdjustments, QuarterTurn As Integer)
             Dim reference = (0, 0)
             Dim geometry As ImageAdjustments = Nothing
             Dim quarterTurn = 0
@@ -781,6 +785,14 @@ Namespace ViewModels
                         If geometry Is Nothing Then geometry = ImageAdjustments.ForUneditedRaw(file)
                     Else
                         quarterTurn = RawSidecarService.ReadRotationDegrees(recipeKey)
+                        Dim cropped = RawPreviewGeometry.ForFile(file, recipeKey)
+                        If cropped IsNot Nothing Then
+                            Dim output = ImageProcessor.ComputeGeometryOutputSize(CInt(cropped.SourceWidthPixels), CInt(cropped.SourceHeightPixels), cropped)
+                            If RawPreviewGeometry.SameShape(output.Width, output.Height, shownWidth, shownHeight) Then
+                                geometry = cropped
+                                quarterTurn = 0
+                            End If
+                        End If
                     End If
                 ElseIf Not SvgPreviewService.IsSupportedSvg(file) AndAlso RawSidecarService.HasRecipeBeside(If(recipeKey, file)) Then
                     geometry = RawSidecarService.TryRead(If(recipeKey, file))
@@ -1406,6 +1418,7 @@ Namespace ViewModels
             End Get
             Set(value As Double)
                 Me.RaiseAndSetIfChanged(_scaleX, value)
+                Me.RaisePropertyChanged(NameOf(CanCrop))
             End Set
         End Property
 
@@ -2018,12 +2031,15 @@ Namespace ViewModels
             SetUpInfoPanel()
             OpenTagSearchCommand = ReactiveCommand.Create(Of String)(Sub(tag) _mainVm?.OpenTagSearchInGallery(tag))
             RotateLeftCommand = ReactiveCommand.Create(Sub()
-                                                           If ShownFileBelongsToCurrentItem Then RotationAngle = RotationAngle - 90
+                                                           If ShownFileBelongsToCurrentItem AndAlso Not _isCropping Then RotationAngle = RotationAngle - 90
                                                        End Sub)
             RotateRightCommand = ReactiveCommand.Create(Sub()
-                                                            If ShownFileBelongsToCurrentItem Then RotationAngle = RotationAngle + 90
+                                                            If ShownFileBelongsToCurrentItem AndAlso Not _isCropping Then RotationAngle = RotationAngle + 90
                                                         End Sub)
-            FlipHorizontalCommand = ReactiveCommand.Create(Sub() ScaleX = ScaleX * -1)
+            FlipHorizontalCommand = ReactiveCommand.Create(Sub()
+                                                               If Not _isCropping Then ScaleX = ScaleX * -1
+                                                           End Sub)
+            SetUpCropCommands()
             BackToGalleryCommand = ReactiveCommand.Create(Sub() _mainVm.BackToGallery(CurrentItemPath))
             DeleteCurrentCommand = ReactiveCommand.Create(Sub() DeleteCurrent())
             ' CreateFromTask: der Befehl bleibt bis zum Ende des Laufs gesperrt (siehe ResizeCurrentAsync).
@@ -2445,6 +2461,7 @@ Namespace ViewModels
         Private Async Function OpenCurrentInEditorAsync() As Task(Of Boolean)
             If String.IsNullOrEmpty(_currentImagePath) OrElse _mainVm Is Nothing Then Return False
             If Not ShownFileBelongsToCurrentItem Then Return False
+            EndCrop()
             Dim shownPath = _currentImagePath
             Dim shownItem = _shownServerItem
             Dim nextcloudItem = CurrentNextcloudItem()
@@ -2829,6 +2846,9 @@ Namespace ViewModels
             End Get
             Private Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_isCompareMode, value)
+                If value Then EndCrop()
+                Me.RaisePropertyChanged(NameOf(CanCrop))
+                Me.RaisePropertyChanged(NameOf(CanRotateView))
                 Me.RaisePropertyChanged(NameOf(IsSingleImageMode))
                 Me.RaisePropertyChanged(NameOf(IsSingleImageVisible))
                 RaiseCompareFieldCountChanged()
@@ -3859,6 +3879,7 @@ Namespace ViewModels
                               String.Equals(openVariantId, CurrentVariantId, StringComparison.OrdinalIgnoreCase)
             ' Jedes Öffnen entwertet einen noch laufenden, nachgereichten Ordnerkontext.
             _folderContextToken += 1
+            EndCrop()
             ' Ein normales Oeffnen beendet einen laufenden Vergleich - sonst zeigt der Betrachter
             ' beim naechsten Bild aus der Galerie weiter die alten zwei Flaechen. OpenCompare ruft
             ' diese Methode zuerst und setzt den Modus danach wieder.
@@ -4011,6 +4032,8 @@ Namespace ViewModels
         ''' Platte (ViewerViewModelDiskWatch.vb): das alte Bild bleibt stehen, bis das neue fertig ist,
         ''' und geht nicht als altes Bild an den Vorlauf.</param>
         Private Sub LoadBitmap(Optional keepShownUntilReady As Boolean = False)
+            ' Ein Zuschneiderahmen gehoert zu dem Bild, das gerade ersetzt wird.
+            EndCrop()
             ' Der Beobachter folgt dem Ordner des gezeigten Bildes.
             EnsureDiskWatch()
             ' Bewegtbild: ein laufender Film gehoert zum vorigen Bild, und fuer das neue wird
@@ -4158,6 +4181,7 @@ Namespace ViewModels
             _editorHandoffWriteTimeUtc = writeTime
             _shownBitmapPath = path
             SetBitmapLoading(False)
+            RefreshCropSupport(path, token)
             ' Das Analysebild entsteht aus dem Bild, das jetzt angezeigt wird (siehe
             ' EnsureHistogramLoaded) - es wartet also auf genau diesen Moment.
             EnsureHistogramLoaded()
@@ -4648,10 +4672,11 @@ Namespace ViewModels
                 If RawDecodeService.IsAbandoned() Then Return (Nothing, False)
             End If
             Using preview = RawPreviewService.ExtractPreviewWithFallback(path)
-                ' Gedrehte RAWs tragen ihre Drehung im Sidecar (die Datei selbst wird nie
-                ' neu geschrieben) - beim Anzeigen also wieder drauflegen.
+                ' Gedrehte und zugeschnittene RAWs tragen beides im Sidecar (die Datei selbst wird
+                ' nie neu geschrieben) - beim Anzeigen also wieder drauflegen.
                 Return (If(preview IsNot Nothing,
-                           ImageOrientationService.LoadOrientedAvaloniaBitmap(preview, RawSidecarService.ReadRotationDegrees(recipeKey), rawContainerPath:=path),
+                           ImageOrientationService.LoadOrientedAvaloniaBitmap(preview, RawSidecarService.ReadRotationDegrees(recipeKey), rawContainerPath:=path,
+                                                                              previewGeometry:=RawPreviewGeometry.ForFile(path, recipeKey)),
                            Nothing), False)
             End Using
         End Function
@@ -5691,6 +5716,18 @@ Namespace ViewModels
                 Return True
             End If
 
+            Return Await SaveGeometryAsync(Sub(adj) AppendRotationStep(adj, angle),
+                                           LocalizationService.T("Drehung speichern"),
+                                           LocalizationService.T("Drehung konnte nicht gespeichert werden"))
+        End Function
+
+        ''' <summary>Speichert Geometrieschritte am gezeigten Bild: ins Rezept daneben oder in die
+        ''' Datei. Gemeinsam fuer das Drehen und das Zuschneiden im Betrachter.</summary>
+        ''' <param name="appendSteps">Haengt die Schritte an das Rezept an.</param>
+        ''' <param name="dialogTitle">Titel der Meldung, wenn es nicht gelingt, schon uebersetzt.</param>
+        ''' <param name="recipeFailedText">Meldung, wenn das Rezept nicht geschrieben wurde, schon uebersetzt.</param>
+        Private Async Function SaveGeometryAsync(appendSteps As Action(Of ImageAdjustments), dialogTitle As String,
+                                                 recipeFailedText As String) As Task(Of Boolean)
             Dim source = _currentImagePath
 
             ' RAW und PSD werden NIE neu geschrieben - wir könnten die Formate gar nicht erzeugen
@@ -5700,7 +5737,7 @@ Namespace ViewModels
             ' Dasselbe fuer jedes Bild, dessen Bearbeitung neben ihm liegt oder liegen soll
             ' (RawSidecarService.WritesRecipe), auch fuer ein JPG.
             If RawSidecarService.WritesRecipe(source) AndAlso Not LibraryService.IsServerTempPath(source) Then
-                Return Await SaveRotationToSidecarAsync(source, angle)
+                Return Await SaveGeometryToSidecarAsync(source, appendSteps, dialogTitle, recipeFailedText)
             End If
 
             ' Die Nachbardatei geht danach ueber das Original, und SaveImage sieht nur die
@@ -5709,14 +5746,14 @@ Namespace ViewModels
             If Not ImageProcessor.CanReplaceOriginal(source) Then
                 DiagnosticLogService.LogAlways("Viewer.RotationSave",
                     $"refused: Original darf nicht ersetzt werden source={IO.Path.GetFileName(source)}")
-                Await _mainVm.ShowMessageAsync(LocalizationService.T("Drehung speichern"), LocalizationService.T("Bild konnte nicht gespeichert werden"))
+                Await _mainVm.ShowMessageAsync(dialogTitle, LocalizationService.T("Bild konnte nicht gespeichert werden"))
                 Return False
             End If
             ' CanReplaceOriginal fragt nach dem Film zuerst den Katalog. Traegt die Datei selbst
             ' doch einen (der Katalog irrte), geht die Drehung wie bei jedem Bild mit Film ins
             ' Rezept daneben, statt das Original samt Film zu ersetzen.
             If Await Task.Run(Function() ImageProcessor.OriginalCarriesVideo(source)) Then
-                Return Await SaveRotationToSidecarAsync(source, angle)
+                Return Await SaveGeometryToSidecarAsync(source, appendSteps, dialogTitle, recipeFailedText)
             End If
 
             Dim ext = IO.Path.GetExtension(source)
@@ -5727,12 +5764,12 @@ Namespace ViewModels
 
             Try
                 ok = Await Task.Run(Function()
-                                        ' Die Drehung als SCHRITT: die Geometriekette wertet die
+                                        ' Die Geometrie als SCHRITT: die Geometriekette wertet die
                                         ' oberen Felder nicht mehr aus, dort steht sie wirkungslos.
                                         Dim adj As New ImageAdjustments()
-                                        AppendRotationStep(adj, angle)
+                                        appendSteps(adj)
                                         ' Die Nachbardatei geht danach UEBER das Original: fehlt die
-                                        ' Quelle, wird nicht ohne Aufnahmedaten gedreht, sondern gar nicht.
+                                        ' Quelle, wird nicht ohne Aufnahmedaten gespeichert, sondern gar nicht.
                                         If Not ImageProcessor.SaveImage(source, temp, adj, 95, preserveMetadata,
                                                                         missingSource:=ImageProcessor.MissingSourceMetadata.Fail) Then Return False
                                         If Not EntryExists(temp) Then Return False
@@ -5759,7 +5796,7 @@ Namespace ViewModels
                 End Try
             End Try
 
-            Await _mainVm.ShowMessageAsync(LocalizationService.T("Drehung speichern"), If(errorMessage, LocalizationService.T("Bild konnte nicht gespeichert werden")))
+            Await _mainVm.ShowMessageAsync(dialogTitle, If(errorMessage, LocalizationService.T("Bild konnte nicht gespeichert werden")))
             Return False
         End Function
 
@@ -5792,11 +5829,12 @@ Namespace ViewModels
                 .Adjustments = New ImageAdjustments With {.RotationDegrees = quarter}})
         End Sub
 
-        ''' <summary>Legt die Drehung einer RAW-Datei im Rezept-Sidecar ab (foto.cr2.fpxmp) statt sie
-        ''' in Pixel zu backen. Ein schon vorhandenes Rezept (aus dem Editor) bleibt vollständig
-        ''' erhalten - es kommt nur ein Drehschritt dazu.</summary>
-        Private Async Function SaveRotationToSidecarAsync(source As String, angle As Integer) As Task(Of Boolean)
-            ' Gedreht wird die Variante, die zu sehen ist.
+        ''' <summary>Legt Drehung und Zuschnitt einer RAW-Datei im Rezept-Sidecar ab (foto.cr2.fpxmp)
+        ''' statt sie in Pixel zu backen. Ein schon vorhandenes Rezept (aus dem Editor) bleibt
+        ''' vollständig erhalten - es kommen nur die Schritte dazu.</summary>
+        Private Async Function SaveGeometryToSidecarAsync(source As String, appendSteps As Action(Of ImageAdjustments),
+                                                          dialogTitle As String, recipeFailedText As String) As Task(Of Boolean)
+            ' Geaendert wird die Variante, die zu sehen ist.
             Dim recipeTarget = ItemPathFor(source)
             Dim ok = False
             Dim errorMessage As String = Nothing
@@ -5807,7 +5845,7 @@ Namespace ViewModels
                                         ' anderen Werten als vor dem Drehen.
                                         ' Eine VORHANDENE, aber nicht lesbare Beistelldatei bleibt
                                         ' liegen, wie sie ist: sie zu ersetzen hiesse, die Entwicklung
-                                        ' darin fuer einen Drehschritt wegzuwerfen. Lesen, Anhaengen und
+                                        ' darin fuer einen Schritt wegzuwerfen. Lesen, Anhaengen und
                                         ' Schreiben laufen unter einer Sperre (TryModifyRecipe).
                                         ' Der Startwert vorab und NUR OHNE Rezept: ForUneditedRaw oeffnet
                                         ' LibRaw, und das soll weder unter der Sperre laufen, an der alle
@@ -5817,11 +5855,11 @@ Namespace ViewModels
                                         Dim isRaw = RawPreviewService.IsSupportedRaw(source)
                                         Dim makeStartValues = Function() If(isRaw, ImageAdjustments.ForUneditedRaw(source), New ImageAdjustments())
                                         Dim startValues = If(RawSidecarService.Exists(source), Nothing, makeStartValues())
-                                        ' Gedreht ist bearbeitet (RawSidecarService.IsEditedFile).
+                                        ' Gedreht oder zugeschnitten ist bearbeitet (RawSidecarService.IsEditedFile).
                                         Return RawSidecarService.TryModifyRecipe(
                                             recipeTarget,
                                             Function() If(startValues, makeStartValues()),
-                                            Sub(adj) AppendRotationStep(adj, angle),
+                                            appendSteps,
                                             edited:=True)
                                     End Function)
                 If ok Then
@@ -5835,12 +5873,12 @@ Namespace ViewModels
                     UpdateStatus()
                     Return True
                 End If
-                errorMessage = LocalizationService.T("Drehung konnte nicht gespeichert werden")
+                errorMessage = recipeFailedText
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try
 
-            Await _mainVm.ShowMessageAsync(LocalizationService.T("Drehung speichern"), If(errorMessage, LocalizationService.T("Drehung konnte nicht gespeichert werden")))
+            Await _mainVm.ShowMessageAsync(dialogTitle, If(errorMessage, recipeFailedText))
             Return False
         End Function
 
@@ -5880,6 +5918,7 @@ Namespace ViewModels
                 StatusInfo = LocalizationService.T("Bildwechsel ist bei ungespeicherten Änderungen im Vollbild nicht möglich")
                 Return False
             End If
+            If RefusesWhileCropping() Then Return False
             If Not Await ConfirmPendingRotationAsync("zu einem anderen Bild wechselst") Then Return False
             LoadPathAt(idx)
             RestartSlideshowCountdown()
@@ -6867,7 +6906,7 @@ Namespace ViewModels
         End Sub
 
         Private Sub StartSlideshow()
-            If _folderPaths.Count < 2 Then Return
+            If _folderPaths.Count < 2 OrElse RefusesWhileCropping() Then Return
             ' Im Vollbild aus dem Editor mit ungespeicherten Aenderungen ist das Blaettern gesperrt;
             ' eine Diashow scheiterte dort an jedem Takt mit derselben Meldung.
             If _mainVm?.IsFullscreenNavigationLocked Then

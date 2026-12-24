@@ -10092,8 +10092,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Bijsnijden door slepen</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Slepen met de linkermuisknop tekent een uitsnedekader en opent de afbeelding daarmee in de editor. Uitgeschakeld verschuift slepen een ingezoomde afbeelding.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Slepen met de linkermuisknop tekent een uitsnedekader. Afbeeldingen die alleen in de editor kunnen worden uitgesneden, worden daar geopend. Uitgeschakeld verschuift slepen een ingezoomde afbeelding.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Diavoorstelling in willekeurige volgorde</value>
@@ -15732,4 +15732,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Automatische referentieopname: bij RAW geldt de bewerking ervan, de helderheid is het gemiddelde van alle opnamen. Een klik legt de keuze vast.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>De gekozen referentieopname overlapt te weinig met de andere. Kies een andere of keer met een klik op de knop ervan terug naar automatisch.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Andere afmetingen dan de referentieopname: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Afbeelding uitsnijden</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Uitsnijden toepassen</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Uitsnijden toepassen (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Uitsnede annuleren (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Uitsnede opslaan</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>Bij opslaan wordt {0} in het bestand zelf uitgesneden; de rest van de afbeelding is daarna weg. Als kopie blijft het bestand zoals het is en komt de uitsnede in een nieuw bestand ernaast.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Pas eerst de uitsnede toe of annuleer deze</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Uitsnede kon niet worden opgeslagen</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Uitsnede als kopie opgeslagen: {0}</value></data>
 </root>

@@ -64,7 +64,7 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Zuschneiden durch Ziehen" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Ziehen mit der linken Maustaste zieht einen Zuschnittrahmen auf und öffnet das Bild damit im Editor. Ausgeschaltet verschiebt das Ziehen ein vergrößertes Bild." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Ziehen mit der linken Maustaste zieht einen Zuschnittrahmen auf. Bilder, die sich nur im Editor zuschneiden lassen, öffnen sich dort. Ausgeschaltet verschiebt das Ziehen ein vergrößertes Bild." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1"
                                           IsChecked="{Binding ViewerCropDrag}"

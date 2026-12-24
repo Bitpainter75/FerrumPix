@@ -12,6 +12,10 @@
   pictures that were recognized earlier. In FerrumPix they stay separate from your own keywords.
 - **Write keywords on demand.** The Metadata submenu has two new entries that write your own keywords or
   the AI keywords of the selected pictures into the image files, whatever the switches say.
+- **Crop in the viewer.** A new button next to the rotate buttons puts a crop frame over the picture, with
+  fixed aspect ratios if you want them. Raw files and pictures with an edit keep the crop as part of the edit,
+  so you can change it later. For JPEG, PNG and WebP you choose between the file itself and a copy. If crop by
+  dragging is on, the frame now stays in the viewer instead of opening the editor.
 
 ### Changes
 

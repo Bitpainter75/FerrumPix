@@ -10096,8 +10096,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>खींचकर क्रॉप करें</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>बाएँ माउस बटन से खींचने पर क्रॉप फ़्रेम बनता है और छवि उसी के साथ संपादक में खुलती है। बंद रहने पर खींचने से ज़ूम की गई छवि खिसकती है।</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>बाएँ माउस बटन से खींचने पर क्रॉप फ़्रेम बनता है। जो छवियाँ केवल संपादक में क्रॉप हो सकती हैं, वे वहीं खुलती हैं। बंद रहने पर खींचने से ज़ूम की गई छवि खिसकती है।</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>स्लाइड शो यादृच्छिक क्रम में</value>
@@ -15736,4 +15736,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>स्वचालित संदर्भ शॉट: RAW में इसका संपादन लागू होता है, चमक सभी शॉट का औसत है। क्लिक करने पर यह आपका चयन बन जाता है।</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>चुना हुआ संदर्भ शॉट बाकी शॉट से बहुत कम ओवरलैप करता है। कोई दूसरा चुनें या उसके बटन पर क्लिक करके स्वचालित चयन पर लौटें।</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>आकार संदर्भ शॉट से अलग है: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>छवि क्रॉप करें</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>क्रॉप लागू करें</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>क्रॉप लागू करें (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>क्रॉप रद्द करें (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>क्रॉप सहेजें</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>सहेजने पर {0} फ़ाइल में ही क्रॉप हो जाती है और छवि का बाकी हिस्सा चला जाता है। कॉपी के रूप में सहेजने पर फ़ाइल जैसी है वैसी रहती है और क्रॉप की गई छवि पास की नई फ़ाइल में जाती है।</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>पहले क्रॉप लागू करें या रद्द करें</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>क्रॉप सहेजा नहीं जा सका</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>क्रॉप कॉपी के रूप में सहेजा गया: {0}</value></data>
 </root>

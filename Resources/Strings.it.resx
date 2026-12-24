@@ -10052,8 +10052,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Ritaglia trascinando</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Trascinare con il tasto sinistro del mouse disegna una cornice di ritaglio e apre l'immagine con essa nell'editor. Se disattivato, il trascinamento sposta un'immagine ingrandita.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Trascinare con il tasto sinistro del mouse disegna una cornice di ritaglio. Le immagini che si possono ritagliare solo nell'editor si aprono lì. Se disattivato, il trascinamento sposta un'immagine ingrandita.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Presentazione in ordine casuale</value>
@@ -15692,4 +15692,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Scatto di riferimento automatico: con i RAW valgono le sue modifiche, la luminosità è la media di tutti gli scatti. Un clic lo fissa come scelta.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Lo scatto di riferimento scelto si sovrappone troppo poco agli altri. Scegline un altro o torna all'automatico con un clic sul suo pulsante.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Dimensioni diverse dallo scatto di riferimento: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Ritaglia immagine</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Applica ritaglio</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Applica ritaglio (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Annulla ritaglio (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Salva ritaglio</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>Salvando, {0} viene ritagliato nel file stesso e il resto dell'immagine va perso. Come copia, il file resta com'è e il ritaglio va in un nuovo file accanto.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Prima applica o annulla il ritaglio</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Impossibile salvare il ritaglio</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Ritaglio salvato come copia: {0}</value></data>
 </root>

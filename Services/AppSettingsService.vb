@@ -1393,8 +1393,7 @@ Namespace Services
         Public Property FullscreenWheelAction As String = WheelActionNavigate
         Public Const WheelActionNavigate As String = "Navigate"
         Public Const WheelActionZoom As String = "Zoom"
-        ''' Zieht ein Zug mit der linken Taste im Viewer einen Zuschnittrahmen auf und oeffnet das Bild
-        ''' damit im Editor? Ab Werk aus: dann verschiebt der Zug ein vergroessertes Bild.
+        ''' Zieht ein Zug mit der linken Taste im Viewer einen Zuschnittrahmen auf? Ab Werk aus: dann verschiebt der Zug ein vergroessertes Bild.
         Public Property ViewerCropDrag As Boolean = False
         Public Property WatermarkPresets As New List(Of WatermarkPresetSettings)()
         ''' <summary>Eigene Verlaufsvorlagen der Gruppe Füllung, in der Reihenfolge des Anlegens.</summary>

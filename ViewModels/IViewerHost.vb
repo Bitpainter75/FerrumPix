@@ -22,6 +22,10 @@ Namespace ViewModels
     ''' der Betrachter prüft an jeder Lesestelle darauf und fällt auf die Vorgabewerte zurück.</summary>
     Public Interface IViewerHost
 
+        ''' <summary>Fragt vor dem Zuschneiden einer Datei, deren Bildpunkte sich dabei aendern:
+        ''' in die Datei, als Kopie daneben oder gar nicht.</summary>
+        Function AskCropSaveTargetAsync(fileName As String) As Task(Of CropSaveTarget)
+
         ReadOnly Property Settings As SettingsViewModel
         ReadOnly Property Gallery As GalleryViewModel
         ReadOnly Property Editor As EditorViewModel
@@ -70,5 +74,13 @@ Namespace ViewModels
                             Optional tempFile As String = Nothing)
 
     End Interface
+
+    ''' <summary>Wohin ein Zuschnitt aus dem Betrachter bei einer Datei geht, deren Bildpunkte sich
+    ''' dabei aendern (JPG, PNG, WebP ohne Rezept daneben).</summary>
+    Public Enum CropSaveTarget
+        Cancelled
+        Original
+        Copy
+    End Enum
 
 End Namespace

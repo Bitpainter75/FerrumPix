@@ -92,8 +92,11 @@ Namespace Services
         ''' <paramref name="rawContainerPath"/>: Pfad der RAW-Datei, aus der dieser Strom stammt.
         ''' Traegt die eingebettete Vorschau kein eigenes Orientation-Tag, wird das des Containers
         ''' herangezogen (siehe RawPreviewOrigin) - sonst steht die Anzeige quer zur Entwicklung.
+        ''' <paramref name="previewGeometry"/>: Geometrie aus RawPreviewGeometry.ForFile. Zeigt die
+        ''' Vorschau denselben Ausschnitt wie die Entwicklung, tritt sie an die Stelle der Drehung.
         Public Shared Function LoadOrientedAvaloniaBitmap(stream As Stream, Optional extraRotationDegrees As Integer = 0,
-                                                          Optional rawContainerPath As String = Nothing) As Bitmap
+                                                          Optional rawContainerPath As String = Nothing,
+                                                          Optional previewGeometry As ImageAdjustments = Nothing) As Bitmap
             ' Den Inhalt EINMAL puffern und alle Decode-Wege daraus bedienen.
             ' Grund: SKCodec.Create(Stream) uebernimmt den Strom, und manche Codecs - allen voran
             ' WebP - schliessen ihn dabei sofort. Das spaetere stream.Seek fuer den Rueckfall warf
@@ -128,7 +131,7 @@ Namespace Services
                     Dim sourceProfile = ColorManagementService.EffectivePreviewProfile(codec.Info.ColorSpace, data, rawContainerPath)
                     Dim needsColorConversion = ColorManagementService.NeedsConversion(sourceProfile)
                     If origin = SKEncodedOrigin.TopLeft AndAlso NormalizeQuarterTurn(extraRotationDegrees) = 0 AndAlso
-                       Not needsColorConversion Then
+                       previewGeometry Is Nothing AndAlso Not needsColorConversion Then
                         Return BitmapFromData(data)
                     End If
 
@@ -142,7 +145,11 @@ Namespace Services
 
                         Dim corrected = ApplyOrientation(original, origin)
                         Try
-                            Dim rotated = ApplyQuarterRotation(corrected, extraRotationDegrees)
+                            Dim fitsGeometry = previewGeometry IsNot Nothing AndAlso
+                                RawPreviewGeometry.SameShape(corrected.Width, corrected.Height,
+                                                             previewGeometry.SourceWidthPixels, previewGeometry.SourceHeightPixels)
+                            Dim rotated = If(fitsGeometry, ImageProcessor.ApplyRecipeGeometry(corrected, previewGeometry),
+                                             ApplyQuarterRotation(corrected, extraRotationDegrees))
                             Try
                                 ' Nach der Geometrie, nicht davor: die Wandlung ist eine reine
                                 ' Punktoperation, und nach dem Drehen liegt genau ein Puffer an.

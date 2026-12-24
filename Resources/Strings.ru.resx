@@ -10092,8 +10092,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>Кадрирование перетаскиванием</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>Перетаскивание левой кнопкой мыши рисует рамку кадрирования и открывает с ней изображение в редакторе. Если выключено, перетаскивание сдвигает увеличенное изображение.</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>Перетаскивание левой кнопкой мыши рисует рамку кадрирования. Изображения, которые можно кадрировать только в редакторе, открываются там. Если выключено, перетаскивание сдвигает увеличенное изображение.</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>Слайд-шоу в случайном порядке</value>
@@ -15732,4 +15732,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>Автоматический опорный снимок: для RAW применяется его обработка, яркость равна средней по всем снимкам. Щелчок закрепляет его как ваш выбор.</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>Выбранный опорный снимок слишком мало перекрывается с остальными. Выберите другой или щёлкните его кнопку, чтобы вернуться к автоматическому выбору.</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>Размеры отличаются от опорного снимка: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>Кадрировать изображение</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>Применить кадрирование</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>Применить кадрирование (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>Отменить кадрирование (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>Сохранить кадрирование</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>При сохранении {0} обрезается в самом файле, остальная часть изображения будет потеряна. При сохранении копии файл остаётся как есть, а обрезанное изображение попадает в новый файл рядом.</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Сначала примените или отмените кадрирование</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Не удалось сохранить кадрирование</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Кадрирование сохранено как копия: {0}</value></data>
 </root>

@@ -5912,6 +5912,17 @@ Namespace ViewModels
             Return PastePixelTarget.Copy
         End Function
 
+        Public Async Function AskCropSaveTargetAsync(fileName As String) As Task(Of CropSaveTarget) Implements IViewerHost.AskCropSaveTargetAsync
+            Dim result = Await ShowDialogAsync(AppDialogKind.Message, LocalizationService.T("Zuschnitt speichern"),
+                                               String.Format(LocalizationService.T("{0} wird beim Speichern in der Datei zugeschnitten, der Rest des Bildes ist danach weg. Als Kopie bleibt die Datei, wie sie ist, und der Ausschnitt kommt in eine neue Datei daneben."), fileName),
+                                               "",
+                                               LocalizationService.T("Speichern"), LocalizationService.T("Abbrechen"),
+                                               LocalizationService.T("Als Kopie speichern"))
+            If result Is Nothing Then Return CropSaveTarget.Cancelled
+            If String.Equals(result, "Secondary", StringComparison.Ordinal) Then Return CropSaveTarget.Copy
+            Return CropSaveTarget.Original
+        End Function
+
         Public Enum PastePixelTarget
             Cancelled
             Copy

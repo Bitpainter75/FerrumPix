@@ -10096,8 +10096,8 @@
   <data name="Zuschneiden_durch_Ziehen_2b316b85" xml:space="preserve">
     <value>ครอบตัดด้วยการลาก</value>
   </data>
-  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_23ec6db3" xml:space="preserve">
-    <value>การลากด้วยปุ่มซ้ายของเมาส์จะวาดกรอบครอบตัดและเปิดภาพพร้อมกรอบนั้นในตัวแก้ไข เมื่อปิดอยู่ การลากจะเลื่อนภาพที่ซูมอยู่</value>
+  <data name="Ziehen_mit_der_linken_Maustaste_zieht_einen_Zusc_f02d6786" xml:space="preserve">
+    <value>การลากด้วยปุ่มซ้ายของเมาส์จะวาดกรอบครอบตัด ภาพที่ครอบตัดได้เฉพาะในตัวแก้ไขจะเปิดที่นั่น เมื่อปิดอยู่ การลากจะเลื่อนภาพที่ซูมอยู่</value>
   </data>
   <data name="Diashow_in_zuf_lliger_Reihenfolge_0c51e906" xml:space="preserve">
     <value>สไลด์โชว์แบบสุ่มลำดับ</value>
@@ -15736,4 +15736,13 @@
   <data name="Bezugsaufnahme_der_Automatik_Bei_RAW_gilt_ihre_B_0f7c2a6d" xml:space="preserve"><value>ภาพอ้างอิงอัตโนมัติ: สำหรับ RAW ใช้การแต่งภาพของภาพนี้ ความสว่างเป็นค่าเฉลี่ยของทุกภาพ คลิกเพื่อเลือกภาพนี้ไว้</value></data>
   <data name="Die_gew_hlte_Bezugsaufnahme_berlappt_sich_zu_wen_0095e052" xml:space="preserve"><value>ภาพอ้างอิงที่เลือกซ้อนทับกับภาพอื่นน้อยเกินไป เลือกภาพอื่น หรือคลิกปุ่มของภาพนี้เพื่อกลับไปใช้อัตโนมัติ</value></data>
   <data name="Andere_Ma_e_als_die_Bezugsaufnahme_0_02bbc396" xml:space="preserve"><value>ขนาดต่างจากภาพอ้างอิง: {0}</value></data>
+  <data name="Bild_zuschneiden_d778378a" xml:space="preserve"><value>ครอบตัดภาพ</value></data>
+  <data name="Zuschnitt_bernehmen_169ade94" xml:space="preserve"><value>ใช้การครอบตัด</value></data>
+  <data name="Zuschnitt_bernehmen_ENTER_5b197655" xml:space="preserve"><value>ใช้การครอบตัด (ENTER)</value></data>
+  <data name="Zuschnitt_abbrechen_ESC_51d173a4" xml:space="preserve"><value>ยกเลิกการครอบตัด (ESC)</value></data>
+  <data name="Zuschnitt_speichern_c2635052" xml:space="preserve"><value>บันทึกการครอบตัด</value></data>
+  <data name="0_wird_beim_Speichern_in_der_Datei_zugeschnitten_3c235ca1" xml:space="preserve"><value>เมื่อบันทึก {0} จะถูกครอบตัดในไฟล์โดยตรง และส่วนที่เหลือของภาพจะหายไป หากบันทึกเป็นสำเนา ไฟล์จะคงเดิม และภาพที่ครอบตัดจะอยู่ในไฟล์ใหม่ข้างกัน</value></data>
+  <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>ใช้หรือยกเลิกการครอบตัดก่อน</value></data>
+  <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>บันทึกการครอบตัดไม่ได้</value></data>
+  <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>บันทึกการครอบตัดเป็นสำเนาแล้ว: {0}</value></data>
 </root>
