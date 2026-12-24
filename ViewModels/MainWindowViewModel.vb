@@ -992,6 +992,23 @@ Namespace ViewModels
             Return Await Editor.ConfirmSaveBeforeLeavingAsync(actionDescription)
         End Function
 
+        ''' <summary>Speichert der Betrachter gerade einen Zuschnitt, wartet jeder Weg, der ihm das Bild
+        ''' oder die Ansicht nimmt, bis das fertig ist.</summary>
+        Private Function WaitForViewerCropAsync() As Task
+            Return If(Viewer?.WaitForCropSaveAsync(), Task.CompletedTask)
+        End Function
+
+        ''' <summary>Holt einen Aufruf nach, der waehrend des Speicherns kam, wenn der Betrachter dann
+        ''' noch vorne steht.</summary>
+        Private Async Sub RunAfterViewerCropSave(action As Action)
+            Try
+                Await WaitForViewerCropAsync()
+                If CurrentMode = AppMode.Viewer Then action()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("MainWindowViewModel.RunAfterViewerCropSave", ex)
+            End Try
+        End Sub
+
         Private Async Function ConfirmViewerLeaveAsync(actionDescription As String) As Task(Of Boolean)
             If CurrentMode <> AppMode.Viewer OrElse Viewer Is Nothing Then Return True
             Return Await Viewer.ConfirmPendingRotationAsync(actionDescription)
@@ -1008,6 +1025,7 @@ Namespace ViewModels
             Try
                 If entries Is Nothing OrElse entries.Count < 2 OrElse String.IsNullOrWhiteSpace(entries(0)) Then Return
                 Dim firstEntry = entries(0)
+                Await WaitForViewerCropAsync()
                 If CurrentMode = AppMode.Editor Then
                     If Not Await ConfirmEditorLeaveAsync("den Viewer öffnest") Then Return
                 End If
@@ -1054,6 +1072,7 @@ Namespace ViewModels
                 ' Laufwerk gibt es nichts zu laden (Galerie offline, siehe OfflineVolumes), in einem
                 ' Ordner, den es nicht mehr gibt, ebenso wenig (FolderListing).
                 If RefuseCatalogOnlyPath(imagePath) Then Return
+                Await WaitForViewerCropAsync()
                 If CurrentMode = AppMode.Editor AndAlso Not bypassEditorPrompt Then
                     If Not Await ConfirmEditorLeaveAsync("den Viewer öffnest") Then Return
                 End If
@@ -1091,6 +1110,7 @@ Namespace ViewModels
         ''' (Pseudo-Pfade), das aktuelle Bild wird on-demand heruntergeladen.</summary>
         Public Async Sub OpenImmichViewer(startPseudoPath As String, sessionItems As System.Collections.Generic.List(Of Models.ImageItem), Optional immichAlbumId As String = Nothing)
             Try
+                Await WaitForViewerCropAsync()
                 If CurrentMode = AppMode.Editor Then
                     If Not Await ConfirmEditorLeaveAsync("den Viewer öffnest") Then Return
                 End If
@@ -1442,12 +1462,20 @@ Namespace ViewModels
         ''' <summary>In den Editor wechseln und dort den Dialog fuer ein neues Bild oeffnen.
         ''' Aus Galerie und Betrachter gab es dafuer bisher keinen Weg.</summary>
         Public Sub ShowNewDocumentDialog() Implements IViewerHost.ShowNewDocumentDialog, IEditorHost.ShowNewDocumentDialog
+            If CurrentMode = AppMode.Viewer AndAlso Viewer IsNot Nothing AndAlso Viewer.IsSavingCrop Then
+                RunAfterViewerCropSave(AddressOf ShowNewDocumentDialog)
+                Return
+            End If
             CurrentMode = AppMode.Editor
             Editor?.ShowNewDocumentDialogCommand.Execute(Nothing)
         End Sub
 
         Public Sub EnterFullscreen() Implements IViewerHost.EnterFullscreen
             Try
+                If CurrentMode = AppMode.Viewer AndAlso Viewer IsNot Nothing AndAlso Viewer.IsSavingCrop Then
+                    RunAfterViewerCropSave(Sub() If Not IsFullscreen Then EnterFullscreen())
+                    Return
+                End If
                 If CurrentMode = AppMode.Gallery AndAlso Gallery.SelectedItem IsNot Nothing AndAlso Gallery.SelectedItem.IsOffline Then
                     ' Galerie offline: das Vollbild ist der Betrachter, und der braucht die Datei.
                     Gallery.StatusText = GalleryViewModel.OfflineReasonText({Gallery.SelectedItem})
@@ -5912,15 +5940,17 @@ Namespace ViewModels
             Return PastePixelTarget.Copy
         End Function
 
+        ''' <summary>Die Kopie steht vorn: ein doppeltes ENTER beim Uebernehmen bestaetigt den Dialog,
+        ''' und das darf das Original nicht kosten.</summary>
         Public Async Function AskCropSaveTargetAsync(fileName As String) As Task(Of CropSaveTarget) Implements IViewerHost.AskCropSaveTargetAsync
             Dim result = Await ShowDialogAsync(AppDialogKind.Message, LocalizationService.T("Zuschnitt speichern"),
                                                String.Format(LocalizationService.T("{0} wird beim Speichern in der Datei zugeschnitten, der Rest des Bildes ist danach weg. Als Kopie bleibt die Datei, wie sie ist, und der Ausschnitt kommt in eine neue Datei daneben."), fileName),
                                                "",
-                                               LocalizationService.T("Speichern"), LocalizationService.T("Abbrechen"),
-                                               LocalizationService.T("Als Kopie speichern"))
+                                               LocalizationService.T("Als Kopie speichern"), LocalizationService.T("Abbrechen"),
+                                               LocalizationService.T("Speichern"))
             If result Is Nothing Then Return CropSaveTarget.Cancelled
-            If String.Equals(result, "Secondary", StringComparison.Ordinal) Then Return CropSaveTarget.Copy
-            Return CropSaveTarget.Original
+            If String.Equals(result, "Secondary", StringComparison.Ordinal) Then Return CropSaveTarget.Original
+            Return CropSaveTarget.Copy
         End Function
 
         Public Enum PastePixelTarget

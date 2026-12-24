@@ -25,6 +25,9 @@ Namespace Views
         Private _stateBeforeFullscreen As WindowState = WindowState.Normal
         Private _allowWindowClose As Boolean = False
         Private _closeButtonRequestActive As Boolean = False
+        ''' Wann ENTER zuletzt an den Zuschneiderahmen des Betrachters ging, siehe SwallowsCropEnter.
+        Private _cropEnterTick As Long
+        Private Const CropEnterRepeatMs As Integer = 800
         Private ReadOnly _usesNativeMacWindowChrome As Boolean = OperatingSystem.IsMacOS()
         ' Rundung des Rahmens im normalen Fenster, gemerkt aus MainWindow.axaml beim ersten Wechsel.
         Private _normalFrameCorners As CornerRadius? = Nothing
@@ -1377,6 +1380,10 @@ Namespace Views
                             vm.CancelDialog()
                             e.Handled = True
                         Case Key.Return, Key.Enter
+                            If SwallowsCropEnter() Then
+                                e.Handled = True
+                                Return
+                            End If
                             ' Ein mehrzeiliges Feld (die Beschreibung) braucht RETURN fuer den
                             ' Zeilenumbruch. Dort bestaetigt erst STRG+RETURN; der Handler hier
                             ' laeuft im Tunnel und kaeme dem Feld sonst immer zuvor.
@@ -1450,6 +1457,8 @@ Namespace Views
                         Return
                     End If
                 End If
+
+                If HandleKeyWhileCropping(vm, e) Then Return
 
                 ' macOS-Standardbefehle, die bei einem handgeschriebenen KeyDown
                 ' nicht automatisch aus einem nativen Menü entstehen. Close() läuft
@@ -1836,6 +1845,48 @@ Namespace Views
                 DiagnosticLogService.LogException("MainWindow.OnWindowKeyDown", ex)
             End Try
         End Sub
+
+        ''' <summary>Steht im Betrachter der Zuschneiderahmen oder wird er gerade gespeichert, gilt kein
+        ''' Kuerzel des Fensters: sie loeschen, benennen um, drehen, bewerten oder wechseln die Ansicht.
+        ''' Mit dem Rahmen bekommt die Ansicht die Taste (Zoom, Verschieben, ENTER); ESC verwirft nur ihn.
+        ''' Waehrend des Speicherns bleibt jede Taste ohne Wirkung. True, wenn hier Schluss ist.</summary>
+        Private Function HandleKeyWhileCropping(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
+            Dim viewer = vm.Viewer
+            If vm.CurrentMode <> AppMode.Viewer OrElse vm.IsFullscreen OrElse viewer Is Nothing Then Return False
+            If Not viewer.IsCropping AndAlso Not viewer.IsSavingCrop Then Return False
+            ' Das Schliessen wartet selbst auf das Speichern, und die Hilfe aendert nichts.
+            If PlatformShortcutService.IsMacOS AndAlso e.KeyModifiers = KeyModifiers.Meta AndAlso
+               (e.Key = Key.Q OrElse e.Key = Key.W) Then Return False
+            If e.Key = Key.F1 AndAlso e.KeyModifiers = KeyModifiers.None AndAlso Not viewer.IsSavingCrop Then Return False
+
+            If e.Key = Key.Escape Then
+                viewer.CancelCrop()
+                e.Handled = True
+                Return True
+            End If
+            If PlatformShortcutService.IsInputFieldSource(e.Source) Then Return True
+            If e.Key = Key.Return OrElse e.Key = Key.Enter Then _cropEnterTick = Environment.TickCount64
+            If viewer.IsSavingCrop Then
+                e.Handled = True
+            ElseIf e.Key = Key.Delete OrElse e.Key = Key.F2 OrElse e.Key = Key.F11 Then
+                viewer.HintFinishCropFirst()
+                e.Handled = True
+            End If
+            Return True
+        End Function
+
+        ''' <summary>Ist dieses ENTER noch das gehaltene oder doppelte vom Uebernehmen des Zuschnitts? Dann
+        ''' bestaetigt es die Rueckfrage nicht. Jede Wiederholung verlaengert die Frist; das Loslassen
+        ''' zaehlt nicht, weil X11 bei gehaltener Taste auch das meldet.</summary>
+        Private Function SwallowsCropEnter() As Boolean
+            Dim now = Environment.TickCount64
+            If _cropEnterTick = 0 OrElse now - _cropEnterTick > CropEnterRepeatMs Then
+                _cropEnterTick = 0
+                Return False
+            End If
+            _cropEnterTick = now
+            Return True
+        End Function
 
         Private Async Function CopyGallerySelectionToClipboard(vm As MainWindowViewModel, cut As Boolean) As Task
             Dim gallery = vm.Gallery

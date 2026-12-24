@@ -155,7 +155,9 @@ Namespace Services
                                 ' Punktoperation, und nach dem Drehen liegt genau ein Puffer an.
                                 Dim managed = ColorManagementService.ToSrgb(rotated, sourceProfile)
                                 Try
-                                    Return ToAvaloniaBitmapFast(managed)
+                                    Dim shown = ToAvaloniaBitmapFast(managed)
+                                    If fitsGeometry Then RawPreviewGeometry.NoteApplied(shown, previewGeometry)
+                                    Return shown
                                 Finally
                                     If Not Object.ReferenceEquals(managed, rotated) Then managed.Dispose()
                                 End Try

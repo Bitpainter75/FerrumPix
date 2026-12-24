@@ -1,6 +1,8 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Runtime.CompilerServices
+Imports Avalonia.Media.Imaging
 Imports FerrumPix.Models
 
 Namespace Services
@@ -16,6 +18,25 @@ Namespace Services
 
         Private Sub New()
         End Sub
+
+        ' Welches Anzeigebild welche Geometrie traegt. Am Bild selbst vermerkt, nicht am Pfad: es
+        ' wandert durch Vorlauf, Diashow und Vergleich, und das Rezept auf der Platte kann inzwischen
+        ' ein anderes sein. Der Eintrag vergeht mit dem Bild.
+        Private Shared ReadOnly _applied As New ConditionalWeakTable(Of Bitmap, ImageAdjustments)()
+
+        ''' <summary>Der Lader vermerkt, dass dieses Anzeigebild die Geometrie wirklich traegt.</summary>
+        Friend Shared Sub NoteApplied(shown As Bitmap, geometry As ImageAdjustments)
+            If shown IsNot Nothing AndAlso geometry IsNot Nothing Then _applied.AddOrUpdate(shown, geometry)
+        End Sub
+
+        ''' <summary>Die Geometrie, die der Lader an diesem Anzeigebild angewandt hat; Nothing, wenn es
+        ''' hoechstens die Vierteldrehung traegt. Aus den Massen ist das nicht zu schliessen: eine
+        ''' 16:9-Vorschau sieht so breit aus wie ein 16:9-Zuschnitt aus 3:2.</summary>
+        Friend Shared Function AppliedTo(shown As Bitmap) As ImageAdjustments
+            Dim geometry As ImageAdjustments = Nothing
+            If shown IsNot Nothing Then _applied.TryGetValue(shown, geometry)
+            Return geometry
+        End Function
 
         ''' <summary>So weit duerfen zwei Seitenverhaeltnisse auseinanderliegen und trotzdem dasselbe
         ''' Bild meinen: Vorschau und Entwicklung unterscheiden sich um ein paar Randpunkte.</summary>

@@ -25,11 +25,18 @@ Namespace ViewModels
     ' SOLANGE DER RAHMEN STEHT, wechselt kein Bild darunter weg (RefusesWhileCropping). Wird das Bild
     ' auf anderem Weg ersetzt (Oeffnen, Neuladen, Vergleich, Vollbild, andere Ansicht), endet das
     ' Zuschneiden, ohne etwas zu speichern (EndCrop).
+    '
+    ' EIN LAUFENDES SPEICHERN WIRD FERTIG. Wer Bild oder Ansicht wechselt, wartet darauf
+    ' (WaitForCropSaveAsync); ein EndCrop aus der Ansicht wirkt erst danach.
     Partial Public Class ViewerViewModel
 
         Private _isCropping As Boolean
         Private _isStartingCrop As Boolean
         Private _isSavingCrop As Boolean
+        ''' Laeuft ein Speichern, wird sie an seinem Ende erfuellt; sonst Nothing.
+        Private _cropSaveDone As TaskCompletionSource
+        ''' Waehrend des Speicherns sollte der Rahmen weg: nachzuholen, falls er dann noch steht.
+        Private _endCropAfterSave As Boolean
         ''' Die Datei, von der feststeht, dass ein Zuschnitt an ihr gespeichert werden kann.
         Private _cropSupportedPath As String
         Private _cropShare As New Rect(0, 0, 1, 1)
@@ -70,6 +77,27 @@ Namespace ViewModels
                 Return _isCropping AndAlso Not _isSavingCrop
             End Get
         End Property
+
+        ''' <summary>Wird gerade ein Zuschnitt gespeichert, samt der Rueckfrage davor?</summary>
+        Public ReadOnly Property IsSavingCrop As Boolean
+            Get
+                Return _isSavingCrop
+            End Get
+        End Property
+
+        ''' <summary>Fertig, sobald kein Zuschnitt mehr gespeichert wird.</summary>
+        Public Function WaitForCropSaveAsync() As Task
+            Return If(_cropSaveDone?.Task, Task.CompletedTask)
+        End Function
+
+        Private Async Sub RunAfterCropSave(action As Action)
+            Try
+                Await WaitForCropSaveAsync()
+                action()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Viewer.RunAfterCropSave", ex)
+            End Try
+        End Sub
 
         ''' <summary>Laesst sich das gezeigte Bild hier zuschneiden? Nicht im Vergleich, nicht gespiegelt
         ''' (die Spiegelung ist reine Ansicht) und nicht, wo nichts gespeichert werden kann: Video, SVG,
@@ -202,9 +230,13 @@ Namespace ViewModels
         ''' Fusszeile.</summary>
         Private Function RefusesWhileCropping() As Boolean
             If Not _isCropping Then Return False
-            StatusInfo = LocalizationService.T("Zuerst den Zuschnitt übernehmen oder abbrechen")
+            HintFinishCropFirst()
             Return True
         End Function
+
+        Public Sub HintFinishCropFirst()
+            StatusInfo = LocalizationService.T("Zuerst den Zuschnitt übernehmen oder abbrechen")
+        End Sub
 
         ' ── Beginnen und Beenden ──────────────────────────────────────────────────
 
@@ -227,12 +259,21 @@ Namespace ViewModels
         ''' <summary>Nur bei der eingebetteten Vorschau einer RAW kann das Gezeigte von dem abweichen, was
         ''' das Rezept ergibt. Dann laege der Rahmen spaeter woanders, und zugeschnitten wird im Editor:
         ''' bei Begradigung, Perspektive, Verformung oder Leinwand im Rezept, bei einer Spiegelung, die
-        ''' die Vorschau nicht zeigt, und wenn die Kamera ihre Vorschau anders beschnitten hat.</summary>
+        ''' die Vorschau nicht zeigt, und wenn die Kamera ihre Vorschau anders beschnitten hat. Ob die
+        ''' Vorschau den Zuschnitt des Rezepts traegt, sagt der Lader (<paramref name="applied"/>), nicht
+        ''' ihr Seitenverhaeltnis.</summary>
         Private Shared Function ReadCropFacts(path As String, recipeKey As String, developed As Boolean,
-                                              shownWidth As Integer, shownHeight As Integer) As CropFacts
+                                              shownWidth As Integer, shownHeight As Integer,
+                                              applied As ImageAdjustments) As CropFacts
             Dim facts As New CropFacts With {.Width = shownWidth, .Height = shownHeight}
             If Not RawPreviewService.IsSupportedRaw(path) Then Return facts
             Dim recipe = If(RawSidecarService.Exists(path), RawSidecarService.TryRead(recipeKey), Nothing)
+            If Not developed AndAlso applied IsNot Nothing Then
+                Dim cropped = ImageProcessor.ComputeGeometryOutputSize(CInt(applied.SourceWidthPixels), CInt(applied.SourceHeightPixels), applied)
+                facts.Width = cropped.Width
+                facts.Height = cropped.Height
+                Return facts
+            End If
             Dim reference = RawPreviewGeometry.ReferenceSize(path, recipe)
             Dim output = ImageProcessor.ComputeGeometryOutputSize(reference.Width, reference.Height, recipe)
             Dim sameShape = RawPreviewGeometry.SameShape(output.Width, output.Height, shownWidth, shownHeight)
@@ -242,7 +283,7 @@ Namespace ViewModels
             End If
             If Not developed Then
                 facts.NeedsEditor = Not sameShape OrElse Not RawPreviewGeometry.IsPlain(recipe) OrElse
-                                    (RawPreviewGeometry.HasFlip(recipe) AndAlso Not RawPreviewGeometry.HasCrop(recipe))
+                                    RawPreviewGeometry.HasFlip(recipe) OrElse RawPreviewGeometry.HasCrop(recipe)
             End If
             Return facts
         End Function
@@ -260,8 +301,9 @@ Namespace ViewModels
                 Dim recipeKey = ItemPathFor(path)
                 Dim developed = IsRawDeveloped
                 Dim shown = _currentImage.PixelSize
+                Dim applied = RawPreviewGeometry.AppliedTo(_currentImage)
                 Dim angle = NormalizeRotationAngle(_rotationAngle)
-                Dim facts = Await Task.Run(Function() ReadCropFacts(path, recipeKey, developed, shown.Width, shown.Height))
+                Dim facts = Await Task.Run(Function() ReadCropFacts(path, recipeKey, developed, shown.Width, shown.Height, applied))
                 ' Waehrend der Frage gewechselt, gedreht oder den Betrachter anders gestellt.
                 If token <> System.Threading.Volatile.Read(_bitmapLoadToken) OrElse Not CanCrop OrElse IsFullscreenMode OrElse
                    _isMotionPlaying OrElse NormalizeRotationAngle(_rotationAngle) <> angle Then Return False
@@ -302,9 +344,14 @@ Namespace ViewModels
             EndCrop()
         End Sub
 
-        ''' <summary>Beendet das Zuschneiden, ohne etwas zu speichern.</summary>
-        Public Sub EndCrop()
+        ''' <summary>Beendet das Zuschneiden, ohne etwas zu speichern. Waehrend eines Speicherns erst
+        ''' danach, ausser das Bild darunter wird ersetzt.</summary>
+        Public Sub EndCrop(Optional imageReplaced As Boolean = False)
             If Not _isCropping Then Return
+            If _isSavingCrop AndAlso Not imageReplaced Then
+                _endCropAfterSave = True
+                Return
+            End If
             _isCropping = False
             RaiseCropModeChanged()
             UpdateStatus()
@@ -390,8 +437,15 @@ Namespace ViewModels
             Dim frame As New Rect(edges.Left / CDbl(_cropPixelWidth), edges.Top / CDbl(_cropPixelHeight),
                                   edges.Width / CDbl(_cropPixelWidth), edges.Height / CDbl(_cropPixelHeight))
             Dim path = _currentImagePath
+            Dim entry = ItemPathFor(path)
             Dim angle = CInt(NormalizeRotationAngle(_rotationAngle))
+            ' Der Rahmen gilt der Fassung, die zu sehen ist (NoteShownFileStamp).
+            Dim shownStamp As (WriteUtc As DateTime, Length As Long)? = Nothing
+            If PathIdentity.AreSame(path, _shownStampPath) AndAlso _shownStampLength >= 0 Then shownStamp = (_shownStampWriteUtc, _shownStampLength)
             _isSavingCrop = True
+            _endCropAfterSave = False
+            Dim saveDone As New TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
+            _cropSaveDone = saveDone
             Me.RaisePropertyChanged(NameOf(IsCropEditable))
             Try
                 Dim target = CropSaveTarget.Original
@@ -399,7 +453,8 @@ Namespace ViewModels
                     target = Await _mainVm.AskCropSaveTargetAsync(IO.Path.GetFileName(path))
                 End If
                 If target = CropSaveTarget.Cancelled OrElse Not _isCropping OrElse
-                   Not String.Equals(path, _currentImagePath, PathIdentity.Comparison) Then Return
+                   Not String.Equals(path, _currentImagePath, PathIdentity.Comparison) OrElse
+                   Not String.Equals(entry, ItemPathFor(path), PathIdentity.Comparison) Then Return
 
                 ' Eine noch nicht gespeicherte Drehung gehoert zum Gezeigten: sie kommt im selben
                 ' Schreibvorgang vor den Zuschnitt.
@@ -408,14 +463,16 @@ Namespace ViewModels
                                       AppendCropStep(adj, frame)
                                   End Sub
                 If target = CropSaveTarget.Copy Then
-                    Dim copyPath = Await SaveCroppedCopyAsync(path, appendSteps)
+                    Dim copyPath = Await SaveCroppedCopyAsync(path, entry, appendSteps)
                     If copyPath Is Nothing Then Return
-                    EndCrop()
+                    If Not String.Equals(path, _currentImagePath, PathIdentity.Comparison) Then Return
+                    EndCrop(imageReplaced:=True)
                     StatusInfo = String.Format(LocalizationService.T("Zuschnitt als Kopie gespeichert: {0}"), IO.Path.GetFileName(copyPath))
                     Return
                 End If
                 If Not Await SaveGeometryAsync(appendSteps, LocalizationService.T("Zuschnitt speichern"),
-                                               LocalizationService.T("Zuschnitt konnte nicht gespeichert werden")) Then Return
+                                               LocalizationService.T("Zuschnitt konnte nicht gespeichert werden"),
+                                               shownStamp) Then Return
                 ' Beim Rezept ist die Kachel schon neu angefordert, bei der Datei noch nicht.
                 _mainVm?.ReloadThumbnailsForFile(path)
                 If String.Equals(path, _currentImagePath, PathIdentity.Comparison) Then LoadInfoPanelData(path)
@@ -424,7 +481,11 @@ Namespace ViewModels
                 StatusInfo = LocalizationService.T("Zuschnitt konnte nicht gespeichert werden")
             Finally
                 _isSavingCrop = False
+                _cropSaveDone = Nothing
+                If _endCropAfterSave Then EndCrop()
+                _endCropAfterSave = False
                 Me.RaisePropertyChanged(NameOf(IsCropEditable))
+                saveDone.TrySetResult()
             End Try
         End Function
 
@@ -449,10 +510,22 @@ Namespace ViewModels
 
         ''' <summary>Schreibt das Bild mit den Schritten als neue Datei neben das Original, unter dem Namen
         ''' einer Kopie (CopyFileNames). Geschrieben wird unter einem versteckten Namen und dann
-        ''' umbenannt, ohne je eine vorhandene Datei zu ersetzen. Nothing, wenn es nicht gelang; der
-        ''' Grund ist dann gemeldet.</summary>
-        Private Async Function SaveCroppedCopyAsync(source As String, appendSteps As Action(Of ImageAdjustments)) As Task(Of String)
-            Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, AppSettingsService.Load().PreserveMetadataOnSave)
+        ''' umbenannt, ohne je eine vorhandene Datei zu ersetzen. Bewertung, Favorit, Etikett,
+        ''' Stichwoerter und die uebrigen Angaben gehen mit wie bei Speichern unter; welche, sagt die
+        ''' letzte Stellung der Schalter dort (LastTakeOver). Nothing, wenn es nicht gelang; der Grund
+        ''' ist dann gemeldet.</summary>
+        ''' <param name="catalogSource">Der Katalogeintrag, von dem die Angaben kommen.</param>
+        Private Async Function SaveCroppedCopyAsync(source As String, catalogSource As String,
+                                                    appendSteps As Action(Of ImageAdjustments)) As Task(Of String)
+            Dim settings = AppSettingsService.Load()
+            Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, settings.PreserveMetadataOnSave)
+            Dim parts = ImageProcessor.SavedMetadataParts.None
+            If settings.LastTakeOverRating Then parts = parts Or ImageProcessor.SavedMetadataParts.Rating
+            If settings.LastTakeOverColorLabel Then parts = parts Or ImageProcessor.SavedMetadataParts.ColorLabel
+            If settings.LastTakeOverKeywords Then parts = parts Or ImageProcessor.SavedMetadataParts.Keywords
+            If settings.LastTakeOverDescription Then parts = parts Or ImageProcessor.SavedMetadataParts.Description
+            If settings.LastTakeOverCopyright Then parts = parts Or ImageProcessor.SavedMetadataParts.Copyright
+            If settings.LastTakeOverPlace Then parts = parts Or ImageProcessor.SavedMetadataParts.Place
             Dim errorMessage As String = Nothing
             Try
                 Dim written = Await Task.Run(
@@ -463,12 +536,16 @@ Namespace ViewModels
                             Dim adj As New ImageAdjustments()
                             appendSteps(adj)
                             If Not ImageProcessor.SaveImage(source, temp, adj, 95, preserveMetadata,
-                                                            missingSource:=ImageProcessor.MissingSourceMetadata.Fail) Then Return Nothing
+                                                            missingSource:=ImageProcessor.MissingSourceMetadata.Fail,
+                                                            metadataParts:=parts) Then Return Nothing
                             If Not File.Exists(temp) Then Return Nothing
                             While True
                                 Dim target = CopyFileNames.UniqueCopyPath(source)
                                 Try
                                     KeywordFileWriter.MoveWithRecord(temp, target, Sub() File.Move(temp, target))
+                                    LibraryService.Instance.CopyEntryMeta(catalogSource, target,
+                                                                          settings.LastTakeOverRating, settings.LastTakeOverFavorite,
+                                                                          settings.LastTakeOverColorLabel, settings.LastTakeOverKeywords)
                                     Return target
                                 Catch ex As IOException When File.Exists(target) AndAlso File.Exists(temp)
                                     ' Den Namen hat gerade jemand anderes vergeben: der naechste freie.
