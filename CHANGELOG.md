@@ -19,8 +19,8 @@
 - **Copy path for several pictures.** With several pictures selected, Copy path now copies all their paths,
   one per line.
 - **No sleep during long jobs.** While FerrumPix exports, builds the catalog or searches for faces, the
-  computer no longer goes to sleep on its own. The screen may still turn off. On Linux this depends on
-  the desktop.
+  computer no longer goes to sleep on its own. The screen may still turn off, except on COSMIC,
+  where it stays on. On Linux this depends on the desktop.
 - **Default camera profile remembers its tone curve.** If "Profile tone curve" is on for the profile you
   set as the default for a camera, new raw files from that camera start with it switched on.
 - **All tools in sight when merging.** The toolbar of the merge workspace shows every tool in its group;

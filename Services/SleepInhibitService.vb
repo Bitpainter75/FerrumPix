@@ -1,5 +1,6 @@
 Imports System
 Imports System.IO
+Imports System.Linq
 Imports System.Runtime.InteropServices
 Imports System.Text
 Imports System.Threading
@@ -9,7 +10,7 @@ Namespace Services
 
     ''' <summary>Haelt den Rechner wach, solange ein langer Lauf arbeitet (Export, Katalogindex,
     ''' Gesichtssuche). Verhindert wird nur der automatische Ruhezustand: der Bildschirm darf
-    ''' ausgehen, und wer den Rechner selbst schlafen legt, soll das weiter koennen.
+    ''' ausgehen (ausser unter COSMIC, siehe AcquireLinux), und wer den Rechner selbst schlafen legt, soll das weiter koennen.
     '''
     ''' Jeder Lauf holt sich mit <see cref="Acquire"/> eine Anmeldung und gibt sie am Ende frei. Die
     ''' Sperre im System gibt es hoechstens einmal, vom ersten bis zum letzten Lauf. Gesetzt und
@@ -129,9 +130,12 @@ Namespace Services
         Private NotInheritable Class SystemLock
             Implements IDisposable
 
+            ''' <summary>Der genommene Weg, fuer Protokoll und Pruefstand.</summary>
+            Public ReadOnly Way As String
             Private ReadOnly _release As Action
 
             Public Sub New(way As String, release As Action)
+                Me.Way = way
                 _release = release
                 DiagnosticLogService.LogAlways("SleepInhibit", "Ruhezustand verhindert ueber " & way)
             End Sub
@@ -259,6 +263,8 @@ Namespace Services
         Private Const PowerManagementName As String = "org.freedesktop.PowerManagement"
         Private Const PowerManagementPath As String = "/org/freedesktop/PowerManagement/Inhibit"
         Private Const PowerManagementInterface As String = "org.freedesktop.PowerManagement.Inhibit"
+        Private Const ScreenSaverName As String = "org.freedesktop.ScreenSaver"
+        Private Const ScreenSaverPath As String = "/org/freedesktop/ScreenSaver"
         Private Const PortalName As String = "org.freedesktop.portal.Desktop"
         Private Const PortalPath As String = "/org/freedesktop/portal/desktop"
         Private Const PortalInterface As String = "org.freedesktop.portal.Inhibit"
@@ -268,8 +274,10 @@ Namespace Services
         Private Const LoginPath As String = "/org/freedesktop/login1"
         Private Const LoginInterface As String = "org.freedesktop.login1.Manager"
 
-        ''' <summary>Drei Wege, immer nur einer:
+        ''' <summary>Vier Wege, immer nur einer:
         ''' im Flatpak das Portal, der Systembus ist dort nicht erreichbar;
+        ''' unter COSMIC die Sperre des Bildschirmschoners: der Leerlaufdienst dort beachtet nur sie,
+        ''' der Bildschirm bleibt dafuer an;
         ''' sonst die Energieverwaltung der Arbeitsumgebung, wenn es sie am Sitzungsbus gibt, denn
         ''' sie kennt genau diesen Fall;
         ''' sonst der Anmeldedienst mit "idle". Nicht "sleep": das wiese auch den Ruhezustand ab,
@@ -281,10 +289,16 @@ Namespace Services
             Dim session As BusConnection = Nothing
             Try
                 session = New BusConnection(BusTypeSession)
+                If IsCosmic(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP")) AndAlso session.HasOwner(ScreenSaverName) Then
+                    Dim owned = session
+                    session = Nothing
+                    Return AcquireByCookie(owned, ScreenSaverName, ScreenSaverPath, ScreenSaverName, "den Bildschirmschoner", reason)
+                End If
                 If session.HasOwner(PowerManagementName) Then
                     Dim owned = session
                     session = Nothing
-                    Return AcquirePowerManagement(owned, reason)
+                    Return AcquireByCookie(owned, PowerManagementName, PowerManagementPath, PowerManagementInterface,
+                                           "die Energieverwaltung der Arbeitsumgebung", reason)
                 End If
             Catch ex As IOException
                 ' Kein Sitzungsbus (Browser-Betrieb, SSH): der Systembus kann trotzdem da sein.
@@ -294,11 +308,19 @@ Namespace Services
             Return AcquireLogin(reason)
         End Function
 
-        ''' <summary>Uebernimmt die Verbindung: sie bleibt offen, solange die Sperre gilt.</summary>
-        Private Shared Function AcquirePowerManagement(bus As BusConnection, reason As String) As IDisposable
+        ''' <summary>XDG_CURRENT_DESKTOP ist eine Liste, mit Doppelpunkten getrennt.</summary>
+        Friend Shared Function IsCosmic(currentDesktop As String) As Boolean
+            Return If(currentDesktop, "").Split(":"c).Any(Function(name) String.Equals(name.Trim(), "COSMIC", StringComparison.OrdinalIgnoreCase))
+        End Function
+
+        ''' <summary>Energieverwaltung und Bildschirmschoner haben dieselben Aufrufe: Inhibit gibt eine
+        ''' Nummer, UnInhibit nimmt sie zurueck. Uebernimmt die Verbindung: sie bleibt offen, solange die
+        ''' Sperre gilt.</summary>
+        Private Shared Function AcquireByCookie(bus As BusConnection, busName As String, path As String, iface As String,
+                                                way As String, reason As String) As IDisposable
             Try
                 Dim cookie As UInteger
-                Dim reply = bus.CallMethod(PowerManagementName, PowerManagementPath, PowerManagementInterface, "Inhibit",
+                Dim reply = bus.CallMethod(busName, path, iface, "Inhibit",
                                            Sub(iter)
                                                AppendString(iter, "FerrumPix")
                                                AppendString(iter, reason)
@@ -308,9 +330,8 @@ Namespace Services
                 Finally
                     dbus_message_unref(reply)
                 End Try
-                Return New SystemLock("die Energieverwaltung der Arbeitsumgebung",
-                                      Sub() bus.CallAndClose(PowerManagementName, PowerManagementPath, PowerManagementInterface,
-                                                             "UnInhibit", Sub(iter) AppendUInt32(iter, cookie)))
+                Return New SystemLock(way, Sub() bus.CallAndClose(busName, path, iface, "UnInhibit",
+                                                                  Sub(iter) AppendUInt32(iter, cookie)))
             Catch
                 bus.Dispose()
                 Throw
