@@ -16,6 +16,11 @@
 ### Changes
 
 - **Larger panoramas.** A panorama can now have up to 175 megapixels.
+- **Copy path for several pictures.** With several pictures selected, Copy path now copies all their paths,
+  one per line.
+- **No sleep during long jobs.** While FerrumPix exports, builds the catalog or searches for faces, the
+  computer no longer goes to sleep on its own. The screen may still turn off. On Linux this depends on
+  the desktop.
 - **Default camera profile remembers its tone curve.** If "Profile tone curve" is on for the profile you
   set as the default for a camera, new raw files from that camera start with it switched on.
 - **All tools in sight when merging.** The toolbar of the merge workspace shows every tool in its group;
@@ -35,6 +40,10 @@
   the corners when the window is maximized or in full screen.
 - **Snapping the window on Windows.** WIN with the arrow keys and dragging the window to the edge of the
   screen now place FerrumPix in a half or a quarter of the screen.
+- **Rejected shots in a series.** A collapsed series no longer shows a rejected shot as long as there is
+  another one. A shot you marked as kept comes first.
+- **Closing while the graphics card is busy.** FerrumPix now briefly waits for the graphics card before it
+  exits, which could otherwise end in a crash.
 - **People after a failed face search.** If the Immich server did not answer or a picture could not be read
   during a face search, the faces already found in it are now kept.
 - **Folders with an emoji in their name.** Renaming or moving such a folder no longer costs the ratings,

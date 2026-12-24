@@ -368,10 +368,13 @@ Namespace ViewModels
             ' OHNE Auswahl bleiben beide: dann meinen sie den offenen Ordner. Ein Menue, in dem
             ' nichts steht, weil gerade nichts markiert ist, hilft niemandem - es gibt genug, was
             ' auch ohne Bild geht.
-            If (singleItemActions OrElse entries.Count = 0) AndAlso Not isVirtual AndAlso
-               (first Is Nothing OrElse Not first.IsRemoteAsset) Then
+            '
+            ' Bei MEHREREN Elementen nimmt "Pfad kopieren" alle; der Dateimanager zeigt nur eines.
+            If Not isParentEntry AndAlso Not isVirtual AndAlso Not entries.Any(Function(i) i.IsRemoteAsset) Then
                 AddIfOffered(list, commands.CopyPath, FooterMenuCatalog.CopyPath(commands.CopyPath))
-                AddIfOffered(list, commands.ShowInFileManager, FooterMenuCatalog.ShowInFileManager(commands.ShowInFileManager))
+                If entries.Count <= 1 Then
+                    AddIfOffered(list, commands.ShowInFileManager, FooterMenuCatalog.ShowInFileManager(commands.ShowInFileManager))
+                End If
                 Divider(list)
             End If
 

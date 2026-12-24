@@ -60,6 +60,8 @@ Namespace Services
             ''' <see cref="JobTimeout"/>, die Zeit in der Schlange zaehlt nicht mit), 2 nie begonnen
             ''' und aufgegeben. Gesetzt nur ueber CompareExchange von 0 aus.</summary>
             Public Started As Integer
+            ''' <summary>Die Anmeldung fuer das Prozessende (<see cref="GpuShutdownService"/>).</summary>
+            Public Entry As IDisposable
         End Class
 
         ''' <summary>So lange darf ein begonnener Auftrag dauern. Gemessen braucht die schwerste
@@ -84,13 +86,13 @@ Namespace Services
         ''' ab, faengt kein Try das: der Prozess endet, und mit eingeschaltetem Schalter stuerzte
         ''' er beim naechsten Bild wieder ab. Findet der naechste Start die Marke noch, schaltet er
         ''' die Karte deshalb ab (<see cref="StartFromSettings"/>). Ein normales Ende raeumt sie weg
-        ''' (ProcessExit).</summary>
+        ''' (<see cref="DisarmMarkerAtExit"/>).</summary>
         Private Shared ReadOnly MarkerPath As String = AppFolders.GpuBusyMarkerPath
-        Private Shared _shuttingDown As Boolean
         ''' <summary>Gesetzt, wenn die Karte haengt: die Marke bleibt dann auch beim normalen Ende
         ''' liegen, damit der naechste Start den Schalter abschaltet.</summary>
         Private Shared _markerSticky As Boolean
-        Private Shared _exitHooked As Integer
+        ''' <summary>Hat dieser Prozess die Marke je gesetzt? Nur dann raeumt er sie am Ende weg.</summary>
+        Private Shared _markerUsed As Boolean
 
         ''' <summary>Warum die Karte nicht bereitsteht, als Art. Die Oberflaeche uebersetzt sie;
         ''' <see cref="FailureReason"/> ist der ausfuehrliche Text fuer die Fehlerdatei und bleibt
@@ -370,13 +372,8 @@ Namespace Services
         End Function
 
         Private Shared Sub ArmMarker(what As String)
-            If Volatile.Read(_shuttingDown) Then Return
-            If Interlocked.Exchange(_exitHooked, 1) = 0 Then
-                AddHandler AppDomain.CurrentDomain.ProcessExit, Sub(sender As Object, e As EventArgs)
-                                                                     Volatile.Write(_shuttingDown, True)
-                                                                     DisarmMarker()
-                                                                 End Sub
-            End If
+            If GpuShutdownService.IsShuttingDown Then Return
+            Volatile.Write(_markerUsed, True)
             Try
                 IO.Directory.CreateDirectory(IO.Path.GetDirectoryName(MarkerPath))
                 IO.File.WriteAllText(MarkerPath, $"{what}; {If(_renderer, "")}; {DateTime.Now:yyyy-MM-dd HH:mm:ss}")
@@ -397,6 +394,14 @@ Namespace Services
                 IO.File.Delete(MarkerPath)
             Catch
             End Try
+        End Sub
+
+        ''' <summary>Beim Prozessende, NACH dem Warten auf den laufenden Auftrag: stuerzt der Treiber
+        ''' waehrend des Wartens ab, liegt die Marke noch. Rechnet der Auftrag nach der Frist weiter,
+        ''' faellt sie trotzdem, denn langsam ist nicht abgestuerzt; nur die Marke einer haengenden
+        ''' Karte bleibt.</summary>
+        Friend Shared Sub DisarmMarkerAtExit()
+            If Volatile.Read(_markerUsed) Then DisarmMarker()
         End Sub
 
         ''' <summary>Wie viele Auftraege die Karte seit dem Start ohne Fehler erledigt hat. Belegt
@@ -430,7 +435,8 @@ Namespace Services
                                             Optional owned As IDisposable = Nothing,
                                             Optional discard As Action(Of T) = Nothing) As Boolean
             result = Nothing
-            If work Is Nothing OrElse Not IsAvailable Then
+            ' Beim Prozessende derselbe Rueckfall wie ohne Karte, ohne Eintrag in die Fehlerdatei.
+            If work Is Nothing OrElse GpuShutdownService.IsShuttingDown OrElse Not IsAvailable Then
                 owned?.Dispose()
                 Return False
             End If
@@ -472,10 +478,11 @@ Namespace Services
             While Not done.Wait(500)
                 If Volatile.Read(item.Started) = 0 Then
                     ' Noch in der Schlange. Ist der Weg inzwischen zu, weil ein anderer Auftrag im
-                    ' Treiber haengt, erreicht der Faden diesen nie mehr. Aufgegeben wird nur, wenn
-                    ' der Auftrag dabei sicher nicht mehr beginnt: wer Started von 0 wegsetzt,
-                    ' gewinnt, der Faden (auf 1, dann rechnet er) oder dieser Aufruf (auf 2).
-                    If Volatile.Read(_state) = 2 AndAlso Interlocked.CompareExchange(item.Started, 2, 0) = 0 Then
+                    ' Treiber haengt oder der Prozess endet, erreicht der Faden diesen nicht mehr.
+                    ' Aufgegeben wird nur, wenn der Auftrag dabei sicher nicht mehr beginnt: wer
+                    ' Started von 0 wegsetzt, gewinnt, der Faden (auf 1, dann rechnet er) oder dieser
+                    ' Aufruf (auf 2).
+                    If (Volatile.Read(_state) = 2 OrElse GpuShutdownService.IsShuttingDown) AndAlso Interlocked.CompareExchange(item.Started, 2, 0) = 0 Then
                         owned?.Dispose()
                         Return False
                     End If
@@ -485,6 +492,8 @@ Namespace Services
                 If Stopwatch.GetElapsedTime(startedAt) > JobTimeout Then
                     If Interlocked.CompareExchange(delivery, 2, 0) = 0 Then
                         KeepMarkerForNextStart("Auftrag haengt")
+                        ' Auf eine haengende Karte wartet auch das Beenden nicht mehr.
+                        Volatile.Read(item.Entry)?.Dispose()
                         Fail(GpuFailure.DriverHang, $"Ein Auftrag auf der Grafikkarte kam nach {JobTimeout.TotalSeconds:0} Sekunden nicht zurueck; der Treiber haengt.", Nothing)
                         Return False
                     End If
@@ -534,7 +543,7 @@ Namespace Services
         End Sub
 
         Private Shared Sub EnsureStarted()
-            If Volatile.Read(_state) <> 0 Then Return
+            If Volatile.Read(_state) <> 0 OrElse GpuShutdownService.IsShuttingDown Then Return
             Dim started As ManualResetEventSlim = Nothing
             SyncLock _gate
                 If Volatile.Read(_state) <> 0 OrElse _thread IsNot Nothing Then
@@ -557,7 +566,7 @@ Namespace Services
             Else
                 ' Warten, bis der startende Aufrufer fertig ist (der Zustand verlaesst die 0).
                 Dim spin As New SpinWait()
-                While Volatile.Read(_state) = 0
+                While Volatile.Read(_state) = 0 AndAlso Not GpuShutdownService.IsShuttingDown
                     spin.SpinOnce()
                 End While
             End If
@@ -565,6 +574,11 @@ Namespace Services
 
         Private Shared Sub RunWorker(started As ManualResetEventSlim)
             Dim clock = Stopwatch.StartNew()
+            Dim entry = GpuShutdownService.TryEnter()
+            If entry Is Nothing Then
+                started.Set()
+                Return
+            End If
             ArmMarker("Kontext anlegen")
             Try
                 Dim graphics = ResolvePlatformGraphics()
@@ -611,6 +625,7 @@ Namespace Services
                 Return
             Finally
                 DisarmMarker()
+                entry.Dispose()
                 started.Set()
             End Try
 
@@ -620,11 +635,16 @@ Namespace Services
             ' warteten seine Aufrufer in TryRun fuer immer.
             ' Started entscheidet atomar, wer den Auftrag hat: hat sein Aufrufer schon aufgegeben
             ' (2), ist auch dessen Kopie schon frei, und der Auftrag wird weder gerechnet noch
-            ' abgesagt.
+            ' abgesagt. Beim Prozessende wird ebenso abgesagt (GpuShutdownService).
             For Each item In _queue.GetConsumingEnumerable()
-                If Volatile.Read(_state) = 2 Then
+                Dim jobEntry = If(Volatile.Read(_state) = 2, Nothing, GpuShutdownService.TryEnter())
+                If jobEntry Is Nothing Then
                     If Interlocked.CompareExchange(item.Started, 2, 0) = 0 Then item.Cancel()
-                ElseIf Interlocked.CompareExchange(item.Started, 1, 0) = 0 Then
+                    Continue For
+                End If
+                item.Entry = jobEntry
+                Try
+                    If Interlocked.CompareExchange(item.Started, 1, 0) <> 0 Then Continue For
                     ArmMarker("Auftrag")
                     Dim pool = If(_isMetal, objc_autoreleasePoolPush(), IntPtr.Zero)
                     Try
@@ -633,7 +653,9 @@ Namespace Services
                         If pool <> IntPtr.Zero Then objc_autoreleasePoolPop(pool)
                         DisarmMarker()
                     End Try
-                End If
+                Finally
+                    jobEntry.Dispose()
+                End Try
             Next
         End Sub
 

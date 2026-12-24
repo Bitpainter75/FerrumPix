@@ -372,12 +372,37 @@ Namespace Services
             Return True
         End Function
 
-        ''' <summary>Legt die fuehrende Aufnahme fest: die schaerfste, sobald fuer jede Aufnahme der
-        ''' Serie ein Wert vorliegt, sonst die erste. Solange nur ein Teil gemessen ist, bleibt die
-        ''' erste vorn - sonst sprange die Kachel mit jedem fertigen Messwert.
+        ''' <summary>Der Rang der Markierung einer Aufnahme: 2 behalten, 1 unmarkiert, 0 verworfen. Beim
+        ''' Paar reicht die Markierung an einer der Dateien, Behalten geht vor Verwerfen.</summary>
+        Private Shared Function MarkRank(shot As StackShot) As Integer
+            If shot.Files.Any(Function(f) f.IsPicked) Then Return 2
+            If shot.Files.Any(Function(f) f.IsRejected) Then Return 0
+            Return 1
+        End Function
+
+        ''' <summary>Die Aufnahme, die fuer eine Belichtungsreihe vorn steht: die mittlere Stufe, und
+        ''' ist sie verworfen, die naechstliegende nicht verworfene (bei gleichem Abstand die fruehere
+        ''' in der Reihenfolge der Belichtung). Stecken mehrere Reihen in der Serie, zaehlt die erste,
+        ''' die noch eine solche Stufe hat. Ist alles verworfen, bleibt die mittlere der ersten.</summary>
+        Private Shared Function BracketLead(brackets As IReadOnlyList(Of List(Of StackShot))) As StackShot
+            For Each bracket In brackets
+                Dim steps = bracket
+                Dim middle = steps.Count \ 2
+                Dim usable = Enumerable.Range(0, steps.Count).
+                    Where(Function(i) MarkRank(steps(i)) > 0).
+                    OrderBy(Function(i) Math.Abs(i - middle)).ToList()
+                If usable.Count > 0 Then Return steps(usable(0))
+            Next
+            Return brackets(0)(brackets(0).Count \ 2)
+        End Function
+
+        ''' <summary>Legt die fuehrende Aufnahme fest. Zuerst zaehlt die Markierung: Behaltenes vor
+        ''' Unmarkiertem vor Verworfenem. In der besten Gruppe steht die schaerfste vorn, sobald fuer
+        ''' jede ihrer Aufnahmen ein Wert vorliegt, sonst die erste. Solange nur ein Teil gemessen ist,
+        ''' bleibt die erste vorn - sonst sprange die Kachel mit jedem fertigen Messwert.
         '''
-        ''' Bei einer Belichtungsreihe steht die mittlere Stufe vorn: die schaerfste waere dort eine
-        ''' beliebige, oft die dunkelste.</summary>
+        ''' Bei einer Belichtungsreihe steht die mittlere Stufe vorn (<see cref="BracketLead"/>): die
+        ''' schaerfste waere dort eine beliebige, oft die dunkelste.</summary>
         ''' <param name="eyesClosed">Je Aufnahme der Serie (Reihenfolge von Shots), ob jemand die Augen
         ''' zu hat; solche kommen nur nach vorn, wenn es keine andere gibt. Nothing heisst: nicht
         ''' bekannt, es zaehlt allein die Schaerfe.</param>
@@ -387,14 +412,17 @@ Namespace Services
             stack.LeadShot = stack.Shots(0)
             If Not stack.IsBurst Then Return
             If stack.IsExposureBracket Then
-                Dim bracket = stack.Brackets(0)
-                stack.LeadShot = bracket(bracket.Count \ 2)
+                stack.LeadShot = BracketLead(stack.Brackets)
                 Return
             End If
+            Dim ranks = stack.Shots.Select(Function(s) MarkRank(s)).ToList()
+            Dim topRank = ranks.Max()
+            Dim group = Enumerable.Range(0, ranks.Count).Where(Function(n) ranks(n) = topRank).ToList()
+            Dim best = group(0)
+            stack.LeadShot = stack.Shots(best)
             Dim scores = stack.Shots.Select(Function(s) scoreOf(s.Primary)).ToList()
-            If scores.Any(Function(v) Not v.HasValue) Then Return
-            Dim best = 0
-            For i = 1 To scores.Count - 1
+            If group.Any(Function(n) Not scores(n).HasValue) Then Return
+            For Each i In group.Skip(1)
                 If eyesClosed IsNot Nothing AndAlso eyesClosed(i) <> eyesClosed(best) Then
                     If eyesClosed(best) Then best = i
                 ElseIf scores(i).Value > scores(best).Value Then

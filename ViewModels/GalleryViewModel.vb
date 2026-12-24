@@ -5938,6 +5938,7 @@ Namespace ViewModels
                     Dim tags = If(meta.Tags, New List(Of String)())
                     If Not If(item.Tags, New List(Of String)()).SequenceEqual(tags) Then item.Tags = New List(Of String)(tags)
                 Next
+                RefreshStackLeads(locals)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.RefreshCatalogStateFromLibrary", ex)
             End Try
@@ -5961,7 +5962,14 @@ Namespace ViewModels
                 (i.IsRemoteAsset AndAlso Not String.IsNullOrEmpty(i.RemoteLocalPath) AndAlso String.Equals(i.RemoteLocalPath, imagePath, PathIdentity.Comparison)) OrElse
                 (i.IsImmichAsset AndAlso immichStem IsNot Nothing AndAlso String.Equals(i.ImmichAssetId, immichStem, StringComparison.OrdinalIgnoreCase)) OrElse
                 (i.IsNextcloudAsset AndAlso nextcloudId.Length > 0 AndAlso String.Equals(i.NextcloudFileId, nextcloudId, StringComparison.OrdinalIgnoreCase))))
-            If item Is Nothing Then Return False
+            If item Is Nothing Then
+                ' Im Betrachter markiert, und seitdem steht eine andere Aufnahme vor der Serie: dann
+                ' ist deren Kachel gemeint.
+                Dim hidden = _allItems.FirstOrDefault(Function(i) i?.Stack IsNot Nothing AndAlso
+                                                                  String.Equals(i.ItemPath, imagePath, PathIdentity.Comparison))
+                item = hidden?.Stack.LeadShot.Primary
+                If item Is Nothing OrElse Not Items.Contains(item) Then Return False
+            End If
             SelectOnly(item)
             RaiseEvent RequestScrollToItem(Me, EventArgs.Empty)
             Return True
@@ -12596,6 +12604,7 @@ Namespace ViewModels
         ''' Anzeigefenster, Zaehler und Statuszeile nachziehen.</summary>
         Private Sub FinishFilterAndSort(filteredList As List(Of ImageItem), sorted As IEnumerable(Of ImageItem))
             PerformanceTraceService.Measure("Galerie: Live Photos paaren", AddressOf ApplyLivePairs)
+            Dim formerLeads = SelectedStackLeads()
             Dim stacked = PerformanceTraceService.Measure("Galerie: sortieren und Stapel bilden",
                                                           Function() ApplyStacks(filteredList, SimilarOrder(sorted)))
             ' Nur melden, was sich geaendert hat (ReplaceAllMinimal): eine Ruecksetzung laesst das
@@ -12616,6 +12625,7 @@ Namespace ViewModels
                 PerformanceTraceService.Measure("Galerie: Anzeigefenster auffrischen", AddressOf RefreshDisplayWindow)
             End If
             PerformanceTraceService.Measure("Galerie: Weggefiltertes abwaehlen", Sub() DeselectFilteredOut(filteredList))
+            MoveSelectionToNewLeads(formerLeads)
             Me.RaisePropertyChanged(NameOf(FooterStatusText))
             RaiseFilterScopeState()
 
@@ -12873,6 +12883,7 @@ Namespace ViewModels
                               If keptRejected.Count > 0 Then ApplyPickState(keptRejected, 0)
                               ApplyPickState(rest.SelectMany(Function(s) s.Files).ToList(), -1)
                           End Sub)
+            RefreshStackLeads({anchor})
             Dim culture = Globalization.CultureInfo.CurrentCulture
             StatusText = If(keptCount = 0,
                             String.Format(culture, LocalizationService.T("{0} Aufnahmen der Serie verworfen"), rest.Count),
@@ -12887,7 +12898,11 @@ Namespace ViewModels
                 item.PickState = state
             Next
             LibraryService.Instance.SetPickStateForMany(items.Select(Function(i) i.ItemPath), state, syncToXmp:=True)
-            If _filterRejected <> "Show" Then FilterAfterMark(items)
+            If _filterRejected <> "Show" Then
+                FilterAfterMark(items)
+            ElseIf _openMarkStep Is Nothing Then
+                RefreshStackLeads(items)
+            End If
         End Sub
 
         Friend Shared Function NormalizeRejectedFilter(value As String) As String
@@ -13095,14 +13110,59 @@ Namespace ViewModels
 
         Private Sub RefreshMeasuredStack(stack As ImageStack)
             If stack Is Nothing Then Return
+            If LeadWouldChange(stack) Then
+                ScheduleStackRefresh()
+            Else
+                ApplyStackSharpness(stack)
+            End If
+        End Sub
+
+        ''' <summary>Stuende nach dem jetzigen Stand eine andere Aufnahme vorn? Aendert nichts: die
+        ''' Kachel wechselt erst mit dem naechsten Filterlauf.</summary>
+        Private Shared Function LeadWouldChange(stack As ImageStack) As Boolean
             Dim before = stack.LeadShot
             ChooseStackLead(stack)
-            If stack.LeadShot Is before Then
-                ApplyStackSharpness(stack)
-            Else
-                stack.LeadShot = before
-                ScheduleStackRefresh()
-            End If
+            Dim changed = stack.LeadShot IsNot before
+            stack.LeadShot = before
+            Return changed
+        End Function
+
+        ''' <summary>Nach dem Aendern einer Markierung: baut die Liste neu auf, wenn dadurch in einer
+        ''' Serie eine andere Aufnahme vorn steht. Eine in der Zeile aufgeklappte Serie loest das nicht
+        ''' aus, dort sprange die gerade markierte Kachel weg. Mit <paramref name="bundled"/> erst nach
+        ''' kurzer Ruhe, fuer Markierungen, die in Folge von aussen kommen.</summary>
+        Friend Sub RefreshStackLeads(marked As IEnumerable(Of ImageItem), Optional bundled As Boolean = False)
+            Dim outdated = marked.Where(Function(i) i?.Stack IsNot Nothing).Select(Function(i) i.Stack).Distinct().
+                Any(Function(s) (IsStackFocused OrElse Not s.LeadShot.Primary.IsStackExpanded) AndAlso LeadWouldChange(s))
+            If Not outdated Then Return
+            If bundled Then ScheduleStackRefresh() Else FilterAndSort()
+        End Sub
+
+        ''' <summary>Die gewaehlten Kacheln, die gerade fuer ihren Stapel stehen.</summary>
+        Private Function SelectedStackLeads() As List(Of ImageItem)
+            Return SelectedItems.Append(_selectedItem).
+                Where(Function(i) i?.Stack IsNot Nothing AndAlso i.Stack.LeadShot.Primary Is i).
+                Distinct().ToList()
+        End Function
+
+        ''' <summary>Steht vor einem zugeklappten Stapel jetzt eine andere Aufnahme, geht die Auswahl
+        ''' auf deren Kachel ueber. Sonst bliebe ein Bild gewaehlt, das niemand mehr sieht.</summary>
+        Private Sub MoveSelectionToNewLeads(formerLeads As List(Of ImageItem))
+            Dim replaced As New Dictionary(Of ImageItem, ImageItem)()
+            For Each item In formerLeads
+                If item.Stack Is Nothing Then Continue For
+                Dim lead = item.Stack.LeadShot.Primary
+                If lead IsNot item AndAlso Not lead.IsStackExpanded Then replaced(item) = lead
+            Next
+            If replaced.Count = 0 Then Return
+            Dim shownFor = Function(i As ImageItem) As ImageItem
+                               Dim lead As ImageItem = Nothing
+                               If i IsNot Nothing AndAlso replaced.TryGetValue(i, lead) Then Return lead
+                               Return i
+                           End Function
+            Dim active = shownFor(_selectedItem)
+            If SelectedItems.Count > 0 Then ReplaceSelection(SelectedItems.Select(shownFor).Distinct().ToList())
+            If _selectedItem IsNot active Then SelectedItem = active
         End Sub
 
         Private Sub ScheduleStackRefresh()
@@ -15154,6 +15214,28 @@ Namespace ViewModels
                 Where(Function(p) Not String.IsNullOrEmpty(p)).
                 Distinct(PathIdentity.Comparer).
                 ToList()
+        End Function
+
+        ''' <summary>Der Text fuer "Pfad kopieren": bei einem Element dessen Pfad, bei mehreren je Zeile
+        ''' einer in der Reihenfolge der Galerie. Eine zugeklappte Serie steht dabei, wie beim Kopieren
+        ''' der Dateien, fuer alle ihre Aufnahmen, ein zugeklapptes Paar fuer beide Dateien.
+        ''' Serverelemente haben keinen Ort im Dateisystem und bleiben aussen vor.</summary>
+        Public Function SelectedPathsText() As String
+            If SelectedItems.Count <= 1 Then Return If(GetSelectedPaths().FirstOrDefault(), "")
+            Dim chosen As New HashSet(Of ImageItem)(SelectedItems)
+            Dim files As New List(Of ImageItem)()
+            For Each item In Items
+                If Not chosen.Contains(item) OrElse item.IsParentFolderEntry OrElse item.IsRemoteAsset Then Continue For
+                If item.IsCollapsedBurst Then
+                    files.AddRange(StackDisplayOrder(item.Stack, expanded:=True))
+                Else
+                    files.AddRange(WithHiddenPartners({item}))
+                End If
+            Next
+            Return String.Join(Environment.NewLine,
+                               files.Select(Function(i) i.FilePath).
+                                     Where(Function(p) Not String.IsNullOrEmpty(p)).
+                                     Distinct(PathIdentity.Comparer))
         End Function
 
         ''' <summary>Die Dateilast für Kopieren, Ausschneiden und Ziehen.
@@ -18705,8 +18787,13 @@ Namespace ViewModels
                 Await ExportSelectedCoreAsync(vorgabe)
             Finally
                 EndBatchRun()
+                _exportAwake?.Dispose()
+                _exportAwake = Nothing
             End Try
         End Function
+
+        ''' <summary>Haelt den Rechner wach, vom Bestaetigen des Exports bis zu seinem Ende.</summary>
+        Private _exportAwake As IDisposable
 
         Private Async Function ExportSelectedCoreAsync(vorgabe As IList(Of ImageItem)) As Task
             Dim targetItems = If(vorgabe, GetSelectedImageItems()).
@@ -18804,6 +18891,8 @@ Namespace ViewModels
             End If
 
             StatusText = LocalizationService.T("Exportiere…")
+            _exportAwake?.Dispose()
+            _exportAwake = SleepInhibitService.Acquire(LocalizationService.T("Exportiere…"))
             Dim cancel = BeginBatchRun(targetItems.Count)
             ' Was "Entrauschen auch in der Beistelldatei vermerken" geschrieben hat, je RAW.
             Dim denoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()

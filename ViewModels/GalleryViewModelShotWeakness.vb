@@ -32,8 +32,9 @@ Namespace ViewModels
             Return SeriesJudgementService.ClosedEyes(stack.Shots.Select(Function(s) s.Primary.Eyes).ToList())
         End Function
 
-        ''' <summary>Die fuehrende Aufnahme: die schaerfste, auf der niemand die Augen zu hat. Fehlt noch
-        ''' eine Messung, bleibt die erste vorn, sonst wechselte die Kachel zweimal.</summary>
+        ''' <summary>Die fuehrende Aufnahme: Behaltenes vor Unmarkiertem vor Verworfenem, darin die
+        ''' schaerfste, auf der niemand die Augen zu hat. Fehlt noch eine Messung, steht die erste der
+        ''' besten Gruppe vorn, sonst wechselte die Kachel zweimal.</summary>
         Private Shared Sub ChooseStackLead(stack As ImageStack)
             Dim waiting = stack.Shots.Any(Function(s) NeedsEyes(stack, s.Primary))
             ImageStackService.ChooseLead(stack, Function(i) If(waiting, Nothing, i.Sharpness), StackEyesClosed(stack))

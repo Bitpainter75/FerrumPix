@@ -809,7 +809,13 @@ Namespace ViewModels
                 ' zugeklappten RAW oder eine weggefilterte Datei steht nicht in Items, traegt aber
                 ' dieselbe Markierung, sobald der Betrachter das Paar markiert. Items ist eine
                 ' Teilmenge davon.
-                refresh(Gallery?.AllItemsSnapshot())
+                Dim galleryItems = Gallery?.AllItemsSnapshot()
+                refresh(galleryItems)
+                ' In Betrachter oder Editor markiert: vor einer Serie kann jetzt eine andere Aufnahme
+                ' stehen. Was die Galerie selbst gesetzt hat, ist hier schon nachgezogen.
+                If change.PickState.HasValue AndAlso galleryItems IsNot Nothing Then
+                    Gallery.RefreshStackLeads(galleryItems.Where(Function(i) i?.Stack IsNot Nothing AndAlso wanted.Contains(i.ItemPath)), bundled:=True)
+                End If
                 refresh(Viewer?.FilmstripItems)
                 refresh(Editor?.FilmstripItems)
                 Viewer?.RefreshCatalogState(change.Paths, tagsChanged:=change.Tags IsNot Nothing)

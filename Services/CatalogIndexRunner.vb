@@ -279,6 +279,7 @@ Namespace Services
             ' CatalogIndexTimings). Sie beantwortet, wohin die Zeit eines langen Laufs gegangen ist.
             Dim timings = CatalogIndexTimings.StartIfLogging()
             Dim orphanPaths As List(Of String) = If(timings IsNot Nothing, New List(Of String)(), Nothing)
+            Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Bilder werden gesucht..."))
 
             Try
                 ' Der eigene Abbruchweg und der des Aufrufers zusammengefuehrt: aufgehoert wird,
@@ -315,6 +316,7 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("CatalogIndex.Run", ex)
             Finally
+                awake.Dispose()
                 crossProcess.Dispose()
                 SyncLock _runLock
                     _running = False

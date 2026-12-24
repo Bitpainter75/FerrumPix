@@ -34,7 +34,10 @@ Namespace Services
     ''' werden aus der Liste genommen und nie geschlossen; die haengende gehoert wie die Eingaben dem haengenden Faden. Der
     ''' Aufrufer bekommt eine <see cref="GpuRunTimeoutException"/> und rechnet auf dem Prozessor
     ''' weiter. Die Laufmarke haelt der haengende Faden: wird die Anwendung beendet, waehrend er noch
-    ''' haengt, sperrt sie beim naechsten Start dieses Modell auf dieser Karte.</summary>
+    ''' haengt, sperrt sie beim naechsten Start dieses Modell auf dieser Karte.
+    '''
+    ''' BEIM PROZESSENDE beginnt kein Lauf mehr (<see cref="GpuShutdownService"/>). Der Aufrufer
+    ''' bekommt dieselbe Ausnahme und denselben Rueckfall, die Karte gilt aber nicht als gescheitert.</summary>
     Public NotInheritable Class GpuModelRunService
 
         Private Sub New()
@@ -66,7 +69,7 @@ Namespace Services
             End If
             Try
                 Return RunWithin(fileName, deviceKey, Function() session.Run(inputs))
-            Catch ex As GpuRunTimeoutException
+            Catch ex As GpuRunTimeoutException When Not GpuShutdownService.IsShuttingDown
                 AbandonDevice(deviceKey)
                 Throw
             End Try
@@ -91,6 +94,7 @@ Namespace Services
             Dim givenUp = False
             Dim result As T = Nothing
             Dim failure As Exception = Nothing
+            Dim entry As IDisposable = Nothing
 
             Dim worker As New Thread(
                 Sub()
@@ -99,11 +103,15 @@ Namespace Services
                     Try
                         ' Die Marke im Faden, nicht beim Aufrufer: sie soll liegen, solange der
                         ' Treiber den Aufruf haelt.
+                        entry = GpuShutdownService.TryEnter()
+                        If entry Is Nothing Then Throw New GpuRunTimeoutException("the application is closing")
                         Using GpuModelBlockService.EnterRun(fileName, deviceKey)
                             own = work()
                         End Using
                     Catch ex As Exception
                         err = ex
+                    Finally
+                        entry?.Dispose()
                     End Try
                     Dim late As Boolean
                     SyncLock gate
@@ -145,6 +153,8 @@ Namespace Services
                 If Not finished Then givenUp = True
             End SyncLock
             If givenUp Then
+                ' Auf eine haengende Karte wartet auch das Beenden nicht mehr.
+                entry?.Dispose()
                 Dim seconds = CInt(Math.Round(timeout.TotalSeconds))
                 DiagnosticLogService.LogAlways("Grafik",
                     $"Modelllauf auf der Karte nach {seconds} s aufgegeben, Karte gilt als gescheitert: {Path.GetFileName(fileName)}")

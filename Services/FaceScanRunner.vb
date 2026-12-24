@@ -179,6 +179,7 @@ Namespace Services
                 result.BlockedByOtherWindow = True
                 Return result
             End If
+            Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Gesichter werden gesucht"))
 
             Try
                 ' Der eigene Abbruchweg (RequestCancel) und der des Aufrufers zusammengefuehrt:
@@ -200,6 +201,7 @@ Namespace Services
                 ' gespeichert wurde, bleibt stehen - genau das ist mit Abbruch gemeint.
                 result.Cancelled = True
             Finally
+                awake.Dispose()
                 crossProcess.Dispose()
                 SyncLock _runLock
                     _running = False

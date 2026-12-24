@@ -239,7 +239,11 @@ Namespace ViewModels
 
                 Me.RaisePropertyChanged(NameOf(SelectedRating))
                 Me.RaisePropertyChanged(NameOf(SelectedIsFavorite))
-                If resolved.Any(Function(c) ListDependsOn(c.Kind)) Then FilterAndSort()
+                If resolved.Any(Function(c) ListDependsOn(c.Kind)) Then
+                    FilterAndSort()
+                Else
+                    RefreshStackLeads(resolved.Where(Function(c) c.Kind = MarkKind.PickState).Select(Function(c) c.Item))
+                End If
                 StatusText = String.Format(Globalization.CultureInfo.CurrentCulture, doneText,
                                            resolved.Select(Function(c) c.ItemPath).Distinct(PathIdentity.Comparer).Count())
             Catch ex As Exception
