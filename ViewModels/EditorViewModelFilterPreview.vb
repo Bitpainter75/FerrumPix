@@ -466,10 +466,7 @@ Namespace ViewModels
         ''' Startwerten des Bildes.</summary>
         Private Function FilterResetValues() As ImageAdjustments
             Dim reset = New ImageAdjustments()
-            reset.Exposure = ImageAdjustments.ForUneditedRaw(
-                If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
-                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion,
-                withCaptureWhiteBalance:=False, withCameraProfileDefault:=False).Exposure
+            reset.Exposure = ExposureStartValue()
             ' Fuer das gewaehlte Profil, ohne die Profilvorgabe der Kamera (CalibrationStartValues).
             Dim calibration = CalibrationStartValues()
             reset.CalibrationRedHue = calibration.CalibrationRedHue

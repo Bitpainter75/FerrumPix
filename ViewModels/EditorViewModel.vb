@@ -34906,6 +34906,17 @@ Namespace ViewModels
             SchedulePreviewForCurrentTarget()
         End Sub
 
+        ''' <summary>Wohin die Belichtung zurueckgeht. Zeigen die Regler auf ein Objekt oder eine
+        ''' Korrekturebene, ist es Null (wie <see cref="CalibrationStartValues"/>): die Startbelichtung gehoert
+        ''' zur Datei und wirkte dort ein zweites Mal.</summary>
+        Private Function ExposureStartValue() As Single
+            If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return 0
+            Return ImageAdjustments.ForUneditedRaw(
+                If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
+                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion,
+                withCaptureWhiteBalance:=False, withCameraProfileDefault:=False).Exposure
+        End Function
+
         Private Sub ResetLightInternal()
             _brightness = 0
             _contrast = 0
@@ -34922,10 +34933,7 @@ Namespace ViewModels
             ' wieder, die das Umschalten herausgenommen hat.
             ' In der Fassung der CHDK-Entwicklung des offenen Rezepts: eine alte Bearbeitung startet
             ' mit 0, nicht mit dem BaselineExposure der Datei.
-            _exposure = ImageAdjustments.ForUneditedRaw(
-                If(RawPreviewService.IsSupportedRaw(RenderSourcePath), RenderSourcePath, Nothing),
-                forNegative:=ImageNegativeEnabled(), chdkVersion:=_chdkDevelopmentVersion,
-                withCaptureWhiteBalance:=False, withCameraProfileDefault:=False).Exposure
+            _exposure = ExposureStartValue()
             RaiseLightPropertiesChanged()
             RaiseResetButtonStateChanged()
             SchedulePreviewForCurrentTarget()
@@ -35201,25 +35209,29 @@ Namespace ViewModels
             ' Die Objektivwahl und der Sensorrand sitzen im Decode, wie die Lichterrettung: aendert
             ' sich hier etwas daran, muss neu entwickelt werden, sonst sprangen die Haken zurueck
             ' und das Bild blieb korrigiert bzw. beschnitten.
-            Dim decodeChanged = _lensDistortion.HasValue OrElse _lensTca.HasValue OrElse _lensVignetting.HasValue OrElse
+            ' Auf einer Maske oder einem Objekt bleibt all das samt Farbsaum: es gehoert zum ganzen Bild.
+            Dim wholeImage = Not IsObjectAdjustModeActive() AndAlso Not IsSelectionAdjustModeActive()
+            Dim decodeChanged = wholeImage AndAlso (_lensDistortion.HasValue OrElse _lensTca.HasValue OrElse _lensVignetting.HasValue OrElse
                                 _lensDistortionAmount <> 100 OrElse _lensTcaAmount <> 100 OrElse _lensVignettingAmount <> 100 OrElse
                                 _lensTcaRed <> _lensTcaStartRed OrElse _lensTcaBlue <> _lensTcaStartBlue OrElse
                                 _rawSensorEdgeCrop <> SensorEdgeCropStart OrElse _rawCameraAspectCrop <> SensorEdgeCropStart OrElse
-                                Not String.IsNullOrEmpty(_lensModel)
-            _lensDistortion = Nothing
-            _lensTca = Nothing
-            _lensVignetting = Nothing
-            _lensDistortionAmount = 100
-            _lensTcaAmount = 100
-            _lensVignettingAmount = 100
-            ApplyChromaticAberrationStart()
-            _rawSensorEdgeCrop = SensorEdgeCropStart
-            _rawCameraAspectCrop = SensorEdgeCropStart
-            _lensModel = ""
-            ' Der Farbsaum steht im Panel der Objektivkorrektur und geht mit ihr zurueck; er sitzt
-            ' in der Pixelkette, das Nachrendern am Ende genuegt.
-            _defringePurple = False
-            Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
+                                Not String.IsNullOrEmpty(_lensModel))
+            If wholeImage Then
+                _lensDistortion = Nothing
+                _lensTca = Nothing
+                _lensVignetting = Nothing
+                _lensDistortionAmount = 100
+                _lensTcaAmount = 100
+                _lensVignettingAmount = 100
+                ApplyChromaticAberrationStart()
+                _rawSensorEdgeCrop = SensorEdgeCropStart
+                _rawCameraAspectCrop = SensorEdgeCropStart
+                _lensModel = ""
+                ' Der Farbsaum steht im Panel der Objektivkorrektur und geht mit ihr zurueck; er sitzt
+                ' in der Pixelkette, das Nachrendern am Ende genuegt.
+                _defringePurple = False
+                Me.RaisePropertyChanged(NameOf(DefringePurpleEnabled))
+            End If
             _grain = 0
             _grainSize = 0
             _grainFrequency = 0

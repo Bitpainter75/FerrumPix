@@ -50,6 +50,8 @@
   of some cameras, such as the Fujifilm X-T6. They now work.
 - **Focus stacking needs less memory.** Large stacks take clearly less memory, and the amount shown
   before you start is closer to what is really used.
+- **Resetting on a mask or an object.** Resetting light there now sets the exposure to zero instead of
+  the start value of the raw file, and resetting effects leaves the lens correction of the whole picture alone.
 - **Why merging failed.** If a focus stack or an HDR cannot be created because of a single shot, the message
   now names the file and the reason.
 - **Rejected shots in a series.** A collapsed series no longer shows a rejected shot as long as there is
