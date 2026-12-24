@@ -1232,6 +1232,10 @@ Namespace Views
         Private Sub ApplyCropMode()
             Dim vm = GetVm()
             If vm Is Nothing Then Return
+            ' Platz fuer die Griffe am Bildrand, auch vergroessert am Ende des Rollbereichs; das Einpassen
+            ' rechnet ihn mit (ViewerViewModel.CalculateFitZoom).
+            Dim background = Me.FindControl(Of Border)("MainImageBackgroundBorder")
+            If background IsNot Nothing Then background.Margin = New Thickness(If(vm.IsCropping, ViewerViewModel.CropHandleRoom, 0.0))
             If vm.IsCropping Then
                 If Not _cropLayoutHooked Then
                     Dim image = Me.FindControl(Of Image)("MainImage")
@@ -1397,6 +1401,19 @@ Namespace Views
 
         Private Sub EndPanning()
             _isPanningImage = False
+        End Sub
+
+        ''' <summary>Schiebt die mittlere Gruppe der oberen Leiste nach rechts, sobald sie die linke
+        ''' ueberdecken wuerde. Als RenderTransform: sie aendert das Layout nicht und kann keinen
+        ''' weiteren Durchgang ausloesen.</summary>
+        Public Sub OnViewerToolbarSizeChanged(sender As Object, e As SizeChangedEventArgs)
+            Dim bar = Me.FindControl(Of Grid)("ViewerToolbarGrid")
+            Dim left = Me.FindControl(Of StackPanel)("ViewerToolbarLeft")
+            Dim center = Me.FindControl(Of StackPanel)("ViewerToolbarCenter")
+            If bar Is Nothing OrElse left Is Nothing OrElse center Is Nothing Then Return
+            Dim centered = (bar.Bounds.Width - center.Bounds.Width) / 2.0
+            Dim shift = Math.Max(0.0, left.Bounds.Width + left.Spacing - centered)
+            center.RenderTransform = If(shift > 0, New Avalonia.Media.TranslateTransform(shift, 0), Nothing)
         End Sub
 
         Public Sub OnImageViewportSizeChanged(sender As Object, e As SizeChangedEventArgs)

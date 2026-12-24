@@ -66,9 +66,10 @@
                  mittlere Gruppe weg. Der Ausgleich stand als negativer Rand daneben und stimmte nur
                  bei einer einzigen Fensterbreite. Uebereinander gelegt ist die Mitte wirklich
                  mittig - und weil die Leiste ueber die ganze Fensterbreite geht, auch mittig zum
-                 Fenster. -->
-            <Grid VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
+                 Fenster. Wird es eng, weicht die Mitte der linken Gruppe nach rechts aus
+                 (OnViewerToolbarSizeChanged). -->
+            <Grid Name="ViewerToolbarGrid" VerticalAlignment="Center" SizeChanged="OnViewerToolbarSizeChanged">
+                <StackPanel Name="ViewerToolbarLeft" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left" SizeChanged="OnViewerToolbarSizeChanged">
                     <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
                             Command="{Binding BackToGalleryCommand}"
                             ToolTip.Tip="Zurück zur Galerie">
@@ -170,7 +171,7 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <StackPanel Name="ViewerToolbarCenter" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center" SizeChanged="OnViewerToolbarSizeChanged">
                     <Button Classes="ghost framed" Height="{DynamicResource FP.Bar.Control}" Padding="11,0"
                             Command="{Binding ToggleSlideshowCommand}"
                             ToolTip.Tip="Diashow starten">
@@ -376,7 +377,7 @@
                         </Panel>
                     </ScrollViewer>
 
-                    <!-- Leiste beim Zuschneiden: Seitenverhaeltnis, Hoch oder Quer, Uebernehmen, Abbrechen. -->
+                    <!-- Leiste beim Zuschneiden: Seitenverhaeltnis, Uebernehmen, Abbrechen. -->
                     <Border Grid.Row="1" IsVisible="{Binding IsCropping}" Padding="0,8">
                         <WrapPanel HorizontalAlignment="Center" ItemSpacing="6" LineSpacing="6">
                             <Button Classes="ghost" Padding="8,5"
@@ -398,16 +399,22 @@
                                 <TextBlock Text="1:1" FontSize="{DynamicResource FP.Font.Small}" />
                             </Button>
                             <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="4:3"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='4:3'}">
+                                <TextBlock Text="4:3" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
                                     Command="{Binding SetCropAspectCommand}" CommandParameter="3:2"
                                     IsEnabled="{Binding IsCropEditable}"
                                     Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='3:2'}">
                                 <TextBlock Text="3:2" FontSize="{DynamicResource FP.Font.Small}" />
                             </Button>
                             <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="4:3"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="5:4"
                                     IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='4:3'}">
-                                <TextBlock Text="4:3" FontSize="{DynamicResource FP.Font.Small}" />
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='5:4'}">
+                                <TextBlock Text="5:4" FontSize="{DynamicResource FP.Font.Small}" />
                             </Button>
                             <Button Classes="ghost" Padding="8,5"
                                     Command="{Binding SetCropAspectCommand}" CommandParameter="16:9"
@@ -415,17 +422,30 @@
                                     Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='16:9'}">
                                 <TextBlock Text="16:9" FontSize="{DynamicResource FP.Font.Small}" />
                             </Button>
+                            <!-- Dieselben Formate hochkant, wie im Editor. -->
                             <Button Classes="ghost" Padding="8,5" Margin="10,0,0,0"
-                                    Command="{Binding SetCropOrientationCommand}" CommandParameter="Portrait"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="3:4"
                                     IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding IsCropPortrait}">
-                                <TextBlock Text="Hoch" FontSize="{DynamicResource FP.Font.Small}" />
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='3:4'}">
+                                <TextBlock Text="3:4" FontSize="{DynamicResource FP.Font.Small}" />
                             </Button>
                             <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropOrientationCommand}" CommandParameter="Landscape"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="2:3"
                                     IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding IsCropLandscape}">
-                                <TextBlock Text="Quer" FontSize="{DynamicResource FP.Font.Small}" />
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='2:3'}">
+                                <TextBlock Text="2:3" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="4:5"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='4:5'}">
+                                <TextBlock Text="4:5" FontSize="{DynamicResource FP.Font.Small}" />
+                            </Button>
+                            <Button Classes="ghost" Padding="8,5"
+                                    Command="{Binding SetCropAspectCommand}" CommandParameter="9:16"
+                                    IsEnabled="{Binding IsCropEditable}"
+                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='9:16'}">
+                                <TextBlock Text="9:16" FontSize="{DynamicResource FP.Font.Small}" />
                             </Button>
                             <Button Classes="ghost framed" Padding="10,5" Margin="10,0,0,0"
                                     Command="{Binding ApplyCropCommand}"

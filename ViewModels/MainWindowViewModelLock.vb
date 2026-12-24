@@ -51,7 +51,8 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Wuerde das Schliessen des Fensters jetzt zurueckfragen? Im Editor bei
-        ''' ungespeicherten Aenderungen, im Betrachter bei einer noch nicht gespeicherten Drehung, in
+        ''' ungespeicherten Aenderungen, im Betrachter bei einer noch nicht gespeicherten Drehung oder
+        ''' solange ein Zuschnitt gespeichert wird (samt dessen Rueckfrage), in
         ''' jeder Ansicht bei einer laufenden oder ungespeicherten Arbeit im Zusammenfuegen.
         ''' Die Rueckfragen nennen den Dateinamen; gesperrt wird deshalb nicht gefragt, sondern
         ''' das Schliessen abgelehnt (MainWindow.RefuseCloseWhileLocked).</summary>
@@ -61,7 +62,7 @@ Namespace ViewModels
                 If Panorama IsNot Nothing AndAlso Panorama.NeedsLeaveConfirmation Then Return True
                 Select Case CurrentMode
                     Case AppMode.Editor : Return Editor IsNot Nothing AndAlso Editor.HasUnsavedChanges
-                    Case AppMode.Viewer : Return Viewer IsNot Nothing AndAlso Viewer.HasPendingRotationQuestion
+                    Case AppMode.Viewer : Return Viewer IsNot Nothing AndAlso (Viewer.HasPendingRotationQuestion OrElse Viewer.IsSavingCrop)
                     Case Else : Return False
                 End Select
             End Get

@@ -42,25 +42,24 @@ Namespace ViewModels
         Private _cropShare As New Rect(0, 0, 1, 1)
         ''' Das Seitenverhaeltnis der Leiste: leer fuer frei, "Original" oder etwa "3:2".
         Private _cropAspectPreset As String = ""
-        Private _cropPortrait As Boolean
         ''' Die Masse des Ergebnisses ohne Zuschnitt, so herum wie gezeigt. Bei einer RAW sind das die
         ''' der Entwicklung, auch wenn die kleinere Vorschau zu sehen ist.
         Private _cropPixelWidth As Integer
         Private _cropPixelHeight As Integer
 
+        ''' <summary>Platz rings um das Bild, solange der Rahmen steht: die Griffe ragen ueber die Kante hinaus.</summary>
+        Friend Const CropHandleRoom As Double = 12.0
+
         Public Property ToggleCropCommand As ICommand
         Public Property ApplyCropCommand As ICommand
         Public Property CancelCropCommand As ICommand
         Public Property SetCropAspectCommand As ICommand
-        Public Property SetCropOrientationCommand As ICommand
 
         Private Sub SetUpCropCommands()
             ToggleCropCommand = ReactiveCommand.CreateFromTask(Function() ToggleCropAsync())
             ApplyCropCommand = ReactiveCommand.CreateFromTask(Function() ApplyCropAsync())
             CancelCropCommand = ReactiveCommand.Create(Sub() CancelCrop())
             SetCropAspectCommand = ReactiveCommand.Create(Of String)(Sub(preset) SetCropAspect(preset))
-            SetCropOrientationCommand = ReactiveCommand.Create(Of String)(
-                Sub(orientation) SetCropOrientation(String.Equals(orientation, "Portrait", StringComparison.Ordinal)))
         End Sub
 
         ' ── Zustand ───────────────────────────────────────────────────────────────
@@ -156,56 +155,37 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Hochformat? Mit eingerastetem Verhaeltnis das gewaehlte, frei das des Rahmens.</summary>
-        Public ReadOnly Property IsCropPortrait As Boolean
-            Get
-                If Not IsCropAspectFree Then Return _cropPortrait
-                Dim edges = CropEdgePixels()
-                Return edges.Height > edges.Width
-            End Get
-        End Property
-
-        Public ReadOnly Property IsCropLandscape As Boolean
-            Get
-                Return Not IsCropPortrait
-            End Get
-        End Property
-
         ''' <summary>Das eingerastete Verhaeltnis Breite zu Hoehe, 0 fuer frei.</summary>
         Public ReadOnly Property CropAspectRatio As Double
             Get
-                Dim ratio As Double
                 Select Case _cropAspectPreset
+                    Case ""
+                        Return 0
                     Case "Original"
                         If _cropPixelWidth <= 0 OrElse _cropPixelHeight <= 0 Then Return 0
-                        ratio = _cropPixelWidth / CDbl(_cropPixelHeight)
-                    Case "1:1" : ratio = 1.0
-                    Case "3:2" : ratio = 3.0 / 2.0
-                    Case "4:3" : ratio = 4.0 / 3.0
-                    Case "16:9" : ratio = 16.0 / 9.0
-                    Case Else : Return 0
+                        Return _cropPixelWidth / CDbl(_cropPixelHeight)
                 End Select
-                If ratio > 1.0 AndAlso _cropPortrait Then Return 1.0 / ratio
-                If ratio < 1.0 AndAlso Not _cropPortrait Then Return 1.0 / ratio
-                Return ratio
+                ' Die Hochformate stehen wie im Editor einzeln in der Leiste ("3:4" neben "4:3").
+                Dim parts = _cropAspectPreset.Split(":"c)
+                Dim width, height As Integer
+                If parts.Length <> 2 OrElse Not Integer.TryParse(parts(0), width) OrElse Not Integer.TryParse(parts(1), height) OrElse
+                   width <= 0 OrElse height <= 0 Then Return 0
+                Return width / CDbl(height)
             End Get
         End Property
 
         Private Sub RaiseCropFrameChanged()
             Me.RaisePropertyChanged(NameOf(CropShare))
             Me.RaisePropertyChanged(NameOf(CropSizeText))
-            Me.RaisePropertyChanged(NameOf(IsCropPortrait))
-            Me.RaisePropertyChanged(NameOf(IsCropLandscape))
         End Sub
 
         Private Sub RaiseCropAspectChanged()
             Me.RaisePropertyChanged(NameOf(CropAspectPreset))
             Me.RaisePropertyChanged(NameOf(IsCropAspectFree))
-            Me.RaisePropertyChanged(NameOf(IsCropPortrait))
-            Me.RaisePropertyChanged(NameOf(IsCropLandscape))
         End Sub
 
         Private Sub RaiseCropModeChanged()
+            UpdateFitZoom()
             Me.RaisePropertyChanged(NameOf(IsCropping))
             Me.RaisePropertyChanged(NameOf(IsCropEditable))
             Me.RaisePropertyChanged(NameOf(CanRotateView))
@@ -322,7 +302,6 @@ Namespace ViewModels
                 _cropPixelWidth = If(quarterTurned, facts.Height, facts.Width)
                 _cropPixelHeight = If(quarterTurned, facts.Width, facts.Height)
                 _cropAspectPreset = ""
-                _cropPortrait = _cropPixelHeight > _cropPixelWidth
                 _cropShare = New Rect(0, 0, 1, 1)
                 _isCropping = True
                 If share.HasValue Then SetCropShare(share.Value)
@@ -378,30 +357,9 @@ Namespace ViewModels
             If Not IsCropEditable Then Return
             Dim name = If(preset, "").Trim()
             If name = "Frei" Then name = ""
-            If name.Length > 0 AndAlso IsCropAspectFree Then _cropPortrait = _cropPixelHeight > _cropPixelWidth
-            ' Original meint das Bild, wie es steht, auch wenn vorher Hoch oder Quer gewaehlt war.
-            If name = "Original" Then _cropPortrait = _cropPixelHeight > _cropPixelWidth
             _cropAspectPreset = name
             RaiseCropAspectChanged()
             If name.Length > 0 Then PlaceLargestCrop(CropAspectRatio)
-        End Sub
-
-        Private Sub SetCropOrientation(portrait As Boolean)
-            If Not IsCropEditable OrElse portrait = IsCropPortrait Then Return
-            If IsCropAspectFree Then
-                ' Frei: Breite und Hoehe des Rahmens tauschen, um seine Mitte und so gross, wie er passt.
-                Dim edges = CropEdgePixels()
-                Dim scale = Math.Min(1.0, Math.Min(_cropPixelWidth / CDbl(edges.Height), _cropPixelHeight / CDbl(edges.Width)))
-                Dim width = edges.Height * scale / _cropPixelWidth
-                Dim height = edges.Width * scale / _cropPixelHeight
-                Dim left = Math.Clamp(_cropShare.Center.X - width / 2.0, 0.0, Math.Max(0.0, 1.0 - width))
-                Dim top = Math.Clamp(_cropShare.Center.Y - height / 2.0, 0.0, Math.Max(0.0, 1.0 - height))
-                SetCropShare(New Rect(left, top, width, height))
-                Return
-            End If
-            _cropPortrait = portrait
-            RaiseCropAspectChanged()
-            PlaceLargestCrop(CropAspectRatio)
         End Sub
 
         Private Sub PlaceLargestCrop(ratio As Double)
@@ -452,7 +410,13 @@ Namespace ViewModels
                 If Not Await Task.Run(Function() RawSidecarService.WritesRecipe(path) OrElse ImageProcessor.OriginalCarriesVideo(path)) Then
                     target = Await _mainVm.AskCropSaveTargetAsync(IO.Path.GetFileName(path))
                 End If
-                If target = CropSaveTarget.Cancelled OrElse Not _isCropping OrElse
+                If target = CropSaveTarget.Cancelled Then Return
+                If Not _isCropping AndAlso String.Equals(path, _currentImagePath, PathIdentity.Comparison) Then
+                    ' Waehrend der Rueckfrage neu geladen: der Rahmen galt dem alten Stand.
+                    StatusInfo = LocalizationService.T("Datei wurde inzwischen geändert")
+                    Return
+                End If
+                If Not _isCropping OrElse
                    Not String.Equals(path, _currentImagePath, PathIdentity.Comparison) OrElse
                    Not String.Equals(entry, ItemPathFor(path), PathIdentity.Comparison) Then Return
 

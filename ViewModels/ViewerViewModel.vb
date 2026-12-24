@@ -6919,7 +6919,9 @@ Namespace ViewModels
                 Return 1.0
             End If
 
-            Return FitFactor(imageWidth, imageHeight, _imageViewportWidth, _imageViewportHeight)
+            ' Beim Zuschneiden bleibt ringsum Platz fuer die Griffe, die ueber den Bildrand hinausragen.
+            Dim border = If(_isCropping, 2 * CropHandleRoom, 0.0)
+            Return FitFactor(imageWidth, imageHeight, _imageViewportWidth - border, _imageViewportHeight - border)
         End Function
 
         ''' <summary>Die EINE Einpassen-Rechnung fuer Einzelbild und Vergleich. Vorher stand sie nur

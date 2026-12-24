@@ -1,12 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="FerrumPix.Controls.CropFrame"
+             ClipToBounds="False"
              Background="Transparent">
     <!-- Der Zuschnitt-Rahmen: gestrichelte Kante, Drittellinien, acht Griffe und die Plakette mit der
          Groesse. Gemeinsam fuer das Werkzeug Zuschneiden des Editors und den Zuschnitt der
          Arbeitsflaeche zum Zusammenfuegen; gesetzt ueber Canvas.Left/Top, Width und Height, die
          Rechnung des Zugs steht in Controls/CropFrameDrag.vb. Der durchsichtige Hintergrund faengt
-         Zeiger im Rahmen (Verschieben). -->
+         Zeiger im Rahmen (Verschieben). ClipToBounds aus: die Griffe ragen ueber die Kante hinaus und waeren
+         sonst halb abgeschnitten (Bedienelemente mit Vorlage schneiden ab Werk). -->
     <Grid RowDefinitions="*,*,*" ColumnDefinitions="*,*,*">
         <Rectangle Grid.RowSpan="3"
                    Grid.ColumnSpan="3"

@@ -512,8 +512,11 @@ Namespace ViewModels
         Private Sub ReloadChangedFile(path As String, writeUtc As DateTime, length As Long)
             If PathIdentity.AreSame(path, _shownStampPath) AndAlso writeUtc = _shownStampWriteUtc AndAlso length = _shownStampLength Then Return
             DiagnosticLogService.LogAlways("Viewer.DiskReload", $"file={IO.Path.GetFileName(path)}")
+            Dim hadCrop = _isCropping
             LoadBitmap(keepShownUntilReady:=True)
             UpdateStatus()
+            ' Der Rahmen faellt mit dem alten Stand weg, das soll nicht wortlos geschehen.
+            If hadCrop AndAlso Not _isCropping Then StatusInfo = LocalizationService.T("Datei wurde inzwischen geändert")
             LoadInfoPanelData(_currentImagePath)
             ' Die Kacheln in Galerie und Filmstreifen zeigen sonst den alten Stand: der Beobachter der
             ' Galerie meldet keine geaenderten Dateien, nur neue, geloeschte und umbenannte.
