@@ -58,6 +58,8 @@
   exits, which could otherwise end in a crash.
 - **People after a failed face search.** If the Immich server did not answer or a picture could not be read
   during a face search, the faces already found in it are now kept.
+- **Rotating a flipped picture in the editor.** If a picture was flipped horizontally or vertically, rotate
+  left turned it to the right and the other way round.
 - **Folders with an emoji in their name.** Renaming or moving such a folder no longer costs the ratings,
   keywords and people of the pictures inside.
 - **Photo libraries of macOS.** The gallery and the catalog no longer look inside them.

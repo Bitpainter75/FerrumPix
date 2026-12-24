@@ -30003,7 +30003,10 @@ Namespace ViewModels
                 Return
             End If
             CaptureUndoState("Drehen")
-            _rotationDegrees = ((_rotationDegrees + degrees) Mod 360 + 360) Mod 360
+            ' Gerechnet wird erst die Drehung, dann die Spiegelung (ImageProcessor.ApplyGeometryTransforms).
+            ' Bei genau einer Spiegelung laeuft die Drehung im sichtbaren Bild deshalb andersherum.
+            Dim turn = If(_flipH Xor _flipV, -degrees, degrees)
+            _rotationDegrees = ((_rotationDegrees + turn) Mod 360 + 360) Mod 360
             ' Ein Vierteldreh vertauscht Breite und Höhe des sichtbaren Bildes. Ein manueller
             ' Zoom würde dadurch denselben Maßstab/Ausschnitt auf die neue Geometrie übertragen
             ' und das Bild häufig abschneiden. Nach einer Ganzbild-Drehung deshalb bewusst wieder
