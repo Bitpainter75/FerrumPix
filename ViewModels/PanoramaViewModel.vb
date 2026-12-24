@@ -1351,14 +1351,14 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Behaelt eine Aufnahme so verkleinert, dass die Bestimmung der Lage dieselbe Aufloesung sieht
-        ''' wie im vollen Lauf (FeatureAlignment.TargetPixels).</summary>
+        ''' wie im vollen Lauf (PanoramaFrame.ReductionFor).</summary>
         Private Sub KeepPreviewFrame(path As String, image As LinearDngImage)
             If image Is Nothing Then Return
             SyncLock _previewFramesLock
                 If _previewFrames.ContainsKey(path) Then Return
-                Dim factor = CInt(Math.Ceiling(Math.Sqrt(image.Width / CDbl(FeatureAlignment.TargetPixels) * image.Height)))
+                Dim factor = PanoramaFrame.ReductionFor(image.Width, image.Height)
                 Dim small = MergePreviewFrames.Downscale(image, factor)
-                If small IsNot Nothing Then _previewFrames(path) = (small, Math.Max(1, factor))
+                If small IsNot Nothing Then _previewFrames(path) = (small, factor)
             End SyncLock
         End Sub
 

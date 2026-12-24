@@ -40,6 +40,9 @@
   the corners when the window is maximized or in full screen.
 - **Snapping the window on Windows.** WIN with the arrow keys and dragging the window to the edge of the
   screen now place FerrumPix in a half or a quarter of the screen.
+- **Shots missing from a finished panorama.** With some cameras, mainly those with more than about 36
+  megapixels, Merge could leave out shots that the preview had matched, above all in noisy pictures. Both
+  now look for matching details at the same size.
 - **Merging with little free memory.** The hint no longer suggests choosing fewer shots, which does not
   save memory. If you merge several series, FerrumPix now tries each one instead of skipping it, and tells
   you if the memory really was not enough.

@@ -1,6 +1,7 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Numerics
 Imports System.Threading.Tasks
 Imports MetadataExtractor.Formats.Exif
 
@@ -136,7 +137,7 @@ Namespace Services
         ''' <summary>Masse der vollen Aufnahme, aufrecht.</summary>
         Public Property Width As Integer
         Public Property Height As Integer
-        ''' <summary>Volle Punkte je Punkt der kleinen Fassung (Zweierpotenz).</summary>
+        ''' <summary>Volle Punkte je Punkt der kleinen Fassung (<see cref="ReductionFor"/>).</summary>
         Public Property Factor As Integer = 1
         ''' <summary>Die kleine Fassung mit einer einzigen Stufe.</summary>
         Friend Property Working As AlignmentImage
@@ -147,17 +148,30 @@ Namespace Services
         Public Shared Function FromImage(image As LinearDngImage, Optional parallel As ParallelOptions = Nothing) As PanoramaFrame
             If image Is Nothing OrElse image.Pixels Is Nothing OrElse image.Width < 2 OrElse image.Height < 2 OrElse
                image.Pixels.LongLength <> CLng(image.Width) * image.Height * 3 Then Return Nothing
-            Dim full = ImageAlignmentService.BuildImage(image.Pixels, image.Width, image.Height, parallel:=parallel)
-            Dim level = 0
-            While level < full.Levels.Count - 1 AndAlso CLng(full.Levels(level).Width) * full.Levels(level).Height > FeatureAlignment.TargetPixels
-                level += 1
-            End While
-            ' Nur diese eine Stufe weitergeben, damit die feineren frei werden.
+            Dim factor = ReductionFor(image.Width, image.Height)
             Dim small As New AlignmentImage()
-            small.Levels.Add(full.Levels(level))
+            If (factor And (factor - 1)) = 0 Then
+                Dim full = ImageAlignmentService.BuildImage(image.Pixels, image.Width, image.Height, parallel:=parallel)
+                Dim level = Math.Min(BitOperations.Log2(CUInt(factor)), full.Levels.Count - 1)
+                factor = 1 << level
+                ' Nur diese eine Stufe weitergeben, damit die feineren frei werden.
+                small.Levels.Add(full.Levels(level))
+            Else
+                ' Die Pyramide kennt nur Halbierungen: ab rund 36 MP bliebe von ihr weniger als die Haelfte der
+                ' Punkte, und in verrauschten Aufnahmen faende die Suche Paare nicht mehr, die die Vorschau hat.
+                Dim reduced = MergePreviewFrames.Downscale(image, factor)
+                small.Levels.Add(ImageAlignmentService.BuildImage(reduced.Pixels, reduced.Width, reduced.Height, parallel:=parallel).Levels(0))
+            End If
             Return New PanoramaFrame With {.Path = If(image.MetadataSourcePath, ""), .Width = image.Width, .Height = image.Height,
-                                           .Factor = 1 << level, .Working = small,
-                                           .Thumbnail = PanoramaThumbnail.FromImage(image, 2 << level, parallel)}
+                                           .Factor = factor, .Working = small,
+                                           .Thumbnail = PanoramaThumbnail.FromImage(image, 2 * factor, parallel)}
+        End Function
+
+        ''' <summary>Der kleinste ganze Faktor, mit dem eine Aufnahme dieser Masse hoechstens
+        ''' <see cref="FeatureAlignment.TargetPixels"/> Punkte hat. Vorschau und voller Lauf nehmen beide ihn,
+        ''' sonst faenden sie verschiedene Paare.</summary>
+        Friend Shared Function ReductionFor(width As Integer, height As Integer) As Integer
+            Return Math.Max(1, CInt(Math.Ceiling(Math.Sqrt(width / CDbl(FeatureAlignment.TargetPixels) * height))))
         End Function
 
         ''' <summary>Laedt die Bildpunkte einer Datei, aufrecht: eine RAW als lineares Kamera-RGB, sonst das
