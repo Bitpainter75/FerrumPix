@@ -168,7 +168,7 @@ Namespace Services
         ''' Aufnahme hervorsticht und die Stelle nur Rauschen zeigt. Gibt den Anteil der Punkte zurueck, die ganz gemittelt wurden.</summary>
         Friend Shared Function SmoothFinestLevel(finest As Single(), width As Integer, height As Integer, t As Double,
                                                  energySum As Single(), energyMax As Single(), contributors As Single(),
-                                                 plainSum As Single(), refFusion As Single(), noiseCurve As Double(),
+                                                 plainSum As Single(), refPixels As Single(), noiseCurve As Double(),
                                                  parallel As ParallelOptions) As Double
             Dim full = 0L
             Dim gate As New Object()
@@ -185,7 +185,7 @@ Namespace Services
                         If a <= 0 Then Continue For
                         ' Nur, was auf der Hoehe des Rauschens liegt: gleich scharfe Struktur in mehreren
                         ' Aufnahmen saehe sonst ebenso strukturlos aus.
-                        Dim noise = noiseCurve(CurveIndex(refFusion(p * 3 + 1)))
+                        Dim noise = noiseCurve(CurveIndex(FocusStackService.FusionValue(refPixels(p * 3 + 1))))
                         If mean > FlatEnergy * noise Then a *= Math.Max(0.0, 1.0 - (mean / Math.Max(noise, 1.0E-30) - FlatEnergy) / (TexturedEnergy - FlatEnergy))
                         If a <= 0 Then Continue For
                         If a >= 1 Then local += 1

@@ -55,10 +55,10 @@ Namespace Services
         ''' <summary>Die kleinste Stufe der Pyramide hat mindestens so viele Punkte an der kuerzeren Seite.</summary>
         Public Const SmallestLevel As Integer = 16
         ''' <summary>Bedarf an Arbeitsspeicher je Bildpunkt (Byte) fuer die Vorpruefung. Gemessen als
-        ''' Spitze des ganzen Prozesses 201 bis 225 Byte (24 MP, drei bis sieben Aufnahmen, unabhaengig
-        ''' von ihrer Zahl): Pyramiden der Summen, Baender und Gewichte der laufenden Aufnahme neben der
-        ''' Bezugsaufnahme und der Ausrichtung.</summary>
-        Public Const BytesPerPixel As Long = 240
+        ''' Spitze des ganzen Prozesses 140 bis 147 Byte, mit eigenem Basisbild fuer bewegte Bereiche 176 bis
+        ''' 196 (24 MP, drei bis zehn Aufnahmen, TIFF und JPEG): Pyramiden der Summen, Baender und Gewichte
+        ''' der laufenden Aufnahme neben der Bezugsaufnahme und der Ausrichtung.</summary>
+        Public Const BytesPerPixel As Long = 220
 
         Private ReadOnly _width As Integer
         Private ReadOnly _height As Integer

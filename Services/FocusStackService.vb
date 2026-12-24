@@ -181,11 +181,12 @@ Namespace Services
         Public Shared Function PairKey(previousPath As String, path As String) As String
             Return If(previousPath, "") & ChrW(10) & If(path, "")
         End Function
-        ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses 235 bis
-        ''' 280 Byte (M3: 6 bis 41 Aufnahmen, 2,6 bis 24 MP; je kleiner das Bild, desto mehr zaehlt der
-        ''' feste Anteil), unabhaengig von der Zahl der Aufnahmen; mit den Nachstufen (FocusStackFinish:
-        ''' Spanne 8, Glaetten 24 Byte je Punkt mehr) und der oertlichen Nachausrichtung bis 326 bei 20 bis 24 MP.</summary>
-        Public Const BytesPerPixel As Long = 340
+
+        ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses mit
+        ''' Nachstufen (FocusStackFinish) und Geister entfernen 155 bis 171 bei 24 bis 40 MP (Bayer, X-Trans,
+        ''' TIFF, JPEG) und 185 bei 40 Aufnahmen mit 24 MP. Mit der Zahl der Aufnahmen wachsen nur die
+        ''' kleinen Vorschaubilder der Arbeitsflaeche.</summary>
+        Public Const BytesPerPixel As Long = 200
         ''' <summary>Exponent des Wurzelbereichs, in dem gemischt wird.</summary>
         Private Const FusionGamma As Double = 2.2
 
@@ -193,6 +194,23 @@ Namespace Services
         ''' Aufnahme abliest: geglaettet ueber rund 2^3 = 8 Punkte, damit nicht jedes Rauschkorn die
         ''' Herkunft wechselt.</summary>
         Friend Const SmoothLevel As Integer = 3
+
+        ''' <summary>Ab so vielen Punkten je Aufnahme gibt <see cref="ReleaseUnused"/> Speicher ans System
+        ''' zurueck; die kleinen Vorschaulaeufe der Arbeitsflaeche liegen weit darunter.</summary>
+        Private Const ReleasePixels As Long = 4000000
+
+        ''' <summary>Sammelt ein UND gibt die freien Bereiche ans System zurueck. Ein gewoehnliches GC.Collect
+        ''' behaelt sie: gemessen standen beim Lesen der naechsten Aufnahme rund 90 Byte je Punkt als frei,
+        ''' aber weiter belegt neben dem Speicher von LibRaw. Das haelt alle Faeden an, auch die Oberflaeche.
+        ''' Kleine Bilder sammeln deshalb nur am Ende einer Aufnahme ein (<paramref name="endOfFrame"/>) und
+        ''' geben nichts zurueck.</summary>
+        Private Shared Sub ReleaseUnused(pixelCount As Long, endOfFrame As Boolean)
+            If pixelCount >= ReleasePixels Then
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking:=True, compacting:=True)
+            ElseIf endOfFrame Then
+                GC.Collect()
+            End If
+        End Sub
 
         ''' <summary>Uebernimmt fuer jeden Punkt die Werte dieser Aufnahme, wenn ihr geglaettetes Gewicht
         ''' (die Gauss-Stufe <paramref name="smoothed"/>, am naechsten Punkt abgelesen) hoeher ist als das
@@ -344,7 +362,7 @@ Namespace Services
                     ' Wo die Aufnahme nicht hinreicht, die Bezugsaufnahme einsetzen (Gewicht dort 0): eine
                     ' schwarze Flaeche gaebe in den Baendern eine harte Kante, und die groben Stufen der
                     ' Gewichte reichen ueber den Rand hinaus; das ergab helle und dunkle Saeume am Rand.
-                    If covered IsNot Nothing Then FillUncovered(fusion, refFusion, covered, width, height, parallel)
+                    If covered IsNot Nothing Then FillUncovered(fusion, refPixels, covered, width, height, parallel)
                     If useRange Then FocusStackFinish.ObserveRange(fusion, covered, width, height, rangeMin, rangeMax, parallel)
                     Dim wide = WideEnergy(energy, width, height, parallel)
                     Dim weight = PyramidLevel.Create(width, height, 1)
@@ -388,7 +406,8 @@ Namespace Services
                        shotMask IsNot Nothing AndAlso Not shotMask.IsEmpty() Then
                         ' Aufhellen und Abdunkeln: nur, wo diese Aufnahme heller bzw. dunkler ist als die
                         ' Bezugsaufnahme (beide in der Kodierung der Mischung, also vergleichbar).
-                        shotMask = MergeShotMask.ForFrame(shotMask, fusion, refFusion, width, height, 1.0)
+                        Dim compares = shotMask.Effect = MergeMaskEffect.Lighten OrElse shotMask.Effect = MergeMaskEffect.Darken
+                        shotMask = MergeShotMask.ForFrame(shotMask, fusion, If(compares, ToFusion(refPixels, 1.0, parallel), Nothing), width, height, 1.0)
                         For l = 0 To levels - 1
                             ' Eine Aufnahme je Flaeche waehlt nach einer groben Stufe: dort wirkt Detail wie Bevorzugen.
                             If shotMask.Effect = MergeMaskEffect.Detail AndAlso blendMethod <> FocusBlendMethod.OneShotPerArea AndAlso l >= MergeShotMask.DetailLevels Then Continue For
@@ -402,7 +421,8 @@ Namespace Services
                         KeepBest(fusion, weights(Math.Min(SmoothLevel, levels - 1)), width, height, bestScore, bestFusion, parallel)
                         Return
                     End If
-                    Dim bands = ImagePyramid.Laplacian(New PyramidLevel With {.Width = width, .Height = height, .Channels = 3, .Values = fusion}, levels, parallel)
+                    ' An Ort und Stelle: fusion ist danach die feinste Stufe und wird nicht mehr gebraucht.
+                    Dim bands = ImagePyramid.LaplacianInPlace(New PyramidLevel With {.Width = width, .Height = height, .Channels = 3, .Values = fusion}, levels, parallel)
                     If useSmooth Then
                         FocusStackFinish.ObserveFlat(energy, bands(0).Values, weights(0).Values, covered, width, height,
                                                      energySum, energyMax, contributors, plainSum, parallel)
@@ -417,8 +437,11 @@ Namespace Services
 
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
             addFrame(refFusion, Nothing, Nothing)
+            ' Verbraucht (LaplacianInPlace). Wo der Wurzelbereich der Bezugsaufnahme spaeter noch gebraucht
+            ' wird, entsteht er je Punkt neu aus refPixels (FusionValue).
+            refFusion = Nothing
             frameAligned?.Invoke(reports(referenceIndex))
-            GC.Collect()
+            ReleaseUnused(pixelCount, endOfFrame:=True)
 
             ' Ab der Bezugsaufnahme nach hinten, dann nach vorn; je Richtung startet die Kette neu.
             Dim order As New List(Of Integer)()
@@ -611,6 +634,9 @@ Namespace Services
                     Next
                     report.GhostFraction = marked / CDbl(ghostMask.Length)
                 End If
+                ' Die gelesene Aufnahme und die Felder der Ausrichtung sind verbraucht; ohne Einsammeln stuenden
+                ' sie neben den Pyramiden des Mischens, der Stelle mit dem hoechsten Bedarf.
+                ReleaseUnused(pixelCount, endOfFrame:=False)
                 currentFrame = index
                 addFrame(fusion, covered, If(removeGhosts AndAlso report.GhostFraction > 0, ghostMask, Nothing))
                 ' Das Ergebnis im Aufbau fuer die Arbeitsflaeche (MergeBuildPreview), nur lesend.
@@ -622,7 +648,7 @@ Namespace Services
                 End If
                 fusion = Nothing
                 covered = Nothing
-                GC.Collect()
+                ReleaseUnused(pixelCount, endOfFrame:=True)
             Next
             previousAlignment = Nothing
             refAlignment = Nothing
@@ -643,10 +669,9 @@ Namespace Services
             Dim smoothedFraction = 0.0
             If useSmooth Then
                 smoothedFraction = FocusStackFinish.SmoothFinestLevel(bandSums(0).Values, width, height, finish.SmoothFeatureless,
-                                                                      energySum, energyMax, contributors, plainSum, refFusion, noiseCurve, parallel)
+                                                                      energySum, energyMax, contributors, plainSum, refPixels, noiseCurve, parallel)
                 energySum = Nothing : energyMax = Nothing : contributors = Nothing : plainSum = Nothing
             End If
-            refFusion = Nothing
             fused = ImagePyramid.Collapse(bandSums, parallel).Values
             bandSums = Nothing
             finishReport.SmoothedFraction = smoothedFraction
@@ -867,19 +892,27 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Ein Wert der Bezugsaufnahme im Wurzelbereich, bitgleich zu <see cref="ToFusion"/> mit
+        ''' Helligkeit 1.</summary>
+        Friend Shared Function FusionValue(pixel As Single) As Single
+            Dim v = CDbl(pixel)
+            Return If(v > 0, CSng(Math.Pow(v, 1.0 / FusionGamma)), 0.0F)
+        End Function
+
         ''' <summary>Schaerfemass je Punkt: Quadrat des Laplace-Filters (Kreuz, Abstand 1) auf dem Gruen
         ''' des Wurzelbereichs, dreimal mit einem Kasten von 5 Punkten geglaettet (rund Gauss mit 2,5).</summary>
         Friend Shared Function FocusEnergy(fusion As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
             Return SmoothEnergy(LaplaceSquared(fusion, width, height, parallel), width, height, parallel)
         End Function
 
-        ''' <summary>Glaettet das Quadrat des Laplace (<see cref="LaplaceSquared"/>) zum Schaerfemass.</summary>
+        ''' <summary>Glaettet das Quadrat des Laplace (<see cref="LaplaceSquared"/>) zum Schaerfemass, an Ort und
+        ''' Stelle: das Feld wird zum Ergebnis.</summary>
         Private Shared Function SmoothEnergy(laplaceSquared As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
-            Dim energy = laplaceSquared
+            Dim rows(laplaceSquared.Length - 1) As Single
             For pass = 1 To 3
-                energy = BoxBlur(energy, width, height, 2, parallel)
+                BoxBlur(laplaceSquared, rows, width, height, 2, parallel)
             Next
-            Return energy
+            Return laplaceSquared
         End Function
 
         ''' <summary>Rauschboden des Schaerfemasses: das Quadrat der Streuung des Laplace, geschaetzt aus
@@ -924,8 +957,8 @@ Namespace Services
             Return energy
         End Function
 
-        Private Shared Function BoxBlur(values As Single(), width As Integer, height As Integer, radius As Integer, parallel As ParallelOptions) As Single()
-            Dim rows(values.Length - 1) As Single
+        ''' <summary>Kasten an Ort und Stelle; <paramref name="rows"/> ist ein Hilfsfeld gleicher Groesse.</summary>
+        Private Shared Sub BoxBlur(values As Single(), rows As Single(), width As Integer, height As Integer, radius As Integer, parallel As ParallelOptions)
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     For x = 0 To width - 1
@@ -936,7 +969,6 @@ Namespace Services
                         rows(y * width + x) = CSng(sum / (2 * radius + 1))
                     Next
                 End Sub)
-            Dim result(values.Length - 1) As Single
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     For x = 0 To width - 1
@@ -944,20 +976,21 @@ Namespace Services
                         For d = -radius To radius
                             sum += rows(Math.Min(height - 1, Math.Max(0, y + d)) * width + x)
                         Next
-                        result(y * width + x) = CSng(sum / (2 * radius + 1))
+                        values(y * width + x) = CSng(sum / (2 * radius + 1))
                     Next
                 End Sub)
-            Return result
-        End Function
+        End Sub
 
         ''' <summary>Setzt, wo die Aufnahme nicht hinreicht, die Werte der Bezugsaufnahme ein.</summary>
-        Private Shared Sub FillUncovered(fusion As Single(), fill As Single(), covered As Byte(), width As Integer, height As Integer, parallel As ParallelOptions)
+        Private Shared Sub FillUncovered(fusion As Single(), refPixels As Single(), covered As Byte(), width As Integer, height As Integer, parallel As ParallelOptions)
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     For x = 0 To width - 1
                         Dim p = y * width + x
                         If covered(p) <> 0 Then Continue For
-                        fusion(p * 3) = fill(p * 3) : fusion(p * 3 + 1) = fill(p * 3 + 1) : fusion(p * 3 + 2) = fill(p * 3 + 2)
+                        fusion(p * 3) = FusionValue(refPixels(p * 3))
+                        fusion(p * 3 + 1) = FusionValue(refPixels(p * 3 + 1))
+                        fusion(p * 3 + 2) = FusionValue(refPixels(p * 3 + 2))
                     Next
                 End Sub)
         End Sub
@@ -1067,18 +1100,26 @@ Namespace Services
         ''' strukturloser Flaeche die Aufnahme fest, in der die Kante scharf ist; dort mischten sonst alle
         ''' Aufnahmen gleich, auch die, in denen die Kante weit verschwimmt (Saum auf der Flaeche).</summary>
         Private Shared Function WideEnergy(energy As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As Single()
-            Dim result = energy
-            For pass = 1 To 2
-                result = RunningBoxBlur(result, width, height, WideRadius, parallel)
-            Next
+            Dim rows(energy.Length - 1) As Single
+            Dim result(energy.Length - 1) As Single
+            RunningBoxBlur(energy, rows, result, width, height, WideRadius, parallel)
+            RunningBoxBlur(result, rows, result, width, height, WideRadius, parallel)
             Return result
         End Function
 
         ''' <summary>Kasten mit laufender Summe (je Zeile und je Spalte in fester Folge, also bitgleich);
         ''' am Rand wird der naechste Punkt wiederholt wie in <see cref="BoxBlur"/>.</summary>
         Friend Shared Function RunningBoxBlur(values As Single(), width As Integer, height As Integer, radius As Integer, parallel As ParallelOptions) As Single()
+            Dim result(values.Length - 1) As Single
+            RunningBoxBlur(values, New Single(values.Length - 1) {}, result, width, height, radius, parallel)
+            Return result
+        End Function
+
+        ''' <summary>Dasselbe mit Hilfsfeld <paramref name="rows"/> und Ziel vom Aufrufer; das Ziel darf die
+        ''' Quelle sein, denn die Spalten lesen nur noch das Hilfsfeld.</summary>
+        Private Shared Sub RunningBoxBlur(values As Single(), rows As Single(), result As Single(), width As Integer, height As Integer,
+                                          radius As Integer, parallel As ParallelOptions)
             Dim size = 2 * radius + 1
-            Dim rows(values.Length - 1) As Single
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
                     Dim row = y * width
@@ -1091,7 +1132,6 @@ Namespace Services
                         sum += values(row + Math.Min(width - 1, x + radius + 1)) - values(row + Math.Max(0, x - radius))
                     Next
                 End Sub)
-            Dim result(values.Length - 1) As Single
             ' Spalten in Streifen von 64, damit jeder Faden zusammenhaengend liest.
             Dim stripes = (width + 63) \ 64
             System.Threading.Tasks.Parallel.For(0, stripes, parallel,
@@ -1114,8 +1154,7 @@ Namespace Services
                         Next
                     Next
                 End Sub)
-            Return result
-        End Function
+        End Sub
 
         ''' <summary>Das untere Viertel (25. Perzentil) der Werte, an jedem 16. Punkt gemessen.</summary>
         Private Shared Function LowerQuartile(values As Single()) As Double
@@ -1187,6 +1226,8 @@ Namespace Services
                 Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing)
                 If result Is Nothing Then Return outcome
                 outcome.Result = result
+                ' Vor Objektivkorrektur, Vorschau und Schreiben zurueckgeben, was das Stapeln hinterliess.
+                ReleaseUnused(CLng(result.Image.Width) * result.Image.Height, endOfFrame:=False)
                 cancellation.ThrowIfCancellationRequested()
                 progress?.Invoke(HdrMergeStage.Writing, paths.Count, paths.Count)
                 Dim image = result.Image
