@@ -7117,7 +7117,7 @@ Namespace ViewModels
             ' beim naechsten Mal wieder der Vorschlag. Das Muster der Stapel bleibt unberuehrt.
             Dim typed = If(DialogTargetNamePattern, "").Trim()
             AppSettingsService.SaveLastSaveAsNamePattern(
-                If(typed.Contains("{"c) OrElse typed.Contains("#"c), typed, ""))
+                If(typed <> If(initialBaseName, "").Trim() AndAlso (typed.Contains("{"c) OrElse typed.Contains("#"c)), typed, ""))
             PersistDialogTargetFolderIfLocal()
             PersistDialogTakeOverOptions()
             ' EXIF und Urheberrechtshinweis gehoeren mit hinein: ohne sie blieb der Schalter EXIF
@@ -7524,7 +7524,11 @@ Namespace ViewModels
             Dim dateTakenParsed = Not String.IsNullOrWhiteSpace(dateTakenRaw) AndAlso
                 DateTime.TryParseExact(dateTakenRaw, "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, dateTaken)
 
-            Dim result = pattern.Replace("{name}", baseName).
+            ' JEDE Folge von # im MUSTER wird zur Zahl, so viele Stellen wie Zeichen ("#" 1, "###" 001).
+            ' Zuerst, vor den Platzhaltern: ein "#" im Namen der Quelle ("Foto #3") ist kein Zaehler und
+            ' bleibt stehen, wie beim Einlesen von der Karte (CardImportService.TargetFileNameFor).
+            Dim result = Regex.Replace(pattern, "#+", Function(m) counter.ToString(New String("0"c, m.Length)))
+            result = result.Replace("{name}", baseName).
                                  Replace("{filename}", baseName).
                                  Replace("{ext}", extension.TrimStart("."c).ToLowerInvariant()).
                                  Replace("{width}", width).
@@ -7559,10 +7563,6 @@ Namespace ViewModels
             ''' der Nutzer kann bewusst ein rein datums-/EXIF-basiertes Muster ohne Zähler verwenden
             ''' (z.B. {datetaken:yyyyMMdd_HHmmss}), das pro Bild schon eindeutig genug ist. Echte
             ''' Namenskollisionen fängt die Duplikat-Prüfung in RebuildBatchRenamePreview ohnehin ab.
-            ' JEDE Folge von # wird zur Zahl, so viele Stellen wie Zeichen ("#" 1, "###" 001). Ein
-            ' "#" im Namen ist immer der Zaehler, nie ein Zeichen, das stehen bleibt.
-            result = Regex.Replace(result, "#+", Function(m) counter.ToString(New String("0"c, m.Length)))
-
             If appendSourceExtension AndAlso
                String.IsNullOrEmpty(MediaFileTypes.KnownExtension(result)) AndAlso Not String.IsNullOrEmpty(extension) Then
                 result &= extension

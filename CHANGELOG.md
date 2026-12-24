@@ -36,6 +36,8 @@
 
 - **Lasso when merging.** While you draw around an area in the merge workspace, a moving dashed line
   now shows the path, as in the editor.
+- **File names with #.** A # in the name of a picture stays as it is in Save as, Batch rename and batch
+  exports with a name pattern. It used to turn into a number.
 - **Deleting and renaming in the mobile view.** Before you delete or rename a raw file, the question now
   names every other file that goes with it, such as a JPEG of the same name.
 - **Saving files whose name starts with an underscore.** The temporary file written while saving no longer

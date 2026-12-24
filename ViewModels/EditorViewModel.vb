@@ -26591,14 +26591,18 @@ Namespace ViewModels
                 Dim templateSource = If(fromFpx, _currentFpxPath, _currentImagePath)
                 Dim chosenName = If(saveAsResult.BaseName, "").Trim()
                 If chosenName.Length = 0 Then chosenName = name
+                ' Der Name der Quelle und der unveraenderte Vorschlag sind fertige Namen, kein Muster:
+                ' ein "#" darin ("Foto #3") gehoert zum Namen.
+                Dim isPattern = chosenName <> name AndAlso chosenName <> If(proposedName, "").Trim() AndAlso
+                                (chosenName.Contains("{"c) OrElse chosenName.Contains("#"c))
                 ' Mit Zaehler wird das Muster behalten: die Nummer steht erst fest, wenn der Zielordner
                 ' bekannt ist (die erste freie, siehe unten).
-                Dim counterPattern = If(chosenName.Contains("#"c), chosenName, Nothing)
+                Dim counterPattern = If(isPattern AndAlso chosenName.Contains("#"c), chosenName, Nothing)
                 If counterPattern IsNot Nothing Then
                     nameForCounter = Function(n) MediaFileTypes.WithoutKnownExtension(
                         _mainVm.ExpandTargetNamePattern(counterPattern, templateSource, n, baseNameOverride:=name).Trim())
                 End If
-                If chosenName.Contains("{"c) OrElse chosenName.Contains("#"c) Then
+                If isPattern Then
                     chosenName = _mainVm.ExpandTargetNamePattern(chosenName, templateSource, 1, baseNameOverride:=name).Trim()
                     If chosenName.Length = 0 Then chosenName = name
                 End If
