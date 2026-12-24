@@ -1836,13 +1836,7 @@ Namespace ViewModels
                 String.Format(LocalizationService.T("{0} Aufnahmen, {1}, je {2} x {3} Punkte"),
                               check.Sources.Count, ImageInfoService.DisplayCameraName((usable.Make & " " & usable.Model).Trim()),
                               usable.Width, usable.Height))
-            Dim gigabyte = 1024.0 * 1024.0 * 1024.0
-            MemoryText = If(check.AvailableBytes > 0,
-                String.Format(LocalizationService.T("Speicherbedarf rund {0} GB, frei {1} GB"),
-                              (check.RequiredBytes / gigabyte).ToString("0.0", CultureInfo.CurrentCulture),
-                              (check.AvailableBytes / gigabyte).ToString("0.0", CultureInfo.CurrentCulture)),
-                String.Format(LocalizationService.T("Speicherbedarf rund {0} GB"),
-                              (check.RequiredBytes / gigabyte).ToString("0.0", CultureInfo.CurrentCulture)))
+            MemoryText = MemoryEstimateText(check.RequiredBytes, check.AvailableBytes)
             UpdateReferenceTexts()
             RaiseKindChanged()
             ' Links steht zuerst die Bezugsaufnahme.
@@ -5149,12 +5143,25 @@ Namespace ViewModels
             If Not focusStack AndAlso check.IsImageSeries AndAlso usable IsNot Nothing Then
                 check.RequiredBytes = CLng(usable.Width) * usable.Height * ExposureFusion.BytesPerPixel
             End If
-            ' Die Ebenenausgabe nach dem Lauf braucht je Punkt eigenen Speicher, unabhaengig von der Zahl
-            ' der Aufnahmen; die Schaetzung deckt den groesseren der beiden Bedarfe.
-            If usable IsNot Nothing Then
-                check.RequiredBytes = Math.Max(check.RequiredBytes, CLng(usable.Width) * usable.Height * MergeLayerExport.BytesPerPixel)
-            End If
+            ' Die Ebenenausgabe zaehlt hier nicht mit: sie prueft ihren Bedarf, wenn sie beginnt (LayerExportMemoryHint).
             Return check
+        End Function
+
+        ''' <summary>Bedarf und freier Speicher in GB als Satz; ohne Angabe des Systems nur der Bedarf.</summary>
+        Private Shared Function MemoryEstimateText(requiredBytes As Long, availableBytes As Long) As String
+            Const Gigabyte As Double = 1024.0 * 1024.0 * 1024.0
+            Dim requiredText = (requiredBytes / Gigabyte).ToString("0.0", CultureInfo.CurrentCulture)
+            If availableBytes <= 0 Then Return String.Format(LocalizationService.T("Speicherbedarf rund {0} GB"), requiredText)
+            Return String.Format(LocalizationService.T("Speicherbedarf rund {0} GB, frei {1} GB"), requiredText,
+                                 (availableBytes / Gigabyte).ToString("0.0", CultureInfo.CurrentCulture))
+        End Function
+
+        ''' <summary>Der Hinweis vor der Ebenenausgabe eines Ergebnisses dieser Groesse, wenn der freie
+        ''' Speicher nach der Schaetzung nicht reicht; sonst leer. Er haelt die Ausgabe nicht auf.</summary>
+        Friend Shared Function LayerExportMemoryHint(width As Integer, height As Integer) As String
+            Dim required = CLng(width) * height * MergeLayerExport.BytesPerPixel
+            Dim available = AvailableMemoryService.AvailableBytes()
+            Return If(available > 0 AndAlso required > available, MemoryEstimateText(required, available), "")
         End Function
 
         ''' <summary>Die Warnung, wenn das Ergebnis im Zwischenordner oder am Ziel neben
@@ -6061,7 +6068,8 @@ Namespace ViewModels
         ''' (<see cref="MergeLayerExport"/>), mit dem Zuschnitt, neben die erste Aufnahme mit dem Zusatz
         ''' "-layers" (Name erst, wenn die Ausgabe an der Reihe ist). Laeuft als Auftrag der Arbeitsflaeche
         ''' wie das Zusammenfuegen: in der Warteschlange, mit Anzeige und Abbrechen; RAW gehen einzeln
-        ''' durch die Schleuse. Gibt den Pfad zurueck, leer bei Fehler oder Abbruch.</summary>
+        ''' durch die Schleuse. Knapper Speicher steht waehrenddessen als Hinweis da
+        ''' (<see cref="LayerExportMemoryHint"/>). Gibt den Pfad zurueck, leer bei Fehler oder Abbruch.</summary>
         Public Async Function ExportLayersAsync(format As MergeLayerFormat) As Task(Of String)
             If Not CanExportLayers Then Return ""
             Dim images = IsImageSeries
@@ -6092,6 +6100,7 @@ Namespace ViewModels
             StatusText = ""
             Dim written As Boolean
             Dim cancelled As Boolean
+            Dim shortage As Boolean
             Using cancel As New CancellationTokenSource()
                 _cancel = cancel
                 IsExportingLayers = True
@@ -6102,10 +6111,16 @@ Namespace ViewModels
                 Try
                     Await _mergeQueue.WaitAsync(cancel.Token)
                     entered = True
+                    ' Erst hier: vorher belegt ein Lauf davor in der Schlange noch seinen Speicher.
+                    If generation = _loadGeneration Then StatusText = LayerExportMemoryHint(width, height)
                     target = HdrMergeService.TargetPathFor(firstSource, suffix, If(format = MergeLayerFormat.Tiff, ".tif", ".psd"))
                     written = Await Task.Run(Function() MergeLayerExport.Export(target, format, shots, source, start, images, width, height,
                                                                                 crop, withResult, resultName, cancel.Token))
                 Catch ex As OperationCanceledException
+                Catch ex As Exception When PanoramaMemory.IsShortageOrNoBitmap(ex)
+                    ' Das Ziel entsteht erst am Ende in einem Zug, die Zwischendateien raeumt die Ausgabe selbst weg.
+                    DiagnosticLogService.LogException("Merge.ExportLayers", ex)
+                    shortage = True
                 Finally
                     cancelled = cancel.IsCancellationRequested AndAlso Not written
                     If entered Then _mergeQueue.Release()
@@ -6126,7 +6141,7 @@ Namespace ViewModels
                 Return ""
             End If
             If Not written Then
-                StatusText = LocalizationService.T("Die Ebenen konnten nicht ausgegeben werden.")
+                StatusText = WithSentence(LocalizationService.T("Die Ebenen konnten nicht ausgegeben werden."), If(shortage, SeriesShortageText(), ""))
                 Return ""
             End If
             StatusText = String.Format(LocalizationService.T("Ebenen ausgegeben: {0}"), IO.Path.GetFileName(target))

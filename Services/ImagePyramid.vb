@@ -191,6 +191,18 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Wie <see cref="Laplacian"/>, bitgleich, aber an Ort und Stelle: die Werte von
+        ''' <paramref name="source"/> werden zur feinsten Stufe und sind danach verbraucht. Jede Stufe braucht
+        ''' nur die naechste noch unveraenderte Gauss-Stufe, also von fein nach grob. Spart gegen
+        ''' <see cref="Laplacian"/> das vergroesserte Bild und das eigene Feld je Stufe.</summary>
+        Public Shared Function LaplacianInPlace(source As PyramidLevel, levels As Integer, parallel As ParallelOptions) As List(Of PyramidLevel)
+            Dim result = Gaussian(source, levels, parallel)
+            For i = 0 To levels - 2
+                AddExpanded(result(i), result(i + 1), -1.0F, parallel)
+            Next
+            Return result
+        End Function
+
         ''' <summary>Setzt eine Laplace-Pyramide wieder zu einem Bild zusammen.</summary>
         Public Shared Function Collapse(bands As List(Of PyramidLevel), parallel As ParallelOptions) As PyramidLevel
             Dim current = bands(bands.Count - 1)
