@@ -69,6 +69,26 @@ Namespace Services
             End Using
         End Function
 
+        ''' <summary>Vermerkt ein Bild als durchsucht, das sich nicht lesen liess. Anders als
+        ''' <see cref="SaveFaces"/> mit leerer Liste bleiben die schon bekannten Gesichter stehen.</summary>
+        Public Sub MarkFaceScanUnreadable(filePath As String, sourceModifiedAt As String)
+            If String.IsNullOrWhiteSpace(filePath) Then Return
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText =
+                        "INSERT INTO ScannedImage(FilePath,SourceModifiedAt,FaceCount,ScannedAt) " &
+                        "VALUES($p,$m,(SELECT COUNT(*) FROM Face WHERE FilePath=$p),$t) " &
+                        "ON CONFLICT(FilePath) DO UPDATE SET SourceModifiedAt=excluded.SourceModifiedAt, " &
+                        "FaceCount=excluded.FaceCount, ScannedAt=excluded.ScannedAt"
+                    cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                    cmd.Parameters.AddWithValue("$m", If(sourceModifiedAt, ""))
+                    cmd.Parameters.AddWithValue("$t", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture))
+                    cmd.ExecuteNonQuery()
+                End Using
+            End Using
+        End Sub
+
         ''' <summary>Traegt das Ergebnis eines Durchlaufs ein: alte Gesichter dieses Bildes weg, neue
         ''' hin, und jedes neue Gesicht einer Person zuordnen.
         '''

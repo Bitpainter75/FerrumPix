@@ -35,6 +35,8 @@
   the corners when the window is maximized or in full screen.
 - **Snapping the window on Windows.** WIN with the arrow keys and dragging the window to the edge of the
   screen now place FerrumPix in a half or a quarter of the screen.
+- **People after a failed face search.** If the Immich server did not answer or a picture could not be read
+  during a face search, the faces already found in it are now kept.
 - **Folders with an emoji in their name.** Renaming or moving such a folder no longer costs the ratings,
   keywords and people of the pictures inside.
 - **Photo libraries of macOS.** The gallery and the catalog no longer look inside them.

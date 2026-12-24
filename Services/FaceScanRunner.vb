@@ -277,14 +277,22 @@ Namespace Services
                     ' ein Ordner braucht Minuten, und solange stuende sonst jede andere Anzeige.
                     Using bitmap = DecodeGate.Run(Function() DecodeForScan(filePath, isImmich))
                         If bitmap Is Nothing Then
-                            ' Nicht lesbar: trotzdem als gescannt vermerken, sonst versucht es jeder
-                            ' weitere Lauf erneut.
-                            library.SaveFaces(filePath, stamp, New List(Of DetectedFace)())
+                            ' Eine nicht lesbare DATEI trotzdem als gescannt vermerken, sonst versucht es
+                            ' jeder weitere Lauf erneut. Bei Immich steckt dahinter meist der Server, der
+                            ' gerade nicht antwortet, und der naechste Lauf soll es wieder versuchen. Die
+                            ' schon bekannten Gesichter bleiben in beiden Faellen.
+                            If Not isImmich Then library.MarkFaceScanUnreadable(filePath, stamp)
                             result.Failed += 1
                             Continue For
                         End If
 
-                        Dim faces = FilterBySize(FaceDetectionService.Detect(bitmap), bitmap)
+                        Dim found = FaceDetectionService.Detect(bitmap)
+                        If found Is Nothing Then
+                            ' Das Modell ist gescheitert, ueber das Bild sagt das nichts.
+                            result.Failed += 1
+                            Continue For
+                        End If
+                        Dim faces = FilterBySize(found, bitmap)
                         library.SaveFaces(filePath, stamp, faces)
                         result.Scanned += 1
                         result.FacesFound += faces.Count
@@ -616,8 +624,8 @@ Namespace Services
         End Function
 
         ''' <summary>Holt die Vorschau eines Immich-Assets und dekodiert sie. Nothing, wenn der
-        ''' Server nichts liefert - das Asset gilt dann als gescannt, damit nicht jeder Lauf erneut
-        ''' danach fragt.</summary>
+        ''' Server nichts liefert; das Asset gilt dann NICHT als gescannt, der naechste Lauf fragt
+        ''' wieder.</summary>
         Private Shared Function DecodeImmichPreview(pseudoPath As String) As SKBitmap
             Try
                 Dim assetId As String = Nothing, fileName As String = Nothing

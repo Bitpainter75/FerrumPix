@@ -129,37 +129,41 @@ Namespace Services
 
         ''' <summary>Sucht die Gesichter in einem Bild. Ohne <paramref name="withEmbeddings"/> bleibt
         ''' <see cref="DetectedFace.Embedding"/> leer - das spart die 35 ms je Gesicht, wenn nur die
-        ''' Lage gebraucht wird.</summary>
+        ''' Lage gebraucht wird.
+        '''
+        ''' Nothing, wenn ein Modell fehlt, nicht laedt oder der Lauf scheitert; leer heisst, dass gesucht und
+        ''' nichts gefunden wurde. Wer beides gleich behandelt, loescht nach einem Fehler die schon
+        ''' bekannten Gesichter des Bilds.</summary>
         Public Shared Function Detect(source As SKBitmap,
                                       Optional scoreThreshold As Single = DefaultScoreThreshold,
                                       Optional withEmbeddings As Boolean = True) As List(Of DetectedFace)
             Dim result As New List(Of DetectedFace)()
             If source Is Nothing OrElse source.Width < 8 OrElse source.Height < 8 Then Return result
-            If Not Available Then Return result
+            If Not Available Then Return Nothing
 
             Dim detector = AiModelService.SessionFor(DetectorKey)
-            If detector Is Nothing Then Return result
+            If detector Is Nothing Then Return Nothing
 
             Try
                 result = RunDetector(detector, source, scoreThreshold)
                 If withEmbeddings AndAlso result.Count > 0 Then
                     Dim recognizer = AiModelService.SessionFor(RecognizerKey)
-                    If recognizer IsNot Nothing Then
-                        For Each face In result
-                            ' Zu klein IM BILD: dann gibt es bewusst gar keine Merkmale.
-                            If Math.Max(face.Width, face.Height) < MinimumFaceSize Then Continue For
-                            Dim refined = RefineLandmarks(detector, source, face)
-                            If refined Is Nothing Then Continue For   ' zu klein, siehe unten
-                            ' Ueber den Rueckfall: scheitert die Karte mitten im Ordner, gaelte das
-                            ' Bild sonst als durchsucht und ohne Gesichter.
-                            face.Embedding = AiModelService.RunWithProcessorFallback(RecognizerKey,
-                                Function(loaded) RunRecognizer(loaded.Session, source, refined))
-                        Next
-                    End If
+                    ' Gesichter ohne Merkmale verloeren beim Speichern ihre Person.
+                    If recognizer Is Nothing Then Return Nothing
+                    For Each face In result
+                        ' Zu klein IM BILD: dann gibt es bewusst gar keine Merkmale.
+                        If Math.Max(face.Width, face.Height) < MinimumFaceSize Then Continue For
+                        Dim refined = RefineLandmarks(detector, source, face)
+                        If refined Is Nothing Then Continue For   ' zu klein, siehe unten
+                        ' Ueber den Rueckfall: scheitert die Karte mitten im Ordner, fiele das Bild
+                        ' sonst als gescheitert aus.
+                        face.Embedding = AiModelService.RunWithProcessorFallback(RecognizerKey,
+                            Function(loaded) RunRecognizer(loaded.Session, source, refined))
+                    Next
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gesichter.Suchen", ex)
-                Return New List(Of DetectedFace)()
+                Return Nothing
             End Try
             Return result
         End Function
