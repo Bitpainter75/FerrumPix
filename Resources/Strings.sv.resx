@@ -7128,6 +7128,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>Fotograferingsplatsen tas bort ur {0} bilder: ur bildfilen, ur en följefil bredvid och ur katalogen. Det går inte att ångra.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Fotograferingsplatsen borttagen ur {0} av {1} bilder, de övriga innehåller den fortfarande</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Fotograferingsplatsen borttagen ur {0} bilder</value>
   </data>

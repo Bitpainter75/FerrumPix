@@ -7085,6 +7085,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>Der Aufnahmeort wird aus {0} Bildern entfernt - aus der Bilddatei, aus einer Beistelldatei daneben und aus dem Katalog. Das lässt sich nicht rückgängig machen.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Aufnahmeort aus {0} von {1} Bildern entfernt, in den übrigen steht er noch</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Aufnahmeort aus {0} Bildern entfernt</value>
   </data>

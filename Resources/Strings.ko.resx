@@ -7125,6 +7125,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>사진 {0}장에서 위치를 지웁니다. 이미지 파일에서, 옆의 사이드카 파일에서, 그리고 카탈로그에서 지웁니다. 되돌릴 수 없습니다.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>사진 {1}장 중 {0}장에서 위치를 지웠습니다. 나머지 사진에는 아직 남아 있습니다</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>사진 {0}장에서 위치를 지웠습니다</value>
   </data>

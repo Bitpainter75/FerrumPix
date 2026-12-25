@@ -7086,6 +7086,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>拍摄地点将从 {0} 张照片中删除：从图像文件、旁边的附属文件以及目录中。此操作无法撤销。</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>已从 {1} 张照片中的 {0} 张删除拍摄地点，其余照片中仍保留</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>已从 {0} 张照片中删除拍摄地点</value>
   </data>

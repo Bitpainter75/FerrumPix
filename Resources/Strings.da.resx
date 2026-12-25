@@ -7128,6 +7128,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>Optagelsesstedet fjernes fra {0} billeder: fra billedfilen, fra en følgefil ved siden af og fra kataloget. Det kan ikke fortrydes.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Optagelsesstedet fjernet fra {0} af {1} billeder, de øvrige indeholder det stadig</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Optagelsesstedet fjernet fra {0} billeder</value>
   </data>

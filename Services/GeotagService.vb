@@ -89,6 +89,8 @@ Namespace Services
             Public Property Target As GeotagTarget = GeotagTarget.None
             ''' Bei <see cref="GeotagTarget.XmpSidecar"/> die geschriebene Beistelldatei.
             Public Property SidecarPath As String = ""
+            ''' Beim Entfernen: es stand gar kein Aufnahmeort da. Das ist kein Fehlschlag.
+            Public Property NothingToRemove As Boolean
             ''' Warum es nicht ging - fuer das Diagnoselog, nicht fuer die Oberflaeche.
             Public Property FailureReason As String = ""
         End Class
@@ -350,6 +352,7 @@ Namespace Services
             End If
 
             Dim removedSomething = False
+            Dim failed = False
 
             If IsJpegPath(imagePath) AndAlso File.Exists(imagePath) Then
                 Try
@@ -359,6 +362,7 @@ Namespace Services
                     End If
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Geotag.RemoveFromJpeg", ex)
+                    failed = True
                     SetReason(result, ex.Message)
                 End Try
             End If
@@ -380,6 +384,7 @@ Namespace Services
                     End If
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Geotag.RemoveFromXmp", ex)
+                    failed = True
                     SetReason(result, ex.Message)
                 End Try
             End If
@@ -392,11 +397,15 @@ Namespace Services
                     If result.Target = GeotagTarget.None Then result.Target = GeotagTarget.XmpSidecar
                 End If
             Catch ex As Exception
-                DiagnosticLogService.LogException("Geotag.RemoveFromSidecar", ex)
+                failed = True
+                SetReason(result, ex.Message)
             End Try
 
-            result.Success = removedSomething
-            If Not removedSomething Then SetReason(result, "Es stand kein Aufnahmeort in der Datei")
+            ' Ging auch nur ein Teil nicht, steht der Ort womoeglich noch in der Datei: kein Erfolg, und
+            ' "es stand keiner drin" gilt dann auch nicht.
+            result.Success = removedSomething AndAlso Not failed
+            result.NothingToRemove = Not removedSomething AndAlso Not failed
+            If result.NothingToRemove Then SetReason(result, "Es stand kein Aufnahmeort in der Datei")
             Return result
         End Function
 

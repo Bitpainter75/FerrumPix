@@ -7128,6 +7128,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>{0} 枚の画像から撮影場所を削除します。画像ファイル、隣にあるサイドカーファイル、カタログのいずれからも削除され、元に戻すことはできません。</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>{1} 枚中 {0} 枚の画像から撮影場所を削除しました。残りの画像にはまだ含まれています</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>{0} 枚の画像から撮影場所を削除しました</value>
   </data>

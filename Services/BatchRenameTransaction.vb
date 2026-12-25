@@ -241,6 +241,9 @@ Namespace Services
         ''' <summary>So viele Dateien nennt eine Meldung hoechstens.</summary>
         Private Const MaxReportedFiles As Integer = 20
 
+        ''' <summary>Stapel, deren haengende Dateien in dieser Sitzung schon gemeldet sind.</summary>
+        Private Shared ReadOnly _reportedThisSession As New HashSet(Of String)(StringComparer.Ordinal)
+
         ''' <summary>Ein Stapel zur Zeit.</summary>
         Private Shared ReadOnly _runGate As New Object()
         ''' <summary>Das Nachholen hat eine eigene Sperre: haengt es an einer Freigabe, die nicht
@@ -583,7 +586,13 @@ Namespace Services
                               data.Steps.Any(Function(s) Locate(s, data.Stage) <> StepPlace.AtSource)
                 Dim stuck = Undo(journal, afterCrash:=True)
                 If stuck.Count > 0 Then
-                    If Not data.Reported Then messages.Add(NotUndone(stuck))
+                    ' Je Programmstart einmal: bis dahin tragen die Dateien einen versteckten Namen, und
+                    ' wer die erste Meldung uebersah, hielte sie fuer verloren.
+                    Dim firstThisSession As Boolean
+                    SyncLock _reportedThisSession
+                        firstThisSession = _reportedThisSession.Add(String.Join(vbLf, data.Steps.Select(Function(s) s.Via)))
+                    End SyncLock
+                    If firstThisSession Then messages.Add(NotUndone(stuck))
                     data.Reported = True
                     journal.TryWrite()
                     Return False

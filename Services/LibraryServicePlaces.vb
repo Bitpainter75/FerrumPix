@@ -522,11 +522,33 @@ Namespace Services
             If paths.Count = 0 Then Return batch
             batch.Total = paths.Count
 
+            ' Erst die Dateien: wo der Ort nicht herausging, bleibt er auch im Katalog stehen. Sonst
+            ' saehe es nach entfernt aus, und beim naechsten Einlesen kaeme er zurueck.
+            Dim cleared As New List(Of String)()
+            For Each path In paths
+                Dim removed = GeotagService.RemoveCoordinates(path)
+                If Not removed.Success AndAlso Not removed.NothingToRemove Then
+                    batch.Failed.Add(path)
+                    Continue For
+                End If
+                cleared.Add(path)
+                If removed.Target = GeotagService.GeotagTarget.EmbeddedExif Then
+                    batch.WrittenToFile += 1
+                ElseIf removed.Target = GeotagService.GeotagTarget.XmpSidecar Then
+                    batch.WrittenToSidecar += 1
+                Else
+                    ' In der Datei stand gar keiner - der Katalogeintrag wird trotzdem leer. Das ist
+                    ' kein Fehlschlag, sondern der haeufige Fall bei einem RAW ohne Beistelldatei.
+                    batch.CatalogOnly += 1
+                End If
+            Next
+            If cleared.Count = 0 Then Return batch
+
             Try
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using tx = conn.BeginTransaction()
-                        For Each path In paths
+                        For Each path In cleared
                             Using cmd = conn.CreateCommand()
                                 cmd.Transaction = tx
                                 cmd.CommandText =
@@ -541,22 +563,9 @@ Namespace Services
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.ClearGpsCoordinatesForMany", ex)
-                batch.Failed.AddRange(paths)
-                Return batch
+                Return New GeotagBatchResult() With {.Total = paths.Count, .Failed = paths}
             End Try
 
-            For Each path In paths
-                Dim removed = GeotagService.RemoveCoordinates(path)
-                If removed.Target = GeotagService.GeotagTarget.EmbeddedExif Then
-                    batch.WrittenToFile += 1
-                ElseIf removed.Target = GeotagService.GeotagTarget.XmpSidecar Then
-                    batch.WrittenToSidecar += 1
-                Else
-                    ' In der Datei stand gar keiner - der Katalogeintrag ist trotzdem leer. Das ist
-                    ' kein Fehlschlag, sondern der haeufige Fall bei einem RAW ohne Beistelldatei.
-                    batch.CatalogOnly += 1
-                End If
-            Next
             Return batch
         End Function
 

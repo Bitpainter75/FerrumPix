@@ -7128,6 +7128,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>Miejsce wykonania zostanie usunięte z {0} obrazów: z pliku obrazu, z pliku towarzyszącego obok i z katalogu. Tego nie da się cofnąć.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Usunięto miejsce wykonania z {0} z {1} obrazów, pozostałe nadal je zawierają</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Usunięto miejsce wykonania z {0} obrazów</value>
   </data>

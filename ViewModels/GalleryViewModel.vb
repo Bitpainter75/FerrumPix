@@ -2956,7 +2956,10 @@ Namespace ViewModels
                                                       LocalizationService.T("Abbrechen")) Then Return
 
                 Dim batch = LibraryService.Instance.ClearGpsCoordinatesForMany(images.Select(Function(i) i.FilePath).ToList())
-                StatusText = String.Format(LocalizationService.T("Aufnahmeort aus {0} Bildern entfernt"), batch.SucceededCount)
+                StatusText = If(batch.Failed.Count = 0,
+                    String.Format(LocalizationService.T("Aufnahmeort aus {0} Bildern entfernt"), batch.SucceededCount),
+                    String.Format(LocalizationService.T("Aufnahmeort aus {0} von {1} Bildern entfernt, in den übrigen steht er noch"),
+                                  batch.SucceededCount, batch.Total))
                 UpdateInfoPanelTarget()
                 InfoPanel.RefreshPlace()
                 RefreshContextActions()

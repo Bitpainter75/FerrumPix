@@ -7128,6 +7128,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>Место съёмки будет удалено из {0} изображений: из файла изображения, из сопроводительного файла рядом и из каталога. Это нельзя отменить.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Место съёмки удалено из {0} из {1} изображений, в остальных оно ещё есть</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Место съёмки удалено из {0} изображений</value>
   </data>

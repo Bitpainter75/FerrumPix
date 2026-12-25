@@ -7125,6 +7125,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>ตำแหน่งจะถูกลบออกจาก {0} ภาพ ทั้งจากไฟล์ภาพ จากไฟล์ข้างที่อยู่ข้างกัน และจากแค็ตตาล็อก การกระทำนี้ย้อนกลับไม่ได้</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>ลบตำแหน่งออกจาก {0} จาก {1} ภาพแล้ว ภาพที่เหลือยังมีตำแหน่งอยู่</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>ลบตำแหน่งออกจาก {0} ภาพแล้ว</value>
   </data>

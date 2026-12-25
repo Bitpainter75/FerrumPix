@@ -7088,6 +7088,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>Il luogo verrà rimosso da {0} immagini: dal file immagine, dal file collaterale accanto e dal catalogo. Non è possibile annullare.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Luogo rimosso da {0} di {1} immagini, le altre lo contengono ancora</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Luogo rimosso da {0} immagini</value>
   </data>

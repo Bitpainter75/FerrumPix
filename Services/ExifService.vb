@@ -2893,8 +2893,6 @@ Namespace Services
             Try
                 SyncLock _sidecarWriteLock
                     Dim doc = OpenOrCreateSidecarDocument(sidecarPath)
-                    If doc Is Nothing Then Return False
-
                     Dim removed = False
                     For Each description In doc.Descendants().Where(Function(e) e.Name.LocalName = "Description").ToList()
                         For Each name In names
@@ -2910,11 +2908,12 @@ Namespace Services
                     Next
 
                     If Not removed Then Return False
-                    Return WriteXmpSidecarAtomic(sidecarPath, doc)
+                    If Not WriteXmpSidecarAtomic(sidecarPath, doc) Then Throw New IOException("Beistelldatei nicht geschrieben")
+                    Return True
                 End SyncLock
             Catch ex As Exception
                 DiagnosticLogService.LogException("Exif.RemoveXmpGpsSidecar", ex)
-                Return False
+                Throw
             End Try
         End Function
 

@@ -7128,6 +7128,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>Místo pořízení bude odstraněno z {0} obrázků: ze souboru obrázku, z doprovodného souboru vedle něj a z katalogu. Nelze to vzít zpět.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Místo pořízení odstraněno z {0} z {1} obrázků, v ostatních stále je</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Místo pořízení odstraněno z {0} obrázků</value>
   </data>

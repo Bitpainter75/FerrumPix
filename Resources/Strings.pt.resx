@@ -7087,6 +7087,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>O local será removido de {0} imagens: do arquivo de imagem, do arquivo lateral ao lado e do catálogo. Isso não pode ser desfeito.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Local removido de {0} de {1} imagens, as restantes ainda o contêm</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Local removido de {0} imagens</value>
   </data>

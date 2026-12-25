@@ -7086,6 +7086,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>The location will be removed from {0} pictures - from the image file, from a sidecar file next to it, and from the catalogue. This cannot be undone.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Location removed from {0} of {1} pictures, the others still contain it</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Location removed from {0} pictures</value>
   </data>

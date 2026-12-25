@@ -7128,6 +7128,9 @@
   <data name="Der_Aufnahmeort_wird_aus_0_Bildern_entfernt_aus__ea91f077" xml:space="preserve">
     <value>De opnamelocatie wordt uit {0} afbeeldingen verwijderd: uit het afbeeldingsbestand, uit een sidecar-bestand ernaast en uit de catalogus. Dat is niet ongedaan te maken.</value>
   </data>
+  <data name="Aufnahmeort_aus_0_von_1_Bildern_entfernt_in_den__495ffd00" xml:space="preserve">
+    <value>Opnamelocatie uit {0} van {1} afbeeldingen verwijderd, de overige bevatten deze nog</value>
+  </data>
   <data name="Aufnahmeort_aus_0_Bildern_entfernt_29b3d998" xml:space="preserve">
     <value>Opnamelocatie uit {0} afbeeldingen verwijderd</value>
   </data>
