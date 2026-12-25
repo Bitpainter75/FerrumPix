@@ -421,24 +421,31 @@ Namespace Services
 
         ''' <summary>Entfernt die XMP-Felder aus den Description-Knoten; bei Ort oder "alles" auch
         ''' die Koordinaten (exif:GPS...).</summary>
-        Private Shared Function RemoveFromXmp(descriptions As IEnumerable(Of XElement), what As MetadataRemovalFields) As Boolean
+        Friend Shared Function RemoveFromXmp(descriptions As IEnumerable(Of XElement), what As MetadataRemovalFields) As Boolean
             Dim all = descriptions.ToList()
             Dim changed = False
             For Each name In XmpNamesFor(what)
                 changed = RemoveEverywhere(all, name) Or changed
             Next
             If (what And (MetadataRemovalFields.Place Or MetadataRemovalFields.Everything)) <> 0 Then
-                For Each description In all
-                    For Each attribute In description.Attributes().Where(Function(a) a.Name.Namespace = ExifNs AndAlso a.Name.LocalName.StartsWith("GPS", StringComparison.Ordinal)).ToList()
-                        attribute.Remove()
-                        changed = True
-                    Next
-                    For Each element In description.Elements().Where(Function(e) e.Name.Namespace = ExifNs AndAlso e.Name.LocalName.StartsWith("GPS", StringComparison.Ordinal)).ToList()
-                        element.Remove()
-                        changed = True
-                    Next
-                Next
+                changed = RemoveCoordinatesFromXmp(all) Or changed
             End If
+            Return changed
+        End Function
+
+        ''' <summary>Entfernt nur die Koordinate (exif:GPS...) aus den Description-Knoten.</summary>
+        Friend Shared Function RemoveCoordinatesFromXmp(descriptions As IEnumerable(Of XElement)) As Boolean
+            Dim changed = False
+            For Each description In descriptions.ToList()
+                For Each attribute In description.Attributes().Where(Function(a) a.Name.Namespace = ExifNs AndAlso a.Name.LocalName.StartsWith("GPS", StringComparison.Ordinal)).ToList()
+                    attribute.Remove()
+                    changed = True
+                Next
+                For Each element In description.Elements().Where(Function(e) e.Name.Namespace = ExifNs AndAlso e.Name.LocalName.StartsWith("GPS", StringComparison.Ordinal)).ToList()
+                    element.Remove()
+                    changed = True
+                Next
+            Next
             Return changed
         End Function
 

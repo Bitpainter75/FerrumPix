@@ -1,0 +1,150 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.Linq
+Imports MetadataExtractor.Formats.Exif
+
+' Was in den Schaltern "Uebernehmen" abgewaehlt ist, aus den eingelesenen Aufnahmedaten der Quelle
+' heraus, BEVOR die neue Datei geschrieben wird: PNG, WebP, TIFF und JPEG XL. Beim JPEG geschieht
+' dasselbe nach dem Schreiben an der fertigen Datei (CarryShownMetadataIntoSavedFile).
+' Gerechnet wird nur im Speicher; die Quelle wird nie angefasst. Kein eigener Zustand.
+Namespace Services
+
+    Partial Public Class ImageProcessor
+
+        ''' <summary>Die Angaben, deren Schalter aus ist, als Auftrag zum Entfernen.</summary>
+        Private Shared Function UnselectedFields(parts As SavedMetadataParts) As MetadataRemovalFields
+            Dim removal = MetadataRemovalFields.None
+            If (parts And SavedMetadataParts.Rating) = 0 Then removal = removal Or MetadataRemovalFields.Rating
+            If (parts And SavedMetadataParts.ColorLabel) = 0 Then removal = removal Or MetadataRemovalFields.ColorLabel
+            If (parts And SavedMetadataParts.Keywords) = 0 Then removal = removal Or MetadataRemovalFields.Keywords
+            If (parts And SavedMetadataParts.Description) = 0 Then removal = removal Or MetadataRemovalFields.Description
+            If (parts And SavedMetadataParts.Copyright) = 0 Then removal = removal Or MetadataRemovalFields.Copyright
+            If (parts And SavedMetadataParts.Place) = 0 Then removal = removal Or MetadataRemovalFields.Place
+            Return removal
+        End Function
+
+        ''' <summary>PNG und WebP: die Bloecke der Quelle ohne die genannten Angaben. Die Segmente
+        ''' fuer ein JPEG bleiben unberuehrt, dort raeumt der Schritt nach dem Schreiben auf.</summary>
+        Private Shared Sub RemoveFromSourceMetadata(metadata As SourceMetadata, removal As MetadataRemovalFields)
+            If metadata Is Nothing OrElse removal = MetadataRemovalFields.None Then Return
+            If metadata.PngChunks IsNot Nothing Then
+                metadata.PngChunks = metadata.PngChunks.Select(Function(c) WithoutFieldsInPngChunk(c, removal)).
+                                                        Where(Function(c) c IsNot Nothing).ToList()
+            End If
+            If metadata.WebpChunks IsNot Nothing Then
+                For Each chunk In metadata.WebpChunks
+                    If chunk.Type = "EXIF" Then chunk.Data = WithoutExifFields(chunk.Data, removal)
+                    If chunk.Type = "XMP " Then chunk.Data = WithoutXmpFields(chunk.Data, removal)
+                Next
+                metadata.WebpChunks = metadata.WebpChunks.Where(Function(c) c.Data IsNot Nothing).ToList()
+            End If
+        End Sub
+
+        ''' <summary>TIFF: die einzeln gelesenen Felder ohne die genannten Angaben. Ein TIFF bekommt
+        ''' nur EXIF, also zaehlen hier allein Ort und Copyright.</summary>
+        Private Shared Sub RemoveFromExifFields(fields As ExifBuilderService.ExifFieldSet, removal As MetadataRemovalFields)
+            If fields Is Nothing Then Return
+            If (removal And MetadataRemovalFields.Place) <> 0 Then fields.HasGps = False
+            If (removal And MetadataRemovalFields.Copyright) <> 0 AndAlso fields.Ifd0 IsNot Nothing Then
+                fields.Ifd0.RemoveAll(Function(f) f.Tag = ExifDirectoryBase.TagCopyright)
+            End If
+        End Sub
+
+        ''' <summary>Der EXIF-Block (nackte TIFF-Bytes) ohne Koordinate und Copyright, soweit sie
+        ''' genannt sind; Kamera, Zeit und alles andere bleiben.
+        '''
+        ''' LIEBER KEIN BLOCK ALS EINER MIT DER ABGEWAEHLTEN ANGABE: die beiden Entferner melden
+        ''' "stand nicht drin" und "Block nicht lesbar" gleich. Deshalb wird das Ergebnis gelesen;
+        ''' steht die Angabe noch darin oder laesst es sich nicht lesen, faellt der Block weg
+        ''' (Nothing), und das Protokoll haelt es fest.</summary>
+        Private Shared Function WithoutExifFields(tiff As Byte(), removal As MetadataRemovalFields) As Byte()
+            Dim removePlace = (removal And MetadataRemovalFields.Place) <> 0
+            Dim removeCopyright = (removal And MetadataRemovalFields.Copyright) <> 0
+            If tiff Is Nothing OrElse tiff.Length = 0 OrElse Not (removePlace OrElse removeCopyright) Then Return tiff
+            Try
+                Dim result = tiff
+                If removePlace Then result = If(GeotagService.RemoveGpsFromTiff(result), result)
+                If removeCopyright Then result = If(CopyrightService.SetCopyrightInTiff(result, ""), result)
+                Dim directories = New ExifReader().Extract(New MetadataExtractor.IO.ByteArrayReader(result), 0)
+                Dim placeLeft = removePlace AndAlso directories.OfType(Of GpsDirectory)().Any(Function(d) d.GetGeoLocation() IsNot Nothing)
+                Dim copyrightLeft = removeCopyright AndAlso directories.OfType(Of ExifIfd0Directory)().
+                    Any(Function(d) Not String.IsNullOrWhiteSpace(d.GetDescription(ExifDirectoryBase.TagCopyright)))
+                If Not placeLeft AndAlso Not copyrightLeft Then Return result
+                DiagnosticLogService.LogAlways("Save.RemoveMetadata", "EXIF-Block weggelassen: abgewaehlte Angabe laesst sich nicht entfernen")
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Save.RemoveMetadata.Exif", ex)
+            End Try
+            Return Nothing
+        End Function
+
+        ''' <summary>Das XMP-Paket ohne die genannten Angaben, mit denselben Feldern wie bei
+        ''' "Metadaten entfernen". Ein Paket, das sich nicht zerlegen laesst, faellt weg (Nothing):
+        ''' ob die abgewaehlte Angabe darin steht, liesse sich nicht sagen.</summary>
+        Private Shared Function WithoutXmpFields(xmp As Byte(), removal As MetadataRemovalFields) As Byte()
+            If xmp Is Nothing OrElse xmp.Length = 0 OrElse removal = MetadataRemovalFields.None Then Return xmp
+            Try
+                Return If(BuildEditedXmpPacket(xmp, createPacket:=False,
+                                               edit:=Function(descriptions, target) CatalogMetadataService.RemoveFromXmp(descriptions, removal)), xmp)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Save.RemoveMetadata.Xmp", ex)
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Ein PNG-Block ohne die genannten Angaben, oder Nothing, wenn er ganz wegfaellt.
+        ''' EXIF und XMP werden bereinigt. Die einfachen Textbloecke kennen nur ein Schluesselwort und
+        ''' einen Wert, sie gehen ganz. Ein "Raw profile" ist ein ganzes EXIF, IPTC oder XMP als
+        ''' Hexadezimaltext, wie aeltere Programme es ablegen; es wird nicht zerlegt, sondern
+        ''' weggelassen, sobald etwas abgewaehlt ist, das darin stehen kann.</summary>
+        Private Shared Function WithoutFieldsInPngChunk(chunk As Byte(), removal As MetadataRemovalFields) As Byte()
+            If chunk Is Nothing OrElse chunk.Length < 12 Then Return chunk
+            Dim chunkType = Text.Encoding.ASCII.GetString(chunk, 4, 4)
+            Dim length = chunk.Length - 12
+            If length = 0 Then Return chunk
+
+            If chunkType = "eXIf" Then
+                Dim tiff(length - 1) As Byte
+                Buffer.BlockCopy(chunk, 8, tiff, 0, length)
+                Dim cleaned = WithoutExifFields(tiff, removal)
+                If cleaned Is Nothing Then Return Nothing
+                Return If(cleaned Is tiff, chunk, CreatePngChunk("eXIf", cleaned))
+            End If
+
+            Dim keywordEnd = Array.IndexOf(chunk, CByte(0), 8, length)
+            If keywordEnd < 0 Then Return chunk
+            Dim keyword = Text.Encoding.Latin1.GetString(chunk, 8, keywordEnd - 8)
+
+            If chunkType = "iTXt" AndAlso keyword = PngXmpKeyword Then
+                Dim packet As Byte()
+                Try
+                    packet = ReadPngXmpPacket(chunk, 8, length)
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Save.RemoveMetadata.Png", ex)
+                    Return Nothing
+                End Try
+                Dim cleaned = WithoutXmpFields(packet, removal)
+                If cleaned Is Nothing Then Return Nothing
+                If cleaned Is packet Then Return chunk
+                ' Schluessel, Null, Kompression aus, Methode 0, leere Sprache, leere Uebersetzung.
+                Return CreatePngChunk("iTXt", CombineBytes(Text.Encoding.ASCII.GetBytes(PngXmpKeyword & New String(ChrW(0), 5)), cleaned))
+            End If
+
+            Dim carries As MetadataRemovalFields
+            Select Case keyword.Trim().ToLowerInvariant()
+                Case "copyright"
+                    carries = MetadataRemovalFields.Copyright
+                Case "title", "author", "description"
+                    carries = MetadataRemovalFields.Description
+                Case "raw profile type exif"
+                    carries = MetadataRemovalFields.Place Or MetadataRemovalFields.Copyright
+                Case "raw profile type app1", "raw profile type xmp", "raw profile type iptc", "raw profile type 8bim"
+                    carries = removal
+                Case Else
+                    carries = MetadataRemovalFields.None
+            End Select
+            Return If((carries And removal) <> 0, Nothing, chunk)
+        End Function
+
+    End Class
+
+End Namespace

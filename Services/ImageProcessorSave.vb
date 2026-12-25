@@ -1081,6 +1081,17 @@ Namespace Services
                         End If
                     End Try
 
+                    ' ABGEWAEHLT HEISST: ES KOMMT GAR NICHT ERST HINEIN. Nur mit den Schaltern des
+                    ' Dialogs und nur in eine neue Datei. Der Hinweis aus dem Dialog kommt spaeter
+                    ' dazu und bleibt davon unberuehrt.
+                    If keepMetadata AndAlso metadataParts.HasValue AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then
+                        Dim removal = UnselectedFields(metadataParts.Value)
+                        RemoveFromSourceMetadata(sourceMetadata, removal)
+                        RemoveFromExifFields(tiffMetadata, removal)
+                        jxlExif = WithoutExifFields(jxlExif, removal)
+                        jxlXmp = WithoutXmpFields(jxlXmp, removal)
+                    End If
+
                     Using processed = RunWithDeepEndingAfterPointChain(deepForPointChain, Function() ProcessBitmap(original, renderAdj)),
                           processedDeep = DeepGuard(processed)
                         ' DIE LETZTE FRAGE VOR DEM SCHREIBEN. Die Modellwege steigen an ihrer
@@ -1430,8 +1441,10 @@ Namespace Services
         ''' Rangfolge, nach der Infopanel und Katalog entscheiden. Eine zweite Regel hier hiesse, dass
         ''' das exportierte Bild etwas anderes traegt, als die Anwendung an der Quelle zeigt.
         '''
-        ''' ERST HERAUS, DANN HINEIN. Abgewaehlte Angaben werden aus dem Ziel entfernt (ueber
-        ''' CatalogMetadataService.RemoveFromFile, denselben Weg wie "Metadaten entfernen"), aber nur
+        ''' ERST HERAUS, DANN HINEIN. Abgewaehlte Angaben werden aus dem JPEG entfernt (ueber
+        ''' CatalogMetadataService.RemoveFromFile, denselben Weg wie "Metadaten entfernen"; in PNG,
+        ''' WebP, TIFF und JPEG XL hat SaveImage sie schon vor dem Schreiben weggelassen, siehe
+        ''' ImageProcessorUnselectedMetadata.vb), aber nur
         ''' mit <paramref name="removeUnselected"/>: der Dialog hat ausdruecklich gewaehlt, und die
         ''' Aufnahmedaten wurden kopiert (sonst steht ohnehin nichts von der Quelle darin).
         ''' Ein Copyright aus dem Dialog bleibt stehen, auch wenn der Schalter aus ist: dort hat es
@@ -1447,9 +1460,8 @@ Namespace Services
         '''   einen, ist er mitgekommen und gilt auch in der Anwendung vor der Beistelldatei.
         ''' Die Stichwoerter macht ApplyCatalogKeywords davor.
         '''
-        ''' FEHLT: In TIFF und JPEG XL wird nichts entfernt und nichts ergaenzt, ausser was der
-        ''' Schreiber dort selbst mitnimmt. In PNG und WebP entfernt der Weg nur XMP und IPTC, eine
-        ''' Koordinate oder ein Copyright im kopierten EXIF bleibt dort stehen.
+        ''' FEHLT: In TIFF und JPEG XL wird nichts ergaenzt, was nur neben der Quelle steht, in PNG
+        ''' und WebP weder Copyright noch Aufnahmeort.
         '''
         ''' Legt nie eine Beistelldatei neben dem Ziel an. Ein Fehlschlag laesst das Speichern nicht
         ''' scheitern, das Bild steht dann schon auf der Platte.</summary>
@@ -1462,13 +1474,8 @@ Namespace Services
                 Dim hasDialogCopyright = CopyrightService.NormalizeText(dialogCopyright).Length > 0
 
                 If removeUnselected Then
-                    Dim removal = MetadataRemovalFields.None
-                    If (parts And SavedMetadataParts.Rating) = 0 Then removal = removal Or MetadataRemovalFields.Rating
-                    If (parts And SavedMetadataParts.ColorLabel) = 0 Then removal = removal Or MetadataRemovalFields.ColorLabel
-                    If (parts And SavedMetadataParts.Keywords) = 0 Then removal = removal Or MetadataRemovalFields.Keywords
-                    If (parts And SavedMetadataParts.Description) = 0 Then removal = removal Or MetadataRemovalFields.Description
-                    If (parts And SavedMetadataParts.Copyright) = 0 AndAlso Not hasDialogCopyright Then removal = removal Or MetadataRemovalFields.Copyright
-                    If (parts And SavedMetadataParts.Place) = 0 Then removal = removal Or MetadataRemovalFields.Place
+                    Dim removal = UnselectedFields(parts)
+                    If hasDialogCopyright Then removal = removal And Not MetadataRemovalFields.Copyright
                     If removal <> MetadataRemovalFields.None AndAlso Not CatalogMetadataService.RemoveFromFile(targetPath, removal) Then
                         DiagnosticLogService.LogAlways("Save.RemoveMetadata", "nicht vollstaendig entfernt: " & targetPath)
                     End If
