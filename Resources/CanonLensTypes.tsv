@@ -1,9 +1,9 @@
 # Canon-Objektivnummern aus LensType der CameraSettings, MIT allen Varianten einer Nummer.
-# Quelle: ExifTool 13.70, lib/Image/ExifTool/Canon.pm, Tabelle %canonLensTypes
-# SHA-256 der Quelldatei: 46f769fb2ce8f15643e16fd4a384a939cf2377dde265e26954494c926ffecbca
+# Quelle: ExifTool 13.71, lib/Image/ExifTool/Canon.pm, Tabelle %canonLensTypes
+# SHA-256 der Quelldatei: ef1d3952df5316bed7cafd6312487d09e5e67791752417380893566d53448193
 # ExifTool: Copyright 2003-2026 Phil Harvey. Freie Software unter denselben Bedingungen wie Perl
 # (Artistic License oder GNU GPL); FerrumPix verwendet die Tabelle unter der GNU GPL.
-# 541 Eintraege, Varianten als Nummer.n; die Auswahl trifft die Laufzeit an Brennweite und Blende.
+# 542 Eintraege, Varianten als Nummer.n; die Auswahl trifft die Laufzeit an Brennweite und Blende.
 # Erzeugt mit FerrumBuild/FerrumPix/ci/lens-ids.py, nicht von Hand bearbeiten.
 1	Canon EF 50mm f/1.8
 10	Canon EF 50mm f/2.5 Macro or Sigma Lens
@@ -382,6 +382,7 @@
 42.1	Tamron AF 28-300mm f/3.5-6.3 XR Di VC LD Aspherical [IF] Macro (A20)
 4208	Sigma 56mm f/1.4 DC DN | C or other Sigma Lens
 4208.1	Sigma 30mm F1.4 DC DN | C
+4208.2	Sigma 16mm F1.4 DC DN | C
 43	Canon EF 28-105mm f/4-5.6
 44	Canon EF 90-300mm f/4.5-5.6
 4464	Sigma 18-50mm F2.8 DC DN | C

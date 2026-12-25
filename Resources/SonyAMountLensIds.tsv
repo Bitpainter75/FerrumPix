@@ -1,9 +1,9 @@
 # Objektivkennungen fuer das Sony-A- und Minolta-AF-Bajonett: die Zahl aus dem LensID-Feld des Herstellerteils.
-# Quelle: ExifTool 13.70, lib/Image/ExifTool/Minolta.pm, Tabelle %minoltaLensTypes
-# SHA-256 der Quelldatei: e4f77a975e9465ea23c430125d12e53c54d68a4f042e10b23d6cae97758b0f4b
+# Quelle: ExifTool 13.71, lib/Image/ExifTool/Minolta.pm, Tabelle %minoltaLensTypes
+# SHA-256 der Quelldatei: 19763a4f847de83ce119f3031c8219411cac234110fdff21bcfd90bf466b389b
 # ExifTool: Copyright 2003-2026 Phil Harvey. Freie Software unter denselben Bedingungen wie Perl
 # (Artistic License oder GNU GPL); FerrumPix verwendet die Tabelle unter der GNU GPL.
-# 127 Kennungen mit genau einem Objektiv. Mehrdeutige fehlen mit Absicht.
+# 129 Kennungen mit genau einem Objektiv. Mehrdeutige fehlen mit Absicht.
 # Erzeugt mit FerrumBuild/FerrumPix/ci/lens-ids.py, nicht von Hand bearbeiten.
 0	Minolta AF 28-85mm F3.5-4.5 New
 1	Minolta AF 80-200mm F2.8 HS-APO G
@@ -41,10 +41,10 @@
 220	Tamron SP 150-600mm F5-6.3 Di USD G2
 224	Tamron SP 90mm F2.8 Di Macro 1:1 USD (F004)
 23	Minolta AF 200mm F4 Macro APO G
+23040	Tokina SD AF 70-210mm F4-5.6
 25501	Minolta AF 50mm F1.7
 25541	Minolta AF 35-105mm F3.5-4.5
 25561	Minolta AF 135mm F2.8
-25571	Minolta/Sony AF 28mm F2.8
 25581	Minolta AF 24-50mm F4
 25601	Minolta AF 100-200mm F4.5
 25621	Minolta AF 50mm F1.4 [New]
@@ -104,6 +104,8 @@
 45681	Tokina AF 35-200mm F4-5.6 Zoom SD
 45701	Tamron AF 35-135mm F3.5-4.5
 45711	Vivitar 70-210mm F4.5-5.6
+45771	Vivitar AF 60-300mm F4.0-5.6
+45841	Tamron SP 90mm AF F2.5
 45851	Tamron SP AF 300mm F2.8 LD IF
 45861	Tamron SP AF 35-105mm F2.8 LD Aspherical IF
 45871	Tamron AF 70-210mm F2.8 SP LD
