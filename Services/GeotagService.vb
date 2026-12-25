@@ -363,12 +363,17 @@ Namespace Services
                 End Try
             End If
 
-            ' Auch das XMP IN der Datei (JPEG, PNG, WebP): der Katalog liest die Koordinate von dort,
-            ' und der entfernte Ort kaeme beim naechsten Einlesen zurueck.
+            ' Auch das XMP IN der Datei (JPEG, PNG, WebP), in PNG und WebP dazu das EXIF: der Katalog
+            ' liest die Koordinate von dort, und der entfernte Ort kaeme beim naechsten Einlesen zurueck.
             If ImageProcessor.CanWriteKeywordsInto(imagePath) AndAlso File.Exists(imagePath) Then
                 Try
-                    If ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
-                                                    edit:=Function(descriptions, target) CatalogMetadataService.RemoveCoordinatesFromXmp(descriptions)) Then
+                    Dim rewritten = If(IsJpegPath(imagePath),
+                        ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
+                                                     edit:=Function(descriptions, target) CatalogMetadataService.RemoveCoordinatesFromXmp(descriptions)),
+                        ImageProcessor.RemoveFieldsFromBlocks(imagePath, MetadataRemovalFields.Place,
+                                                              editXmp:=AddressOf CatalogMetadataService.RemoveCoordinatesFromXmp,
+                                                              iptcReplacements:=Nothing))
+                    If rewritten Then
                         ExifService.Invalidate(imagePath)
                         removedSomething = True
                         result.Target = GeotagTarget.EmbeddedExif

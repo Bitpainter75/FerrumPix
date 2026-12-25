@@ -801,6 +801,9 @@ Namespace Services
                 If chunkType = "IEND" Then Exit While
             End While
             If chunks.Count = 0 OrElse chunks.Last().Type <> "IEND" Then Throw New InvalidDataException("PNG ohne IEND: " & path)
+            ' Was hinter IEND haengt (ein angehaengter Film, Daten anderer Programme), gehoert zur
+            ' Datei und wird unveraendert mitgeschrieben.
+            Dim tail = pos
 
             Dim xmpIndex = -1
             Dim existing As Byte() = Nothing
@@ -833,6 +836,7 @@ Namespace Services
                         If i = xmpIndex Then Continue For
                         destination.Write(bytes, chunks(i).Offset, chunks(i).Length)
                     Next
+                    destination.Write(bytes, tail, bytes.Length - tail)
                 End Sub)
         End Function
 

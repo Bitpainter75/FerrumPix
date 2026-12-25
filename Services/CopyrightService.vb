@@ -176,7 +176,11 @@ Namespace Services
         ''' <summary>Nimmt den Hinweis wieder weg - aus der Datei UND aus der Beistelldatei. Wie beim
         ''' Aufnahmeort werden dabei die alten Textbytes ueberschrieben und nicht nur der Eintrag
         ''' entfernt: ein Hinweis, der als toter Ballast im Klartext in der Datei stehen bleibt, ist
-        ''' nicht geloescht.</summary>
+        ''' nicht geloescht.
+        '''
+        ''' Im JPEG geht er aus EXIF, XMP und IPTC, in PNG und WebP aus allen Bloecken, die ihn tragen. Laesst sich einer davon nicht
+        ''' lesen, bleiben Datei und Beistelldatei, wie sie sind, und das Entfernen gilt als
+        ''' gescheitert.</summary>
         Public Shared Function RemoveCopyright(imagePath As String) As CopyrightWriteResult
             Dim result As New CopyrightWriteResult()
             If String.IsNullOrWhiteSpace(imagePath) Then
@@ -194,6 +198,35 @@ Namespace Services
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Copyright.RemoveFromJpeg", ex)
                     SetReason(result, ex.Message)
+                End Try
+                ' Auch aus XMP und IPTC der Datei (dc:rights, IPTC 116). Nach dem EXIF, mit eigenem Netz:
+                ' ein unlesbarer Block bleibt stehen und meldet das Entfernen als gescheitert.
+                Try
+                    If ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
+                            edit:=Function(descriptions, target) CatalogMetadataService.RemoveFromXmp(descriptions, MetadataRemovalFields.Copyright),
+                            iptcReplacements:=CatalogMetadataService.IptcDataSetsFor(MetadataRemovalFields.Copyright)) Then
+                        ExifService.Invalidate(imagePath)
+                        removedSomething = True
+                        result.Target = CopyrightTarget.EmbeddedExif
+                    End If
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Copyright.RemoveFromJpegBlocks", ex)
+                    SetReason(result, ex.Message)
+                    Return result
+                End Try
+            ElseIf ImageProcessor.CanWriteKeywordsInto(imagePath) AndAlso File.Exists(imagePath) Then
+                Try
+                    If ImageProcessor.RemoveFieldsFromBlocks(imagePath, MetadataRemovalFields.Copyright,
+                            editXmp:=Function(descriptions) CatalogMetadataService.RemoveFromXmp(descriptions, MetadataRemovalFields.Copyright),
+                            iptcReplacements:=CatalogMetadataService.IptcDataSetsFor(MetadataRemovalFields.Copyright)) Then
+                        ExifService.Invalidate(imagePath)
+                        removedSomething = True
+                        result.Target = CopyrightTarget.EmbeddedExif
+                    End If
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Copyright.RemoveFromBlocks", ex)
+                    SetReason(result, ex.Message)
+                    Return result
                 End Try
             End If
 

@@ -403,8 +403,8 @@ Namespace Services
             Return names
         End Function
 
-        ''' <summary>Die IPTC-Datensaetze (Record 2) je Angabe, fuer den JPEG-Weg.</summary>
-        Private Shared Function IptcDataSetsFor(what As MetadataRemovalFields) As Dictionary(Of Integer, List(Of String))
+        ''' <summary>Die IPTC-Datensaetze (Record 2) je Angabe, fuer JPEG und "Raw profile" im PNG.</summary>
+        Friend Shared Function IptcDataSetsFor(what As MetadataRemovalFields) As Dictionary(Of Integer, List(Of String))
             Dim result As New Dictionary(Of Integer, List(Of String))()
             Dim add = Sub(numbers As Integer())
                           For Each number In numbers
@@ -469,24 +469,32 @@ Namespace Services
         End Function
 
         ''' <summary>Entfernt die genannten Angaben GEZIELT aus der Bilddatei (JPEG, PNG, WebP): aus
-        ''' dem XMP, im JPEG auch aus IPTC, beim Copyright aus dem EXIF-Feld und beim Ort die
-        ''' Koordinate aus dem EXIF. Die Beistelldatei bleibt unberuehrt. Fuer "alles" gibt es den
+        ''' dem XMP und aus IPTC, beim Copyright aus dem EXIF-Feld und beim Ort die Koordinate aus
+        ''' dem EXIF; im PNG auch aus Textbloecken und "Raw profile". In PNG und WebP geschieht das in
+        ''' EINEM Schreibvorgang (ImageProcessor.RemoveFieldsFromBlocks): laesst sich ein betroffener
+        ''' Block nicht lesen, bleibt die Datei ganz, wie sie ist. Die Beistelldatei bleibt unberuehrt. Fuer "alles" gibt es den
         ''' Weg ueber das Neuschreiben ohne Metadaten, nicht diesen.</summary>
         ''' <returns>True, wenn alles geklappt hat (auch, wenn nichts zu entfernen war).</returns>
         Public Shared Function RemoveFromFile(imagePath As String, what As MetadataRemovalFields) As Boolean
             If what = MetadataRemovalFields.None OrElse Not ImageProcessor.CanWriteKeywordsInto(imagePath) Then Return True
             Try
-                If ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
-                                                edit:=Function(descriptions, target) RemoveFromXmp(descriptions, what),
-                                                iptcReplacements:=IptcDataSetsFor(what)) Then
-                    ExifService.Invalidate(imagePath)
+                If GeotagService.IsJpegPath(imagePath) Then
+                    If ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
+                                                    edit:=Function(descriptions, target) RemoveFromXmp(descriptions, what),
+                                                    iptcReplacements:=IptcDataSetsFor(what)) Then
+                        ExifService.Invalidate(imagePath)
+                    End If
+                    If (what And MetadataRemovalFields.Copyright) <> 0 Then CopyrightService.RemoveCopyrightFromJpeg(imagePath)
+                    If (what And MetadataRemovalFields.Place) <> 0 Then GeotagService.RemoveCoordinatesFromJpeg(imagePath)
+                Else
+                    ImageProcessor.RemoveFieldsFromBlocks(imagePath, what,
+                                                          editXmp:=Function(descriptions) RemoveFromXmp(descriptions, what),
+                                                          iptcReplacements:=IptcDataSetsFor(what))
                 End If
-                If (what And MetadataRemovalFields.Copyright) <> 0 Then CopyrightService.RemoveCopyrightFromJpeg(imagePath)
-                If (what And MetadataRemovalFields.Place) <> 0 Then GeotagService.RemoveCoordinatesFromJpeg(imagePath)
                 ExifService.Invalidate(imagePath)
                 KeywordFileWriter.RefreshRecord(imagePath)
 
-                ' Die beiden EXIF-Wege melden False sowohl fuer "stand nichts drin" als auch fuer
+                ' Die beiden EXIF-Wege des JPEG melden False sowohl fuer "stand nichts drin" als auch fuer
                 ' "EXIF-Block nicht lesbar"; am Rueckgabewert laesst sich der Erfolg nicht ablesen.
                 ' Deshalb wird die Datei selbst gefragt: steht noch ein Hinweis oder eine Koordinate
                 ' im eingebetteten EXIF, ist das Bild NICHT bereinigt, und Beistelldatei und Katalog
@@ -508,17 +516,17 @@ Namespace Services
 
         ''' <summary>Steht im EINGEBETTETEN EXIF (IFD0) noch ein Urheberrechtshinweis? Bewusst nicht
         ''' ueber ExifService.ReadExif: das legt die Beistelldatei darueber, und gefragt ist hier
-        ''' allein die Datei. Nur JPEG; die anderen Formate haben keinen EXIF-Weg zum Entfernen.</summary>
+        ''' allein die Datei. JPEG, PNG und WebP, die Formate mit einem Weg zum Entfernen.</summary>
         Private Shared Function EmbeddedExifHasCopyright(imagePath As String) As Boolean
-            If Not GeotagService.IsJpegPath(imagePath) Then Return False
+            If Not ImageProcessor.CanWriteKeywordsInto(imagePath) Then Return False
             Dim directories = MetadataExtractor.ImageMetadataReader.ReadMetadata(imagePath)
             Return directories.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().
                 Any(Function(d) Not String.IsNullOrWhiteSpace(d.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagCopyright)))
         End Function
 
-        ''' <summary>Steht im eingebetteten EXIF noch eine lesbare Koordinate? Nur JPEG.</summary>
+        ''' <summary>Steht im eingebetteten EXIF noch eine lesbare Koordinate? JPEG, PNG und WebP.</summary>
         Private Shared Function EmbeddedExifHasCoordinates(imagePath As String) As Boolean
-            If Not GeotagService.IsJpegPath(imagePath) Then Return False
+            If Not ImageProcessor.CanWriteKeywordsInto(imagePath) Then Return False
             Dim directories = MetadataExtractor.ImageMetadataReader.ReadMetadata(imagePath)
             Return directories.OfType(Of MetadataExtractor.Formats.Exif.GpsDirectory)().
                 Any(Function(d) d.GetGeoLocation() IsNot Nothing)

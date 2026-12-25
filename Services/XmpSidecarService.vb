@@ -553,11 +553,11 @@ Namespace Services
         Public Shared Function MapLabel(label As String) As String
             If String.IsNullOrWhiteSpace(label) Then Return ""
             Select Case label.Trim().ToLowerInvariant()
-                Case "red", "rot", "rojo", "rouge", "rosso" : Return "#E74C3C"
-                Case "yellow", "gelb", "amarillo", "jaune", "giallo" : Return "#FACC15"
+                Case "red", "rot", "rojo", "roja", "rouge", "rosso", "rossa" : Return "#E74C3C"
+                Case "yellow", "gelb", "amarillo", "amarilla", "jaune", "giallo", "gialla" : Return "#FACC15"
                 Case "green", "grün", "gruen", "verde", "vert" : Return "#22C55E"
                 Case "blue", "blau", "azul", "bleu", "blu" : Return "#3B82F6"
-                Case "purple", "lila", "violett", "morado", "violet", "viola" : Return "#8B5CF6"
+                Case "purple", "lila", "violett", "morado", "púrpura", "violet", "viola" : Return "#8B5CF6"
                 Case "orange", "naranja" : Return "#F08A1A"
                 Case "pink", "rosa", "rose" : Return "#F03B88"
                 Case Else : Return ""
