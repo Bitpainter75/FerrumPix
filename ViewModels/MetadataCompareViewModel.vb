@@ -349,7 +349,11 @@ Namespace ViewModels
             Dim fields = ExifService.ExtractSearchFields(exif, imagePath)
             _hasCoordinates = fields.GpsLatitude.HasValue AndAlso fields.GpsLongitude.HasValue
             _filePlace = PlacePanelService.Compose(fields.City, fields.Country)
-            If _filePlace.Length = 0 AndAlso _hasCoordinates Then _filePlace = If(exif.GPS, "")
+            If _filePlace.Length = 0 AndAlso _hasCoordinates Then
+                _filePlace = If(exif.GPS, "")
+                ' Beistelldatei, eingebettetes XMP und Video bringen nur die Zahlen mit.
+                If _filePlace.Length = 0 Then _filePlace = GeotagService.FormatCoordinates(fields.GpsLatitude.Value, fields.GpsLongitude.Value)
+            End If
         End Sub
 
         ' ---------------------------------------------------------------- Aktionen

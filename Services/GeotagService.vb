@@ -103,9 +103,11 @@ Namespace Services
         ' Eingabe lesen: EIN Feld statt drei Betriebsarten
         ' ---------------------------------------------------------------------------------------
 
-        ''' Grad, Minute, Sekunde - mit Gradzeichen, damit die Erkennung nicht raet.
+        ''' Grad, Minute, Sekunde - mit Gradzeichen, damit die Erkennung nicht raet. Die Grad duerfen
+        ''' Vorzeichen und Nachkommastellen tragen ("48.13012°, -11.57012°"): ohne sie traf das Muster
+        ''' nur die letzten Ziffern vor dem Gradzeichen und machte 12° daraus.
         Private Shared ReadOnly DegreeMinuteSecondPattern As New Regex(
-            "(\d{1,3})\s*°\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*['′]\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*(?:""|″|''))?)?",
+            "([-+]?\d{1,3}(?:[.,]\d+)?)\s*°\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*['′]\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*(?:""|″|''))?)?",
             RegexOptions.Compiled)
 
         ''' Eine Zahl mit Vorzeichen und Nachkommastellen, irgendwo im Text.
@@ -127,7 +129,8 @@ Namespace Services
         Public Shared Function TryParseCoordinates(text As String, ByRef latitude As Double, ByRef longitude As Double) As Boolean
             latitude = 0 : longitude = 0
             If String.IsNullOrWhiteSpace(text) Then Return False
-            Dim input = text.Trim()
+            ' Das typografische Minus (U+2212) steht in kopierten Texten und in der Anzeige mancher Sprachen.
+            Dim input = text.Trim().Replace(ChrW(&H2212), "-"c)
 
             If TryParseDegreeMinuteSecond(input, latitude, longitude) Then Return True
             Return TryParseDecimalPair(input, latitude, longitude)
@@ -151,7 +154,8 @@ Namespace Services
 
             For i = 0 To 1
                 Dim m = matches(i)
-                Dim degrees = ParseNumber(m.Groups(1).Value)
+                Dim signedDegrees = ParseNumber(m.Groups(1).Value)
+                Dim degrees = Math.Abs(signedDegrees)
                 Dim minutes = If(m.Groups(2).Success, ParseNumber(m.Groups(2).Value), 0.0)
                 Dim seconds = If(m.Groups(3).Success, ParseNumber(m.Groups(3).Value), 0.0)
                 If minutes >= 60.0 OrElse seconds >= 60.0 Then Return False
@@ -160,7 +164,8 @@ Namespace Services
                 Dim letter = If(prefixNotation,
                                 HemisphereBefore(input, m.Index),
                                 HemisphereAfter(input, m.Index + m.Length))
-                signs(i) = If(letter = "S"c OrElse letter = "W"c, -1, 1)
+                signs(i) = If(letter = "S"c OrElse letter = "W"c OrElse
+                              (letter = ChrW(0) AndAlso m.Groups(1).Value.StartsWith("-"c)), -1, 1)
                 isLatitude(i) = (letter = "N"c OrElse letter = "S"c)
                 If letter <> ChrW(0) Then anyHemisphere = True
             Next
@@ -354,6 +359,22 @@ Namespace Services
                     End If
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Geotag.RemoveFromJpeg", ex)
+                    SetReason(result, ex.Message)
+                End Try
+            End If
+
+            ' Auch das XMP IN der Datei (JPEG, PNG, WebP): der Katalog liest die Koordinate von dort,
+            ' und der entfernte Ort kaeme beim naechsten Einlesen zurueck.
+            If ImageProcessor.CanWriteKeywordsInto(imagePath) AndAlso File.Exists(imagePath) Then
+                Try
+                    If ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
+                                                    edit:=Function(descriptions, target) CatalogMetadataService.RemoveCoordinatesFromXmp(descriptions)) Then
+                        ExifService.Invalidate(imagePath)
+                        removedSomething = True
+                        result.Target = GeotagTarget.EmbeddedExif
+                    End If
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Geotag.RemoveFromXmp", ex)
                     SetReason(result, ex.Message)
                 End Try
             End If

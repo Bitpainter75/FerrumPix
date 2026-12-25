@@ -227,6 +227,15 @@ Namespace Services
         Public Property AspectRatio As String = ""
         Public Property ColorSpace As String = ""
         Public Property GPS As String = ""
+        ''' Die Koordinate zu <see cref="GPS"/> als Zahl. Der Text ist nur zur Anzeige: er folgt der
+        ''' Sprache des Rechners, und dort ist das Minus nicht ueberall das Zeichen "-".
+        Public Property GpsLatitude As Double?
+        Public Property GpsLongitude As Double?
+        ''' Die Koordinate aus dem eingebetteten XMP oder dem Container eines Videos, nur wenn das
+        ''' EXIF keine traegt. Getrennt gefuehrt, weil sie HINTER der Beistelldatei steht
+        ''' (ExtractSearchFields): dort liegt bei PNG, HEIC, TIFF und Video der von Hand gesetzte Ort.
+        Public Property EmbeddedLatitude As Double?
+        Public Property EmbeddedLongitude As Double?
         Public Property Copyright As String = ""
         Public Property Software As String = ""
         Public Property XmpRating As Integer?
@@ -469,7 +478,7 @@ Namespace Services
                 For Each source In {imported, fromRrdata}
                     If source Is Nothing Then Continue For
                     If String.IsNullOrWhiteSpace(data.Copyright) AndAlso source.Copyright.Length > 0 Then data.Copyright = source.Copyright
-                    If String.IsNullOrWhiteSpace(data.GPS) AndAlso source.HasCoordinates Then
+                    If String.IsNullOrWhiteSpace(data.GPS) AndAlso Not data.EmbeddedLatitude.HasValue AndAlso source.HasCoordinates Then
                         Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
                         Dim sidecar = If(String.IsNullOrEmpty(sidecarPath), Nothing, XmpSidecarService.ReadSidecar(sidecarPath))
                         If sidecar Is Nothing OrElse Not sidecar.GpsLatitude.HasValue Then
@@ -533,6 +542,48 @@ Namespace Services
                 Next
             Next
             Return ("", "")
+        End Function
+
+        ''' <summary>Die Koordinate, die eine Datei OHNE GPS im EXIF selbst traegt: aus dem
+        ''' eingebetteten XMP (manche Programme zum Verorten schreiben nur dorthin) oder aus den
+        ''' Metadaten eines Videos (ISO 6709, so schreiben es Telefone). Nothing, wenn keine dasteht
+        ''' oder sie nicht sicher zu lesen ist; 0/0 zaehlt wie beim EXIF als keine.</summary>
+        Private Shared Function EmbeddedCoordinates(directories As IReadOnlyList(Of MetadataExtractor.Directory)) As (Latitude As Double, Longitude As Double)?
+            If directories Is Nothing Then Return Nothing
+            For Each xmpDirectory In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                Dim meta = xmpDirectory.XmpMeta
+                If meta Is Nothing Then Continue For
+                Try
+                    Dim latitude = XmpSidecarService.ParseCoordinate(meta.GetProperty("http://ns.adobe.com/exif/1.0/", "GPSLatitude")?.Value)
+                    Dim longitude = XmpSidecarService.ParseCoordinate(meta.GetProperty("http://ns.adobe.com/exif/1.0/", "GPSLongitude")?.Value)
+                    If latitude.HasValue AndAlso longitude.HasValue AndAlso IsUsableCoordinate(latitude.Value, longitude.Value) Then
+                        Return (latitude.Value, longitude.Value)
+                    End If
+                Catch
+                    ' Ein kaputter Eintrag ist wie keiner.
+                End Try
+            Next
+            For Each header In directories.OfType(Of QuickTimeMetadataHeaderDirectory)()
+                Dim parsed = ParseIso6709(header.GetDescription(QuickTimeMetadataHeaderDirectory.TagGpsLocation))
+                If parsed.HasValue Then Return parsed
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Eine Koordinate nach ISO 6709 in Dezimalgrad ("+48.8577+002.2950+035.0/"). Die
+        ''' Formen mit Minuten oder Sekunden (vier oder sechs Stellen vor dem Punkt) werden nicht
+        ''' angenommen, statt sie falsch zu verstehen.</summary>
+        Friend Shared Function ParseIso6709(text As String) As (Latitude As Double, Longitude As Double)?
+            Dim m = Regex.Match(If(text, "").Trim(), "^([+-][0-9]{1,2}(?:\.[0-9]+)?)([+-][0-9]{1,3}(?:\.[0-9]+)?)(?=[+-]|/|CRS|$)")
+            If Not m.Success Then Return Nothing
+            Dim latitude = Double.Parse(m.Groups(1).Value, NumberStyles.Float, CultureInfo.InvariantCulture)
+            Dim longitude = Double.Parse(m.Groups(2).Value, NumberStyles.Float, CultureInfo.InvariantCulture)
+            If Not IsUsableCoordinate(latitude, longitude) Then Return Nothing
+            Return (latitude, longitude)
+        End Function
+
+        Private Shared Function IsUsableCoordinate(latitude As Double, longitude As Double) As Boolean
+            Return GeotagService.IsValidCoordinate(latitude, longitude) AndAlso Not (latitude = 0.0 AndAlso longitude = 0.0)
         End Function
 
         Public Shared Sub Invalidate(imagePath As String)
@@ -614,6 +665,10 @@ Namespace Services
                 .AspectRatio = source.AspectRatio,
                 .ColorSpace = source.ColorSpace,
                 .GPS = source.GPS,
+                .GpsLatitude = source.GpsLatitude,
+                .GpsLongitude = source.GpsLongitude,
+                .EmbeddedLatitude = source.EmbeddedLatitude,
+                .EmbeddedLongitude = source.EmbeddedLongitude,
                 .Copyright = source.Copyright,
                 .Software = source.Software,
                 .XmpRating = source.XmpRating,
@@ -769,9 +824,19 @@ Namespace Services
                         ' GetGeoLocation liefert seit MetadataExtractor 2.9 einen Nullable-Struct
                         ' statt einer Klasse: der Zugriff geht jetzt ueber Value.
                         data.GPS = $"{geoLoc.Value.Latitude:F5}°, {geoLoc.Value.Longitude:F5}°"
+                        ' Auf fuenf Stellen wie der Text, sonst schriebe der Katalog jede Zeile neu.
+                        data.GpsLatitude = Math.Round(geoLoc.Value.Latitude, 5, MidpointRounding.AwayFromZero)
+                        data.GpsLongitude = Math.Round(geoLoc.Value.Longitude, 5, MidpointRounding.AwayFromZero)
                         Exit For
                     End If
                 Next
+                If Not data.GpsLatitude.HasValue Then
+                    Dim embedded = EmbeddedCoordinates(captureDirectories)
+                    If embedded.HasValue Then
+                        data.EmbeddedLatitude = embedded.Value.Latitude
+                        data.EmbeddedLongitude = embedded.Value.Longitude
+                    End If
+                End If
 
             Catch
                 ' Kein EXIF oder Lesefehler
@@ -1075,7 +1140,10 @@ Namespace Services
             End If
             result.Iso = ParseLeadingInt(data.ISO)
 
-            If Not String.IsNullOrWhiteSpace(data.GPS) Then
+            If data.GpsLatitude.HasValue AndAlso data.GpsLongitude.HasValue Then
+                result.GpsLatitude = data.GpsLatitude
+                result.GpsLongitude = data.GpsLongitude
+            ElseIf Not String.IsNullOrWhiteSpace(data.GPS) Then
                 Dim m = Regex.Match(data.GPS, "(-?\d+(?:[.,]\d+)?)°?\s*,\s*(-?\d+(?:[.,]\d+)?)°?")
                 If m.Success Then
                     result.GpsLatitude = ParseInvariantDouble(m.Groups(1).Value)
@@ -1096,6 +1164,10 @@ Namespace Services
                         result.GpsLongitude = sidecar.GpsLongitude
                     End If
                 End If
+            End If
+            If Not result.GpsLatitude.HasValue AndAlso data.EmbeddedLatitude.HasValue AndAlso data.EmbeddedLongitude.HasValue Then
+                result.GpsLatitude = data.EmbeddedLatitude
+                result.GpsLongitude = data.EmbeddedLongitude
             End If
 
             Dim dimensions = If(Not String.IsNullOrWhiteSpace(imagePath), ReadImageDimensions(imagePath), (Width:=CType(Nothing, Integer?), Height:=CType(Nothing, Integer?)))
@@ -1170,7 +1242,15 @@ Namespace Services
             Get
                 ' Der Stand der Objektivtabellen gehoert mit hinein: der Objektivname einer Zeile
                 ' haengt an ihnen, nicht nur an der Datei (siehe NikonLensIdService.TableStamp).
-                Return $"{SummaryFormatVersion}:{LocalizationService.EffectiveLanguage}:{MakerLensIdService.TableStamp}:{NikonLensIdService.TableStamp}"
+                Dim stamp = $"{SummaryFormatVersion}:{LocalizationService.EffectiveLanguage}:{MakerLensIdService.TableStamp}:{NikonLensIdService.TableStamp}"
+                ' Wo das Minus des Rechners nicht "-" ist (Schwedisch, Norwegisch, Finnisch und
+                ' andere) oder das Komma keines der beiden ueblichen, stand die Koordinate gespiegelt
+                ' oder gar nicht im Katalog. Nur dort liest der Zusatz die Zeilen einmal neu.
+                Dim numbers = CultureInfo.CurrentCulture.NumberFormat
+                If numbers.NegativeSign <> "-" OrElse (numbers.NumberDecimalSeparator <> "." AndAlso numbers.NumberDecimalSeparator <> ",") Then
+                    stamp &= ":geo1"
+                End If
+                Return stamp
             End Get
         End Property
 
@@ -1191,11 +1271,18 @@ Namespace Services
         '''
         ''' heif 3: ein HEIC mit angehaengtem Film gilt nicht mehr als Motion Photo, weil nur ein
         ''' JPEG abgespielt werden kann. Ohne die Erhoehung behielte eine schon eingelesene Zeile
-        ''' Abzeichen und Abspielknopf.</summary>
+        ''' Abzeichen und Abspielknopf.
+        '''
+        ''' heif 4, avif 2, jpeg 2, mov 2 und die uebrigen mit 1: die Koordinate aus dem eingebetteten
+        ''' XMP und aus dem Video (<see cref="EmbeddedCoordinates"/>). Ohne die Erhoehung fehlten
+        ''' schon eingelesene Dateien weiter auf der Karte. Die RAW-Formate der Hersteller bleiben
+        ''' aus: dorthin schreibt kaum ein Programm XMP, und ihr Neulesen ist das teuerste.</summary>
         Private Shared ReadOnly ReaderVersions As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
-            {".heic", "heif3"}, {".heif", "heif3"}, {".hif", "heif3"}, {".avif", "heif1"},
-            {".jpg", "jpeg1"}, {".jpeg", "jpeg1"}, {".jpe", "jpeg1"}, {".jfif", "jpeg1"},
-            {".mov", "mov1"}
+            {".heic", "heif4"}, {".heif", "heif4"}, {".hif", "heif4"}, {".avif", "heif2"},
+            {".jpg", "jpeg2"}, {".jpeg", "jpeg2"}, {".jpe", "jpeg2"}, {".jfif", "jpeg2"},
+            {".mov", "mov2"}, {".mp4", "mp41"}, {".m4v", "mp41"},
+            {".png", "png1"}, {".webp", "webp1"}, {".tif", "tiff1"}, {".tiff", "tiff1"},
+            {".dng", "dng1"}, {".jxl", "jxl1"}, {".psd", "psd1"}, {".psb", "psd1"}
         }
 
         ''' <summary>Der Formatstempel fuer eine bestimmte Datei: <see cref="CurrentSummaryFormat"/>,
