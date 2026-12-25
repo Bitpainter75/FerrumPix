@@ -86,13 +86,15 @@ Namespace Services
             Return source.Copy()
         End Function
 
-        ''' <summary>Das Raster zu diesem Pfad: aus dem Speicher, sonst aus der Datei. Der Aufrufer
-        ''' besitzt das Ergebnis.</summary>
+        ''' <summary>Das Raster zu diesem Pfad: aus dem Speicher, sonst aus der Datei, und zwar über
+        ''' denselben Leser wie die Anzeige (<see cref="ObjectImageCache.DecodeFile"/>). Sonst zeigte
+        ''' die Bühne eine Ebene aus TIFF, AVIF oder JPEG 2000, auf der sich nicht malen ließ. Der
+        ''' Aufrufer besitzt das Ergebnis.</summary>
         Public Shared Function DecodeOrCopy(path As String) As SKBitmap
             Dim fromMemory = TryGetCopy(path)
             If fromMemory IsNot Nothing Then Return fromMemory
             If String.IsNullOrEmpty(path) OrElse Not IO.File.Exists(path) Then Return Nothing
-            Return SKBitmap.Decode(path)
+            Return ObjectImageCache.DecodeFile(path)
         End Function
 
         Public Shared Sub Remove(path As String)

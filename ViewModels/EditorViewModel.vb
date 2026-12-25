@@ -31690,7 +31690,9 @@ Namespace ViewModels
         ''' Wechselt in der Zeit das Bild, wird das Ergebnis verworfen.</summary>
         Public Async Function InsertFileAsLayerAtAsync(filePath As String, xPercent As Double, yPercent As Double) As Task
             If Not CanInsertAsLayer(filePath) Then Return
-            If IsInsertableImagePath(filePath) Then
+            ' Ein TIFF mit Gleitkomma traegt lineares Licht und wird entwickelt wie eine RAW.
+            Dim isLinearTiff = TiffPreviewService.IsSupportedTiff(filePath) AndAlso TiffPreviewService.IsFloatTiff(filePath)
+            If IsInsertableImagePath(filePath) AndAlso Not isLinearTiff Then
                 Await InsertDrawableFileAsLayerAsync(filePath, xPercent, yPercent)
                 Return
             End If

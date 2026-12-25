@@ -1257,13 +1257,20 @@ Namespace ViewModels
 
         ''' <summary>Die Maße einer Bilddatei, ohne sie zu dekodieren - der Kopf genügt. Gebraucht
         ''' schon beim Vorbereiten des Strichs (die Einpassung hängt daran), und dort ist ein voller
-        ''' Decode auf dem UI-Faden genau das, was hier vermieden werden soll.</summary>
+        ''' Decode auf dem UI-Faden genau das, was hier vermieden werden soll.
+        '''
+        ''' Was Skia nicht kennt (TIFF, AVIF, JPEG 2000), wird bei <see cref="ObjectImageCache"/>
+        ''' erfragt: die Bühne hat das Bild von dort gezeichnet, es liegt also schon da, und die Maße
+        ''' sind sicher die, auf die gleich gemalt wird.</summary>
         Private Shared Function ReadImageSize(path As String) As (Width As Integer, Height As Integer)
             If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return (0, 0)
             Try
                 Using codec = SKCodec.Create(path)
-                    If codec Is Nothing Then Return (0, 0)
-                    Return (codec.Info.Width, codec.Info.Height)
+                    If codec IsNot Nothing Then Return (codec.Info.Width, codec.Info.Height)
+                End Using
+                Using lease = ObjectImageCache.Acquire(path)
+                    If lease Is Nothing Then Return (0, 0)
+                    Return (lease.Image.Width, lease.Image.Height)
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("Editor.ObjectPaintSize", ex)

@@ -103,11 +103,7 @@ Namespace Services
             ' Ausserhalb der Sperre dekodieren: zwei Faeden, die dasselbe Bild zugleich brauchen,
             ' dekodieren es im schlimmsten Fall zweimal, aber keiner wartet auf fremde Dateien.
             Dim image As SKImage
-            ' Was Skia nicht kennt (TIFF, AVIF, JPEG 2000), liest der eigene Leser; sonst blieb eine
-            ' eingesetzte Ebene aus einer solchen Datei leer, obwohl der Dialog die Endung anbot.
-            Dim decoded = SKBitmap.Decode(path)
-            If decoded Is Nothing AndAlso ForeignImageDecoder.CanDecode(path) Then decoded = ForeignImageDecoder.TryDecode(path)
-            Using bitmap = decoded
+            Using bitmap = DecodeFile(path)
                 If bitmap Is Nothing OrElse bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return Nothing
                 bitmap.SetImmutable()
                 image = SKImage.FromBitmap(bitmap)
@@ -128,6 +124,21 @@ Namespace Services
                 End While
             End SyncLock
             Return New Lease(fresh)
+        End Function
+
+        ''' <summary>DER EINE LESER fuer die Datei einer Bild-Ebene, zum Zeichnen wie zum Bearbeiten.
+        ''' Was Skia nicht kennt (TIFF, AVIF, JPEG 2000), liest der eigene Leser. Ein TIFF mit
+        ''' Gleitkomma nimmt <see cref="ForeignImageDecoder.CanDecode"/> nicht an, weil es als
+        ''' lineares Licht den RAW-Weg geht; als Bild einer Ebene oder eines Wasserzeichens kommt es
+        ''' mit dessen Vorgaben entwickelt. Der Aufrufer besitzt das Ergebnis.</summary>
+        Friend Shared Function DecodeFile(path As String) As SKBitmap
+            Dim decoded = SKBitmap.Decode(path)
+            If decoded IsNot Nothing Then Return decoded
+            If ForeignImageDecoder.CanDecode(path) OrElse
+               (TiffPreviewService.IsSupportedTiff(path) AndAlso TiffPreviewService.IsFloatTiff(path)) Then
+                Return ForeignImageDecoder.TryDecode(path)
+            End If
+            Return Nothing
         End Function
 
         ''' <summary>Beim Wechsel des Dokuments: seine Bilder werden nicht mehr gebraucht.</summary>
