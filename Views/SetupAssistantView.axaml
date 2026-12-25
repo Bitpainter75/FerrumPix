@@ -344,7 +344,7 @@
                                     </Panel>
                                     <TextBlock Grid.Row="1" Classes="setup-label" Text="Farbstärke" VerticalAlignment="Center"/>
                                     <icons:AccentStrengthPicker Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Row="2" Classes="setup-label" Text="Schriftgrad" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="2" Classes="setup-label" Text="Schriftgröße" VerticalAlignment="Center"/>
                                     <Panel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
                                         <ItemsControl ItemsSource="{Binding FontSizeOffsetOptions}">
                                         <ItemsControl.ItemsPanel>

@@ -207,7 +207,7 @@
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Schriftgrad" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Schriftgröße" FontSize="{DynamicResource FP.Font.Body}"/>
                                 <TextBlock Text="Vergrößert oder verkleinert die Schrift der Oberfläche in ganzen Stufen. Wirkt sofort."
                                            Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>

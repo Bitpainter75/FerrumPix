@@ -112,7 +112,7 @@ Namespace Services
                 E("accent", "AppearanceSection", LocalizationService.T("Akzentfarbe"), "AccentColor"),
                 E("accent.strength", "AppearanceSection", LocalizationService.T("Farbstärke"), "AccentStrength"),
                 E("transparency", "AppearanceSection", LocalizationService.T("Transparenz-Hintergrund"), "TransparencyBackgroundMode", "TransparencyBackgroundColor"),
-                E("font.size", "AppearanceSection", LocalizationService.T("Schriftgrad"), "FontSizeOffset"),
+                E("font.size", "AppearanceSection", LocalizationService.T("Schriftgröße"), "FontSizeOffset"),
                 E("scale", "AppearanceSection", LocalizationService.T("Anwendungsskalierung je Bildschirm"), "ApplicationScaleFactors"),
                 E("input.tablet", "InputSection", LocalizationService.T("Zeichentablett"), "TabletMode"),
                 E("input.pen", "InputSection", LocalizationService.T("Stiftdruck steuert die Pinselgröße"), "PenPressureSize"),
