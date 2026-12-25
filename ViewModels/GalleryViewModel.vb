@@ -11213,6 +11213,10 @@ Namespace ViewModels
                                                                     If cancellationToken.IsCancellationRequested Then Return
                                                                     PerformanceTraceService.Measure("Metadaten fertig: filtern und sortieren",
                                                                                                     AddressOf FilterAndSort)
+                                                                    ' Bleibt die Liste gleich, meldet sie nichts, und ein Lauf, der kuerzer ist als
+                                                                    ' der Takt der Fusszeile, faellt auch dort nicht auf. Die Karte zeigte dann
+                                                                    ' weiter den Stand von vor dem Einlesen.
+                                                                    ScheduleMapRefresh()
                                                                 End Sub)
                      End Function)
         End Sub

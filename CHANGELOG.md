@@ -5,6 +5,11 @@
 - **Black result from JPEG and PNG.** Merging finished pictures to HDR, a focus stack or a panorama failed or
   came out black, often with a note about uncertain alignment, when the files carried a very common sRGB color
   profile. They are now read correctly.
+- **macOS: pictures on external drives and in iCloud Drive.** FerrumPix treated these places as hidden folders
+  and kept their pictures out of the catalog. They were missing on the map, and ratings, favorites and
+  keywords given there could get lost. Both work now.
+- **Map after opening a folder.** With only a few new pictures the map could stay empty until you switched
+  the view.
 
 ## 1.0.5
 

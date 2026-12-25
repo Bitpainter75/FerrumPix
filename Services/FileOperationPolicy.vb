@@ -658,8 +658,13 @@ Namespace Services
         ''' <summary>Ist der Ordner selbst oder einer ueber ihm versteckt, bis zur naechsten Grenze
         ''' (siehe <see cref="IsInHiddenFolderOnDisk"/>)?</summary>
         Public Shared Function IsHiddenFolderChain(folderPath As String) As Boolean
+            Return IsHiddenFolderChainWithin(folderPath, HiddenCheckBoundaries())
+        End Function
+
+        ''' <summary>Der Gang nach oben fuer <see cref="IsHiddenFolderChain"/>, mit den Grenzen als
+        ''' Angabe, damit der Pruefstand die von macOS auf jedem System pruefen kann.</summary>
+        Public Shared Function IsHiddenFolderChainWithin(folderPath As String, boundaries As IReadOnlyList(Of String)) As Boolean
             If String.IsNullOrWhiteSpace(folderPath) OrElse folderPath.Contains("://", StringComparison.Ordinal) Then Return False
-            Dim boundaries = HiddenCheckBoundaries()
             Dim current = folderPath.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
             While Not String.IsNullOrEmpty(current)
                 If boundaries.Any(Function(b) PathIdentity.AreSame(b, current)) Then Return False
@@ -677,10 +682,28 @@ Namespace Services
             Return False
         End Function
 
+        ''' <summary>Ordner, die macOS nur im Finder ausblendet, deren INHALT er aber zeigt:
+        ''' /Volumes traegt das Merkmal "versteckt" und haelt jedes externe Laufwerk, und in der
+        ''' ebenfalls versteckten Library liegen iCloud Drive ("Mobile Documents") und die Ordner
+        ''' anderer Cloudspeicher ("CloudStorage"). Ohne sie als Grenze galt jedes Bild dort als
+        ''' versteckt und kam nie in den Katalog: kein Ort auf der Karte, und Bewertung, Favorit und
+        ''' Stichwoerter gingen verloren.</summary>
+        Public Shared Function MacVisibleRoots(personalFolder As String) As IReadOnlyList(Of String)
+            Dim result As New List(Of String) From {"/Volumes"}
+            If Not String.IsNullOrEmpty(personalFolder) Then
+                Dim library = IO.Path.Combine(personalFolder, "Library")
+                result.Add(IO.Path.Combine(library, "Mobile Documents"))
+                result.Add(IO.Path.Combine(library, "CloudStorage"))
+            End If
+            Return result
+        End Function
+
         ''' <summary>Die Ordner, an denen <see cref="IsHiddenFolderChain"/> aufhoert: die
-        ''' ueberwachten Ordner, die festen Fotoordner und der persoenliche Ordner.</summary>
+        ''' ueberwachten Ordner, die festen Fotoordner, der persoenliche Ordner und unter macOS die
+        ''' Orte aus <see cref="MacVisibleRoots"/>.</summary>
         Private Shared Function HiddenCheckBoundaries() As List(Of String)
             Dim result As New List(Of String)()
+            If OperatingSystem.IsMacOS() Then result.AddRange(MacVisibleRoots(PersonalFolder))
             If Not String.IsNullOrEmpty(PersonalFolder) Then result.Add(PersonalFolder.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar))
             Try
                 Dim watched = AppSettingsService.Load().CatalogWatchFolders
