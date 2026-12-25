@@ -5,6 +5,8 @@
 - **Folder tree: new folders show up without a restart.** Clicking or expanding a folder now reads its
   subfolders again, so folders created in another program appear right away. F5 does the same for the open
   folder.
+- **Faster focus stacks from JPEG, PNG and TIFF.** The next picture is read while the current one is being
+  merged. Merging such pictures to HDR or a panorama starts a little sooner as well.
 
 ### Fixes
 

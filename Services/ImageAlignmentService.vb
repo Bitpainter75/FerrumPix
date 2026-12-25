@@ -462,8 +462,11 @@ Namespace Services
                 Dim offsetY = (0.5 * (1 << level) - 0.5 - (fullHeight - 1) / 2.0) / norm
                 Dim stride = CInt(Math.Max(1.0, Math.Ceiling(Math.Sqrt(CDbl(refLevel.Width) * refLevel.Height / MaxSamplesPerLevel))))
                 Dim threshold = Double.PositiveInfinity
+                ' Ein Feld fuer alle Durchgaenge der Stufe: ein Lauf macht einige Tausend, und jedes Mal neue
+                ' Listen kosteten mehr als das Rechnen darauf.
+                Dim residuals(((refLevel.Width + stride - 1) \ stride) * ((refLevel.Height + stride - 1) \ stride) - 1) As Single
                 For iteration = 1 To MaxIterations
-                    Dim pass = Accumulate(refLevel, frameLevel, p, offset, basis, scale, offsetX, offsetY, stride, threshold, parallel)
+                    Dim pass = Accumulate(refLevel, frameLevel, p, offset, basis, scale, offsetX, offsetY, stride, threshold, residuals, parallel)
                     If pass.Count < 200 Then Return (Nothing, Double.NaN)
                     sigma = pass.Sigma
                     threshold = 2.5 * Math.Max(pass.Sigma, 0.001)
@@ -503,20 +506,21 @@ Namespace Services
         End Function
 
         ''' <summary>Ein Durchgang ueber die Stichproben einer Stufe: Normalgleichung (Matrix und Vektor
-        ''' fuer die Werte des Modells und den Helligkeitsversatz) und die robuste Streuung des Rests.</summary>
+        ''' fuer die Werte des Modells und den Helligkeitsversatz) und die robuste Streuung des Rests.
+        ''' <paramref name="residuals"/> ist ein Hilfsfeld mit einem Platz je Stichprobe.</summary>
         Private Shared Function Accumulate(refLevel As (Width As Integer, Height As Integer, Values As Single()),
                                            frameLevel As (Width As Integer, Height As Integer, Values As Single()),
                                            p As Double(), offset As Double, basis As Double(,),
                                            scale As Double, offsetX As Double, offsetY As Double, stride As Integer,
-                                           threshold As Double, parallel As ParallelOptions) As (Matrix As Double(), Vector As Double(), Count As Long, Sigma As Double)
+                                           threshold As Double, residuals As Single(), parallel As ParallelOptions) As (Matrix As Double(), Vector As Double(), Count As Long, Sigma As Double)
             Dim k = basis.GetLength(1)
             Dim n = k + 1
             Dim rows = (refLevel.Height + stride - 1) \ stride
             Dim matrices = New Double(rows - 1)() {}
             Dim vectors = New Double(rows - 1)() {}
-            Dim counts(rows - 1) As Long
-            Dim residuals(rows - 1) As List(Of Single)
+            Dim counts(rows - 1) As Integer
             Dim w = refLevel.Width, h = refLevel.Height
+            Dim columns = (w + stride - 1) \ stride
             Dim fw = frameLevel.Width, fh = frameLevel.Height
             Dim fv = frameLevel.Values, rv = refLevel.Values
             System.Threading.Tasks.Parallel.For(0, rows, parallel,
@@ -526,8 +530,8 @@ Namespace Services
                     Dim g(n - 1) As Double
                     Dim jh(7) As Double
                     Dim jq(n - 1) As Double
-                    Dim list As New List(Of Single)()
-                    Dim count = 0L
+                    Dim first = row * columns
+                    Dim count = 0
                     For x = 0 To w - 1 Step stride
                         Dim r0 = rv(y * w + x)
                         If Single.IsNaN(r0) Then Continue For
@@ -547,7 +551,7 @@ Namespace Services
                         ' Gradient in normierten Koordinaten.
                         Dim gx = (fr - fl) / 2.0 / scale, gy = (fd - fu) / 2.0 / scale
                         Dim residual = f0 - r0 - offset
-                        list.Add(CSng(Math.Abs(residual)))
+                        residuals(first + count) = CSng(Math.Abs(residual))
                         jh(0) = gx * u / den : jh(1) = gx * v / den : jh(2) = gx / den
                         jh(3) = gy * u / den : jh(4) = gy * v / den : jh(5) = gy / den
                         jh(6) = -(gx * uu + gy * vv) * u / den
@@ -569,12 +573,11 @@ Namespace Services
                         Next
                         count += 1
                     Next
-                    matrices(row) = a : vectors(row) = g : counts(row) = count : residuals(row) = list
+                    matrices(row) = a : vectors(row) = g : counts(row) = count
                 End Sub)
             Dim matrix(n * n - 1) As Double
             Dim vector(n - 1) As Double
             Dim total = 0L
-            Dim all As New List(Of Single)()
             For row = 0 To rows - 1
                 For i = 0 To matrix.Length - 1
                     matrix(i) += matrices(row)(i)
@@ -583,21 +586,69 @@ Namespace Services
                     vector(i) += vectors(row)(i)
                 Next
                 total += counts(row)
-                all.AddRange(residuals(row))
             Next
             Dim sigma = Double.NaN
-            If all.Count > 0 Then sigma = 1.4826 * MiddleValue(all.ToArray())
+            If total > 0 Then sigma = 1.4826 * MiddleOfRows(residuals, columns, counts)
             For i = 0 To n - 1
                 vector(i) = -vector(i)
             Next
             Return (matrix, vector, total, sigma)
         End Function
 
+        ''' <summary>Dasselbe wie <see cref="MiddleValue"/> ueber alle Zeilen zusammen: von jeder die ersten
+        ''' <paramref name="counts"/> Werte ab Zeile mal <paramref name="columns"/>. Bei Werten ab null ordnen die
+        ''' Bits wie die Zahl; gezaehlt wird deshalb nach den oberen 13 Bit, und ausgewaehlt nur noch in dem Fach,
+        ''' in dem die Mitte liegt.</summary>
+        Friend Shared Function MiddleOfRows(values As Single(), columns As Integer, counts As Integer()) As Single
+            Const BucketShift As Integer = 18
+            Const InfinityBits As Integer = &H7F800000
+            Dim buckets(8191) As Integer
+            Dim total = 0
+            For row = 0 To counts.Length - 1
+                For i = row * columns To row * columns + counts(row) - 1
+                    Dim bits = BitConverter.SingleToInt32Bits(values(i))
+                    ' NaN und negative Werte ordnen die Bits anders ein als das Sortieren.
+                    If bits < 0 OrElse bits > InfinityBits Then Return MiddleValue(JoinRows(values, columns, counts))
+                    buckets(bits >> BucketShift) += 1
+                Next
+                total += counts(row)
+            Next
+            Dim rank = total \ 2, bucket = 0
+            While rank >= buckets(bucket)
+                rank -= buckets(bucket)
+                bucket += 1
+            End While
+            Dim candidates(buckets(bucket) - 1) As Single
+            Dim n = 0
+            For row = 0 To counts.Length - 1
+                For i = row * columns To row * columns + counts(row) - 1
+                    If (BitConverter.SingleToInt32Bits(values(i)) >> BucketShift) <> bucket Then Continue For
+                    candidates(n) = values(i)
+                    n += 1
+                Next
+            Next
+            Return ValueAtRank(candidates, rank)
+        End Function
+
+        Private Shared Function JoinRows(values As Single(), columns As Integer, counts As Integer()) As Single()
+            Dim result(counts.Sum() - 1) As Single
+            Dim n = 0
+            For row = 0 To counts.Length - 1
+                Array.Copy(values, row * columns, result, n, counts(row))
+                n += counts(row)
+            Next
+            Return result
+        End Function
+
         ''' <summary>Der Wert, der nach dem Sortieren an der Stelle Length \ 2 stuende, ohne alles zu
         ''' sortieren (Auswahl nach Hoare): das Sortieren war der groesste Teil eines Durchgangs. Ordnet
         ''' das Feld um.</summary>
         Friend Shared Function MiddleValue(values As Single()) As Single
-            Dim target = values.Length \ 2
+            Return ValueAtRank(values, values.Length \ 2)
+        End Function
+
+        ''' <summary>Der Wert an der Stelle <paramref name="target"/> der sortierten Werte.</summary>
+        Private Shared Function ValueAtRank(values As Single(), target As Integer) As Single
             ' NaN ordnet nur das Sortieren verlaesslich ein (nach vorn).
             For Each v In values
                 If Single.IsNaN(v) Then

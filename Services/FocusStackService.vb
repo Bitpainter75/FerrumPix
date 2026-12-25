@@ -189,7 +189,8 @@ Namespace Services
         ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses mit
         ''' Nachstufen (FocusStackFinish) und Geister entfernen 155 bis 171 bei 24 bis 40 MP (Bayer, X-Trans,
         ''' TIFF, JPEG) und 185 bei 40 Aufnahmen mit 24 MP. Mit der Zahl der Aufnahmen wachsen nur die
-        ''' kleinen Vorschaubilder der Arbeitsflaeche.</summary>
+        ''' kleinen Vorschaubilder der Arbeitsflaeche. Ohne die vorausgelesene Aufnahme: die gibt es nur, wenn
+        ''' darueber hinaus Platz ist (<see cref="MergeFrameReadAhead"/>).</summary>
         Public Const BytesPerPixel As Long = 200
         ''' <summary>Exponent des Wurzelbereichs, in dem gemischt wird.</summary>
         Private Const FusionGamma As Double = 2.2
@@ -1297,17 +1298,23 @@ Namespace Services
             ' Fertige Bilder (TIFF, JPEG, PNG) rechnen im Farbraum ihrer Datei (FocusStackImageInput).
             Dim images = check.IsImageSeries
             outcome.IsImageSeries = images
-            Dim frames = paths.Select(Function(p) New HdrMergeFrame With {.Path = p,
-                .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
-                           If(images, Function() FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
-                              Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))}).ToList()
+            Dim read = If(loadFrame, If(images, Function(p As String) FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
+                                        Function(p As String) RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))
+            Dim frames = paths.Select(Function(p) New HdrMergeFrame With {.Path = p, .Load = Function() read(p)}).ToList()
             Dim watch As New MergeFrameWatch(referencePath)
-            For Each frame In frames
-                frame.Load = watch.Watch(frame.Path, frame.Load)
-            Next
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing)
+                Dim result As FocusStackResult
+                ' Nur fertige Bilder: eine RAW entwickelt selbst auf mehreren Kernen, braucht dabei ein Vielfaches
+                ' an Speicher, und das Entrauschen mit Modell haengt am selben Leser.
+                Using ahead = If(images, New MergeFrameReadAhead(paths, referenceIndex, check.Sources(0).Width, check.Sources(0).Height, BytesPerPixel, read), Nothing)
+                    For i = 0 To frames.Count - 1
+                        Dim index = i
+                        ' Die Wache liegt aussen: sie sieht eine Aufnahme erst, wenn der Kern sie holt.
+                        frames(i).Load = watch.Watch(frames(i).Path, If(ahead Is Nothing, frames(i).Load, Function() ahead.Load(index)))
+                    Next
+                    result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing)
+                End Using
                 If result Is Nothing Then
                     outcome.FrameProblem = watch.Problem()
                     DiagnosticLogService.LogAlways("FocusStack", $"Stapeln fehlgeschlagen: {Path.GetFileName(outcome.FrameProblem?.Path)} {outcome.FrameProblem?.Kind}")
