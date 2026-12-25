@@ -9532,7 +9532,8 @@ Namespace Views
                         ' R ist überall „Bildgröße": in Galerie und Betrachter der Overlay-Dialog,
                         ' hier das Werkzeug mit seinem Panel. Gedreht wird
                         ' mit Strg+Pfeil, das Drehen-Werkzeug braucht das Kürzel also nicht mehr.
-                        vm.CurrentTool = EditorTool.Resize
+                        ' Über den Befehl wie der Knopf: er fragt nach einem offenen Schritt.
+                        vm.SetToolCommand.Execute("Resize")
                         e.Handled = True
                     Case Key.T
                         ' SetToolCommand stellt das Werkzeug samt Platzierungsart scharf (derselbe Weg

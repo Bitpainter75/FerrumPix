@@ -240,7 +240,12 @@ Namespace ViewModels
 
         ''' <summary>Traegt eine verfeinerte Masche einen sichtbaren Versatz?</summary>
         Private Function LiquifyCellsMoved() As Boolean
-            For Each cell In _liquifyCells.Values
+            Return CellsMoved(_liquifyCells)
+        End Function
+
+        Private Shared Function CellsMoved(cells As IDictionary(Of Integer, RefinedCell)) As Boolean
+            If cells Is Nothing Then Return False
+            For Each cell In cells.Values
                 For i = 0 To cell.DX.Length - 1
                     If Math.Abs(cell.DX(i)) > 0.0005 OrElse Math.Abs(cell.DY(i)) > 0.0005 Then Return True
                 Next

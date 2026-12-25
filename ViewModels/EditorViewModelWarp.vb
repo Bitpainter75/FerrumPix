@@ -2158,18 +2158,8 @@ Namespace ViewModels
                 ' und beurteilen kann. Gitter, Linien und Hülle bleiben beim Umschalten bewusst
                 ' stehen, damit man zu ihnen zurückkehren kann; sie dürfen deshalb nicht als
                 ' unsichtbarer Nebenbestandteil einer Transaktion gelten.
-                Select Case _warpMode
-                    Case "Gitter"
-                        Return HasWarpGridChanges
-                    Case "Linien"
-                        Return HasLineChanges
-                    Case "Verformen"
-                        Return HasEnvelopeChanges
-                    Case "Liquify"
-                        Return HasLiquifyChanges
-                    Case Else
-                        Return False
-                End Select
+                ' Fuer den Weg aus dem Bild zaehlen alle Arten (OpenImageWarpKinds).
+                Return HasLiveWarp(_warpMode)
             End Get
         End Property
 
@@ -2180,32 +2170,14 @@ Namespace ViewModels
         ''' hat, sucht sie zuerst.</summary>
         Public Sub ApplyOpenWarpTransaction()
             If Not HasOpenWarpTransaction Then Return
-            Select Case _warpMode
-                Case "Gitter"
-                    ApplyWarpGrid()
-                Case "Linien"
-                    ApplyLineWarp()
-                Case "Verformen"
-                    ApplyEnvelopeWarp()
-                Case "Liquify"
-                    ApplyLiquifyWarp()
-            End Select
+            ApplyImageWarp(_warpMode)
         End Sub
 
         ''' <summary>Die offene Verzerrung verwerfen - der Escape-Taste. Zurück auf gerade, nichts
         ''' wird übernommen.</summary>
         Public Sub DiscardOpenWarpTransaction()
             If Not HasOpenWarpTransaction Then Return
-            Select Case _warpMode
-                Case "Gitter"
-                    ResetWarpGrid()
-                Case "Linien"
-                    ResetLines()
-                Case "Verformen"
-                    ResetEnvelope()
-                Case "Liquify"
-                    ResetLiquify()
-            End Select
+            ResetImageWarpKind(_warpMode)
             StatusText = LocalizationService.T("Verzerrung verworfen")
         End Sub
 

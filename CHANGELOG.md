@@ -17,8 +17,18 @@
   so you can change it later. For JPEG, PNG and WebP you choose between the file itself and a copy. If crop by
   dragging is on, the frame now stays in the viewer instead of opening the editor.
 
+- **Show spots.** The repair brush and the clone stamp have a new switch that shows the picture in gray, so
+  that sensor dust stands out as dark dots. "Sensitivity" brings out fainter spots. The brush works as usual,
+  and the view stays on when you move to the next picture.
+
 ### Changes
 
+- **Batch rename: all or nothing.** If one file cannot be renamed, every file gets its old name back,
+  including sidecar files and Live Photo videos. Names can now be swapped or shifted within a batch, and a
+  batch interrupted by a crash is put right at the next start.
+- **Unapplied steps in the editor.** If a crop, rotation, new image or canvas size or a warp is not applied
+  yet, FerrumPix now asks before you leave the picture, close the window or switch tools. You can apply it,
+  discard it or stay. Before, it could be lost without a word.
 - **Larger panoramas.** A panorama can now have up to 175 megapixels.
 - **Copy path for several pictures.** With several pictures selected, Copy path now copies all their paths,
   one per line.
@@ -46,6 +56,13 @@
   correctly.
 - **Removing a location removes it completely.** For JPEG, PNG and WebP the coordinates now also leave the
   XMP inside the file.
+- **Removing single details from PNG and WebP.** Remove metadata now also takes location and copyright out of
+  the EXIF data and text blocks of these files. If a file cannot be cleaned safely, it stays unchanged and is
+  no longer counted as cleaned.
+- **Clearing the copyright.** Compare metadata now removes it from PNG and WebP files too, and in JPEG also
+  from the embedded XMP and IPTC.
+- **Data after the end of a PNG.** Writing keywords, ratings or descriptions no longer discards it.
+- **Color labels from Spanish and Italian Lightroom.** Red, yellow and purple are now recognized.
 - **Deselected details stay out of the new file.** If you turn off location or copyright when saving,
   exporting or converting, PNG, WebP, TIFF and JPEG XL files no longer contain them. In JPEG XL this also
   applies to rating, label, keywords and description.

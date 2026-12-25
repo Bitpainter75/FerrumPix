@@ -362,6 +362,8 @@ Namespace ViewModels
             PerformanceTraceService.Measure("Editor: Blit", Sub() BlitSceneRegionToDisplayCore(rect))
             ' Steht eine Ansicht unter ALT, folgt sie der neuen Szene (EditorViewModelAltPreview.vb).
             If _altPreviewTarget.Length > 0 Then RefreshAltPreview()
+            ' Dasselbe fuer "Flecken anzeigen" (EditorViewModelDustView.vb).
+            RefreshDustView()
         End Sub
 
         Private Sub BlitSceneRegionToDisplayCore(rect As SKRectI)
@@ -902,6 +904,7 @@ Namespace ViewModels
         ''' Assets werden dagegen ausdrücklich entfernt; nach dem Fensterende kann sie kein Undo-/Redo-
         ''' Eintrag mehr erreichen.</summary>
         Public Sub ShutdownSceneWork()
+            SuspendDustView()
             _sceneContentVersion += 1
             _sceneRegionPendingRect = SKRectI.Empty
             _sceneRegionPendingNeedsBlendExpansion = False

@@ -472,6 +472,22 @@
                                                  Minimum="0" Maximum="100" Increment="1"
                                                  FormatString="F0" />
                     </Grid>
+                    <!-- Reine Ansicht, nur beim Reparaturpinsel und beim Stempel (EditorViewModelDustView.vb). -->
+                    <CheckBox Content="Flecken anzeigen" IsChecked="{Binding ShowDustView}"
+                              IsVisible="{Binding IsDustViewAvailable}"
+                              FontSize="{DynamicResource FP.Font.Small}"
+                              ToolTip.Tip="Zeigt das Bild grau, damit Sensorstaub auffällt: dunkle Punkte sind Staub, helle Punkte helle Flecken. Der Pinsel arbeitet wie gewohnt" />
+                    <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center" IsVisible="{Binding ShowDustView}">
+                        <TextBlock Text="Empfindlichkeit" Foreground="{DynamicResource FP.Text.Secondary}"
+                                   VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
+                        <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100"
+                                           DefaultValue="50"
+                                           Value="{Binding DustSensitivity}" Margin="0,0" />
+                        <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
+                                                 Value="{Binding DustSensitivity, Mode=TwoWay}"
+                                                 Minimum="0" Maximum="100" Increment="1"
+                                                 FormatString="F0" />
+                    </Grid>
                     <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
                         <TextBlock Text="{Binding RetouchHintText}"
                                    Foreground="{DynamicResource FP.Text.Muted}"

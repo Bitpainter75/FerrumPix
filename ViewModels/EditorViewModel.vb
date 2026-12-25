@@ -6273,10 +6273,13 @@ Namespace ViewModels
             _documentLoadDepth += 1
             ' Die Ansicht unter ALT gehoert zum alten Bild.
             EndAltPreview()
+            ' Die Fleckenansicht auch; ihr Schalter bleibt an, und das neue Bild rechnet sie neu.
+            SuspendDustView()
         End Sub
 
         Private Sub EndDocumentLoad()
             _documentLoadDepth = Math.Max(0, _documentLoadDepth - 1)
+            RefreshDustView()
         End Sub
 
         Private Sub SetDocumentLoading(value As Boolean)
@@ -6575,6 +6578,8 @@ Namespace ViewModels
                     ' sehen. Ausserhalb davon lagen die Markierungen ueber einem Bild, an dem man
                     ' ganz anders arbeitet, und der Schalter dafuer war nicht mehr zu sehen.
                     If Not IsClippingWarningAvailable Then ShowClippingWarning = False
+                    ' "Flecken anzeigen" gibt es nur beim Reparaturpinsel und beim Stempel.
+                    UpdateDustViewAvailability()
                     ' Die beim Werkzeug gewählte Objektart gilt nur in den Werkzeugen, die Objekte setzen.
                     If Not IsArmedInsertTool(value) Then ArmedInsertKind = ""
                     Me.RaisePropertyChanged(NameOf(ShowInsertTextButton))
@@ -19060,9 +19065,9 @@ Namespace ViewModels
             Get
                 ' Ein Strich auf einer Ebene setzt den Merker erst, wenn sein Ergebnis da ist. Bis
                 ' dahin zaehlt er hier mit, sonst ginge er beim schnellen Weiterblaettern verloren.
-                ' Dasselbe gilt fuer eine offene Verzerrung am Bild: sie steht noch nicht im Rezept,
-                ' und jeder Weg hinaus muss erst fragen (ConfirmPendingWarpAsync).
-                Return _hasChanges OrElse HasPendingLayerEdits() OrElse HasOpenWarpTransaction
+                ' Dasselbe gilt fuer einen offenen Schritt (Transformieren, Bildgroesse, Verzerren): er
+                ' steht noch nicht im Rezept, und jeder Weg hinaus muss erst fragen (ConfirmOpenStepAsync).
+                Return _hasChanges OrElse HasPendingLayerEdits() OrElse HasOpenToolStep
             End Get
         End Property
 
@@ -20712,12 +20717,13 @@ Namespace ViewModels
             SetToolCommand = ReactiveCommand.CreateFromTask(Of String)(Async Function(toolName) As Task
                                                                    Dim normalizedToolName = If(toolName, "").Trim().ToLowerInvariant()
 
-                                                                   ' ERST FRAGEN, DANN WECHSELN. Das Transformieren hat einen eigenen
-                                                                   ' Anwenden-Knopf, und der Werkzeugwechsel wirft weg, was nicht
-                                                                   ' bestaetigt wurde - siehe ConfirmPendingTransformAsync. Ins eigene
-                                                                   ' Werkzeug zurueck wird nicht gefragt: dort geht die Arbeit weiter.
-                                                                   If _currentTool = EditorTool.Transform AndAlso normalizedToolName <> "transform" Then
-                                                                       If Not Await ConfirmPendingTransformAsync("das Werkzeug wechselst") Then Return
+                                                                   ' ERST FRAGEN, DANN WECHSELN. Transformieren, Bildgroesse und
+                                                                   ' Verzerren haben eigene Anwenden-Knoepfe, und der Werkzeugwechsel
+                                                                   ' wirft weg, was nicht bestaetigt wurde - siehe ConfirmOpenStepAsync.
+                                                                   ' Ins eigene Werkzeug zurueck wird nicht gefragt: dort geht die
+                                                                   ' Arbeit weiter.
+                                                                   If Not String.Equals(_currentTool.ToString(), normalizedToolName, StringComparison.OrdinalIgnoreCase) Then
+                                                                       If Not Await ConfirmOpenStepAsync(toolSwitch:=True) Then Return
                                                                    End If
 
                                                                    Select Case normalizedToolName
@@ -25056,6 +25062,7 @@ Namespace ViewModels
             DisposeRetouchLiveBuffers()
             ClearRetouchLivePatch()
             ResetZoomDetail()
+            SuspendDustView()
             ' Szene-Felder zuruecksetzen - siehe Kommentar in PreparePreviewSource.
             _annotationDirtyRect = SKRectI.Empty
             _sceneRegionPendingRect = SKRectI.Empty
@@ -27596,60 +27603,11 @@ Namespace ViewModels
             Return True
         End Function
 
-        ''' <summary>Die Frage vor dem Verlassen des Transformieren-Werkzeugs: es hat einen eigenen
-        ''' Anwenden-Knopf, und was nicht bestaetigt wurde, wirft der Werkzeugwechsel weg
-        ''' (<see cref="DiscardUncommittedToolEdits"/>). Ohne Frage war eine gezogene Lage damit
-        ''' still verloren - dieselbe Lage, fuer die der Betrachter mit
-        ''' <c>ConfirmPendingRotationAsync</c> schon lange fragt.
-        '''
-        ''' Sie fragt NUR, wenn es etwas zu uebernehmen gibt (<see cref="CanApplyTransform"/>), und
-        ''' die Antwort "verwerfen" macht nichts weiter: das Zuruecknehmen macht der Werkzeugwechsel
-        ''' selbst, an genau EINER Stelle.</summary>
-        ''' <returns>False heisst: der Nutzer will bleiben - der Wechsel unterbleibt.</returns>
-        Public Async Function ConfirmPendingTransformAsync(actionDescription As String) As Task(Of Boolean)
-            If _currentTool <> EditorTool.Transform Then Return True
-            If Not CanApplyTransform Then Return True
-            If _mainVm Is Nothing Then Return True
-
-            Dim apply = Await _mainVm.ShowConfirmAsync(
-                LocalizationService.T("Transformieren anwenden?"),
-                String.Format(
-                    LocalizationService.T("Zuschnitt und Lage sind noch nicht übernommen. Sollen sie angewendet werden, bevor du {0}?"),
-                    LocalizationService.T(actionDescription)),
-                LocalizationService.T("Anwenden"),
-                LocalizationService.T("Verwerfen"))
-            If apply Then Await ApplyTransformAsync()
-            Return True
-        End Function
-
-        ''' <summary>Dieselbe Frage fuer eine offene Verzerrung am Bild, vor dem Verlassen des Bildes:
-        ''' sie steht nur im Arbeitsstand und kaeme weder in die Datei noch ins Rezept. Angewendet
-        ''' steht sie sofort in der Geometriekette (<see cref="ApplyNodeWarp"/>), die Frage nach dem
-        ''' Speichern und das automatische Speichern danach sehen sie also schon.
-        '''
-        ''' Gemeint ist nur die sichtbare Art (<see cref="HasOpenWarpTransaction"/>).</summary>
-        ''' <returns>False heisst: der Nutzer will bleiben, die Verzerrung bleibt offen.</returns>
-        Private Async Function ConfirmPendingWarpAsync() As Task(Of Boolean)
-            If Not HasOpenWarpTransaction Then Return True
-            If _mainVm Is Nothing Then Return True
-
-            Dim choice = Await _mainVm.ShowApplyOrDiscardAsync(
-                LocalizationService.T("Verzerren"),
-                LocalizationService.T("Anwenden übernimmt die Verzerrung ins Rezept: Masken und eingefügte Objekte gehen mit, und beim nächsten Öffnen steht sie wieder da."))
-            If choice = SaveChangesDialogResult.Cancelled Then Return False
-            If choice = SaveChangesDialogResult.Save Then
-                ApplyOpenWarpTransaction()
-            Else
-                DiscardOpenWarpTransaction()
-            End If
-            Return True
-        End Function
-
         Public Async Function ConfirmSaveBeforeLeavingAsync(actionDescription As String) As Task(Of Boolean)
             RestoreAllCurveCompares()
             RestoreAllAdjustmentGroupCompares()
             RaiseEvent LeavingDocument(Me, EventArgs.Empty)
-            If Not Await ConfirmPendingWarpAsync() Then Return False
+            If Not Await ConfirmOpenStepAsync() Then Return False
             If Not HasUnsavedChanges Then Return True
             If _mainVm Is Nothing Then Return True
 
@@ -30544,7 +30502,10 @@ Namespace ViewModels
             ClearAutoAdjustState()
             ' STRG+H gilt nur fuer das Bild, an dem man gerade arbeitet.
             IsSelectionOverlayHidden = False
-            If resetTool Then _currentTool = EditorTool.Transform
+            If resetTool Then
+                _currentTool = EditorTool.Transform
+                UpdateDustViewAvailability()
+            End If
             ' Die Tonwertkurve beginnt jedes Bild im RGB-Kanal. Blieb der Kanal des vorigen Bildes
             ' stehen, oeffnete ein neues Bild etwa im Rotkanal, und wer dann an der Kurve zog,
             ' faerbte ungewollt ein, statt die Helligkeit zu formen.
@@ -30573,8 +30534,15 @@ Namespace ViewModels
             _pixelEditLayer.ResetActiveStroke()
             _isEraserMode = False
             _eraserFillColor = "#00FFFFFF"
-            _isCloneMode = False
-            _isRepairMode = False
+            ' Wer mit "Flecken anzeigen" eine Serie durchgeht, behaelt Reparaturpinsel oder Stempel:
+            ' mit dem Rueckfall auf Verwischen ginge die Ansicht bei jedem Bild aus. Der Quellpunkt des
+            ' Stempels gehoert dagegen zum vorigen Bild.
+            If _showDustView Then
+                ClearCloneSource()
+            Else
+                _isCloneMode = False
+                _isRepairMode = False
+            End If
             ' Groesse und Haerte kommen aus dem gemerkten Stand der Werkzeuge, nicht mehr fest von
             ' den Werkswerten: sie gehoeren zur Hand und zur Arbeit, nicht zum Bild. Deckkraft und
             ' Fluss beginnen je Bild neu.
@@ -35982,6 +35950,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(SelectedPaintMode))
             Me.RaisePropertyChanged(NameOf(IsCloneMode))
             Me.RaisePropertyChanged(NameOf(IsRepairMode))
+            UpdateDustViewAvailability()
             ' Verwischen <-> Reparatur <-> Stempel wechselt das Werkzeug nicht, wohl aber seinen Namen.
             Me.RaisePropertyChanged(NameOf(CurrentToolLabel))
             Me.RaisePropertyChanged(NameOf(CurrentToolIconSource))

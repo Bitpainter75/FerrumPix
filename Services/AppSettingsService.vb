@@ -1384,6 +1384,9 @@ Namespace Services
         ''' ziehen den Strich wie an einer Schnur hinterher. Ab Werk 100: beim Malen ist ein ruhiger
         ''' Strich der Normalfall, wer ihn genau am Zeiger will, stellt ab.
         Public Property BrushSmoothing As Integer = 100
+        ''' Empfindlichkeit von "Flecken anzeigen" beim Reparaturpinsel und beim Stempel, 0 bis 100.
+        ''' Der Schalter selbst wird nicht gemerkt.
+        Public Property EditorDustSensitivity As Double = 50
         ''' Eigene Gestenbelegung für Trackpads; standardmäßig aus, damit Mauswege unverändert bleiben.
         Public Property TrackpadMode As Boolean = False
         ''' Die Knoepfe in den Fusszeilen von Betrachter und Editor: das Mausrad hat ueber dem Bild keine
