@@ -1,3 +1,11 @@
+## Unreleased
+
+### Fixes
+
+- **Black result from JPEG and PNG.** Merging finished pictures to HDR, a focus stack or a panorama failed or
+  came out black, often with a note about uncertain alignment, when the files carried a very common sRGB color
+  profile. They are now read correctly.
+
 ## 1.0.5
 
 ### New

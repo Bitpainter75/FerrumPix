@@ -89,9 +89,12 @@ Namespace Services
             End If
             Using codec = SKCodec.Create(path)
                 If codec Is Nothing Then Return Nothing
-                ' Ohne Farbraum am Ziel rechnet Skia nichts um: die Werte bleiben die der Datei.
-                Dim info As New SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.RgbaF16, SKAlphaType.Unpremul, Nothing)
-                Dim decoded As New SKBitmap(info)
+                ' Der Farbraum der Datei als Ziel: Skia rechnet nichts um, die Werte bleiben die der Datei.
+                ' Ohne Farbraum am Ziel gab Skia bei einem Profil mit Kurventabelle (das verbreitete
+                ' sRGB IEC61966-2.1) lauter Nullen und meldete trotzdem Erfolg. Das Bitmap selbst bleibt
+                ' ohne Farbraum, damit auch das Drehen nichts umrechnet.
+                Dim decoded As New SKBitmap(New SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.RgbaF16, SKAlphaType.Unpremul, Nothing))
+                Dim info As New SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.RgbaF16, SKAlphaType.Unpremul, codec.Info.ColorSpace)
                 Dim result = codec.GetPixels(info, decoded.GetPixels())
                 If result <> SKCodecResult.Success AndAlso result <> SKCodecResult.IncompleteInput Then
                     decoded.Dispose()
