@@ -1241,6 +1241,11 @@ Namespace Services
         ''' <c>GpuImageService</c> und <c>ImageProcessor.CheckGpuImageProcessing</c>).</summary>
         Public Property GpuImageProcessing As Boolean = True
 
+        ''' <summary>Wie oft zuletzt eine Sitzung mitten in der Arbeit der Karte endete
+        ''' (<c>GpuImageService.StartFromSettings</c>). Kein Schalter: der Schutz zaehlt hier, statt
+        ''' <see cref="GpuImageProcessing"/> zu ueberschreiben.</summary>
+        Public Property GpuImageCrashCount As Integer = 0
+
         ''' <summary>Den Reglerzug an Licht und Farbe direkt auf der Grafikkarte des Fensters zeigen
         ''' (Controls.GpuDragDisplay). Unabhaengig von <see cref="GpuImageProcessing"/>: es rechnet
         ''' nur die Anzeige waehrend des Zugs, nie das gespeicherte Bild. Ab Werk an; wirksam nur

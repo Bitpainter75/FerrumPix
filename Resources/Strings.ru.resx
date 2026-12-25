@@ -6159,8 +6159,8 @@
   <data name="Gepr_ft_0_rechnet_wie_der_Prozessor_aber_langsam_14e19046" xml:space="preserve">
     <value>Проверено: {0} считает так же, как процессор, но медленнее ({1} мс против {2} мс). Обработка изображений выполняется на процессоре.</value>
   </data>
-  <data name="FerrumPix_wurde_beim_letzten_Mal_mitten_in_der_A_d8285ad4" xml:space="preserve">
-    <value>В прошлый раз FerrumPix завершился посреди работы видеокарты. Поэтому переключатель выключен; включите его снова, чтобы повторить попытку.</value>
+  <data name="FerrumPix_wurde_wiederholt_mitten_in_der_Arbeit__2c967ba9" xml:space="preserve">
+    <value>FerrumPix неоднократно завершался во время работы видеокарты. Обработка изображений выполняется на процессоре, пока переключатель не будет выключен и снова включён.</value>
   </data>
   <data name="Noch_nicht_gepr_ft_2dd7563d" xml:space="preserve">
     <value>Ещё не проверено.</value>

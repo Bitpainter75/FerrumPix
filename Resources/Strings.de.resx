@@ -6158,8 +6158,8 @@
   <data name="Gepr_ft_0_rechnet_wie_der_Prozessor_aber_langsam_14e19046" xml:space="preserve">
     <value>Geprüft: {0} rechnet wie der Prozessor, aber langsamer ({1} ms gegen {2} ms). Die Bildbearbeitung rechnet auf dem Prozessor.</value>
   </data>
-  <data name="FerrumPix_wurde_beim_letzten_Mal_mitten_in_der_A_d8285ad4" xml:space="preserve">
-    <value>FerrumPix wurde beim letzten Mal mitten in der Arbeit der Grafikkarte beendet. Der Schalter ist deshalb aus; zum erneuten Versuch wieder einschalten.</value>
+  <data name="FerrumPix_wurde_wiederholt_mitten_in_der_Arbeit__2c967ba9" xml:space="preserve">
+    <value>FerrumPix wurde wiederholt mitten in der Arbeit der Grafikkarte beendet. Die Bildbearbeitung rechnet auf dem Prozessor, bis der Schalter einmal aus- und wieder eingeschaltet wird.</value>
   </data>
   <data name="Noch_nicht_gepr_ft_2dd7563d" xml:space="preserve">
     <value>Noch nicht geprüft.</value>

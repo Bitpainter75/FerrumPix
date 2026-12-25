@@ -4304,6 +4304,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _gpuImageProcessing = value Then Return
                 Me.RaiseAndSetIfChanged(_gpuImageProcessing, value)
+                If value Then GpuImageService.ResetAfterSwitch()
                 GpuImageService.Enabled = value
                 AppSettingsService.Update(Sub(s) s.GpuImageProcessing = _gpuImageProcessing)
                 Me.RaisePropertyChanged(NameOf(GpuImageProcessingStatusText))
@@ -4398,8 +4399,8 @@ Namespace ViewModels
         Public ReadOnly Property GpuImageProcessingStatusText As String
             Get
                 If _gpuImageCheckBusy Then Return LocalizationService.T("Die Grafikkarte wird geprüft")
-                If GpuImageService.SwitchedOffAfterCrash AndAlso Not _gpuImageProcessing Then
-                    Return LocalizationService.T("FerrumPix wurde beim letzten Mal mitten in der Arbeit der Grafikkarte beendet. Der Schalter ist deshalb aus; zum erneuten Versuch wieder einschalten.")
+                If GpuImageService.SwitchedOffAfterCrash AndAlso _gpuImageProcessing Then
+                    Return LocalizationService.T("FerrumPix wurde wiederholt mitten in der Arbeit der Grafikkarte beendet. Die Bildbearbeitung rechnet auf dem Prozessor, bis der Schalter einmal aus- und wieder eingeschaltet wird.")
                 End If
                 Dim check = ImageProcessor.LastGpuCheck
                 Select Case check.State

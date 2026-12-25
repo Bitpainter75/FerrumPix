@@ -34,6 +34,10 @@
 
 ### Fixes
 
+- **Graphics card switch turned itself off.** If FerrumPix was ended abruptly while the graphics card was
+  working, "Use the graphics card for image editing" was off at the next start. The switch now keeps the
+  position you gave it. Only if it happens repeatedly does FerrumPix use the processor until you turn the
+  switch off and on again.
 - **Lasso when merging.** While you draw around an area in the merge workspace, a moving dashed line
   now shows the path, as in the editor.
 - **File names with #.** A # in the name of a picture stays as it is in Save as, Batch rename and batch

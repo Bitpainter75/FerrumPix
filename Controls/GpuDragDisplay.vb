@@ -66,8 +66,8 @@ Namespace Controls
             End Get
         End Property
 
-        ''' <summary>True, wenn der Start eine liegengebliebene Marke fand: die letzte Sitzung endete
-        ''' mitten in den ersten Bildern der Kartenanzeige.</summary>
+        ''' <summary>True, wenn Sitzungen wiederholt mitten in den ersten Bildern der Kartenanzeige
+        ''' endeten und der Weg deshalb aus bleibt.</summary>
         Public Shared Property SwitchedOffAfterCrash As Boolean
 
         ''' <summary>Gemeldet auf dem Anzeigefaden, wenn ein Rahmen nicht auf der Karte entstand und
@@ -82,18 +82,40 @@ Namespace Controls
             End Get
         End Property
 
-        ''' <summary>Beim Start: liegt die Marke noch, bleibt der Weg fuer diese Sitzung aus und
-        ''' die Marke liegen, bis der Schalter einmal aus und wieder an geht.</summary>
+        ''' <summary>So viele Versuche in Folge, die in den ersten Bildern endeten, schalten den Weg
+        ''' ab. Einer genuegt nicht: ein harter Abbruch der Anwendung sieht genauso aus.</summary>
+        Friend Const AttemptLimit As Integer = 2
+        ''' <summary>Gescheiterte Versuche in Folge, wie die gefundene Marke sie zaehlt.</summary>
+        Private Shared _failedAttempts As Integer
+        Private Shared _exitHooked As Boolean
+
+        ''' <summary>Beim Start: nennt die liegengebliebene Marke genug gescheiterte Versuche, bleibt der
+        ''' Weg aus und die Marke liegen, bis der Schalter einmal aus und wieder an geht. Darunter
+        ''' gibt es einen weiteren Versuch, der sie ueberschreibt.</summary>
         Public Shared Sub StartFromSettings()
             Try
-                If IO.File.Exists(AppFolders.GpuDragDisplayMarkerPath) Then
+                _failedAttempts = ReadFailedAttempts()
+                If _failedAttempts >= AttemptLimit Then
                     SwitchedOffAfterCrash = True
-                    SwitchOff("die letzte Sitzung endete in den ersten Bildern der Kartenanzeige")
+                    SwitchOff("Sitzungen endeten wiederholt in den ersten Bildern der Kartenanzeige")
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("GpuDragDisplay", ex)
             End Try
         End Sub
+
+        ''' <summary>Die Marke traegt Zeit, Prozess und die Nummer des Versuchs, je eine Zeile. Eine
+        ''' aeltere traegt nur die Zeit und zaehlt als ein Versuch. Der laufende Versuch eines zweiten
+        ''' FerrumPix ist nicht gescheitert.</summary>
+        Private Shared Function ReadFailedAttempts() As Integer
+            If Not IO.File.Exists(AppFolders.GpuDragDisplayMarkerPath) Then Return 0
+            Dim lines = IO.File.ReadAllLines(AppFolders.GpuDragDisplayMarkerPath)
+            Dim pid = 0, attempts = 0
+            If lines.Length > 1 Then Integer.TryParse(lines(1), pid)
+            If lines.Length <= 2 OrElse Not Integer.TryParse(lines(2), attempts) Then attempts = 1
+            If NativeStartGuard.IsOtherRunningInstance(pid) Then attempts -= 1
+            Return Math.Max(0, attempts)
+        End Function
 
         ''' <summary>Der Schalter wurde neu eingeschaltet: Marke weg, neuer Versuch.</summary>
         Public Shared Sub ResetAfterSwitch()
@@ -102,6 +124,7 @@ Namespace Controls
             Catch
             End Try
             SwitchedOffAfterCrash = False
+            _failedAttempts = 0
             Volatile.Write(_offReason, "")
             _checkedContext = Nothing
             _checkPassed = False
@@ -171,9 +194,17 @@ Namespace Controls
         Private Shared Sub ArmMarker()
             If _markerArmed Then Return
             _markerArmed = True
+            If Not _exitHooked Then
+                _exitHooked = True
+                ' Ein normales Ende ist kein Absturz, auch wenn weniger Bilder gezeichnet wurden als
+                ' zum Wegraeumen noetig.
+                AddHandler AppDomain.CurrentDomain.ProcessExit, Sub(sender As Object, e As EventArgs)
+                                                                    If _markerArmed Then DisarmMarker()
+                                                                End Sub
+            End If
             Try
                 IO.Directory.CreateDirectory(IO.Path.GetDirectoryName(AppFolders.GpuDragDisplayMarkerPath))
-                IO.File.WriteAllText(AppFolders.GpuDragDisplayMarkerPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"))
+                IO.File.WriteAllText(AppFolders.GpuDragDisplayMarkerPath, String.Join(vbLf, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Environment.ProcessId, _failedAttempts + 1))
             Catch
                 ' Ohne Marke fehlt nur der Schutz beim naechsten Start.
             End Try
@@ -182,6 +213,7 @@ Namespace Controls
         Private Shared Sub DisarmMarker()
             Try
                 IO.File.Delete(AppFolders.GpuDragDisplayMarkerPath)
+                _failedAttempts = 0
             Catch
             End Try
         End Sub

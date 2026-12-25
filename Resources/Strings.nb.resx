@@ -6159,8 +6159,8 @@
   <data name="Gepr_ft_0_rechnet_wie_der_Prozessor_aber_langsam_14e19046" xml:space="preserve">
     <value>Kontrollert: {0} regner som prosessoren, men tregere ({1} ms mot {2} ms). Bildebehandlingen bruker prosessoren.</value>
   </data>
-  <data name="FerrumPix_wurde_beim_letzten_Mal_mitten_in_der_A_d8285ad4" xml:space="preserve">
-    <value>FerrumPix ble sist avsluttet midt i arbeidet til grafikkortet. Bryteren er derfor slått av; slå den på igjen for å prøve på nytt.</value>
+  <data name="FerrumPix_wurde_wiederholt_mitten_in_der_Arbeit__2c967ba9" xml:space="preserve">
+    <value>FerrumPix ble gjentatte ganger avsluttet mens grafikkortet arbeidet. Bilderedigeringen kjører på prosessoren til bryteren slås av og på igjen.</value>
   </data>
   <data name="Noch_nicht_gepr_ft_2dd7563d" xml:space="preserve">
     <value>Ikke kontrollert ennå.</value>

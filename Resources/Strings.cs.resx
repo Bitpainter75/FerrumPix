@@ -6159,8 +6159,8 @@
   <data name="Gepr_ft_0_rechnet_wie_der_Prozessor_aber_langsam_14e19046" xml:space="preserve">
     <value>Zkontrolováno: {0} počítá stejně jako procesor, ale pomaleji ({1} ms oproti {2} ms). Úpravy obrázků počítá procesor.</value>
   </data>
-  <data name="FerrumPix_wurde_beim_letzten_Mal_mitten_in_der_A_d8285ad4" xml:space="preserve">
-    <value>FerrumPix byl naposledy ukončen uprostřed práce grafické karty. Přepínač je proto vypnutý; pro nový pokus jej znovu zapněte.</value>
+  <data name="FerrumPix_wurde_wiederholt_mitten_in_der_Arbeit__2c967ba9" xml:space="preserve">
+    <value>FerrumPix byl opakovaně ukončen uprostřed práce grafické karty. Úpravy obrázků počítá procesor, dokud přepínač jednou nevypnete a znovu nezapnete.</value>
   </data>
   <data name="Noch_nicht_gepr_ft_2dd7563d" xml:space="preserve">
     <value>Zatím nezkontrolováno.</value>

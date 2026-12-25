@@ -4,6 +4,7 @@ Imports System.Diagnostics
 Imports System.Reflection
 Imports System.Runtime.InteropServices
 Imports System.Threading
+Imports System.Threading.Tasks
 Imports Avalonia
 Imports Avalonia.OpenGL
 Imports Avalonia.Platform
@@ -84,12 +85,12 @@ Namespace Services
         ''' Kontexts und jeder Auftrag); in einem gewaehlten Datenordner mit dem Rechnernamen, denn
         ''' sie gilt der Karte dieses Rechners (AppFolders.GpuBusyMarkerPath). Stuerzt der Treiber
         ''' ab, faengt kein Try das: der Prozess endet, und mit eingeschaltetem Schalter stuerzte
-        ''' er beim naechsten Bild wieder ab. Findet der naechste Start die Marke noch, schaltet er
-        ''' die Karte deshalb ab (<see cref="StartFromSettings"/>). Ein normales Ende raeumt sie weg
+        ''' er beim naechsten Bild wieder ab. Findet der naechste Start die Marke noch, zaehlt er sie;
+        ''' wiederholt es sich, bleibt die Karte aus (<see cref="StartFromSettings"/>). Ein normales Ende raeumt sie weg
         ''' (<see cref="DisarmMarkerAtExit"/>).</summary>
         Private Shared ReadOnly MarkerPath As String = AppFolders.GpuBusyMarkerPath
         ''' <summary>Gesetzt, wenn die Karte haengt: die Marke bleibt dann auch beim normalen Ende
-        ''' liegen, damit der naechste Start den Schalter abschaltet.</summary>
+        ''' liegen, damit die Karte beim naechsten Start aus bleibt.</summary>
         Private Shared _markerSticky As Boolean
         ''' <summary>Hat dieser Prozess die Marke je gesetzt? Nur dann raeumt er sie am Ende weg.</summary>
         Private Shared _markerUsed As Boolean
@@ -199,33 +200,74 @@ Namespace Services
             End Get
         End Property
 
-        ''' <summary>True, wenn dieser Start den Schalter ausgeschaltet hat, weil die letzte
-        ''' Sitzung mitten in der Arbeit der Karte endete (Marke gefunden). Die Einstellungen sagen
-        ''' das, bis der Schalter wieder eingeschaltet wird.</summary>
+        ''' <summary>True, wenn die Karte aus bleibt, weil Sitzungen wiederholt mitten in ihrer Arbeit
+        ''' endeten. Die Einstellungen sagen das, bis der Schalter aus und wieder an geht.</summary>
         Public Shared Property SwitchedOffAfterCrash As Boolean
 
-        ''' <summary>Beim Start der Anwendung: liegt die Marke noch, endete die letzte Sitzung im
-        ''' Treiber. Dann geht der Schalter aus, und der Grund steht in der Fehlerdatei. Setzt
-        ''' danach <see cref="Enabled"/> aus der Einstellung.</summary>
+        ''' <summary>So viele Abbrueche mitten in der Arbeit der Karte schalten sie ab. EINER genuegt
+        ''' nicht: dieselbe Spur hinterlaesst jedes harte Ende (Abschuss, Speichermangel, Strom).</summary>
+        Friend Const CrashLimit As Integer = 2
+        ''' <summary>Nach so vielen fehlerfreien Auftraegen einer Sitzung zaehlen fruehere Abbrueche nicht mehr.</summary>
+        Private Const JobsUntilCrashCountCleared As Long = 100
+        Private Shared _crashCountPending As Integer
+
+        ''' <summary>Beim Start der Anwendung: liegt die Marke eines beendeten Prozesses noch, endete er
+        ''' mitten in der Arbeit der Karte. Gezaehlt wird in den Einstellungen; ab
+        ''' <see cref="CrashLimit"/> bleibt die Karte aus. Eine haengende Karte zaehlt sofort voll. DER
+        ''' SCHALTER SELBST BLEIBT, WIE DER NUTZER IHN GESTELLT HAT.</summary>
         Public Shared Sub StartFromSettings()
             Dim leftover As String = Nothing
             Try
                 If IO.File.Exists(MarkerPath) Then
                     leftover = IO.File.ReadAllText(MarkerPath)
-                    IO.File.Delete(MarkerPath)
+                    If NativeStartGuard.IsOtherRunningInstance(MarkerProcessId(leftover)) Then
+                        ' Ein zweites FerrumPix rechnet gerade: kein Absturz, und die Marke gehoert ihm.
+                        leftover = Nothing
+                    Else
+                        IO.File.Delete(MarkerPath)
+                    End If
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("GpuImage", ex)
             End Try
-            If leftover IsNot Nothing AndAlso AppSettingsService.Load().GpuImageProcessing Then
-                AppSettingsService.Update(Sub(s) s.GpuImageProcessing = False)
-                SwitchedOffAfterCrash = True
+            Dim settings = AppSettingsService.Load()
+            Dim crashes = Math.Max(0, settings.GpuImageCrashCount)
+            If leftover IsNot Nothing AndAlso settings.GpuImageProcessing Then
+                crashes = If(leftover.Contains(HangMark, StringComparison.Ordinal), CrashLimit, Math.Min(CrashLimit, crashes + 1))
+                Dim counted = crashes
+                AppSettingsService.Update(Sub(s) s.GpuImageCrashCount = counted)
                 DiagnosticLogService.LogException("GpuImage", New GpuUnavailableException(
-                    $"Die letzte Sitzung endete mitten in der Arbeit der Grafikkarte ({leftover.Trim()}). " &
-                    "Der Schalter ist deshalb ausgeschaltet, die Bildbearbeitung rechnet auf dem Prozessor."))
+                    $"Eine Sitzung endete mitten in der Arbeit der Grafikkarte ({leftover.Trim()}), Zaehler {crashes} von {CrashLimit}. " &
+                    If(crashes >= CrashLimit, "Die Bildbearbeitung rechnet auf dem Prozessor, bis der Schalter aus und wieder an geht.",
+                       "Die Karte bekommt einen weiteren Versuch.")))
             End If
-            Enabled = AppSettingsService.Load().GpuImageProcessing
+            Volatile.Write(_crashCountPending, crashes)
+            SwitchedOffAfterCrash = settings.GpuImageProcessing AndAlso crashes >= CrashLimit
+            Enabled = settings.GpuImageProcessing AndAlso Not SwitchedOffAfterCrash
         End Sub
+
+        ''' <summary>Der Nutzer hat den Schalter eingeschaltet: neuer Versuch, der Zaehler faellt.</summary>
+        Public Shared Sub ResetAfterSwitch()
+            SwitchedOffAfterCrash = False
+            ClearCrashCount()
+        End Sub
+
+        Private Shared Sub ClearCrashCount()
+            If Interlocked.Exchange(_crashCountPending, 0) = 0 AndAlso AppSettingsService.Load().GpuImageCrashCount = 0 Then Return
+            AppSettingsService.Update(Sub(s) s.GpuImageCrashCount = 0)
+        End Sub
+
+        ''' <summary>Woran die Marke einer haengenden Karte zu erkennen ist.</summary>
+        Private Const HangMark As String = "haengt"
+        Private Const MarkerPidPrefix As String = "pid="
+
+        ''' <summary>Der Prozess, der die Marke geschrieben hat; 0, wenn sie keinen nennt.</summary>
+        Private Shared Function MarkerProcessId(marker As String) As Integer
+            Dim at = marker.LastIndexOf(MarkerPidPrefix, StringComparison.Ordinal)
+            Dim pid = 0
+            If at >= 0 Then Integer.TryParse(marker.Substring(at + MarkerPidPrefix.Length).Trim(), pid)
+            Return pid
+        End Function
 
         ''' <summary>Was <see cref="ApplyRenderOffloadEnvironment"/> beim Start gesetzt hat, leer, wenn
         ''' nichts. Fuer das Protokoll und die Einstellungen.</summary>
@@ -251,7 +293,7 @@ Namespace Services
             If Not OperatingSystem.IsLinux() Then Return
             Try
                 Dim settings = AppSettingsService.Load()
-                If Not settings.GpuImageProcessing Then Return
+                If Not settings.GpuImageProcessing OrElse settings.GpuImageCrashCount >= CrashLimit Then Return
                 For Each name In {"DRI_PRIME", "__NV_PRIME_RENDER_OFFLOAD", "__GLX_VENDOR_LIBRARY_NAME"}
                     If Not String.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)) Then Return
                 Next
@@ -376,7 +418,7 @@ Namespace Services
             Volatile.Write(_markerUsed, True)
             Try
                 IO.Directory.CreateDirectory(IO.Path.GetDirectoryName(MarkerPath))
-                IO.File.WriteAllText(MarkerPath, $"{what}; {If(_renderer, "")}; {DateTime.Now:yyyy-MM-dd HH:mm:ss}")
+                IO.File.WriteAllText(MarkerPath, $"{what}; {If(_renderer, "")}; {DateTime.Now:yyyy-MM-dd HH:mm:ss}; {MarkerPidPrefix}{Environment.ProcessId}")
             Catch
                 ' Ohne Marke fehlt nur der Schutz beim naechsten Start; die Arbeit selbst geht.
             End Try
@@ -516,7 +558,9 @@ Namespace Services
                 Return False
             End If
             result = value
-            Interlocked.Increment(_completedJobs)
+            If Interlocked.Increment(_completedJobs) >= JobsUntilCrashCountCleared AndAlso Volatile.Read(_crashCountPending) > 0 Then
+                Dim ignored = Task.Run(Sub() ClearCrashCount())
+            End If
             Return True
         End Function
 
