@@ -1,4 +1,5 @@
 Imports System
+Imports System.Linq
 
 Namespace Services
 
@@ -28,6 +29,28 @@ Namespace Services
                 $"beim Beenden nicht rechtzeitig geschrieben: Stichwoerter fertig={keywordsDone}, Bewertungen fertig={marksDone}")
             Return False
         End Function
+
+        ''' <summary>Haelt beide Schreiber an, bis das Ergebnis freigegeben wird, und wartet auf die
+        ''' Dateien, die gerade geschrieben werden (<see cref="PendingFileQueue.Hold"/>).</summary>
+        Friend Shared Function Hold() As IDisposable
+            Return New WriterHold(KeywordFileWriter.Hold().Append(CatalogMarkFileWriter.Hold()).ToArray())
+        End Function
+
+        Private NotInheritable Class WriterHold
+            Implements IDisposable
+
+            Private ReadOnly _holds As IDisposable()
+
+            Friend Sub New(holds As IDisposable())
+                _holds = holds
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                For Each held In _holds
+                    held.Dispose()
+                Next
+            End Sub
+        End Class
 
     End Class
 

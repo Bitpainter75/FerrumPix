@@ -8238,11 +8238,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Použít Transformovat?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>Výřez a poloha ještě nejsou použity. Použít je, než {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>Výřez a poloha ještě nejsou použity.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>přepneš nástroj</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Zatím nepoužito: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Model</value>
@@ -15747,4 +15747,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>Nedostupné složky: {0}</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Zobrazit skvrny</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Citlivost</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Zobrazí obrázek šedě, aby vynikl prach na snímači: tmavé body jsou prach, světlé body světlé skvrny. Štětec pracuje jako obvykle</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>Složku a soubory v ní nelze přejmenovat společně.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Přerušené dávkové přejmenování bylo dokončeno. Všechny soubory mají nové názvy: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Přerušené dávkové přejmenování bylo vráceno zpět. Všechny soubory mají opět původní názvy: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Dávkové přejmenování se nepodařilo zcela vrátit zpět. FerrumPix to dokončí, jakmile budou soubory opět dostupné. Dotčené soubory:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Přejmenování…</value></data>
 </root>

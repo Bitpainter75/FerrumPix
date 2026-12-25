@@ -8238,11 +8238,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Transformeren toepassen?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>Het uitsnijden en de stand zijn nog niet toegepast. Toepassen voordat u {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>Het uitsnijden en de stand zijn nog niet toegepast.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>van gereedschap wisselt</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Nog niet toegepast: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Model</value>
@@ -15747,4 +15747,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} mappen niet bereikbaar</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Vlekken tonen</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Gevoeligheid</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Toont de afbeelding in grijs zodat sensorstof opvalt: donkere punten zijn stof, lichte punten zijn lichte vlekken. Het penseel werkt zoals altijd</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>Een map en bestanden daarin kunnen niet samen worden hernoemd.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Een onderbroken batch hernoemen is voltooid. Alle bestanden hebben hun nieuwe naam: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Een onderbroken batch hernoemen is ongedaan gemaakt. Alle bestanden hebben hun oude naam terug: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Het batch hernoemen kon niet volledig ongedaan worden gemaakt. FerrumPix rondt dit af zodra de bestanden weer bereikbaar zijn. Betreft:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Wordt hernoemd…</value></data>
 </root>

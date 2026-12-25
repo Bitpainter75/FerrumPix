@@ -8238,11 +8238,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Använd Transformera?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>Beskärningen och riktningen är ännu inte använda. Ska de användas innan du {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>Beskärningen och riktningen är ännu inte använda.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>byter verktyg</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Ännu inte använt: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Modell</value>
@@ -15747,4 +15747,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} mappar kan inte nås</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Visa fläckar</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Känslighet</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Visar bilden i grått så att sensordamm syns tydligt: mörka prickar är damm, ljusa prickar är ljusa fläckar. Penseln fungerar som vanligt</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>En mapp och filer i den kan inte byta namn tillsammans.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Ett avbrutet namnbyte i grupp har slutförts. Alla filer har sina nya namn: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Ett avbrutet namnbyte i grupp har ångrats. Alla filer har sina gamla namn igen: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Namnbytet i grupp kunde inte ångras helt. FerrumPix gör klart det så snart filerna går att nå igen. Berörda:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Byter namn…</value></data>
 </root>

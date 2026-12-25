@@ -8198,11 +8198,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Appliquer Transformer ?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>Le recadrage et l'orientation ne sont pas encore appliqués. Les appliquer avant de {0} ?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>Le recadrage et l'orientation ne sont pas encore appliqués.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>changer d'outil</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Pas encore appliqué : {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Modèle</value>
@@ -15707,4 +15707,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} dossiers inaccessibles</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Afficher les taches</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Sensibilité</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Affiche l’image en gris pour faire ressortir la poussière du capteur : les points sombres sont de la poussière, les points clairs des taches claires. Le pinceau fonctionne comme d’habitude</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>Un dossier et les fichiers qu'il contient ne peuvent pas être renommés ensemble.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Un renommage par lot interrompu a été terminé. Tous les fichiers portent leur nouveau nom : {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Un renommage par lot interrompu a été annulé. Tous les fichiers ont retrouvé leur ancien nom : {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Le renommage par lot n'a pas pu être entièrement annulé. FerrumPix terminera dès que les fichiers seront de nouveau accessibles. Fichiers concernés :</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Renommage…</value></data>
 </root>

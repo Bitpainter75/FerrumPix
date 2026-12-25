@@ -11306,7 +11306,7 @@ Namespace ViewModels
         ''' ist wichtig, weil diese Methode auch vom FileSystemWatcher und nach Dateioperationen
         ''' gerufen wird - ein grosser Ordner durfte die Bedienung dabei nicht anhalten.</para></summary>
         Private Async Function SyncFolderItemsAsync() As Task
-            If _isVirtualFolder Then Return
+            If _isVirtualFolder OrElse _batchRenameRunning Then Return
             If String.IsNullOrEmpty(_currentFolder) Then Return
 
             Dim folderPath = _currentFolder
@@ -13244,19 +13244,19 @@ Namespace ViewModels
             If _focusedStackPaths.Remove(oldPath) Then _focusedStackPaths.Add(newPath)
         End Sub
 
-        ''' <summary>Dasselbe fuer ein Stapel-Umbenennen; getauscht wird nur, was wirklich am neuen
-        ''' Ort liegt, damit ein mittendrin abgebrochener Lauf keine Datei aus der Serie nimmt.</summary>
+        ''' <summary>Dasselbe fuer ein gelungenes Stapel-Umbenennen. Erst alle alten Pfade heraus,
+        ''' dann die neuen hinein: der neue Name des einen kann der alte des anderen sein. Was am neuen
+        ''' Ort nicht liegt, bleibt, wie es war.</summary>
         Private Sub MoveStackFocusPaths(mappings As IEnumerable(Of BatchRenameMapping))
             If _focusedStackPaths Is Nothing OrElse mappings Is Nothing Then Return
-            For Each mapping In mappings
-                If mapping Is Nothing OrElse String.IsNullOrEmpty(mapping.TargetPath) Then Continue For
-                ' Aendert sich nur die Schreibweise, gibt es auf einem Laufwerk ohne Unterscheidung
-                ' beide Namen; dann sagt die Ordnerliste, ob schon umbenannt ist.
-                If File.Exists(mapping.TargetPath) AndAlso
-                   (Not File.Exists(mapping.SourcePath) OrElse
-                    (CaseOnlyRename.IsSameEntry(mapping.SourcePath, mapping.TargetPath) AndAlso CaseOnlyRename.IsListedAs(mapping.TargetPath))) Then
-                    MoveStackFocusPath(mapping.SourcePath, mapping.TargetPath)
-                End If
+            Dim renamed = mappings.
+                Where(Function(m) m IsNot Nothing AndAlso Not String.IsNullOrEmpty(m.TargetPath) AndAlso _focusedStackPaths.Contains(m.SourcePath) AndAlso
+                                  File.Exists(m.TargetPath)).ToList()
+            For Each mapping In renamed
+                _focusedStackPaths.Remove(mapping.SourcePath)
+            Next
+            For Each mapping In renamed
+                _focusedStackPaths.Add(mapping.TargetPath)
             Next
         End Sub
 
@@ -14990,77 +14990,10 @@ Namespace ViewModels
             Return result
         End Function
 
-        ''' <summary>Die Ziele eines Stapel-Umbenennens, die belegt sind, in der Reihenfolge des
-        ''' Laufs gedacht: ein Ziel, das eine fruehere Zuordnung desselben Laufs frei macht, gilt
-        ''' als frei; eines, das schon eine fruehere bekommt, als belegt. Dazu eine fremde
-        ''' Begleitdatei am Ziel (ThrowIfTargetSidecarConflict). Liest nur, aendert nichts.</summary>
-        Private Shared Function TakenBatchRenameTargets(mappings As IEnumerable(Of BatchRenameMapping)) As List(Of String)
-            Dim taken As New List(Of String)()
-            Dim vacated As New HashSet(Of String)(PathIdentity.Comparer)
-            Dim claimed As New HashSet(Of String)(PathIdentity.Comparer)
-            ' Die Stamm-XMP ("neu.xmp"), die der Lauf selbst erst am Ziel anlegt: ein spaeteres Bild
-            ' desselben Stamms ohne eigene XMP bekaeme sie zugeordnet.
-            Dim createdStems As New HashSet(Of String)(PathIdentity.Comparer)
-            Dim folderNames As New CaseOnlyRename.FolderNames()
-            For Each mapping In mappings
-                If String.IsNullOrEmpty(mapping.SourcePath) OrElse String.IsNullOrEmpty(mapping.TargetPath) Then Continue For
-                If String.Equals(NormalizePath(mapping.SourcePath), NormalizePath(mapping.TargetPath), StringComparison.Ordinal) Then Continue For
-                Dim target = NormalizePath(mapping.TargetPath)
-                Dim onDisk = File.Exists(mapping.TargetPath) OrElse Directory.Exists(mapping.TargetPath)
-                If claimed.Contains(target) OrElse
-                   (onDisk AndAlso Not vacated.Contains(target) AndAlso CaseOnlyRename.IsTaken(mapping.SourcePath, mapping.TargetPath, folderNames)) Then
-                    taken.Add(IO.Path.GetFileName(mapping.TargetPath))
-                ElseIf File.Exists(mapping.SourcePath) Then
-                    ' Auch an einem Ziel, das eine fruehere Zuordnung erst frei macht: deren Stamm-XMP
-                    ' bleibt bis zum Ende des Stapels liegen (RawSidecarService.BatchScope) und haelt
-                    ' den Lauf dort an, wenn das naechste Bild keine eigene hat.
-                    Try
-                        ThrowIfTargetSidecarConflict(mapping.SourcePath, mapping.TargetPath, replaceConfirmed:=False)
-                        Dim stem = RawSidecarService.StemXmpPathFor(mapping.TargetPath)
-                        If stem IsNot Nothing Then
-                            Dim sourceStem = RawSidecarService.StemXmpPathFor(mapping.SourcePath)
-                            Dim hasStemXmp = sourceStem IsNot Nothing AndAlso XmpSidecarService.ExistingXmpPath(sourceStem, strict:=False) IsNot Nothing
-                            If createdStems.Contains(stem) Then
-                                If Not hasStemXmp AndAlso XmpSidecarService.ExistingXmpPath(mapping.SourcePath & ".xmp", strict:=False) Is Nothing Then
-                                    taken.Add(ForeignStemXmpText(stem))
-                                End If
-                            ElseIf hasStemXmp AndAlso Not HasOtherImageOfStem(mapping.TargetPath, vacated, claimed) Then
-                                createdStems.Add(stem)
-                            End If
-                        End If
-                    Catch ex As TargetSidecarConflictException
-                        taken.Add(ex.Message)
-                    End Try
-                End If
-                ' Erst die Quelle freigeben, dann das Ziel belegen: aendert sich nur die Schreibweise,
-                ' sind beide unter Windows derselbe Schluessel, und das Ziel muss belegt bleiben.
-                vacated.Add(NormalizePath(mapping.SourcePath))
-                claimed.Remove(NormalizePath(mapping.SourcePath))
-                claimed.Add(target)
-            Next
-            Return taken
-        End Function
-
-        ''' <summary>Liegt am Ziel, zum Zeitpunkt dieser Zuordnung, ein anderes Bild desselben Stamms?
-        ''' Dann bekommt die mitgenommene XMP den eindeutigen Namen ("neu.cr2.xmp") statt "neu.xmp".</summary>
-        Private Shared Function HasOtherImageOfStem(targetPath As String, vacated As HashSet(Of String),
-                                                    claimed As HashSet(Of String)) As Boolean
-            Dim target = NormalizePath(targetPath)
-            Dim folder = IO.Path.GetDirectoryName(target)
-            Dim stem = IO.Path.GetFileNameWithoutExtension(target)
-            Dim sameStem = Function(p As String) String.Equals(IO.Path.GetDirectoryName(p), folder, PathIdentity.Comparison) AndAlso
-                                                 String.Equals(IO.Path.GetFileNameWithoutExtension(p), stem, PathIdentity.Comparison) AndAlso
-                                                 Not String.Equals(p, target, PathIdentity.Comparison)
-            If claimed.Any(sameStem) Then Return True
-            Try
-                Return Directory.EnumerateFiles(folder, stem & ".*").Any(
-                    Function(p) sameStem(p) AndAlso Not vacated.Contains(p) AndAlso
-                                Not p.EndsWith(".xmp", StringComparison.OrdinalIgnoreCase) AndAlso
-                                Not p.EndsWith(RawSidecarService.Extension, StringComparison.OrdinalIgnoreCase))
-            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
-                Return True
-            End Try
-        End Function
+        ''' <summary>Laeuft ein Stapel-Umbenennen? Dann ruht der Abgleich des Ordners: er saehe
+        ''' Zwischenstaende, bei einem Tausch das eine Bild unter dem Namen des anderen. Am Ende laeuft
+        ''' er in jedem Fall. Nur auf dem Anzeigefaden.</summary>
+        Private _batchRenameRunning As Boolean
 
         Private Async Sub BatchRenameSelected()
             Dim paths = GetSelectedPaths().
@@ -15093,47 +15026,23 @@ Namespace ViewModels
             Next
 
             Dim errorMessage As String = Nothing
-            Dim failedCompanions As New List(Of String)()
             Try
                 Dim sources = result.Mappings.Select(Function(m) m.SourcePath).ToList()
                 _mainVm.Viewer.ReleaseCurrentImageIfAny(sources)
                 _mainVm.Editor.ReleaseCurrentImageIfAny(sources)
 
-                Await RunSidecarBatchAsync(
-                    Function()
-                        ' ERST ALLE ZIELE PRUEFEN, Bilder UND die Filme, die ihnen folgen, dann
-                        ' umbenennen. Die Vorschau des Dialogs kennt nur die Dateien im Dialog; ist
-                        ' der Name fuer eine nachgezogene Haelfte vergeben, fiel das sonst erst mitten
-                        ' im Lauf auf, und die Bilder waren schon umbenannt, die Filme nicht.
-                        Dim taken = TakenBatchRenameTargets(result.Mappings)
-                        If taken.Count > 0 Then
-                            Throw New IOException(LocalizationService.T("Ein Element mit diesem Namen existiert bereits.") & Environment.NewLine &
-                                                  String.Join(Environment.NewLine, taken) & Environment.NewLine &
-                                                  LocalizationService.T("Nichts wurde umbenannt."))
-                        End If
-                        Dim folderNames As New CaseOnlyRename.FolderNames()
-                        For Each mapping In result.Mappings
-                            If String.IsNullOrEmpty(mapping.SourcePath) OrElse String.IsNullOrEmpty(mapping.TargetPath) Then Continue For
-                            ' Reines Aendern der Gross-/Kleinschreibung ist auf jedem System eine ECHTE
-                            ' Umbenennung und darf nicht uebersprungen werden.
-                            If String.Equals(NormalizePath(mapping.SourcePath), NormalizePath(mapping.TargetPath), StringComparison.Ordinal) Then Continue For
-                            If CaseOnlyRename.IsTaken(mapping.SourcePath, mapping.TargetPath, folderNames) Then Throw New IOException(LocalizationService.T("Ein Element mit diesem Namen existiert bereits."))
-
-                            ' Bis die Ordnerregeln nachgezogen sind, gelten sie an beiden Namen.
-                            Using UserAccountService.GuardFolderMove(mapping.SourcePath, mapping.TargetPath)
-                                If File.Exists(mapping.SourcePath) Then
-                                    ThrowIfTargetSidecarConflict(mapping.SourcePath, mapping.TargetPath, replaceConfirmed:=False)
-                                    CaseOnlyRename.Rename(mapping.SourcePath, mapping.TargetPath, folderNames)
-                                    failedCompanions.AddRange(RawSidecarService.AccompanyMove(mapping.SourcePath, mapping.TargetPath))
-                                ElseIf Directory.Exists(mapping.SourcePath) Then
-                                    CaseOnlyRename.Rename(mapping.SourcePath, mapping.TargetPath, folderNames)
-                                End If
-                                ' Wie beim einzelnen Umbenennen: Katalog und Kacheln wandern mit.
-                                LibraryService.Instance.MoveEverythingForPath(mapping.SourcePath, mapping.TargetPath)
-                            End Using
-                        Next
-                        Return Task.CompletedTask
-                    End Function, failedCompanions)
+                ' Alles oder nichts, samt Begleitdateien und Katalog (BatchRenameTransaction).
+                Dim renames = result.Mappings.Select(Function(m) (m.SourcePath, m.TargetPath)).ToList()
+                _batchRenameRunning = True
+                ' Ein Abgleich, der eben noch liest, saehe ebenfalls Zwischenstaende: verwerfen.
+                Interlocked.Increment(_folderSyncGeneration)
+                _mainVm.BeginBusyOverlay(LocalizationService.T("Wird umbenannt…"))
+                Try
+                    Await Task.Run(Sub() BatchRenameTransaction.Run(renames))
+                Finally
+                    _mainVm.EndBusyOverlay()
+                    _batchRenameRunning = False
+                End Try
 
                 ClearSelection()
                 MoveStackFocusPaths(result.Mappings)
@@ -15144,18 +15053,14 @@ Namespace ViewModels
                 Await SyncFolderItemsAsync()
             Catch ex As Exception
                 errorMessage = ex.Message
-                ' Bis zum Fehler umbenannte Dateien bleiben trotzdem in der geoeffneten Serie.
-                MoveStackFocusPaths(result.Mappings)
                 SyncFolderItems()
             End Try
-            ' Nur wo ein ORDNER umbenannt wurde, hat sich im Baum etwas geaendert. Auch nach einem
-            ' Abbruch: was bis dahin umbenannt wurde, heisst schon anders.
+            ' Nur wo ein ORDNER umbenannt wurde, hat sich im Baum etwas geaendert.
             Dim renamedFolders = Await Task.Run(Function() result.Mappings.Where(Function(m) Directory.Exists(m.TargetPath)).
                                                                Select(Function(m) ParentFolderOf(m.TargetPath)).ToList())
             RunTreeWork(RefreshTreeFoldersAsync(renamedFolders))
 
             If errorMessage IsNot Nothing Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Stapel-Umbenennen fehlgeschlagen"), errorMessage)
-            If failedCompanions.Count > 0 Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Begleitdatei konnte nicht geschrieben werden"), String.Join(Environment.NewLine, failedCompanions))
         End Sub
 
         Public Async Sub CreateFolderIn(folderPath As String)

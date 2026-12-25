@@ -2426,7 +2426,7 @@ Namespace Services
 
         ''' <summary>Ist die Datei nach ihrer Endung ein Begleiter und kein Bild? Auch die
         ''' Bearbeitungsliste eines Telefons und die ausgelagerten Masken.</summary>
-        Private Shared Function IsStemCompanion(filePath As String) As Boolean
+        Friend Shared Function IsStemCompanion(filePath As String) As Boolean
             Dim ext = Path.GetExtension(filePath)
             Return String.Equals(ext, ".xmp", StringComparison.OrdinalIgnoreCase) OrElse
                    String.Equals(ext, Extension, StringComparison.OrdinalIgnoreCase) OrElse

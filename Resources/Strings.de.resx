@@ -8198,11 +8198,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Transformieren anwenden?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>Zuschnitt und Lage sind noch nicht übernommen. Sollen sie angewendet werden, bevor du {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>Zuschnitt und Lage sind noch nicht übernommen.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>das Werkzeug wechselst</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Noch offen: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Modell</value>
@@ -15725,4 +15725,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} Ordner nicht erreichbar</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Flecken anzeigen</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Empfindlichkeit</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Zeigt das Bild grau, damit Sensorstaub auffällt: dunkle Punkte sind Staub, helle Punkte helle Flecken. Der Pinsel arbeitet wie gewohnt</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>Ein Ordner und Dateien darin lassen sich nicht zusammen umbenennen.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Ein unterbrochenes Stapel-Umbenennen wurde abgeschlossen. Alle Dateien tragen ihre neuen Namen: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Ein unterbrochenes Stapel-Umbenennen wurde zurückgenommen. Alle Dateien tragen wieder ihre alten Namen: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Das Stapel-Umbenennen ließ sich nicht ganz zurücknehmen. FerrumPix holt das nach, sobald die Dateien wieder erreichbar sind. Betroffen:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Wird umbenannt…</value></data>
 </root>

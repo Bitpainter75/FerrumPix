@@ -325,21 +325,37 @@ Namespace Services
             Return guard
         End Function
 
+        ''' <summary>Wie <see cref="GuardFolderMove"/>, fuer ein Umbenennen ueber einen Zwischennamen
+        ''' (BatchRenameTransaction): die Regeln gelten am alten Namen, am Zwischennamen und am neuen,
+        ''' gleich unter welchem von ihnen sie gerade gespeichert sind.</summary>
+        Friend Shared Function GuardFolderMove(oldPath As String, viaPath As String, newPath As String) As IDisposable
+            Dim guard As New FolderMoveGuard(viaPath, newPath, New FolderMoveGuard(oldPath, viaPath))
+            If Not HasRulesBelow(oldPath) AndAlso Not HasRulesBelow(viaPath) Then Return guard
+            SyncLock ChangeGate
+                Volatile.Write(_folderMoves, _folderMoves.Append(guard.Before).Append(guard).ToArray())
+            End SyncLock
+            NoteChange()
+            Return guard
+        End Function
+
         Private NotInheritable Class FolderMoveGuard
             Implements IDisposable
 
             Public ReadOnly OldPath As String
             Public ReadOnly NewPath As String
+            ''' <summary>Der erste Teil eines Wegs ueber einen Zwischennamen; endet mit diesem.</summary>
+            Public ReadOnly Before As FolderMoveGuard
 
-            Public Sub New(oldPath As String, newPath As String)
+            Public Sub New(oldPath As String, newPath As String, Optional before As FolderMoveGuard = Nothing)
                 Me.OldPath = oldPath
                 Me.NewPath = newPath
+                Me.Before = before
             End Sub
 
             Public Sub Dispose() Implements IDisposable.Dispose
                 SyncLock ChangeGate
                     If Not _folderMoves.Contains(Me) Then Return
-                    Volatile.Write(_folderMoves, _folderMoves.Where(Function(g) g IsNot Me).ToArray())
+                    Volatile.Write(_folderMoves, _folderMoves.Where(Function(g) g IsNot Me AndAlso g IsNot Before).ToArray())
                 End SyncLock
                 NoteChange()
             End Sub

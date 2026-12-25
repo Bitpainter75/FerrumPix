@@ -34,6 +34,7 @@ Namespace Services
         Private _running As Boolean
         Private _current As String
         Private _currentMovedTo As String
+        Private _holds As Integer
 
         ''' <param name="write">Schreibt eine Datei; laeuft auf dem Hintergrundfaden und nur fuer eine
         ''' Datei, die gerade vorhanden ist. Eine Ausnahme wird protokolliert.</param>
@@ -78,6 +79,43 @@ Namespace Services
             End SyncLock
         End Sub
 
+        ''' <summary>Haelt die Schlange an, bis das Ergebnis freigegeben wird, und wartet auf die
+        ''' Datei, die gerade geschrieben wird. Fuer das Stapel-Umbenennen: tauschen zwei Bilder ihre
+        ''' Namen, liegt unter dem alten Pfad kurz das ANDERE Bild, und ein Schreiben ersetzte es oder
+        ''' gaebe ihm fremde Angaben. Was waehrenddessen dazukommt, wartet.</summary>
+        Public Function Hold() As IDisposable
+            SyncLock _gate
+                _holds += 1
+            End SyncLock
+            Do
+                SyncLock _gate
+                    If _current Is Nothing Then Return New QueueHold(Me)
+                End SyncLock
+                Thread.Sleep(20)
+            Loop
+        End Function
+
+        Private Sub ReleaseHold()
+            SyncLock _gate
+                _holds -= 1
+                StartIfNeeded()
+            End SyncLock
+        End Sub
+
+        Private NotInheritable Class QueueHold
+            Implements IDisposable
+
+            Private _queue As PendingFileQueue
+
+            Friend Sub New(queue As PendingFileQueue)
+                _queue = queue
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Interlocked.Exchange(_queue, Nothing)?.ReleaseHold()
+            End Sub
+        End Class
+
         ''' <summary>Wartet, bis die Schlange leer und die letzte Datei geschrieben ist, hoechstens
         ''' <paramref name="timeoutMs"/>. Beiseitegelegte Eintraege halten nicht auf.</summary>
         Public Function WaitIdle(timeoutMs As Integer) As Boolean
@@ -98,7 +136,7 @@ Namespace Services
 
         ' Nur unter _gate.
         Private Sub StartIfNeeded()
-            If _running OrElse _pending.Count = 0 Then Return
+            If _running OrElse _holds > 0 OrElse _pending.Count = 0 Then Return
             _running = True
             Dim ignored = Task.Run(AddressOf Run)
         End Sub
@@ -107,7 +145,7 @@ Namespace Services
             While True
                 Dim path As String
                 SyncLock _gate
-                    If _pending.Count = 0 Then
+                    If _pending.Count = 0 OrElse _holds > 0 Then
                         _running = False
                         Return
                     End If

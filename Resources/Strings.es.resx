@@ -8198,11 +8198,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>¿Aplicar Transformar?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>El recorte y la orientación aún no se han aplicado. ¿Aplicarlos antes de {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>El recorte y la orientación aún no se han aplicado.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>cambiar de herramienta</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Pendiente de aplicar: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Modelo</value>
@@ -15707,4 +15707,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} carpetas no accesibles</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Mostrar manchas</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Sensibilidad</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Muestra la imagen en gris para que destaque el polvo del sensor: los puntos oscuros son polvo, los claros son manchas claras. El pincel funciona como siempre</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>Una carpeta y los archivos que contiene no se pueden renombrar a la vez.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Se ha completado un renombrado en lote interrumpido. Todos los archivos tienen sus nombres nuevos: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Se ha deshecho un renombrado en lote interrumpido. Todos los archivos vuelven a tener sus nombres anteriores: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>No se ha podido deshacer por completo el renombrado en lote. FerrumPix lo terminará en cuanto los archivos vuelvan a estar accesibles. Afectados:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Renombrando…</value></data>
 </root>

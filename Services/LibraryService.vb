@@ -2321,59 +2321,12 @@ Namespace Services
             target = PathKey(target)
             If String.Equals(source, target, StringComparison.Ordinal) Then Return 0
 
-            Dim prefix = source & Path.DirectorySeparatorChar
-            Dim upperBound = source & ChrW(AscW(Path.DirectorySeparatorChar) + 1)
             Dim moved = 0
             Try
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using tx = conn.BeginTransaction()
-                        ' AI-Stichwörter und ihr Analyse-Stempel hängen ebenso am Dateipfad wie
-                        ' Katalog- und Gesichtsdaten. Fehlen sie hier, verliert ein umbenanntes
-                        ' Bild seine Treffer und die alten Pfade bleiben in den Filtern zurück.
-                        For Each table In {"ImageMeta", "Face", "ScannedImage", "AiImageTag", "AiTagScan"}
-                            ' Erst das Ziel freiräumen, dann umschreiben. Beides in DERSELBEN
-                            ' Transaktion: ein Abbruch dazwischen ließe gelöschte Zielzeilen ohne
-                            ' die Quellzeilen zurück, die sie ersetzen sollten.
-                            Using del = conn.CreateCommand()
-                                del.Transaction = tx
-                                del.CommandText =
-                                    $"DELETE FROM {table} WHERE FilePath = $newExact " &
-                                    "OR (FilePath >= $newPrefix AND FilePath < $newUpper) " &
-                                    "OR (FilePath >= $newVariants AND FilePath < $newVariantsUpper)"
-                                del.Parameters.AddWithValue("$newVariants", target & VariantRowsFrom)
-                                del.Parameters.AddWithValue("$newVariantsUpper", target & VariantRowsTo)
-                                del.Parameters.AddWithValue("$newExact", target)
-                                del.Parameters.AddWithValue("$newPrefix", target & Path.DirectorySeparatorChar)
-                                del.Parameters.AddWithValue("$newUpper", target & ChrW(AscW(Path.DirectorySeparatorChar) + 1))
-                                del.ExecuteNonQuery()
-                            End Using
-                            Using upd = conn.CreateCommand()
-                                upd.Transaction = tx
-                                ' substr ab der Länge des alten Pfades plus eins hängt den Rest an
-                                ' den neuen an - so wandert der ganze Baum mit, nicht nur die
-                                ' oberste Ebene. Die Länge zählt SQLite selbst: ein Emoji im
-                                ' Ordnernamen ist dort EIN Zeichen, in .NET zwei.
-                                upd.CommandText =
-                                    $"UPDATE {table} SET FilePath = $target || substr(FilePath, length($source) + 1) " &
-                                    "WHERE (FilePath >= $prefix AND FilePath < $upper) " &
-                                    "OR (FilePath >= $variants AND FilePath < $variantsUpper)"
-                                upd.Parameters.AddWithValue("$variants", source & VariantRowsFrom)
-                                upd.Parameters.AddWithValue("$variantsUpper", source & VariantRowsTo)
-                                upd.Parameters.AddWithValue("$target", target)
-                                upd.Parameters.AddWithValue("$source", source)
-                                upd.Parameters.AddWithValue("$prefix", prefix)
-                                upd.Parameters.AddWithValue("$upper", upperBound)
-                                moved += upd.ExecuteNonQuery()
-                            End Using
-                            Using exact = conn.CreateCommand()
-                                exact.Transaction = tx
-                                exact.CommandText = $"UPDATE {table} SET FilePath = $target WHERE FilePath = $source"
-                                exact.Parameters.AddWithValue("$target", target)
-                                exact.Parameters.AddWithValue("$source", source)
-                                moved += exact.ExecuteNonQuery()
-                            End Using
-                        Next
+                        moved += MoveRows(conn, tx, source, target)
                         ' Der Vermerk des Abgleichs mit den XMP-Beistelldateien zieht mit
                         ' (LibraryServiceXmpMarks.vb); er zaehlt nicht zu den Katalogzeilen.
                         MoveXmpMarkSync(conn, tx, source, target, Directory.Exists(newPath))
@@ -2387,6 +2340,119 @@ Namespace Services
             InvalidateAiTagPresence()
             Return moved
         End Function
+
+        ''' <summary>Die Tabellen, deren Zeilen am Pfad einer Datei haengen und mit ihr umziehen.</summary>
+        Private Shared ReadOnly MovedTables As String() = {"ImageMeta", "Face", "ScannedImage", "AiImageTag", "AiTagScan"}
+
+        ''' <summary>Schreibt die Zeilen eines Pfads und alles darunter um, in der Transaktion des
+        ''' Aufrufers. Beide Pfade in Katalogform, ohne Trennzeichen am Ende. Was am Ziel steht,
+        ''' weicht.</summary>
+        Private Shared Function MoveRows(conn As SqliteConnection, tx As SqliteTransaction, source As String, target As String) As Integer
+            Dim prefix = source & Path.DirectorySeparatorChar
+            Dim upperBound = source & ChrW(AscW(Path.DirectorySeparatorChar) + 1)
+            Dim moved = 0
+            ' AI-Stichwörter und ihr Analyse-Stempel hängen ebenso am Dateipfad wie
+            ' Katalog- und Gesichtsdaten. Fehlen sie hier, verliert ein umbenanntes
+            ' Bild seine Treffer und die alten Pfade bleiben in den Filtern zurück.
+            For Each table In MovedTables
+                ' Erst das Ziel freiräumen, dann umschreiben. Beides in DERSELBEN
+                ' Transaktion: ein Abbruch dazwischen ließe gelöschte Zielzeilen ohne
+                ' die Quellzeilen zurück, die sie ersetzen sollten.
+                ClearRows(conn, tx, table, target)
+                Using upd = conn.CreateCommand()
+                    upd.Transaction = tx
+                    ' substr ab der Länge des alten Pfades plus eins hängt den Rest an
+                    ' den neuen an - so wandert der ganze Baum mit, nicht nur die
+                    ' oberste Ebene. Die Länge zählt SQLite selbst: ein Emoji im
+                    ' Ordnernamen ist dort EIN Zeichen, in .NET zwei.
+                    upd.CommandText =
+                        $"UPDATE {table} SET FilePath = $target || substr(FilePath, length($source) + 1) " &
+                        "WHERE (FilePath >= $prefix AND FilePath < $upper) " &
+                        "OR (FilePath >= $variants AND FilePath < $variantsUpper)"
+                    upd.Parameters.AddWithValue("$variants", source & VariantRowsFrom)
+                    upd.Parameters.AddWithValue("$variantsUpper", source & VariantRowsTo)
+                    upd.Parameters.AddWithValue("$target", target)
+                    upd.Parameters.AddWithValue("$source", source)
+                    upd.Parameters.AddWithValue("$prefix", prefix)
+                    upd.Parameters.AddWithValue("$upper", upperBound)
+                    moved += upd.ExecuteNonQuery()
+                End Using
+                Using exact = conn.CreateCommand()
+                    exact.Transaction = tx
+                    exact.CommandText = $"UPDATE {table} SET FilePath = $target WHERE FilePath = $source"
+                    exact.Parameters.AddWithValue("$target", target)
+                    exact.Parameters.AddWithValue("$source", source)
+                    moved += exact.ExecuteNonQuery()
+                End Using
+            Next
+            Return moved
+        End Function
+
+        ''' <summary>Raeumt die Zeilen eines Pfads und alles darunter aus einer Tabelle.</summary>
+        Private Shared Sub ClearRows(conn As SqliteConnection, tx As SqliteTransaction, table As String, target As String)
+            Using del = conn.CreateCommand()
+                del.Transaction = tx
+                del.CommandText =
+                    $"DELETE FROM {table} WHERE FilePath = $newExact " &
+                    "OR (FilePath >= $newPrefix AND FilePath < $newUpper) " &
+                    "OR (FilePath >= $newVariants AND FilePath < $newVariantsUpper)"
+                del.Parameters.AddWithValue("$newVariants", target & VariantRowsFrom)
+                del.Parameters.AddWithValue("$newVariantsUpper", target & VariantRowsTo)
+                del.Parameters.AddWithValue("$newExact", target)
+                del.Parameters.AddWithValue("$newPrefix", target & Path.DirectorySeparatorChar)
+                del.Parameters.AddWithValue("$newUpper", target & ChrW(AscW(Path.DirectorySeparatorChar) + 1))
+                del.ExecuteNonQuery()
+            End Using
+        End Sub
+
+        Private Shared Function HasRows(conn As SqliteConnection, tx As SqliteTransaction, source As String) As Boolean
+            For Each table In MovedTables
+                Using cmd = conn.CreateCommand()
+                    cmd.Transaction = tx
+                    cmd.CommandText = $"SELECT 1 FROM {table} WHERE FilePath = $exact " &
+                                      "OR (FilePath >= $prefix AND FilePath < $upper) " &
+                                      "OR (FilePath >= $variants AND FilePath < $variantsUpper) LIMIT 1"
+                    cmd.Parameters.AddWithValue("$exact", source)
+                    cmd.Parameters.AddWithValue("$prefix", source & Path.DirectorySeparatorChar)
+                    cmd.Parameters.AddWithValue("$upper", source & ChrW(AscW(Path.DirectorySeparatorChar) + 1))
+                    cmd.Parameters.AddWithValue("$variants", source & VariantRowsFrom)
+                    cmd.Parameters.AddWithValue("$variantsUpper", source & VariantRowsTo)
+                    If cmd.ExecuteScalar() IsNot Nothing Then Return True
+                End Using
+            Next
+            Return False
+        End Function
+
+        ''' <summary>Der Umzug der Katalogzeilen eines ganzen Stapels in EINER Transaktion, fuer
+        ''' <see cref="BatchRenameTransaction"/>. Anders als <see cref="MoveCatalogEntries"/> fliegt ein
+        ''' Fehler weiter: das Journal bleibt dann liegen, und der Umzug wird nachgeholt.
+        '''
+        ''' Eine Quelle ohne Zeilen laesst das Ziel stehen. So darf der Umzug nach einem Abbruch noch
+        ''' einmal laufen, ohne zu loeschen, was beim ersten Mal ankam. Was an einem neuen Pfad noch
+        ''' von einer laengst verschwundenen Datei steht, raeumt <paramref name="clearAfterwards"/>.</summary>
+        ''' <param name="skipIfTargetHasRows">Steht am Ziel schon etwas, war dieser Umzug fertig.</param>
+        Friend Sub MoveCatalogEntriesOfBatch(moves As IEnumerable(Of (OldPath As String, NewPath As String, IsFolder As Boolean)),
+                                             skipIfTargetHasRows As Boolean, clearAfterwards As IEnumerable(Of String))
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Using tx = conn.BeginTransaction()
+                    For Each move In moves
+                        Dim source = PathKey(move.OldPath), target = PathKey(move.NewPath)
+                        If String.Equals(source, target, StringComparison.Ordinal) Then Continue For
+                        If skipIfTargetHasRows AndAlso HasRows(conn, tx, target) Then Continue For
+                        If HasRows(conn, tx, source) Then MoveRows(conn, tx, source, target)
+                        MoveXmpMarkSync(conn, tx, source, target, move.IsFolder)
+                    Next
+                    For Each cleared In clearAfterwards
+                        For Each table In MovedTables
+                            ClearRows(conn, tx, table, PathKey(cleared))
+                        Next
+                    Next
+                    tx.Commit()
+                End Using
+            End Using
+            InvalidateAiTagPresence()
+        End Sub
 
         ''' <summary>Der Bereich des Primaerschluessels, in dem die Zeilen der zusaetzlichen Varianten
         ''' EINER Datei stehen: ihr Pfad, dahinter die Marke des Schluessels (siehe VariantKey). Sie
@@ -2549,6 +2615,18 @@ Namespace Services
             RaiseEvent PathMoved(Me, (oldPath, newPath))
             Return (rows, thumbs)
         End Function
+
+        ''' <summary>Was neben den Katalogzeilen an einem Pfad haengt, fuer einen Umzug des
+        ''' Stapel-Umbenennens (<see cref="BatchRenameTransaction"/>). Die Datei liegt schon unter
+        ''' <paramref name="actualPath"/>, auch wenn hier erst auf einen Zwischennamen umgezogen wird.
+        ''' Ein zweiter Lauf desselben Umzugs findet am alten Pfad nichts mehr und tut nichts.</summary>
+        Friend Sub MoveAttachmentsOfBatch(oldPath As String, newPath As String, actualPath As String, isFolder As Boolean)
+            ThumbnailCacheService.MoveCachedThumbnailsForBatch(oldPath, newPath, actualPath, isFolder)
+            ShareStore.MovePath(oldPath, newPath)
+            KeywordFileWriter.MovePath(oldPath, newPath)
+            CatalogMarkFileWriter.MovePath(oldPath, newPath)
+            RaiseEvent PathMoved(Me, (oldPath, newPath))
+        End Sub
 
         ''' <summary>True fuer den Pseudo-Pfad eines Serverbildes ("nextcloud://…", "immich://…").
         ''' Solche Eintraege haben keine Datei auf der Platte; jede Pruefung mit File.Exists muss sie

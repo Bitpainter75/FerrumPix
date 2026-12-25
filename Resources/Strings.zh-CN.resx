@@ -8196,11 +8196,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>应用变换吗？</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>裁剪和方向尚未应用。在{0}前应用吗？</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>裁剪和方向尚未应用。</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>切换工具</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>尚未应用：{0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>模型</value>
@@ -15705,4 +15705,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} 个文件夹无法访问</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>显示污点</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>灵敏度</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>以灰色显示图像，使传感器灰尘更明显：暗点是灰尘，亮点是明亮的污点。画笔照常工作</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>无法同时重命名文件夹及其中的文件。</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>已完成中断的批量重命名。所有文件均使用新名称：{0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>已撤销中断的批量重命名。所有文件均恢复原名称：{0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>批量重命名未能完全撤销。文件恢复可访问后，FerrumPix 会立即完成此操作。涉及：</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>正在重命名…</value></data>
 </root>

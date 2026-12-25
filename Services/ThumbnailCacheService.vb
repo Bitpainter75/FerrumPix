@@ -2132,24 +2132,47 @@ Namespace Services
                 End If
                 If Not Directory.Exists(target) Then Return 0
 
-                Dim moved = 0
-                For Each targetFolder In EnumerateFoldersForCacheMove(target)
-                    ' Der alte Ordnerpfad zu diesem Zielordner: Praefix zuruecktauschen.
-                    Dim rest = targetFolder.Substring(target.Length).TrimStart(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
-                    Dim sourceFolder = If(rest.Length = 0, source, IO.Path.Combine(source, rest))
-                    Dim files As String()
-                    Try
-                        files = Directory.GetFiles(targetFolder)
-                    Catch
-                        Continue For
-                    End Try
-                    moved += MoveOneFolderCache(sourceFolder, targetFolder, files)
-                Next
-                Return moved
+                Return MoveFolderCaches(source, target, target)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Thumbnails.Umzug", ex)
                 Return 0
             End Try
+        End Function
+
+        ''' <summary>Wie <see cref="MoveCachedThumbnails"/>, fuer das Stapel-Umbenennen: dort liegen die
+        ''' Dateien schon alle unter ihrem neuen Namen (<paramref name="actualPath"/>), waehrend die
+        ''' Kacheln bei einem Tausch erst auf einen Zwischennamen gehen. Unter
+        ''' <paramref name="newPath"/> muss deshalb nichts liegen.</summary>
+        Friend Shared Function MoveCachedThumbnailsForBatch(oldPath As String, newPath As String, actualPath As String,
+                                                            isFolder As Boolean) As Integer
+            Try
+                If isFolder Then Return MoveFolderCaches(oldPath, newPath, actualPath)
+                Return MoveOneFileCache(oldPath, newPath)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Thumbnails.Umzug", ex)
+                Return 0
+            End Try
+        End Function
+
+        ''' <summary>Der Umzug eines Ordners samt allem darunter. <paramref name="actual"/> ist der Ort,
+        ''' an dem er auf der Platte liegt: dort steht, welche Dateien und Unterordner es gibt.</summary>
+        Private Shared Function MoveFolderCaches(source As String, target As String, actual As String) As Integer
+            Dim moved = 0
+            For Each actualFolder In EnumerateFoldersForCacheMove(actual)
+                ' Der alte und der neue Ordnerpfad dazu: Praefix tauschen.
+                Dim rest = actualFolder.Substring(actual.Length).TrimStart(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
+                Dim sourceFolder = If(rest.Length = 0, source, IO.Path.Combine(source, rest))
+                Dim targetFolder = If(rest.Length = 0, target, IO.Path.Combine(target, rest))
+                Dim files As String()
+                Try
+                    files = Directory.GetFiles(actualFolder)
+                Catch
+                    Continue For
+                End Try
+                moved += MoveOneFolderCache(sourceFolder, targetFolder,
+                                            files.Select(Function(f) IO.Path.Combine(targetFolder, IO.Path.GetFileName(f))).ToArray())
+            Next
+            Return moved
         End Function
 
         ''' <summary>Die Zielordner eines Umzugs: der Ordner selbst und alles darunter. Selbst

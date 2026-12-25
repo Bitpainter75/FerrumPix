@@ -903,6 +903,10 @@ Namespace ViewModels
             SetAsideFileNotices.SetListener(Sub() Dispatcher.UIThread.Post(AddressOf ReportSetAsideFiles))
             Dispatcher.UIThread.Post(AddressOf ReportSetAsideFiles)
 
+            ' Ein Stapel-Umbenennen, das ein Absturz oder eine getrennte Freigabe unterbrach: im
+            ' Hintergrund nachholen und danach sagen, was geschah.
+            BatchRenameTransaction.StartRecovery(Sub(message) Dispatcher.UIThread.Post(Sub() ReportFileWarning(message)))
+
             DialogConfirmCommand = ReactiveCommand.Create(Sub() ConfirmDialog())
             DismissFileWarningCommand = ReactiveCommand.Create(Sub() FileWarning = "")
             DialogCancelCommand = ReactiveCommand.Create(Sub() CancelDialog())
@@ -7412,12 +7416,22 @@ Namespace ViewModels
             Dim usedTargets As New HashSet(Of String)(PathIdentity.Comparer)
             Dim folderNames As New CaseOnlyRename.FolderNames()
             Dim counter = _dialogBatchRenameStart
-
+            Dim newNames As New List(Of String)()
             For Each sourcePath In _dialogBatchRenamePaths
+                newNames.Add(BuildBatchRenameName(sourcePath, counter))
+                counter += _dialogBatchRenameStep
+            Next
+            ' Den Namen einer Datei, die selbst umbenannt wird, macht der Lauf frei: Tauschen und
+            ' Weiterzaehlen gehen (BatchRenameTransaction). Behaelt sie ihn, bleibt er belegt.
+            Dim vacated = _dialogBatchRenamePaths.
+                Where(Function(path, position) Not String.Equals(IO.Path.GetFileName(path), newNames(position), PathIdentity.Comparison)).
+                Select(Function(path) NormalizePath(path)).ToHashSet(PathIdentity.Comparer)
+
+            For index = 0 To _dialogBatchRenamePaths.Count - 1
+                Dim sourcePath = _dialogBatchRenamePaths(index)
                 Dim directoryPath = IO.Path.GetDirectoryName(sourcePath)
                 Dim oldName = IO.Path.GetFileName(sourcePath)
-                Dim newName = BuildBatchRenameName(sourcePath, counter)
-                counter += _dialogBatchRenameStep
+                Dim newName = newNames(index)
 
                 Dim targetPath = If(String.IsNullOrEmpty(directoryPath), newName, IO.Path.Combine(directoryPath, newName))
                 ''' Nothing statt "" - ToolTip.Tip zeigt sonst eine leere Blase an, auch wenn kein
@@ -7433,7 +7447,7 @@ Namespace ViewModels
                     ' jede folgende bekommt _1, _2 ... vor die Endung. Das trifft vor allem Muster
                     ' aus Datum und Uhrzeit, bei denen eine Serie dieselbe Sekunde traegt. Konflikt
                     ' ist ein Name, den schon eine Datei dieses Laufs bekommt, oder eine fremde Datei
-                    ' im Ordner; die Quelldatei selbst zaehlt nicht, sie wird ja umbenannt, auch nicht
+                    ' im Ordner; Dateien des Laufs zaehlen nicht, sie werden ja umbenannt, auch nicht
                     ' unter anderer Schreibweise auf einem Laufwerk, das sie nicht unterscheidet.
                     ' Nur eine BEKANNTE Endung abtrennen: ohne angehaengte Endung wurde aus "f1.4"
                     ' sonst "f1_1.4".
@@ -7441,7 +7455,7 @@ Namespace ViewModels
                     Dim stem = newName.Substring(0, newName.Length - extension.Length)
                     Dim suffix = 0
                     Do While usedTargets.Contains(NormalizePath(targetPath)) OrElse
-                             CaseOnlyRename.IsTaken(sourcePath, targetPath, folderNames)
+                             (Not vacated.Contains(NormalizePath(targetPath)) AndAlso CaseOnlyRename.IsTaken(sourcePath, targetPath, folderNames))
                         suffix += 1
                         newName = $"{stem}_{suffix}{extension}"
                         targetPath = If(String.IsNullOrEmpty(directoryPath), newName, IO.Path.Combine(directoryPath, newName))

@@ -8238,11 +8238,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Otetaanko Muunna käyttöön?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>Rajausta ja asentoa ei ole vielä otettu käyttöön. Otetaanko ne käyttöön, ennen kuin {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>Rajausta ja asentoa ei ole vielä otettu käyttöön.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>vaihdat työkalua</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Vielä ottamatta käyttöön: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Malli</value>
@@ -15747,4 +15747,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} kansiota ei ole tavoitettavissa</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Näytä täplät</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Herkkyys</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Näyttää kuvan harmaana, jotta kennon pöly erottuu: tummat pisteet ovat pölyä, vaaleat pisteet vaaleita täpliä. Sivellin toimii tavalliseen tapaan</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>Kansiota ja sen sisältämiä tiedostoja ei voi nimetä uudelleen yhdessä.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Keskeytynyt erän uudelleennimeäminen vietiin loppuun. Kaikilla tiedostoilla on uudet nimensä: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Keskeytynyt erän uudelleennimeäminen kumottiin. Kaikilla tiedostoilla on taas vanhat nimensä: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Erän uudelleennimeämistä ei voitu kumota kokonaan. FerrumPix tekee sen loppuun heti, kun tiedostot ovat taas käytettävissä. Koskee:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Nimetään uudelleen…</value></data>
 </root>

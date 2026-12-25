@@ -8238,11 +8238,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Bruk Transformer?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>Beskjæringen og retningen er ennå ikke brukt. Skal de brukes før du {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>Beskjæringen og retningen er ennå ikke brukt.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>bytter verktøy</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Ennå ikke brukt: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Modell</value>
@@ -15747,4 +15747,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} mapper kan ikke nås</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Vis flekker</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Følsomhet</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Viser bildet i grått slik at sensorstøv trer frem: mørke prikker er støv, lyse prikker er lyse flekker. Penselen virker som vanlig</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>En mappe og filer i den kan ikke gis nytt navn samtidig.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Et avbrutt navnebytte i gruppe ble fullført. Alle filer har de nye navnene: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Et avbrutt navnebytte i gruppe ble angret. Alle filer har de gamle navnene igjen: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Navnebyttet i gruppe kunne ikke angres helt. FerrumPix gjør det ferdig så snart filene kan nås igjen. Berørt:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Gir nytt navn…</value></data>
 </root>

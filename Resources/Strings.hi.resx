@@ -8242,11 +8242,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>रूपांतरण लागू करें?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>कटाई और दिशा अभी लागू नहीं हुई हैं। {0} से पहले उन्हें लागू करें?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>कटाई और दिशा अभी लागू नहीं हुई हैं।</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>उपकरण बदलने</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>अभी लागू नहीं: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>मॉडल</value>
@@ -15751,4 +15751,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} फ़ोल्डर उपलब्ध नहीं हैं</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>धब्बे दिखाएँ</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>संवेदनशीलता</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>चित्र को धूसर दिखाता है ताकि सेंसर की धूल साफ़ दिखे: गहरे बिंदु धूल हैं, हल्के बिंदु हल्के धब्बे। ब्रश सामान्य रूप से काम करता है</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>किसी फ़ोल्डर और उसके अंदर की फ़ाइलों का नाम एक साथ नहीं बदला जा सकता।</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>बैच में नाम बदलने का रुका हुआ काम पूरा किया गया। सभी फ़ाइलों के नए नाम हैं: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>बैच में नाम बदलने का रुका हुआ काम वापस लिया गया। सभी फ़ाइलों के फिर से पुराने नाम हैं: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>बैच में नाम बदलना पूरी तरह वापस नहीं लिया जा सका। फ़ाइलें फिर से उपलब्ध होते ही FerrumPix इसे पूरा करेगा। प्रभावित:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>नाम बदला जा रहा है…</value></data>
 </root>

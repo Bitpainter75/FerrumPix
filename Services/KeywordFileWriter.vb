@@ -357,6 +357,11 @@ Namespace Services
             _aiQueue.MovePath(oldPath, newPath)
         End Sub
 
+        ''' <summary>Haelt beide Schlangen an (<see cref="PendingFileQueue.Hold"/>).</summary>
+        Friend Shared Function Hold() As IDisposable()
+            Return {_queue.Hold(), _aiQueue.Hold()}
+        End Function
+
         ''' <summary>Fuer das Beenden (<see cref="PendingFileWriters"/>) und die Pruefung: wartet, bis
         ''' beide Schlangen leer und die letzte Datei geschrieben ist (hoechstens
         ''' <paramref name="timeoutMs"/>).</summary>

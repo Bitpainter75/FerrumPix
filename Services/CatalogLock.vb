@@ -476,7 +476,7 @@ Namespace Services
         ''' <summary>Derselbe Rechner: gleicher Name, und tragen beide eine Kennung, auch dieselbe.
         ''' Fehlt eine (ein System ohne machine-id, eine Datei einer aelteren Fassung), entscheidet
         ''' der Name allein, wie bisher.</summary>
-        Private Shared Function IsOwnMachine(holder As CatalogLockHolder) As Boolean
+        Friend Shared Function IsOwnMachine(holder As CatalogLockHolder) As Boolean
             If Not String.Equals(AppFolders.SafeMachineName(holder.Machine), AppFolders.MachineTag, StringComparison.OrdinalIgnoreCase) Then Return False
             Dim ownId = OwnMachineId
             Dim otherId = If(holder.MachineId, "")
@@ -488,7 +488,7 @@ Namespace Services
         ''' sichtbar), ersatzweise die von D-Bus; sonst leer. Im Abbild die Kennung der
         ''' Einrichtung aus dem Ordner der Einstellungen (AppFolders.ReadOrCreateContainerId), die
         ''' ein neu erstellter Behaelter mit demselben /data wiederfindet.</summary>
-        Private Shared ReadOnly Property OwnMachineId As String
+        Friend Shared ReadOnly Property OwnMachineId As String
             Get
                 If MachineIdOverride IsNot Nothing Then Return MachineIdOverride
                 If AppFolders.RunsInContainer Then

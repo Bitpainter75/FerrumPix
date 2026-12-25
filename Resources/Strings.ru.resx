@@ -8238,11 +8238,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Применить Трансформировать?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>Обрезка и положение ещё не применены. Применить их, прежде чем {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>Обрезка и положение ещё не применены.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>переключить инструмент</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Ещё не применено: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Модель</value>
@@ -15747,4 +15747,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>Недоступные папки: {0}</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Показать пятна</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Чувствительность</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Показывает изображение серым, чтобы была заметна пыль на матрице: тёмные точки это пыль, светлые точки это светлые пятна. Кисть работает как обычно</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>Нельзя одновременно переименовать папку и файлы в ней.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Прерванное пакетное переименование завершено. У всех файлов новые имена: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Прерванное пакетное переименование отменено. У всех файлов снова прежние имена: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Не удалось полностью отменить пакетное переименование. FerrumPix завершит это, как только файлы снова станут доступны. Затронуты:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Переименование…</value></data>
 </root>

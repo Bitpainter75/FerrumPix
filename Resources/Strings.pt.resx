@@ -8197,11 +8197,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>Aplicar Transformar?</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>O recorte e a orientação ainda não foram aplicados. Aplicá-los antes de {0}?</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>O recorte e a orientação ainda não foram aplicados.</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>trocar de ferramenta</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>Ainda não aplicado: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>Modelo</value>
@@ -15706,4 +15706,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>{0} pastas inacessíveis</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>Mostrar manchas</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>Sensibilidade</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>Mostra a imagem em cinza para destacar a poeira do sensor: os pontos escuros são poeira, os claros são manchas claras. O pincel funciona como de costume</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>Não é possível renomear em conjunto uma pasta e ficheiros dentro dela.</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>Uma mudança de nome em lote interrompida foi concluída. Todos os ficheiros têm os novos nomes: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Uma mudança de nome em lote interrompida foi anulada. Todos os ficheiros têm de novo os nomes antigos: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Não foi possível anular por completo a mudança de nome em lote. O FerrumPix termina-a assim que os ficheiros voltarem a estar acessíveis. Afetados:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>A renomear…</value></data>
 </root>

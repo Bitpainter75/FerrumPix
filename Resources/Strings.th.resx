@@ -8242,11 +8242,11 @@
   <data name="Transformieren_anwenden_14dfa3fb" xml:space="preserve">
     <value>ใช้การแปลงหรือไม่</value>
   </data>
-  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_Sol_5a2fe4b2" xml:space="preserve">
-    <value>การครอบตัดและทิศทางยังไม่ได้ใช้ ต้องการใช้ก่อน{0}หรือไม่</value>
+  <data name="Zuschnitt_und_Lage_sind_noch_nicht_bernommen_6d6dcaf4" xml:space="preserve">
+    <value>การครอบตัดและทิศทางยังไม่ได้ใช้</value>
   </data>
-  <data name="das_Werkzeug_wechselst_072515cf" xml:space="preserve">
-    <value>เปลี่ยนเครื่องมือ</value>
+  <data name="Noch_offen_0_12351bda" xml:space="preserve">
+    <value>ยังไม่ได้ใช้: {0}</value>
   </data>
   <data name="Modell_a2eae7cb" xml:space="preserve">
     <value>โมเดล</value>
@@ -15751,4 +15751,12 @@
   <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
     <value>เข้าถึงโฟลเดอร์ไม่ได้ {0} โฟลเดอร์</value>
   </data>
+  <data name="Flecken_anzeigen_58588e29" xml:space="preserve"><value>แสดงจุดเปื้อน</value></data>
+  <data name="Empfindlichkeit_30eacc23" xml:space="preserve"><value>ความไว</value></data>
+  <data name="Zeigt_das_Bild_grau_damit_Sensorstaub_auff_llt_d_ec54d718" xml:space="preserve"><value>แสดงภาพเป็นสีเทาเพื่อให้เห็นฝุ่นบนเซนเซอร์ชัดเจน จุดมืดคือฝุ่น จุดสว่างคือจุดเปื้อนสีสว่าง แปรงทำงานตามปกติ</value></data>
+  <data name="Ein_Ordner_und_Dateien_darin_lassen_sich_nicht_z_65b25f8d" xml:space="preserve"><value>ไม่สามารถเปลี่ยนชื่อโฟลเดอร์พร้อมกับไฟล์ที่อยู่ข้างในได้</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_abges_8a1f875c" xml:space="preserve"><value>การเปลี่ยนชื่อเป็นชุดที่ค้างไว้เสร็จสมบูรณ์แล้ว ไฟล์ทั้งหมดใช้ชื่อใหม่: {0}</value></data>
+  <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>ยกเลิกการเปลี่ยนชื่อเป็นชุดที่ค้างไว้แล้ว ไฟล์ทั้งหมดกลับมาใช้ชื่อเดิม: {0}</value></data>
+  <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>ไม่สามารถยกเลิกการเปลี่ยนชื่อเป็นชุดได้ทั้งหมด FerrumPix จะทำให้เสร็จทันทีที่เข้าถึงไฟล์ได้อีกครั้ง ไฟล์ที่เกี่ยวข้อง:</value></data>
+  <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>กำลังเปลี่ยนชื่อ…</value></data>
 </root>
