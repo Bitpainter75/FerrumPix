@@ -15741,4 +15741,10 @@
   <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Använd eller avbryt beskärningen först</value></data>
   <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Beskärningen kunde inte sparas</value></data>
   <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Beskärningen sparades som kopia: {0}</value></data>
+  <data name="Nicht_erreichbar_0_e2378d90" xml:space="preserve">
+    <value>Kan inte nås: {0}</value>
+  </data>
+  <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
+    <value>{0} mappar kan inte nås</value>
+  </data>
 </root>

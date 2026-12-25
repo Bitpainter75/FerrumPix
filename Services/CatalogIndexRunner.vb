@@ -38,6 +38,11 @@ Namespace Services
         ''' Anders als <see cref="Orphaned"/> ohne Ansage: dort liegen nie echte Fotos.</summary>
         Public Property SystemFolderRemoved As Integer
 
+        ''' <summary>Die Wurzeln dieses Laufs, die fehlen oder auf einem nicht erreichbaren Laufwerk
+        ''' liegen. Der Lauf arbeitet mit den uebrigen weiter; die Abschlussmeldung nennt diese hier.
+        ''' Katalogeintraege darunter bleiben unangetastet.</summary>
+        Public Property UnreachableFolders As IReadOnlyList(Of String) = Array.Empty(Of String)()
+
         Public Property Cancelled As Boolean
 
         ''' <summary>Warum der Lauf gar nicht erst begonnen hat; <see cref="CatalogIndexNotStartedReason.None"/>
@@ -183,9 +188,13 @@ Namespace Services
         ''' es nicht mehr gibt. Ein geloeschter oder ausgehaengter Ordner ist kein Fehler - er soll
         ''' nur nicht mitgezaehlt werden.</summary>
         Public Shared Function ConfiguredFolders() As List(Of String)
-            Return AppSettingsService.NormalizeCatalogWatchFolders(AppSettingsService.Load().CatalogWatchFolders).
-                Where(AddressOf Directory.Exists).
-                ToList()
+            Return RegisteredFolders().Where(AddressOf Directory.Exists).ToList()
+        End Function
+
+        ''' <summary>Die eingetragenen Ordner aus den Einstellungen, aufgeraeumt, auch die gerade
+        ''' fehlenden.</summary>
+        Private Shared Function RegisteredFolders() As List(Of String)
+            Return AppSettingsService.NormalizeCatalogWatchFolders(AppSettingsService.Load().CatalogWatchFolders)
         End Function
 
         ''' <summary>Die Bilddateien der uebergebenen Ordner, samt Unterordnern.
@@ -237,8 +246,12 @@ Namespace Services
                                               Optional token As CancellationToken = Nothing,
                                               Optional force As Boolean = False) As Task(Of CatalogIndexResult)
             Dim result As New CatalogIndexResult()
-            Dim roots = If(folders Is Nothing, ConfiguredFolders(),
-                           folders.Where(Function(f) Not String.IsNullOrWhiteSpace(f) AndAlso Directory.Exists(f)).ToList())
+            Dim wanted = If(folders Is Nothing, RegisteredFolders(),
+                            folders.Where(Function(f) Not String.IsNullOrWhiteSpace(f)).ToList())
+            Dim roots = wanted.Where(AddressOf Directory.Exists).ToList()
+            ' Auch der leere Einhaengeort eines ausgehaengten Laufwerks: ihn gibt es, die Fotos nicht.
+            result.UnreachableFolders = wanted.Where(
+                Function(f) Not roots.Contains(f) OrElse OfflineVolumes.IsFolderUnreachable(f)).ToList()
             If roots.Count = 0 Then Return NotStartedBecause(result, CatalogIndexNotStartedReason.NoReachableFolders, folders)
             ' Ohne den Katalog (ein anderer Rechner hat ihn, oder der Datenordner fehlt; CatalogLock)
             ' bliebe vom Lauf nichts.
@@ -331,6 +344,7 @@ Namespace Services
                 $"{result.PlacesResolved} places, {result.Orphaned} without file, " &
                 $"{result.SystemFolderRemoved} removed from system folders, " &
                 $"{result.AiTagged} image recognition" &
+                If(result.UnreachableFolders.Count > 0, ", not reachable: " & String.Join(", ", result.UnreachableFolders), "") &
                 If(timings IsNot Nothing, ", duration " & CatalogIndexTimings.Duration(timings.Elapsed), "") &
                 If(result.Cancelled, ", cancelled", ""))
             If timings IsNot Nothing Then

@@ -15745,4 +15745,10 @@
   <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>먼저 자르기를 적용하거나 취소하세요</value></data>
   <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>자르기를 저장하지 못했습니다</value></data>
   <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>자르기를 사본으로 저장했습니다: {0}</value></data>
+  <data name="Nicht_erreichbar_0_e2378d90" xml:space="preserve">
+    <value>접근할 수 없음: {0}</value>
+  </data>
+  <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
+    <value>폴더 {0}개에 접근할 수 없음</value>
+  </data>
 </root>

@@ -15741,4 +15741,10 @@
   <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>Pas eerst de uitsnede toe of annuleer deze</value></data>
   <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>Uitsnede kon niet worden opgeslagen</value></data>
   <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>Uitsnede als kopie opgeslagen: {0}</value></data>
+  <data name="Nicht_erreichbar_0_e2378d90" xml:space="preserve">
+    <value>Niet bereikbaar: {0}</value>
+  </data>
+  <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
+    <value>{0} mappen niet bereikbaar</value>
+  </data>
 </root>

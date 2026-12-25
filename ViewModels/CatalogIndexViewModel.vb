@@ -282,10 +282,27 @@ Namespace ViewModels
             End Select
         End Function
 
+        ''' <summary>So viele nicht erreichbare Ordner nennt die Abschlussmeldung mit Pfad, darueber
+        ''' steht nur die Anzahl.</summary>
+        Private Const MaxNamedUnreachableFolders As Integer = 3
+
+        ''' <summary>Die Abschlussmeldung: was der Lauf gebracht hat, und danach die Ordner, die er
+        ''' nicht erreicht hat. Der zweite Teil steht auch nach einem Abbruch und ohne Bilder da,
+        ''' denn gerade dann erklaert er das Ergebnis.</summary>
+        Friend Shared Function SummarizeResult(result As CatalogIndexResult) As String
+            If result Is Nothing Then Return LocalizationService.T("Die Indizierung ist fehlgeschlagen")
+            Dim text = SummarizeCounts(result)
+            Dim missing = result.UnreachableFolders
+            If missing Is Nothing OrElse missing.Count = 0 Then Return text
+            If missing.Count > MaxNamedUnreachableFolders Then
+                Return text & ". " & String.Format(LocalizationService.T("{0} Ordner nicht erreichbar"), missing.Count)
+            End If
+            Return text & ". " & String.Format(LocalizationService.T("Nicht erreichbar: {0}"), String.Join(", ", missing))
+        End Function
+
         ''' <summary>Fasst zusammen, was der Lauf gebracht hat. Bewusst in Saetzen, die ein Mensch
         ''' liest - Zahlen ohne Wort sagen niemandem, was sie zaehlen.</summary>
-        Private Shared Function SummarizeResult(result As CatalogIndexResult) As String
-            If result Is Nothing Then Return LocalizationService.T("Die Indizierung ist fehlgeschlagen")
+        Private Shared Function SummarizeCounts(result As CatalogIndexResult) As String
             If result.Cancelled Then
                 Return String.Format(LocalizationService.T("Abgebrochen nach {0} Bildern"), result.Indexed)
             End If

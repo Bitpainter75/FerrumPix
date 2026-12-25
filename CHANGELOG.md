@@ -38,6 +38,22 @@
   working, "Use the graphics card for image editing" was off at the next start. The switch now keeps the
   position you gave it. Only if it happens repeatedly does FerrumPix use the processor until you turn the
   switch off and on again.
+- **Missing pictures on the map.** Pictures that carry their location only in embedded XMP, and videos
+  that carry one, now appear on the map too. With some system languages, such as Swedish, Norwegian or
+  Finnish, places in the west and south were shown on the wrong side of the globe. Pictures already in the
+  catalog are read again once.
+- **Entering a location with a degree sign.** Decimal coordinates such as 48.13012°, 11.57012° are now read
+  correctly.
+- **Removing a location removes it completely.** For JPEG, PNG and WebP the coordinates now also leave the
+  XMP inside the file.
+- **Deselected details stay out of the new file.** If you turn off location or copyright when saving,
+  exporting or converting, PNG, WebP, TIFF and JPEG XL files no longer contain them. In JPEG XL this also
+  applies to rating, label, keywords and description.
+- **Layers from TIFF, AVIF and JPEG 2000.** Painting, erasing and retouching now work on them, and DELETE
+  with a selection no longer cuts into the photo underneath. A floating point TIFF inserted as a layer is
+  no longer empty.
+- **Watched folders that are missing.** If the catalog run cannot reach a watched folder, the message at
+  the end now names it. What the catalog knows about its pictures is kept.
 - **Lasso when merging.** While you draw around an area in the merge workspace, a moving dashed line
   now shows the path, as in the editor.
 - **File names with #.** A # in the name of a picture stays as it is in Save as, Batch rename and batch

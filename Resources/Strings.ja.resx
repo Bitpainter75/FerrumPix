@@ -15741,4 +15741,10 @@
   <data name="Zuerst_den_Zuschnitt_bernehmen_oder_abbrechen_3bf3ae95" xml:space="preserve"><value>先に切り抜きを適用するかキャンセルしてください</value></data>
   <data name="Zuschnitt_konnte_nicht_gespeichert_werden_9869803d" xml:space="preserve"><value>切り抜きを保存できませんでした</value></data>
   <data name="Zuschnitt_als_Kopie_gespeichert_0_ac2d66d6" xml:space="preserve"><value>切り抜きをコピーとして保存しました: {0}</value></data>
+  <data name="Nicht_erreichbar_0_e2378d90" xml:space="preserve">
+    <value>アクセスできません：{0}</value>
+  </data>
+  <data name="0_Ordner_nicht_erreichbar_cf75a23b" xml:space="preserve">
+    <value>{0} 個のフォルダーにアクセスできません</value>
+  </data>
 </root>
