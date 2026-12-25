@@ -717,7 +717,7 @@ Namespace Services
             Try
                 For Each file In Directory.EnumerateFiles(folder)
                     If token.IsCancellationRequested Then Return
-                    If MediaFileTypes.IsDisplayable(file) Then target.Add(file)
+                    If MediaFileTypes.IsDisplayable(file) AndAlso Not TemporaryNames.IsOwn(file) Then target.Add(file)
                 Next
             Catch ex As Exception
                 DiagnosticLogService.LogException("CatalogIndex.Folder", ex)

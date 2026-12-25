@@ -9571,7 +9571,7 @@ Namespace ViewModels
                             Continue Do
                         End If
                         Dim file = entry.FullName
-                        If Not _imageExtensions.Contains(IO.Path.GetExtension(file).ToLowerInvariant()) Then Continue Do
+                        If Not _imageExtensions.Contains(IO.Path.GetExtension(file).ToLowerInvariant()) OrElse TemporaryNames.IsOwn(file) Then Continue Do
                         If filePatterns.Count > 0 AndAlso
                            Not filePatterns.Any(Function(pattern) IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, entry.Name, ignoreCase:=True)) Then
                             Continue Do
@@ -11672,7 +11672,7 @@ Namespace ViewModels
         Private Function EnumerateImageFiles(folderPath As String) As FileInfo()
             Return New DirectoryInfo(folderPath).
                 EnumerateFiles().
-                Where(Function(f) _imageExtensions.Contains(f.Extension.ToLowerInvariant())).
+                Where(Function(f) _imageExtensions.Contains(f.Extension.ToLowerInvariant()) AndAlso Not TemporaryNames.IsOwn(f.Name)).
                 ToArray()
         End Function
 
@@ -17842,7 +17842,7 @@ Namespace ViewModels
                             Continue For
                         End If
                         Dim ext = IO.Path.GetExtension(source)
-                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
+                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $"{TemporaryNames.StartFor(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Try
                             ' NUR UEBER EIN NOCH VORHANDENES ORIGINAL. Die Schreiber nehmen bei einer
                             ' fehlenden Quelle in Kauf, ohne Aufnahmedaten zu schreiben, weil sie auch
@@ -17895,7 +17895,7 @@ Namespace ViewModels
                     For Each source In sources
                         If BatchWasCancelled() Then Exit For
                         Dim ext = IO.Path.GetExtension(source)
-                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
+                        Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $"{TemporaryNames.StartFor(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Try
                             If File.Exists(source) AndAlso writer(source, temp) AndAlso File.Exists(temp) Then
                                 Dim target = MakeUniquePath(targetFor(source))

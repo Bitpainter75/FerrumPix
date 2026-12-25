@@ -563,7 +563,7 @@ Namespace Services
             Try
                 Dim listing As New DirectoryInfo(folder)
                 For Each entry In listing.EnumerateFileSystemInfos()
-                    If entry.Name.StartsWith("."c) OrElse (entry.Attributes And (FileAttributes.Hidden Or FileAttributes.System)) <> 0 Then Continue For
+                    If entry.Name.StartsWith("."c) OrElse TemporaryNames.IsOwn(entry.Name) OrElse (entry.Attributes And (FileAttributes.Hidden Or FileAttributes.System)) <> 0 Then Continue For
                     If TypeOf entry Is DirectoryInfo Then
                         If mobile.CanSeeFolder(entry.FullName) Then folders.Add(entry.FullName)
                     ElseIf MediaFileTypes.IsDisplayable(entry.Name) AndAlso mobile.CanSeeOnDisk(entry.FullName) Then

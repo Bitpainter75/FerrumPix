@@ -330,7 +330,7 @@ Namespace Services
 
             ' Versteckt, damit weder Galerie noch Katalog eine halbe Datei sehen, und im Zielordner,
             ' damit das Umbenennen danach auf demselben Laufwerk bleibt und nichts kopiert.
-            Dim partPath = Path.Combine(folder, "." & ImageProcessor.WithoutHiddenPrefix(fileName) & "." & Guid.NewGuid().ToString("N").Substring(0, 12) & ".part")
+            Dim partPath = Path.Combine(folder, TemporaryNames.StartFor(fileName) & "." & Guid.NewGuid().ToString("N").Substring(0, 12) & ".part")
             Dim finalPath As String = Nothing
             Try
                 Dim complete = Await ReceiveBodyAsync(request.InputStream, partPath, length, ValidSessionKey(request))

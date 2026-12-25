@@ -495,7 +495,7 @@ Namespace ViewModels
                 Dim written = Await Task.Run(
                     Function() As String
                         Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source),
-                                                   $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-crop-{Guid.NewGuid():N}{IO.Path.GetExtension(source)}")
+                                                   $"{TemporaryNames.StartFor(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-crop-{Guid.NewGuid():N}{IO.Path.GetExtension(source)}")
                         Try
                             Dim adj As New ImageAdjustments()
                             appendSteps(adj)

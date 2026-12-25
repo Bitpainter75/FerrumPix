@@ -164,12 +164,12 @@ Namespace Services
         End Sub
 
         ''' <summary>Ob <paramref name="fileName"/> eine Teildatei dieser Anwendung ist, und wann sie
-        ''' entstand: Punkt am Anfang, dann die Kennung, danach genau "SEKUNDEN-xxxxxxxx" in
+        ''' entstand: der Anfang aus <see cref="TemporaryNames"/>, dann die Kennung, danach genau "SEKUNDEN-xxxxxxxx" in
         ''' Kleinbuchstaben. Alles andere ist eine fremde Datei, auch wenn sie aehnlich heisst.</summary>
         Public Shared Function TryParsePartName(fileName As String, ByRef createdAt As DateTimeOffset) As Boolean
-            If String.IsNullOrEmpty(fileName) OrElse fileName(0) <> "."c Then Return False
+            If String.IsNullOrEmpty(fileName) OrElse Not fileName.StartsWith(TemporaryNames.Prefix, StringComparison.Ordinal) Then Return False
             Dim at = fileName.LastIndexOf(PartMarker, StringComparison.Ordinal)
-            If at <= 1 Then Return False
+            If at <= TemporaryNames.Prefix.Length Then Return False
             Dim rest = fileName.Substring(at + PartMarker.Length)
             Dim dash = rest.IndexOf("-"c)
             If dash < 1 OrElse dash > 12 OrElse rest.Length - dash - 1 <> 8 Then Return False
@@ -204,7 +204,7 @@ Namespace Services
             Dim removed = 0
             Try
                 If Not Directory.Exists(folder) Then Return 0
-                For Each entry In Directory.EnumerateFileSystemEntries(folder, ".*" & PartMarker & "*")
+                For Each entry In Directory.EnumerateFileSystemEntries(folder, TemporaryNames.Prefix & "*" & PartMarker & "*")
                     Try
                         Dim createdAt As DateTimeOffset
                         If Not TryParsePartName(Path.GetFileName(entry), createdAt) Then Continue For

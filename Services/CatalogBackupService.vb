@@ -195,7 +195,7 @@ Namespace Services
             ' Nur fuer den eigenen Benutzer (0700 unter Linux und macOS): darin liegt eine Kopie von
             ' settings.json, mit den Zugangsdaten, und der Ordner fuer Zwischendateien ist fuer alle da.
             PrivateFiles.CreateFolder(work)
-            Dim tempZip = Path.Combine(If(Path.GetDirectoryName(zipPath), "."), "." & ImageProcessor.WithoutHiddenPrefix(Path.GetFileName(zipPath)) & ".part")
+            Dim tempZip = Path.Combine(If(Path.GetDirectoryName(zipPath), "."), TemporaryNames.StartFor(Path.GetFileName(zipPath)) & ".part")
             Try
                 Dim manifest As New BackupManifest With {
                     .FormatVersion = CurrentFormatVersion, .AppVersion = AppVersion(),

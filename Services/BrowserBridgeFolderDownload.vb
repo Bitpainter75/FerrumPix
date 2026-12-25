@@ -144,7 +144,7 @@ Namespace Services
         ''' FileOperationPolicy.IsSystemFolderName). Der Ordner, der heruntergeladen wird, selbst
         ''' kommt nicht hier durch.</summary>
         Private Shared Function IsDownloadableEntry(entry As FileSystemInfo) As Boolean
-            If entry Is Nothing OrElse entry.Name.StartsWith(".", StringComparison.Ordinal) Then Return False
+            If entry Is Nothing OrElse entry.Name.StartsWith(".", StringComparison.Ordinal) OrElse TemporaryNames.IsOwn(entry.Name) Then Return False
             If TypeOf entry Is DirectoryInfo AndAlso FileOperationPolicy.IsSystemFolderName(entry.Name) Then Return False
             Try
                 Dim attributes = entry.Attributes

@@ -8,6 +8,9 @@
 - **macOS: pictures on external drives and in iCloud Drive.** FerrumPix treated these places as hidden folders
   and kept their pictures out of the catalog. They were missing on the map, and ratings, favorites and
   keywords given there could get lost. Both work now.
+- **macOS: saving to iCloud Drive.** iCloud Drive could mark a freshly saved or imported picture as hidden, so
+  that Finder did not show it. FerrumPix no longer uses the kind of temporary file names
+  that trigger this.
 - **Map after opening a folder.** With only a few new pictures the map could stay empty until you switched
   the view.
 

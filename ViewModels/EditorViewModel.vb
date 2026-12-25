@@ -23688,7 +23688,7 @@ Namespace ViewModels
         Private Shared Function ScanEditorFolderPaths(folder As String) As List(Of String)
             ' Hinter jede RAW die Eintraege ihrer zusaetzlichen Varianten, wie im Betrachter.
             Return ViewerViewModel.WithVariantEntries(Directory.GetFiles(folder).
-                Where(Function(f) CanParticipateInEditorFilmstrip(f)).
+                Where(Function(f) CanParticipateInEditorFilmstrip(f) AndAlso Not TemporaryNames.IsOwn(f)).
                 OrderBy(Function(f) IO.Path.GetFileName(f), FileNameOrder.Current).
                 ToList())
         End Function

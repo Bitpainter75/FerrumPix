@@ -5206,7 +5206,7 @@ Namespace ViewModels
             ' auseinandergelaufen: .heif und .hif fehlten in beiden, eine neue Endung haette nur eine
             ' der beiden bekommen.
             Return Directory.GetFiles(folder).
-                Where(Function(f) MediaFileTypes.IsDisplayable(f)).
+                Where(Function(f) MediaFileTypes.IsDisplayable(f) AndAlso Not TemporaryNames.IsOwn(f)).
                 OrderBy(Function(f) IO.Path.GetFileName(f), FileNameOrder.Current).
                 ToList()
         End Function
@@ -5771,7 +5771,7 @@ Namespace ViewModels
             End If
 
             Dim ext = IO.Path.GetExtension(source)
-            Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $".{ImageProcessor.WithoutHiddenPrefix(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-rotate-{Guid.NewGuid():N}{ext}")
+            Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $"{TemporaryNames.StartFor(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-rotate-{Guid.NewGuid():N}{ext}")
             Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, AppSettingsService.Load().PreserveMetadataOnSave)
             Dim ok = False
             Dim changedOutside = False

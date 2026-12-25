@@ -390,7 +390,7 @@ Namespace Services
                 Dim subfolders As New List(Of String)()
                 Try
                     For Each entry In New DirectoryInfo(current).EnumerateFileSystemInfos()
-                        If entry.Name.StartsWith("."c) Then Continue For
+                        If entry.Name.StartsWith("."c) OrElse TemporaryNames.IsOwn(entry.Name) Then Continue For
                         If (entry.Attributes And (FileAttributes.Hidden Or FileAttributes.System Or FileAttributes.ReparsePoint)) <> 0 Then Continue For
                         If TypeOf entry Is DirectoryInfo Then
                             If includeSubfolders AndAlso owner.CanSeeFolder(entry.FullName) Then subfolders.Add(entry.FullName)

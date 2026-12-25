@@ -858,7 +858,7 @@ Namespace Services
         End Function
 
         Private Shared Function PartPathFor(folder As String, fileName As String) As String
-            Return Path.Combine(folder, "." & ImageProcessor.WithoutHiddenPrefix(fileName) & "." & DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) &
+            Return Path.Combine(folder, TemporaryNames.StartFor(fileName) & "." & DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) &
                                         "." & Guid.NewGuid().ToString("N").Substring(0, 8) & PartSuffix)
         End Function
 
@@ -1077,7 +1077,7 @@ Namespace Services
         ''' sie auf die der Quelle gesetzt wird, und exFAT kennt keine echte Erstellzeit.</summary>
         Private Shared Sub RemoveStaleParts(folder As String)
             Try
-                For Each part In Directory.EnumerateFiles(folder, ".*" & PartSuffix)
+                For Each part In Directory.EnumerateFiles(folder, TemporaryNames.Prefix & "*" & PartSuffix)
                     Dim name = Path.GetFileName(part)
                     Dim pieces = name.Substring(0, name.Length - PartSuffix.Length).Split("."c)
                     If pieces.Length < 3 Then Continue For
