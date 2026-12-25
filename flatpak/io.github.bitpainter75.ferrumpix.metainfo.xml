@@ -112,6 +112,26 @@
 
   <releases>
 
+    <release version="1.0.5-1" date="2026-12-25">
+      <description>
+        <p>This update merges overlapping shots to a panorama and lets you crop right in the viewer:</p>
+        <p xml:lang="de">Dieses Update fügt überlappende Aufnahmen zu einem Panorama zusammen und schneidet Bilder direkt im Viewer zu:</p>
+        <ul>
+          <li>Merge overlapping shots to a panorama of up to 175 megapixels. Raw files become a DNG that you develop like any other raw, and you choose the projection and the reference shot.</li>
+          <li xml:lang="de">Überlappende Aufnahmen lassen sich zu einem Panorama mit bis zu 175 Megapixeln zusammenfügen. Aus RAW-Dateien wird eine DNG, die du wie jede andere RAW entwickelst, und du wählst die Projektion und das Referenzbild.</li>
+          <li>Crop right in the viewer, with fixed aspect ratios if you want them.</li>
+          <li xml:lang="de">Bilder lassen sich direkt im Viewer zuschneiden, auf Wunsch mit festem Seitenverhältnis.</li>
+          <li>The repair brush and the clone stamp can show spots: the picture turns gray and sensor dust stands out.</li>
+          <li xml:lang="de">Reparaturpinsel und Kopierstempel können Flecken anzeigen: Das Bild wird grau, und Sensorstaub hebt sich deutlich ab.</li>
+          <li>AI keywords and your own keywords can be written into the image files, automatically or on demand.</li>
+          <li xml:lang="de">KI-Stichwörter und eigene Stichwörter lassen sich in die Bilddateien schreiben, automatisch oder auf Wunsch.</li>
+          <li>Batch rename works all or nothing, and the editor asks before an unapplied step is lost.</li>
+          <li xml:lang="de">Beim Stapelumbenennen gilt ganz oder gar nicht, und der Editor fragt nach, bevor ein nicht angewendeter Schritt verloren geht.</li>
+          <li>Focus stacking needs less memory, more cameras can be merged, and more pictures and videos with a location appear on the map.</li>
+          <li xml:lang="de">Fokusstapel brauchen weniger Arbeitsspeicher, mehr Kameras lassen sich zusammenfügen, und mehr Bilder und Videos mit Aufnahmeort erscheinen auf der Karte.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.4-1" date="2026-12-23">
       <description>
         <p>This update merges exposure brackets to HDR and focus series to one sharp picture:</p>

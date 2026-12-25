@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.5
 
 ### New
 
@@ -16,7 +16,6 @@
   fixed aspect ratios if you want them. Raw files and pictures with an edit keep the crop as part of the edit,
   so you can change it later. For JPEG, PNG and WebP you choose between the file itself and a copy. If crop by
   dragging is on, the frame now stays in the viewer instead of opening the editor.
-
 - **Show spots.** The repair brush and the clone stamp have a new switch that shows the picture in gray, so
   that sensor dust stands out as dark dots. "Sensitivity" brings out fainter spots. The brush works as usual,
   and the view stays on when you move to the next picture.
@@ -39,6 +38,8 @@
   set as the default for a camera, new raw files from that camera start with it switched on.
 - **All tools in sight when merging.** The toolbar of the merge workspace shows every tool in its group;
   there is nothing to unfold any more.
+- **More lenses recognized.** Four more third-party lenses on Canon and Sony A mount cameras are now identified
+  by name.
 - **Missing DNG converter.** If dnglab is not installed, the message now links to its download page. In
   the Flatpak, which cannot start dnglab, it points you to DNG linear instead.
 
@@ -55,7 +56,7 @@
 - **Entering a location with a degree sign.** Decimal coordinates such as 48.13012°, 11.57012° are now read
   correctly.
 - **Removing a location removes it completely.** For JPEG, PNG and WebP the coordinates now also leave the
-  XMP inside the file.
+  XMP inside the file. If a picture cannot be changed, FerrumPix now says so and keeps the location in the catalog.
 - **Removing single details from PNG and WebP.** Remove metadata now also takes location and copyright out of
   the EXIF data and text blocks of these files. If a file cannot be cleaned safely, it stays unchanged and is
   no longer counted as cleaned.
