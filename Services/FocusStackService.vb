@@ -1188,7 +1188,9 @@ Namespace Services
         End Function
 
         ''' <summary>Kasten mit laufender Summe (je Zeile und je Spalte in fester Folge, also bitgleich);
-        ''' am Rand wird der naechste Punkt wiederholt wie in <see cref="BoxBlur"/>.</summary>
+        ''' am Rand wird der naechste Punkt wiederholt wie in <see cref="BoxBlur"/>. Der Schritt der Summe
+        ''' rechnet in Double: in Single blieb nach einer hellen Stelle ein Rundungsrest stehen, und in fast
+        ''' schwarzen Flaechen waehlte er die Aufnahme aus.</summary>
         Friend Shared Function RunningBoxBlur(values As Single(), width As Integer, height As Integer, radius As Integer, parallel As ParallelOptions) As Single()
             Dim result(values.Length - 1) As Single
             RunningBoxBlur(values, New Single(values.Length - 1) {}, result, width, height, radius, parallel)
@@ -1209,7 +1211,7 @@ Namespace Services
                     Next
                     For x = 0 To width - 1
                         rows(row + x) = CSng(sum / size)
-                        sum += values(row + Math.Min(width - 1, x + radius + 1)) - values(row + Math.Max(0, x - radius))
+                        sum += CDbl(values(row + Math.Min(width - 1, x + radius + 1))) - values(row + Math.Max(0, x - radius))
                     Next
                 End Sub)
             ' Spalten in Streifen von 64, damit jeder Faden zusammenhaengend liest.
@@ -1230,7 +1232,7 @@ Namespace Services
                         Dim dropRow = Math.Max(0, y - radius) * width
                         For x = x0 To x1 - 1
                             result(y * width + x) = CSng(sums(x - x0) / size)
-                            sums(x - x0) += rows(addRow + x) - rows(dropRow + x)
+                            sums(x - x0) += CDbl(rows(addRow + x)) - rows(dropRow + x)
                         Next
                     Next
                 End Sub)
