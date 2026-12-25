@@ -53,6 +53,9 @@ Namespace Views
         ''' <summary>Der Ordner, auf dem die linke Taste im Baum gedrueckt wurde; siehe
         ''' <see cref="OnFolderTreePointerReleased"/>.</summary>
         Private _folderTreeClickNode As FolderNode
+        ''' <summary>War er da schon ausgewaehlt? Dann meldet der Baum keine neue Auswahl, und das
+        ''' Loslassen liest seine Unterordner neu.</summary>
+        Private _folderTreeClickedSelected As Boolean = False
         Private _restoringFolderTreeSelection As Boolean = False
         Private _clearingNavigationSelection As Boolean = False
         Private _viewportThumbnailRefreshQueued As Boolean = False
@@ -1610,7 +1613,7 @@ Namespace Views
                 ' zeigen, in dem zuletzt navigiert wurde.
                 vm.NoteFolderNavigation()
                 vm.SelectedFolderNode = node
-                Dim ignored = node.EnsureChildrenLoadedAsync()
+                Dim ignored = node.RefreshChildrenAsync()
                 If _isDragging Then Return
                 If String.Equals(NormalizePath(vm.CurrentFolder), NormalizePath(node.FullPath), PathIdentity.Comparison) Then Return
                 vm.NavigateToFolder(node.FullPath)
@@ -2109,6 +2112,7 @@ Namespace Views
         Private Sub OnFolderTreePointerPressedTunnel(sender As Object, e As PointerPressedEventArgs)
             Dim properties = e.GetCurrentPoint(Nothing).Properties
             _folderTreeClickNode = Nothing
+            _folderTreeClickedSelected = False
             If properties.IsRightButtonPressed Then
                 _folderTreeContextNode = GetFolderNodeFromSource(e.Source)
                 _suppressFolderTreeSelectionChange = _folderTreeContextNode IsNot Nothing
@@ -2116,6 +2120,8 @@ Namespace Views
                 _folderTreeContextNode = Nothing
                 ' Der Pfeil zum Auf- und Zuklappen waehlt nichts aus; wer ihn klickt, arbeitet im Baum.
                 If Not IsWithinToggleButton(e.Source) Then _folderTreeClickNode = GetFolderNodeFromSource(e.Source)
+                _folderTreeClickedSelected = _folderTreeClickNode IsNot Nothing AndAlso
+                    Object.ReferenceEquals(TryCast(sender, TreeView)?.SelectedItem, _folderTreeClickNode)
             End If
         End Sub
 
@@ -2137,6 +2143,9 @@ Namespace Views
             _folderTreeClickNode = Nothing
             If pressed Is Nothing OrElse e.InitialPressMouseButton <> MouseButton.Left Then Return
             If Not Object.ReferenceEquals(GetFolderNodeFromSource(e.Source), pressed) Then Return
+            If _folderTreeClickedSelected Then
+                Dim ignored = pressed.RefreshChildrenAsync()
+            End If
             Me.Focus()
         End Sub
 

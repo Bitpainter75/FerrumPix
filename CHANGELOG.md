@@ -1,5 +1,11 @@
 ## Unreleased
 
+### Changes
+
+- **Folder tree: new folders show up without a restart.** Clicking or expanding a folder now reads its
+  subfolders again, so folders created in another program appear right away. F5 does the same for the open
+  folder.
+
 ### Fixes
 
 - **Black result from JPEG and PNG.** Merging finished pictures to HDR, a focus stack or a panorama failed or

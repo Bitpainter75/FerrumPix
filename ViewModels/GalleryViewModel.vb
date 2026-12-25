@@ -2716,7 +2716,7 @@ Namespace ViewModels
             AddHandler _backgroundWorkTimer.Tick, Sub() RefreshBackgroundWorkText()
             _backgroundWorkTimer.Start()
 
-            RefreshCommand = ReactiveCommand.Create(Sub() LoadCurrentFolder())
+            RefreshCommand = ReactiveCommand.Create(Sub() ReloadCurrentFolder())
             ClearSearchCommand = ReactiveCommand.Create(Sub() SearchText = "")
             ' In der Serienansicht beenden die vier Knoepfe der Leiste nur die Ansicht: man ist
             ' gedanklich noch im Ordner, und ein Klick auf "Zurueck" soll dorthin fuehren und nicht
@@ -5879,6 +5879,16 @@ Namespace ViewModels
                 FilterAndSort()
             Else
                 LoadFolderImages(_currentFolder)
+            End If
+        End Sub
+
+        ''' <summary>F5: die Bilder des offenen Ordners und seine direkten Unterordner im Baum. Alles
+        ''' darunter liest erst beim Anklicken oder Aufklappen neu, oder ueber "Aktualisieren" im
+        ''' Kontextmenue des Baums.</summary>
+        Private Sub ReloadCurrentFolder()
+            LoadCurrentFolder()
+            If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then
+                RunTreeWork(RefreshTreeFoldersAsync({_currentFolder}))
             End If
         End Sub
 

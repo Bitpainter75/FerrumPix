@@ -104,7 +104,9 @@ Namespace Models
                 RaiseEvent PropertyChanged(Me, New PropertyChangedEventArgs(NameOf(IsExpanded)))
                 If Not value Then Return
                 If _loadsInBackground Then
-                    Dim ignored = EnsureChildrenLoadedAsync()
+                    ' Auch ein schon gelesener Zweig: seit dem letzten Mal kann ein anderes
+                    ' Programm hier einen Ordner angelegt haben.
+                    Dim ignored = RefreshChildrenAsync()
                 Else
                     EnsureChildrenLoaded()
                 End If
@@ -186,6 +188,14 @@ Namespace Models
             Return ReloadChildrenAsync()
         End Function
 
+        ''' <summary>Fuer Anklicken und Aufklappen: liest die direkten Unterordner neu, auch wenn sie
+        ''' schon dastehen. Laeuft schon ein Einlesen, gilt dieses; schnelles Klicken staut auf einer
+        ''' langsamen Freigabe so nichts auf. Aufzurufen auf dem Anzeigefaden.</summary>
+        Public Function RefreshChildrenAsync() As Task
+            If _pendingLoad IsNot Nothing AndAlso Not _pendingLoad.IsCompleted Then Return _pendingLoad
+            Return ReloadChildrenAsync()
+        End Function
+
         ''' <summary>Wie <see cref="ReloadChildren"/>, liest aber mit <see cref="LoadsInBackground"/>
         ''' im Hintergrund; bis dahin bleiben die vorhandenen Unterknoten stehen.</summary>
         Public Function ReloadChildrenAsync() As Task
@@ -215,7 +225,7 @@ Namespace Models
                                                  ' Niemand wartet auf das Aufklappen: der Fehler
                                                  ' kaeme sonst nirgends an.
                                                  DiagnosticLogService.LogException("FolderNode.Load", ex)
-                                                 Return New ChildListing With {.State = FolderState.Present, .Entries = New List(Of FolderEntry)()}
+                                                 Return New ChildListing With {.State = FolderState.Present, .Entries = New List(Of FolderEntry)(), .Failed = True}
                                              End Try
                                          End Function)
             If version = _loadVersion Then
@@ -255,6 +265,8 @@ Namespace Models
         Private Structure ChildListing
             Public State As FolderState
             Public Entries As List(Of FolderEntry)
+            ''' Der Ordner liess sich nicht lesen; Entries ist dann leer und sagt nichts aus.
+            Public Failed As Boolean
         End Structure
 
         ''' <summary>Der lesende Teil: fragt Laufwerk, Platte und Katalog, fasst keinen Knoten an und
@@ -269,6 +281,7 @@ Namespace Models
             ' leeren Einhaengeort, schlimmstenfalls haengt er.
             Dim ownState = FolderListing.StateOf(folderPath)
             Dim wanted As List(Of FolderEntry)
+            Dim failed = False
             Try
                 ' Die Kinder eines erreichbaren Ordners kommen von der Platte, dazu die, die nur
                 ' noch der Katalog kennt (abgezogenes Laufwerk, geloeschter Ordner); jedes mit
@@ -276,10 +289,12 @@ Namespace Models
                 wanted = FolderListing.ListSubfolders(folderPath, ownState, showHidden)
             Catch ex As UnauthorizedAccessException
                 wanted = New List(Of FolderEntry)()
+                failed = True
             Catch ex As IOException
                 wanted = New List(Of FolderEntry)()
+                failed = True
             End Try
-            Return New ChildListing With {.State = ownState, .Entries = wanted}
+            Return New ChildListing With {.State = ownState, .Entries = wanted, .Failed = failed}
         End Function
 
         ''' <summary>Der schreibende Teil, auf dem Anzeigefaden: gleicht die Unterknoten mit dem
@@ -299,6 +314,10 @@ Namespace Models
                 DirectCast(Children, BulkObservableCollection(Of FolderNode)).ReplaceAll(wanted.Select(Function(w) CreateChild(w)).ToList())
                 Return
             End If
+
+            ' Ein Aussetzer beim Neulesen (eine Freigabe antwortet kurz nicht) raeumt den Zweig nicht
+            ' leer: was dasteht, bleibt bis zum naechsten gelungenen Lesen.
+            If listing.Failed Then Return
 
             ' Platzhalter und verschwundene Ordner heraus, dann in der Reihenfolge der Liste
             ' verschieben oder neu einsetzen.
