@@ -658,7 +658,8 @@ Namespace Services
             Dim owned = False
             Try
                 If adj.BakedOperations IsNot Nothing Then
-                    For Each op In adj.BakedOperations
+                    For index = 0 To adj.BakedOperations.Count - 1
+                        Dim op = adj.BakedOperations(index)
                         If op Is Nothing Then Continue For
                         If cancel.IsCancellationRequested Then
                             If owned Then current.Dispose()
@@ -677,7 +678,10 @@ Namespace Services
                             ' Groesse - siehe RunBakedUpscale.
                             Dim enlarged = RunBakedUpscale(current, op, cancel)
                             If enlarged Is Nothing AndAlso outcome IsNot Nothing AndAlso
-                               Not cancel.IsCancellationRequested Then outcome.UpscaleFailed = True
+                               Not cancel.IsCancellationRequested Then
+                                outcome.UpscaleFailed = True
+                                outcome.FailedUpscales.Add(index)
+                            End If
                             current = ReplaceBitmapOwned(current, enlarged, owned)
                         End If
                     Next
@@ -727,10 +731,11 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("ImageProcessor.BakedOperations", ex)
                 ' Der ganze Nachzug faellt weg, ein schon gelungenes Hochskalieren mit ihm.
-                If outcome IsNot Nothing AndAlso adj.BakedOperations IsNot Nothing AndAlso
-                   adj.BakedOperations.Any(Function(o) o IsNot Nothing AndAlso
-                       String.Equals(o.Kind, BakedOperation.KindUpscale, StringComparison.OrdinalIgnoreCase)) Then
-                    outcome.UpscaleFailed = True
+                If outcome IsNot Nothing AndAlso adj.BakedOperations IsNot Nothing Then
+                    outcome.FailedUpscales.Clear()
+                    outcome.FailedUpscales.AddRange(Enumerable.Range(0, adj.BakedOperations.Count).
+                        Where(Function(i) IsUpscaleOperation(adj.BakedOperations(i))))
+                    If outcome.FailedUpscales.Count > 0 Then outcome.UpscaleFailed = True
                 End If
                 If owned Then current.Dispose()
                 Return Nothing
@@ -786,6 +791,12 @@ Namespace Services
         Friend Shared Function IsDenoiseOperation(op As BakedOperation) As Boolean
             Return op IsNot Nothing AndAlso
                    String.Equals(op.Kind, BakedOperation.KindDenoise, StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>Ein Hochskalieren mit Modell als gebackener Vorgang.</summary>
+        Friend Shared Function IsUpscaleOperation(op As BakedOperation) As Boolean
+            Return op IsNot Nothing AndAlso
+                   String.Equals(op.Kind, BakedOperation.KindUpscale, StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Traegt das Rezept ein Entrauschen am Bild, das <see cref="ApplyPendingBakedOperations"/>

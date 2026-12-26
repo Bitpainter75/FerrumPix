@@ -76,7 +76,8 @@
 - **Upscaling that fails is reported.** If a picture could not be enlarged with an AI model during export or in
   another batch action, it was saved in its original size without a message. New files are still saved, and
   FerrumPix tells you which ones were not enlarged. When overwriting, the original and its edits now stay
-  untouched, and you see which pictures were not changed.
+  untouched, and you see which pictures were not changed. The editor also tells you when saved edits were applied
+  without the upscaling, and asks before the smaller picture replaces the original.
 - **Gradient masks.** A slightly shaky click no longer leaves an empty gradient mask and layer behind. A new
   gradient starts after a short drag, at any zoom level and picture size.
 

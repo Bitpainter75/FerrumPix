@@ -12977,7 +12977,10 @@ Namespace ViewModels
                             CommitPreparedUndo(undoItem)
 
                             ' Der Vermerk fuers Rezept: ohne ihn waere die Wartezeit beim naechsten
-                            ' Oeffnen einer RAW-Datei spurlos weg.
+                            ' Oeffnen einer RAW-Datei spurlos weg. Ein ausgefallenes Hochskalieren
+                            ' aus dem Rezept ist damit ersetzt: bliebe es daneben stehen, wuerde das
+                            ' Bild beim naechsten Oeffnen zweimal vergroessert.
+                            _bakedOperations.RemoveAll(Function(o) o.MissingInPixels)
                             _bakedOperations.Add(New BakedOperation With {
                                 .Kind = BakedOperation.KindUpscale,
                                 .UpscaleModel = key})
@@ -13246,6 +13249,55 @@ Namespace ViewModels
         Private Sub MarkBakedIntoWorkingImage()
             If Not _pendingBakedFromRecipe Then _bakedOperationsApplied = True
         End Sub
+
+        ''' <summary>Fehlt dem Arbeitsbild ein vermerktes Hochskalieren, weil es beim Anwenden der
+        ''' gespeicherten Bearbeitung ausfiel?</summary>
+        Private ReadOnly Property UpscaleMissingInPixels As Boolean
+            Get
+                Return _bakedOperations.Any(Function(o) o.MissingInPixels)
+            End Get
+        End Property
+
+        ''' <summary>Vermerkt die ausgefallenen Hochskalierungen (Stellen in der Liste der Vorgaenge).
+        ''' Auch an den Schritten im Verlauf, in denen sie noch offen sind: dort fehlt die
+        ''' Vergroesserung genauso.</summary>
+        Private Sub NoteMissingUpscales(failed As IReadOnlyCollection(Of Integer))
+            If failed.Count = 0 Then Return
+            Dim mark = Sub(operations As List(Of BakedOperation))
+                           If operations Is Nothing Then Return
+                           For Each index In failed
+                               If index < operations.Count AndAlso ImageProcessor.IsUpscaleOperation(operations(index)) Then
+                                   operations(index).MissingInPixels = True
+                               End If
+                           Next
+                       End Sub
+            mark(_bakedOperations)
+            For Each entry In _undoStack.Concat(_redoStack)
+                If ImageProcessor.HasPendingBakedOperations(entry.Adjustments) Then mark(entry.Adjustments.BakedOperations)
+            Next
+        End Sub
+
+        ''' <summary>Vor jedem Speichern, das das Original ersetzt (Datei, Immich-Asset, Original auf
+        ''' der Nextcloud): fehlt dem Bild das vermerkte Hochskalieren, wird gefragt. Danach waere mit
+        ''' dem Rezept auch der Vermerk fort. False heisst abgebrochen; bis hierher ist nichts
+        ''' geschrieben und am Dokument nichts veraendert.</summary>
+        Private Async Function ConfirmReplaceWithoutUpscaleAsync() As Task(Of Boolean)
+            If Not UpscaleMissingInPixels OrElse _mainVm Is Nothing Then Return True
+            Dim confirmed = Await _mainVm.ShowConfirmAsync(
+                LocalizationService.T("Ohne Vergrößerung speichern?"),
+                LocalizationService.T("Das gespeicherte Hochskalieren ist fehlgeschlagen. Beim Speichern ersetzt das nicht vergrößerte Bild das Original."),
+                LocalizationService.T("Ohne Vergrößerung speichern"), LocalizationService.T("Abbrechen"))
+            DiagnosticLogService.LogAlways("Editor.Save", $"upscaleMissing confirmed={confirmed}")
+            Return confirmed
+        End Function
+
+        ''' <summary>Ist diese Datei das geoeffnete Bild oder seine Renderquelle, auch ueber einen
+        ''' Verweis oder in anderer Schreibweise?</summary>
+        Private Function IsOpenSourceFile(targetPath As String) As Boolean
+            Return {_currentImagePath, RenderSourcePath}.Any(
+                Function(p) Not String.IsNullOrEmpty(p) AndAlso
+                            (PathIdentity.AreSame(p, targetPath) OrElse PathIdentity.IsSameFileOnDisk(p, targetPath)))
+        End Function
 
         ''' <summary>Welche Bilder in dieser Sitzung schon gefragt wurden. Ohne das kaeme beim
         ''' Blaettern durch eine Serie bei jedem Hin und Her dieselbe Frage.</summary>
@@ -13898,11 +13950,12 @@ Namespace ViewModels
             RefreshBusyState()
             Dim input = AsBgra8888(_workingImage.CloneFull())
             Dim result As SKBitmap = Nothing
+            Dim outcome As New ImageProcessor.SaveOutcome()
 
             Task.Run(
                 Sub()
                     Try
-                        result = ImageProcessor.ApplyPendingBakedOperations(input, recipe, cancel)
+                        result = ImageProcessor.ApplyPendingBakedOperations(input, recipe, cancel, outcome)
                     Catch ex As Exception
                         DiagnosticLogService.LogException("Editor.ApplyPendingBakedOperations", ex)
                     Finally
@@ -13923,6 +13976,7 @@ Namespace ViewModels
                                 ' vertagt, und kein Erfolg heisst ausdruecklich nicht "Vermerk weg" -
                                 ' beim naechsten Mal (oder auf einem Rechner mit der fehlenden
                                 ' Modelldatei) soll es wieder angeboten werden.
+                                If Not cancelled Then NoteMissingUpscales(outcome.FailedUpscales)
                                 StatusText = If(cancelled,
                                     LocalizationService.T("Anwenden abgebrochen - das Bild ist unverändert"),
                                     LocalizationService.T("Gespeicherte Bearbeitung konnte nicht angewendet werden"))
@@ -13952,6 +14006,8 @@ Namespace ViewModels
                                                      hasAlphaHoles:=_workingImage.HasAlphaHoles,
                                                      scheduleInitialRender:=True) Then
                                 before.Dispose()
+                                ' Uebernommen ist nichts, auch ein gelungenes Hochskalieren nicht.
+                                NoteMissingUpscales(Enumerable.Range(0, recipe.BakedOperations.Count).ToList())
                                 StatusText = LocalizationService.T("Gespeicherte Bearbeitung konnte nicht angewendet werden")
                                 Return
                             End If
@@ -13961,6 +14017,7 @@ Namespace ViewModels
                             _pendingBakedFromRecipe = False
                             _bakedOperationsApplied = True
                             MarkBakedIntoWorkingImage()
+                            NoteMissingUpscales(outcome.FailedUpscales)
                             _hasChanges = True
                             If sizeChanged Then
                                 ' Die Groessenfelder stehen auf der neuen Groesse - mitgezogen
@@ -13973,8 +14030,11 @@ Namespace ViewModels
                                 RaiseResetButtonStateChanged()
                             End If
                             RaiseDisplayImageGeometryProperties()
-                            StatusText = LocalizationService.T("Gespeicherte Bearbeitung angewendet")
-                            NameHistoryStep(LocalizationService.T("Gespeicherte Bearbeitung angewendet"))
+                            Dim appliedText = If(outcome.FailedUpscales.Count > 0,
+                                LocalizationService.T("Gespeicherte Bearbeitung ohne das Hochskalieren angewendet"),
+                                LocalizationService.T("Gespeicherte Bearbeitung angewendet"))
+                            StatusText = appliedText
+                            NameHistoryStep(appliedText)
                             SchedulePreviewUpdate()
                         End Sub)
                 End Sub)
@@ -26459,7 +26519,10 @@ Namespace ViewModels
             DiagnosticLogService.LogAlways("Editor.Save", "stage=beforeDestinationBranches")
             ' Nicht bei RAW und PSD: deren "Speichern" ist das Rezept am Asset, eine Zeile darunter.
             If Not saveAs AndAlso SavesBackToImmich AndAlso
-               Not (IsCurrentImageSidecarFormat AndAlso String.IsNullOrEmpty(_currentFpxPath)) Then Return Await SaveBackToImmichAsync()
+               Not (IsCurrentImageSidecarFormat AndAlso String.IsNullOrEmpty(_currentFpxPath)) Then
+                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
+                Return Await SaveBackToImmichAsync()
+            End If
             ' "Speichern" bei RAW oder PSD = Rezept in die Begleitdatei (.fpxmp) schreiben -
             ' keines dieser Formate ist je ein Schreibziel.
             ' Ein geöffnetes .fpx kann ein RAW-/PSD-Basisbild haben. IsCurrentImageSidecarFormat
@@ -26502,7 +26565,10 @@ Namespace ViewModels
             End If
             ' "Speichern" bei einem Nextcloud-Bild mit der Einstellung "Originale ersetzen": die
             ' Bearbeitung geht an die Stelle des Originals auf dem Server.
-            If Not saveAs AndAlso SavesBackToNextcloud Then Return Await ReplaceNextcloudOriginalAsync()
+            If Not saveAs AndAlso SavesBackToNextcloud Then
+                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
+                Return Await ReplaceNextcloudOriginalAsync()
+            End If
             ' Ab hier schreibt "Speichern" UEBER die geoeffnete Datei (JPEG, PNG, WebP an Ort und
             ' Stelle, ein offenes .fpx in sich selbst). Hat ein anderes Programm sie seit dem Oeffnen
             ' geaendert, wird gefragt, statt dessen Fassung still zu ersetzen. Die Begleitdatei und
@@ -26696,6 +26762,14 @@ Namespace ViewModels
                     targetPath = resolved
                 End If
                 targetQuality = saveAsResult.JpgQuality
+            End If
+            ' Erst hier steht das Ziel fest. Gefragt wird nur, wo es das Original ersetzt: die
+            ' geoeffnete Datei selbst (auch ueber Speichern unter) und das Immich-Asset, das
+            ' Speichern unter mit "Vorhandene Assets aktualisieren" austauscht. Ein Projekt laesst
+            ' sein Basisbild unberuehrt.
+            If Not isFpxSave AndAlso UpscaleMissingInPixels AndAlso
+               If(saveToImmich, SavesBackToImmich, IsOpenSourceFile(targetPath)) Then
+                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
             End If
 
             Dim errorMessage As String = Nothing
@@ -27623,8 +27697,11 @@ Namespace ViewModels
                 If Not Await WaitForDocumentWorkAsync() Then Return False
                 If Not _hasChanges Then Return True
             End If
+            ' Fehlt das vermerkte Hochskalieren, fragte das Speichern ueber das Original: dann erst
+            ' die gewohnte Frage. Ins Rezept und ins Projekt geht es weiter von selbst.
             If autoSave AndAlso CanSaveInPlace AndAlso
-               (Not SavesRecipeBesideCurrentImage OrElse CanSaveSidecar) Then
+               (Not SavesRecipeBesideCurrentImage OrElse CanSaveSidecar) AndAlso
+               (Not UpscaleMissingInPixels OrElse SavesRecipeBesideCurrentImage OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
                 DiagnosticLogService.LogAlways("Editor.Save", $"autoSave action={actionDescription}")
                 If Await SaveImageAsync(False) Then Return True
             End If

@@ -52,6 +52,9 @@ Namespace Services
             ''' vermerkt und nachgezogen) und ist ausgefallen: die Datei entstand ohne Vergroesserung.
             ''' Ein Abbruch durch den Nutzer zaehlt nicht, dabei entsteht keine Datei.
             Public Property UpscaleFailed As Boolean = False
+            ''' Welche vermerkten Hochskalierungen ausfielen: ihre Stellen in
+            ''' ImageAdjustments.BakedOperations. Nur von ApplyPendingBakedOperations gefuellt.
+            Public ReadOnly Property FailedUpscales As New List(Of Integer)()
             ''' Das Hochskalieren fiel aus und das Ziel war das Original: es wurde nichts geschrieben
             ''' (ImageProcessor.ReplacesOriginal). SaveImage gibt dann False zurueck.
             Public Property OriginalKept As Boolean = False

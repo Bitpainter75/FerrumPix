@@ -15797,4 +15797,8 @@
   <data name="0_Datei_en_nicht_ge_ndert_Hochskalieren_fehlgesc_bc2e0376" xml:space="preserve"><value>파일 {0}개를 변경하지 않았습니다. 확대에 실패했습니다.</value></data>
   <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_nich_236caf42" xml:space="preserve"><value>확대에 실패했습니다. 이미지를 변경하지 않았습니다: {0}</value></data>
   <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_fb99e9fa" xml:space="preserve"><value>이미지 {0}개의 확대에 실패했습니다. 변경하지 않았습니다:</value></data>
+  <data name="Gespeicherte_Bearbeitung_ohne_das_Hochskalieren__2270cadb" xml:space="preserve"><value>저장된 편집을 확대 없이 적용했습니다</value></data>
+  <data name="Ohne_Vergr_erung_speichern_9d610922" xml:space="preserve"><value>확대하지 않고 저장할까요?</value></data>
+  <data name="Ohne_Vergr_erung_speichern_76d65fc5" xml:space="preserve"><value>확대하지 않고 저장</value></data>
+  <data name="Das_gespeicherte_Hochskalieren_ist_fehlgeschlage_38333418" xml:space="preserve"><value>저장된 확대에 실패했습니다. 저장하면 확대되지 않은 이미지가 원본을 대체합니다.</value></data>
 </root>
