@@ -74,6 +74,9 @@
   FerrumPix now notices this and lets the processor take over. This applies to AI denoising, upscaling, removing
   objects, object selection, depth maps and comparing faces. Before, noise, black areas or many wrong new people
   could be left behind without a message. Named people are still recognized if one of their faces is affected.
+- **Imported retouching stays.** Spot removal taken over from an XMP file or a Lightroom catalog was missing in the
+  editor and was lost when you saved. The editor now offers to apply it when you open the picture, and it stays part
+  of the saved edits.
 - **Chosen graphics card is kept.** If the chosen card was not connected, trying another one in the model download
   dialog and then canceling could reset the choice to "Automatic".
 - **Upscaling that fails is reported.** If a picture could not be enlarged with an AI model during export or in
