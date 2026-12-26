@@ -19,6 +19,9 @@ Namespace ViewModels
     ''' </summary>
     Public NotInheritable Class ContextMenuBuilder
 
+        ''' <summary>So lange wartet das Oeffnen hoechstens auf die Angaben der Kamera zur Reihe.</summary>
+        Private Const MaxBracketWaitMs As Integer = 250
+
         Private Sub New()
         End Sub
 
@@ -66,7 +69,7 @@ Namespace ViewModels
             ' Zu Fokusstapel zusammenfuegen: ab zwei markierten RAWs oder fertigen Bildern (TIFF, JPEG,
             ' PNG; GalleryViewModel.IsFocusStackCandidate), oder EINE Kachel einer Serie, deren Aufnahme die
             ' Kamera als Fokusreihe markiert hat (MakerNote, CameraBracketService; einmal je Datei gelesen).
-            Dim seriesBracket = If(isSingle AndAlso Not isParentEntry, GalleryViewModel.SeriesBracketKind(first), CameraBracketKind.None)
+            Dim seriesBracket = If(isSingle AndAlso Not isParentEntry, GalleryViewModel.SeriesBracketKind(first, MaxBracketWaitMs), CameraBracketKind.None)
             Dim showMergeFocus = Not isParentEntry AndAlso
                                  (images.Where(AddressOf GalleryViewModel.IsFocusStackCandidate).Take(2).Count() = 2 OrElse
                                   seriesBracket = CameraBracketKind.Focus)

@@ -801,6 +801,7 @@ Namespace ViewModels
         Private Async Sub RefreshShot()
             Try
                 Dim generation = Interlocked.Increment(_shotGeneration)
+                ReleaseLater(_shotBitmap)
                 _shotBitmap = Nothing
                 RaiseShotState()
                 Dim index = SelectedIndex()
@@ -811,7 +812,10 @@ Namespace ViewModels
                 Dim size = shown.ResultBitmap.PixelSize
                 Dim source = shown.Paths(index)
                 Dim layer = Await Task.Run(Function() RenderShot(source, shown.Outcome, index, size.Width, size.Height))
-                If generation <> _shotGeneration Then Return
+                If generation <> _shotGeneration Then
+                    layer?.Dispose()
+                    Return
+                End If
                 _shotBitmap = layer
                 RaiseShotState()
             Catch ex As Exception
@@ -1201,6 +1205,10 @@ Namespace ViewModels
                         If preview AndAlso _runProblem.Length > 0 Then DropResult()
                     End If
                     RaiseAll()
+                    ' Nach der Meldung: die Ansicht haelt sie nicht mehr.
+                    Dim replaced = If(_result Is result, previous, result)
+                    ReleaseLater(replaced?.ResultBitmap)
+                    ReleaseLater(replaced?.SeamBitmap)
                     If generation <> _loadGeneration Then
                         ' Die neue Reihe konnte ihre Vorschau nicht beginnen, solange dieser Lauf noch auslief.
                         If Rows.Count > 0 Then SchedulePreview()
@@ -1391,8 +1399,18 @@ Namespace ViewModels
 
         ' ── Verwerfen ─────────────────────────────────────────────────────────
 
+        ''' <summary>Gibt ein abgeloestes Bild frei, sobald die Aenderung gemeldet und gezeichnet ist. Der
+        ''' Speicherbereiniger kennt den nativen Speicher nicht und liesse viele Vorschauen liegen.</summary>
+        Private Shared Sub ReleaseLater(bitmap As Bitmap)
+            If bitmap Is Nothing Then Return
+            Avalonia.Threading.Dispatcher.UIThread.Post(Sub() bitmap.Dispose(), Avalonia.Threading.DispatcherPriority.Background)
+        End Sub
+
         Private Sub DropResult()
             If _result IsNot Nothing Then MergeViewModel.DeleteFolderQuietly(_result.RunFolder)
+            ReleaseLater(_result?.ResultBitmap)
+            ReleaseLater(_result?.SeamBitmap)
+            ReleaseLater(_shotBitmap)
             _result = Nothing
             IsCropToolActive = False
             Interlocked.Increment(_shotGeneration)

@@ -2,6 +2,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
+Imports System.Threading
 Imports System.Threading.Tasks
 Imports FerrumPix.Models
 Imports FerrumPix.Services
@@ -36,12 +37,17 @@ Namespace ViewModels
         ''' <summary>Die Reihe der Kamera an der Aufnahme dieser Kachel, wenn die Kachel zu einer Serie
         ''' gehoert (CameraBracketService liest die MakerNote, einmal je Datei). Serverbilder und Einzelbilder:
         ''' None.</summary>
-        Friend Shared Function SeriesBracketKind(item As ImageItem) As CameraBracketKind
+        ''' <param name="maxWaitMs">Fuer das Kontextmenue: so lange wartet der Anzeigefaden hoechstens auf das
+        ''' Lesen der Datei. Danach gilt None, und das Ergebnis steht beim naechsten Oeffnen bereit.</param>
+        Friend Shared Function SeriesBracketKind(item As ImageItem, Optional maxWaitMs As Integer = Timeout.Infinite) As CameraBracketKind
             If item Is Nothing OrElse item.IsRemoteAsset OrElse item.Stack Is Nothing OrElse Not item.Stack.IsBurst Then Return CameraBracketKind.None
             Dim shot = item.Stack.ShotOf(item)
             Dim primary = If(shot?.Primary, item)
             If primary.IsRemoteAsset Then Return CameraBracketKind.None
-            Return CameraBracketService.KindOf(primary.FilePath)
+            If maxWaitMs = Timeout.Infinite Then Return CameraBracketService.KindOf(primary.FilePath)
+            Dim path = primary.FilePath
+            Dim reading = Task.Run(Function() CameraBracketService.KindOf(path))
+            Return If(reading.Wait(maxWaitMs), reading.Result, CameraBracketKind.None)
         End Function
 
         ''' <summary>EINE Kachel einer Serie, deren Aufnahme laut Kamera zu einer Reihe der gesuchten Art
