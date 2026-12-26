@@ -217,6 +217,13 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Bilder (Pfad und Vermerk), fuer die das Vergleichsmodell in dieser Sitzung auch auf
+        ''' dem Prozessor nichts Brauchbares geliefert hat. Sie gelten NICHT als durchsucht, ein
+        ''' Durchlauf ueber mehrere Bilder ueberspringt sie aber bis zum Programmende. Wer das Bild
+        ''' einzeln oder ausdruecklich neu durchsuchen laesst, bekommt einen neuen Versuch. Nur der eine
+        ''' laufende Durchlauf greift darauf zu.</summary>
+        Private Shared ReadOnly _unusableThisSession As New HashSet(Of String)(StringComparer.Ordinal)
+
         ''' <summary>Der eigentliche Gang ueber die Bilder. Eigene Methode und keine lange Lambda,
         ''' damit der Rahmen darueber - nur ein Lauf, Abbruch, Rueckschreiben nach Immich - auf einen
         ''' Blick lesbar bleibt.</summary>
@@ -272,6 +279,11 @@ Namespace Services
                         result.Skipped += 1
                         Continue For
                     End If
+                    Dim attemptKey = filePath & "|" & stamp
+                    If Not force AndAlso paths.Count > 1 AndAlso _unusableThisSession.Contains(attemptKey) Then
+                        result.Skipped += 1
+                        Continue For
+                    End If
 
                     ' DURCH DIE DECODE-SCHLEUSE, und nur der Decode. Es laeuft immer nur einer in der
                     ' ganzen Anwendung (siehe DecodeGate); ohne die Schleuse liefe hier einer neben
@@ -288,7 +300,13 @@ Namespace Services
                             Continue For
                         End If
 
-                        Dim found = FaceDetectionService.Detect(bitmap)
+                        Dim found As List(Of DetectedFace) = Nothing
+                        Try
+                            found = FaceDetectionService.Detect(bitmap)
+                        Catch ex As UnusableModelResultException
+                            ' Nichts speichern, nichts vermerken; die bekannten Gesichter bleiben.
+                            If _unusableThisSession.Add(attemptKey) Then DiagnosticLogService.LogException("Gesichter.Durchlauf", ex)
+                        End Try
                         If found Is Nothing Then
                             ' Das Modell ist gescheitert, ueber das Bild sagt das nichts.
                             result.Failed += 1

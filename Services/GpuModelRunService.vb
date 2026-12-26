@@ -19,6 +19,17 @@ Namespace Services
         End Sub
     End Class
 
+    ''' <summary>Der Lauf endete ohne Fehler, sein Ergebnis ist aber unbrauchbar (NaN, Unendlich, lauter
+    ''' Nullen). Manche Grafiktreiber melden einen misslungenen Lauf nicht. Ein eigener Typ, damit
+    ''' <see cref="AiModelService.NoteRunFailureForRetry"/> ihn wie einen Fehler der Karte behandelt.</summary>
+    Public NotInheritable Class UnusableModelResultException
+        Inherits Exception
+
+        Public Sub New(message As String)
+            MyBase.New(message)
+        End Sub
+    End Class
+
     ''' <summary>DIE Stelle, an der ein Modell rechnet. Auf dem Prozessor ist das der gewoehnliche
     ''' Aufruf der Laufzeit, auf der Karte kommen Laufmarke (<see cref="GpuModelBlockService"/>) und
     ''' Frist dazu.
