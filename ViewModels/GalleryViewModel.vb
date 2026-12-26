@@ -1927,6 +1927,40 @@ Namespace ViewModels
             End Get
         End Property
 
+        Public ReadOnly Property ShowTileDeleteButton As Boolean
+            Get
+                Return _tileMarks(TileMarks.DeleteButton) <> TileMarks.Never
+            End Get
+        End Property
+
+        Public ReadOnly Property DeleteButtonAlwaysVisible As Boolean
+            Get
+                Return _tileMarks(TileMarks.DeleteButton) = TileMarks.Always
+            End Get
+        End Property
+
+        ''' <summary>Der Knopf zum Herunterladen gehoert zu den Schnellaktionen und besteht nur im
+        ''' Browser.</summary>
+        Public ReadOnly Property ShowTileDownloadButton As Boolean
+            Get
+                Return ShowTileQuickActions AndAlso BrowserBridge.IsActive
+            End Get
+        End Property
+
+        ''' <summary>Schnellaktionen und Loeschen stehen in einer Reihe: es gibt sie, solange einer der
+        ''' beiden Teile zu sehen sein kann, und sie wird sofort gebaut, wenn einer immer dasteht.</summary>
+        Public ReadOnly Property ShowTileActionRow As Boolean
+            Get
+                Return ShowTileQuickActions OrElse ShowTileDeleteButton
+            End Get
+        End Property
+
+        Public ReadOnly Property TileActionRowAlwaysVisible As Boolean
+            Get
+                Return QuickActionsAlwaysVisible OrElse DeleteButtonAlwaysVisible
+            End Get
+        End Property
+
         Public ReadOnly Property ShowTileMetadataBadges As Boolean
             Get
                 Return _tileMarks(TileMarks.MetadataBadges) <> TileMarks.Never
@@ -1984,6 +2018,11 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(FavoriteBadgeAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTileQuickActions))
             Me.RaisePropertyChanged(NameOf(QuickActionsAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileDeleteButton))
+            Me.RaisePropertyChanged(NameOf(DeleteButtonAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileDownloadButton))
+            Me.RaisePropertyChanged(NameOf(ShowTileActionRow))
+            Me.RaisePropertyChanged(NameOf(TileActionRowAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTileMetadataBadges))
             Me.RaisePropertyChanged(NameOf(MetadataBadgesAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTileEditedBadge))

@@ -4008,8 +4008,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Jempol hijau ke atas untuk gambar yang disimpan dan jempol merah ke bawah untuk gambar yang ditolak. Mengekliknya menghapus tanda. Gambar yang ditolak tetap redup meski tanpa tanda.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>Di dinding foto, menyembunyikan bintang, hati, tindakan cepat, ikon metadata, lingkaran pilihan, tombol putar, dan tanda gambar yang diedit sampai tetikus berada di atas ubin, meski di atas diatur ke Selalu. Tanda lainnya tetap terlihat.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>Di dinding foto, menyembunyikan bintang, hati, tindakan cepat, tombol hapus, ikon metadata, lingkaran pilihan, tombol putar, dan tanda gambar yang diedit sampai tetikus berada di atas ubin, meski di atas diatur ke Selalu. Tanda lainnya tetap terlihat.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Hati favorit pada ubin</value>
@@ -4017,8 +4017,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Tindakan cepat pada ubin</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>Tombol untuk melihat, menyesuaikan, dan menghapus, di browser juga untuk mengunduh.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Tombol untuk melihat dan menyesuaikan, di browser juga untuk mengunduh.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Tombol hapus pada ubin</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Tombol dengan tempat sampah. Menghapus juga bisa tanpa tombol ini lewat menu klik kanan dan tombol DEL.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Saat tetikus melintas</value>

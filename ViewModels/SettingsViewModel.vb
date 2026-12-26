@@ -2719,6 +2719,12 @@ Namespace ViewModels
             End Get
         End Property
 
+        Public ReadOnly Property GalleryDeleteButtonVisibility As String
+            Get
+                Return _tileMarks(TileMarks.DeleteButton)
+            End Get
+        End Property
+
         Public ReadOnly Property GalleryMetadataBadgesVisibility As String
             Get
                 Return _tileMarks(TileMarks.MetadataBadges)
@@ -2756,6 +2762,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GalleryRatingStarsVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryFavoriteButtonVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryQuickActionsVisibility))
+            Me.RaisePropertyChanged(NameOf(GalleryDeleteButtonVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryMetadataBadgesVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryEditedBadgeVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryPickBadgeVisibility))

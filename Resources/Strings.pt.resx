@@ -4009,8 +4009,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Um polegar verde para cima nas imagens mantidas e um polegar vermelho para baixo nas rejeitadas. Um clique retira a marcação. As imagens rejeitadas continuam esbatidas mesmo sem a marca.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>No mural de fotografias, oculta estrelas, coração, ações rápidas, ícones de metadados, círculo de seleção, botão de reprodução e a marca de imagens editadas até o rato estar sobre o bloco, mesmo que acima estejam em Sempre. As restantes marcas continuam visíveis.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>No mural de fotografias, oculta estrelas, coração, ações rápidas, botão de eliminar, ícones de metadados, círculo de seleção, botão de reprodução e a marca de imagens editadas até o rato estar sobre o bloco, mesmo que acima estejam em Sempre. As restantes marcas continuam visíveis.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Coração de favorito no bloco</value>
@@ -4018,8 +4018,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Ações rápidas no bloco</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>Os botões para ver, ajustar e eliminar, no navegador também para transferir.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Os botões para ver e ajustar, no navegador também para transferir.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Botão de eliminar no bloco</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>O botão com o caixote do lixo. Também é possível eliminar sem ele, pelo menu do botão direito e com a tecla DEL.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Ao passar o rato</value>

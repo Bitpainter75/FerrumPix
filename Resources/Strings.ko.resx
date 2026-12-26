@@ -4008,8 +4008,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>보관한 사진에는 초록색 엄지 위로, 제외한 사진에는 빨간색 엄지 아래로 표시합니다. 클릭하면 표시가 해제됩니다. 제외한 사진은 표시가 없어도 흐리게 보입니다.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>사진 벽에서 마우스가 타일 위에 올 때까지 별, 하트, 빠른 작업, 메타데이터 아이콘, 선택 원, 재생 버튼, 편집한 사진 표시를 숨깁니다. 위에서 항상으로 설정했어도 숨깁니다. 나머지 표시는 계속 보입니다.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>사진 벽에서 마우스가 타일 위에 올 때까지 별, 하트, 빠른 작업, 삭제 버튼, 메타데이터 아이콘, 선택 원, 재생 버튼, 편집한 사진 표시를 숨깁니다. 위에서 항상으로 설정했어도 숨깁니다. 나머지 표시는 계속 보입니다.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>타일의 즐겨찾기 하트</value>
@@ -4017,8 +4017,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>타일의 빠른 작업</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>보기, 조정, 삭제 버튼이며 브라우저에서는 다운로드 버튼도 포함됩니다.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>보기와 조정 버튼이며 브라우저에서는 다운로드 버튼도 포함됩니다.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>타일의 삭제 버튼</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>휴지통 버튼입니다. 버튼이 없어도 마우스 오른쪽 버튼 메뉴와 DEL 키로 삭제할 수 있습니다.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>마우스를 올렸을 때</value>

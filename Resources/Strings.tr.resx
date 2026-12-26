@@ -4008,8 +4008,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Tutulan resimler için yeşil yukarı başparmak, reddedilenler için kırmızı aşağı başparmak. Tıklamak işareti kaldırır. Reddedilen resimler işaret olmadan da soluk kalır.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>Fotoğraf duvarında yıldızları, kalbi, hızlı işlemleri, meta veri simgelerini, seçim dairesini, oynatma düğmesini ve düzenlenen resimlerin işaretini, yukarıda Her zaman seçili olsa bile fare karonun üzerine gelene kadar gizler. Diğer işaretler görünür kalır.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>Fotoğraf duvarında yıldızları, kalbi, hızlı işlemleri, silme düğmesini, meta veri simgelerini, seçim dairesini, oynatma düğmesini ve düzenlenen resimlerin işaretini, yukarıda Her zaman seçili olsa bile fare karonun üzerine gelene kadar gizler. Diğer işaretler görünür kalır.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Karodaki sık kullanılan kalbi</value>
@@ -4017,8 +4017,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Karodaki hızlı işlemler</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>Görüntüleme, ayarlama ve silme düğmeleri, tarayıcıda ayrıca indirme düğmesi.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Görüntüleme ve ayarlama düğmeleri, tarayıcıda ayrıca indirme düğmesi.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Karodaki silme düğmesi</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Çöp kutusu düğmesi. Silme işlemi düğme olmadan da sağ tık menüsünden ve DEL tuşuyla yapılabilir.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Üzerine gelince</value>

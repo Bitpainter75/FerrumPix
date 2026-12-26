@@ -4010,8 +4010,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Ein grüner Daumen nach oben für behaltene und ein roter Daumen nach unten für verworfene Bilder. Ein Klick darauf nimmt die Markierung zurück. Verworfene Bilder bleiben auch ohne das Zeichen gedimmt.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>Blendet in der Fotowand Sterne, Herz, Schnellaktionen, Metadaten-Symbole, Auswahlkreis, Abspielknopf und das Zeichen für bearbeitete Bilder aus, bis die Maus über der Kachel steht, auch wenn sie oben auf Immer stehen. Die übrigen Zeichen bleiben sichtbar.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>Blendet in der Fotowand Sterne, Herz, Schnellaktionen, Löschen-Knopf, Metadaten-Symbole, Auswahlkreis, Abspielknopf und das Zeichen für bearbeitete Bilder aus, bis die Maus über der Kachel steht, auch wenn sie oben auf Immer stehen. Die übrigen Zeichen bleiben sichtbar.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Favoriten-Herz auf der Kachel</value>
@@ -4019,8 +4019,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Schnellaktionen auf der Kachel</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>Die Knöpfe zum Anzeigen, Anpassen und Löschen, im Browser auch zum Herunterladen.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Die Knöpfe zum Anzeigen und Anpassen, im Browser auch zum Herunterladen.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Löschen-Knopf auf der Kachel</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Der Knopf mit dem Papierkorb. Löschen geht auch ohne ihn über das Menü mit der rechten Maustaste und die Taste ENTF.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Beim Überfahren</value>

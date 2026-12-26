@@ -527,7 +527,7 @@ Namespace Services
         ''' Im RASTER der Galerie das ganze Bild in der Kachel, hochkant oder quer, statt es auf die
         ''' Kachelflaeche zuzuschneiden. Die Kachel selbst bleibt gleich gross. Ab Werk aus.
         Public Property GalleryTilesKeepAspect As Boolean = False
-        ''' In der FOTOWAND die Aufsaetze der Kachel (Sterne, Herz, Schnellaktionen, Metadaten,
+        ''' In der FOTOWAND die Aufsaetze der Kachel (Sterne, Herz, Schnellaktionen, Loeschen, Metadaten,
         ''' Auswahlkreis, Abspielknopf, Bearbeitet) erst beim Ueberfahren zeigen, auch die auf "Immer"
         ''' gestellten. Behalten und Verworfen bleiben stehen, sie sagen etwas ueber den
         ''' Zustand des Bildes.
@@ -541,6 +541,8 @@ Namespace Services
         Public Property GalleryShowFavoriteButton As Boolean = True
         Public Property GalleryShowQuickActions As Boolean = True
         Public Property GalleryQuickActionsAlwaysVisible As Boolean = False
+        Public Property GalleryShowDeleteButton As Boolean = True
+        Public Property GalleryDeleteButtonAlwaysVisible As Boolean = False
         Public Property GalleryShowMetadataBadges As Boolean = True
         Public Property GalleryEditedBadgeAlwaysVisible As Boolean = True
         Public Property GalleryPickBadgeAlwaysVisible As Boolean = True

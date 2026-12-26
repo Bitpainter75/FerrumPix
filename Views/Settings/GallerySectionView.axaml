@@ -257,7 +257,7 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Schnellaktionen auf der Kachel" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Die Knöpfe zum Anzeigen, Anpassen und Löschen, im Browser auch zum Herunterladen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Die Knöpfe zum Anzeigen und Anpassen, im Browser auch zum Herunterladen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                 <Button Classes="ghost"
@@ -275,6 +275,30 @@
                                         Padding="10,6"
                                         Command="{Binding SetTileMarkCommand}"
                                         CommandParameter="QuickActions:Never">Nie</Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Löschen-Knopf auf der Kachel" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Der Knopf mit dem Papierkorb. Löschen geht auch ohne ihn über das Menü mit der rechten Maustaste und die Taste ENTF." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <Button Classes="ghost"
+                                        Classes.active="{Binding GalleryDeleteButtonVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Always}"
+                                        Padding="10,6"
+                                        Command="{Binding SetTileMarkCommand}"
+                                        CommandParameter="DeleteButton:Always">Immer</Button>
+                                <Button Classes="ghost"
+                                        Classes.active="{Binding GalleryDeleteButtonVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Hover}"
+                                        Padding="10,6"
+                                        Command="{Binding SetTileMarkCommand}"
+                                        CommandParameter="DeleteButton:Hover">Beim Überfahren</Button>
+                                <Button Classes="ghost"
+                                        Classes.active="{Binding GalleryDeleteButtonVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Never}"
+                                        Padding="10,6"
+                                        Command="{Binding SetTileMarkCommand}"
+                                        CommandParameter="DeleteButton:Never">Nie</Button>
                             </StackPanel>
                         </Grid>
 
@@ -353,7 +377,7 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Symbole der Fotowand nur beim Überfahren" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Blendet in der Fotowand Sterne, Herz, Schnellaktionen, Metadaten-Symbole, Auswahlkreis, Abspielknopf und das Zeichen für bearbeitete Bilder aus, bis die Maus über der Kachel steht, auch wenn sie oben auf Immer stehen. Die übrigen Zeichen bleiben sichtbar." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Blendet in der Fotowand Sterne, Herz, Schnellaktionen, Löschen-Knopf, Metadaten-Symbole, Auswahlkreis, Abspielknopf und das Zeichen für bearbeitete Bilder aus, bis die Maus über der Kachel steht, auch wenn sie oben auf Immer stehen. Die übrigen Zeichen bleiben sichtbar." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding GalleryWallBadgesOnHover}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                         </Grid>

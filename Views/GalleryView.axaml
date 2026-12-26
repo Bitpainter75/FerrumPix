@@ -2979,48 +2979,70 @@
                                                 <!-- AUF "NIE" GESTELLT (Einstellungen, Galerie) faellt der Aufsatz
                                                      ganz weg: IsVisible und nicht nur Opacity, sonst
                                                      waere er weiter mit der Tabulatortaste zu erreichen.
-                                                     Gebaut wird er dann auch beim Ueberfahren nicht. -->
-                                                <icons:DeferredPart Classes.load-on-hover="{Binding DataContext.ShowTileQuickActions, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                    Classes.load-always="{Binding DataContext.QuickActionsAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                    IsVisible="{Binding DataContext.ShowTileQuickActions, RelativeSource={RelativeSource AncestorType=UserControl}}"><Template>
-                                                <StackPanel Classes="gallery-hover-actions gallery-toggle-badge"
-                                                            Classes.badge-always="{Binding DataContext.QuickActionsAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                     Gebaut wird er dann auch beim Ueberfahren nicht.
+                                                     IN DER REIHE LINKS OBEN hat Loeschen eine eigene
+                                                     Einstellung. Die Klassen fuer das Ein- und Ausblenden
+                                                     haengen deshalb am einzelnen Knopf und nicht an der
+                                                     Reihe; ein ausgeblendeter behaelt seinen Platz, damit
+                                                     beim Ueberfahren nichts springt. -->
+                                                <icons:DeferredPart Classes.load-on-hover="{Binding DataContext.ShowTileActionRow, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    Classes.load-always="{Binding DataContext.TileActionRowAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    IsVisible="{Binding DataContext.ShowTileActionRow, RelativeSource={RelativeSource AncestorType=UserControl}}"><Template>
+                                                <StackPanel Classes="gallery-hover-actions"
                                                             Orientation="Horizontal"
                                                             HorizontalAlignment="Left"
                                                             VerticalAlignment="Top"
                                                             Margin="8,5,8,8"
                                                             Spacing="5">
-                                                    <Button Classes="gallery-overlay-btn tile-action-hit"
+                                                    <Button Classes="gallery-overlay-btn tile-action-hit gallery-toggle-badge"
+                                                            Classes.badge-always="{Binding DataContext.QuickActionsAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             Width="30"
                                                             Height="30"
                                                             Padding="0"
-                                                            IsVisible="{Binding ShowViewerTileAction}"
                                                             Click="OnHoverOpenViewerClick"
                                                             ToolTip.Tip="Anzeigen">
+                                                        <Button.IsVisible>
+                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                <Binding Path="ShowViewerTileAction"/>
+                                                                <Binding Path="DataContext.ShowTileQuickActions" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                            </MultiBinding>
+                                                        </Button.IsVisible>
                                                         <icons:ShadowedSvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eye.svg"
                                                                        Width="18"
                                                                        Height="18"
                                                                        IconBrush="White"/>
                                                     </Button>
-                                                    <Button Classes="gallery-overlay-btn tile-action-hit"
+                                                    <Button Classes="gallery-overlay-btn tile-action-hit gallery-toggle-badge"
+                                                            Classes.badge-always="{Binding DataContext.QuickActionsAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             Width="30"
                                                             Height="30"
                                                             Padding="0"
-                                                            IsVisible="{Binding ShowEditorTileAction}"
                                                             Click="OnHoverOpenEditorClick"
                                                             ToolTip.Tip="Anpassen">
+                                                        <Button.IsVisible>
+                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                <Binding Path="ShowEditorTileAction"/>
+                                                                <Binding Path="DataContext.ShowTileQuickActions" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                            </MultiBinding>
+                                                        </Button.IsVisible>
                                                         <icons:ShadowedSvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus-minus.svg"
                                                                        Width="18"
                                                                        Height="18"
                                                                        IconBrush="White"/>
                                                     </Button>
-                                                    <Button Classes="gallery-overlay-btn danger tile-action-hit"
+                                                    <Button Classes="gallery-overlay-btn danger tile-action-hit gallery-toggle-badge"
+                                                            Classes.badge-always="{Binding DataContext.DeleteButtonAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             Width="30"
                                                             Height="30"
                                                             Padding="0"
-                                                            IsVisible="{Binding CanDeleteFromTile}"
                                                             Click="OnHoverDeleteClick"
                                                             ToolTip.Tip="Löschen">
+                                                        <Button.IsVisible>
+                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                <Binding Path="CanDeleteFromTile"/>
+                                                                <Binding Path="DataContext.ShowTileDeleteButton" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                            </MultiBinding>
+                                                        </Button.IsVisible>
                                                         <icons:ShadowedSvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/trash.svg"
                                                                        Width="18"
                                                                        Height="18"
@@ -3028,16 +3050,16 @@
                                                     </Button>
                                                     <!-- HERUNTERLADEN: NUR IM BROWSER, rechts neben Loeschen
                                                          und wie die drei davor gebaut und gezeigt. Der
-                                                         Platzhalter fragt BrowserBridge.IsActive einmal beim
-                                                         Bauen (x:Static, keine Bindung); am Rechner bleibt er
-                                                         leer und unsichtbar. Der Klick laedt wie
+                                                         Platzhalter fragt BrowserBridge.IsActive beim Bauen;
+                                                         am Rechner bleibt er leer und unsichtbar. Der Klick laedt wie
                                                          "Herunterladen" im Kontextmenue und aendert die
                                                          Auswahl nicht (OnBrowserDownloadBadgeClick). Ob er
                                                          Platz hat, ohne in Stapel oder Auswahlkreis zu
                                                          laufen, entscheidet UpdateBrowserDownloadBadge. -->
                                                     <icons:DeferredPart Load="{x:Static services:BrowserBridge.IsActive}"
-                                                                        IsVisible="{x:Static services:BrowserBridge.IsActive}"><Template>
-                                                    <Button Classes="gallery-overlay-btn tile-action-hit browser-download-badge"
+                                                                        IsVisible="{Binding DataContext.ShowTileDownloadButton, RelativeSource={RelativeSource AncestorType=UserControl}}"><Template>
+                                                    <Button Classes="gallery-overlay-btn tile-action-hit browser-download-badge gallery-toggle-badge"
+                                                            Classes.badge-always="{Binding DataContext.QuickActionsAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             Width="30"
                                                             Height="30"
                                                             Padding="0"
@@ -3635,35 +3657,52 @@
                                             </icons:CaptionRowPanel>
                                         </StackPanel>
                                         <StackPanel Grid.Column="5"
-                                                    Classes="gallery-hover-actions gallery-toggle-badge"
-                                                    Classes.badge-always="{Binding DataContext.QuickActionsAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    IsVisible="{Binding DataContext.ShowTileQuickActions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    Classes="gallery-hover-actions"
+                                                    IsVisible="{Binding DataContext.ShowTileActionRow, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     Orientation="Horizontal"
                                                     HorizontalAlignment="Right"
                                                     VerticalAlignment="Center"
                                                     Margin="0,0,12,0"
                                                     Spacing="5">
-                                            <Button Classes="gallery-overlay-btn"
+                                            <Button Classes="gallery-overlay-btn gallery-toggle-badge"
+                                                    Classes.badge-always="{Binding DataContext.QuickActionsAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     Width="26" Height="26" Padding="0" CornerRadius="13"
-                                                    IsVisible="{Binding ShowViewerTileAction}"
                                                     Click="OnHoverOpenViewerClick"
                                                     ToolTip.Tip="Anzeigen">
+                                                <Button.IsVisible>
+                                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                        <Binding Path="ShowViewerTileAction"/>
+                                                        <Binding Path="DataContext.ShowTileQuickActions" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                    </MultiBinding>
+                                                </Button.IsVisible>
                                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/eye.svg"
                                                                Width="18" Height="18" IconBrush="White"/>
                                             </Button>
-                                            <Button Classes="gallery-overlay-btn"
+                                            <Button Classes="gallery-overlay-btn gallery-toggle-badge"
+                                                    Classes.badge-always="{Binding DataContext.QuickActionsAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     Width="26" Height="26" Padding="0" CornerRadius="13"
-                                                    IsVisible="{Binding ShowEditorTileAction}"
                                                     Click="OnHoverOpenEditorClick"
                                                     ToolTip.Tip="Anpassen">
+                                                <Button.IsVisible>
+                                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                        <Binding Path="ShowEditorTileAction"/>
+                                                        <Binding Path="DataContext.ShowTileQuickActions" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                    </MultiBinding>
+                                                </Button.IsVisible>
                                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus-minus.svg"
                                                                Width="18" Height="18" IconBrush="White"/>
                                             </Button>
-                                            <Button Classes="gallery-overlay-btn danger"
+                                            <Button Classes="gallery-overlay-btn danger gallery-toggle-badge"
+                                                    Classes.badge-always="{Binding DataContext.DeleteButtonAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     Width="26" Height="26" Padding="0" CornerRadius="13"
-                                                    IsVisible="{Binding CanDeleteFromTile}"
                                                     Click="OnHoverDeleteClick"
                                                     ToolTip.Tip="Löschen">
+                                                <Button.IsVisible>
+                                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                        <Binding Path="CanDeleteFromTile"/>
+                                                        <Binding Path="DataContext.ShowTileDeleteButton" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                    </MultiBinding>
+                                                </Button.IsVisible>
                                                 <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/trash.svg"
                                                                Width="18" Height="18" IconBrush="White"/>
                                             </Button>

@@ -4008,8 +4008,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>En grønn tommel opp for beholdte og en rød tommel ned for forkastede bilder. Et klikk fjerner merkingen. Forkastede bilder forblir nedtonet også uten merket.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>Skjuler stjerner, hjerte, hurtighandlinger, metadataikoner, valgsirkel, avspillingsknapp og merket for redigerte bilder i fotoveggen til musen er over ruten, også når de står på Alltid ovenfor. De andre merkene forblir synlige.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>Skjuler stjerner, hjerte, hurtighandlinger, sletteknapp, metadataikoner, valgsirkel, avspillingsknapp og merket for redigerte bilder i fotoveggen til musen er over ruten, også når de står på Alltid ovenfor. De andre merkene forblir synlige.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Favoritthjerte på ruten</value>
@@ -4017,8 +4017,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Hurtighandlinger på ruten</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>Knappene for å vise, justere og slette, i nettleseren også for å laste ned.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Knappene for å vise og justere, i nettleseren også for å laste ned.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Sletteknapp på ruten</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Knappen med papirkurven. Du kan også slette uten den fra høyreklikkmenyen og med tasten DEL.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Ved peking</value>

@@ -4010,8 +4010,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Un pollice verde in su per le immagini tenute e un pollice rosso in giù per quelle scartate. Un clic toglie il contrassegno. Le immagini scartate restano attenuate anche senza il simbolo.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>Nella parete di foto nasconde stelle, cuore, azioni rapide, icone dei metadati, cerchio di selezione, pulsante di riproduzione e simbolo delle immagini modificate finché il mouse non è sulla miniatura, anche se sopra sono impostati su Sempre. Gli altri simboli restano visibili.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>Nella parete di foto nasconde stelle, cuore, azioni rapide, pulsante Elimina, icone dei metadati, cerchio di selezione, pulsante di riproduzione e simbolo delle immagini modificate finché il mouse non è sulla miniatura, anche se sopra sono impostati su Sempre. Gli altri simboli restano visibili.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Cuore dei preferiti sulla miniatura</value>
@@ -4019,8 +4019,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Azioni rapide sulla miniatura</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>I pulsanti per visualizzare, regolare ed eliminare, nel browser anche per scaricare.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>I pulsanti per visualizzare e regolare, nel browser anche per scaricare.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Pulsante Elimina sulla miniatura</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Il pulsante con il cestino. Si può eliminare anche senza, dal menu del tasto destro e con il tasto CANC.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Al passaggio del mouse</value>

@@ -4010,8 +4010,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Un pulgar verde hacia arriba para las imágenes conservadas y uno rojo hacia abajo para las rechazadas. Un clic quita la marca. Las imágenes rechazadas siguen atenuadas aunque no se muestre la marca.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>En el mural de fotos, oculta las estrellas, el corazón, las acciones rápidas, los iconos de metadatos, el círculo de selección, el botón de reproducción y la marca de imágenes editadas hasta que el ratón esté sobre la miniatura, aunque arriba estén en Siempre. Las demás marcas siguen visibles.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>En el mural de fotos, oculta las estrellas, el corazón, las acciones rápidas, el botón de eliminar, los iconos de metadatos, el círculo de selección, el botón de reproducción y la marca de imágenes editadas hasta que el ratón esté sobre la miniatura, aunque arriba estén en Siempre. Las demás marcas siguen visibles.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Corazón de favorito en la miniatura</value>
@@ -4019,8 +4019,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Acciones rápidas en la miniatura</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>Los botones para ver, ajustar y eliminar; en el navegador, también para descargar.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Los botones para ver y ajustar; en el navegador, también para descargar.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Botón de eliminar en la miniatura</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>El botón con la papelera. También se puede eliminar sin él desde el menú del botón derecho y con la tecla SUPR.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Al pasar el ratón</value>

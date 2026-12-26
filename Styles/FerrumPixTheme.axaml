@@ -1997,10 +1997,6 @@
     <Style Selector="Border.thumb-card.drop-target:pointerover">
         <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent}"/>
     </Style>
-    <Style Selector="StackPanel.gallery-hover-actions">
-        <Setter Property="Opacity" Value="0"/>
-        <Setter Property="IsHitTestVisible" Value="False"/>
-    </Style>
     <Style Selector="StackPanel.gallery-meta-badges">
         <Setter Property="Panel.ZIndex" Value="3"/>
     </Style>
@@ -2054,10 +2050,6 @@
     </Style>
     <Style Selector="icons|DeferredPart.load-always">
         <Setter Property="Load" Value="True"/>
-    </Style>
-    <Style Selector="Border.thumb-card:pointerover StackPanel.gallery-hover-actions">
-        <Setter Property="Opacity" Value="1"/>
-        <Setter Property="IsHitTestVisible" Value="True"/>
     </Style>
     <!-- Sichtbarkeit der Sterne kommt jetzt aus gallery-toggle-badge (versteckt/hover/immer). Hier bleibt
          nur die Stapelordnung; die alten Opacity-/Hover-Regeln würden sonst gallery-toggle-badge.badge-always

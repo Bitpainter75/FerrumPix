@@ -4008,8 +4008,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>残す画像には緑の親指を上に、除外した画像には赤い親指を下に向けたマークを表示します。クリックするとマークが外れます。除外した画像はマークがなくても暗く表示されます。</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>フォトウォールで、マウスがタイルの上に来るまで、星、ハート、クイック操作、メタデータアイコン、選択サークル、再生ボタン、編集済み画像のマークを隠します。上で「常に」に設定していても隠れます。その他のマークは表示されたままです。</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>フォトウォールで、マウスがタイルの上に来るまで、星、ハート、クイック操作、削除ボタン、メタデータアイコン、選択サークル、再生ボタン、編集済み画像のマークを隠します。上で「常に」に設定していても隠れます。その他のマークは表示されたままです。</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>タイルのお気に入りハート</value>
@@ -4017,8 +4017,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>タイルのクイック操作</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>表示、調整、削除のボタンです。ブラウザーではダウンロードのボタンも含みます。</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>表示と調整のボタンです。ブラウザーではダウンロードのボタンも含みます。</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>タイルの削除ボタン</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>ごみ箱のボタンです。表示しなくても、右クリックメニューと DEL キーで削除できます。</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>ホバー時</value>

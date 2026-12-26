@@ -177,6 +177,7 @@ Namespace Services
                 E("gallery.stars", "GallerySection", LocalizationService.T("Bewertungssterne auf der Kachel"), "GalleryRatingBadgesAlwaysVisible", "GalleryShowRatingStars"),
                 E("gallery.heart", "GallerySection", LocalizationService.T("Favoriten-Herz auf der Kachel"), "GalleryFavoriteBadgeAlwaysVisible", "GalleryShowFavoriteButton"),
                 E("gallery.quickactions", "GallerySection", LocalizationService.T("Schnellaktionen auf der Kachel"), "GalleryQuickActionsAlwaysVisible", "GalleryShowQuickActions"),
+                E("gallery.deletebutton", "GallerySection", LocalizationService.T("Löschen-Knopf auf der Kachel"), "GalleryDeleteButtonAlwaysVisible", "GalleryShowDeleteButton"),
                 E("gallery.metadata", "GallerySection", LocalizationService.T("Metadaten-Symbole auf der Kachel"), "GalleryMetadataBadgesAlwaysVisible", "GalleryShowMetadataBadges"),
                 E("gallery.edited", "GallerySection", LocalizationService.T("Bearbeitete Bilder kennzeichnen"), "GalleryEditedBadge", "GalleryEditedBadgeAlwaysVisible"),
                 E("gallery.pick", "GallerySection", LocalizationService.T("Behalten und Verworfen kennzeichnen"), "GalleryPickBadge", "GalleryPickBadgeAlwaysVisible"),

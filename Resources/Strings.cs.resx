@@ -4008,8 +4008,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Zelený palec nahoru u ponechaných a červený palec dolů u zamítnutých snímků. Kliknutím označení zrušíte. Zamítnuté snímky zůstanou ztlumené i bez značky.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>Ve fotostěně skryje hvězdy, srdíčko, rychlé akce, ikony metadat, výběrový kroužek, tlačítko přehrávání a značku upravených snímků, dokud není myš nad dlaždicí, i když jsou výše nastaveny na Vždy. Ostatní značky zůstanou viditelné.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>Ve fotostěně skryje hvězdy, srdíčko, rychlé akce, tlačítko Smazat, ikony metadat, výběrový kroužek, tlačítko přehrávání a značku upravených snímků, dokud není myš nad dlaždicí, i když jsou výše nastaveny na Vždy. Ostatní značky zůstanou viditelné.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Srdíčko oblíbených na dlaždici</value>
@@ -4017,8 +4017,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Rychlé akce na dlaždici</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>Tlačítka pro zobrazení, úpravy a smazání, v prohlížeči také pro stažení.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Tlačítka pro zobrazení a úpravy, v prohlížeči také pro stažení.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Tlačítko Smazat na dlaždici</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Tlačítko s košem. Mazat lze i bez něj z nabídky pravého tlačítka myši a klávesou DEL.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Při najetí myší</value>

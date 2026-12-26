@@ -4008,8 +4008,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Зелёный палец вверх для оставленных и красный палец вниз для отклонённых снимков. Щелчок снимает отметку. Отклонённые снимки остаются приглушёнными и без значка.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>На фотостене скрывает звёзды, сердечко, быстрые действия, значки метаданных, кружок выбора, кнопку воспроизведения и значок отредактированных снимков, пока мышь не окажется над плиткой, даже если выше для них выбрано «Всегда». Остальные значки остаются видимыми.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>На фотостене скрывает звёзды, сердечко, быстрые действия, кнопку удаления, значки метаданных, кружок выбора, кнопку воспроизведения и значок отредактированных снимков, пока мышь не окажется над плиткой, даже если выше для них выбрано «Всегда». Остальные значки остаются видимыми.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Сердечко избранного на плитке</value>
@@ -4017,8 +4017,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Быстрые действия на плитке</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>Кнопки просмотра, настройки и удаления, а в браузере также загрузки.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Кнопки просмотра и настройки, а в браузере также загрузки.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Кнопка удаления на плитке</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Кнопка с корзиной. Удалять можно и без неё: через меню правой кнопки мыши и клавишей DEL.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>При наведении</value>

@@ -4011,8 +4011,8 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>A green thumbs up for kept and a red thumbs down for rejected pictures. Clicking it removes the mark. Rejected pictures stay dimmed even without it.</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
-    <value>In the photo wall, hides stars, heart, quick actions, metadata icons, selection circle, play button and the mark for edited pictures until the mouse is over the tile, even if they are set to Always above. The other marks stay visible.</value>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>In the photo wall, hides stars, heart, quick actions, delete button, metadata icons, selection circle, play button and the mark for edited pictures until the mouse is over the tile, even if they are set to Always above. The other marks stay visible.</value>
   </data>
   <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
     <value>Favorite heart on the tile</value>
@@ -4020,8 +4020,14 @@
   <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
     <value>Quick actions on the tile</value>
   </data>
-  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
-    <value>The buttons to view, adjust and delete, and in the browser also to download.</value>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>The buttons to view and adjust, and in the browser also to download.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Delete button on the tile</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>The button with the trash can. Deleting also works without it, from the right-click menu and with the DEL key.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>On hover</value>

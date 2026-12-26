@@ -23,14 +23,14 @@ Namespace Services
         Public Const RatingStars As String = "RatingStars"
         Public Const FavoriteButton As String = "FavoriteButton"
         Public Const QuickActions As String = "QuickActions"
+        Public Const DeleteButton As String = "DeleteButton"
         Public Const MetadataBadges As String = "MetadataBadges"
         Public Const EditedBadge As String = "EditedBadge"
         Public Const PickBadge As String = "PickBadge"
 
         ''' <summary>Alle Zeichen in der Reihenfolge der Einstellungsseite.</summary>
         Public Shared ReadOnly Property All As IReadOnlyList(Of String) = {
-            RatingStars, FavoriteButton, QuickActions, MetadataBadges, EditedBadge,
-            PickBadge}
+            RatingStars, FavoriteButton, QuickActions, DeleteButton, MetadataBadges, EditedBadge, PickBadge}
 
         ''' <summary>Die Stufe aller Zeichen aus den Einstellungen.</summary>
         Public Shared Function Read(settings As AppSettings) As Dictionary(Of String, String)
@@ -59,6 +59,7 @@ Namespace Services
                 Case RatingStars : Return (s.GalleryShowRatingStars, s.GalleryRatingBadgesAlwaysVisible)
                 Case FavoriteButton : Return (s.GalleryShowFavoriteButton, s.GalleryFavoriteBadgeAlwaysVisible)
                 Case QuickActions : Return (s.GalleryShowQuickActions, s.GalleryQuickActionsAlwaysVisible)
+                Case DeleteButton : Return (s.GalleryShowDeleteButton, s.GalleryDeleteButtonAlwaysVisible)
                 Case MetadataBadges : Return (s.GalleryShowMetadataBadges, s.GalleryMetadataBadgesAlwaysVisible)
                 Case EditedBadge : Return (s.GalleryEditedBadge, s.GalleryEditedBadgeAlwaysVisible)
                 Case PickBadge : Return (s.GalleryPickBadge, s.GalleryPickBadgeAlwaysVisible)
@@ -77,6 +78,9 @@ Namespace Services
                 Case QuickActions
                     s.GalleryShowQuickActions = shown
                     s.GalleryQuickActionsAlwaysVisible = alwaysVisible
+                Case DeleteButton
+                    s.GalleryShowDeleteButton = shown
+                    s.GalleryDeleteButtonAlwaysVisible = alwaysVisible
                 Case MetadataBadges
                     s.GalleryShowMetadataBadges = shown
                     s.GalleryMetadataBadgesAlwaysVisible = alwaysVisible
