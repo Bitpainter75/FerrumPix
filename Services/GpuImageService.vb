@@ -331,7 +331,7 @@ Namespace Services
 
         ''' <summary>Die Karten aus /sys/class/drm, je PCI-Geraet einmal. boot_vga = 1 ist die,
         ''' die das Bild ausgibt.</summary>
-        Private Shared Function ReadDrmCards() As List(Of DrmCard)
+        Friend Shared Function ReadDrmCards() As List(Of DrmCard)
             Dim result As New List(Of DrmCard)()
             Const root = "/sys/class/drm"
             If Not IO.Directory.Exists(root) Then Return result

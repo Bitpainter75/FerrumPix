@@ -9973,9 +9973,6 @@
   <data name="Aussortieren_84f2a0fb" xml:space="preserve">
     <value>Pilah</value>
   </data>
-  <data name="Gilt_f_r_die_Modelle_und_unter_Linux_auch_f_r_di_6f480e5a" xml:space="preserve">
-    <value>Berlaku untuk model dan, di Linux, juga untuk penyuntingan gambar. Penyuntingan gambar berpindah setelah mulai ulang, dan jendela kemudian juga digambar pada kartu ini.</value>
-  </data>
   <data name="Auf_diesem_Bild_wurde_niemand_erkannt_8d48e456" xml:space="preserve">
     <value>Tidak ada yang dikenali di foto ini.</value>
   </data>
@@ -15762,4 +15759,12 @@
   <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Penggantian nama massal yang terputus telah dibatalkan. Semua file kembali memakai nama lamanya: {0}</value></data>
   <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Penggantian nama massal tidak dapat dibatalkan sepenuhnya. FerrumPix akan menyelesaikannya segera setelah file dapat dijangkau lagi. Terdampak:</value></data>
   <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Mengganti nama…</value></data>
+  <data name="Gilt_nur_f_r_die_Modelle_Die_Bildbearbeitung_nut_f56c0505" xml:space="preserve"><value>Hanya berlaku untuk model. Penyuntingan gambar memakai kartu yang ditentukan macOS.</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>Berlaku untuk model, penyuntingan gambar, dan tumpukan fokus. Penyuntingan gambar dan tumpukan fokus berpindah setelah mulai ulang, dan jendela kemudian juga digambar pada kartu ini.</value></data>
+  <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>Dihitung pada kartu grafis.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>Dihitung pada prosesor, karena kartu grafis hanya menghitung tumpukan fokus tanpa penghapusan bayangan, masker, dan metode lain.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>Dihitung pada prosesor, karena kartu grafis sedang dipakai untuk pengurangan derau.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Dihitung pada prosesor: {0} tidak memiliki memori sendiri, atau ukurannya tidak diketahui. Kartu grafis lain dapat dipilih di pengaturan pada bagian Kinerja.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Dihitung pada prosesor, karena memori kosong pada kartu grafis tidak cukup.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Dihitung pada prosesor, karena kartu grafis tidak dapat digunakan untuk ini.</value></data>
 </root>

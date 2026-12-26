@@ -125,25 +125,32 @@ Namespace Services
         ''' <summary>Warum dieser Lauf nicht auf die Karte kann, oder Nothing. Legt beim ersten Mal den Kontext an
         ''' und fragt Vulkan, gehoert also nicht auf den Anzeigefaden.</summary>
         Friend Shared Function Refusal(width As Integer, height As Integer, frameCount As Integer, checkingItself As Boolean,
-                                        cancellation As CancellationToken) As String
+                                        cancellation As CancellationToken, Optional ByRef device As FocusStackDevice = FocusStackDevice.Unspecified) As String
+            device = FocusStackDevice.ProcessorByDesign
             If OperatingSystem.IsMacOS() Then Return "unter macOS nicht vorgesehen"
             If Not GpuImageService.Enabled Then Return "Grafikkarte ausgeschaltet"
+            device = FocusStackDevice.ProcessorCardUnusable
             If _blockedReason.Length > 0 Then Return _blockedReason
             Dim pixels = CLng(width) * height
             ' Vor der Groesse gefragt: in der Anwendung laeuft die Selbstpruefung im Hintergrund, und schon ein kleiner
             ' Vorschaulauf stoesst sie an. Bis zum vollen Lauf ist sie dann durch.
             Dim ready = PreviewSizePolicy.ChainOnCardCheckingFirst()
+            device = FocusStackDevice.ProcessorByDesign
             If Not checkingItself AndAlso pixels < If(MinimumPixelsForChecks, MinimumPixels) Then Return "Aufnahmen zu klein"
             If Math.Max(width, height) > MaximumSide Then Return "Aufnahmen zu gross fuer eine Flaeche der Karte"
             If Math.Min(width, height) < 64 Then Return "Aufnahmen zu klein"
             If frameCount > MaximumFrames Then Return "zu viele Aufnahmen"
+            device = FocusStackDevice.ProcessorCardUnusable
             If Not ready Then
                 Return "Grafikkarte nicht bereit" & If(GpuImageService.FailureReason.Length > 0, ": " & GpuImageService.FailureReason, "")
             End If
             Dim needed = NeededMiB(pixels)
             Dim free = If(FreeMiBForChecks, VulkanMemoryService.AvailableMiBForRenderer(GpuImageService.Renderer))
+            device = FocusStackDevice.ProcessorNoCardMemory
             If free <= 0 Then Return "freier Speicher der Karte unbekannt"
+            device = FocusStackDevice.ProcessorCardFull
             If free < needed + ReserveMiB Then Return $"Speicher der Karte: {free} MiB frei, {needed} MiB und {ReserveMiB} MiB Reserve noetig"
+            device = FocusStackDevice.ProcessorCardUnusable
             If Not checkingItself AndAlso Not _verified Then
                 Dim deviation = SelfTest(cancellation)
                 If deviation IsNot Nothing Then
@@ -152,6 +159,7 @@ Namespace Services
                 End If
                 _verified = True
             End If
+            device = FocusStackDevice.Card
             Return Nothing
         End Function
 

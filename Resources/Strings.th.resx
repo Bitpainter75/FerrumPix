@@ -9973,9 +9973,6 @@
   <data name="Aussortieren_84f2a0fb" xml:space="preserve">
     <value>คัดแยก</value>
   </data>
-  <data name="Gilt_f_r_die_Modelle_und_unter_Linux_auch_f_r_di_6f480e5a" xml:space="preserve">
-    <value>ใช้กับโมเดล และบน Linux ใช้กับการแก้ไขภาพด้วย การแก้ไขภาพจะเปลี่ยนหลังจากเริ่มใหม่ และหน้าต่างจะถูกวาดบนการ์ดนี้ด้วย</value>
-  </data>
   <data name="Auf_diesem_Bild_wurde_niemand_erkannt_8d48e456" xml:space="preserve">
     <value>ไม่พบบุคคลที่จดจำได้ในภาพนี้</value>
   </data>
@@ -15762,4 +15759,12 @@
   <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>ยกเลิกการเปลี่ยนชื่อเป็นชุดที่ค้างไว้แล้ว ไฟล์ทั้งหมดกลับมาใช้ชื่อเดิม: {0}</value></data>
   <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>ไม่สามารถยกเลิกการเปลี่ยนชื่อเป็นชุดได้ทั้งหมด FerrumPix จะทำให้เสร็จทันทีที่เข้าถึงไฟล์ได้อีกครั้ง ไฟล์ที่เกี่ยวข้อง:</value></data>
   <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>กำลังเปลี่ยนชื่อ…</value></data>
+  <data name="Gilt_nur_f_r_die_Modelle_Die_Bildbearbeitung_nut_f56c0505" xml:space="preserve"><value>ใช้กับโมเดลเท่านั้น การแก้ไขภาพใช้การ์ดที่ macOS กำหนด</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>ใช้กับโมเดล การแก้ไขภาพ และการซ้อนโฟกัส การแก้ไขภาพและการซ้อนโฟกัสจะเปลี่ยนหลังจากเริ่มใหม่ และหน้าต่างจะถูกวาดบนการ์ดนี้ด้วย</value></data>
+  <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>คำนวณบนการ์ดจอ</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>คำนวณบนโปรเซสเซอร์ เพราะการ์ดจอคำนวณได้เฉพาะการซ้อนโฟกัสที่ไม่มีการลบภาพซ้อน มาสก์ และวิธีอื่น</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>คำนวณบนโปรเซสเซอร์ เพราะการ์ดจอกำลังลดนอยส์อยู่</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>คำนวณบนโปรเซสเซอร์: {0} ไม่มีหน่วยความจำของตัวเอง หรือไม่ทราบขนาด เลือกการ์ดจออื่นได้ในการตั้งค่าที่หัวข้อสมรรถนะ</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>คำนวณบนโปรเซสเซอร์ เพราะการ์ดจอมีหน่วยความจำว่างไม่พอ</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>คำนวณบนโปรเซสเซอร์ เพราะใช้การ์ดจอสำหรับงานนี้ไม่ได้</value></data>
 </root>

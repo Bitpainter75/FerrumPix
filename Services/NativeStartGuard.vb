@@ -39,6 +39,9 @@ Namespace Services
         Public Const ModelRuntime As String = "model-runtime"
         ''' <summary>Die Grafikbeschleunigung: Bibliothek anmelden und Karten abfragen.</summary>
         Public Const GpuDevices As String = "gpu-devices"
+        ''' <summary>Unter Windows: das Toolkit auf einer anderen Karte als der von Windows vorgegebenen starten
+        ''' (<see cref="GraphicsAdapterService.ApplyTo"/>).</summary>
+        Public Const WindowCard As String = "window-card"
 
         ''' <summary>Die deutschen Namen der beiden Teile frueherer Fassungen, je mit dem neuen; nur fuer den Umzug
         ''' der Merkdateien beim Start (AppFolders.MigrateGermanGuardNames).</summary>

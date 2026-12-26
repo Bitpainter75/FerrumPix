@@ -317,7 +317,8 @@ Module Program
         If renderingMode IsNot Nothing Then
             builder = builder.With(New AvaloniaNativePlatformOptions With {.RenderingMode = renderingMode})
         End If
-        Return builder
+        ' Unter Windows die gewaehlte Grafikkarte; unter Linux tut das die Umgebung (Main).
+        Return GraphicsAdapterService.ApplyTo(builder)
     End Function
 
     ''' <summary>Der Aufbau fuer den Start mit <c>--browser</c>: dieselbe Anwendung, aber ohne

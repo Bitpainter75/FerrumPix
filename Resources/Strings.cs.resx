@@ -9969,9 +9969,6 @@
   <data name="Aussortieren_84f2a0fb" xml:space="preserve">
     <value>Vytřídit</value>
   </data>
-  <data name="Gilt_f_r_die_Modelle_und_unter_Linux_auch_f_r_di_6f480e5a" xml:space="preserve">
-    <value>Platí pro modely a v Linuxu také pro úpravy obrázků. Úpravy obrázků se přepnou až po restartu a okno se pak vykresluje také na této kartě.</value>
-  </data>
   <data name="Auf_diesem_Bild_wurde_niemand_erkannt_8d48e456" xml:space="preserve">
     <value>Na této fotografii nebyl nikdo rozpoznán.</value>
   </data>
@@ -15758,4 +15755,12 @@
   <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Přerušené dávkové přejmenování bylo vráceno zpět. Všechny soubory mají opět původní názvy: {0}</value></data>
   <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Dávkové přejmenování se nepodařilo zcela vrátit zpět. FerrumPix to dokončí, jakmile budou soubory opět dostupné. Dotčené soubory:</value></data>
   <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Přejmenování…</value></data>
+  <data name="Gilt_nur_f_r_die_Modelle_Die_Bildbearbeitung_nut_f56c0505" xml:space="preserve"><value>Platí jen pro modely. Úpravy obrázků používají kartu, kterou určí macOS.</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>Platí pro modely, úpravy obrázků a skládání ostrosti. Úpravy obrázků a skládání ostrosti se přepnou až po restartu a okno se pak vykresluje také na této kartě.</value></data>
+  <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>Vypočteno na grafické kartě.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>Vypočteno na procesoru, protože grafická karta zvládá jen skládání ostrosti bez odstranění duchů, masek a jiných metod.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>Vypočteno na procesoru, protože grafická karta byla zaneprázdněna odšumováním.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Vypočteno na procesoru: {0} nemá vlastní paměť, nebo není známa. Jinou grafickou kartu lze zvolit v nastavení v části Výkon.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Vypočteno na procesoru, protože na grafické kartě bylo málo volné paměti.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Vypočteno na procesoru, protože grafickou kartu k tomu nešlo použít.</value></data>
 </root>

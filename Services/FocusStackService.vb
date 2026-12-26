@@ -85,9 +85,28 @@ Namespace Services
         Public Property OriginMap As MergeOriginMap
         ''' <summary>Hat die Grafikkarte gemischt (<see cref="FocusStackGpu"/>) oder der Prozessor?</summary>
         Public Property ComputedOnCard As Boolean
+        ''' <summary>Dasselbe mit dem Grund, wenn es trotz eingeschalteter Karte der Prozessor war.</summary>
+        Public Property Device As FocusStackDevice
         ''' <summary>Was die Nachstufen getan haben (FocusStackFinish).</summary>
         Public Property Finish As New FocusStackFinishReport()
     End Class
+
+    ''' <summary>Wer einen Fokusstapel gemischt hat, und warum nicht die Karte.</summary>
+    Public Enum FocusStackDevice
+        Unspecified
+        Card
+        ''' <summary>Karte ausgeschaltet, macOS oder zu kleine Aufnahmen: dazu gibt es nichts zu sagen.</summary>
+        ProcessorByDesign
+        ''' <summary>Geister entfernen, Masken je Aufnahme oder eine Aufnahme je Flaeche.</summary>
+        ProcessorOptions
+        ''' <summary>Ein Modell entrauscht beim Lesen auf der Karte.</summary>
+        ProcessorDenoising
+        ''' <summary>Grafik im Prozessor, oder Vulkan nennt keinen freien Speicher.</summary>
+        ProcessorNoCardMemory
+        ProcessorCardFull
+        ''' <summary>Nicht bereit, Selbsttest nicht bestanden, mitten im Lauf ausgefallen, zu grosse Aufnahmen.</summary>
+        ProcessorCardUnusable
+    End Enum
 
     ''' <summary>Was die Nachstufen des Fokusstapels getan haben: Anteil der Punkte ausserhalb der Spanne
     ''' der Aufnahmen vor und nach dem Schutz vor Halos, Anteil der ganz gemittelten Punkte.</summary>
@@ -299,8 +318,11 @@ Namespace Services
                             (shotMasks Is Nothing OrElse Not shotMasks.Values.Any(Function(m) m IsNot Nothing AndAlso Not m.IsEmpty()))
             Dim card As FocusStackGpu = Nothing
             Try
-                Return StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
+                Dim result = StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
                                  ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, allowCard, False, loadDenoises, card)
+                ' StackCore kennt nur "nicht erlaubt"; dass ein Modell die Karte belegt, weiss erst dieser Aufruf.
+                If keepCardFree AndAlso result IsNot Nothing AndAlso result.Device = FocusStackDevice.ProcessorOptions Then result.Device = FocusStackDevice.ProcessorDenoising
+                Return result
             Catch ex As FocusStackGpu.FailedException
                 FocusStackGpu.Block(ex.Message)
                 DiagnosticLogService.LogAlways("FocusStack", $"Die Grafikkarte ist beim Stapeln ausgefallen ({ex.Message}); der Lauf beginnt auf dem Prozessor neu.")
@@ -309,8 +331,10 @@ Namespace Services
             End Try
             cancellation.ThrowIfCancellationRequested()
             ReleaseUnused(ReleasePixels, endOfFrame:=True)
-            Return StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
-                             ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, False, False, loadDenoises, Nothing)
+            Dim again = StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
+                                  ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, False, False, loadDenoises, Nothing)
+            If again IsNot Nothing Then again.Device = FocusStackDevice.ProcessorCardUnusable
+            Return again
         End Function
 
         ''' <summary>Ein Lauf auf einem vorgegebenen Weg, fuer die Selbstpruefung der Karte
@@ -372,8 +396,10 @@ Namespace Services
 
             ' Grafikkarte oder Prozessor: hier entschieden, weil erst jetzt die Masse bekannt sind.
             Dim gpu As FocusStackGpu = Nothing
+            Dim device = If(OperatingSystem.IsMacOS() OrElse Not GpuImageService.Enabled OrElse pixelCount < If(FocusStackGpu.MinimumPixelsForChecks, FocusStackGpu.MinimumPixels), FocusStackDevice.ProcessorByDesign,
+                            FocusStackDevice.ProcessorOptions)
             If allowCard Then
-                Dim refusal = FocusStackGpu.Refusal(width, height, count, checkingCard, cancellation)
+                Dim refusal = FocusStackGpu.Refusal(width, height, count, checkingCard, cancellation, device)
                 If refusal Is Nothing Then
                     gpu = New FocusStackGpu(width, height, levels, refPixels, refWide, noiseFloor, wideFloor,
                                             If(MergeOriginMap.Create(width, height, count)?.CellSize, 64), cancellation)
@@ -886,7 +912,7 @@ Namespace Services
                 .Image = image, .CommonAreaFraction = commonCount / CDbl(pixelCount),
                 .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),
                 .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
-                .OriginMap = originMap, .Finish = finishReport, .ComputedOnCard = gpu IsNot Nothing}
+                .OriginMap = originMap, .Finish = finishReport, .ComputedOnCard = gpu IsNot Nothing, .Device = device}
             result.Frames.AddRange(reports)
             Return result
         End Function

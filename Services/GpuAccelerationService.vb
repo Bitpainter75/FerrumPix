@@ -812,7 +812,7 @@ Namespace Services
 
                 Dim index = -1
                 If wanted.Length > 0 Then
-                    index = _infos.FindIndex(Function(i) String.Equals(i.Key, wanted, StringComparison.Ordinal))
+                    index = GraphicsAdapterService.IndexOfKey(_infos.Select(Function(i) i.Key).ToList(), wanted)
                 End If
                 If index < 0 Then index = PreferredIndex(_infos)
 
@@ -1008,6 +1008,15 @@ Namespace Services
         ''' llvmpipe), Googles SwiftShader und der Rueckfall von Windows.</summary>
         Private Shared ReadOnly SoftwareRendererNames As String() =
             {"lavapipe", "llvmpipe", "swiftshader", "software rasterizer", "basic render driver"}
+
+        ''' <summary>Eine Karte, die das System nennt (<see cref="GraphicsAdapterService"/>), in derselben Form und mit
+        ''' demselben Aufbau des Schluessels wie die der Laufzeit.</summary>
+        Friend Shared Function SystemCardInfo(vendorId As UInteger, deviceId As UInteger, name As String, slot As String) As GpuDeviceInfo
+            Return New GpuDeviceInfo With {
+                .VendorId = vendorId, .DeviceId = deviceId, .VendorName = VendorNameFor(vendorId),
+                .DeviceName = If(String.IsNullOrWhiteSpace(name), LookupDeviceName(vendorId, deviceId), CleanDeviceName(name)),
+                .DeviceIdText = "0x" & deviceId.ToString("X4"), .Key = $"{vendorId:x4}:{deviceId:x4}:{slot}"}
+        End Function
 
         ''' <summary>Was sich ueber eine Karte sagen laesst.</summary>
         Private Shared Function FactsOf(device As OrtEpDevice) As GpuDeviceInfo

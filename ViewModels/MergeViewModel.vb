@@ -2381,8 +2381,9 @@ Namespace ViewModels
                         start = outcome.StartRecipe
                         width = outcome.ResultWidth
                         height = outcome.ResultHeight
-                        If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
-                                                            SkippedSourcesNote(outcome.SkippedResultLayers, outcome.UnreadableResultLayers))
+                        If success Then note = WithSentence(WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
+                                                                         SkippedSourcesNote(outcome.SkippedResultLayers, outcome.UnreadableResultLayers)),
+                                                            DeviceNote(If(outcome.Result?.Device, FocusStackDevice.Unspecified)))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
                         End If
@@ -6269,6 +6270,27 @@ Namespace ViewModels
             Dim result = outcome.Result
             If result Is Nothing Then Return text
             Return WithSentence(text, ResultNotes(result.FailedAlignments, result.CommonAreaFraction))
+        End Function
+
+        ''' <summary>Wer den Stapel gerechnet hat: sonst sieht niemand, dass die eingeschaltete Karte nicht zum Zug kam
+        ''' und der Lauf deshalb ein Vielfaches dauerte.</summary>
+        Friend Shared Function DeviceNote(device As FocusStackDevice) As String
+            Select Case device
+                Case FocusStackDevice.Card
+                    Return LocalizationService.T("Auf der Grafikkarte gerechnet.")
+                Case FocusStackDevice.ProcessorOptions
+                    Return LocalizationService.T("Auf dem Prozessor gerechnet, weil die Grafikkarte nur den Fokusstapel ohne Geister entfernen, Masken und andere Verfahren rechnet.")
+                Case FocusStackDevice.ProcessorDenoising
+                    Return LocalizationService.T("Auf dem Prozessor gerechnet, weil die Grafikkarte mit dem Entrauschen beschäftigt war.")
+                Case FocusStackDevice.ProcessorNoCardMemory
+                    Return String.Format(LocalizationService.T("Auf dem Prozessor gerechnet: {0} hat keinen eigenen Speicher, oder er ist nicht bekannt. Eine andere Grafikkarte lässt sich in den Einstellungen unter Leistung wählen."), VulkanMemoryService.CardNameOf(GpuImageService.Renderer))
+                Case FocusStackDevice.ProcessorCardFull
+                    Return LocalizationService.T("Auf dem Prozessor gerechnet, weil auf der Grafikkarte zu wenig Speicher frei war.")
+                Case FocusStackDevice.ProcessorCardUnusable
+                    Return LocalizationService.T("Auf dem Prozessor gerechnet, weil die Grafikkarte dafür nicht nutzbar war.")
+                Case Else
+                    Return ""
+            End Select
         End Function
 
         ''' <summary>Haengt einen Satz an; endet der Text ohne Satzzeichen, kommt ein Punkt dazwischen.</summary>

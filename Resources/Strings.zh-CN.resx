@@ -9927,9 +9927,6 @@
   <data name="Aussortieren_84f2a0fb" xml:space="preserve">
     <value>筛选</value>
   </data>
-  <data name="Gilt_f_r_die_Modelle_und_unter_Linux_auch_f_r_di_6f480e5a" xml:space="preserve">
-    <value>适用于模型，在 Linux 上也适用于图像编辑。图像编辑在重新启动后才会切换，届时窗口也会在这张显卡上绘制。</value>
-  </data>
   <data name="Auf_diesem_Bild_wurde_niemand_erkannt_8d48e456" xml:space="preserve">
     <value>这张照片中未识别到任何人。</value>
   </data>
@@ -15716,4 +15713,12 @@
   <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>已撤销中断的批量重命名。所有文件均恢复原名称：{0}</value></data>
   <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>批量重命名未能完全撤销。文件恢复可访问后，FerrumPix 会立即完成此操作。涉及：</value></data>
   <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>正在重命名…</value></data>
+  <data name="Gilt_nur_f_r_die_Modelle_Die_Bildbearbeitung_nut_f56c0505" xml:space="preserve"><value>仅适用于模型。图像编辑使用 macOS 指定的显卡。</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>适用于模型、图像编辑和焦点堆栈。图像编辑和焦点堆栈在重新启动后才会切换，届时窗口也会在这张显卡上绘制。</value></data>
+  <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>已在显卡上计算。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>已在处理器上计算，因为显卡只能计算不含去除鬼影、蒙版和其他方法的焦点堆栈。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>已在处理器上计算，因为显卡正忙于降噪。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>已在处理器上计算：{0} 没有独立显存，或显存大小未知。可在设置的“性能”中选择其他显卡。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>已在处理器上计算，因为显卡的可用显存不足。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>已在处理器上计算，因为显卡无法用于此任务。</value></data>
 </root>

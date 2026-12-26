@@ -9973,9 +9973,6 @@
   <data name="Aussortieren_84f2a0fb" xml:space="preserve">
     <value>छाँटें</value>
   </data>
-  <data name="Gilt_f_r_die_Modelle_und_unter_Linux_auch_f_r_di_6f480e5a" xml:space="preserve">
-    <value>मॉडलों पर और Linux पर छवि संपादन पर भी लागू होता है। छवि संपादन पुनः आरंभ के बाद ही बदलता है, और तब विंडो भी इसी कार्ड पर बनाई जाती है।</value>
-  </data>
   <data name="Auf_diesem_Bild_wurde_niemand_erkannt_8d48e456" xml:space="preserve">
     <value>इस फ़ोटो में किसी की पहचान नहीं हुई।</value>
   </data>
@@ -15762,4 +15759,12 @@
   <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>बैच में नाम बदलने का रुका हुआ काम वापस लिया गया। सभी फ़ाइलों के फिर से पुराने नाम हैं: {0}</value></data>
   <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>बैच में नाम बदलना पूरी तरह वापस नहीं लिया जा सका। फ़ाइलें फिर से उपलब्ध होते ही FerrumPix इसे पूरा करेगा। प्रभावित:</value></data>
   <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>नाम बदला जा रहा है…</value></data>
+  <data name="Gilt_nur_f_r_die_Modelle_Die_Bildbearbeitung_nut_f56c0505" xml:space="preserve"><value>केवल मॉडलों पर लागू होता है। छवि संपादन वही कार्ड उपयोग करता है जो macOS देता है।</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>मॉडलों, छवि संपादन और फ़ोकस स्टैक पर लागू होता है। छवि संपादन और फ़ोकस स्टैक पुनः आरंभ के बाद ही बदलते हैं, और तब विंडो भी इसी कार्ड पर बनाई जाती है।</value></data>
+  <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>ग्राफ़िक्स कार्ड पर गणना की गई।</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि ग्राफ़िक्स कार्ड केवल घोस्ट हटाने, मास्क और अन्य विधियों के बिना फ़ोकस स्टैक की गणना करता है।</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि ग्राफ़िक्स कार्ड नॉइज़ कम करने में व्यस्त था।</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>प्रोसेसर पर गणना की गई: {0} की अपनी मेमोरी नहीं है, या वह ज्ञात नहीं है। सेटिंग्स में निष्पादन के अंतर्गत दूसरा ग्राफ़िक्स कार्ड चुना जा सकता है।</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि ग्राफ़िक्स कार्ड पर पर्याप्त खाली मेमोरी नहीं थी।</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि इसके लिए ग्राफ़िक्स कार्ड का उपयोग नहीं हो सका।</value></data>
 </root>

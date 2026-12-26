@@ -420,6 +420,9 @@ Namespace ViewModels
                                                    PathIdentity.AreSame(i.FilePath, folderPath)) > 0 Then
                     FilterAndSort()
                 End If
+                ' Ein Abgleich, der schon vor dem Entfernen las, truege die Kachel sonst wieder ein; der neue
+                ' verwirft ihn und liest den Stand danach.
+                SyncFolderItems()
             End If
         End Sub
 

@@ -9969,9 +9969,6 @@
   <data name="Aussortieren_84f2a0fb" xml:space="preserve">
     <value>選別</value>
   </data>
-  <data name="Gilt_f_r_die_Modelle_und_unter_Linux_auch_f_r_di_6f480e5a" xml:space="preserve">
-    <value>モデルに適用され、Linux では画像編集にも適用されます。画像編集は再起動後に切り替わり、ウィンドウもこのカードで描画されます。</value>
-  </data>
   <data name="Auf_diesem_Bild_wurde_niemand_erkannt_8d48e456" xml:space="preserve">
     <value>この写真では誰も認識されませんでした。</value>
   </data>
@@ -15758,4 +15755,12 @@
   <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>中断された一括での名前変更を取り消しました。すべてのファイルが元の名前に戻りました: {0}</value></data>
   <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>一括での名前変更を完全には取り消せませんでした。ファイルに再びアクセスできるようになり次第、FerrumPix が残りを処理します。対象:</value></data>
   <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>名前を変更しています…</value></data>
+  <data name="Gilt_nur_f_r_die_Modelle_Die_Bildbearbeitung_nut_f56c0505" xml:space="preserve"><value>モデルにのみ適用されます。画像編集では macOS が割り当てたカードを使用します。</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>モデル、画像編集、フォーカススタックに適用されます。画像編集とフォーカススタックは再起動後に切り替わり、ウィンドウもこのカードで描画されます。</value></data>
+  <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>グラフィックカードで計算しました。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>グラフィックカードはゴースト除去、マスク、その他の方式を使わないフォーカススタックのみを計算するため、プロセッサーで計算しました。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>グラフィックカードがノイズ除去に使われていたため、プロセッサーで計算しました。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>プロセッサーで計算しました。{0} には専用メモリーがないか、容量が不明です。別のグラフィックカードは設定のパフォーマンスで選べます。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>グラフィックカードの空きメモリーが不足していたため、プロセッサーで計算しました。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>グラフィックカードをこの処理に使用できなかったため、プロセッサーで計算しました。</value></data>
 </root>

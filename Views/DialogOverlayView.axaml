@@ -775,7 +775,7 @@
                                               IsEnabled="{Binding IsDialogModelAsking}"
                                               HorizontalAlignment="Stretch"
                                               FontSize="{DynamicResource FP.Font.Body}"
-                                              ToolTip.Tip="Gilt für die Modelle und unter Linux auch für die Bildbearbeitung. Die Bildbearbeitung wechselt erst nach einem Neustart, und das Fenster wird dann ebenfalls auf dieser Karte gezeichnet.">
+                                              ToolTip.Tip="{Binding DialogModelGpuDeviceHint}">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
                                                 <TextBlock Classes="no-translate" Text="{Binding Name}"/>

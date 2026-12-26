@@ -8,6 +8,12 @@
 - **Faster focus stacks.** The graphics card now does most of the merging when it is turned on for image editing
   (Windows and Linux) and has enough free memory. With JPEG, PNG and TIFF, the next picture is also read while
   the current one is being merged. Merging such pictures to HDR or a panorama starts a little sooner as well.
+- **Choose the graphics card on Windows too.** On computers with several graphics cards, "Graphics card in use" now
+  also applies to image editing and focus stacks on Windows, as it already did on Linux. The choice is there even
+  if AI models do not use the graphics card, and "Automatic" takes the dedicated card instead of the one built into the
+  processor. It takes effect after a restart.
+- **Focus stacks say where they were calculated.** The message at the end names the graphics card or the processor. If it
+  was the processor although the graphics card is turned on, it also gives the reason.
 - **Faster HDR and panoramas.** The final panorama reuses the work already done for its preview, and changing the
   projection updates the preview sooner. HDR merging takes less time as well.
 - **Faster merging with AI denoising.** Focus stacks, HDR, panoramas and the conversion to linear DNG take less time
@@ -26,6 +32,7 @@
 - **Black result from JPEG and PNG.** Merging finished pictures to HDR, a focus stack or a panorama failed or
   came out black, often with a note about uncertain alignment, when the files carried a very common sRGB color
   profile. They are now read correctly.
+- **Offline folders.** The tile of a folder just removed from the offline list could stay visible.
 - **macOS: pictures on external drives and in iCloud Drive.** FerrumPix treated these places as hidden folders
   and kept their pictures out of the catalog. They were missing on the map, and ratings, favorites and
   keywords given there could get lost. Both work now.

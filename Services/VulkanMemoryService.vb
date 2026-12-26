@@ -195,6 +195,22 @@ Namespace Services
             Return s
         End Function
 
+        ''' <summary>Der Name der Karte aus GL_RENDERER fuer die Anzeige. Unter Windows steht er im zweiten Feld von
+        ''' "ANGLE (Hersteller, Name (0x1234) Direct3D11 vs_5_0 ps_5_0, D3D11)".</summary>
+        Friend Shared Function CardNameOf(renderer As String) As String
+            Dim s = If(renderer, "").Trim()
+            If s.StartsWith("ANGLE (", StringComparison.OrdinalIgnoreCase) Then
+                Dim fields = s.Substring(7).Split(","c)
+                If fields.Length > 1 Then s = fields(1).Trim()
+                For Each marker In {" (0x", " Direct3D"}
+                    Dim at = s.IndexOf(marker, StringComparison.OrdinalIgnoreCase)
+                    If at > 0 Then s = s.Substring(0, at)
+                Next
+                Return s.Trim()
+            End If
+            Return NormalizeCardName(s)
+        End Function
+
         Private Shared Function LibraryCandidates() As String()
             If OperatingSystem.IsWindows() Then Return {"vulkan-1.dll"}
             Return {"libvulkan.so.1", "libvulkan.so"}

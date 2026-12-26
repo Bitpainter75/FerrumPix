@@ -4084,25 +4084,65 @@ Namespace ViewModels
         ''' welche Karte es ist, steht ohnehin im Statustext darunter.</summary>
         Public ReadOnly Property HasMultipleGpuDevices As Boolean
             Get
-                If Not GpuAccelerationService.IsChecked Then Return False
-                Return GpuAccelerationService.Devices.Count > 1
+                RequestSystemCards()
+                Return KnownCards().Count > 1
             End Get
         End Property
+
+        ''' <summary>Die Karten, die das System nennt; leer, bis sie im Hintergrund gelesen sind.</summary>
+        Private _systemCards As IReadOnlyList(Of GpuAccelerationService.GpuDeviceInfo) = Array.Empty(Of GpuAccelerationService.GpuDeviceInfo)()
+        Private _systemCardsRequested As Boolean
+
+        ''' <summary>Die Auswahl gilt auch fuer die Bildbearbeitung, also erscheint sie ohne die Laufzeit der
+        ''' Modelle: gefragt wird das System (GraphicsAdapterService), sobald jemand die Auswahl sehen will.</summary>
+        Private Sub RequestSystemCards()
+            If _systemCardsRequested Then Return
+            _systemCardsRequested = True
+            Task.Run(Function() GraphicsAdapterService.SystemCards()).ContinueWith(
+                Sub(done) Avalonia.Threading.Dispatcher.UIThread.Post(
+                    Sub()
+                        _systemCards = done.Result
+                        If _systemCards.Count > 1 Then OnGpuDevicesChecked()
+                    End Sub), TaskContinuationOptions.OnlyOnRanToCompletion)
+        End Sub
+
+        ''' <summary>Die Karten der Laufzeit, falls schon abgefragt, und dazu die des Systems, die ihr fehlen.</summary>
+        Private Function KnownCards() As List(Of GpuAccelerationService.GpuDeviceInfo)
+            Dim cards As New List(Of GpuAccelerationService.GpuDeviceInfo)()
+            If GpuAccelerationService.IsChecked Then cards.AddRange(GpuAccelerationService.Devices)
+            For Each card In _systemCards
+                If GraphicsAdapterService.IndexOfKey(cards.Select(Function(c) c.Key).ToList(), card.Key) < 0 Then cards.Add(card)
+            Next
+            Return cards
+        End Function
+
+        ''' <summary>Der Eintrag zu einem gespeicherten Schluessel, auch wenn er aus der anderen Quelle stammt.</summary>
+        Friend Function FindGpuDeviceOption(key As String) As GpuDeviceOption
+            Dim index = GraphicsAdapterService.IndexOfKey(GpuDeviceOptions.Select(Function(o) o.Key).ToList(), key)
+            Return If(index < 0, GpuDeviceOptions.FirstOrDefault(), GpuDeviceOptions(index))
+        End Function
 
         ''' <summary>Die Auswahlliste der gefundenen Karten, mit "Automatisch" an erster Stelle.</summary>
         Public ReadOnly Property GpuDeviceOptions As New ObservableCollection(Of GpuDeviceOption)()
 
+        ''' <summary>Wofuer die Auswahl gilt. Unter macOS gibt das System die Karte fuer das Fenster vor.</summary>
+        Public ReadOnly Property GpuDeviceHintText As String
+            Get
+                If OperatingSystem.IsMacOS() Then Return LocalizationService.T("Gilt nur für die Modelle. Die Bildbearbeitung nutzt die Karte, die macOS vorgibt.")
+                Return LocalizationService.T("Gilt für Modelle, Bildbearbeitung und Fokusstapel. Bildbearbeitung und Fokusstapel wechseln erst nach einem Neustart, und das Fenster wird dann ebenfalls auf dieser Karte gezeichnet.")
+            End Get
+        End Property
+
         Public Property SelectedGpuDevice As GpuDeviceOption
             Get
-                Dim chosen = GpuDeviceOptions.FirstOrDefault(
-                    Function(o) String.Equals(o.Key, _gpuAccelerationDevice, StringComparison.Ordinal))
                 ' Zeigt die gespeicherte Wahl ins Leere - Karte ausgebaut, Rechner gewechselt -,
                 ' steht die Liste auf "Automatisch", und genau das passiert dann auch.
-                Return If(chosen, GpuDeviceOptions.FirstOrDefault())
+                Return FindGpuDeviceOption(_gpuAccelerationDevice)
             End Get
             Set(value As GpuDeviceOption)
                 If value Is Nothing Then Return
-                If String.Equals(_gpuAccelerationDevice, value.Key, StringComparison.Ordinal) Then Return
+                ' Der Eintrag, der ohnehin gilt: der gespeicherte Schluessel bleibt, wie er ist.
+                If value.Key = _gpuAccelerationDevice OrElse (value.Key.Length > 0 AndAlso value Is SelectedGpuDevice) Then Return
                 _gpuAccelerationDevice = value.Key
                 Me.RaisePropertyChanged(NameOf(SelectedGpuDevice))
                 SaveGpuAccelerationSettings()
@@ -4116,7 +4156,7 @@ Namespace ViewModels
 
         Private Sub BuildGpuDeviceOptions()
             GpuDeviceOptions.Clear()
-            Dim devices = GpuAccelerationService.Devices
+            Dim devices = KnownCards()
             If devices.Count = 0 Then Return
             GpuDeviceOptions.Add(New GpuDeviceOption With {
                 .Key = "", .Name = LocalizationService.T("Automatisch")})
@@ -4130,6 +4170,8 @@ Namespace ViewModels
         ''' <summary>Die Beschriftung einer Karte: ihr Name (GpuAccelerationService.DisplayNameOf)
         ''' und die Bauart. Ohne Modellnamen tritt die Gerätenummer an seine Stelle.</summary>
         Private Shared Function LabelFor(device As GpuAccelerationService.GpuDeviceInfo) As String
+            ' Das System nennt die Bauart nicht immer; dann steht nur der Name da.
+            If Not device.IsKindKnown AndAlso Not (GpuAccelerationService.IsChecked AndAlso GpuAccelerationService.Devices.Contains(device)) Then Return CardNameFor(device)
             Return $"{CardNameFor(device)} ({GpuKindText(device.IsKindKnown, device.IsDiscrete)})"
         End Function
 
@@ -6673,8 +6715,7 @@ Namespace ViewModels
             GpuImageProcessing = _savedGpuImageProcessing
             GpuDragDisplay = _savedGpuDragDisplay
             ModelThreads = AppSettingsService.EffectiveModelThreadCount(_savedModelThreadCount)
-            SelectedGpuDevice = GpuDeviceOptions.FirstOrDefault(
-                Function(o) String.Equals(o.Key, _savedSelectedGpuDevice, StringComparison.Ordinal))
+            SelectedGpuDevice = FindGpuDeviceOption(_savedSelectedGpuDevice)
             ' Aufgehobene Modellsperren zurueck; was seither dazukam, bleibt.
             GpuModelBlockService.RestoreMissing(_savedGpuModelBlocks)
             RaiseGpuModelBlocksChanged()
@@ -7861,7 +7902,7 @@ Namespace ViewModels
             BuildRawXTransPassesOptions()
             ' Die Kartennamen tragen ihre Bauart als übersetztes Wort in sich - sie stünden nach
             ' einem Sprachwechsel sonst in der alten Sprache da. Nur, wenn schon abgefragt.
-            If GpuAccelerationService.IsChecked Then BuildGpuDeviceOptions()
+            If KnownCards().Count > 0 Then BuildGpuDeviceOptions()
             For Each n In {NameOf(FolderSummaryText),
                            NameOf(LensDatabaseInfo), NameOf(AdjustmentGroupItems),
                            NameOf(InfoPanelRowItems), NameOf(InfoPanelSectionItems),

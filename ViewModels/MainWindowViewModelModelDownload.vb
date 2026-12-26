@@ -96,7 +96,7 @@ Namespace ViewModels
         ''' <summary>Die Auswahl der Karte erscheint wie in den Einstellungen nur bei mehr als einer.</summary>
         Public ReadOnly Property DialogModelOffersGpuDevice As Boolean
             Get
-                Return _dialogModelOfferGpu AndAlso Settings IsNot Nothing AndAlso Settings.HasMultipleGpuDevices
+                Return _dialogModelOfferGpu AndAlso Settings IsNot Nothing AndAlso GpuAccelerationService.Devices.Count > 1
             End Get
         End Property
 
@@ -104,6 +104,12 @@ Namespace ViewModels
         Public ReadOnly Property DialogModelGpuDevices As IEnumerable(Of GpuDeviceOption)
             Get
                 Return If(Settings?.GpuDeviceOptions, Enumerable.Empty(Of GpuDeviceOption)())
+            End Get
+        End Property
+
+        Public ReadOnly Property DialogModelGpuDeviceHint As String
+            Get
+                Return If(Settings?.GpuDeviceHintText, "")
             End Get
         End Property
 
@@ -198,7 +204,7 @@ Namespace ViewModels
                            GpuAccelerationService.Available AndAlso
                            Not settingsVm.GpuAccelerationEnabled AndAlso
                            (GpuAccelerationService.ProbeState <> GpuAccelerationService.ProbeResult.Failed OrElse
-                            settingsVm.HasMultipleGpuDevices) AndAlso
+                            GpuAccelerationService.Devices.Count > 1) AndAlso
                            missing.Any(Function(e) e.GpuAllowed)
             _dialogModelOfferGpu = offerGpu
             _dialogModelUseGpu = False

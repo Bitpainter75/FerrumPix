@@ -9969,9 +9969,6 @@
   <data name="Aussortieren_84f2a0fb" xml:space="preserve">
     <value>Sortera bort</value>
   </data>
-  <data name="Gilt_f_r_die_Modelle_und_unter_Linux_auch_f_r_di_6f480e5a" xml:space="preserve">
-    <value>Gäller för modellerna och på Linux även för bildredigeringen. Bildredigeringen byter först efter en omstart, och fönstret ritas då också på det här kortet.</value>
-  </data>
   <data name="Auf_diesem_Bild_wurde_niemand_erkannt_8d48e456" xml:space="preserve">
     <value>Ingen kändes igen på den här bilden.</value>
   </data>
@@ -15758,4 +15755,12 @@
   <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Ett avbrutet namnbyte i grupp har ångrats. Alla filer har sina gamla namn igen: {0}</value></data>
   <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>Namnbytet i grupp kunde inte ångras helt. FerrumPix gör klart det så snart filerna går att nå igen. Berörda:</value></data>
   <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Byter namn…</value></data>
+  <data name="Gilt_nur_f_r_die_Modelle_Die_Bildbearbeitung_nut_f56c0505" xml:space="preserve"><value>Gäller bara för modellerna. Bildredigeringen använder det kort som macOS väljer.</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>Gäller för modeller, bildredigering och fokusstaplar. Bildredigering och fokusstaplar byter först efter en omstart, och fönstret ritas då också på det här kortet.</value></data>
+  <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>Beräknat på grafikkortet.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortet bara beräknar fokusstaplar utan borttagning av spöken, masker och andra metoder.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortet var upptaget med brusreducering.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Beräknat på processorn: {0} har inget eget minne, eller så är det okänt. Ett annat grafikkort kan väljas i inställningarna under Prestanda.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortet hade för lite ledigt minne.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortet inte kunde användas för detta.</value></data>
 </root>

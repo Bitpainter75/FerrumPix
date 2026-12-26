@@ -9929,9 +9929,6 @@
   <data name="Aussortieren_84f2a0fb" xml:space="preserve">
     <value>Cribar</value>
   </data>
-  <data name="Gilt_f_r_die_Modelle_und_unter_Linux_auch_f_r_di_6f480e5a" xml:space="preserve">
-    <value>Se aplica a los modelos y, en Linux, también a la edición de imágenes. La edición de imágenes cambia tras reiniciar, y la ventana se dibuja entonces también en esta tarjeta.</value>
-  </data>
   <data name="Auf_diesem_Bild_wurde_niemand_erkannt_8d48e456" xml:space="preserve">
     <value>No se reconoció a nadie en esta foto.</value>
   </data>
@@ -15718,4 +15715,12 @@
   <data name="Ein_unterbrochenes_Stapel_Umbenennen_wurde_zur_c_4164f4ea" xml:space="preserve"><value>Se ha deshecho un renombrado en lote interrumpido. Todos los archivos vuelven a tener sus nombres anteriores: {0}</value></data>
   <data name="Das_Stapel_Umbenennen_lie_sich_nicht_ganz_zur_ck_f867eb9d" xml:space="preserve"><value>No se ha podido deshacer por completo el renombrado en lote. FerrumPix lo terminará en cuanto los archivos vuelvan a estar accesibles. Afectados:</value></data>
   <data name="Wird_umbenannt_49c9658c" xml:space="preserve"><value>Renombrando…</value></data>
+  <data name="Gilt_nur_f_r_die_Modelle_Die_Bildbearbeitung_nut_f56c0505" xml:space="preserve"><value>Se aplica solo a los modelos. La edición de imágenes usa la tarjeta que asigna macOS.</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>Se aplica a los modelos, la edición de imágenes y el apilado de enfoque. La edición de imágenes y el apilado de enfoque cambian tras reiniciar, y la ventana se dibuja entonces también en esta tarjeta.</value></data>
+  <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>Calculado en la tarjeta gráfica.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>Calculado en el procesador, porque la tarjeta gráfica solo calcula apilados de enfoque sin eliminación de fantasmas, máscaras ni otros métodos.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>Calculado en el procesador, porque la tarjeta gráfica estaba ocupada con la reducción de ruido.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Calculado en el procesador: {0} no tiene memoria propia o no se conoce. Puede elegir otra tarjeta gráfica en los ajustes, en Rendimiento.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Calculado en el procesador, porque la tarjeta gráfica no tenía suficiente memoria libre.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Calculado en el procesador, porque la tarjeta gráfica no se pudo usar para ello.</value></data>
 </root>
