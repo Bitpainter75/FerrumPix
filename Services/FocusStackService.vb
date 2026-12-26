@@ -617,15 +617,36 @@ Namespace Services
             Dim onlyRead = gpu Is Nothing
             Dim aheadBytes = pixelCount * (BytesPerPixel + If(onlyRead, 0L, FocusStackLookAhead.ExtraBytesPerPixel) +
                                            If(loadDenoises, FocusStackLookAhead.ExtraDenoiseBytesPerPixel, 0L))
+            ' Zwei Paare zugleich nur, wo die Nachbarin feststeht, solange kein Paar scheitert: ohne gemerkte Paare (sie
+            ' sparen Bilder ein, die hier gebraucht wuerden) und ohne Bereich (er liegt in der Nachbarin dort, wohin ihre
+            ' Abbildung ihn bringt).
+            Dim overlapPairs = Not onlyRead AndAlso alignmentRegion.IsWhole AndAlso (knownPairs Is Nothing OrElse knownPairs.Count = 0)
+            Dim prepareSecond =
+                Sub(position As Integer)
+                    If Not overlapPairs OrElse ahead Is Nothing OrElse ahead.PendingCount <> 1 OrElse position >= order.Count - 2 OrElse
+                       Not MergeFrameReadAhead.HasRoom(aheadBytes + pixelCount * FocusStackLookAhead.SecondFrameBytesPerPixel, workingSetAtStart) Then Return
+                    Dim first = order(position + 1), second = order(position + 2)
+                    Dim turns = Math.Sign(second - referenceIndex) <> Math.Sign(first - referenceIndex)
+                    ahead.Start(second, Function()
+                                            cancellation.ThrowIfCancellationRequested()
+                                            Return PrepareFrame(frames(second), width, height, True, parallel)
+                                        End Function,
+                                Sub(before, frame)
+                                    Dim neighbor = If(turns, refAlignment, before?.Alignment)
+                                    If neighbor Is Nothing Then Return
+                                    frame.Pair = AlignPair(neighbor, ImageAlignmentService.IdentityTransform(), frame.Alignment, alignmentRegion, parallel)
+                                    frame.NeighborIndex = If(turns, referenceIndex, first)
+                                End Sub)
+                End Sub
             Dim readFollowing =
                 Sub(position As Integer)
-                    If ahead Is Nothing OrElse ahead.HasPending OrElse position >= order.Count - 1 OrElse
+                    If ahead Is Nothing OrElse ahead.PendingCount > 0 OrElse position >= order.Count - 1 OrElse
                        Not MergeFrameReadAhead.HasRoom(aheadBytes, workingSetAtStart) Then Return
                     Dim source = frames(order(position + 1))
                     ahead.Start(order(position + 1),
                                 Function()
                                     cancellation.ThrowIfCancellationRequested()
-                                    Return PrepareFrame(source, width, height, False, Nothing, Nothing, Nothing, parallel)
+                                    Return PrepareFrame(source, width, height, False, parallel)
                                 End Function)
                 End Sub
             Try
@@ -653,8 +674,10 @@ Namespace Services
                         ahead = Nothing
                         ReleaseUnused(pixelCount, endOfFrame:=True)
                     End Try
-                    If prepared Is Nothing Then prepared = PrepareFrame(frames(index), width, height, False, Nothing, Nothing, Nothing, parallel)
+                    If prepared Is Nothing Then prepared = PrepareFrame(frames(index), width, height, False, parallel)
                     If prepared.Pixels Is Nothing Then Return Nothing
+                    ' Die uebernaechste wartet nur auf die naechste, nicht auf das Paar dieser Aufnahme.
+                    prepareSecond(position)
                     ' Fehlt das Ausrichtungsbild der Nachbarin, laedt die Ausrichtung sie unten vielleicht neu; dann erst danach.
                     If onlyRead AndAlso previousAlignment IsNot Nothing Then readFollowing(position)
                     Dim pixels = prepared.Pixels
@@ -688,7 +711,9 @@ Namespace Services
                             End If
                             again = Nothing
                         End If
-                        Dim aligned = If(prepared.Pair, AlignPair(previousAlignment, previousTransform, frameAlignment, alignmentRegion, parallel))
+                        ' Ein Paar gegen eine andere als die Nachbarin zaehlt nicht: die davor ist gescheitert.
+                        Dim aligned = If(prepared.Pair IsNot Nothing AndAlso prepared.NeighborIndex = chainPrevious, prepared.Pair,
+                                         AlignPair(previousAlignment, previousTransform, frameAlignment, alignmentRegion, parallel))
                         If aligned.Converged Then
                             report.Model = aligned.Model
                             report.PairTransform = aligned.UnroundedTransform
@@ -732,19 +757,32 @@ Namespace Services
                         chainGap = False
                     End If
 
-                    ' Jetzt steht fest, gegen welche Nachbarin die naechste Aufnahme ausgerichtet wird.
+                    ' Jetzt steht fest, gegen welche Nachbarin die naechste Aufnahme ausgerichtet wird. Ist sie schon im
+                    ' Voraus begonnen, folgt nur noch die uebernaechste.
                     If onlyRead Then
                         readFollowing(position)
-                    ElseIf ahead IsNot Nothing AndAlso position < order.Count - 1 AndAlso MergeFrameReadAhead.HasRoom(aheadBytes, workingSetAtStart) Then
-                        Dim following = order(position + 1)
-                        Dim turns = Math.Sign(following - referenceIndex) <> Math.Sign(index - referenceIndex)
-                        Dim neighbor = If(turns, refAlignment, previousAlignment)
-                        Dim neighborTransform = If(turns, ImageAlignmentService.IdentityTransform(), previousTransform)
-                        Dim knownNext As FocusStackPair = Nothing
-                        Dim isKnown = knownPairs IsNot Nothing AndAlso
-                                      knownPairs.TryGetValue(PairKey(pathOf(If(turns, referenceIndex, chainPrevious)), pathOf(following)), knownNext) AndAlso knownNext IsNot Nothing
-                        ahead.Start(following, Function() PrepareFrame(frames(following), width, height, Not isKnown OrElse needsImage.Contains(following),
-                                                                       If(isKnown, Nothing, neighbor), neighborTransform, alignmentRegion, parallel))
+                    ElseIf ahead IsNot Nothing Then
+                        If ahead.PendingCount = 0 AndAlso position < order.Count - 1 AndAlso MergeFrameReadAhead.HasRoom(aheadBytes, workingSetAtStart) Then
+                            Dim following = order(position + 1)
+                            Dim turns = Math.Sign(following - referenceIndex) <> Math.Sign(index - referenceIndex)
+                            Dim neighbor = If(turns, refAlignment, previousAlignment)
+                            Dim neighborIndex = If(turns, referenceIndex, chainPrevious)
+                            Dim neighborTransform = If(turns, ImageAlignmentService.IdentityTransform(), previousTransform)
+                            Dim knownNext As FocusStackPair = Nothing
+                            Dim isKnown = knownPairs IsNot Nothing AndAlso
+                                          knownPairs.TryGetValue(PairKey(pathOf(neighborIndex), pathOf(following)), knownNext) AndAlso knownNext IsNot Nothing
+                            Dim withImage = Not isKnown OrElse needsImage.Contains(following)
+                            ahead.Start(following, Function()
+                                                       cancellation.ThrowIfCancellationRequested()
+                                                       Return PrepareFrame(frames(following), width, height, withImage, parallel)
+                                                   End Function,
+                                        Sub(before, frame)
+                                            If isKnown OrElse neighbor Is Nothing Then Return
+                                            frame.Pair = AlignPair(neighbor, neighborTransform, frame.Alignment, alignmentRegion, parallel)
+                                            frame.NeighborIndex = neighborIndex
+                                        End Sub)
+                        End If
+                        prepareSecond(position)
                     End If
 
                     Dim covered As Byte() = Nothing
@@ -921,15 +959,12 @@ Namespace Services
         ''' gegeben), gleich Ausrichtungsbild und Paar. Ohne <paramref name="neighbor"/> bleibt
         ''' das Paar offen.</summary>
         Private Shared Function PrepareFrame(source As HdrMergeFrame, width As Integer, height As Integer, withImage As Boolean,
-                                             neighbor As AlignmentImage, neighborTransform As Double(), region As MergeAlignmentRegion,
                                              parallel As ParallelOptions) As FocusStackLookAhead.PreparedFrame
             Dim result As New FocusStackLookAhead.PreparedFrame()
             Dim frame = source.Load?.Invoke()
             If frame Is Nothing OrElse frame.Pixels Is Nothing OrElse frame.Width <> width OrElse frame.Height <> height Then Return result
             result.Pixels = frame.Pixels
-            If neighborTransform Is Nothing Then Return result
             If withImage Then result.Alignment = ImageAlignmentService.BuildImage(result.Pixels, width, height, parallel:=parallel)
-            If withImage AndAlso neighbor IsNot Nothing Then result.Pair = AlignPair(neighbor, neighborTransform, result.Alignment, region, parallel)
             Return result
         End Function
 
