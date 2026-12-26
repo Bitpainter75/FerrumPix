@@ -12,7 +12,8 @@ Namespace Services
 
     ''' <summary>
     ''' Der Rechenblock je Aufnahme des Fokusstapels auf der Grafikkarte: Umrechnen auf die Lage, Helligkeit,
-    ''' Wurzelbereich, Schaerfemass, Gewichte, Pyramiden, Mischen und das Mitfuehren fuer die Nachstufen. Lesen,
+    ''' Wurzelbereich, Schaerfemass, Gewichte, Pyramiden, Mischen und das Mitfuehren fuer die Nachstufen, dazu aus
+    ''' dem Ausrichten die grobe Suche des Verschiebungsfelds (<see cref="GridProducts"/>). Lesen, das uebrige
     ''' Ausrichten und der Schluss nach der letzten Aufnahme bleiben auf dem Prozessor
     ''' (<see cref="FocusStackService"/>). Gerechnet wird dasselbe wie dort, aber nicht bitgleich: Skia legt nur
     ''' Zielflaechen mit halber Gleitkomma an (11 Bit, 6e-5 bis 65504).
@@ -50,8 +51,8 @@ Namespace Services
         End Class
 
         ''' <summary>Bedarf auf der Karte in Byte je Punkt: 12,3 Flaechen zu 8 Byte, dazu das Hochladen in
-        ''' Streifen.</summary>
-        Friend Const BytesPerPixel As Long = 102
+        ''' Streifen und hoechstens 4 fuer die grobe Suche des Verschiebungsfelds.</summary>
+        Friend Const BytesPerPixel As Long = 106
 
         ''' <summary>So viel muss neben dem Bedarf frei bleiben: eine Vorschau der Bildbearbeitung braucht rund
         ''' 0,8 GB (<see cref="PreviewSizePolicy.EstimatedCardMiB"/>), und die Anzeige laeuft auf derselben Karte.
@@ -81,6 +82,8 @@ Namespace Services
         Friend Shared MinimumPixelsForChecks As Long?
         Friend Shared FreeMiBForChecks As Integer?
         Friend Shared FailAtFrameForChecks As Integer
+        ''' <summary>Verfaelscht die Produkte der groben Suche, als rechnete der Treiber falsch.</summary>
+        Friend Shared WrongProductsForChecks As Boolean
 
         ''' <summary>Warum die Karte in dieser Sitzung nicht mehr stapelt; leer, solange nichts war.</summary>
         Private Shared _blockedReason As String = ""
@@ -115,6 +118,9 @@ Namespace Services
 
         Private _reference, _placed, _scratchA, _scratchB, _plain, _sharpness, _range, _columns, _fields, _cells As SKSurface
         Private _images, _weights, _means, _rests As SKSurface()
+        Private _searchReference, _searchFrame, _searchLines, _searchSums As SKSurface
+        ''' <summary>Das Bild, das in <see cref="_searchReference"/> liegt: es bleibt den ganzen Lauf dasselbe.</summary>
+        Private _searchedReference As AlignmentFieldEstimator.Plane
 
         ''' <summary>Warum dieser Lauf nicht auf die Karte kann, oder Nothing. Legt beim ersten Mal den Kontext an
         ''' und fragt Vulkan, gehoert also nicht auf den Anzeigefaden.</summary>
@@ -152,8 +158,8 @@ Namespace Services
         ''' <summary>Stapelt einmal je Sitzung eine kleine gerechnete Reihe auf beiden Wegen und vergleicht: die
         ''' Selbstpruefung der Bildbearbeitung kennt diese Programme nicht, und ein Treiber, der sie annimmt, aber
         ''' anders rechnet, darf kein Ergebnis liefern. Die Reihe hat scharfe und unscharfe Teile, schwarzen Grund,
-        ''' ausgefressene Stellen, anderes Licht, eine Lage mit Perspektive und ein Verschiebungsfeld; sie ist hoeher
-        ''' als ein Streifen beim Hochladen. Nothing, wenn beide uebereinstimmen, sonst der Grund.</summary>
+        ''' ausgefressene Stellen, anderes Licht, eine Lage mit Perspektive, vorgegebene Verschiebungsfelder
+        ''' und ein gesuchtes; sie ist hoeher als ein Streifen beim Hochladen. Nothing, wenn beide uebereinstimmen, sonst der Grund.</summary>
         Private Shared Function SelfTest(cancellation As CancellationToken) As String
             Dim clock = Stopwatch.StartNew()
             Dim measured = CompareOnSample(cancellation)
@@ -192,7 +198,8 @@ Namespace Services
             Const width As Integer = 480, height As Integer = 1100, count As Integer = 5, middle As Integer = 2
             Dim frames = Enumerable.Range(0, count).Select(
                 Function(i) New HdrMergeFrame With {.Path = "sample" & i, .Load = Function() SampleFrame(i, count, width, height)}).ToList()
-            ' Die Lagen sind vorgegeben: gesucht wird nichts, beide Wege rechnen mit denselben.
+            ' Die Lagen sind vorgegeben, beide Wege rechnen mit denselben. Nur das Verschiebungsfeld der letzten
+            ' Aufnahme wird gesucht: so laeuft auch die grobe Suche der Karte mit.
             Dim pairs As New Dictionary(Of String, FocusStackPair)(StringComparer.Ordinal)
             For Each i In {3, 4, 1, 0}
                 Dim previous = If(i > middle, i - 1, i + 1)
@@ -207,7 +214,8 @@ Namespace Services
                 Dim pair As New FocusStackPair With {.Transform = transform, .FieldTransform = chained,
                     .Field = If(i = 3 OrElse i = 0, New AlignmentField(6, 12, 8, 8, 96, AlignmentField.Quantum, nodes), Nothing)}
                 pairs("" & i) = pair
-                pairs(FocusStackService.PairKey("sample" & previous, "sample" & i)) = pair
+                pairs(FocusStackService.PairKey("sample" & previous, "sample" & i)) =
+                    If(i = count - 1, New FocusStackPair With {.Transform = transform}, pair)
             Next
             Dim finish As New FocusStackFinish With {.HaloRadius = 1, .SmoothFeatureless = 0.3}
             Return FocusStackService.StackSample(frames, middle, onCard, pairs, finish, cancellation)
@@ -371,21 +379,7 @@ Namespace Services
                             pack(p + x, buffer, o + x * 4)
                         Next
                     End Sub)
-                RunJob(Sub(gr)
-                           Dim pin = GCHandle.Alloc(buffer, GCHandleType.Pinned)
-                           Try
-                               Using raster = SKImage.FromPixels(New SKImageInfo(_width, rows, SKColorType.RgbaF16, SKAlphaType.Premul), pin.AddrOfPinnedObject(), _width * 8),
-                                     texture = raster.ToTextureImage(gr, False, True),
-                                     paint As New SKPaint With {.BlendMode = SKBlendMode.Src}
-                                   If texture Is Nothing Then Throw New FailedException("Das Hochladen ist gescheitert.")
-                                   target.Canvas.DrawImage(texture, 0, start, paint)
-                                   gr.Flush()
-                                   gr.Submit(True)
-                               End Using
-                           Finally
-                               pin.Free()
-                           End Try
-                       End Sub)
+                RunJob(Sub(gr) Draw(gr, target, buffer, _width, rows, start))
             Next
         End Sub
 
@@ -530,6 +524,114 @@ Namespace Services
             Next
             Return result
         End Function
+
+        ' Wie genau GridProducts rechnet. Halbe Gleitkomma hat 11 gueltige Stellen, und die Karte schneidet ab: je
+        ' Zeilensumme und fuer die Summe ueber die Hoehe hoechstens ein Tausendstel, zusammen hoechstens 0,002 der
+        ' Wurzel aus beiden Quadratsummen (Cauchy-Schwarz), etwas Luft fuer die Summen in einfacher Gleitkomma.
+        ' Dazu kommt, was unter die kleinste volle Zahl der halben Gleitkomma faellt; manche Karte macht daraus null.
+        Private Const SearchValueLimit As Double = 32768.0
+        Private Const SearchLineLimit As Double = 60000.0
+        Private Const SmallestLargest As Double = 0.000000000001
+        Private Const SmallestHalf As Double = 0.000061035
+        ''' <summary>Fehler einer Summe, bezogen auf die Wurzel aus beiden Quadratsummen der Kachel.</summary>
+        Friend Const GridRelativeError As Double = 0.0025
+        ''' <summary>Fehler eines hochgeladenen Werts, bezogen auf den groessten Betrag des Bildes.</summary>
+        Friend Const GridValueError As Double = 2.0 * SmallestHalf / SearchValueLimit
+
+        ''' <summary>Was in einer Zeilensumme von <see cref="GridProducts"/> einer Eins entspricht.</summary>
+        Private Shared Function SearchStep(reference As AlignmentFieldEstimator.Plane, frame As AlignmentFieldEstimator.Plane, half As Integer) As Double
+            Return (2 * half + 1) * Math.Max(SmallestLargest, reference.Largest()) * Math.Max(SmallestLargest, frame.Largest()) / SearchLineLimit
+        End Function
+
+        ''' <summary>Fester Fehler einer Summe von <see cref="GridProducts"/>: was Zeilensummen und Gesamtsumme unter
+        ''' der kleinsten vollen Zahl verlieren.</summary>
+        Friend Shared Function GridProductError(reference As AlignmentFieldEstimator.Plane, frame As AlignmentFieldEstimator.Plane, half As Integer) As Double
+            Return (2 * half + 1 + 32) * SmallestHalf * SearchStep(reference, frame, half)
+        End Function
+
+        ''' <summary>Fuer die grobe Suche des Verschiebungsfelds: je Knoten eines Rasters und je Verschiebung bis
+        ''' <paramref name="range"/> Punkte die Summe der Produkte beider Bilder ueber die Kachel, was ausserhalb liegt
+        ''' zaehlt null. Zurueck kommen alle Knoten der ersten Verschiebung, dann die der naechsten (zeilenweise).
+        ''' Laeuft als ein Auftrag und darf sich mit <see cref="Place"/> und <see cref="Merge"/> einer anderen Aufnahme
+        ''' abwechseln.</summary>
+        Friend Function GridProducts(reference As AlignmentFieldEstimator.Plane, frame As AlignmentFieldEstimator.Plane, columns As Integer, rows As Integer,
+                                     nodeDistance As Integer, half As Integer, range As Integer) As Double()
+            ' Rundum null, so weit eine Kachel samt Verschiebung reicht: dann braucht das Programm keine Grenzen.
+            Dim border = half + range + 1
+            Dim width = reference.Width + 2 * border, height = reference.Height + 2 * border
+            Dim side = 2 * range + 1, perRow = (side + 3) \ 4, draws = side * perRow
+            ' Hochgeladen auf den groessten Betrag gestreckt, und die Zeilensumme so, dass sie die halbe Gleitkomma
+            ' ausnutzt und nicht ueberlaeuft.
+            Dim gain = SearchLineLimit / ((2 * half + 1) * SearchValueLimit * SearchValueLimit)
+            Dim referenceValues = If(_searchedReference Is reference, Nothing, WithBorder(reference, border))
+            Dim frameValues = WithBorder(frame, border)
+            Dim sums As Half() = Nothing
+            RunJob(Sub(gr)
+                       If _searchReference Is Nothing Then
+                           _searchReference = NewSurface(gr, width, height)
+                           _searchFrame = NewSurface(gr, width, height)
+                           _searchLines = NewSurface(gr, columns, reference.Height)
+                           _searchSums = NewSurface(gr, columns, rows * draws)
+                       End If
+                       If referenceValues IsNot Nothing Then Draw(gr, _searchReference, referenceValues, width, height)
+                       Draw(gr, _searchFrame, frameValues, width, height)
+                       For i = 0 To draws - 1
+                           Dim first = (i Mod perRow) * 4 - range
+                           Pass(gr, _searchLines, columns, reference.Height, "searchLines", {("reference", _searchReference), ("frame", _searchFrame)},
+                                ("place", {CSng(nodeDistance), CSng(border), CSng(first), CSng(i \ perRow - range)}), ("gain", {CSng(gain)}))
+                           _searchSums.Canvas.Save()
+                           _searchSums.Canvas.Translate(0, i * rows)
+                           Pass(gr, _searchSums, columns, rows, "searchSums", {("lines", _searchLines)}, ("place", {CSng(nodeDistance), CSng(reference.Height)}))
+                           _searchSums.Canvas.Restore()
+                       Next
+                       sums = Read(_searchSums, columns, rows * draws)
+                   End Sub)
+            _searchedReference = reference
+            Dim result(side * side * columns * rows - 1) As Double
+            Dim back = 32.0 * SearchStep(reference, frame, half) * If(WrongProductsForChecks, 0.9, 1.0)
+            Parallel.For(0, side * side,
+                Sub(shift)
+                    Dim right = shift Mod side, i = (shift \ side) * perRow + right \ 4, channel = right Mod 4
+                    For n = 0 To columns * rows - 1
+                        result(shift * columns * rows + n) = CDbl(CType(sums((i * columns * rows + n) * 4 + channel), Single)) * back
+                    Next
+                End Sub)
+            Return result
+        End Function
+
+        Private Shared Function WithBorder(plane As AlignmentFieldEstimator.Plane, border As Integer) As Half()
+            Dim width = plane.Width + 2 * border
+            Dim stretch = CSng(SearchValueLimit / Math.Max(SmallestLargest, plane.Largest()))
+            Dim result(width * (plane.Height + 2 * border) * 4 - 1) As Half
+            Parallel.For(0, plane.Height,
+                Sub(y)
+                    For x = 0 To plane.Width - 1
+                        Dim v = plane.Values(y * plane.Width + x) * stretch
+                        Dim coarse = CType(v, Half)
+                        Dim o = ((y + border) * width + x + border) * 4
+                        result(o) = coarse
+                        result(o + 1) = CType(v - CType(coarse, Single), Half)
+                    Next
+                End Sub)
+            Return result
+        End Function
+
+        ''' <summary>Legt fertige Werte ab der linken oberen Ecke in eine Flaeche; nur auf dem Faden der Karte.</summary>
+        Private Shared Sub Draw(gr As GRContext, target As SKSurface, values As Half(), width As Integer, rows As Integer, Optional top As Integer = 0)
+            Dim pin = GCHandle.Alloc(values, GCHandleType.Pinned)
+            Try
+                Using raster = SKImage.FromPixels(New SKImageInfo(width, rows, SKColorType.RgbaF16, SKAlphaType.Premul), pin.AddrOfPinnedObject(), width * 8),
+                      texture = raster.ToTextureImage(gr, False, True),
+                      paint As New SKPaint With {.BlendMode = SKBlendMode.Src}
+                    If texture Is Nothing Then Throw New FailedException("Das Hochladen ist gescheitert.")
+                    target.Canvas.DrawImage(texture, 0, top, paint)
+                    gr.Flush()
+                    gr.Submit(True)
+                End Using
+            Finally
+                pin.Free()
+            End Try
+        End Sub
 
         Private Shared Function WeightOf(exponent As Half, mantissa As Half) As Single
             Dim m = CType(mantissa, Single)
@@ -724,7 +826,7 @@ Namespace Services
             Dim effect As SKRuntimeEffect = Nothing
             If _effects.TryGetValue(name, effect) Then Return effect
             Dim source = ProgramText(name).Replace("@W@", _width.ToString()).Replace("@H@", _height.ToString()).
-                Replace("@F@", _fieldSize.ToString()).Replace("@F2@", (_fieldSize + HdrMergeService.SaturationGrow).ToString()).
+                Replace("@T@", AlignmentFieldEstimator.CoarseHalfTile.ToString()).Replace("@F@", _fieldSize.ToString()).Replace("@F2@", (_fieldSize + HdrMergeService.SaturationGrow).ToString()).
                 Replace("@G@", HdrMergeService.SaturationGrow.ToString()).Replace("@C@", _cellSize.ToString()).Replace("@C2@", (_cellSize \ 2).ToString())
             Dim errors As String = Nothing
             effect = SKRuntimeEffect.CreateShader(CommonText & source & vbLf & "float4 main(float2 p){ return " & If(name = "copy", "body(p)", "rounded(body(p))") & "; }", errors)
@@ -879,6 +981,18 @@ float4 body(float2 p){ float2 c = center(p); float4 u = float4(before.eval(c)); 
                     Return BandText & "uniform shader weight; uniform shader before;
 float4 body(float2 p){ float2 c = center(p); float4 u = float4(before.eval(c)); if (float4(weight.eval(c)).y <= 0.0) return u; float n = u.a + 1.0;
  return float4(u.rgb + (band(p) - u.rgb) / n, n); }"
+                Case "searchLines" ' grobe Suche (GridProducts): je Knotenspalte und Bildzeile das Produkt ueber die Breite der Kachel, vier Verschiebungen
+                    Return "uniform shader reference; uniform shader frame; uniform float4 place; uniform float gain;
+float one(float2 c){ float2 v = float4(frame.eval(c)).xy; return v.x + v.y; }
+float4 body(float2 p){ float2 o = float2(floor(p.x) * place.x, floor(p.y)) + place.y + 0.5; float4 s = float4(0.0);
+ for (int i = -@T@; i <= @T@; i++) { float2 c = o + float2(float(i), 0.0); float2 u = float4(reference.eval(c)).xy; float2 d = c + place.zw;
+  s += (u.x + u.y) * float4(one(d), one(d + float2(1.0, 0.0)), one(d + float2(2.0, 0.0)), one(d + float2(3.0, 0.0))); }
+ return s * gain; }"
+                Case "searchSums" ' dann ueber die Hoehe
+                    Return "uniform shader lines; uniform float2 place;
+float4 body(float2 p){ float2 o = float2(floor(p.x), floor(p.y) * place.x) + 0.5; float4 s = float4(0.0);
+ for (int i = -@T@; i <= @T@; i++) { float y = o.y + float(i); if (y > 0.0 && y < place.y) s += float4(lines.eval(float2(o.x, y))); }
+ return s / 32.0; }"
                 Case "cells" ' Mitten der Zellen der Herkunftskarte (MergeOriginMap.Observe)
                     Return "uniform shader weight;
 float4 body(float2 p){ return float4(float4(weight.eval(min(floor(p) * @C@.0 + @C2@.5, float2(@W@.0, @H@.0) - 0.5))).xy, 0.0, 1.0); }"

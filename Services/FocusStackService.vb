@@ -2,6 +2,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
+Imports System.Numerics
 Imports System.Threading
 Imports System.Threading.Tasks
 
@@ -191,8 +192,9 @@ Namespace Services
         ''' <summary>Bedarf je Punkt fuer die Vorpruefung (Byte); gemessen als Spitze des Prozesses mit
         ''' Nachstufen (FocusStackFinish) und Geister entfernen 155 bis 171 bei 24 bis 40 MP (Bayer, X-Trans,
         ''' TIFF, JPEG) und 185 bei 40 Aufnahmen mit 24 MP. Mit der Zahl der Aufnahmen wachsen nur die
-        ''' kleinen Vorschaubilder der Arbeitsflaeche. Ohne die vorausgelesene Aufnahme: die gibt es nur, wenn
-        ''' darueber hinaus Platz ist (<see cref="MergeFrameReadAhead"/>).</summary>
+        ''' kleinen Vorschaubilder der Arbeitsflaeche. Ohne vorausgelesene und vorbereitete Aufnahme: die gibt es
+        ''' nur, wenn darueber hinaus Platz ist (<see cref="MergeFrameReadAhead"/>,
+        ''' <see cref="FocusStackLookAhead"/>).</summary>
         Public Const BytesPerPixel As Long = 200
         ''' <summary>Exponent des Wurzelbereichs, in dem gemischt wird.</summary>
         Friend Const FusionGamma As Double = 2.2
@@ -337,6 +339,7 @@ Namespace Services
                                           allowCard As Boolean, checkingCard As Boolean, ByRef card As FocusStackGpu) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
+            Dim workingSetAtStart = Environment.WorkingSet
             Dim count = frames.Count
             Dim reports = Enumerable.Range(0, count).Select(Function(i) New FocusStackFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
 
@@ -565,184 +568,214 @@ Namespace Services
             ' Die vorige Aufnahme der Kette, gelegt und verkleinert, als Gegenprobe des Verschiebungsfelds.
             Dim previousWorking As AlignmentFieldEstimator.WorkingImage = Nothing
             Dim ghostMask As Byte() = Nothing
-            For Each index In order
-                stepNumber += 1
-                cancellation.ThrowIfCancellationRequested()
-                ' Richtungswechsel: die Kette beginnt wieder bei der Bezugsaufnahme.
-                If Math.Sign(index - referenceIndex) <> Math.Sign(previousIndex - referenceIndex) Then
-                    previousAlignment = refAlignment
-                    previousTransform = ImageAlignmentService.IdentityTransform()
-                    previousCoarse = refCoarse
-                    previousWorking = Nothing
-                    chainPrevious = referenceIndex
-                    chainGap = False
-                    ghostMask = Nothing
-                End If
-                progress?.Invoke(HdrMergeStage.Reading, stepNumber, count)
-                Dim frame = frames(index).Load?.Invoke()
-                If frame Is Nothing OrElse frame.Pixels Is Nothing OrElse frame.Width <> width OrElse frame.Height <> height Then Return Nothing
-                Dim pixels = frame.Pixels
-                frame = Nothing
-                Dim report = reports(index)
-
-                progress?.Invoke(HdrMergeStage.Aligning, stepNumber, count)
-                Dim frameAlignment As AlignmentImage = Nothing
-                Dim transform = previousTransform
-                Dim pair As FocusStackPair = Nothing
-                report.PreviousPath = pathOf(chainPrevious)
-                If knownPairs IsNot Nothing AndAlso knownPairs.TryGetValue(PairKey(pathOf(chainPrevious), pathOf(index)), pair) AndAlso pair IsNot Nothing Then
-                    ' Dieses Paar ist aus einem frueheren Lauf bekannt: dieselbe Abbildung, kein Suchen.
-                    ' Verkettet wird wie sonst, also stimmt das Ergebnis mit einem frischen Lauf ueberein.
-                    report.AlignmentReused = True
-                    report.Model = pair.Model
-                    report.PairTransform = pair.Transform
-                    If pair.Transform IsNot Nothing Then
-                        transform = ImageAlignmentService.Compose(previousTransform, pair.Transform)
-                    Else
-                        report.AlignmentFailed = True
+            ' Mit der Karte laufen drei Dinge zugleich: die naechste Aufnahme wird vorbereitet
+            ' (FocusStackLookAhead), diese hier bekommt ihr Feld, und die vorige wird auf der Karte gemischt.
+            ' Die Karte bekommt immer nur eine Aufnahme zur selben Zeit, in der Folge der Kette.
+            Dim merging As Task(Of LinearDngImage) = Nothing
+            Dim mergingReport As FocusStackFrameReport = Nothing
+            Dim finishMerging =
+                Sub()
+                    If merging Is Nothing Then Return
+                    Dim current = merging
+                    merging = Nothing
+                    Dim growing = current.GetAwaiter().GetResult()
+                    frameAligned?.Invoke(mergingReport)
+                    If growing IsNot Nothing Then resultGrowing.Invoke(growing)
+                End Sub
+            Dim ahead = If(gpu Is Nothing OrElse DecodeGate.IsHeldByCurrentThread, Nothing, New FocusStackLookAhead())
+            Try
+                For position = 0 To order.Count - 1
+                    Dim index = order(position)
+                    stepNumber += 1
+                    cancellation.ThrowIfCancellationRequested()
+                    ' Richtungswechsel: die Kette beginnt wieder bei der Bezugsaufnahme.
+                    If Math.Sign(index - referenceIndex) <> Math.Sign(previousIndex - referenceIndex) Then
+                        previousAlignment = refAlignment
+                        previousTransform = ImageAlignmentService.IdentityTransform()
+                        previousCoarse = refCoarse
+                        previousWorking = Nothing
+                        chainPrevious = referenceIndex
+                        chainGap = False
+                        ghostMask = Nothing
                     End If
-                    If needsImage.Contains(index) Then frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
-                Else
-                    frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
-                    If previousAlignment Is Nothing Then
-                        ' Die Nachbarin kam aus einem gemerkten Paar ohne Ausrichtungsbild (die Kette lief
-                        ' anders als vorab nachgespielt): einmal neu laden.
-                        Dim again = frames(chainPrevious).Load?.Invoke()
-                        If again IsNot Nothing AndAlso again.Pixels IsNot Nothing AndAlso again.Width = width AndAlso again.Height = height Then
-                            previousAlignment = ImageAlignmentService.BuildImage(again.Pixels, width, height, parallel:=parallel)
+                    progress?.Invoke(HdrMergeStage.Reading, stepNumber, count)
+                    Dim prepared = If(ahead?.Take(index), PrepareFrame(frames(index), width, height, False, Nothing, Nothing, Nothing, parallel))
+                    If prepared.Pixels Is Nothing Then Return Nothing
+                    Dim pixels = prepared.Pixels
+                    Dim report = reports(index)
+
+                    progress?.Invoke(HdrMergeStage.Aligning, stepNumber, count)
+                    Dim frameAlignment As AlignmentImage = Nothing
+                    Dim transform = previousTransform
+                    Dim pair As FocusStackPair = Nothing
+                    report.PreviousPath = pathOf(chainPrevious)
+                    If knownPairs IsNot Nothing AndAlso knownPairs.TryGetValue(PairKey(pathOf(chainPrevious), pathOf(index)), pair) AndAlso pair IsNot Nothing Then
+                        ' Dieses Paar ist aus einem frueheren Lauf bekannt: dieselbe Abbildung, kein Suchen.
+                        ' Verkettet wird wie sonst, also stimmt das Ergebnis mit einem frischen Lauf ueberein.
+                        report.AlignmentReused = True
+                        report.Model = pair.Model
+                        report.PairTransform = pair.Transform
+                        If pair.Transform IsNot Nothing Then
+                            transform = ImageAlignmentService.Compose(previousTransform, pair.Transform)
+                        Else
+                            report.AlignmentFailed = True
                         End If
-                        again = Nothing
-                    End If
-                    ' Ein Bereich fuer die Ausrichtung (Fahrplan Punkt 8) liegt in der Bezugsaufnahme; in der
-                    ' Nachbarin dort, wohin ihre Abbildung ihn bringt. Ohne Bereich dieselbe Nachbarin.
-                    Dim neighbor = alignmentRegion.MaskAlignment(previousAlignment, previousTransform, parallel)
-                    Dim aligned = ImageAlignmentService.AlignNeighbors(neighbor, frameAlignment, parallel, CoarseSearch)
-                    neighbor = Nothing
-                    If aligned.Converged Then
-                        report.Model = aligned.Model
-                        report.PairTransform = aligned.UnroundedTransform
-                        report.ByFeatures = aligned.ByFeatures
-                        transform = ImageAlignmentService.Compose(previousTransform, aligned.UnroundedTransform)
+                        If needsImage.Contains(index) Then frameAlignment = If(prepared.Alignment, ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel))
                     Else
-                        report.AlignmentFailed = True
+                        frameAlignment = If(prepared.Alignment, ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel))
+                        If previousAlignment Is Nothing Then
+                            ' Die Nachbarin kam aus einem gemerkten Paar ohne Ausrichtungsbild (die Kette lief
+                            ' anders als vorab nachgespielt): einmal neu laden.
+                            Dim again = frames(chainPrevious).Load?.Invoke()
+                            If again IsNot Nothing AndAlso again.Pixels IsNot Nothing AndAlso again.Width = width AndAlso again.Height = height Then
+                                previousAlignment = ImageAlignmentService.BuildImage(again.Pixels, width, height, parallel:=parallel)
+                            End If
+                            again = Nothing
+                        End If
+                        Dim aligned = If(prepared.Pair, AlignPair(previousAlignment, previousTransform, frameAlignment, alignmentRegion, parallel))
+                        If aligned.Converged Then
+                            report.Model = aligned.Model
+                            report.PairTransform = aligned.UnroundedTransform
+                            report.ByFeatures = aligned.ByFeatures
+                            transform = ImageAlignmentService.Compose(previousTransform, aligned.UnroundedTransform)
+                        Else
+                            report.AlignmentFailed = True
+                        End If
                     End If
-                End If
-                If report.AlignmentFailed Then
-                    ' Gescheitert: die Lage aus der Kurve der schon ausgerichteten Aufnahmen statt der der
-                    ' Nachbarin (das Fokusatmen aendert den Massstab stetig). Gemessen an einer erzwungen
-                    ' gescheiterten Aufnahme der gerechneten Reihe: Lagefehler 3,1 auf 0,15 bis 0,34 Punkte.
-                    Dim curve = CurveTransform(alignedSoFar, index)
-                    If curve IsNot Nothing Then transform = curve
-                End If
-                If transform(8) <> 1.0 Then
-                    ' Verkettete Homographien: auf den letzten Eintrag 1 gebracht, damit die Eintraege
-                    ' verschiedener Aufnahmen vergleichbar sind (Kurve oben, Rezept).
-                    Dim divisor = transform(8)
-                    transform = transform.Select(Function(v) v / divisor).ToArray()
-                End If
-                ' Die Kette rechnet mit der ungerundeten Lage weiter; nur diese Aufnahme bleibt ohne Umrechnen,
-                ' wenn sie am Ende auf der Bezugsaufnahme liegt.
-                report.Transform = If(ImageAlignmentService.CornerTravel(transform, width, height) < ImageAlignmentService.IdentityTolerance,
-                                      ImageAlignmentService.IdentityTransform(), transform)
-                If Not report.AlignmentFailed Then alignedSoFar.Add((index, transform))
-                report.Scale = CenterScale(report.Transform, width, height)
-                previousIndex = index
-                If report.AlignmentFailed AndAlso Not chainGap Then
-                    ' Gescheitert: die naechste Aufnahme richtet sich gegen die letzte gelungene aus statt
-                    ' gegen diese, sonst erbt der Rest der Kette ihren Fehler (gemessen: eine um 160
-                    ' Punkte verschobene Aufnahme liess auch die folgende scheitern, Lagefehler 6 statt
-                    ' 0,1 Punkte bis zum Ende der Kette). Hoechstens eine Luecke; scheitert auch die
-                    ' naechste, wird sie wie bisher zur Nachbarin.
-                    chainGap = True
-                Else
-                    previousAlignment = frameAlignment
-                    previousTransform = transform
-                    chainPrevious = index
-                    chainGap = False
-                End If
+                    If report.AlignmentFailed Then
+                        ' Gescheitert: die Lage aus der Kurve der schon ausgerichteten Aufnahmen statt der der
+                        ' Nachbarin (das Fokusatmen aendert den Massstab stetig). Gemessen an einer erzwungen
+                        ' gescheiterten Aufnahme der gerechneten Reihe: Lagefehler 3,1 auf 0,15 bis 0,34 Punkte.
+                        Dim curve = CurveTransform(alignedSoFar, index)
+                        If curve IsNot Nothing Then transform = curve
+                    End If
+                    If transform(8) <> 1.0 Then
+                        ' Verkettete Homographien: auf den letzten Eintrag 1 gebracht, damit die Eintraege
+                        ' verschiedener Aufnahmen vergleichbar sind (Kurve oben, Rezept).
+                        Dim divisor = transform(8)
+                        transform = transform.Select(Function(v) v / divisor).ToArray()
+                    End If
+                    ' Die Kette rechnet mit der ungerundeten Lage weiter; nur diese Aufnahme bleibt ohne Umrechnen,
+                    ' wenn sie am Ende auf der Bezugsaufnahme liegt.
+                    report.Transform = If(ImageAlignmentService.CornerTravel(transform, width, height) < ImageAlignmentService.IdentityTolerance,
+                                          ImageAlignmentService.IdentityTransform(), transform)
+                    If Not report.AlignmentFailed Then alignedSoFar.Add((index, transform))
+                    report.Scale = CenterScale(report.Transform, width, height)
+                    previousIndex = index
+                    If report.AlignmentFailed AndAlso Not chainGap Then
+                        ' Gescheitert: die naechste Aufnahme richtet sich gegen die letzte gelungene aus statt
+                        ' gegen diese, sonst erbt der Rest der Kette ihren Fehler (gemessen: eine um 160
+                        ' Punkte verschobene Aufnahme liess auch die folgende scheitern, Lagefehler 6 statt
+                        ' 0,1 Punkte bis zum Ende der Kette). Hoechstens eine Luecke; scheitert auch die
+                        ' naechste, wird sie wie bisher zur Nachbarin.
+                        chainGap = True
+                    Else
+                        previousAlignment = frameAlignment
+                        previousTransform = transform
+                        chainPrevious = index
+                        chainGap = False
+                    End If
 
-                Dim covered As Byte() = Nothing
-                ' Von Hand nachgestellt (Fahrplan Punkt 8): nur die Lage dieser Aufnahme, die Kette
-                ' rechnet mit der gefundenen Abbildung weiter.
-                report.AlignmentOffset = MergeAlignmentOffset.Lookup(alignmentOffsets, pathOf(index))
-                Dim placed = report.PlacedTransform()
-                Dim working = AlignmentFieldEstimator.Prepare(pixels, width, height, parallel)
-                ' Der Rest nach der globalen Lage (Parallaxe): ein Feld je Aufnahme, immer unmittelbar gegen
-                ' die Bezugsaufnahme, so summiert sich nichts. Ein gemerktes gilt nur fuer dieselbe Lage.
-                If pair IsNot Nothing AndAlso SamePlacement(pair.FieldTransform, report.Transform, width, height) Then
-                    report.Field = pair.Field
-                Else
-                    report.Field = AlignmentFieldEstimator.Estimate(refWorking, working, report.Transform, previousWorking, parallel)
-                End If
-                previousWorking = AlignmentFieldEstimator.PlaceFrame(working, report.Transform, report.Field, parallel)
-                If gpu IsNot Nothing Then
-                    Dim fieldSums = gpu.Place(pixels, placed, report.PlacedField())
-                    Dim factor = FactorFromFields(fieldSums.Reference, fieldSums.Frame, width, height)
-                    If Not factor.HasValue Then
-                        ' Zu wenige Felder: der Vergleich Punkt gegen Punkt braucht die gelegte Aufnahme hier.
-                        Dim placedPixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
-                        factor = FactorByPoints(refPixels, refSaturated, placedPixels, SaturatedOrUncovered(placedPixels, covered, width, height, parallel), width, height)
+                    ' Jetzt steht fest, gegen welche Nachbarin die naechste Aufnahme ausgerichtet wird.
+                    If ahead IsNot Nothing AndAlso position < order.Count - 1 AndAlso
+                       MergeFrameReadAhead.HasRoom(pixelCount * (BytesPerPixel + FocusStackLookAhead.ExtraBytesPerPixel), workingSetAtStart) Then
+                        Dim following = order(position + 1)
+                        Dim turns = Math.Sign(following - referenceIndex) <> Math.Sign(index - referenceIndex)
+                        Dim neighbor = If(turns, refAlignment, previousAlignment)
+                        Dim neighborTransform = If(turns, ImageAlignmentService.IdentityTransform(), previousTransform)
+                        Dim knownNext As FocusStackPair = Nothing
+                        Dim isKnown = knownPairs IsNot Nothing AndAlso
+                                      knownPairs.TryGetValue(PairKey(pathOf(If(turns, referenceIndex, chainPrevious)), pathOf(following)), knownNext) AndAlso knownNext IsNot Nothing
+                        ahead.Start(following, Function() PrepareFrame(frames(following), width, height, Not isKnown OrElse needsImage.Contains(following),
+                                                                       If(isKnown, Nothing, neighbor), neighborTransform, alignmentRegion, parallel))
                     End If
-                    report.Brightness = factor.Value
-                    pixels = Nothing
-                    working = Nothing
+
+                    Dim covered As Byte() = Nothing
+                    ' Von Hand nachgestellt (Fahrplan Punkt 8): nur die Lage dieser Aufnahme, die Kette
+                    ' rechnet mit der gefundenen Abbildung weiter.
+                    report.AlignmentOffset = MergeAlignmentOffset.Lookup(alignmentOffsets, pathOf(index))
+                    Dim placed = report.PlacedTransform()
+                    Dim working = AlignmentFieldEstimator.Prepare(pixels, width, height, parallel)
+                    prepared = Nothing
+                    ' Der Rest nach der globalen Lage (Parallaxe): ein Feld je Aufnahme, immer unmittelbar gegen
+                    ' die Bezugsaufnahme, so summiert sich nichts. Ein gemerktes gilt nur fuer dieselbe Lage.
+                    If pair IsNot Nothing AndAlso SamePlacement(pair.FieldTransform, report.Transform, width, height) Then
+                        report.Field = pair.Field
+                    Else
+                        report.Field = AlignmentFieldEstimator.Estimate(refWorking, working, report.Transform, previousWorking, parallel, gpu)
+                    End If
+                    previousWorking = AlignmentFieldEstimator.PlaceFrame(working, report.Transform, report.Field, parallel)
+                    If gpu IsNot Nothing Then
+                        finishMerging()
+                        ' Einsammeln ohne Verdichten: die naechste Aufnahme bekommt dieselben Bereiche wieder. Zurueck an das
+                        ' System gehen sie nach der letzten.
+                        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking:=True, compacting:=False)
+                        cancellation.ThrowIfCancellationRequested()
+                        progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
+                        mergingReport = report
+                        merging = StartMerging(gpu, index, pixels, placed, report, refPixels, refSaturated, originMap, resultGrowing IsNot Nothing,
+                                               reference.AsShotNeutral, width, height, parallel)
+                        pixels = Nothing
+                        working = Nothing
+                        Continue For
+                    End If
+                    If Not IsIdentity(placed) OrElse report.Field IsNot Nothing Then
+                        pixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
+                        For i = 0 To covered.Length - 1
+                            If covered(i) = 0 Then common(i) = 0
+                        Next
+                    End If
+                    ' Helligkeit gegen die Bezugsaufnahme (Flackern des Lichts), ueber die gedeckten Punkte.
+                    Dim saturated = SaturatedOrUncovered(pixels, covered, width, height, parallel)
+                    report.Brightness = MeasureBrightness(refPixels, refSaturated, pixels, saturated, width, height, parallel)
+                    saturated = Nothing
                     frameAligned?.Invoke(report)
+
                     cancellation.ThrowIfCancellationRequested()
                     progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
-                    originMap?.ObserveCells(index, gpu.Merge(report.Brightness))
+                    Dim fusion = ToFusion(pixels, report.Brightness, parallel)
+                    pixels = Nothing
+                    If removeGhosts Then
+                        Dim coarse = GreenCoarse(fusion, covered, width, height, ghostLevel, parallel)
+                        ghostMask = GrowGhostMaskAt(ghostMask, previousCoarse, coarse, GhostThresholdFor(ghostStrength))
+                        previousCoarse = coarse
+                        Dim marked = 0
+                        For i = 0 To ghostMask.Length - 1
+                            If ghostMask(i) <> 0 Then
+                                marked += 1
+                                anyGhost(i) = 1
+                            End If
+                        Next
+                        report.GhostFraction = marked / CDbl(ghostMask.Length)
+                    End If
+                    ' Die gelesene Aufnahme und die Felder der Ausrichtung sind verbraucht; ohne Einsammeln stuenden
+                    ' sie neben den Pyramiden des Mischens, der Stelle mit dem hoechsten Bedarf.
+                    ReleaseUnused(pixelCount, endOfFrame:=False)
+                    currentFrame = index
+                    addFrame(fusion, covered, If(removeGhosts AndAlso report.GhostFraction > 0, ghostMask, Nothing))
+                    ' Das Ergebnis im Aufbau fuer die Arbeitsflaeche (MergeBuildPreview), nur lesend.
                     If resultGrowing IsNot Nothing Then
-                        Dim state = gpu.ReadCoarseLevels(MergePreviewFrames.LongSide)
-                        Dim growing = MergeBuildPreview.FromPyramid(state.Bands, state.Weights, FusionGamma, False, reference.AsShotNeutral)
+                        Dim growing = If(blendMethod = FocusBlendMethod.OneShotPerArea,
+                                         MergeBuildPreview.FromEncoded(bestFusion, width, height, FusionGamma, reference.AsShotNeutral),
+                                         MergeBuildPreview.FromPyramid(bandSums, weightSums, FusionGamma, False, reference.AsShotNeutral))
                         If growing IsNot Nothing Then resultGrowing.Invoke(growing)
                     End If
+                    fusion = Nothing
+                    covered = Nothing
                     ReleaseUnused(pixelCount, endOfFrame:=True)
-                    Continue For
+                Next
+                finishMerging()
+            Finally
+                ' Nach Abbruch oder Fehler laeuft nichts weiter: die Karte wird gleich freigegeben.
+                ahead?.Dispose()
+                If merging IsNot Nothing Then
+                    Try
+                        merging.Wait()
+                    Catch ex As AggregateException
+                        If TypeOf ex.GetBaseException() IsNot OperationCanceledException Then DiagnosticLogService.LogException("FocusStack", ex.GetBaseException())
+                    End Try
                 End If
-                If Not IsIdentity(placed) OrElse report.Field IsNot Nothing Then
-                    pixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
-                    For i = 0 To covered.Length - 1
-                        If covered(i) = 0 Then common(i) = 0
-                    Next
-                End If
-                ' Helligkeit gegen die Bezugsaufnahme (Flackern des Lichts), ueber die gedeckten Punkte.
-                Dim saturated = SaturatedOrUncovered(pixels, covered, width, height, parallel)
-                report.Brightness = MeasureBrightness(refPixels, refSaturated, pixels, saturated, width, height, parallel)
-                saturated = Nothing
-                frameAligned?.Invoke(report)
-
-                cancellation.ThrowIfCancellationRequested()
-                progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
-                Dim fusion = ToFusion(pixels, report.Brightness, parallel)
-                pixels = Nothing
-                If removeGhosts Then
-                    Dim coarse = GreenCoarse(fusion, covered, width, height, ghostLevel, parallel)
-                    ghostMask = GrowGhostMaskAt(ghostMask, previousCoarse, coarse, GhostThresholdFor(ghostStrength))
-                    previousCoarse = coarse
-                    Dim marked = 0
-                    For i = 0 To ghostMask.Length - 1
-                        If ghostMask(i) <> 0 Then
-                            marked += 1
-                            anyGhost(i) = 1
-                        End If
-                    Next
-                    report.GhostFraction = marked / CDbl(ghostMask.Length)
-                End If
-                ' Die gelesene Aufnahme und die Felder der Ausrichtung sind verbraucht; ohne Einsammeln stuenden
-                ' sie neben den Pyramiden des Mischens, der Stelle mit dem hoechsten Bedarf.
-                ReleaseUnused(pixelCount, endOfFrame:=False)
-                currentFrame = index
-                addFrame(fusion, covered, If(removeGhosts AndAlso report.GhostFraction > 0, ghostMask, Nothing))
-                ' Das Ergebnis im Aufbau fuer die Arbeitsflaeche (MergeBuildPreview), nur lesend.
-                If resultGrowing IsNot Nothing Then
-                    Dim growing = If(blendMethod = FocusBlendMethod.OneShotPerArea,
-                                     MergeBuildPreview.FromEncoded(bestFusion, width, height, FusionGamma, reference.AsShotNeutral),
-                                     MergeBuildPreview.FromPyramid(bandSums, weightSums, FusionGamma, False, reference.AsShotNeutral))
-                    If growing IsNot Nothing Then resultGrowing.Invoke(growing)
-                End If
-                fusion = Nothing
-                covered = Nothing
-                ReleaseUnused(pixelCount, endOfFrame:=True)
-            Next
+            End Try
             previousAlignment = Nothing
             refAlignment = Nothing
             refWide = Nothing
@@ -825,6 +858,54 @@ Namespace Services
                 .OriginMap = originMap, .Finish = finishReport, .ComputedOnCard = gpu IsNot Nothing}
             result.Frames.AddRange(reports)
             Return result
+        End Function
+
+        ''' <summary>Liest eine Aufnahme und rechnet, wenn sie im Voraus dran ist (<paramref name="neighborTransform"/>
+        ''' gegeben), gleich Ausrichtungsbild und Paar. Ohne <paramref name="neighbor"/> bleibt
+        ''' das Paar offen.</summary>
+        Private Shared Function PrepareFrame(source As HdrMergeFrame, width As Integer, height As Integer, withImage As Boolean,
+                                             neighbor As AlignmentImage, neighborTransform As Double(), region As MergeAlignmentRegion,
+                                             parallel As ParallelOptions) As FocusStackLookAhead.PreparedFrame
+            Dim result As New FocusStackLookAhead.PreparedFrame()
+            Dim frame = source.Load?.Invoke()
+            If frame Is Nothing OrElse frame.Pixels Is Nothing OrElse frame.Width <> width OrElse frame.Height <> height Then Return result
+            result.Pixels = frame.Pixels
+            If neighborTransform Is Nothing Then Return result
+            If withImage Then result.Alignment = ImageAlignmentService.BuildImage(result.Pixels, width, height, parallel:=parallel)
+            If withImage AndAlso neighbor IsNot Nothing Then result.Pair = AlignPair(neighbor, neighborTransform, result.Alignment, region, parallel)
+            Return result
+        End Function
+
+        ''' <summary>Richtet eine Aufnahme gegen ihre Nachbarin aus. Ein Bereich fuer die Ausrichtung liegt in der
+        ''' Bezugsaufnahme; in der Nachbarin dort, wohin ihre Abbildung ihn bringt. Ohne Bereich dieselbe
+        ''' Nachbarin.</summary>
+        Private Shared Function AlignPair(neighbor As AlignmentImage, neighborTransform As Double(), frame As AlignmentImage,
+                                          region As MergeAlignmentRegion, parallel As ParallelOptions) As AlignmentResult
+            Return ImageAlignmentService.AlignNeighbors(region.MaskAlignment(neighbor, neighborTransform, parallel), frame, parallel, CoarseSearch)
+        End Function
+
+        ''' <summary>Legt und mischt eine Aufnahme auf der Karte, auf einem eigenen Faden. Traegt die Helligkeit in
+        ''' <paramref name="report"/> ein; das Ergebnis ist das Bild im Aufbau, wenn eines gewuenscht ist.</summary>
+        Private Shared Function StartMerging(gpu As FocusStackGpu, index As Integer, pixels As Single(), placed As Double(), report As FocusStackFrameReport,
+                                             refPixels As Single(), refSaturated As Byte(), originMap As MergeOriginMap, withPreview As Boolean,
+                                             asShotNeutral As Double(), width As Integer, height As Integer, parallel As ParallelOptions) As Task(Of LinearDngImage)
+            Return Task.Factory.StartNew(
+                Function() As LinearDngImage
+                    Dim fieldSums = gpu.Place(pixels, placed, report.PlacedField())
+                    Dim factor = FactorFromFields(fieldSums.Reference, fieldSums.Frame, width, height)
+                    If Not factor.HasValue Then
+                        ' Zu wenige Felder: der Vergleich Punkt gegen Punkt braucht die gelegte Aufnahme hier.
+                        Dim covered As Byte() = Nothing
+                        Dim placedPixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
+                        factor = FactorByPoints(refPixels, refSaturated, placedPixels, SaturatedOrUncovered(placedPixels, covered, width, height, parallel), width, height)
+                    End If
+                    pixels = Nothing
+                    report.Brightness = factor.Value
+                    originMap?.ObserveCells(index, gpu.Merge(report.Brightness))
+                    If Not withPreview Then Return Nothing
+                    Dim state = gpu.ReadCoarseLevels(MergePreviewFrames.LongSide)
+                    Return MergeBuildPreview.FromPyramid(state.Bands, state.Weights, FusionGamma, False, asShotNeutral)
+                End Function, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
         End Function
 
         ''' <summary>Lage einer Aufnahme aus der Kurve der schon ausgerichteten: je Eintrag der Abbildung
@@ -1339,7 +1420,10 @@ Namespace Services
                         sum += CDbl(values(row + Math.Min(width - 1, x + radius + 1))) - values(row + Math.Max(0, x - radius))
                     Next
                 End Sub)
-            ' Spalten in Streifen von 64, damit jeder Faden zusammenhaengend liest.
+            ' Spalten in Streifen von 64, damit jeder Faden zusammenhaengend liest; je Punkt dieselbe Rechnung,
+            ' mehrere Spalten auf einmal.
+            Dim lanes = Vector(Of Double).Count
+            Dim sizes As New Vector(Of Double)(size)
             Dim stripes = (width + 63) \ 64
             System.Threading.Tasks.Parallel.For(0, stripes, parallel,
                 Sub(stripe)
@@ -1355,10 +1439,23 @@ Namespace Services
                     For y = 0 To height - 1
                         Dim addRow = Math.Min(height - 1, y + radius + 1) * width
                         Dim dropRow = Math.Max(0, y - radius) * width
-                        For x = x0 To x1 - 1
+                        Dim x = x0
+                        While x <= x1 - lanes * 2
+                            Dim low As New Vector(Of Double)(sums, x - x0), high As New Vector(Of Double)(sums, x - x0 + lanes)
+                            Vector.Narrow(low / sizes, high / sizes).CopyTo(result, y * width + x)
+                            Dim addLow As Vector(Of Double), addHigh As Vector(Of Double), dropLow As Vector(Of Double), dropHigh As Vector(Of Double)
+                            Vector.Widen(New Vector(Of Single)(rows, addRow + x), addLow, addHigh)
+                            Vector.Widen(New Vector(Of Single)(rows, dropRow + x), dropLow, dropHigh)
+                            Dim nextLow = low + (addLow - dropLow), nextHigh = high + (addHigh - dropHigh)
+                            nextLow.CopyTo(sums, x - x0)
+                            nextHigh.CopyTo(sums, x - x0 + lanes)
+                            x += lanes * 2
+                        End While
+                        While x < x1
                             result(y * width + x) = CSng(sums(x - x0) / size)
                             sums(x - x0) += CDbl(rows(addRow + x)) - rows(dropRow + x)
-                        Next
+                            x += 1
+                        End While
                     Next
                 End Sub)
         End Sub

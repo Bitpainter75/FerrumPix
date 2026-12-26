@@ -217,7 +217,7 @@ Namespace Services
             result.Matches = matches.Count
             Dim needed = If(model = AlignmentModel.Homography, 4, 2)
             If matches.Count < Math.Max(needed, limits.MinInliers) Then Return result
-            Dim fit = Ransac(a, b, matches, model)
+            Dim fit = Ransac(a, b, matches, model, parallel)
             If fit.Transform Is Nothing Then Return result
             ' Zweimal nachschaetzen ueber die tragenden Paare.
             Dim transform = fit.Transform
@@ -608,16 +608,16 @@ Namespace Services
             Return best
         End Function
 
-        ''' <summary>RANSAC mit festem Zufallsstart: die Abbildung mit den meisten tragenden Paaren.</summary>
+        ''' <summary>RANSAC mit festem Zufallsstart: die Abbildung mit den meisten tragenden Paaren, bei
+        ''' Gleichstand die zuerst gezogene. Gezogen wird vorab in einem Faden, gerechnet parallel.</summary>
         Private Shared Function Ransac(a As FeatureSet, b As FeatureSet, matches As List(Of (A As Integer, B As Integer)),
-                                       model As AlignmentModel) As (Transform As Double(), Inliers As List(Of Integer))
+                                       model As AlignmentModel, parallel As ParallelOptions) As (Transform As Double(), Inliers As List(Of Integer))
             Dim random As New Random(RandomSeed)
             Dim sampleSize = If(model = AlignmentModel.Homography, 4, 2)
             Dim iterations = If(model = AlignmentModel.Homography, HomographyIterations, SimilarityIterations)
-            Dim bestTransform As Double() = Nothing
-            Dim bestInliers As New List(Of Integer)()
-            Dim sample(sampleSize - 1) As Integer
-            For iteration = 1 To iterations
+            Dim samples(iterations - 1)() As Integer
+            For iteration = 0 To iterations - 1
+                Dim sample(sampleSize - 1) As Integer
                 For s = 0 To sampleSize - 1
                     Dim pick As Integer
                     Do
@@ -625,17 +625,41 @@ Namespace Services
                     Loop While Array.IndexOf(sample, pick, 0, s) >= 0
                     sample(s) = pick
                 Next
-                Dim candidate = If(model = AlignmentModel.Homography,
-                                   FitHomography(a, b, matches, sample),
-                                   FitSimilarity(a, b, matches, sample))
-                If candidate Is Nothing Then Continue For
-                Dim inliers = CountInliers(a, b, matches, candidate)
-                If inliers.Count > bestInliers.Count Then
-                    bestInliers = inliers
-                    bestTransform = candidate
-                End If
+                samples(iteration) = sample
             Next
-            Return (bestTransform, bestInliers)
+            Dim candidates(iterations - 1)() As Double
+            Dim counts(iterations - 1) As Integer
+            Const BlockSize As Integer = 50
+            System.Threading.Tasks.Parallel.For(0, (iterations + BlockSize - 1) \ BlockSize, parallel,
+                Sub(block)
+                    For i = block * BlockSize To Math.Min(iterations, (block + 1) * BlockSize) - 1
+                        Dim candidate = If(model = AlignmentModel.Homography,
+                                           FitHomography(a, b, matches, samples(i)),
+                                           FitSimilarity(a, b, matches, samples(i)))
+                        If candidate Is Nothing Then Continue For
+                        candidates(i) = candidate
+                        counts(i) = NumberOfInliers(a, b, matches, candidate)
+                    Next
+                End Sub)
+            Dim best = 0
+            For i = 1 To iterations - 1
+                If counts(i) > counts(best) Then best = i
+            Next
+            If counts(best) = 0 Then Return (Nothing, New List(Of Integer)())
+            Return (candidates(best), CountInliers(a, b, matches, candidates(best)))
+        End Function
+
+        Private Shared Function NumberOfInliers(a As FeatureSet, b As FeatureSet, matches As List(Of (A As Integer, B As Integer)),
+                                                transform As Double()) As Integer
+            Dim number = 0
+            Dim limit = InlierThreshold * InlierThreshold
+            For m = 0 To matches.Count - 1
+                Dim pair = matches(m)
+                Dim p = ImageAlignmentService.MapPoint(transform, a.X(pair.A), a.Y(pair.A))
+                Dim dx = p.X - b.X(pair.B), dy = p.Y - b.Y(pair.B)
+                If dx * dx + dy * dy <= limit Then number += 1
+            Next
+            Return number
         End Function
 
         Private Shared Function CountInliers(a As FeatureSet, b As FeatureSet, matches As List(Of (A As Integer, B As Integer)),

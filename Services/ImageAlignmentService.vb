@@ -1,6 +1,7 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Numerics
 Imports System.Threading.Tasks
 
 Namespace Services
@@ -123,7 +124,7 @@ Namespace Services
                                           Optional floor As Single = 0.003F,
                                           Optional parallel As ParallelOptions = Nothing) As AlignmentImage
             If parallel Is Nothing Then parallel = New ParallelOptions()
-            Dim values(CInt(CLng(width) * height) - 1) As Single
+            Dim values = GC.AllocateUninitializedArray(Of Single)(CInt(CLng(width) * height))
             Dim logFactor = Math.Log(factor)
             System.Threading.Tasks.Parallel.For(0, height, parallel,
                 Sub(y)
@@ -151,7 +152,7 @@ Namespace Services
             Dim current = values
             While Math.Min(w, h) \ 2 >= CoarsestSide
                 Dim nw = w \ 2, nh = h \ 2
-                Dim next1(nw * nh - 1) As Single
+                Dim next1 = GC.AllocateUninitializedArray(Of Single)(nw * nh)
                 Dim source = current
                 Dim sw = w
                 System.Threading.Tasks.Parallel.For(0, nh, parallel,
@@ -277,11 +278,22 @@ Namespace Services
                                             Optional mostGeneral As AlignmentModel = AlignmentModel.Homography,
                                             Optional parallel As ParallelOptions = Nothing,
                                             Optional coarseSearch As Integer = 0) As AlignmentResult
-            Dim aligned = Align(reference, frame, initialShiftX, initialShiftY, mostGeneral, parallel, coarseSearch)
-            If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then Return aligned
+            If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then
+                Return Align(reference, frame, initialShiftX, initialShiftY, mostGeneral, parallel, coarseSearch)
+            End If
+            ' Die Merkmale haengen nicht an der ersten Rechnung und laufen neben ihr: beide lasten die Kerne allein
+            ' nicht aus.
+            Dim estimating = Task.Run(Function() FeatureAlignment.Estimate(reference, frame, mostGeneral, parallel))
+            Dim aligned As AlignmentResult = Nothing
+            Try
+                aligned = Align(reference, frame, initialShiftX, initialShiftY, mostGeneral, parallel, coarseSearch)
+            Finally
+                ' Auch nach Abbruch oder Fehler laeuft nichts weiter.
+                Task.WaitAny(estimating)
+            End Try
             Dim estimate As FeatureEstimate = Nothing
             Try
-                estimate = FeatureAlignment.Estimate(reference, frame, mostGeneral, parallel)
+                estimate = estimating.GetAwaiter().GetResult()
             Catch ex As Exception When IsArithmeticFailure(ex)
                 DiagnosticLogService.LogException("ImageAlignment.Features", ex)
             End Try
@@ -523,64 +535,117 @@ Namespace Services
             Dim columns = (w + stride - 1) \ stride
             Dim fw = frameLevel.Width, fh = frameLevel.Height
             Dim fv = frameLevel.Values, rv = refLevel.Values
+            ' Die Zeilen der Matrix auf ganze Vektoren aufgefuellt; je Eintrag dieselbe Rechnung wie einzeln.
+            Dim lanes = System.Numerics.Vector(Of Double).Count
+            Dim blocks = (n + lanes - 1) \ lanes
+            ' Die meisten Eintraege der Basis sind null: je Spalte nur die anderen.
+            Dim used = Enumerable.Range(0, k).Select(Function(j) Enumerable.Range(0, 8).Where(Function(i) basis(i, j) <> 0.0).ToArray()).ToArray()
+            Dim factors = Enumerable.Range(0, k).Select(Function(j) used(j).Select(Function(i) basis(i, j)).ToArray()).ToArray()
+            ' Ohne Perspektive ist der Nenner immer genau 1, und durch ihn zu teilen aendert nichts.
+            Dim flat = p(6) = 0.0 AndAlso p(7) = 0.0, needsPerspective = used.Any(Function(places) places.Contains(6) OrElse places.Contains(7))
+            Dim p0 = p(0), p1 = p(1), p2 = p(2), p3 = p(3), p4 = p(4), p5 = p(5), p6 = p(6), p7 = p(7)
             System.Threading.Tasks.Parallel.For(0, rows, parallel,
                 Sub(row)
                     Dim y = row * stride
-                    Dim a(n * n - 1) As Double
+                    Dim a(n * blocks - 1) As System.Numerics.Vector(Of Double)
                     Dim g(n - 1) As Double
                     Dim jh(7) As Double
-                    Dim jq(n - 1) As Double
+                    Dim jq(blocks * lanes - 1) As Double
+                    Dim jqBlocks(blocks - 1) As System.Numerics.Vector(Of Double)
                     Dim first = row * columns
                     Dim count = 0
                     For x = 0 To w - 1 Step stride
                         Dim r0 = rv(y * w + x)
                         If Single.IsNaN(r0) Then Continue For
                         Dim u = x * scale + offsetX, v = y * scale + offsetY
-                        Dim den = p(6) * u + p(7) * v + 1.0
-                        If Math.Abs(den) < 0.000001 Then Continue For
-                        Dim uu = ((1 + p(0)) * u + p(1) * v + p(2)) / den
-                        Dim vv = (p(3) * u + (1 + p(4)) * v + p(5)) / den
+                        Dim uu = (1 + p0) * u + p1 * v + p2, vv = p3 * u + (1 + p4) * v + p5
+                        Dim den = 1.0
+                        If Not flat Then
+                            den = p6 * u + p7 * v + 1.0
+                            If Math.Abs(den) < 0.000001 Then Continue For
+                            uu /= den
+                            vv /= den
+                        End If
                         Dim fx = (uu - offsetX) / scale, fy = (vv - offsetY) / scale
                         ' Als Bejahung geschrieben, damit NaN herausfaellt: jeder Vergleich mit NaN ist
-                        ' falsch, und CInt(NaN) in Bilinear wirft eine OverflowException.
+                        ' falsch, und CInt(NaN) wirft eine OverflowException.
                         If Not (fx >= 1 AndAlso fy >= 1 AndAlso fx < fw - 3 AndAlso fy < fh - 3) Then Continue For
-                        Dim f0 = Bilinear(fv, fw, fx, fy)
-                        Dim fl = Bilinear(fv, fw, fx - 1, fy), fr = Bilinear(fv, fw, fx + 1, fy)
-                        Dim fu = Bilinear(fv, fw, fx, fy - 1), fd = Bilinear(fv, fw, fx, fy + 1)
+                        ' Die Stelle und ihre vier Nachbarn, bilinear aus zwoelf Punkten. NaN setzt sich durch jede
+                        ' Rechnung fort. Eins abzuziehen aendert den Bruchteil nicht, eins dazuzuzaehlen kann
+                        ' sein letztes Bit runden; er wird deshalb dort neu gebildet, damit es bei den Werten
+                        ' von fuenf einzelnen Abfragen (Bilinear) bleibt.
+                        Dim x0 = CInt(Math.Floor(fx)), y0 = CInt(Math.Floor(fy))
+                        Dim right = fx + 1.0, below = fy + 1.0
+                        Dim f0 As Double, fl As Double, fr As Double, fu As Double, fd As Double
+                        If right < x0 + 2 AndAlso below < y0 + 2 Then
+                            Dim tx = fx - x0, ty = fy - y0, sx = 1 - tx, sy = 1 - ty
+                            Dim o = y0 * fw + x0
+                            Dim q = o + fw, above = o - fw, lower = q + fw
+                            Dim a0 = fv(o), a1 = fv(o + 1), b0 = fv(q), b1 = fv(q + 1)
+                            Dim middleTop = a0 * sx + a1 * tx, middleBottom = b0 * sx + b1 * tx
+                            f0 = middleTop * sy + middleBottom * ty
+                            fl = (fv(o - 1) * sx + a0 * tx) * sy + (fv(q - 1) * sx + b0 * tx) * ty
+                            Dim rx = right - (x0 + 1), ry = below - (y0 + 1)
+                            fr = (a1 * (1 - rx) + fv(o + 2) * rx) * sy + (b1 * (1 - rx) + fv(q + 2) * rx) * ty
+                            fu = (fv(above) * sx + fv(above + 1) * tx) * sy + middleTop * ty
+                            fd = middleBottom * (1 - ry) + (fv(lower) * sx + fv(lower + 1) * tx) * ry
+                        Else
+                            f0 = Bilinear(fv, fw, fx, fy)
+                            fl = Bilinear(fv, fw, fx - 1, fy) : fr = Bilinear(fv, fw, fx + 1, fy)
+                            fu = Bilinear(fv, fw, fx, fy - 1) : fd = Bilinear(fv, fw, fx, fy + 1)
+                        End If
                         If Double.IsNaN(f0) OrElse Double.IsNaN(fl) OrElse Double.IsNaN(fr) OrElse Double.IsNaN(fu) OrElse Double.IsNaN(fd) Then Continue For
                         ' Gradient in normierten Koordinaten.
                         Dim gx = (fr - fl) / 2.0 / scale, gy = (fd - fu) / 2.0 / scale
                         Dim residual = f0 - r0 - offset
                         residuals(first + count) = CSng(Math.Abs(residual))
-                        jh(0) = gx * u / den : jh(1) = gx * v / den : jh(2) = gx / den
-                        jh(3) = gy * u / den : jh(4) = gy * v / den : jh(5) = gy / den
-                        jh(6) = -(gx * uu + gy * vv) * u / den
-                        jh(7) = -(gx * uu + gy * vv) * v / den
+                        jh(0) = gx * u : jh(1) = gx * v : jh(2) = gx
+                        jh(3) = gy * u : jh(4) = gy * v : jh(5) = gy
+                        If needsPerspective Then
+                            jh(6) = -(gx * uu + gy * vv) * u
+                            jh(7) = -(gx * uu + gy * vv) * v
+                        End If
+                        If Not flat Then
+                            For i = 0 To 7
+                                jh(i) /= den
+                            Next
+                        End If
                         For j = 0 To k - 1
                             Dim sum = 0.0
-                            For i = 0 To 7
-                                sum += jh(i) * basis(i, j)
+                            Dim places = used(j), share = factors(j)
+                            For i = 0 To places.Length - 1
+                                sum += jh(places(i)) * share(i)
                             Next
                             jq(j) = sum
                         Next
                         jq(k) = -1.0
+                        For j = 0 To blocks - 1
+                            jqBlocks(j) = New System.Numerics.Vector(Of Double)(jq, j * lanes)
+                        Next
                         Dim weight = If(Math.Abs(residual) <= threshold, 1.0, threshold / Math.Abs(residual))
                         For i = 0 To n - 1
-                            g(i) += weight * jq(i) * residual
-                            For j = 0 To n - 1
-                                a(i * n + j) += weight * jq(i) * jq(j)
+                            Dim weighted = weight * jq(i)
+                            g(i) += weighted * residual
+                            For j = 0 To blocks - 1
+                                a(i * blocks + j) += weighted * jqBlocks(j)
                             Next
                         Next
                         count += 1
                     Next
-                    matrices(row) = a : vectors(row) = g : counts(row) = count
+                    Dim entries(n * blocks * lanes - 1) As Double
+                    For i = 0 To a.Length - 1
+                        a(i).CopyTo(entries, i * lanes)
+                    Next
+                    matrices(row) = entries : vectors(row) = g : counts(row) = count
                 End Sub)
             Dim matrix(n * n - 1) As Double
             Dim vector(n - 1) As Double
             Dim total = 0L
             For row = 0 To rows - 1
-                For i = 0 To matrix.Length - 1
-                    matrix(i) += matrices(row)(i)
+                For i = 0 To n - 1
+                    For j = 0 To n - 1
+                        matrix(i * n + j) += matrices(row)(i * blocks * lanes + j)
+                    Next
                 Next
                 For i = 0 To n - 1
                     vector(i) += vectors(row)(i)

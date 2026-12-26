@@ -117,13 +117,17 @@ Namespace Services
         ''' <summary>Abstand der Knoten in Punkten des Arbeitsbildes.</summary>
         Private Const NodeStep As Integer = 24
         ''' <summary>Halbe Kante der Kachel je Stufe (grob, mittel, fein), in Punkten der Stufe.</summary>
-        Private Shared ReadOnly HalfTile As Integer() = {32, 20, 14}
+        Private Shared ReadOnly HalfTile As Integer() = {32, 20, CoarseHalfTile}
+        Friend Const CoarseHalfTile As Integer = 14
         ''' <summary>Suchweite je Stufe um den Startort, in Punkten der Stufe.</summary>
         Private Shared ReadOnly SearchRange As Integer() = {2, 2, 7}
         ''' <summary>So deutlich muessen die Kacheln am Ende uebereinstimmen.</summary>
         Private Const MinimumMatch As Double = 0.5
         ''' <summary>So weit muss der Gipfel der groben Suche ueber jedem anderen Ort liegen.</summary>
         Private Const MinimumLead As Double = 0.08
+        ''' <summary>Ist ein Wert der Grafikkarte in einer Kachel unsicherer als dies, rechnet der Prozessor sie
+        ''' ganz.</summary>
+        Private Const LargestSlack As Double = 0.05
         ''' <summary>Hoechste Abweichung vom Median der Nachbarknoten, in Punkten des Arbeitsbildes.</summary>
         Private Const NeighborTolerance As Double = 2.0
         ''' <summary>So viele Knoten (samt dem eigenen) braucht der Median.</summary>
@@ -155,13 +159,20 @@ Namespace Services
             Public Height As Integer
             Public Factor As Integer
             Public Values As Single()
+            ''' <summary>Der Bandpass der ersten und, bei der Bezugsaufnahme, der zwei groeberen Stufen, einmal
+            ''' gerechnet: jede Aufnahme der Reihe vergleicht gegen dieselben.</summary>
+            Friend Planes As Plane()
+            ''' <summary>Diese Aufnahme, wie <see cref="Estimate"/> sie ohne Feld gelegt hat, fuer
+            ''' <see cref="PlaceFrame"/>.</summary>
+            Friend Placed As WorkingImage
+            Friend PlacedTransform As Double()
         End Class
 
         ''' <summary>Verkleinert eine Aufnahme (Kamera-RGB, linear) fuer die Messung.</summary>
         Public Shared Function Prepare(pixels As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As WorkingImage
             Dim factor = Math.Max(1, CInt(Math.Ceiling(Math.Max(width, height) / CDbl(WorkingSide))))
             Dim w = width \ factor, h = height \ factor
-            Dim values(w * h - 1) As Single
+            Dim values = GC.AllocateUninitializedArray(Of Single)(w * h)
             Dim share = CSng(1.0 / (factor * factor))
             System.Threading.Tasks.Parallel.For(0, h, parallel,
                 Sub(y)
@@ -185,6 +196,13 @@ Namespace Services
         ''' Bezugsaufnahme, dann gilt sie.</param>
         Public Shared Function Estimate(reference As WorkingImage, frame As WorkingImage, transform As Double(),
                                         previous As WorkingImage, parallel As ParallelOptions) As AlignmentField
+            Return Estimate(reference, frame, transform, previous, parallel, Nothing)
+        End Function
+
+        ''' <summary>Dasselbe; mit <paramref name="card"/> rechnet die Grafikkarte die grobe Suche
+        ''' (<see cref="CorrelationsOnCard"/>).</summary>
+        Friend Shared Function Estimate(reference As WorkingImage, frame As WorkingImage, transform As Double(),
+                                        previous As WorkingImage, parallel As ParallelOptions, card As FocusStackGpu) As AlignmentField
             If reference Is Nothing OrElse frame Is Nothing OrElse reference.Width <> frame.Width OrElse reference.Height <> frame.Height Then Return Nothing
             Dim w = reference.Width, h = reference.Height
             Dim columns = (w - 1) \ NodeStep + 1, rows = (h - 1) \ NodeStep + 1
@@ -192,46 +210,44 @@ Namespace Services
             Dim valid As Byte() = Nothing
             Dim placed = Place(frame, transform, Nothing, valid, parallel)
 
-            Dim levelsRef As New List(Of Plane)(), levelsFrame As New List(Of Plane)()
-            Dim a = reference.Values, b = placed
-            Dim lw = w, lh = h
-            For l = 0 To 2
-                levelsRef.Add(New Plane(BandPass(a, lw, lh, parallel), lw, lh))
-                levelsFrame.Add(New Plane(BandPass(b, lw, lh, parallel), lw, lh))
-                If l < 2 Then
-                    a = Halve(a, lw, lh, parallel)
-                    b = Halve(b, lw, lh, parallel)
-                    lw \= 2
-                    lh \= 2
-                End If
-            Next
+            If reference.Planes Is Nothing OrElse reference.Planes.Length < 3 Then reference.Planes = BandPasses(reference.Values, w, h, 3, parallel)
+            Dim levelsRef = reference.Planes
+            Dim levelsFrame = BandPasses(placed, w, h, 3, parallel)
+            frame.PlacedTransform = CType(transform.Clone(), Double())
+            frame.Placed = New WorkingImage With {.Width = w, .Height = h, .Factor = frame.Factor, .Values = placed, .Planes = {levelsFrame(0)}}
 
             ' Neben der Bezugsaufnahme ist sie selbst die Nachbarin.
-            Dim previousPlane = If(previous Is Nothing, levelsRef(0), New Plane(BandPass(previous.Values, w, h, parallel), w, h))
+            If previous IsNot Nothing AndAlso previous.Planes Is Nothing Then previous.Planes = BandPasses(previous.Values, w, h, 1, parallel)
+            Dim previousPlane = If(previous Is Nothing, levelsRef(0), previous.Planes(0))
 
             Dim count = columns * rows
             Dim fx(count - 1) As Double, fy(count - 1) As Double
             Dim good(count - 1) As Boolean
-            Dim match(count - 1) As Double
             For l = 2 To 0 Step -1
                 Dim level = l
                 Dim refPlane = levelsRef(l), framePlane = levelsFrame(l)
                 Dim startX = CType(fx.Clone(), Double()), startY = CType(fy.Clone(), Double())
                 Dim scale = CDbl(1 << l)
-                System.Threading.Tasks.Parallel.For(0, rows, parallel,
-                    Sub(row)
-                        For column = 0 To columns - 1
-                            Dim n = row * columns + column
+                Dim coarse As GridScores = Nothing
+                If l = 2 Then
+                    coarse = If(card Is Nothing, CorrelationsOfGrid(refPlane, framePlane, columns, rows, NodeStep \ 4, HalfTile(2), SearchRange(2), parallel),
+                                CorrelationsOnCard(card, refPlane, framePlane, columns, rows, NodeStep \ 4, HalfTile(2), SearchRange(2), parallel))
+                End If
+                ' In kleinen Stuecken verteilt, nicht je Zeile: Knoten am Rand kosten auf der groben Stufe ein
+                ' Vielfaches, und ganze Zeilen davon hielten einen Faden allein auf.
+                System.Threading.Tasks.Parallel.ForEach(Concurrent.Partitioner.Create(0, count, 8), parallel,
+                    Sub(part)
+                        For n = part.Item1 To part.Item2 - 1
                             If level < 2 AndAlso Not good(n) Then Continue For
+                            Dim row = n \ columns, column = n Mod columns
                             Dim cx = CInt(Math.Floor(column * NodeStep / scale)), cy = CInt(Math.Floor(row * NodeStep / scale))
                             Dim dx = 0.0, dy = 0.0, best = 0.0, lead = 0.0
                             good(n) = Search(refPlane, framePlane, cx, cy, HalfTile(level), CInt(Math.Round(startX(n) / scale)),
-                                             CInt(Math.Round(startY(n) / scale)), SearchRange(level), level = 2, dx, dy, best, lead)
+                                             CInt(Math.Round(startY(n) / scale)), SearchRange(level), level = 2, dx, dy, best, lead, coarse)
                             If good(n) AndAlso level = 2 Then good(n) = lead >= MinimumLead AndAlso best >= MinimumMatch * 0.8
                             If good(n) AndAlso level = 0 Then good(n) = best >= MinimumMatch
                             fx(n) = dx * scale
                             fy(n) = dy * scale
-                            match(n) = best
                         Next
                     End Sub)
                 KeepAgreeing(fx, fy, good, columns, rows, NeighborTolerance * Math.Max(1.0, scale / 2.0))
@@ -248,6 +264,9 @@ Namespace Services
             ' Vom geglaetteten Feld aus noch einmal mit kleineren Kacheln: so folgt es einem Gefaelle der
             ' Tiefe, und schwach gezeichnete Knoten zwischen sicheren kommen dazu, wenn sie dort besser
             ' passen als ohne Verschiebung. Zuletzt nur noch pruefen.
+            ' Die Suche haengt nur vom gerundeten Startort ab, und der bleibt zwischen den Durchgaengen meist
+            ' stehen: dann gilt das Ergebnis des vorigen.
+            Dim known(count - 1) As KnownSearch
             For pass = 1 To FillPasses + 1
                 Dim fromX = smoothX, fromY = smoothY
                 Dim onlyCheck = pass > FillPasses
@@ -264,15 +283,23 @@ Namespace Services
                                 Continue For
                             End If
                             If Not IsCovered(valid, w, h, cx, cy) Then Continue For
-                            Dim dx = 0.0, dy = 0.0, best = 0.0, lead = 0.0
-                            Dim found = Search(levelsRef(0), levelsFrame(0), cx, cy, FillHalfTile, CInt(Math.Round(fromX(n))), CInt(Math.Round(fromY(n))),
-                                               FillRange, False, dx, dy, best, lead)
-                            If Not found Then Continue For
-                            Dim still = Correlation(levelsRef(0), levelsFrame(0), cx, cy, FillHalfTile, 0, 0)
-                            If Not good(n) AndAlso (best < FillMatch OrElse best < still + 0.05) Then Continue For
+                            Dim startX = CInt(Math.Round(fromX(n))), startY = CInt(Math.Round(fromY(n)))
+                            Dim state = known(n)
+                            If Not state.Searched OrElse state.StartX <> startX OrElse state.StartY <> startY Then
+                                Dim lead = 0.0
+                                If Not state.Searched Then state.Still = Correlation(levelsRef(0), levelsFrame(0), cx, cy, FillHalfTile, 0, 0)
+                                state.Searched = True
+                                state.StartX = startX
+                                state.StartY = startY
+                                state.Found = Search(levelsRef(0), levelsFrame(0), cx, cy, FillHalfTile, startX, startY,
+                                                     FillRange, False, state.Dx, state.Dy, state.Best, lead)
+                                known(n) = state
+                            End If
+                            If Not state.Found Then Continue For
+                            If Not good(n) AndAlso (state.Best < FillMatch OrElse state.Best < state.Still + 0.05) Then Continue For
                             good(n) = True
-                            fx(n) = dx
-                            fy(n) = dy
+                            fx(n) = state.Dx
+                            fy(n) = state.Dy
                         Next
                     End Sub)
                 If onlyCheck Then
@@ -306,21 +333,73 @@ Namespace Services
         ''' <summary>Die Aufnahme so gelegt, wie sie eingemischt wird, als Vergleich fuer die naechste der Kette.
         ''' Wo sie nicht hinreicht, gilt ihr Rand.</summary>
         Public Shared Function PlaceFrame(frame As WorkingImage, transform As Double(), field As AlignmentField, parallel As ParallelOptions) As WorkingImage
+            If field Is Nothing AndAlso frame.Placed IsNot Nothing AndAlso frame.PlacedTransform.AsSpan().SequenceEqual(transform) Then Return frame.Placed
             Dim ignored As Byte() = Nothing
             Return New WorkingImage With {.Width = frame.Width, .Height = frame.Height, .Factor = frame.Factor,
                                           .Values = Place(frame, transform, field, ignored, parallel)}
         End Function
 
+        ''' <summary>Eine Suche der letzten Durchgaenge von <see cref="Estimate"/> samt Startort.</summary>
+        Private Structure KnownSearch
+            Public Searched, Found As Boolean
+            Public StartX, StartY As Integer
+            Public Dx, Dy, Best, Still As Double
+        End Structure
+
+        ''' <summary>Uebereinstimmungen einer Suche fuer ein Rechteck aus Knoten: je Knotenzeile ein Feld, darin je
+        ''' Knoten alle Verschiebungen hintereinander.</summary>
+        Private NotInheritable Class GridScores
+            Public Rows As Double()()
+            Public FirstColumn, FirstRow, Across, NodeDistance As Integer
+
+            ''' <summary>Holt die Werte des Knotens bei (cx, cy); False, wenn er fehlt.</summary>
+            Public Function TryCopy(cx As Integer, cy As Integer, target As Double()) As Boolean
+                Dim column = cx \ NodeDistance - FirstColumn, row = cy \ NodeDistance - FirstRow
+                If column < 0 OrElse row < 0 OrElse column >= Across OrElse row >= Rows.Length Then Return False
+                Array.Copy(Rows(row), column * target.Length, target, 0, target.Length)
+                Return True
+            End Function
+        End Class
+
         ''' <summary>Ein Bild einer Stufe.</summary>
-        Private NotInheritable Class Plane
+        Friend NotInheritable Class Plane
             Public ReadOnly Values As Single()
             Public ReadOnly Width As Integer
             Public ReadOnly Height As Integer
+            Private _squares As Double()
+            Private _largest As Single
+
             Public Sub New(values As Single(), width As Integer, height As Integer)
                 Me.Values = values
                 Me.Width = width
                 Me.Height = height
             End Sub
+
+            ''' <summary>Aufsummierte Quadrate, (Width + 1) mal (Height + 1), fuer die Quadratsumme beliebiger
+            ''' Rechtecke; beim ersten Fragen gerechnet.</summary>
+            Public Function Squares() As Double()
+                If _squares IsNot Nothing Then Return _squares
+                Dim sums((Width + 1) * (Height + 1) - 1) As Double
+                Dim largest = 0.0F
+                For y = 0 To Height - 1
+                    Dim line = 0.0
+                    For x = 0 To Width - 1
+                        Dim v = Values(y * Width + x)
+                        largest = Math.Max(largest, Math.Abs(v))
+                        line += CDbl(v) * v
+                        sums((y + 1) * (Width + 1) + x + 1) = sums(y * (Width + 1) + x + 1) + line
+                    Next
+                Next
+                _largest = largest
+                _squares = sums
+                Return sums
+            End Function
+
+            ''' <summary>Der groesste Betrag.</summary>
+            Public Function Largest() As Single
+                Squares()
+                Return _largest
+            End Function
         End Class
 
         ''' <summary>Legt die verkleinerte Aufnahme mit ihrer globalen Abbildung auf die Bezugsaufnahme
@@ -328,7 +407,7 @@ Namespace Services
         Private Shared Function Place(frame As WorkingImage, transform As Double(), field As AlignmentField, ByRef valid As Byte(), parallel As ParallelOptions) As Single()
             Dim w = frame.Width, h = frame.Height
             Dim t = MergePreviewFrames.ToPreview(transform, frame.Factor)
-            Dim result(w * h - 1) As Single
+            Dim result = GC.AllocateUninitializedArray(Of Single)(w * h)
             Dim mask(w * h - 1) As Byte
             Dim source = frame.Values
             Dim small = field?.Scaled(frame.Factor)
@@ -378,26 +457,109 @@ Namespace Services
 
         ''' <summary>Ohne die groben Anteile (Mittel ueber 17 x 17) und ohne das feinste Rauschen (3 x 3).</summary>
         Private Shared Function BandPass(values As Single(), w As Integer, h As Integer, parallel As ParallelOptions) As Single()
-            Dim wide = FocusStackService.RunningBoxBlur(values, w, h, 8, parallel)
-            Dim fine = FocusStackService.RunningBoxBlur(values, w, h, 1, parallel)
-            For i = 0 To fine.Length - 1
-                fine(i) -= wide(i)
+            ' Zwei Kaesten mit laufender Summe wie FocusStackService.RunningBoxBlur, in einem Gang: je Punkt
+            ' dieselbe Rechnung, aber halb so viele Durchlaeufe durch das Bild.
+            Const WideReach As Integer = 8, FineReach As Integer = 1
+            Const WideSize As Integer = 2 * WideReach + 1, FineSize As Integer = 2 * FineReach + 1
+            Dim wideRows = GC.AllocateUninitializedArray(Of Single)(values.Length), fineRows = GC.AllocateUninitializedArray(Of Single)(values.Length)
+            Dim result = GC.AllocateUninitializedArray(Of Single)(values.Length)
+            System.Threading.Tasks.Parallel.For(0, h, parallel,
+                Sub(y)
+                    Dim row = y * w
+                    Dim wide = 0.0, fine = 0.0
+                    For d = -WideReach To WideReach
+                        wide += values(row + Math.Min(w - 1, Math.Max(0, d)))
+                    Next
+                    For d = -FineReach To FineReach
+                        fine += values(row + Math.Min(w - 1, Math.Max(0, d)))
+                    Next
+                    For x = 0 To w - 1
+                        wideRows(row + x) = CSng(wide / WideSize)
+                        fineRows(row + x) = CSng(fine / FineSize)
+                        wide += CDbl(values(row + Math.Min(w - 1, x + WideReach + 1))) - values(row + Math.Max(0, x - WideReach))
+                        fine += CDbl(values(row + Math.Min(w - 1, x + FineReach + 1))) - values(row + Math.Max(0, x - FineReach))
+                    Next
+                End Sub)
+            Dim lanes = Vector(Of Double).Count
+            Dim wideSizes As New Vector(Of Double)(WideSize), fineSizes As New Vector(Of Double)(FineSize)
+            System.Threading.Tasks.Parallel.For(0, (w + 63) \ 64, parallel,
+                Sub(stripe)
+                    Dim x0 = stripe * 64, x1 = Math.Min(w, x0 + 64)
+                    Dim wide(x1 - x0 - 1) As Double, fine(x1 - x0 - 1) As Double
+                    For x = x0 To x1 - 1
+                        For d = -WideReach To WideReach
+                            wide(x - x0) += wideRows(Math.Min(h - 1, Math.Max(0, d)) * w + x)
+                        Next
+                        For d = -FineReach To FineReach
+                            fine(x - x0) += fineRows(Math.Min(h - 1, Math.Max(0, d)) * w + x)
+                        Next
+                    Next
+                    For y = 0 To h - 1
+                        Dim wideAdd = Math.Min(h - 1, y + WideReach + 1) * w, wideDrop = Math.Max(0, y - WideReach) * w
+                        Dim fineAdd = Math.Min(h - 1, y + FineReach + 1) * w, fineDrop = Math.Max(0, y - FineReach) * w
+                        Dim x = x0
+                        While x <= x1 - 2 * lanes
+                            Dim i = x - x0
+                            Dim difference = StepSums(fine, i, fineSizes, fineRows, fineAdd + x, fineDrop + x, lanes) -
+                                             StepSums(wide, i, wideSizes, wideRows, wideAdd + x, wideDrop + x, lanes)
+                            difference.CopyTo(result, y * w + x)
+                            x += 2 * lanes
+                        End While
+                        While x < x1
+                            Dim i = x - x0
+                            result(y * w + x) = CSng(fine(i) / FineSize) - CSng(wide(i) / WideSize)
+                            wide(i) += CDbl(wideRows(wideAdd + x)) - wideRows(wideDrop + x)
+                            fine(i) += CDbl(fineRows(fineAdd + x)) - fineRows(fineDrop + x)
+                            x += 1
+                        End While
+                    Next
+                End Sub)
+            Return result
+        End Function
+
+        ''' <summary>Die Mittel der laufenden Summen ab <paramref name="i"/>; danach ruecken die Summen eine Zeile
+        ''' weiter.</summary>
+        Private Shared Function StepSums(sums As Double(), i As Integer, sizes As Vector(Of Double), rows As Single(), addAt As Integer, dropAt As Integer,
+                                         lanes As Integer) As Vector(Of Single)
+            Dim low As New Vector(Of Double)(sums, i), high As New Vector(Of Double)(sums, i + lanes)
+            Dim addLow As Vector(Of Double), addHigh As Vector(Of Double), dropLow As Vector(Of Double), dropHigh As Vector(Of Double)
+            Vector.Widen(New Vector(Of Single)(rows, addAt), addLow, addHigh)
+            Vector.Widen(New Vector(Of Single)(rows, dropAt), dropLow, dropHigh)
+            Dim nextLow = low + (addLow - dropLow), nextHigh = high + (addHigh - dropHigh)
+            nextLow.CopyTo(sums, i)
+            nextHigh.CopyTo(sums, i + lanes)
+            Return Vector.Narrow(low / sizes, high / sizes)
+        End Function
+
+        ''' <summary><see cref="BandPass"/> der ersten <paramref name="levels"/> Stufen, jede halb so gross wie
+        ''' die vorige.</summary>
+        Private Shared Function BandPasses(values As Single(), w As Integer, h As Integer, levels As Integer, parallel As ParallelOptions) As Plane()
+            Dim result(levels - 1) As Plane
+            Dim current = values
+            For l = 0 To levels - 1
+                result(l) = New Plane(BandPass(current, w, h, parallel), w, h)
+                If l = levels - 1 Then Exit For
+                current = Halve(current, w, h, parallel)
+                w \= 2
+                h \= 2
             Next
-            Return fine
+            Return result
         End Function
 
         ''' <summary>Sucht die Kachel um (cx, cy) der Bezugsaufnahme in der Aufnahme. False, wenn sie nicht
         ''' ganz im Bild liegt, keinen Inhalt hat oder der Gipfel am Rand der Suche liegt.</summary>
+        ''' <param name="known">Schon gerechnete Uebereinstimmungen je Knoten (<see cref="CorrelationsOfGrid"/>).</param>
         Private Shared Function Search(reference As Plane, frame As Plane, cx As Integer, cy As Integer, half As Integer,
                                        startX As Integer, startY As Integer, range As Integer, wantLead As Boolean,
-                                       ByRef dx As Double, ByRef dy As Double, ByRef best As Double, ByRef lead As Double) As Boolean
+                                       ByRef dx As Double, ByRef dy As Double, ByRef best As Double, ByRef lead As Double,
+                                       Optional known As GridScores = Nothing) As Boolean
             Dim side = 2 * range + 1
             Dim scores(side * side - 1) As Double
+            If known Is Nothing OrElse Not known.TryCopy(cx, cy, scores) Then Correlations(reference, frame, cx, cy, half, startX, startY, range, scores)
             Dim top = -2.0, at = 0
             For j = 0 To side - 1
                 For i = 0 To side - 1
-                    Dim s = Correlation(reference, frame, cx, cy, half, startX + i - range, startY + j - range)
-                    scores(j * side + i) = s
+                    Dim s = scores(j * side + i)
                     If s > top Then
                         top = s
                         at = j * side + i
@@ -427,6 +589,345 @@ Namespace Services
             If bend >= 0.0 Then Return 0.0
             Return Math.Max(-0.5, Math.Min(0.5, 0.5 * (before - after) / bend))
         End Function
+
+        ''' <summary><see cref="Correlations"/> fuer alle Knoten eines Rasters zugleich, gesucht um ihren eigenen
+        ''' Ort und bitgleich dazu. Auf der groben Stufe liegen die Kacheln dicht uebereinander: eine Bildzeile
+        ''' gehoert zu den Kacheln mehrerer Knotenzeilen und wird je Ort nur einmal gerechnet. Zusammengezaehlt
+        ''' wird in derselben Folge wie einzeln, nur fuer viele Spalten auf einmal. Knoten, deren Suche ueber den
+        ''' Bildrand reicht, fehlen darin; sie rechnet <see cref="Search"/> selbst.</summary>
+        Private Shared Function CorrelationsOfGrid(reference As Plane, frame As Plane, columns As Integer, rows As Integer, nodeDistance As Integer,
+                                                   half As Integer, range As Integer, parallel As ParallelOptions) As GridScores
+            Dim side = 2 * range + 1, length = 2 * half + 1
+            Dim w = reference.Width, h = reference.Height, reach = half + range
+            Dim firstColumn = (reach + nodeDistance - 1) \ nodeDistance, lastColumn = Math.Min(columns - 1, (w - 1 - reach) \ nodeDistance)
+            Dim firstRow = (reach + nodeDistance - 1) \ nodeDistance, lastRow = Math.Min(rows - 1, (h - 1 - reach) \ nodeDistance)
+            Dim across = lastColumn - firstColumn + 1, down = lastRow - firstRow + 1
+            If across <= 0 OrElse down <= 0 Then Return Nothing
+            Dim tiles = down * across
+            Dim rv = reference.Values, fv = frame.Values
+            Dim left = firstColumn * nodeDistance - half, top = firstRow * nodeDistance - half
+            Dim lineCount = (down - 1) * nodeDistance + length
+            Dim parts = length Mod Vector(Of Single).Count + 1
+            Dim ownSquares(tiles - 1) As Double
+            Dim ownLines(lineCount * parts * across - 1) As Single
+            ProductLines(rv, top * w + left, rv, top * w + left, w, lineCount, across, nodeDistance, length, ownLines)
+            SumTiles(ownLines, 0, parts, across, down, nodeDistance, length, ownSquares)
+            ' Die Quadrate der Aufnahme haengen je Bildzeile nur an der Verschiebung nach rechts, und eine Verschiebung
+            ' nach unten um einen Knotenabstand trifft die Kacheln der naechsten Knotenzeile.
+            Dim steps = Math.Min(side, nodeDistance)
+            Dim frameSquares(side * steps - 1)() As Double
+            System.Threading.Tasks.Parallel.For(0, side, parallel,
+                Sub(i)
+                    Dim o = (top - range) * w + left + i - range
+                    Dim lines((lineCount + 2 * range) * parts * across - 1) As Single
+                    ProductLines(fv, o, fv, o, w, lineCount + 2 * range, across, nodeDistance, length, lines)
+                    For j = 0 To steps - 1
+                        Dim allRows = down + (side - 1 - j) \ nodeDistance
+                        Dim squares(allRows * across - 1) As Double
+                        SumTiles(lines, j, parts, across, allRows, nodeDistance, length, squares)
+                        frameSquares(i * steps + j) = squares
+                    Next
+                End Sub)
+            ' Je Verschiebung ein Feld ueber alle Knoten; das Hilfsfeld fuer die Zeilen gehoert dem Faden.
+            Dim scores(side * side - 1)() As Double
+            System.Threading.Tasks.Parallel.For(0, side * side, parallel,
+                Function() New Single(lineCount * parts * across - 1) {},
+                Function(shift, state, lines)
+                    Dim i = shift Mod side, j = shift \ side
+                    ProductLines(rv, top * w + left, fv, (top + j - range) * w + left + i - range, w, lineCount, across, nodeDistance, length, lines)
+                    Dim products(tiles - 1) As Double
+                    SumTiles(lines, 0, parts, across, down, nodeDistance, length, products)
+                    Dim squares = frameSquares(i * steps + j Mod nodeDistance), offset = (j \ nodeDistance) * across
+                    For t = 0 To tiles - 1
+                        Dim aa = ownSquares(t), bb = squares(offset + t)
+                        products(t) = If(aa <= 0.0 OrElse bb <= 0.0, -1.0, products(t) / Math.Sqrt(aa * bb))
+                    Next
+                    scores(shift) = products
+                    Return lines
+                End Function, Sub(lines) Return)
+            ' Umgelegt von "je Verschiebung alle Knoten" auf "je Knoten alle Verschiebungen".
+            Dim rowScores(down - 1)() As Double
+            System.Threading.Tasks.Parallel.For(0, down, parallel,
+                Sub(row)
+                    Dim own(across * side * side - 1) As Double
+                    For shift = 0 To side * side - 1
+                        Dim source = scores(shift)
+                        For column = 0 To across - 1
+                            own(column * side * side + shift) = source(row * across + column)
+                        Next
+                    Next
+                    rowScores(row) = own
+                End Sub)
+            Return New GridScores With {.Rows = rowScores, .FirstColumn = firstColumn, .FirstRow = firstRow, .Across = across, .NodeDistance = nodeDistance}
+        End Function
+
+        ''' <summary>Dieselben Uebereinstimmungen wie <see cref="CorrelationsOfGrid"/>, hier fuer alle Knoten auch am
+        ''' Rand; die gemischten Produkte rechnet die Grafikkarte, die Quadratsummen kommen aus aufsummierten
+        ''' Feldern. Die Karte rechnet auf rund ein Tausendstel genau, und bei zwei fast gleich hohen Gipfeln
+        ''' entschiede dieser Rest ueber den Ort. Deshalb rechnet <see cref="MakeExact"/> alles nach, was Gipfel oder
+        ''' zweiter Gipfel sein kann: <see cref="Search"/> findet mit diesen Werten genau dasselbe wie mit denen des
+        ''' Prozessors. Dabei prueft jeder Knoten die Karte; rechnet sie falsch, beginnt der Lauf auf dem Prozessor
+        ''' neu.</summary>
+        Private Shared Function CorrelationsOnCard(card As FocusStackGpu, reference As Plane, frame As Plane, columns As Integer, rows As Integer,
+                                                   nodeDistance As Integer, half As Integer, range As Integer, parallel As ParallelOptions) As GridScores
+            Dim w = reference.Width, h = reference.Height, side = 2 * range + 1, places = side * side
+            Dim refSquares = reference.Squares(), frameSquares = frame.Squares()
+            ' Darunter ist die Quadratsumme einer Kachel aus den aufsummierten Feldern zu ungenau.
+            Dim refLeast = refSquares(refSquares.Length - 1) * 0.000000001, frameLeast = frameSquares(frameSquares.Length - 1) * 0.000000001
+            Dim products = card.GridProducts(reference, frame, columns, rows, nodeDistance, half, range)
+            Dim productError = FocusStackGpu.GridProductError(reference, frame, half), valueError = (2 * half + 1) * FocusStackGpu.GridValueError
+            Dim refError = valueError * reference.Largest(), frameError = valueError * frame.Largest()
+            Dim scores(rows - 1)() As Double
+            Dim wrong = 0
+            System.Threading.Tasks.Parallel.For(0, rows, parallel,
+                Sub(row)
+                    Dim own(columns * places - 1) As Double
+                    Dim cy = row * nodeDistance
+                    ' Je Knoten, wie weit ein Wert der Karte danebenliegen darf.
+                    Dim slack(columns - 1) As Double
+                    For shift = 0 To places - 1
+                        Dim dx = shift Mod side - range, dy = shift \ side - range
+                        Dim y0 = Math.Max(Math.Max(0, cy - half), -dy), y1 = Math.Min(Math.Min(h - 1, cy + half), h - 1 - dy)
+                        For column = 0 To columns - 1
+                            Dim cx = column * nodeDistance, n = column * places + shift
+                            Dim x0 = Math.Max(Math.Max(0, cx - half), -dx), x1 = Math.Min(Math.Min(w - 1, cx + half), w - 1 - dx)
+                            own(n) = -1.0
+                            If x1 - x0 + 1 <= half OrElse y1 - y0 + 1 <= half Then Continue For
+                            Dim aa = SumOf(refSquares, w + 1, x0, y0, x1, y1), bb = SumOf(frameSquares, w + 1, x0 + dx, y0 + dy, x1 + dx, y1 + dy)
+                            If aa > refLeast AndAlso bb > frameLeast Then
+                                own(n) = products((shift * rows + row) * columns + column) / Math.Sqrt(aa * bb)
+                                slack(column) = Math.Max(slack(column), FocusStackGpu.GridRelativeError + productError / Math.Sqrt(aa * bb) +
+                                                                        refError / Math.Sqrt(aa) + frameError / Math.Sqrt(bb))
+                            Else
+                                slack(column) = Double.PositiveInfinity
+                            End If
+                        Next
+                    Next
+                    Dim values(places - 1) As Double
+                    For column = 0 To columns - 1
+                        Array.Copy(own, column * places, values, 0, places)
+                        If Not MakeExact(reference, frame, column * nodeDistance, cy, half, range, slack(column), values) Then
+                            System.Threading.Interlocked.Exchange(wrong, 1)
+                            Return
+                        End If
+                        Array.Copy(values, 0, own, column * places, places)
+                    Next
+                    scores(row) = own
+                End Sub)
+            If wrong <> 0 Then Throw New FocusStackGpu.FailedException("Die Karte liefert falsche Werte beim Ausrichten.")
+            Return New GridScores With {.Rows = scores, .Across = columns, .NodeDistance = nodeDistance}
+        End Function
+
+        ''' <summary>Ersetzt die Werte der Karte, auf die es <see cref="Search"/> ankommt, durch genau gerechnete: alles,
+        ''' was innerhalb der Unsicherheit <paramref name="slack"/> der Gipfel sein kann, seine vier Nachbarn und was
+        ''' abseits davon der zweite Gipfel sein kann. False, wenn ein Wert der Karte weiter danebenliegt.</summary>
+        Private Shared Function MakeExact(reference As Plane, frame As Plane, cx As Integer, cy As Integer, half As Integer, range As Integer,
+                                          slack As Double, scores As Double()) As Boolean
+            Dim side = 2 * range + 1
+            If Not (slack <= LargestSlack) Then
+                ' Fast leere Kachel: die Werte der Karte sagen nichts.
+                Correlations(reference, frame, cx, cy, half, 0, 0, range, scores)
+                Return True
+            End If
+            Dim exact(scores.Length - 1) As Boolean
+            Dim least = Highest(scores, side, -9, -9) - 2.0 * slack
+            For n = 0 To scores.Length - 1
+                If Not (scores(n) < least) AndAlso Not Correct(reference, frame, cx, cy, half, range, slack, scores, exact, n) Then Return False
+            Next
+            Dim at = 0
+            For n = 1 To scores.Length - 1
+                If scores(n) > scores(at) Then at = n
+            Next
+            Dim px = at Mod side, py = at \ side
+            ' Ein Gipfel am Rand der Suche zaehlt nicht, siehe Search.
+            If scores(at) <= 0.0 OrElse px = 0 OrElse py = 0 OrElse px = side - 1 OrElse py = side - 1 Then Return True
+            For Each n In {at - 1, at + 1, at - side, at + side}
+                If Not Correct(reference, frame, cx, cy, half, range, slack, scores, exact, n) Then Return False
+            Next
+            least = Highest(scores, side, px, py) - 2.0 * slack
+            For n = 0 To scores.Length - 1
+                If (Math.Abs(n Mod side - px) > 2 OrElse Math.Abs(n \ side - py) > 2) AndAlso Not (scores(n) < least) AndAlso
+                   Not Correct(reference, frame, cx, cy, half, range, slack, scores, exact, n) Then Return False
+            Next
+            Return True
+        End Function
+
+        ''' <summary>Der hoechste Wert ausserhalb der 5 mal 5 Orte um (px, py).</summary>
+        Private Shared Function Highest(scores As Double(), side As Integer, px As Integer, py As Integer) As Double
+            Dim result = -1.0
+            For n = 0 To scores.Length - 1
+                If scores(n) > result AndAlso (Math.Abs(n Mod side - px) > 2 OrElse Math.Abs(n \ side - py) > 2) Then result = scores(n)
+            Next
+            Return result
+        End Function
+
+        ''' <summary>Rechnet einen Wert der Karte genau nach; False, wenn er weiter als erlaubt danebenliegt.</summary>
+        Private Shared Function Correct(reference As Plane, frame As Plane, cx As Integer, cy As Integer, half As Integer, range As Integer,
+                                        slack As Double, scores As Double(), exact As Boolean(), n As Integer) As Boolean
+            If exact(n) Then Return True
+            Dim side = 2 * range + 1
+            Dim found = scores(n)
+            exact(n) = True
+            scores(n) = Correlation(reference, frame, cx, cy, half, n Mod side - range, n \ side - range)
+            Return Math.Abs(found - scores(n)) <= slack
+        End Function
+
+        Private Shared Function SumOf(squares As Double(), stride As Integer, x0 As Integer, y0 As Integer, x1 As Integer, y1 As Integer) As Double
+            Dim above = y0 * stride, below = (y1 + 1) * stride
+            Return squares(below + x1 + 1) - squares(below + x0) - squares(above + x1 + 1) + squares(above + x0)
+        End Function
+
+        ''' <summary>Je Bildzeile und Kachelspalte das Produkt zweier Bilder ueber die Breite einer Kachel: die
+        ''' Summe der ganzen Vektoren, dann die einzelnen Produkte des Rests, je Teil alle Spalten
+        ''' hintereinander.</summary>
+        Private Shared Sub ProductLines(a As Single(), startA As Integer, b As Single(), startB As Integer, width As Integer, lineCount As Integer,
+                                        across As Integer, distance As Integer, length As Integer, lines As Single())
+            Dim size = Vector(Of Single).Count
+            Dim tail = length Mod size, first = length - tail, parts = tail + 1
+            Dim one = Vector(Of Single).One
+            Dim span = (across - 1) * distance + length
+            Dim products(span - 1) As Single
+            For y = 0 To lineCount - 1
+                Dim o = y * parts * across, p = startA + y * width, q = startB + y * width
+                Dim x = 0
+                While x <= span - size
+                    Dim product = New Vector(Of Single)(a, p + x) * New Vector(Of Single)(b, q + x)
+                    product.CopyTo(products, x)
+                    x += size
+                End While
+                While x < span
+                    products(x) = a(p + x) * b(q + x)
+                    x += 1
+                End While
+                Dim start = 0
+                For column = 0 To across - 1
+                    Dim sum = Vector(Of Single).Zero
+                    Dim k = start
+                    While k < start + first
+                        sum += New Vector(Of Single)(products, k)
+                        k += size
+                    End While
+                    lines(o + column) = Vector.Dot(sum, one)
+                    start += distance
+                Next
+                For i = 0 To tail - 1
+                    Dim k = first + i, target = o + (i + 1) * across
+                    For column = target To target + across - 1
+                        lines(column) = products(k)
+                        k += distance
+                    Next
+                Next
+            Next
+        End Sub
+
+        ''' <summary>Zaehlt die Zeilen aus <see cref="ProductLines"/> ab <paramref name="skip"/> zu Kacheln zusammen,
+        ''' je Kachelzeile alle Spalten zugleich.</summary>
+        Private Shared Sub SumTiles(lines As Single(), skip As Integer, parts As Integer, across As Integer, down As Integer, distance As Integer,
+                                    length As Integer, sums As Double())
+            Dim size = Vector(Of Single).Count, halfSize = Vector(Of Double).Count
+            Array.Clear(sums)
+            For row = 0 To down - 1
+                Dim t = row * across
+                For part = (skip + row * distance) * parts To (skip + row * distance + length) * parts - 1
+                    Dim o = part * across
+                    Dim column = 0
+                    While column <= across - size
+                        Dim low As Vector(Of Double), high As Vector(Of Double)
+                        Vector.Widen(New Vector(Of Single)(lines, o + column), low, high)
+                        Dim sumLow As New Vector(Of Double)(sums, t + column), sumHigh As New Vector(Of Double)(sums, t + column + halfSize)
+                        sumLow += low
+                        sumHigh += high
+                        sumLow.CopyTo(sums, t + column)
+                        sumHigh.CopyTo(sums, t + column + halfSize)
+                        column += size
+                    End While
+                    While column < across
+                        sums(t + column) += lines(o + column)
+                        column += 1
+                    End While
+                Next
+            Next
+        End Sub
+
+        ''' <summary><see cref="Correlation"/> an allen Orten einer Suche, bitgleich zu ihr. Bei gleicher
+        ''' Verschiebung nach rechts sind es immer dieselben Bildzeilen, nur anders gepaart: ihre Quadrate
+        ''' entstehen einmal je Zeile und werden in derselben Folge zusammengezaehlt, je Ort bleibt das
+        ''' gemischte Produkt.</summary>
+        Private Shared Sub Correlations(reference As Plane, frame As Plane, cx As Integer, cy As Integer, half As Integer,
+                                        startX As Integer, startY As Integer, range As Integer, scores As Double())
+            Dim w = reference.Width, h = reference.Height, side = 2 * range + 1
+            Dim rv = reference.Values, fv = frame.Values
+            Dim size = Vector(Of Single).Count
+            Dim one = Vector(Of Single).One
+            Dim top = Math.Max(0, cy - half), bottom = Math.Min(h - 1, cy + half)
+            Dim lineCount = bottom - top + 1
+            Dim ownSquares(Math.Max(0, lineCount * size - 1)) As Single, frameSquares(Math.Max(0, (lineCount + 2 * range) * size - 1)) As Single
+            For i = 0 To side - 1
+                Dim dx = startX + i - range
+                Dim x0 = Math.Max(Math.Max(0, cx - half), -dx), x1 = Math.Min(Math.Min(w - 1, cx + half), w - 1 - dx)
+                Dim length = x1 - x0 + 1
+                If length <= half OrElse lineCount <= half Then
+                    For j = 0 To side - 1
+                        scores(j * side + i) = -1.0
+                    Next
+                    Continue For
+                End If
+                ' Je Zeile die Summe der ganzen Vektoren und die einzelnen Produkte des Rests, wie in Correlation.
+                Dim tail = length Mod size, first = length - tail, parts = tail + 1
+                For y = 0 To lineCount - 1
+                    SquareLine(rv, (top + y) * w + x0, first, tail, ownSquares, y * parts)
+                Next
+                Dim frameTop = top + startY - range
+                For y = Math.Max(0, -frameTop) To Math.Min(lineCount + 2 * range, h - frameTop) - 1
+                    SquareLine(fv, (frameTop + y) * w + x0 + dx, first, tail, frameSquares, y * parts)
+                Next
+                For j = 0 To side - 1
+                    Dim dy = startY + j - range
+                    Dim y0 = Math.Max(top, -dy), y1 = Math.Min(bottom, h - 1 - dy)
+                    Dim lines = y1 - y0 + 1
+                    If lines <= half Then
+                        scores(j * side + i) = -1.0
+                        Continue For
+                    End If
+                    Dim ab = 0.0, aa = 0.0, bb = 0.0
+                    For k = (y0 - top) * parts To (y1 - top + 1) * parts - 1
+                        aa += ownSquares(k)
+                    Next
+                    For k = (y0 + dy - frameTop) * parts To (y1 + dy - frameTop + 1) * parts - 1
+                        bb += frameSquares(k)
+                    Next
+                    For y = y0 To y1
+                        Dim p = y * w + x0, q = (y + dy) * w + x0 + dx
+                        Dim sum = Vector(Of Single).Zero
+                        Dim k = 0
+                        While k < first
+                            sum += New Vector(Of Single)(rv, p + k) * New Vector(Of Single)(fv, q + k)
+                            k += size
+                        End While
+                        ab += Vector.Dot(sum, one)
+                        While k < length
+                            ab += rv(p + k) * fv(q + k)
+                            k += 1
+                        End While
+                    Next
+                    scores(j * side + i) = If(aa <= 0.0 OrElse bb <= 0.0, -1.0, ab / Math.Sqrt(aa * bb))
+                Next
+            Next
+        End Sub
+
+        Private Shared Sub SquareLine(values As Single(), start As Integer, first As Integer, tail As Integer, target As Single(), at As Integer)
+            Dim sum = Vector(Of Single).Zero
+            Dim k = 0
+            While k < first
+                Dim v As New Vector(Of Single)(values, start + k)
+                sum += v * v
+                k += Vector(Of Single).Count
+            End While
+            target(at) = Vector.Dot(sum, Vector(Of Single).One)
+            For i = 1 To tail
+                target(at + i) = values(start + first + i - 1) * values(start + first + i - 1)
+            Next
+        End Sub
 
         ''' <summary>Normierte Korrelation zweier Kacheln; am Bildrand nur der gemeinsame Teil, -1 wenn davon
         ''' weniger als die halbe Kachel bleibt. Mittelwerte sind durch den Bandpass schon fast null.</summary>

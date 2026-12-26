@@ -109,15 +109,22 @@ Namespace Services
         ''' dem Beginn des Laufs dazugenommen hat, ist Teil seines Bedarfs und zaehlt deshalb zum freien
         ''' Speicher; sonst waere der Bedarf mitten im Lauf doppelt gerechnet.</summary>
         Private Function HasRoom() As Boolean
+            Return HasRoom(CLng(_width) * _height * (_runBytesPerPixel + ExtraBytesPerPixel), _workingSetAtStart)
+        End Function
+
+        ''' <summary>Passen <paramref name="neededBytes"/> fuer einen Lauf, der bei <paramref name="workingSetAtStart"/>
+        ''' begann, noch in den Speicher? Mitten im Lauf gefragt, siehe oben; False auch, wenn der freie Speicher
+        ''' unbekannt ist.</summary>
+        Friend Shared Function HasRoom(neededBytes As Long, workingSetAtStart As Long) As Boolean
             Dim available = AvailableMemoryService.AvailableBytes()
             If available <= 0 Then Return False
             ' Ausser unter Linux und Windows ist der freie Speicher der Stand beim letzten Aufraeumen und passt
             ' nicht zur Belegung von jetzt; dort muss der ganze Bedarf frei sein.
             If Not AvailableMemoryService.AvailableBytesForChecks.Value.HasValue AndAlso
                (OperatingSystem.IsLinux() OrElse OperatingSystem.IsWindows()) Then
-                available += Math.Max(0L, Environment.WorkingSet - _workingSetAtStart)
+                available += Math.Max(0L, Environment.WorkingSet - workingSetAtStart)
             End If
-            Return available >= CLng(_width) * _height * (_runBytesPerPixel + ExtraBytesPerPixel)
+            Return available >= neededBytes
         End Function
 
         ''' <summary>Wartet das laufende Lesen ab, ohne seinen Fehler weiterzugeben. Steht es noch vor der
