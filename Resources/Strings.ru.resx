@@ -3987,23 +3987,47 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>Кисть маски: рисовать маску (мягкий край, добавление и вычитание), в виде красного наложения</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>Всегда показывать звёзды оценки</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>Звёзды оценки на плитке</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>Показывает звёзды на плитке постоянно, а не только при наведении мыши.</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>Значки и кнопки на плитке</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>Всегда показывать сердечко избранного</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>Определяет для каждого значка, показывать ли его всегда, только при наведении мыши или никогда. Действует во всех видах галереи.</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>Показывает сердечко избранного на плитке постоянно, а не только при наведении мыши.</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>Значки метаданных на плитке</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>Всегда показывать значки метаданных</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>Значки EXIF, IPTC, XMP и ICC.</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>Показывает значки метаданных (EXIF, IPTC, XMP, ICC) на плитке постоянно, а не только при наведении мыши.</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>Значок вверху плитки, если снимок отредактирован. Щелчок по нему открывает редактор.</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>Зелёный палец вверх для оставленных и красный палец вниз для отклонённых снимков. Щелчок снимает отметку. Отклонённые снимки остаются приглушёнными и без значка.</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>На фотостене скрывает звёзды, сердечко, быстрые действия, кнопку удаления, значки метаданных, кружок выбора, кнопку воспроизведения и значок отредактированных снимков, пока мышь не окажется над плиткой, даже если выше для них выбрано «Всегда». Остальные значки остаются видимыми.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>Сердечко избранного на плитке</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>Быстрые действия на плитке</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Кнопки просмотра и настройки, а в браузере также загрузки.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Кнопка удаления на плитке</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Кнопка с корзиной. Удалять можно и без неё: через меню правой кнопки мыши и клавишей DEL.</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>При наведении</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>Копировать как изображение</value>
@@ -9036,9 +9060,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>Значки фотостены только при наведении</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>Скрывает на фотостене звёзды, сердце, значки метаданных, кружок выбора и кнопку воспроизведения, пока указатель мыши не окажется над плиткой. Действует и для значков, которые выше настроены на постоянный показ.</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Плитки киноленты в пропорциях снимка</value>
   </data>
@@ -9854,9 +9875,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>Отмечать изменённые фото</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>Показывает значок вверху плитки, если фото было изменено, рядом со значком отклонённых фото. На фотостене он появляется только при наведении мыши на плитку.</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>Изменено</value>
@@ -11105,9 +11123,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>Отмечать оставленные и отклонённые фото</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>Показывает вверху плитки зелёный палец вверх у оставленных и красный палец вниз у отклонённых фото. Щелчок по нему снимает отметку. Отклонённые фото остаются затемнёнными и без значка.</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>Панель сведений в полноэкранном режиме</value>

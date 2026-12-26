@@ -3987,23 +3987,47 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>蒙版画笔：绘制蒙版（柔边，可添加/减去），以红色叠加层显示</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>始终显示星级</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>缩略图上的星级</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>始终在缩略图上显示星级，而非仅在鼠标悬停时显示。</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>缩略图上的标记和按钮</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>始终显示收藏图标</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>为每个标记设置始终显示、仅在悬停时显示或从不显示。适用于图库的所有视图。</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>始终在缩略图上显示收藏图标，而非仅在鼠标悬停时显示。</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>缩略图上的元数据图标</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>始终显示元数据图标</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>EXIF、IPTC、XMP 和 ICC 的图标。</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>始终在缩略图上显示元数据图标（EXIF、IPTC、XMP、ICC），而非仅在鼠标悬停时显示。</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>图片经过编辑时显示在缩略图顶部的图标。点击即可打开编辑器。</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>保留的图片显示绿色向上拇指，拒绝的图片显示红色向下拇指。点击可取消标记。即使没有该标记，拒绝的图片仍会变暗。</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>在照片墙中隐藏星级、收藏图标、快捷操作、删除按钮、元数据图标、选择圆圈、播放按钮和已编辑图片的标记，直到鼠标移到缩略图上，即使上方设为“始终”。其他标记保持可见。</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>缩略图上的收藏图标</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>缩略图上的快捷操作</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>用于查看和调整的按钮，在浏览器中还包括下载。</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>缩略图上的删除按钮</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>带有回收站图标的按钮。不显示时，仍可通过右键菜单和 DEL 键删除。</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>悬停时</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>复制为图像</value>
@@ -8994,9 +9018,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>照片墙图标仅在悬停时显示</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>在照片墙中隐藏星级、爱心、元数据图标、选择圆圈和播放按钮，直到鼠标移到缩略图上。也适用于上方设为始终显示的图标。</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>胶片条缩略图按图像宽高比显示</value>
   </data>
@@ -9812,9 +9833,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>标记已编辑的照片</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>照片经过编辑后，在缩略图顶部、已拒绝标记旁显示一个图标。在照片墙中，仅当鼠标悬停在缩略图上时才显示。</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>已编辑</value>
@@ -11063,9 +11081,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>标记保留和拒绝的照片</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>在缩略图顶部为保留的照片显示绿色竖拇指，为拒绝的照片显示红色倒拇指。点击它即可取消标记。即使不显示标记，被拒绝的照片仍保持变暗。</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>全屏时的信息面板</value>

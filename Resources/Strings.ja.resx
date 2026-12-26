@@ -3987,23 +3987,47 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>マスクブラシ: マスクを描きます (ぼかした縁、追加と削除)。赤い重ね表示になります</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>評価の星を常に表示する</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>タイルの評価の星</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>マウスを乗せたときだけでなく、タイルに星を常に表示します。</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>タイルのマークとボタン</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>お気に入りのハートを常に表示する</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>マークごとに、常に表示するか、ホバー時だけ表示するか、表示しないかを設定します。ギャラリーのすべての表示に適用されます。</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>マウスを乗せたときだけでなく、タイルにお気に入りのハートを常に表示します。</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>タイルのメタデータアイコン</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>メタデータのアイコンを常に表示する</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>EXIF、IPTC、XMP、ICC のアイコンです。</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>マウスを乗せたときだけでなく、タイルにメタデータのアイコン (EXIF、IPTC、XMP、ICC) を常に表示します。</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>画像が編集されている場合にタイルの上部に表示されるアイコンです。クリックするとエディターが開きます。</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>残す画像には緑の親指を上に、除外した画像には赤い親指を下に向けたマークを表示します。クリックするとマークが外れます。除外した画像はマークがなくても暗く表示されます。</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>フォトウォールで、マウスがタイルの上に来るまで、星、ハート、クイック操作、削除ボタン、メタデータアイコン、選択サークル、再生ボタン、編集済み画像のマークを隠します。上で「常に」に設定していても隠れます。その他のマークは表示されたままです。</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>タイルのお気に入りハート</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>タイルのクイック操作</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>表示と調整のボタンです。ブラウザーではダウンロードのボタンも含みます。</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>タイルの削除ボタン</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>ごみ箱のボタンです。表示しなくても、右クリックメニューと DEL キーで削除できます。</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>ホバー時</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>画像としてコピー</value>
@@ -9036,9 +9060,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>フォトウォールのアイコンをホバー時のみ表示</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>フォトウォールでは、マウスがタイルの上に来るまで星、ハート、メタデータのアイコン、選択サークル、再生ボタンを隠します。上で常に表示に設定したアイコンにも適用されます。</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>フィルムストリップのタイルを画像の縦横比で表示</value>
   </data>
@@ -9854,9 +9875,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>編集済みの写真に印を付ける</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>写真が編集されている場合、タイルの上部、不採用の印の横にアイコンを表示します。フォトウォールでは、マウスがタイルの上にあるときだけ表示されます。</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>編集済み</value>
@@ -11105,9 +11123,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>採用と不採用を表示</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>タイルの上部に、採用した写真には緑の親指アップ、不採用の写真には赤の親指ダウンを表示します。クリックすると印が外れます。不採用の写真は印がなくても暗く表示されたままです。</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>全画面での情報パネル</value>

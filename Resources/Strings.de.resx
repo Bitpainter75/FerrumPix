@@ -3989,23 +3989,47 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>Masken-Pinsel: Maske malen (weiche Kante, Hinzufügen/Abziehen) - als rotes Overlay</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>Bewertungssterne immer anzeigen</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>Bewertungssterne auf der Kachel</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>Zeigt die Sterne auf der Kachel dauerhaft an statt erst beim Überfahren mit der Maus.</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>Zeichen und Knöpfe auf der Kachel</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>Favoriten-Herz immer anzeigen</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>Legt für jedes Zeichen fest, ob es immer, erst beim Überfahren mit der Maus oder nie erscheint. Gilt in allen Ansichten der Galerie.</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>Zeigt das Favoriten-Herz auf der Kachel dauerhaft an statt erst beim Überfahren mit der Maus.</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>Metadaten-Symbole auf der Kachel</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>Metadaten-Symbole immer anzeigen</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>Die Symbole für EXIF, IPTC, XMP und ICC.</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>Zeigt die Metadaten-Symbole (EXIF, IPTC, XMP, ICC) auf der Kachel dauerhaft an statt erst beim Überfahren mit der Maus.</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>Ein Symbol oben auf der Kachel, wenn das Bild bearbeitet wurde. Ein Klick darauf öffnet den Editor.</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>Ein grüner Daumen nach oben für behaltene und ein roter Daumen nach unten für verworfene Bilder. Ein Klick darauf nimmt die Markierung zurück. Verworfene Bilder bleiben auch ohne das Zeichen gedimmt.</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>Blendet in der Fotowand Sterne, Herz, Schnellaktionen, Löschen-Knopf, Metadaten-Symbole, Auswahlkreis, Abspielknopf und das Zeichen für bearbeitete Bilder aus, bis die Maus über der Kachel steht, auch wenn sie oben auf Immer stehen. Die übrigen Zeichen bleiben sichtbar.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>Favoriten-Herz auf der Kachel</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>Schnellaktionen auf der Kachel</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Die Knöpfe zum Anzeigen und Anpassen, im Browser auch zum Herunterladen.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Löschen-Knopf auf der Kachel</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>Der Knopf mit dem Papierkorb. Löschen geht auch ohne ihn über das Menü mit der rechten Maustaste und die Taste ENTF.</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>Beim Überfahren</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>Als Bild kopieren</value>
@@ -9014,9 +9038,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>Symbole der Fotowand nur beim Überfahren</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>Blendet in der Fotowand Sterne, Herz, Metadaten-Symbole, Auswahlkreis und Abspielknopf aus, bis die Maus über der Kachel steht. Gilt auch für Symbole, die oben auf immer anzeigen stehen.</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Kacheln im Filmstreifen im Seitenverhältnis des Bildes</value>
   </data>
@@ -9832,9 +9853,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>Bearbeitete Bilder kennzeichnen</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>Zeigt oben auf der Kachel ein Symbol, wenn das Bild bearbeitet wurde, neben dem für verworfene Bilder. In der Fotowand erscheint es nur, solange die Maus über der Kachel steht.</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>Bearbeitet</value>
@@ -11083,9 +11101,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>Behalten und Verworfen kennzeichnen</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>Zeigt oben auf der Kachel einen grünen Daumen nach oben für behaltene und einen roten Daumen nach unten für verworfene Bilder. Ein Klick darauf nimmt die Markierung zurück. Verworfene Bilder bleiben auch ohne das Zeichen gedimmt.</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>Info-Leiste im Vollbild</value>

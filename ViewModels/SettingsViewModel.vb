@@ -72,13 +72,9 @@ Namespace ViewModels
         Private _deleteSkipConfirmation As Boolean = False
         Private _galleryShowFolders As Boolean = True
         Private _galleryShowParentFolder As Boolean = True
-        Private _galleryRatingBadgesAlwaysVisible As Boolean = False
+        Private _tileMarks As Dictionary(Of String, String) = TileMarks.Read(New AppSettings())
         Private _galleryStacks As Boolean = False
         Private _galleryIncludeSubfolders As Boolean = False
-        Private _galleryFavoriteBadgeAlwaysVisible As Boolean = False
-        Private _galleryMetadataBadgesAlwaysVisible As Boolean = False
-        Private _galleryEditedBadge As Boolean = False
-        Private _galleryPickBadge As Boolean = True
         Private _galleryViewMode As String = "Grid"
         Private _galleryStartupFolderMode As String = "Pictures"
         Private _galleryTimelineMode As String = "All"
@@ -286,13 +282,9 @@ Namespace ViewModels
         Private _savedDeleteSkipConfirmation As Boolean = False
         Private _savedGalleryShowFolders As Boolean = True
         Private _savedGalleryShowParentFolder As Boolean = True
-        Private _savedGalleryRatingBadgesAlwaysVisible As Boolean = False
+        Private _savedTileMarks As Dictionary(Of String, String) = TileMarks.Read(New AppSettings())
         Private _savedGalleryStacks As Boolean = False
         Private _savedGalleryIncludeSubfolders As Boolean = False
-        Private _savedGalleryFavoriteBadgeAlwaysVisible As Boolean = False
-        Private _savedGalleryMetadataBadgesAlwaysVisible As Boolean = False
-        Private _savedGalleryEditedBadge As Boolean = False
-        Private _savedGalleryPickBadge As Boolean = True
         Private _savedGalleryViewMode As String = "Grid"
         Private _savedGalleryStartupFolderMode As String = "Pictures"
         Private _savedGalleryTimelineMode As String = "All"
@@ -2493,18 +2485,6 @@ Namespace ViewModels
             End Set
         End Property
 
-        Public Property GalleryRatingBadgesAlwaysVisible As Boolean
-            Get
-                Return _galleryRatingBadgesAlwaysVisible
-            End Get
-            Set(value As Boolean)
-                If _galleryRatingBadgesAlwaysVisible = value Then Return
-                Me.RaiseAndSetIfChanged(_galleryRatingBadgesAlwaysVisible, value)
-                If _mainVm?.Gallery IsNot Nothing Then _mainVm.Gallery.RatingBadgesAlwaysVisible = value
-                SaveFileBrowserSettings()
-            End Set
-        End Property
-
         ''' <summary>Serien und RAW+JPEG-Paare in der Galerie als Stapel. Ab Werk aus.</summary>
         Public Property GalleryStacks As Boolean
             Get
@@ -2528,58 +2508,6 @@ Namespace ViewModels
                 If _galleryIncludeSubfolders = value Then Return
                 Me.RaiseAndSetIfChanged(_galleryIncludeSubfolders, value)
                 If _mainVm?.Gallery IsNot Nothing Then _mainVm.Gallery.IncludeSubfolders = value
-                SaveFileBrowserSettings()
-            End Set
-        End Property
-
-        Public Property GalleryFavoriteBadgeAlwaysVisible As Boolean
-            Get
-                Return _galleryFavoriteBadgeAlwaysVisible
-            End Get
-            Set(value As Boolean)
-                If _galleryFavoriteBadgeAlwaysVisible = value Then Return
-                Me.RaiseAndSetIfChanged(_galleryFavoriteBadgeAlwaysVisible, value)
-                If _mainVm?.Gallery IsNot Nothing Then _mainVm.Gallery.FavoriteBadgeAlwaysVisible = value
-                SaveFileBrowserSettings()
-            End Set
-        End Property
-
-        Public Property GalleryMetadataBadgesAlwaysVisible As Boolean
-            Get
-                Return _galleryMetadataBadgesAlwaysVisible
-            End Get
-            Set(value As Boolean)
-                If _galleryMetadataBadgesAlwaysVisible = value Then Return
-                Me.RaiseAndSetIfChanged(_galleryMetadataBadgesAlwaysVisible, value)
-                If _mainVm?.Gallery IsNot Nothing Then _mainVm.Gallery.MetadataBadgesAlwaysVisible = value
-                SaveFileBrowserSettings()
-            End Set
-        End Property
-
-        ''' <summary>Abzeichen "bearbeitet" an der Kachel (ab Werk aus), siehe
-        ''' GalleryViewModel.EditedBadgeEnabled.</summary>
-        Public Property GalleryEditedBadge As Boolean
-            Get
-                Return _galleryEditedBadge
-            End Get
-            Set(value As Boolean)
-                If _galleryEditedBadge = value Then Return
-                Me.RaiseAndSetIfChanged(_galleryEditedBadge, value)
-                If _mainVm?.Gallery IsNot Nothing Then _mainVm.Gallery.EditedBadgeEnabled = value
-                SaveFileBrowserSettings()
-            End Set
-        End Property
-
-        ''' <summary>Zeichen fuer behalten und verworfen an der Kachel (ab Werk an), siehe
-        ''' GalleryViewModel.PickBadgeEnabled.</summary>
-        Public Property GalleryPickBadge As Boolean
-            Get
-                Return _galleryPickBadge
-            End Get
-            Set(value As Boolean)
-                If _galleryPickBadge = value Then Return
-                Me.RaiseAndSetIfChanged(_galleryPickBadge, value)
-                If _mainVm?.Gallery IsNot Nothing Then _mainVm.Gallery.PickBadgeEnabled = value
                 SaveFileBrowserSettings()
             End Set
         End Property
@@ -2771,6 +2699,76 @@ Namespace ViewModels
                 SaveLayoutSettings()
             End Set
         End Property
+
+        ' ZEICHEN AUF DER KACHEL: je Zeichen "Always", "Hover" oder "Never" (Services.TileMarks).
+        Public ReadOnly Property GalleryRatingStarsVisibility As String
+            Get
+                Return _tileMarks(TileMarks.RatingStars)
+            End Get
+        End Property
+
+        Public ReadOnly Property GalleryFavoriteButtonVisibility As String
+            Get
+                Return _tileMarks(TileMarks.FavoriteButton)
+            End Get
+        End Property
+
+        Public ReadOnly Property GalleryQuickActionsVisibility As String
+            Get
+                Return _tileMarks(TileMarks.QuickActions)
+            End Get
+        End Property
+
+        Public ReadOnly Property GalleryDeleteButtonVisibility As String
+            Get
+                Return _tileMarks(TileMarks.DeleteButton)
+            End Get
+        End Property
+
+        Public ReadOnly Property GalleryMetadataBadgesVisibility As String
+            Get
+                Return _tileMarks(TileMarks.MetadataBadges)
+            End Get
+        End Property
+
+        Public ReadOnly Property GalleryEditedBadgeVisibility As String
+            Get
+                Return _tileMarks(TileMarks.EditedBadge)
+            End Get
+        End Property
+
+        Public ReadOnly Property GalleryPickBadgeVisibility As String
+            Get
+                Return _tileMarks(TileMarks.PickBadge)
+            End Get
+        End Property
+
+        ''' <summary>Setzt die Stufe eines Zeichens; der Parameter nennt beides, etwa
+        ''' "RatingStars:Never".</summary>
+        Friend Sub SetTileMark(choice As String)
+            Dim parts = If(choice, "").Split(":"c)
+            If parts.Length <> 2 OrElse Not _tileMarks.ContainsKey(parts(0)) Then Return
+            If parts(1) <> TileMarks.Always AndAlso parts(1) <> TileMarks.Hover AndAlso parts(1) <> TileMarks.Never Then Return
+            Dim levels As New Dictionary(Of String, String)(_tileMarks, StringComparer.Ordinal)
+            levels(parts(0)) = parts(1)
+            ApplyTileMarks(levels)
+        End Sub
+
+        ''' <summary>Uebernimmt einen ganzen Satz Stufen, auch beim Verwerfen und beim Zuruecksetzen,
+        ''' und gibt ihn an die Galerie weiter.</summary>
+        Private Sub ApplyTileMarks(levels As Dictionary(Of String, String))
+            If TileMarks.All.All(Function(mark) _tileMarks(mark) = levels(mark)) Then Return
+            _tileMarks = New Dictionary(Of String, String)(levels, StringComparer.Ordinal)
+            Me.RaisePropertyChanged(NameOf(GalleryRatingStarsVisibility))
+            Me.RaisePropertyChanged(NameOf(GalleryFavoriteButtonVisibility))
+            Me.RaisePropertyChanged(NameOf(GalleryQuickActionsVisibility))
+            Me.RaisePropertyChanged(NameOf(GalleryDeleteButtonVisibility))
+            Me.RaisePropertyChanged(NameOf(GalleryMetadataBadgesVisibility))
+            Me.RaisePropertyChanged(NameOf(GalleryEditedBadgeVisibility))
+            Me.RaisePropertyChanged(NameOf(GalleryPickBadgeVisibility))
+            _mainVm?.Gallery?.ApplyTileMarks(_tileMarks)
+            SaveFileBrowserSettings()
+        End Sub
 
         ''' <summary>Die Auswahllisten fuer die Angaben unter einer Kachel: drei Zeilen, je eine
         ''' Auswahl links und rechts, so angeordnet wie unter der Kachel.</summary>
@@ -5259,6 +5257,7 @@ Namespace ViewModels
         Public ReadOnly Property SetGalleryOpenTargetCommand As ICommand
         Public ReadOnly Property SetStartupNoImageModeCommand As ICommand
         Public ReadOnly Property SetGalleryViewModeCommand As ICommand
+        Public ReadOnly Property SetTileMarkCommand As ICommand
         Public ReadOnly Property SetGalleryTimelineModeCommand As ICommand
         Public ReadOnly Property SetGalleryStartupFolderModeCommand As ICommand
         Public ReadOnly Property SetViewerFitBehaviorCommand As ICommand
@@ -6077,13 +6076,9 @@ Namespace ViewModels
             _deleteSkipConfirmation = _appSettings.DeleteSkipConfirmation
             _galleryShowFolders = _appSettings.GalleryShowFolders
             _galleryShowParentFolder = _appSettings.GalleryShowParentFolder
-            _galleryRatingBadgesAlwaysVisible = _appSettings.GalleryRatingBadgesAlwaysVisible
+            _tileMarks = TileMarks.Read(_appSettings)
             _galleryStacks = _appSettings.GalleryStacks
             _galleryIncludeSubfolders = _appSettings.GalleryIncludeSubfolders
-            _galleryFavoriteBadgeAlwaysVisible = _appSettings.GalleryFavoriteBadgeAlwaysVisible
-            _galleryMetadataBadgesAlwaysVisible = _appSettings.GalleryMetadataBadgesAlwaysVisible
-            _galleryEditedBadge = _appSettings.GalleryEditedBadge
-            _galleryPickBadge = _appSettings.GalleryPickBadge
             _galleryViewMode = AppSettingsService.NormalizeGalleryViewMode(_appSettings.GalleryViewMode)
             _galleryStartupFolderMode = _appSettings.GalleryStartupFolderMode
             _galleryTimelineMode = AppSettingsService.NormalizeGalleryTimelineMode(_appSettings.GalleryTimelineMode)
@@ -6290,6 +6285,7 @@ Namespace ViewModels
             SetGalleryOpenTargetCommand = ReactiveCommand.Create(Of String)(Sub(m) GalleryOpenTarget = m)
             SetStartupNoImageModeCommand = ReactiveCommand.Create(Of String)(Sub(m) StartupNoImageMode = m)
             SetGalleryViewModeCommand = ReactiveCommand.Create(Of String)(Sub(m) GalleryViewMode = m)
+            SetTileMarkCommand = ReactiveCommand.Create(Of String)(Sub(choice) SetTileMark(choice))
             SetGalleryStartupFolderModeCommand = ReactiveCommand.Create(Of String)(Sub(m) GalleryStartupFolderMode = m)
             SetGalleryTimelineModeCommand = ReactiveCommand.Create(Of String)(Sub(m) GalleryTimelineMode = m)
             SetViewerFitBehaviorCommand = ReactiveCommand.Create(Of String)(Sub(m) ViewerFitBehavior = m)
@@ -6584,13 +6580,9 @@ Namespace ViewModels
             _savedDeleteSkipConfirmation = _deleteSkipConfirmation
             _savedGalleryShowFolders = _galleryShowFolders
             _savedGalleryShowParentFolder = _galleryShowParentFolder
-            _savedGalleryRatingBadgesAlwaysVisible = _galleryRatingBadgesAlwaysVisible
+            _savedTileMarks = New Dictionary(Of String, String)(_tileMarks, StringComparer.Ordinal)
             _savedGalleryStacks = _galleryStacks
             _savedGalleryIncludeSubfolders = _galleryIncludeSubfolders
-            _savedGalleryFavoriteBadgeAlwaysVisible = _galleryFavoriteBadgeAlwaysVisible
-            _savedGalleryMetadataBadgesAlwaysVisible = _galleryMetadataBadgesAlwaysVisible
-            _savedGalleryEditedBadge = _galleryEditedBadge
-            _savedGalleryPickBadge = _galleryPickBadge
             _savedGalleryViewMode = _galleryViewMode
             _savedGalleryStartupFolderMode = _galleryStartupFolderMode
             _savedGalleryTimelineMode = _galleryTimelineMode
@@ -6845,13 +6837,9 @@ Namespace ViewModels
             DeleteSkipConfirmation = _savedDeleteSkipConfirmation
             GalleryShowFolders = _savedGalleryShowFolders
             GalleryShowParentFolder = _savedGalleryShowParentFolder
-            GalleryRatingBadgesAlwaysVisible = _savedGalleryRatingBadgesAlwaysVisible
+            ApplyTileMarks(_savedTileMarks)
             GalleryStacks = _savedGalleryStacks
             GalleryIncludeSubfolders = _savedGalleryIncludeSubfolders
-            GalleryFavoriteBadgeAlwaysVisible = _savedGalleryFavoriteBadgeAlwaysVisible
-            GalleryMetadataBadgesAlwaysVisible = _savedGalleryMetadataBadgesAlwaysVisible
-            GalleryEditedBadge = _savedGalleryEditedBadge
-            GalleryPickBadge = _savedGalleryPickBadge
             GalleryViewMode = _savedGalleryViewMode
             GalleryStartupFolderMode = _savedGalleryStartupFolderMode
             GalleryTimelineMode = _savedGalleryTimelineMode
@@ -7033,13 +7021,9 @@ Namespace ViewModels
             DeleteSkipConfirmation = False
             GalleryShowFolders = True
             GalleryShowParentFolder = True
-            GalleryRatingBadgesAlwaysVisible = False
+            ApplyTileMarks(TileMarks.Read(New AppSettings()))
             GalleryStacks = False
             GalleryIncludeSubfolders = False
-            GalleryFavoriteBadgeAlwaysVisible = False
-            GalleryMetadataBadgesAlwaysVisible = False
-            GalleryEditedBadge = False
-            GalleryPickBadge = True
             GalleryViewMode = "Grid"
             GalleryStartupFolderMode = "Pictures"
             GalleryStartupCustomFolder = ""
@@ -7481,13 +7465,9 @@ Namespace ViewModels
                                           s.AllowFileOperationsOutsideHome = _allowFileOperationsOutsideHome
                                           s.GalleryShowFolders = _galleryShowFolders
                                           s.GalleryShowParentFolder = _galleryShowParentFolder
-                                          s.GalleryRatingBadgesAlwaysVisible = _galleryRatingBadgesAlwaysVisible
+                                          TileMarks.Write(s, _tileMarks)
                                           s.GalleryStacks = _galleryStacks
                                           s.GalleryIncludeSubfolders = _galleryIncludeSubfolders
-                                          s.GalleryFavoriteBadgeAlwaysVisible = _galleryFavoriteBadgeAlwaysVisible
-                                          s.GalleryMetadataBadgesAlwaysVisible = _galleryMetadataBadgesAlwaysVisible
-                                          s.GalleryEditedBadge = _galleryEditedBadge
-                                          s.GalleryPickBadge = _galleryPickBadge
                                           s.GalleryViewMode = _galleryViewMode
                                           s.GalleryStartupFolderMode = _galleryStartupFolderMode
                                           s.GalleryStartupCustomFolder = _galleryStartupCustomFolder

@@ -3989,23 +3989,47 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>Pincel de máscara: pinta una máscara (borde suave, añadir/restar) — como superposición roja</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>Mostrar siempre las estrellas de valoración</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>Estrellas de valoración en la miniatura</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>Muestra las estrellas en la miniatura de forma permanente en lugar de solo al pasar el ratón.</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>Marcas y botones en la miniatura</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>Mostrar siempre el corazón de favorito</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>Define para cada marca si aparece siempre, solo al pasar el ratón o nunca. Se aplica a todas las vistas de la galería.</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>Muestra el corazón de favorito en la miniatura de forma permanente en lugar de solo al pasar el ratón.</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>Iconos de metadatos en la miniatura</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>Mostrar siempre los iconos de metadatos</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>Los iconos de EXIF, IPTC, XMP e ICC.</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>Muestra los iconos de metadatos (EXIF, IPTC, XMP, ICC) en la miniatura de forma permanente en lugar de solo al pasar el ratón.</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>Un icono en la parte superior de la miniatura cuando la imagen se ha editado. Al hacer clic en él se abre el editor.</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>Un pulgar verde hacia arriba para las imágenes conservadas y uno rojo hacia abajo para las rechazadas. Un clic quita la marca. Las imágenes rechazadas siguen atenuadas aunque no se muestre la marca.</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_0df7ee52" xml:space="preserve">
+    <value>En el mural de fotos, oculta las estrellas, el corazón, las acciones rápidas, el botón de eliminar, los iconos de metadatos, el círculo de selección, el botón de reproducción y la marca de imágenes editadas hasta que el ratón esté sobre la miniatura, aunque arriba estén en Siempre. Las demás marcas siguen visibles.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>Corazón de favorito en la miniatura</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>Acciones rápidas en la miniatura</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_und_Anpassen_im_Browser__094ab8f6" xml:space="preserve">
+    <value>Los botones para ver y ajustar; en el navegador, también para descargar.</value>
+  </data>
+  <data name="L_schen_Knopf_auf_der_Kachel_99cd0348" xml:space="preserve">
+    <value>Botón de eliminar en la miniatura</value>
+  </data>
+  <data name="Der_Knopf_mit_dem_Papierkorb_L_schen_geht_auch_o_96c111c5" xml:space="preserve">
+    <value>El botón con la papelera. También se puede eliminar sin él desde el menú del botón derecho y con la tecla SUPR.</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>Al pasar el ratón</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>Copiar como imagen</value>
@@ -8996,9 +9020,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>Iconos del mural de fotos solo al pasar el ratón</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>Oculta en el mural de fotos las estrellas, el corazón, los iconos de metadatos, el círculo de selección y el botón de reproducción hasta que el ratón está sobre la miniatura. También se aplica a los iconos configurados arriba para mostrarse siempre.</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Miniaturas de la tira de imágenes en la proporción de la foto</value>
   </data>
@@ -9814,9 +9835,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>Marcar fotos editadas</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>Muestra un icono en la parte superior de la miniatura cuando la foto se ha editado, junto al de las fotos rechazadas. En el mural de fotos solo aparece mientras el ratón está sobre la miniatura.</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>Editada</value>
@@ -11065,9 +11083,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>Señalar fotos conservadas y descartadas</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>Muestra en la parte superior de la miniatura un pulgar verde hacia arriba en las fotos conservadas y uno rojo hacia abajo en las descartadas. Un clic sobre él quita la marca. Las fotos descartadas siguen atenuadas aunque no se muestre la señal.</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>Barra de información a pantalla completa</value>
