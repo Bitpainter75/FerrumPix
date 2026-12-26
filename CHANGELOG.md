@@ -15,7 +15,8 @@
   being created, not finished ones that are just being loaded.
 - **Lightroom catalog.** Point colors saved by Lightroom Classic 13.3 and later are imported, and RAW and PSD
   photos rotated or flipped in Lightroom arrive that way.
-- **Fujifilm star ratings.** Stars given in older Fujifilm cameras are read from RAF files.
+- **Fujifilm star ratings.** Stars given in the camera are read from more RAF files, both from older models
+  and from newer ones such as the X-T5 and X-S10, where they were missing until now.
 
 ### Fixes
 

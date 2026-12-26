@@ -1703,7 +1703,7 @@ Namespace Services
                 fileType = MetadataExtractor.Util.FileTypeDetector.DetectFileType(stream, path)
             End Using
             If fileType = MetadataExtractor.Util.FileType.Heif Then Return ReadHeifMetadataDirectories(path, fileType)
-            If Not TiffFamily.Contains(fileType) Then Return ImageMetadataReader.ReadMetadata(path)
+            If Not TiffFamily.Contains(fileType) Then Return WithRepairedXmp(path, fileType, ImageMetadataReader.ReadMetadata(path))
 
             ' Der TIFF-Leser mit Pfad haengt "File" schon selbst an, als letztes Verzeichnis. Das
             ' Original liefert [TIFF-Verzeichnisse, File Type, File]; "File Type" gehoert also VOR
@@ -1726,6 +1726,51 @@ Namespace Services
             result.Insert(If(fileDirectory < 0, result.Count, fileDirectory),
                           New MetadataExtractor.Formats.FileType.FileTypeDirectory(fileType))
             Return result
+        End Function
+
+        Private Shared ReadOnly JpegXmpPreamble As Byte() = System.Text.Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/" & ChrW(0))
+
+        ''' <summary>Liest die XMP-Bloecke einer JPEG oder der Vorschau einer RAF noch einmal, wenn
+        ''' MetadataExtractor an ihnen scheiterte. Einige Fujifilm-Gehaeuse schliessen den Block mit
+        ''' einfachen Anfuehrungszeichen (end='w') und haengen ein Nullbyte an; dann reicht er das Nullbyte
+        ''' an den XML-Leser weiter, und Bewertung und Etikett der Kamera fehlen.</summary>
+        Private Shared Function WithRepairedXmp(path As String, fileType As MetadataExtractor.Util.FileType,
+                                                directories As IReadOnlyList(Of MetadataExtractor.Directory)) As IReadOnlyList(Of MetadataExtractor.Directory)
+            If fileType <> MetadataExtractor.Util.FileType.Jpeg AndAlso fileType <> MetadataExtractor.Util.FileType.Raf Then Return directories
+            If Not directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)().Any(Function(d) d.HasError) Then Return directories
+            Try
+                Dim blocks As New List(Of Byte())()
+                Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+                    If fileType = MetadataExtractor.Util.FileType.Raf Then
+                        ' Der Kopf einer RAF nennt bei 84 die Lage ihrer JPEG-Vorschau (hoechstes Byte zuerst).
+                        Dim offset(3) As Byte
+                        stream.Position = 84
+                        stream.ReadExactly(offset, 0, 4)
+                        stream.Position = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(offset)
+                    End If
+                    For Each segment In MetadataExtractor.Formats.Jpeg.JpegSegmentReader.ReadSegments(
+                            New MetadataExtractor.IO.SequentialStreamReader(stream), {MetadataExtractor.Formats.Jpeg.JpegSegmentType.App1})
+                        If segment.Bytes.AsSpan().StartsWith(JpegXmpPreamble) Then blocks.Add(segment.Bytes)
+                    Next
+                End Using
+                ' MetadataExtractor liefert je Block ein Verzeichnis, in der Reihenfolge der Datei.
+                Dim result As New List(Of MetadataExtractor.Directory)(directories)
+                Dim places = Enumerable.Range(0, result.Count).
+                    Where(Function(i) TypeOf result(i) Is MetadataExtractor.Formats.Xmp.XmpDirectory).ToList()
+                For k = 0 To Math.Min(blocks.Count, places.Count) - 1
+                    If Not result(places(k)).HasError Then Continue For
+                    Dim length = blocks(k).Length
+                    While length > JpegXmpPreamble.Length AndAlso blocks(k)(length - 1) = 0
+                        length -= 1
+                    End While
+                    Dim repaired = New MetadataExtractor.Formats.Xmp.XmpReader().Extract(blocks(k), JpegXmpPreamble.Length, length - JpegXmpPreamble.Length)
+                    If Not repaired.HasError Then result(places(k)) = repaired
+                Next
+                Return result
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Exif.RepairedXmp", ex)
+                Return directories
+            End Try
         End Function
 
         Private Shared _heifFallbackLogged As Integer
