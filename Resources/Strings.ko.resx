@@ -3987,23 +3987,71 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>마스크 브러시: 마스크를 칠합니다 (부드러운 가장자리, 더하기/빼기). 빨간 겹칠로 보입니다</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>별점 항상 표시</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>타일의 별점</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>마우스를 올렸을 때만이 아니라 타일에 별을 늘 보여줍니다.</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>타일의 표시와 버튼</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>즐겨찾기 하트 항상 표시</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>각 표시를 항상 보일지, 마우스를 올렸을 때만 보일지, 보이지 않게 할지 정합니다. 갤러리의 모든 보기에 적용됩니다.</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>마우스를 올렸을 때만이 아니라 타일에 즐겨찾기 하트를 늘 보여줍니다.</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>타일의 메타데이터 아이콘</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>메타데이터 아이콘 항상 표시</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>EXIF, IPTC, XMP, ICC 아이콘입니다.</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>마우스를 올렸을 때만이 아니라 타일에 메타데이터 아이콘(EXIF, IPTC, XMP, ICC)을 늘 보여줍니다.</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>사진이 편집되었을 때 타일 위쪽에 나타나는 아이콘입니다. 클릭하면 편집기가 열립니다.</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>보관한 사진에는 초록색 엄지 위로, 제외한 사진에는 빨간색 엄지 아래로 표시합니다. 클릭하면 표시가 해제됩니다. 제외한 사진은 표시가 없어도 흐리게 보입니다.</value>
+  </data>
+  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
+    <value>타일의 재생 버튼</value>
+  </data>
+  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
+    <value>동영상과 움직이는 사진 가운데에 있는 버튼입니다. 버튼이 없으면 두 번 클릭하여 동영상을 엽니다.</value>
+  </data>
+  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
+    <value>타일의 스택 표시</value>
+  </data>
+  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
+    <value>연속 촬영과 RAW+JPEG 쌍에 사진 수를 보여 주는 표시입니다. 표시가 없으면 마우스 오른쪽 버튼 메뉴에서 스택을 열 수 있습니다.</value>
+  </data>
+  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
+    <value>접근할 수 없는 사진 표시</value>
+  </data>
+  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
+    <value>드라이브가 연결되지 않았거나 폴더가 없는 사진에 나타납니다.</value>
+  </data>
+  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
+    <value>타일의 연속 촬영 선명도</value>
+  </data>
+  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
+    <value>연속 촬영 사진에 나타나는 선명도 막대와 안내입니다.</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
+    <value>사진 벽에서 마우스가 타일 위에 올 때까지 별, 하트, 빠른 작업, 메타데이터 아이콘, 선택 원, 재생 버튼, 편집한 사진 표시를 숨깁니다. 위에서 항상으로 설정했어도 숨깁니다. 나머지 표시는 계속 보입니다.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>타일의 즐겨찾기 하트</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>타일의 빠른 작업</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
+    <value>보기, 조정, 삭제 버튼이며 브라우저에서는 다운로드 버튼도 포함됩니다.</value>
+  </data>
+  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
+    <value>타일의 선택 원</value>
+  </data>
+  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
+    <value>오른쪽 위에 있는 선택용 원입니다. 안 함으로 두어도 선택한 사진은 색 테두리로 알아볼 수 있습니다. 이때 여러 사진은 키보드와 마우스로 선택할 수 있지만 터치스크린에서는 선택할 수 없습니다.</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>마우스를 올렸을 때</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>그림으로 복사</value>
@@ -9040,9 +9088,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>사진 벽 아이콘을 마우스를 올렸을 때만 표시</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>사진 벽에서 마우스가 타일 위에 올 때까지 별점, 하트, 메타데이터 아이콘, 선택 원, 재생 버튼을 숨깁니다. 위에서 항상 표시로 설정한 아이콘에도 적용됩니다.</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>필름스트립 타일을 이미지 비율로 표시</value>
   </data>
@@ -9858,9 +9903,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>편집한 사진 표시</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>사진을 편집한 경우 타일 위쪽, 거부 표시 옆에 아이콘을 표시합니다. 사진 벽에서는 마우스가 타일 위에 있을 때만 나타납니다.</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>편집됨</value>
@@ -11109,9 +11151,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>보관 및 거부 표시</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>타일 위쪽에 보관한 사진에는 초록색 엄지 위, 거부한 사진에는 빨간색 엄지 아래를 표시합니다. 클릭하면 표시가 해제됩니다. 거부한 사진은 표시가 없어도 어둡게 유지됩니다.</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>전체 화면의 정보 패널</value>

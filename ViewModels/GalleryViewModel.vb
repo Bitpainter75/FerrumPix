@@ -1,4 +1,4 @@
-Imports System
+﻿Imports System
 Imports System.Collections.Generic
 Imports System.Diagnostics
 Imports System.Collections.ObjectModel
@@ -69,12 +69,8 @@ Namespace ViewModels
         Private _groupDateStep As String = AppSettingsService.DefaultGalleryGroupDateStep
         Private _showFolders As Boolean = True
         Private _showParentFolder As Boolean = True
-        Private _ratingBadgesAlwaysVisible As Boolean = False
-        Private _favoriteBadgeAlwaysVisible As Boolean = False
-        Private _metadataBadgesAlwaysVisible As Boolean = False
         ''' Abzeichen "bearbeitet" an der Kachel (Einstellung, ab Werk aus).
-        Private _editedBadgeEnabled As Boolean = False
-        Private _pickBadgeEnabled As Boolean = True
+        Private _tileMarks As Dictionary(Of String, String) = TileMarks.Read(New AppSettings())
         ''' Bearbeitete Bilder: "All", "Only" (nur bearbeitete) oder "Hide" (nur unbearbeitete).
         Private _filterEdited As String = "All"
         Private _viewMode As String = "Grid"
@@ -1881,68 +1877,190 @@ Namespace ViewModels
             End Set
         End Property
 
-        ''' <summary>Galerie-Kachel-Badges: True = immer sichtbar, False = erst beim Mouseover. Von den
-        ''' Kachel-Vorlagen per RelativeSource gelesen (Classes.badge-always).</summary>
+        ' ZEICHEN UND KNOEPFE AUF DER KACHEL (Services.TileMarks), von den Vorlagen der Kachel und der
+        ' Listenzeile per RelativeSource gelesen. "ShowTile..." falsch nimmt das Zeichen ganz weg
+        ' (IsVisible), damit es auch weder Klick noch Tastatur annimmt; "...AlwaysVisible" setzt die
+        ' Klasse badge-always, ohne sie erscheint das Zeichen erst beim Ueberfahren. Eine Auswahl
+        ' bleibt auch ohne den Kreis am Akzentrahmen zu sehen.
+
+        Public ReadOnly Property ShowTileRatingStars As Boolean
+            Get
+                Return _tileMarks(TileMarks.RatingStars) <> TileMarks.Never
+            End Get
+        End Property
+
         Public Property RatingBadgesAlwaysVisible As Boolean
             Get
-                Return _ratingBadgesAlwaysVisible
+                Return _tileMarks(TileMarks.RatingStars) = TileMarks.Always
             End Get
             Set(value As Boolean)
-                If _ratingBadgesAlwaysVisible = value Then Return
-                Me.RaiseAndSetIfChanged(_ratingBadgesAlwaysVisible, value)
-                SaveFileBrowserSettings()
+                If RatingBadgesAlwaysVisible = value Then Return
+                SetTileMark(TileMarks.RatingStars, If(value, TileMarks.Always, TileMarks.Hover))
             End Set
+        End Property
+
+        Public ReadOnly Property ShowTileFavoriteButton As Boolean
+            Get
+                Return _tileMarks(TileMarks.FavoriteButton) <> TileMarks.Never
+            End Get
         End Property
 
         Public Property FavoriteBadgeAlwaysVisible As Boolean
             Get
-                Return _favoriteBadgeAlwaysVisible
+                Return _tileMarks(TileMarks.FavoriteButton) = TileMarks.Always
             End Get
             Set(value As Boolean)
-                If _favoriteBadgeAlwaysVisible = value Then Return
-                Me.RaiseAndSetIfChanged(_favoriteBadgeAlwaysVisible, value)
-                SaveFileBrowserSettings()
+                If FavoriteBadgeAlwaysVisible = value Then Return
+                SetTileMark(TileMarks.FavoriteButton, If(value, TileMarks.Always, TileMarks.Hover))
             End Set
+        End Property
+
+        Public ReadOnly Property ShowTileQuickActions As Boolean
+            Get
+                Return _tileMarks(TileMarks.QuickActions) <> TileMarks.Never
+            End Get
+        End Property
+
+        Public ReadOnly Property QuickActionsAlwaysVisible As Boolean
+            Get
+                Return _tileMarks(TileMarks.QuickActions) = TileMarks.Always
+            End Get
+        End Property
+
+        Public ReadOnly Property ShowTileSelectionBadge As Boolean
+            Get
+                Return _tileMarks(TileMarks.SelectionBadge) <> TileMarks.Never
+            End Get
+        End Property
+
+        Public ReadOnly Property SelectionBadgeAlwaysVisible As Boolean
+            Get
+                Return _tileMarks(TileMarks.SelectionBadge) = TileMarks.Always
+            End Get
+        End Property
+
+        Public ReadOnly Property ShowTileMetadataBadges As Boolean
+            Get
+                Return _tileMarks(TileMarks.MetadataBadges) <> TileMarks.Never
+            End Get
         End Property
 
         Public Property MetadataBadgesAlwaysVisible As Boolean
             Get
-                Return _metadataBadgesAlwaysVisible
+                Return _tileMarks(TileMarks.MetadataBadges) = TileMarks.Always
             End Get
             Set(value As Boolean)
-                If _metadataBadgesAlwaysVisible = value Then Return
-                Me.RaiseAndSetIfChanged(_metadataBadgesAlwaysVisible, value)
-                SaveFileBrowserSettings()
+                If MetadataBadgesAlwaysVisible = value Then Return
+                SetTileMark(TileMarks.MetadataBadges, If(value, TileMarks.Always, TileMarks.Hover))
             End Set
         End Property
 
-        ''' <summary>Das Abzeichen "bearbeitet" an der Kachel, neben dem fuer verworfene Bilder
-        ''' (Einstellung, ab Werk aus). In der Fotowand erscheint es nur beim Ueberfahren, siehe
-        ''' FerrumPixTheme, edited-badge.</summary>
-        Public Property EditedBadgeEnabled As Boolean
+        Public ReadOnly Property ShowTileEditedBadge As Boolean
             Get
-                Return _editedBadgeEnabled
+                Return _tileMarks(TileMarks.EditedBadge) <> TileMarks.Never
             End Get
-            Set(value As Boolean)
-                If _editedBadgeEnabled = value Then Return
-                Me.RaiseAndSetIfChanged(_editedBadgeEnabled, value)
-                SaveFileBrowserSettings()
-            End Set
         End Property
 
-        ''' <summary>Die Zeichen fuer behalten und verworfen oben auf der Kachel (Einstellung, ab
-        ''' Werk an). Aus, bleibt ein verworfenes Bild trotzdem gedimmt.</summary>
-        Public Property PickBadgeEnabled As Boolean
+        Public ReadOnly Property EditedBadgeAlwaysVisible As Boolean
             Get
-                Return _pickBadgeEnabled
+                Return _tileMarks(TileMarks.EditedBadge) = TileMarks.Always
             End Get
-            Set(value As Boolean)
-                If _pickBadgeEnabled = value Then Return
-                Me.RaiseAndSetIfChanged(_pickBadgeEnabled, value)
-                SaveFileBrowserSettings()
-            End Set
         End Property
 
+        Public ReadOnly Property ShowTilePickBadge As Boolean
+            Get
+                Return _tileMarks(TileMarks.PickBadge) <> TileMarks.Never
+            End Get
+        End Property
+
+        Public ReadOnly Property PickBadgeAlwaysVisible As Boolean
+            Get
+                Return _tileMarks(TileMarks.PickBadge) = TileMarks.Always
+            End Get
+        End Property
+
+        Public ReadOnly Property ShowTilePlayButton As Boolean
+            Get
+                Return _tileMarks(TileMarks.PlayButton) <> TileMarks.Never
+            End Get
+        End Property
+
+        Public ReadOnly Property PlayButtonAlwaysVisible As Boolean
+            Get
+                Return _tileMarks(TileMarks.PlayButton) = TileMarks.Always
+            End Get
+        End Property
+
+        Public ReadOnly Property ShowTileStackBadge As Boolean
+            Get
+                Return _tileMarks(TileMarks.StackBadge) <> TileMarks.Never
+            End Get
+        End Property
+
+        Public ReadOnly Property StackBadgeAlwaysVisible As Boolean
+            Get
+                Return _tileMarks(TileMarks.StackBadge) = TileMarks.Always
+            End Get
+        End Property
+
+        Public ReadOnly Property ShowTileOfflineBadge As Boolean
+            Get
+                Return _tileMarks(TileMarks.OfflineBadge) <> TileMarks.Never
+            End Get
+        End Property
+
+        Public ReadOnly Property OfflineBadgeAlwaysVisible As Boolean
+            Get
+                Return _tileMarks(TileMarks.OfflineBadge) = TileMarks.Always
+            End Get
+        End Property
+
+        Public ReadOnly Property ShowTileSeriesSharpness As Boolean
+            Get
+                Return _tileMarks(TileMarks.SeriesSharpness) <> TileMarks.Never
+            End Get
+        End Property
+
+        Public ReadOnly Property SeriesSharpnessAlwaysVisible As Boolean
+            Get
+                Return _tileMarks(TileMarks.SeriesSharpness) = TileMarks.Always
+            End Get
+        End Property
+
+        Private Sub SetTileMark(mark As String, level As String)
+            Dim levels As New Dictionary(Of String, String)(_tileMarks, StringComparer.Ordinal)
+            levels(mark) = level
+            ApplyTileMarks(levels)
+            SaveFileBrowserSettings()
+        End Sub
+
+        ''' <summary>Uebernimmt die Stufen aller Zeichen von der Einstellungsseite, die sie auch
+        ''' speichert.</summary>
+        Friend Sub ApplyTileMarks(levels As IReadOnlyDictionary(Of String, String))
+            _tileMarks = levels.ToDictionary(Function(p) p.Key, Function(p) p.Value, StringComparer.Ordinal)
+            Me.RaisePropertyChanged(NameOf(ShowTileRatingStars))
+            Me.RaisePropertyChanged(NameOf(RatingBadgesAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileFavoriteButton))
+            Me.RaisePropertyChanged(NameOf(FavoriteBadgeAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileQuickActions))
+            Me.RaisePropertyChanged(NameOf(QuickActionsAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileSelectionBadge))
+            Me.RaisePropertyChanged(NameOf(SelectionBadgeAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileMetadataBadges))
+            Me.RaisePropertyChanged(NameOf(MetadataBadgesAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileEditedBadge))
+            Me.RaisePropertyChanged(NameOf(EditedBadgeAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTilePickBadge))
+            Me.RaisePropertyChanged(NameOf(PickBadgeAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTilePlayButton))
+            Me.RaisePropertyChanged(NameOf(PlayButtonAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileStackBadge))
+            Me.RaisePropertyChanged(NameOf(StackBadgeAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileOfflineBadge))
+            Me.RaisePropertyChanged(NameOf(OfflineBadgeAlwaysVisible))
+            Me.RaisePropertyChanged(NameOf(ShowTileSeriesSharpness))
+            Me.RaisePropertyChanged(NameOf(SeriesSharpnessAlwaysVisible))
+        End Sub
 
         Public Property ShowParentFolder As Boolean
             Get
@@ -2174,44 +2292,6 @@ Namespace ViewModels
             Get
                 Return IsWallView AndAlso _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
                        _mainVm.Settings.GalleryWallBadgesOnHover
-            End Get
-        End Property
-
-        ''' <summary>Versteckt Schnellaktionen, Auswahlkreis, Bewertungssterne und Favoriten-Herz auf
-        ''' allen Kacheln und Listenzeilen, auch beim Ueberfahren (Einstellung
-        ''' <c>GalleryShowTileControls</c> ausgeschaltet).</summary>
-        Public ReadOnly Property HideTileControls As Boolean
-            Get
-                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
-                       Not _mainVm.Settings.GalleryShowTileControls
-            End Get
-        End Property
-
-        Public ReadOnly Property HideTileQuickActions As Boolean
-            Get
-                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
-                       Not _mainVm.Settings.GalleryShowQuickActions
-            End Get
-        End Property
-
-        Public ReadOnly Property HideTileSelectionBadge As Boolean
-            Get
-                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
-                       Not _mainVm.Settings.GalleryShowSelectionBadge
-            End Get
-        End Property
-
-        Public ReadOnly Property HideTileRatingStars As Boolean
-            Get
-                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
-                       Not _mainVm.Settings.GalleryShowRatingStars
-            End Get
-        End Property
-
-        Public ReadOnly Property HideTileFavoriteButton As Boolean
-            Get
-                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
-                       Not _mainVm.Settings.GalleryShowFavoriteButton
             End Get
         End Property
 
@@ -2668,9 +2748,6 @@ Namespace ViewModels
             _groupDateStep = AppSettingsService.NormalizeGalleryGroupDateStep(settings.GalleryGroupDateStep)
             _showFolders = settings.GalleryShowFolders
             _showParentFolder = settings.GalleryShowParentFolder
-            _ratingBadgesAlwaysVisible = settings.GalleryRatingBadgesAlwaysVisible
-            _favoriteBadgeAlwaysVisible = settings.GalleryFavoriteBadgeAlwaysVisible
-            _metadataBadgesAlwaysVisible = settings.GalleryMetadataBadgesAlwaysVisible
             _filterFavorite = settings.GalleryFilterFavorite
             _filterRatings.UnionWith(settings.GalleryFilterRatings)
             _filterFileType = settings.GalleryFilterFileType
@@ -2679,8 +2756,7 @@ Namespace ViewModels
             _filterEdited = NormalizeEditedFilter(settings.GalleryFilterEdited)
             _catalogFilterScope = settings.GalleryFilterScopeCatalog
             _includeSubfolders = settings.GalleryIncludeSubfolders
-            _editedBadgeEnabled = settings.GalleryEditedBadge
-            _pickBadgeEnabled = settings.GalleryPickBadge
+            _tileMarks = TileMarks.Read(settings)
             ' Die Galerie lebt so lange wie das Fenster; die Anmeldung haelt sie also nicht
             ' ungebuehrlich am Leben (siehe InfoPanelRowSettings, dasselbe Muster).
             AddHandler TileCaptionSettings.Changed, AddressOf OnTileCaptionSettingsChanged
@@ -19424,16 +19500,12 @@ Namespace ViewModels
             AppSettingsService.Update(Sub(s)
                                           s.GalleryShowFolders = _showFolders
                                           s.GalleryShowParentFolder = _showParentFolder
-                                          s.GalleryRatingBadgesAlwaysVisible = _ratingBadgesAlwaysVisible
-                                          s.GalleryFavoriteBadgeAlwaysVisible = _favoriteBadgeAlwaysVisible
-                                          s.GalleryMetadataBadgesAlwaysVisible = _metadataBadgesAlwaysVisible
                                           s.GalleryStacks = _stacksEnabled
                                           s.GalleryFilterRejected = _filterRejected
                                           s.GalleryFilterEdited = _filterEdited
                                           s.GalleryFilterScopeCatalog = _catalogFilterScope
                                           s.GalleryIncludeSubfolders = _includeSubfolders
-                                          s.GalleryEditedBadge = _editedBadgeEnabled
-                                          s.GalleryPickBadge = _pickBadgeEnabled
+                                          TileMarks.Write(s, _tileMarks)
                                       End Sub)
         End Sub
 

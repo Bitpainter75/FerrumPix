@@ -2004,7 +2004,7 @@
     <Style Selector="StackPanel.gallery-meta-badges">
         <Setter Property="Panel.ZIndex" Value="3"/>
     </Style>
-    <!-- Umschaltbare Kachel-Badges (Sterne/Favorit/Metadaten): versteckt, beim Überfahren der Kachel
+    <!-- Umschaltbare Kachel-Badges (alle Zeichen aus Services.TileMarks): versteckt, beim Überfahren der Kachel
          sichtbar - ODER dauerhaft sichtbar, wenn die Klasse badge-always gesetzt ist (an die
          Galerie-Einstellung gebunden). Ein Regler pro Badge, siehe SettingsView/GalleryViewModel. -->
     <Style Selector=":is(Control).gallery-toggle-badge">
@@ -2020,11 +2020,13 @@
         <Setter Property="IsHitTestVisible" Value="True"/>
     </Style>
     <!-- EINSTELLUNG "Fotowand: Symbole nur beim Ueberfahren" (Klasse badges-on-hover an der Kachel,
-         nur in der Fotowand gesetzt). Versteckt ALLE Aufsaetze, auch die auf badge-always gestellten,
-         dazu Auswahlkreis und Abspielknopf. DIE REIHENFOLGE TRAEGT: das Verstecken steht hinter
+         nur in der Fotowand gesetzt). Versteckt die Aufsaetze, auch die auf badge-always gestellten,
+         dazu Auswahlkreis und Abspielknopf. Zeichen mit der Klasse state-mark bleiben stehen: sie
+         sagen etwas ueber den Zustand des Bildes (Behalten und Verworfen, Stapel, nicht
+         erreichbar, Schaerfe in Serien). DIE REIHENFOLGE TRAEGT: das Verstecken steht hinter
          badge-always und gewinnt damit, das Zeigen beim Ueberfahren steht dahinter und gewinnt
          wiederum gegen das Verstecken. -->
-    <Style Selector="Border.thumb-card.badges-on-hover :is(Control).gallery-toggle-badge.badge-always, Border.thumb-card.badges-on-hover Button.selection-badge-hit, Border.thumb-card.badges-on-hover Button.video-play-badge">
+    <Style Selector="Border.thumb-card.badges-on-hover :is(Control).gallery-toggle-badge.badge-always:not(.state-mark), Border.thumb-card.badges-on-hover Button.selection-badge-hit, Border.thumb-card.badges-on-hover Button.video-play-badge">
         <Setter Property="Opacity" Value="0"/>
         <Setter Property="IsHitTestVisible" Value="False"/>
     </Style>
@@ -2182,7 +2184,7 @@
         <Setter Property="Background" Value="#E0105C2E"/>
     </Style>
     <!-- BEARBEITET: dieselbe Pille wie bei verworfen, in der Akzentfarbe statt Rot - ein Hinweis,
-         keine Warnung. In der Fotowand (Klasse wall an der Kachel) nur beim Ueberfahren. -->
+         keine Warnung. -->
     <!-- Es ist ein Knopf (Klick öffnet den Editor): Polster weg, damit das Zeichen mittig in der
          Pille sitzt, und beim Ueberfahren das hellere Akzent statt des grauen Knopfgrunds. -->
     <Style Selector="Button.edited-badge">
@@ -2205,9 +2207,6 @@
     </Style>
     <Style Selector="Button.edited-badge:pressed /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource FP.Accent.Dark}"/>
-    </Style>
-    <Style Selector="Border.thumb-card.wall Button.edited-badge">
-        <Setter Property="Opacity" Value="0"/>
     </Style>
     <!-- Zeichen einer Kachel auf einem nicht erreichbaren Laufwerk (Galerie offline): gleich gross
          wie das Bearbeitet-Zeichen und in derselben Reihe, damit nichts uebereinander faellt. Die
@@ -2264,9 +2263,6 @@
     <Style Selector="Border.filmstrip-pick-badge.keep">
         <Setter Property="Background" Value="#C0167A3E"/>
         <Setter Property="BorderBrush" Value="#E022A04F"/>
-    </Style>
-    <Style Selector="Border.thumb-card.wall:pointerover Button.edited-badge">
-        <Setter Property="Opacity" Value="1"/>
     </Style>
     <!-- Schaerfebalken einer Serie: Spur und Fuellung, links unten ueber den Sternen. -->
     <Style Selector="Border.sharpness-track">
@@ -2467,36 +2463,9 @@
     <Style Selector="Border.thumb-card:pointerover Button.selection-badge.compact">
         <Setter Property="Opacity" Value="1"/>
     </Style>
-    <!-- EINSTELLUNG "Bedienelemente auf den Kacheln anzeigen" ausgeschaltet (Klasse
-         hide-tile-controls an der Kachel). Versteckt Schnellaktionen (Anzeigen, Anpassen,
-         Loeschen, Download), Auswahlkreis, Bewertungssterne und Favoriten-Herz dauerhaft -
-         auch beim Ueberfahren und auch wenn Sterne/Herz auf "immer anzeigen" stehen. -->
-    <Style Selector="Border.thumb-card.hide-tile-controls StackPanel.gallery-hover-actions,
-                     Border.thumb-card.hide-tile-controls:pointerover StackPanel.gallery-hover-actions,
-                     Border.thumb-card.hide-quick-actions StackPanel.gallery-hover-actions,
-                     Border.thumb-card.hide-quick-actions:pointerover StackPanel.gallery-hover-actions,
-                     Border.thumb-card.hide-tile-controls Button.selection-badge-hit,
-                     Border.thumb-card.hide-tile-controls:pointerover Button.selection-badge-hit,
-                     Border.thumb-card.hide-selection-badge Button.selection-badge-hit,
-                     Border.thumb-card.hide-selection-badge:pointerover Button.selection-badge-hit,
-                     Border.thumb-card.hide-tile-controls Button.selection-badge.compact,
-                     Border.thumb-card.hide-tile-controls:pointerover Button.selection-badge.compact,
-                     Border.thumb-card.hide-selection-badge Button.selection-badge.compact,
-                     Border.thumb-card.hide-selection-badge:pointerover Button.selection-badge.compact,
-                     Border.thumb-card.hide-tile-controls StackPanel.gallery-rating-actions,
-                     Border.thumb-card.hide-tile-controls:pointerover StackPanel.gallery-rating-actions,
-                     Border.thumb-card.hide-tile-controls StackPanel.gallery-rating-actions.badge-always,
-                     Border.thumb-card.hide-rating-stars StackPanel.gallery-rating-actions,
-                     Border.thumb-card.hide-rating-stars:pointerover StackPanel.gallery-rating-actions,
-                     Border.thumb-card.hide-rating-stars StackPanel.gallery-rating-actions.badge-always,
-                     Border.thumb-card.hide-tile-controls Button.favorite-btn,
-                     Border.thumb-card.hide-tile-controls:pointerover Button.favorite-btn,
-                     Border.thumb-card.hide-tile-controls Button.favorite-btn.badge-always,
-                     Border.thumb-card.hide-favorite-button Button.favorite-btn,
-                     Border.thumb-card.hide-favorite-button:pointerover Button.favorite-btn,
-                     Border.thumb-card.hide-favorite-button Button.favorite-btn.badge-always">
-        <Setter Property="Opacity" Value="0"/>
-        <Setter Property="IsHitTestVisible" Value="False"/>
+    <!-- Auf "Immer" gestellt steht der leere Kreis auch im Ruhezustand da. -->
+    <Style Selector="Border.selection-badge-dot.badge-always, Button.selection-badge.compact.badge-always">
+        <Setter Property="Opacity" Value="1"/>
     </Style>
     <Style Selector="Border.selection-badge-dot.active">
         <Setter Property="Background" Value="{DynamicResource FP.Accent}"/>

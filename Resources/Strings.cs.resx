@@ -3987,23 +3987,71 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>Štětec masky: malovat masku (měkký okraj, přidávání a odečítání), jako červené překrytí</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>Vždy zobrazovat hvězdy hodnocení</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>Hvězdy hodnocení na dlaždici</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>Zobrazuje hvězdy na dlaždici trvale, nikoli teprve při najetí myší.</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>Značky a tlačítka na dlaždici</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>Vždy zobrazovat srdíčko oblíbených</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>U každé značky určuje, zda se zobrazí vždy, až při najetí myší, nebo nikdy. Platí ve všech zobrazeních galerie.</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>Zobrazuje srdíčko oblíbených na dlaždici trvale, nikoli teprve při najetí myší.</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>Ikony metadat na dlaždici</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>Vždy zobrazovat ikony metadat</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>Ikony pro EXIF, IPTC, XMP a ICC.</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>Zobrazuje ikony metadat (EXIF, IPTC, XMP, ICC) na dlaždici trvale, nikoli teprve při najetí myší.</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>Ikona nahoře na dlaždici, pokud byl snímek upraven. Kliknutím na ni otevřete editor.</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>Zelený palec nahoru u ponechaných a červený palec dolů u zamítnutých snímků. Kliknutím označení zrušíte. Zamítnuté snímky zůstanou ztlumené i bez značky.</value>
+  </data>
+  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
+    <value>Tlačítko přehrávání na dlaždici</value>
+  </data>
+  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
+    <value>Tlačítko uprostřed videí a pohyblivých snímků. Bez něj video otevřete dvojklikem.</value>
+  </data>
+  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
+    <value>Značka stohu na dlaždici</value>
+  </data>
+  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
+    <value>Značka u sérií a dvojic RAW+JPEG s počtem snímků. Bez ní lze stoh otevřít z nabídky pravého tlačítka myši.</value>
+  </data>
+  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
+    <value>Značka nedostupných snímků</value>
+  </data>
+  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
+    <value>Zobrazí se u snímků, jejichž jednotka není připojena nebo jejichž složka chybí.</value>
+  </data>
+  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
+    <value>Ostrost v sériích na dlaždici</value>
+  </data>
+  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
+    <value>Ukazatel ostrosti a upozornění u snímků série.</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
+    <value>Ve fotostěně skryje hvězdy, srdíčko, rychlé akce, ikony metadat, výběrový kroužek, tlačítko přehrávání a značku upravených snímků, dokud není myš nad dlaždicí, i když jsou výše nastaveny na Vždy. Ostatní značky zůstanou viditelné.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>Srdíčko oblíbených na dlaždici</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>Rychlé akce na dlaždici</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
+    <value>Tlačítka pro zobrazení, úpravy a smazání, v prohlížeči také pro stažení.</value>
+  </data>
+  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
+    <value>Výběrový kroužek na dlaždici</value>
+  </data>
+  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
+    <value>Kroužek vpravo nahoře pro výběr. Při volbě Nikdy poznáte vybrané snímky podle barevného rámečku. Více snímků pak lze vybrat klávesnicí a myší, na dotykové obrazovce ne.</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>Při najetí myší</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>Kopírovat jako obrázek</value>
@@ -9036,9 +9084,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>Symboly fotostěny jen při najetí myší</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>Skryje ve fotostěně hvězdičky, srdce, symboly metadat, kroužek výběru a tlačítko přehrávání, dokud myš není nad dlaždicí. Platí i pro symboly, které jsou výše nastaveny na trvalé zobrazení.</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Dlaždice filmového pásu v poměru stran snímku</value>
   </data>
@@ -9854,9 +9899,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>Označit upravené fotky</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>Zobrazí nahoře na dlaždici symbol, pokud byla fotka upravena, vedle symbolu odmítnutých fotek. Na fotostěně se objeví jen tehdy, když je myš nad dlaždicí.</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>Upraveno</value>
@@ -11105,9 +11147,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>Označit ponechané a zamítnuté snímky</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>Zobrazí nahoře na dlaždici zelený palec nahoru u ponechaných a červený palec dolů u zamítnutých snímků. Kliknutím na něj se označení zruší. Zamítnuté snímky zůstanou ztlumené i bez značky.</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>Informační panel na celé obrazovce</value>

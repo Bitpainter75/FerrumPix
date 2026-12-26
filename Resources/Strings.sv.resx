@@ -3987,23 +3987,71 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>Maskpensel: måla masken (mjuk kant, lägg till och dra ifrån), som ett rött överlägg</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>Visa alltid betygsstjärnorna</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>Betygsstjärnor på rutan</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>Visar stjärnorna på rutan hela tiden i stället för först när musen förs över.</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>Märken och knappar på rutan</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>Visa alltid favorithjärtat</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>Anger för varje märke om det visas alltid, bara vid hovring eller aldrig. Gäller i alla gallerivyer.</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>Visar favorithjärtat på rutan hela tiden i stället för först när musen förs över.</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>Metadataikoner på rutan</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>Visa alltid metadataikonerna</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>Ikonerna för EXIF, IPTC, XMP och ICC.</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>Visar metadataikonerna (EXIF, IPTC, XMP, ICC) på rutan hela tiden i stället för först när musen förs över.</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>En ikon överst på rutan när bilden har redigerats. Ett klick på den öppnar redigeraren.</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>En grön tumme upp för behållna och en röd tumme ner för avvisade bilder. Ett klick tar bort markeringen. Avvisade bilder förblir nedtonade även utan märket.</value>
+  </data>
+  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
+    <value>Uppspelningsknapp på rutan</value>
+  </data>
+  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
+    <value>Knappen mitt på videor och rörliga bilder. Utan den öppnar ett dubbelklick videon.</value>
+  </data>
+  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
+    <value>Stapelmärke på rutan</value>
+  </data>
+  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
+    <value>Märket på serier och RAW+JPEG-par med antalet bilder. Utan märket kan en stapel öppnas via högerklicksmenyn.</value>
+  </data>
+  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
+    <value>Märke för oåtkomliga bilder</value>
+  </data>
+  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
+    <value>Visas på bilder vars enhet inte är ansluten eller vars mapp saknas.</value>
+  </data>
+  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
+    <value>Skärpa i serier på rutan</value>
+  </data>
+  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
+    <value>Skärpestapeln och anmärkningarna på bilderna i en serie.</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
+    <value>Döljer i fotoväggen stjärnor, hjärta, snabbåtgärder, metadataikoner, markeringscirkel, uppspelningsknapp och märket för redigerade bilder tills musen är över rutan, även om de står på Alltid ovan. Övriga märken förblir synliga.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>Favorithjärta på rutan</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>Snabbåtgärder på rutan</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
+    <value>Knapparna för att visa, justera och ta bort, i webbläsaren även för att ladda ner.</value>
+  </data>
+  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
+    <value>Markeringscirkel på rutan</value>
+  </data>
+  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
+    <value>Cirkeln uppe till höger för att välja. Med Aldrig känns valda bilder fortfarande igen på den färgade ramen. Flera bilder kan då väljas med tangentbord och mus, men inte på en pekskärm.</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>Vid hovring</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>Kopiera som bild</value>
@@ -9036,9 +9084,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>Visa fotoväggens symboler bara vid hovring</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>Döljer stjärnor, hjärta, metadatasymboler, markeringscirkel och uppspelningsknapp i fotoväggen tills musen är över rutan. Gäller även symboler som ovan är inställda på att alltid visas.</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Rutor i filmremsan i bildens bildformat</value>
   </data>
@@ -9854,9 +9899,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>Markera redigerade bilder</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>Visar en symbol överst på rutan när bilden har redigerats, bredvid symbolen för avvisade bilder. I fotoväggen visas den bara medan musen är över rutan.</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>Redigerad</value>
@@ -11105,9 +11147,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>Märk behållna och avvisade bilder</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>Visar överst på rutan en grön tumme upp för behållna och en röd tumme ned för avvisade bilder. Ett klick på den tar bort markeringen. Avvisade bilder förblir nedtonade även utan märket.</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>Infopanel i helskärm</value>

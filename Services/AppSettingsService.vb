@@ -478,8 +478,7 @@ Namespace Services
         ''' Ab Werk aus: ein Ordner zeigt, was in ihm liegt.</summary>
         Public Property GalleryIncludeSubfolders As Boolean = False
         ''' <summary>Abzeichen "bearbeitet" an der Kachel neben dem fuer verworfene Bilder. Ab Werk aus:
-        ''' es ist ein weiteres Zeichen auf dem Bild und soll bewusst eingeschaltet werden. In der
-        ''' Fotowand erscheint es nur beim Ueberfahren.</summary>
+        ''' es ist ein weiteres Zeichen auf dem Bild und soll bewusst eingeschaltet werden.</summary>
         Public Property GalleryEditedBadge As Boolean = False
         ''' <summary>Die Zeichen fuer behalten und verworfen oben auf der Kachel (ab Werk an). Das
         ''' Dimmen verworfener Bilder haengt nicht daran.</summary>
@@ -528,19 +527,33 @@ Namespace Services
         ''' Im RASTER der Galerie das ganze Bild in der Kachel, hochkant oder quer, statt es auf die
         ''' Kachelflaeche zuzuschneiden. Die Kachel selbst bleibt gleich gross. Ab Werk aus.
         Public Property GalleryTilesKeepAspect As Boolean = False
-        ''' In der FOTOWAND alle Aufsaetze der Kachel (Sterne, Herz, Metadaten, Auswahlkreis,
-        ''' Abspielknopf) erst beim Ueberfahren zeigen, auch die auf "immer anzeigen" gestellten.
+        ''' In der FOTOWAND die Aufsaetze der Kachel (Sterne, Herz, Schnellaktionen, Metadaten,
+        ''' Auswahlkreis, Abspielknopf, Bearbeitet) erst beim Ueberfahren zeigen, auch die auf "Immer"
+        ''' gestellten. Was etwas ueber den ZUSTAND des Bildes sagt (Behalten und Verworfen, Stapel,
+        ''' nicht erreichbar, Schaerfe in Serien), bleibt stehen.
         ''' AB WERK AN: die Fotowand soll Bild zeigen, nicht Bedienelemente.
         Public Property GalleryWallBadgesOnHover As Boolean = True
-        ''' Blendet Schnellaktionen (Anzeigen, Anpassen, Loeschen), Auswahlkreis, Bewertungssterne
-        ''' und Favoriten-Herz auf den Kacheln ein oder aus. Ausgeschaltet bleiben sie in allen
-        ''' Galerieansichten auch beim Ueberfahren verborgen.
-        Public Property GalleryShowTileControls As Boolean = True
-        ''' Einzelne Bedienelemente auf den Kacheln (wirken, solange GalleryShowTileControls an ist).
-        Public Property GalleryShowQuickActions As Boolean = True
-        Public Property GalleryShowSelectionBadge As Boolean = True
+        ''' ZEICHEN UND KNOEPFE AUF DER KACHEL, je Zeichen zwei Schalter (siehe Services.TileMarks):
+        ''' "Show" aus heisst "Nie", auch nicht beim Ueberfahren; "AlwaysVisible" unterscheidet "Immer"
+        ''' von "Beim Ueberfahren". Fuer Sterne, Herz, Metadaten, Bearbeitet und Behalten/Verworfen steht
+        ''' einer der beiden weiter oben. Die Werkswerte sind das gewohnte Verhalten jedes Zeichens.
         Public Property GalleryShowRatingStars As Boolean = True
         Public Property GalleryShowFavoriteButton As Boolean = True
+        Public Property GalleryShowQuickActions As Boolean = True
+        Public Property GalleryQuickActionsAlwaysVisible As Boolean = False
+        Public Property GalleryShowSelectionBadge As Boolean = True
+        Public Property GallerySelectionBadgeAlwaysVisible As Boolean = False
+        Public Property GalleryShowMetadataBadges As Boolean = True
+        Public Property GalleryEditedBadgeAlwaysVisible As Boolean = True
+        Public Property GalleryPickBadgeAlwaysVisible As Boolean = True
+        Public Property GalleryShowPlayButton As Boolean = True
+        Public Property GalleryPlayButtonAlwaysVisible As Boolean = True
+        Public Property GalleryShowStackBadge As Boolean = True
+        Public Property GalleryStackBadgeAlwaysVisible As Boolean = True
+        Public Property GalleryShowOfflineBadge As Boolean = True
+        Public Property GalleryOfflineBadgeAlwaysVisible As Boolean = True
+        Public Property GalleryShowSeriesSharpness As Boolean = True
+        Public Property GallerySeriesSharpnessAlwaysVisible As Boolean = True
         ''' Die Angaben unter einer Galeriekachel und in der Liste: bis zu drei Zeilen, je Zeile
         ''' eine Angabe links und eine rechts, hier je Seite die drei Zeilen (siehe
         ''' Models.TileCaptionSettings). Ab Werk eine Zeile mit dem Aufnahmedatum links und der

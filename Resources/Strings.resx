@@ -3990,23 +3990,71 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>Mask brush: paint a mask (soft edge, add/subtract) — shown as a red overlay</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>Always show rating stars</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>Rating stars on the tile</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>Shows the stars on the tile permanently instead of only on mouse hover.</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>Marks and buttons on the tile</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>Always show favorite heart</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>Sets for each mark whether it appears always, only on hover or never. Applies to all gallery views.</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>Shows the favorite heart on the tile permanently instead of only on mouse hover.</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>Metadata icons on the tile</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>Always show metadata icons</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>The icons for EXIF, IPTC, XMP and ICC.</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>Shows the metadata icons (EXIF, IPTC, XMP, ICC) on the tile permanently instead of only on mouse hover.</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>An icon at the top of the tile when the picture has been edited. Clicking it opens the editor.</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>A green thumbs up for kept and a red thumbs down for rejected pictures. Clicking it removes the mark. Rejected pictures stay dimmed even without it.</value>
+  </data>
+  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
+    <value>Play button on the tile</value>
+  </data>
+  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
+    <value>The button in the middle of videos and motion pictures. Without it, a double-click opens the video.</value>
+  </data>
+  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
+    <value>Stack badge on the tile</value>
+  </data>
+  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
+    <value>The badge on bursts and RAW+JPEG pairs with the number of pictures. Without it, a stack can be opened from the right-click menu.</value>
+  </data>
+  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
+    <value>Mark for unreachable pictures</value>
+  </data>
+  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
+    <value>Appears on pictures whose drive is not connected or whose folder is missing.</value>
+  </data>
+  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
+    <value>Sharpness in bursts on the tile</value>
+  </data>
+  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
+    <value>The sharpness bar and the hints on the shots of a burst.</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
+    <value>In the photo wall, hides stars, heart, quick actions, metadata icons, selection circle, play button and the mark for edited pictures until the mouse is over the tile, even if they are set to Always above. The other marks stay visible.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>Favorite heart on the tile</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>Quick actions on the tile</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
+    <value>The buttons to view, adjust and delete, and in the browser also to download.</value>
+  </data>
+  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
+    <value>Selection circle on the tile</value>
+  </data>
+  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
+    <value>The circle at the top right for selecting. With Never, selected pictures can still be recognized by their colored frame. Several pictures can then be selected with the keyboard and mouse, but not on a touchscreen.</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>On hover</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>Copy as image</value>
@@ -9015,39 +9063,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>Show photo wall icons only on hover</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>Hides stars, heart, metadata icons, selection circle and play button in the photo wall until the mouse is over the tile. Also applies to icons set to always show above.</value>
-  </data>
-  <data name="Bedienelemente_auf_den_Kacheln_anzeigen_414cf074" xml:space="preserve">
-    <value>Show controls on tiles</value>
-  </data>
-  <data name="Zeigt_Schnellaktionen_Anzeigen_Anpassen_L_schen__99b5df32" xml:space="preserve">
-    <value>Shows quick actions (View, Adjust, Delete), selection circle, rating stars and favorite heart on tiles. When off, they remain hidden in all gallery views even on hover.</value>
-  </data>
-  <data name="Schnellaktionen_auf_den_Kacheln_anzeigen_3752f344" xml:space="preserve">
-    <value>Show quick actions on tiles</value>
-  </data>
-  <data name="Zeigt_die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_sch_78c8d0bf" xml:space="preserve">
-    <value>Shows the View, Adjust and Delete buttons at the top left of the tile.</value>
-  </data>
-  <data name="Auswahlkreis_auf_den_Kacheln_anzeigen_b212fa32" xml:space="preserve">
-    <value>Show selection circle on tiles</value>
-  </data>
-  <data name="Zeigt_den_Auswahlkreis_oben_rechts_auf_der_Kache_71c6595e" xml:space="preserve">
-    <value>Shows the selection circle at the top right of the tile.</value>
-  </data>
-  <data name="Bewertungssterne_auf_den_Kacheln_anzeigen_abc1706b" xml:space="preserve">
-    <value>Show rating stars on tiles</value>
-  </data>
-  <data name="Zeigt_die_Sterne_unten_links_auf_der_Kachel_Ausg_21020ab2" xml:space="preserve">
-    <value>Shows the rating stars at the bottom left of the tile. When off, they remain hidden even when set to always show above.</value>
-  </data>
-  <data name="Favoriten_Herz_auf_den_Kacheln_anzeigen_3f63524d" xml:space="preserve">
-    <value>Show favorite heart on tiles</value>
-  </data>
-  <data name="Zeigt_das_Favoriten_Herz_unten_rechts_auf_der_Ka_89fe7c81" xml:space="preserve">
-    <value>Shows the favorite heart at the bottom right of the tile. When off, it remains hidden even when set to always show above.</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Filmstrip tiles in the image's aspect ratio</value>
   </data>
@@ -9863,9 +9878,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>Mark edited photos</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>Shows an icon at the top of the tile when the photo has been edited, next to the one for rejected photos. In the photo wall it only appears while the mouse is over the tile.</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>Edited</value>
@@ -11114,9 +11126,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>Mark kept and rejected pictures</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>Shows a green thumbs up on kept and a red thumbs down on rejected pictures at the top of the tile. A click on it removes the mark. Rejected pictures stay dimmed even without the mark.</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>Info sidebar in fullscreen</value>

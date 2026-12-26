@@ -3988,23 +3988,71 @@
   <data name="Masken_Pinsel_Maske_malen_weiche_Kante_Hinzuf_ge_49a30454" xml:space="preserve">
     <value>Pincel de máscara: pinte uma máscara (borda suave, adicionar/subtrair) — como sobreposição vermelha</value>
   </data>
-  <data name="Bewertungssterne_immer_anzeigen_a4803ddc" xml:space="preserve">
-    <value>Mostrar sempre as estrelas de avaliação</value>
+  <data name="Bewertungssterne_auf_der_Kachel_158a5a3b" xml:space="preserve">
+    <value>Estrelas de avaliação no bloco</value>
   </data>
-  <data name="Zeigt_die_Sterne_auf_der_Kachel_dauerhaft_an_sta_c8f5548f" xml:space="preserve">
-    <value>Mostra as estrelas no bloco permanentemente em vez de apenas ao passar o rato.</value>
+  <data name="Zeichen_und_Kn_pfe_auf_der_Kachel_8fd91642" xml:space="preserve">
+    <value>Marcas e botões no bloco</value>
   </data>
-  <data name="Favoriten_Herz_immer_anzeigen_e964c9bc" xml:space="preserve">
-    <value>Mostrar sempre o coração de favorito</value>
+  <data name="Legt_f_r_jedes_Zeichen_fest_ob_es_immer_erst_bei_894c01f2" xml:space="preserve">
+    <value>Define para cada marca se aparece sempre, só ao passar o rato ou nunca. Aplica-se a todas as vistas da galeria.</value>
   </data>
-  <data name="Zeigt_das_Favoriten_Herz_auf_der_Kachel_dauerhaf_6879f048" xml:space="preserve">
-    <value>Mostra o coração de favorito no bloco permanentemente em vez de apenas ao passar o rato.</value>
+  <data name="Metadaten_Symbole_auf_der_Kachel_c469e355" xml:space="preserve">
+    <value>Ícones de metadados no bloco</value>
   </data>
-  <data name="Metadaten_Symbole_immer_anzeigen_40270b2b" xml:space="preserve">
-    <value>Mostrar sempre os ícones de metadados</value>
+  <data name="Die_Symbole_f_r_EXIF_IPTC_XMP_und_ICC_31f691b8" xml:space="preserve">
+    <value>Os ícones de EXIF, IPTC, XMP e ICC.</value>
   </data>
-  <data name="Zeigt_die_Metadaten_Symbole_EXIF_IPTC_XMP_ICC_au_b5e647fb" xml:space="preserve">
-    <value>Mostra os ícones de metadados (EXIF, IPTC, XMP, ICC) no bloco permanentemente em vez de apenas ao passar o rato.</value>
+  <data name="Ein_Symbol_oben_auf_der_Kachel_wenn_das_Bild_bea_336210ee" xml:space="preserve">
+    <value>Um ícone no topo do bloco quando a imagem foi editada. Um clique nele abre o editor.</value>
+  </data>
+  <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
+    <value>Um polegar verde para cima nas imagens mantidas e um polegar vermelho para baixo nas rejeitadas. Um clique retira a marcação. As imagens rejeitadas continuam esbatidas mesmo sem a marca.</value>
+  </data>
+  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
+    <value>Botão de reprodução no bloco</value>
+  </data>
+  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
+    <value>O botão no centro dos vídeos e das imagens em movimento. Sem ele, um duplo clique abre o vídeo.</value>
+  </data>
+  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
+    <value>Marca de pilha no bloco</value>
+  </data>
+  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
+    <value>A marca nas séries e nos pares RAW+JPEG com o número de imagens. Sem ela, uma pilha pode ser aberta pelo menu do botão direito.</value>
+  </data>
+  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
+    <value>Marca de imagens inacessíveis</value>
+  </data>
+  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
+    <value>Aparece nas imagens cuja unidade não está ligada ou cuja pasta falta.</value>
+  </data>
+  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
+    <value>Nitidez em séries no bloco</value>
+  </data>
+  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
+    <value>A barra de nitidez e as indicações nas fotografias de uma série.</value>
+  </data>
+  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
+    <value>No mural de fotografias, oculta estrelas, coração, ações rápidas, ícones de metadados, círculo de seleção, botão de reprodução e a marca de imagens editadas até o rato estar sobre o bloco, mesmo que acima estejam em Sempre. As restantes marcas continuam visíveis.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_der_Kachel_6414bda4" xml:space="preserve">
+    <value>Coração de favorito no bloco</value>
+  </data>
+  <data name="Schnellaktionen_auf_der_Kachel_18ca1425" xml:space="preserve">
+    <value>Ações rápidas no bloco</value>
+  </data>
+  <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
+    <value>Os botões para ver, ajustar e eliminar, no navegador também para transferir.</value>
+  </data>
+  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
+    <value>Círculo de seleção no bloco</value>
+  </data>
+  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
+    <value>O círculo no canto superior direito para selecionar. Com Nunca, as imagens selecionadas continuam reconhecíveis pela moldura colorida. Várias imagens podem então ser selecionadas com o teclado e o rato, mas não num ecrã tátil.</value>
+  </data>
+  <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
+    <value>Ao passar o rato</value>
   </data>
   <data name="Als_Bild_kopieren_f707a88e" xml:space="preserve">
     <value>Copiar como imagem</value>
@@ -8995,9 +9043,6 @@
   <data name="Symbole_der_Fotowand_nur_beim_berfahren_24eca313" xml:space="preserve">
     <value>Ícones do mural de fotos só ao passar o rato</value>
   </data>
-  <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
-    <value>Oculta no mural de fotos as estrelas, o coração, os ícones de metadados, o círculo de seleção e o botão de reprodução até o rato estar sobre a miniatura. Também se aplica aos ícones definidos acima para estarem sempre visíveis.</value>
-  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Miniaturas da tira de filme na proporção da imagem</value>
   </data>
@@ -9813,9 +9858,6 @@
   </data>
   <data name="Bearbeitete_Bilder_kennzeichnen_6a725b2e" xml:space="preserve">
     <value>Marcar fotos editadas</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_ein_Symbol_wenn_das_Bi_626f9519" xml:space="preserve">
-    <value>Mostra um ícone no topo da miniatura quando a foto foi editada, ao lado do das fotos rejeitadas. No mural de fotos só aparece enquanto o rato está sobre a miniatura.</value>
   </data>
   <data name="Bearbeitet_4107bb88" xml:space="preserve">
     <value>Editada</value>
@@ -11064,9 +11106,6 @@
   </data>
   <data name="Behalten_und_Verworfen_kennzeichnen_70dbba3a" xml:space="preserve">
     <value>Assinalar fotos mantidas e rejeitadas</value>
-  </data>
-  <data name="Zeigt_oben_auf_der_Kachel_einen_gr_nen_Daumen_na_94b70d61" xml:space="preserve">
-    <value>Mostra no topo da miniatura um polegar verde para cima nas fotos mantidas e um polegar vermelho para baixo nas rejeitadas. Um clique nele retira a marcação. As fotos rejeitadas continuam escurecidas mesmo sem o sinal.</value>
   </data>
   <data name="Info_Leiste_im_Vollbild_88539942" xml:space="preserve">
     <value>Barra de informações em ecrã inteiro</value>
