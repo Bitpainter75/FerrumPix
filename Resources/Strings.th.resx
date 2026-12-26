@@ -15767,4 +15767,7 @@
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>คำนวณบนโปรเซสเซอร์: {0} ไม่มีหน่วยความจำของตัวเอง หรือไม่ทราบขนาด เลือกการ์ดจออื่นได้ในการตั้งค่าที่หัวข้อสมรรถนะ</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>คำนวณบนโปรเซสเซอร์ เพราะการ์ดจอมีหน่วยความจำว่างไม่พอ</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>คำนวณบนโปรเซสเซอร์ เพราะใช้การ์ดจอสำหรับงานนี้ไม่ได้</value></data>
+  <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>ไม่พบการ์ดจอ</value></data>
+  <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>จะตรวจพบเมื่อเปิดใช้โมเดล</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>ใช้กับโมเดล การแก้ไขภาพ และการซ้อนโฟกัส</value></data>
 </root>

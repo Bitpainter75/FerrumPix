@@ -10,9 +10,10 @@
   the current one is being merged. JPEG and 8-bit PNG files are read faster, now also those with an embedded color
   profile. Merging such pictures to HDR or a panorama starts sooner as well.
 - **Choose the graphics card on Windows too.** On computers with several graphics cards, "Graphics card in use" now
-  also applies to image editing and focus stacks on Windows, as it already did on Linux. The choice is there even
-  if AI models do not use the graphics card, and "Automatic" takes the dedicated card instead of the one built into the
-  processor. It takes effect after a restart.
+  also applies to image editing and focus stacks on Windows, as it already did on Linux. "Automatic" takes the
+  dedicated card instead of the one built into the processor. It takes effect after a restart.
+- **See which graphics card was detected.** The settings and the setup assistant always show the card, even if there
+  is only one, or say that none was found.
 - **Focus stacks say where they were calculated.** The message at the end names the graphics card or the processor. If it
   was the processor although the graphics card is turned on, it also gives the reason.
 - **Faster HDR and panoramas.** The final panorama reuses the work already done for its preview, and changing the

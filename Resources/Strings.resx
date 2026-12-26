@@ -15742,4 +15742,7 @@
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Calculated on the processor: {0} has no memory of its own, or its size is unknown. You can choose another graphics card in the settings under Performance.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Calculated on the processor, because the graphics card did not have enough free memory.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Calculated on the processor, because the graphics card could not be used for it.</value></data>
+  <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>No graphics card detected</value></data>
+  <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Detected when the models are turned on</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>Applies to models, image editing and focus stacks.</value></data>
 </root>

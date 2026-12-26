@@ -15723,4 +15723,7 @@
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Calculé sur le processeur : {0} n'a pas de mémoire propre, ou elle est inconnue. Une autre carte graphique peut être choisie dans les réglages, sous Performances.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Calculé sur le processeur, car la carte graphique n'avait pas assez de mémoire libre.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Calculé sur le processeur, car la carte graphique n'était pas utilisable pour cela.</value></data>
+  <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Aucune carte graphique détectée</value></data>
+  <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Détectée à l'activation des modèles</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>S'applique aux modèles, à la retouche d'images et au focus stacking.</value></data>
 </root>

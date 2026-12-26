@@ -15763,4 +15763,7 @@
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Obliczono na procesorze: {0} nie ma własnej pamięci lub jest ona nieznana. Inną kartę graficzną można wybrać w ustawieniach w sekcji Wydajność.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Obliczono na procesorze, ponieważ na karcie graficznej było za mało wolnej pamięci.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Obliczono na procesorze, ponieważ karty graficznej nie dało się do tego użyć.</value></data>
+  <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Nie wykryto karty graficznej</value></data>
+  <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Zostanie wykryta po włączeniu modeli</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>Dotyczy modeli, edycji obrazów i stosów ostrości.</value></data>
 </root>

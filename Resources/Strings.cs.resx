@@ -15763,4 +15763,7 @@
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Vypočteno na procesoru: {0} nemá vlastní paměť, nebo není známa. Jinou grafickou kartu lze zvolit v nastavení v části Výkon.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Vypočteno na procesoru, protože na grafické kartě bylo málo volné paměti.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Vypočteno na procesoru, protože grafickou kartu k tomu nešlo použít.</value></data>
+  <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Nebyla rozpoznána žádná grafická karta</value></data>
+  <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Rozpozná se při zapnutí modelů</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>Platí pro modely, úpravy obrázků a skládání ostrosti.</value></data>
 </root>

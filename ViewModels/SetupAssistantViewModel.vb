@@ -111,21 +111,6 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Die erkannten Karten in einer Zeile, fuer die Seite zur Grafikkarte. Leer, solange
-        ''' sie nicht abgefragt sind; dann bleibt die Zeile weg (HasGpuNames).</summary>
-        Public ReadOnly Property GpuNames As String
-            Get
-                If _main.Settings Is Nothing Then Return ""
-                Return String.Join(", ", _main.Settings.GpuDeviceOptions.Where(Function(o) Not String.IsNullOrEmpty(o.Key)).Select(Function(o) o.Name))
-            End Get
-        End Property
-
-        Public ReadOnly Property HasGpuNames As Boolean
-            Get
-                Return GpuNames.Length > 0
-            End Get
-        End Property
-
         Private ReadOnly Property CurrentPage As String
             Get
                 Return _pages(_index)
@@ -195,7 +180,7 @@ Namespace ViewModels
             UpdateSteps()
             For Each name In {NameOf(IsWelcomePage), NameOf(IsAppearancePage), NameOf(IsEditorPage), NameOf(IsModelsPage),
                               NameOf(IsGpuPage), NameOf(IsDonePage), NameOf(CanGoBack), NameOf(ShowsNext),
-                              NameOf(NextText), NameOf(GpuNames), NameOf(HasGpuNames)}
+                              NameOf(NextText)}
                 Me.RaisePropertyChanged(name)
             Next
         End Sub

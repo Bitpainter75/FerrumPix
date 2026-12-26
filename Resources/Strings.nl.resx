@@ -15763,4 +15763,7 @@
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Berekend op de processor: {0} heeft geen eigen geheugen, of het is onbekend. Een andere grafische kaart is te kiezen in de instellingen onder Prestaties.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Berekend op de processor, omdat er te weinig geheugen vrij was op de grafische kaart.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Berekend op de processor, omdat de grafische kaart er niet voor te gebruiken was.</value></data>
+  <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Geen grafische kaart gevonden</value></data>
+  <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Wordt herkend bij het inschakelen van de modellen</value></data>
+  <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>Geldt voor modellen, beeldbewerking en focusstapels.</value></data>
 </root>
