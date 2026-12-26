@@ -20,6 +20,8 @@
   projection updates the preview sooner. HDR merging takes less time as well.
 - **Faster merging with AI denoising.** Focus stacks, HDR, panoramas and the conversion to linear DNG take less time
   when noise is removed with AI. Focus stacks gain the most, as long as enough memory is free.
+- **Printing several copies.** A picture printed more than once is now developed only once, also across several
+  pages. This saves the most time with RAW files.
 - **Thumbnails stay when you leave a folder.** Going back to a folder shows them right away, and opening
   folders on network drives needs far fewer file requests. The footer now counts only thumbnails that are
   being created, not finished ones that are just being loaded.
