@@ -330,7 +330,8 @@ Namespace Services
             Dim modelOnCard = loadDenoises AndAlso GpuAccelerationService.ShouldUse
             Dim keeping As IDisposable = Nothing
             Try
-                If modelOnCard AndAlso allowCard Then
+                ' Mischt die Karte sicher nicht, bleiben unbenutzte Modelle freigebbar: das Entrauschen braucht den Platz.
+                If modelOnCard AndAlso allowCard AndAlso FocusStackGpu.MayMerge(expectedWidth, expectedHeight, If(frames?.Count, 0)) Then
                     FocusStackGpu.MakeRoomBeforeDenoising(expectedWidth, expectedHeight)
                     keeping = GpuMemoryBudget.KeepSessions()
                 End If
@@ -403,6 +404,8 @@ Namespace Services
             Dim reports = Enumerable.Range(0, count).Select(Function(i) New FocusStackFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
 
             Dim loadDenoises = denoisingAhead IsNot Nothing
+            ' Nach einem Speichermangel liest der Lauf bis zum Ende selbst, auch wenn die Karte mischt.
+            Dim oneByOne = False
             ' Ab der Bezugsaufnahme nach hinten, dann nach vorn; je Richtung startet die Kette neu.
             Dim order As New List(Of Integer)()
             For i = referenceIndex + 1 To count - 1
@@ -445,7 +448,7 @@ Namespace Services
                     DiagnosticLogService.LogException("FocusStackLookAhead", ex)
                     denoisingAhead.Dispose()
                     denoisingAhead = Nothing
-                    loadDenoises = False
+                    oneByOne = True
                     readByRun = True
                     ReleaseUnused(ReleasePixels, endOfFrame:=True)
                 End Try
@@ -718,7 +721,7 @@ Namespace Services
                 End Sub
             ' Entrauscht das Lesen und mischt der Prozessor, werden die naechsten beiden Aufnahmen nur gelesen, waehrend
             ' diese hier ausgerichtet und gemischt wird.
-            Dim ahead = If(denoisingAhead, If(gpu Is Nothing OrElse DecodeGate.IsHeldByCurrentThread, Nothing, New FocusStackLookAhead(denoises:=False)))
+            Dim ahead = If(denoisingAhead, If(oneByOne OrElse gpu Is Nothing OrElse DecodeGate.IsHeldByCurrentThread, Nothing, New FocusStackLookAhead(denoises:=False)))
             Dim onlyRead = gpu Is Nothing
             Dim aheadBytes = pixelCount * (BytesPerPixel + If(onlyRead, 0L, FocusStackLookAhead.ExtraBytesPerPixel) +
                                            If(loadDenoises, FocusStackLookAhead.ExtraDenoiseBytesPerPixel, 0L))
@@ -831,7 +834,7 @@ Namespace Services
                             ' Die Nachbarin kam aus einem gemerkten Paar ohne Ausrichtungsbild (die Kette lief
                             ' anders als vorab nachgespielt): einmal neu laden.
                             Dim source = frames(chainPrevious)
-                            Dim again = If(ahead Is Nothing, source.Load?.Invoke(), ahead.ReadBeside(Function() source.Load?.Invoke()))
+                            Dim again = If(ahead Is Nothing, source.Load?.Invoke(), ahead.ReadBeside(Function() source.Load?.Invoke(), cancellation))
                             If again IsNot Nothing AndAlso again.Pixels IsNot Nothing AndAlso again.Width = width AndAlso again.Height = height Then
                                 previousAlignment = ImageAlignmentService.BuildImage(again.Pixels, width, height, parallel:=parallel)
                             End If

@@ -16,7 +16,9 @@
   says so. Removing ghosts and masks for single shots are still calculated on the processor.
 - **Choose what appears on gallery tiles.** Under Settings, Gallery, these can be shown always, only on hover or
   never: stars, heart, quick actions, the delete button, metadata icons and the marks for edited, kept and rejected
-  pictures. Your previous settings stay as they were. Thanks to nwgat for the idea and the first version.
+  pictures. Your previous settings stay as they were, with one exception: in the photo wall, the mark for edited
+  pictures now also follows "Show photo wall icons only on hover". If that is off, it can stay visible there.
+  Thanks to nwgat for the idea and the first version.
 
 ## 1.0.6
 

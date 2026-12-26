@@ -128,9 +128,14 @@ Namespace Services
             _last = entry
         End Sub
 
-        ''' <summary>Liest auf dem Faden des Laufs, auch waehrend hier noch Aufnahmen laufen: das Modell nimmt trotzdem nur
-        ''' eine zur selben Zeit.</summary>
-        Public Function ReadBeside(Of T)(read As Func(Of T)) As T
+        ''' <summary>Liest auf dem Faden des Laufs. Wartet vorher, bis die begonnenen Aufnahmen gelesen sind: der
+        ''' Zwischenspeicher der RAWs hat nur einen Platz, und beide naehmen einander die Daten weg. Ein Fehler der
+        ''' begonnenen kommt erst bei <see cref="Take"/> an. Ein Abbruch beendet das Warten.</summary>
+        Public Function ReadBeside(Of T)(read As Func(Of T), cancellation As CancellationToken) As T
+            For Each entry In _pending
+                ' WaitAny wirft den Fehler der Aufnahme nicht, nur den Abbruch.
+                Task.WaitAny(New Task() {entry.Read}, cancellation)
+            Next
             Return If(_model Is Nothing, read(), New ModelTurn(_model).Run(read))
         End Function
 

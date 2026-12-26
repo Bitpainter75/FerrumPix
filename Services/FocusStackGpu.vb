@@ -222,11 +222,20 @@ Namespace Services
             Return Nothing
         End Function
 
-        ''' <summary>Vor einem Lauf mit Entrauschen: solange noch kein Netz rechnet, lassen sich andere Modelle von der
+        ''' <summary>Kommt die Karte zum Mischen infrage? Nur was vor dem Lesen und ohne Frage an die Karte feststeht;
+        ''' die ganze Antwort gibt <see cref="Refusal"/>. Unbekannte Masse (0) schliessen nichts aus.</summary>
+        Friend Shared Function MayMerge(width As Integer, height As Integer, frameCount As Integer) As Boolean
+            If OperatingSystem.IsMacOS() OrElse Not GpuImageService.Enabled OrElse _blockedReason.Length > 0 Then Return False
+            If frameCount > MaximumFrames Then Return False
+            If width <= 0 OrElse height <= 0 Then Return True
+            Return CLng(width) * height >= If(MinimumPixelsForChecks, MinimumPixels) AndAlso
+                   Math.Max(width, height) <= MaximumSide AndAlso Math.Min(width, height) >= 64
+        End Function
+
+        ''' <summary>Vor einem Lauf mit Entrauschen, bei dem die Karte mischen darf (<see cref="MayMerge"/>): solange noch kein Netz rechnet, lassen sich andere Modelle von der
         ''' Karte nehmen, falls Netz und Mischen zusammen sonst keinen Platz haben.</summary>
         Friend Shared Sub MakeRoomBeforeDenoising(width As Integer, height As Integer)
-            If OperatingSystem.IsMacOS() OrElse Not GpuImageService.Enabled OrElse _blockedReason.Length > 0 Then Return
-            If CLng(width) * height < If(MinimumPixelsForChecks, MinimumPixels) OrElse Not GpuMemoryBudget.HoldsMoreThanDenoising() Then Return
+            If width <= 0 OrElse height <= 0 OrElse Not GpuMemoryBudget.HoldsMoreThanDenoising() Then Return
             Dim free = FreeMiBNow()
             If free > 0 AndAlso free < NeededMiB(width, height) + DenoisingMiB + Volatile.Read(_requiredSpareMiB) Then GpuMemoryBudget.ReleaseIdle()
         End Sub
