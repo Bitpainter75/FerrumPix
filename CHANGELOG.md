@@ -33,6 +33,8 @@
   used in nearly black areas. The choice there is now stable.
 - **Map after opening a folder.** With only a few new pictures the map could stay empty until you switched
   the view.
+- **Missing camera data.** When a camera or program had written invalid characters into the XMP data, lens, time
+  zone and technical details of the picture were missing. They are read now.
 - **SVG files.** FerrumPix shows only what is inside the file itself and no longer loads images, styles or
   fonts from the internet or from other files.
 - **Gradient masks.** A slightly shaky click no longer leaves an empty gradient mask and layer behind. A new

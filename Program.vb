@@ -29,6 +29,7 @@ Module Program
         ' Spaetere zu spaet sein kann: die eigene HarfBuzz muss gebunden sein, bevor irgendetwas
         ' die des Systems hereinholt. Siehe TextShapingPreload.
         TextShapingPreload.Apply()
+        LegacyEncodings.Register()
 
         ' DER PROTOKOLLSCHALTER DANACH, noch vor allem anderen. Er ist fuer den Fall gebaut, in dem
         ' die Anwendung ueberhaupt nicht hochkommt: das Protokoll liegt ab Werk aus und laesst sich
