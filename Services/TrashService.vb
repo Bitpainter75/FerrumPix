@@ -28,6 +28,7 @@ Namespace Services
             ' Geloescht heisst auch: keine Freigabe per Link zeigt den Pfad mehr, auch nicht, wenn
             ' spaeter eine andere Datei dort liegt (ShareStore).
             ShareStore.ForgetPath(path)
+            Models.ImageItem.ForgetRetainedThumbnails(path)
             Return True
         End Function
 

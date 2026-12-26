@@ -79,7 +79,7 @@ Namespace Services
         ''' geschrieben wird er weiter aus der Datei.</summary>
         Public Property Copyright As String = ""
 
-        ''' <summary>Die Bewertung aus dem XMP IN der Datei (ExifData.XmpRating), Nothing ohne. Keine
+        ''' <summary>Die Bewertung IN der Datei (ExifData.XmpRating), Nothing ohne. Keine
         ''' Katalogspalte: <see cref="LibraryService.SyncExifData"/> uebernimmt sie nach der Regel des
         ''' Katalogs, wenn es den Frische-Stempel schreibt.</summary>
         Public Property EmbeddedRating As Integer?
@@ -238,6 +238,8 @@ Namespace Services
         Public Property EmbeddedLongitude As Double?
         Public Property Copyright As String = ""
         Public Property Software As String = ""
+        ''' <summary>Die Bewertung IN der Datei: aus dem XMP, bei einer RAF ohne XMP-Bewertung aus dem
+        ''' Herstellerblock (FujifilmMakernoteRating). Nothing ohne Angabe.</summary>
         Public Property XmpRating As Integer?
         ''' <summary>Das Farbetikett aus dem XMP der Datei als Hex-Wert der Palette, leer ohne oder bei
         ''' einer Beschriftung, die keine unserer Farben nennt.</summary>
@@ -713,6 +715,13 @@ Namespace Services
                 Else
                     CollectMetadataTags(metaDirectories, data, includeExif:=True, includeIptc:=True,
                                         includeXmp:=True, includeIcc:=True)
+                End If
+                ' Nur bei einer RAF, die wir nie beschreiben. In ein JPEG schreibt die Anwendung ihre
+                ' Bewertung selbst, und "keine" heisst dort, dass das Feld fehlt: ein dort entfernter
+                ' Stern kaeme sonst beim naechsten Einlesen aus dem Herstellerblock zurueck.
+                If Not data.XmpRating.HasValue AndAlso
+                   String.Equals(Path.GetExtension(imagePath), ".raf", StringComparison.OrdinalIgnoreCase) Then
+                    data.XmpRating = FujifilmMakernoteRating(metaDirectories)
                 End If
 
                 data.DateTaken = GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeOriginal)
@@ -1276,13 +1285,18 @@ Namespace Services
         ''' heif 4, avif 2, jpeg 2, mov 2 und die uebrigen mit 1: die Koordinate aus dem eingebetteten
         ''' XMP und aus dem Video (<see cref="EmbeddedCoordinates"/>). Ohne die Erhoehung fehlten
         ''' schon eingelesene Dateien weiter auf der Karte. Die RAW-Formate der Hersteller bleiben
-        ''' aus: dorthin schreibt kaum ein Programm XMP, und ihr Neulesen ist das teuerste.</summary>
+        ''' aus: dorthin schreibt kaum ein Programm XMP, und ihr Neulesen ist das teuerste.
+        '''
+        ''' raf 1: die in der Kamera vergebenen Sterne aelterer Gehaeuse
+        ''' (<see cref="FujifilmMakernoteRating"/>). Ohne die Erhoehung bekaemen sie nur neue
+        ''' Fotos.</summary>
         Private Shared ReadOnly ReaderVersions As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
             {".heic", "heif4"}, {".heif", "heif4"}, {".hif", "heif4"}, {".avif", "heif2"},
             {".jpg", "jpeg2"}, {".jpeg", "jpeg2"}, {".jpe", "jpeg2"}, {".jfif", "jpeg2"},
             {".mov", "mov2"}, {".mp4", "mp41"}, {".m4v", "mp41"},
             {".png", "png1"}, {".webp", "webp1"}, {".tif", "tiff1"}, {".tiff", "tiff1"},
-            {".dng", "dng1"}, {".jxl", "jxl1"}, {".psd", "psd1"}, {".psb", "psd1"}
+            {".dng", "dng1"}, {".jxl", "jxl1"}, {".psd", "psd1"}, {".psb", "psd1"},
+            {".raf", "raf1"}
         }
 
         ''' <summary>Der Formatstempel fuer eine bestimmte Datei: <see cref="CurrentSummaryFormat"/>,
@@ -2057,6 +2071,22 @@ Namespace Services
                     Dim percent = ParseXmpNumber(ReadXmpProperty(xmpDirectory, ns, "Rating"))
                     If percent.HasValue Then Return StarsFromPercent(percent.Value)
                 Next
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Rating im Herstellerblock von Fujifilm, 0 bis 5.</summary>
+        Private Const TagFujifilmRating As Integer = &H1431
+
+        ''' <summary>Die in der Kamera vergebenen Sterne aus dem Herstellerblock einer RAF. Aeltere
+        ''' Gehaeuse fuehren sie nur dort, neuere schreiben stattdessen xmp:Rating in das eingebettete
+        ''' JPEG. Das Feld steht auch in jedem unbewerteten Foto, mit 0: das heisst keine Angabe, ebenso
+        ''' jeder Wert ueber 5.</summary>
+        Private Shared Function FujifilmMakernoteRating(directories As IEnumerable(Of MetadataExtractor.Directory)) As Integer?
+            If directories Is Nothing Then Return Nothing
+            For Each makernote In directories.OfType(Of FujifilmMakernoteDirectory)()
+                Dim stars As Integer
+                If makernote.TryGetInt32(TagFujifilmRating, stars) AndAlso stars >= 1 AndAlso stars <= 5 Then Return stars
             Next
             Return Nothing
         End Function

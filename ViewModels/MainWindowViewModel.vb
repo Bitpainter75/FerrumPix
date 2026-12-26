@@ -7959,6 +7959,7 @@ Namespace ViewModels
 
             If IO.File.Exists(itemPath) Then
                 IO.File.Delete(itemPath)
+                ImageItem.ForgetRetainedThumbnails(itemPath)
                 ReportFailedCompanionDeletion(RawSidecarService.AccompanyDelete(itemPath, useTrash:=False))
             ElseIf IO.Directory.Exists(itemPath) Then
                 IO.Directory.Delete(itemPath, True)

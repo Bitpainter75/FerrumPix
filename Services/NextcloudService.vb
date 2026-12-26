@@ -2184,6 +2184,12 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Liegt die Kachel dieser Aufnahme schon auf der Platte? Fragt nie den Server. Ohne
+        ''' Etag wird nichts abgelegt.</summary>
+        Friend Shared Function HasCachedThumbnail(fileId As String, etag As String) As Boolean
+            Return Not String.IsNullOrEmpty(etag) AndAlso IO.File.Exists(CacheFilePath(fileId, etag, ThumbnailSize))
+        End Function
+
         ''' <summary>Ablage einer Kachel. Der ETAG steckt im Namen: aendert sich das Foto auf dem
         ''' Server, aendert sich sein Etag, und die alte Kachel wird nicht mehr gefunden. Damit
         ''' braucht es keine Gueltigkeitsdauer und keinen Abgleich - eine veraltete Kachel kann gar

@@ -1260,6 +1260,7 @@ Namespace Services
             Next
             Dim ignoredList As CachedVariantList = Nothing
             _variantListCache.TryRemove(sidecar, ignoredList)
+            FolderRecipeListing.Discard(Path.GetDirectoryName(sidecar))
         End Sub
 
         Private Shared Function NormalizeKeywords(keywords As IEnumerable(Of String)) As List(Of String)
@@ -2943,6 +2944,10 @@ Namespace Services
                 Dim masks = If(look Is Nothing, 0, XmpMaskService.AddToRecipe(look, xmpText, rawPath))
                 If look Is Nothing OrElse (spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
                 ApplyImportedRecipeStart(look, rawPath, xmpText)
+                ' Eine Drehung im Referenzprogramm steht nur in dessen Katalog, nicht in den Reglern der
+                ' Beistelldatei. Sie muss hier mit: mit der neuen .fpxmp ist der Weg ueber den Katalog zu.
+                Dim turn = ForeignCatalogTurn(rawPath, ForeignCatalogService.Lookup(rawPath))
+                If turn IsNot Nothing Then look.GeometryOperations.Add(turn)
                 ' Nur anlegen, wenn noch immer keine .fpxmp da ist: zwischen der Pruefung oben und
                 ' hier kann eine entstanden sein, und ein eigenes Rezept wird NIE ueberschrieben.
                 ' Bearbeitet: die Uebernahme laeuft nur, wenn die fremde Datei Regler setzt.
@@ -2954,7 +2959,9 @@ Namespace Services
 
         ''' <summary>Dasselbe fuer die Entwicklung aus einem Katalog des Referenzprogramms (ForeignCatalogService):
         ''' EINMALIG in eine neue .fpxmp, nur fuer RAW und PSD ohne eigene, und nur fuer ein Foto, das
-        ''' das Referenzprogramm selbst als bearbeitet fuehrt. Ohne die letzte Bedingung bekaeme jedes Foto des
+        ''' das Referenzprogramm selbst als bearbeitet fuehrt oder das dort gedreht oder gespiegelt wurde
+        ''' (<see cref="ForeignCatalogTurn"/>; ohne Bearbeitung mit den Startwerten der Datei, wie beim
+        ''' Drehen im Betrachter). Ohne die letzte Bedingung bekaeme jedes Foto des
         ''' Katalogs eine .fpxmp, denn auch eine unbearbeitete Entwicklung traegt dort Werte (die
         ''' Vorgaben fuer Schaerfe und Rauschminderung). Die Lua-Tabelle wird vorher in ein XMP mit
         ''' denselben Schluesseln gebracht, uebersetzt wird sie dann vom selben Leser wie eine
@@ -2964,19 +2971,72 @@ Namespace Services
             If Exists(rawPath) Then Return False
             Try
                 Dim entry = ForeignCatalogService.Lookup(rawPath)
-                If entry Is Nothing OrElse Not entry.Edited Then Return False
-                Dim xmp = ForeignCatalogService.DevelopAsXmp(entry)
-                If String.IsNullOrEmpty(xmp) Then Return False
-                Dim look = XmpPresetService.LoadLookFromText(xmp, imagePath:=rawPath)
-                Dim spots = If(look Is Nothing, 0, XmpRetouchService.AddToRecipe(look, xmp, rawPath))
-                Dim masks = If(look Is Nothing, 0, XmpMaskService.AddToRecipe(look, xmp, rawPath))
-                If look Is Nothing OrElse (spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
-                ApplyImportedRecipeStart(look, rawPath, xmp)
+                If entry Is Nothing Then Return False
+                Dim xmp = If(entry.Edited, ForeignCatalogService.DevelopAsXmp(entry), "")
+                ' Bearbeitet, aber gerade nicht zu lesen (Katalog offen, Speicher weg): dann auch die
+                ' Drehung nicht. Sie legte die .fpxmp an, und die Entwicklung kaeme nie mehr.
+                If entry.Edited AndAlso String.IsNullOrEmpty(xmp) Then Return False
+                Dim turn = ForeignCatalogTurn(rawPath, entry)
+                Dim look = If(entry.Edited, ForeignCatalogDevelopment(rawPath, xmp), Nothing)
+                If look Is Nothing Then
+                    If turn Is Nothing Then Return False
+                    look = StartValuesFor(rawPath)
+                    ' Trug die Entwicklung nur Masken ohne Gegenstueck, nennt das Rezept ihre Zahl:
+                    ' mit der .fpxmp wird der Katalog danach nicht mehr gefragt (ForeignMasksLeftOut).
+                    If xmp.Length > 0 Then look.ForeignMasksSkipped = XmpMaskService.Parse(xmp).Skipped
+                End If
+                If turn IsNot Nothing Then look.GeometryOperations.Add(turn)
                 Return TryWrite(rawPath, look, requireAbsent:=True, edited:=True)
             Catch ex As Exception
                 DiagnosticLogService.LogException("ForeignCatalog.Entwicklung", ex)
                 Return False
             End Try
+        End Function
+
+        ''' <summary>Die Entwicklung aus dem Katalog als neues Rezept, oder Nothing, wenn sie nichts
+        ''' enthaelt, was hier etwas aendert.</summary>
+        Private Shared Function ForeignCatalogDevelopment(rawPath As String, xmp As String) As ImageAdjustments
+            Dim look = XmpPresetService.LoadLookFromText(xmp, imagePath:=rawPath)
+            If look Is Nothing Then Return Nothing
+            Dim spots = XmpRetouchService.AddToRecipe(look, xmp, rawPath)
+            Dim masks = XmpMaskService.AddToRecipe(look, xmp, rawPath)
+            If spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look) Then Return Nothing
+            ApplyImportedRecipeStart(look, rawPath, xmp)
+            Return look
+        End Function
+
+        ''' <summary>Die Vierteldrehung und Spiegelung, die ein Foto im Referenzprogramm bekommen hat, als
+        ''' Geometrieschritt; Nothing ohne eine. Der Katalog nennt die ENDGUELTIGE Lage, unser Bild steht
+        ''' schon in der Lage der Datei: uebernommen wird nur der Unterschied, sonst zaehlte die Drehung
+        ''' der Kamera doppelt. Retusche und Masken liegen im Quellraum und wandern mit dem Schritt mit.
+        '''
+        ''' Gefragt wird das EXIF der Datei, und nur wenn der Katalog davon abweicht, auch LibRaw. Stimmt
+        ''' eine der beiden Angaben mit dem Katalog ueberein, wurde nicht gedreht. Widersprechen sie
+        ''' einander, ist unklar, von wo aus gedreht wurde; dann bleibt das Foto, wie es ist.</summary>
+        Private Shared Function ForeignCatalogTurn(rawPath As String, entry As ForeignCatalogService.CatalogEntry) As GeometryOperation
+            If entry Is Nothing OrElse entry.Orientation = 0 Then Return Nothing
+            Dim file = VariantKey.FileOf(rawPath)
+            Dim current = ImageOrientationService.ReadExifOrientation(file)
+            If current = entry.Orientation Then Return Nothing
+            If RawPreviewService.IsSupportedRaw(file) Then
+                Dim facts = RawDecodeService.ReadFileMetadata(file)
+                If facts Is Nothing OrElse facts.Flip < 0 OrElse facts.Flip > 7 Then Return Nothing
+                ' LibRaws flip als EXIF-Wert: Bit 1 spiegelt die Spalten, Bit 2 die Zeilen, Bit 4
+                ' tauscht die Achsen.
+                Dim decoded = {1, 2, 4, 3, 5, 8, 6, 7}(facts.Flip)
+                If decoded = entry.Orientation Then Return Nothing
+                If current = 0 Then current = decoded
+                If current <> decoded Then
+                    DiagnosticLogService.LogAlways("ForeignCatalog",
+                        $"Lage unklar (EXIF {current}, Decode {decoded}, Katalog {entry.Orientation}), Drehung nicht uebernommen: {Path.GetFileName(file)}")
+                    Return Nothing
+                End If
+            End If
+            Dim turn = ForeignCatalogService.TurnBetween(current, entry.Orientation)
+            If turn.Degrees = 0 AndAlso Not turn.Mirrored Then Return Nothing
+            Return New GeometryOperation With {
+                .Kind = "transform",
+                .Adjustments = New ImageAdjustments With {.RotationDegrees = turn.Degrees, .FlipHorizontal = turn.Mirrored}}
         End Function
 
         ''' <summary>Wie viele Masken der fremden Entwicklung dieser Datei nicht ankamen, fuer die

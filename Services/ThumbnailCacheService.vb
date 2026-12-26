@@ -273,6 +273,7 @@ Namespace Services
         ''' daneben, ohne Einstellung: das Rezept ist die Bearbeitung, und ohne sie zeigte die Kachel
         ''' ein anderes Bild als Betrachter und Editor.</summary>
         Private Shared Function RendersRecipeTile(filePath As String) As Boolean
+            If _knownWithoutRecipe Then Return False
             Return Not RawPreviewService.IsSupportedRaw(filePath) AndAlso RawSidecarService.HasRecipeBeside(filePath)
         End Function
 
@@ -306,6 +307,7 @@ Namespace Services
         ''' (LensDataService.MatchingRevision) gehoert dazu: eine neue Regel kann einer Datei ein
         ''' anderes Profil geben, ohne dass Datei oder Rezept sich aendern.</summary>
         Private Shared Function DevelopedThumbnailSuffix(filePath As String) As String
+            If _knownWithoutRecipe Then Return ""
             If RendersRecipeTile(filePath) Then
                 ' Nicht-RAW mit Rezept: immer gerechnet, eine Kameravorschau gibt es dort nicht. Der
                 ' Zeitstempel der .fpxmp gehoert in den Namen, sonst bliebe die Kachel nach einer
@@ -480,6 +482,75 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Der Aufrufer weiss schon, dass neben der Datei keine .fpxmp liegt: der Name der
+        ''' Kachel wird dann ohne Blick auf die Platte gebildet. Je Faden und nur waehrend
+        ''' <see cref="LoadCached"/> und <see cref="CurrentTileName"/>. NIE BEIM SCHREIBEN: dort wird
+        ''' immer gefragt.</summary>
+        <ThreadStatic>
+        Private Shared _knownWithoutRecipe As Boolean
+
+        ''' <summary>Der Name der Kachel, die der letzte Aufruf von <see cref="LoadCached"/> oder
+        ''' <see cref="CreateOrUpdate"/> auf diesem Faden geliefert hat. Nothing, wenn das Bild keine
+        ''' gueltige Kachel ist (veraltet, ohne Speicher gerechnet).</summary>
+        <ThreadStatic>
+        Private Shared _lastTileName As String
+
+        ''' <summary>Liefert <see cref="_lastTileName"/> und vergisst ihn.</summary>
+        Friend Shared Function TakeLastTileName() As String
+            Dim name = _lastTileName
+            _lastTileName = Nothing
+            Return name
+        End Function
+
+        ''' <summary>Der Name, den die Kachel dieser Datei JETZT haben muss, oder "", wenn es fuer sie
+        ''' keine gibt. Wer ein Bild behalten hat, vergleicht damit, ob es noch gilt: im Namen steckt
+        ''' alles, was darueber entscheidet (<see cref="BuildCacheFileName"/>).</summary>
+        Friend Shared Function CurrentTileName(key As String, lastWriteTime As DateTime, fileSize As Long,
+                                               knownWithoutRecipe As Boolean) As String
+            Dim previousKnown = _knownWithoutRecipe
+            _knownWithoutRecipe = knownWithoutRecipe
+            Try
+                Return WithVariantOf(key,
+                    Function(file)
+                        If String.IsNullOrEmpty(file) OrElse ShouldSkipCache(file) Then Return ""
+                        Dim enabled As Boolean
+                        Dim quality As Integer
+                        GetCachedSettings(enabled, quality)
+                        If Not enabled Then Return ""
+                        Return BuildCacheFileName(file, ImageHashFor(file), lastWriteTime, fileSize, quality, CurrentCacheWidth())
+                    End Function)
+            Finally
+                _knownWithoutRecipe = previousKnown
+            End Try
+        End Function
+
+        ''' <summary>Muss die Kachel dieser Datei erst gerechnet werden, oder liegt sie schon im
+        ''' Speicher? Nur fuer die Anzeige, wie viele noch entstehen: gefragt wird allein das
+        ''' Namensverzeichnis des oertlichen Cache-Ordners, nie die Quelle oder ihre Begleitdatei. Eine
+        ''' Kachel, die nur wegen ihres Rezepts veraltet ist, gilt hier deshalb als vorhanden; das
+        ''' merkt erst der Lader. <paramref name="lastWriteTime"/> ohne Wert: Dateidaten unbekannt,
+        ''' dann zaehlt jede Kachel des Bildes.</summary>
+        Friend Shared Function NeedsBuild(key As String, lastWriteTime As DateTime?, fileSize As Long,
+                                          cacheScopeId As String) As Boolean
+            Return WithVariantOf(key,
+                Function(file)
+                    If String.IsNullOrEmpty(file) Then Return False
+                    If ShouldSkipCache(file) Then Return True
+                    Dim enabled As Boolean
+                    Dim quality As Integer
+                    GetCachedSettings(enabled, quality)
+                    If Not enabled Then Return True
+                    Dim folderId = ResolveCacheId(IO.Path.GetDirectoryName(file), cacheScopeId)
+                    Dim imageHash = ImageHashFor(file)
+                    Dim names = GetFolderFileIndex(folderId).GetNames(GetFolderCachePathById(folderId), imageHash)
+                    If Not lastWriteTime.HasValue Then Return names.Count = 0
+                    Dim start = $"{imageHash}_{lastWriteTime.Value.ToUniversalTime().Ticks}_{fileSize}_q{quality}_w{CurrentCacheWidth()}_"
+                    Dim ending = $"_v{CacheFormatVersion}.jpg"
+                    Return Not names.Any(Function(n) n.StartsWith(start, StringComparison.OrdinalIgnoreCase) AndAlso
+                                                     n.EndsWith(ending, StringComparison.OrdinalIgnoreCase))
+                End Function)
+        End Function
+
         ''' <summary>Der Namensanfang aller Kacheln eines Bildes. Fuer eine zusaetzliche Variante ein
         ''' eigener: sonst raeumte die Kachel der einen Variante die der anderen als veraltet weg,
         ''' und eine noch fehlende zeigte solange die der Nachbarvariante.</summary>
@@ -488,7 +559,8 @@ Namespace Services
         End Function
 
         ''' <summary>Die Kachel aus dem Speicher; <paramref name="filePath"/> darf der Schluessel
-        ''' einer zusaetzlichen Variante sein.</summary>
+        ''' einer zusaetzlichen Variante sein. <paramref name="knownWithoutRecipe"/>: der Aufrufer
+        ''' weiss, dass keine .fpxmp daneben liegt.</summary>
         Public Shared Function LoadCached(filePath As String,
                                           lastWriteTime As DateTime,
                                           fileSize As Long,
@@ -496,15 +568,20 @@ Namespace Services
                                           ByRef isExact As Boolean,
                                           Optional cancellationToken As CancellationToken = Nothing,
                                           Optional cacheScopeId As String = Nothing,
-                                          Optional cacheScopeName As String = Nothing) As Bitmap
+                                          Optional cacheScopeName As String = Nothing,
+                                          Optional knownWithoutRecipe As Boolean = False) As Bitmap
             Dim previous = _ambientVariantId
+            Dim previousKnown = _knownWithoutRecipe
+            _lastTileName = Nothing
             Try
                 Dim variantId As String = Nothing
                 Dim file = VariantKey.Split(filePath, variantId)
                 _ambientVariantId = variantId
+                _knownWithoutRecipe = knownWithoutRecipe
                 Return LoadCachedCore(file, lastWriteTime, fileSize, allowStale, isExact, cancellationToken, cacheScopeId, cacheScopeName)
             Finally
                 _ambientVariantId = previous
+                _knownWithoutRecipe = previousKnown
             End Try
         End Function
 
@@ -512,6 +589,7 @@ Namespace Services
         ''' Schluessel einer zusaetzlichen Variante sein.</summary>
         Public Shared Function CreateOrUpdate(filePath As String, lastWriteTime As DateTime, fileSize As Long, Optional cancellationToken As CancellationToken = Nothing, Optional cacheScopeId As String = Nothing, Optional cacheScopeName As String = Nothing, Optional isStillWanted As Func(Of Boolean) = Nothing) As Bitmap
             Dim previous = _ambientVariantId
+            _lastTileName = Nothing
             Try
                 Dim variantId As String = Nothing
                 Dim file = VariantKey.Split(filePath, variantId)
@@ -878,7 +956,9 @@ Namespace Services
                     cancellationToken.ThrowIfCancellationRequested()
                     isExact = True
                     TouchForEviction(cachePath)
-                    Return OpenTileBitmap(cachePath, width)
+                    Dim tile = OpenTileBitmap(cachePath, width)
+                    _lastTileName = cacheFileName
+                    Return tile
                 End If
 
                 If Not allowStale Then Return Nothing
@@ -1080,7 +1160,9 @@ Namespace Services
                     End Try
                     If written Then
                         cancellationToken.ThrowIfCancellationRequested()
-                        Return OpenTileBitmap(cachePath, width)
+                        Dim tile = OpenTileBitmap(cachePath, width)
+                        _lastTileName = cacheFileName
+                        Return tile
                     End If
                 End If
             Catch ex As OperationCanceledException
@@ -1096,6 +1178,7 @@ Namespace Services
             _registeredFolderIds.Clear()
             _folderFileIndexes.Clear()
             InvalidateSettingsCache()
+            Models.ImageItem.ForgetAllRetainedThumbnails()
             Dim root = CacheRoot
             If Not Directory.Exists(root) Then Return 0
             Try
@@ -1114,6 +1197,8 @@ Namespace Services
 
         Public Shared Function DeleteFolderCacheById(cacheId As String) As Integer
             If String.IsNullOrEmpty(cacheId) OrElse cacheId <> IO.Path.GetFileName(cacheId) Then Return 0
+            ' Alle: welche Bilder zu dem Ordner gehoeren, sagt seine Kennung nicht.
+            Models.ImageItem.ForgetAllRetainedThumbnails()
             Dim folderCachePath = IO.Path.Combine(CacheRoot, cacheId)
             If Not Directory.Exists(folderCachePath) Then Return 0
 
@@ -1774,7 +1859,7 @@ Namespace Services
         ''' RAW-Datei bleibt beim Drehen im Viewer unangetastet - die Drehung liegt daneben. Jedes
         ''' andere Format mit Rezept wird ganz gerechnet (RendersRecipeTile) und kommt hier nicht an.</summary>
         Private Shared Function SidecarRotationFor(filePath As String) As Integer
-            If Not RawSidecarService.IsReadOnlyFormat(filePath) Then Return 0
+            If _knownWithoutRecipe OrElse Not RawSidecarService.IsReadOnlyFormat(filePath) Then Return 0
             Return RawSidecarService.ReadRotationDegrees(VariantKey.Make(filePath, AmbientVariantId))
         End Function
 
@@ -2123,6 +2208,8 @@ Namespace Services
             Dim target = newPath.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
             If source.Length = 0 OrElse target.Length = 0 Then Return 0
             If String.Equals(source, target, StringComparison.Ordinal) Then Return 0
+            Models.ImageItem.ForgetRetainedThumbnails(source)
+            Models.ImageItem.ForgetRetainedThumbnails(target)
 
             Try
                 If File.Exists(target) Then
@@ -2145,6 +2232,8 @@ Namespace Services
         ''' <paramref name="newPath"/> muss deshalb nichts liegen.</summary>
         Friend Shared Function MoveCachedThumbnailsForBatch(oldPath As String, newPath As String, actualPath As String,
                                                             isFolder As Boolean) As Integer
+            Models.ImageItem.ForgetRetainedThumbnails(oldPath)
+            Models.ImageItem.ForgetRetainedThumbnails(newPath)
             Try
                 If isFolder Then Return MoveFolderCaches(oldPath, newPath, actualPath)
                 Return MoveOneFileCache(oldPath, newPath)

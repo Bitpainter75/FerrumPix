@@ -222,6 +222,21 @@ Namespace Services
             Return ReadRawContainerInfo(rawPath).Origin
         End Function
 
+        ''' <summary>Der EXIF-Wert 1 bis 8, den die Datei selbst nennt; 0, wenn sie keinen traegt oder
+        ''' sich nicht lesen laesst.</summary>
+        Friend Shared Function ReadExifOrientation(path As String) As Integer
+            Try
+                For Each directory In ExifService.ReadMetadataDirectories(path).
+                                          OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)()
+                    Dim value As Integer
+                    If MetadataExtractor.DirectoryExtensions.TryGetInt32(directory, &H112, value) AndAlso
+                       value >= 1 AndAlso value <= 8 Then Return value
+                Next
+            Catch
+            End Try
+            Return 0
+        End Function
+
         ''' <summary>Orientation (0x0112) und Sensormasse (0x0100/0x0101) aus der ersten IFD eines
         ''' TIFF-basierten RAW. Bei allem, was kein TIFF ist oder unterwegs nicht aufgeht: TopLeft.</summary>
         Private Shared Function ReadRawContainerInfo(path As String) As RawContainerInfo

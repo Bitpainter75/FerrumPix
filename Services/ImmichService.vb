@@ -2352,6 +2352,11 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Liegt die Kachel dieses Assets schon auf der Platte? Fragt nie den Server.</summary>
+        Friend Shared Function HasCachedThumbnail(assetId As String, version As String) As Boolean
+            Return IO.File.Exists(GetCacheFilePath(assetId, ThumbnailSize, version))
+        End Function
+
         Private Shared Function GetCacheFilePath(assetId As String, sizeKey As String,
                                                  Optional version As String = Nothing) As String
             ' Nach Server getrennt ablegen, damit ein Serverwechsel keine fremden Thumbnails zeigt.

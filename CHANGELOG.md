@@ -10,6 +10,12 @@
   the current one is being merged. Merging such pictures to HDR or a panorama starts a little sooner as well.
 - **Faster HDR and panoramas.** The final panorama reuses the work already done for its preview, and changing the
   projection updates the preview sooner. HDR merging takes less time as well.
+- **Thumbnails stay when you leave a folder.** Going back to a folder shows them right away, and opening
+  folders on network drives needs far fewer file requests. The footer now counts only thumbnails that are
+  being created, not finished ones that are just being loaded.
+- **Lightroom catalog.** Point colors saved by Lightroom Classic 13.3 and later are imported, and RAW and PSD
+  photos rotated or flipped in Lightroom arrive that way.
+- **Fujifilm star ratings.** Stars given in older Fujifilm cameras are read from RAF files.
 
 ### Fixes
 
@@ -26,4 +32,8 @@
   used in nearly black areas. The choice there is now stable.
 - **Map after opening a folder.** With only a few new pictures the map could stay empty until you switched
   the view.
+- **SVG files.** FerrumPix shows only what is inside the file itself and no longer loads images, styles or
+  fonts from the internet or from other files.
+- **Gradient masks.** A slightly shaky click no longer leaves an empty gradient mask and layer behind. A new
+  gradient starts after a short drag, at any zoom level and picture size.
 

@@ -3296,7 +3296,12 @@ Namespace Views
                     If Not vm.TryBeginGradientHandleDrag(gxPct, gyPct,
                                                          gradientSlopPixels / imageRect.Width * 100.0,
                                                          gradientSlopPixels / imageRect.Height * 100.0) Then
-                        vm.BeginGradientMaskDrag(gxPct, gyPct)
+                        ' Mindestweg eines neuen Verlaufs, ebenfalls in Bildschirmpunkten: darunter war
+                        ' es ein Klick.
+                        Const minimumDragPixels As Double = 4.0
+                        vm.BeginGradientMaskDrag(gxPct, gyPct,
+                                                 minimumDragPixels / imageRect.Width * 100.0,
+                                                 minimumDragPixels / imageRect.Height * 100.0)
                     End If
                     _isGradientDragging = True
                     e.Pointer.Capture(canvas)
@@ -5856,7 +5861,7 @@ Namespace Views
             Dim resolvedSource = SvgIcon.ResolveIconSource(source)
             Using stream = Avalonia.Platform.AssetLoader.Open(New Uri(resolvedSource))
                 Using svg As New SKSvg()
-                    Dim picture = svg.Load(stream)
+                    Dim picture = SvgPreviewService.LoadSelfContained(svg, stream)
                     If picture Is Nothing Then Throw New InvalidOperationException("Cursor SVG could not be loaded.")
 
                     Dim bounds = picture.CullRect

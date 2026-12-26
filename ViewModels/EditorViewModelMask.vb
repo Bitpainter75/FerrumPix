@@ -1978,6 +1978,21 @@ Namespace ViewModels
 
         Private _gradientDragMaskId As String = ""
         Private _gradientDragActive As Boolean = False
+        ''' <summary>Der Druck steht, der Mindestweg aber noch aus: es gibt weder Maske noch Schritt.</summary>
+        Private _gradientDragPending As Boolean = False
+        ''' <summary>Druckpunkt, letzter uebernommener Zeigerpunkt und Mindestweg, alle in Anzeige-Prozent.</summary>
+        Private _gradientDragStartX As Double = 0.0
+        Private _gradientDragStartY As Double = 0.0
+        Private _gradientDragLastX As Double = 0.0
+        Private _gradientDragLastY As Double = 0.0
+        Private _gradientMinimumX As Double = 0.0
+        Private _gradientMinimumY As Double = 0.0
+        ''' <summary>Was der Zug beim Anlegen veraendert hat, fuer die Ruecknahme (DiscardGradientDrag).</summary>
+        Private _gradientDragUndoEntry As UndoEntry = Nothing
+        Private _gradientDragClearedSelection As Boolean = False
+        Private _gradientPreviousLayerId As String = ""
+        Private _gradientPreviousWorkingMaskId As String = ""
+        Private _gradientPreviousComponentIndex As Integer = -1
         Private _gradientSlopX As Double = 0.0
         Private _gradientSlopY As Double = 0.0
         ''' <summary>Rechteck der Pinselkorrektur bei Beginn des Verschiebens. Die Korrektur muss
@@ -2027,15 +2042,52 @@ Namespace ViewModels
             Return New SKPoint(CSng(target.X / displaySize.Width * 100.0), CSng(target.Y / displaySize.Height * 100.0))
         End Function
 
-        ''' <summary>Beginnt einen neuen Verlauf am Druckpunkt. Legt Maske UND Korrekturebene sofort an,
-        ''' damit der Zug schon live zu sehen ist; ein Zug ohne Weg wird in EndGradientMaskDrag wieder
-        ''' verworfen.</summary>
-        Public Sub BeginGradientMaskDrag(xPercent As Double, yPercent As Double)
+        ''' <summary>Merkt den Druckpunkt eines neuen Verlaufs. Maske, Ebene und Schritt entstehen erst,
+        ''' wenn der Zeiger den Mindestweg zurueckgelegt hat; ein Klick veraendert deshalb nichts.
+        '''
+        ''' <paramref name="minimumXPercent"/> und <paramref name="minimumYPercent"/> sind der Mindestweg
+        ''' am BILDSCHIRM, von der View in Anzeige-Prozent umgerechnet wie die Greifweite der Griffe.
+        ''' Bei 0 zaehlt jede Bewegung.</summary>
+        Public Sub BeginGradientMaskDrag(xPercent As Double, yPercent As Double,
+                                         Optional minimumXPercent As Double = 0.0,
+                                         Optional minimumYPercent As Double = 0.0)
+            If Not IsMaskLinearMode AndAlso Not IsMaskRadialMode Then Return
+            If Not DisplayPercentToSourcePercent(xPercent, yPercent).HasValue Then Return
+            _gradientDragStartX = xPercent
+            _gradientDragStartY = yPercent
+            _gradientDragLastX = xPercent
+            _gradientDragLastY = yPercent
+            _gradientMinimumX = minimumXPercent
+            _gradientMinimumY = minimumYPercent
+            _gradientDragUndoEntry = Nothing
+            _gradientDragMaskId = ""
+            _gradientHandle = -1
+            _gradientDragPending = True
+            _gradientDragActive = True
+        End Sub
+
+        ''' <summary>Liegt der Punkt weiter vom Druckpunkt weg als der Mindestweg?</summary>
+        Private Function IsBeyondGradientMinimum(xPercent As Double, yPercent As Double) As Boolean
+            Dim dx = xPercent - _gradientDragStartX
+            Dim dy = yPercent - _gradientDragStartY
+            If _gradientMinimumX <= 0.0 OrElse _gradientMinimumY <= 0.0 Then Return dx <> 0.0 OrElse dy <> 0.0
+            dx /= _gradientMinimumX
+            dy /= _gradientMinimumY
+            Return dx * dx + dy * dy >= 1.0
+        End Function
+
+        ''' <summary>Legt den Verlauf am Druckpunkt an, Maske UND Korrekturebene, damit der Zug live zu
+        ''' sehen ist.</summary>
+        Private Sub StartGradientMask()
             If Not IsMaskLinearMode AndAlso Not IsMaskRadialMode Then Return
             Dim baseWidth = GetBaseWidth(), baseHeight = GetBaseHeight()
             If baseWidth <= 0 OrElse baseHeight <= 0 Then Return
-            Dim start = DisplayPercentToSourcePercent(xPercent, yPercent)
+            Dim start = DisplayPercentToSourcePercent(_gradientDragStartX, _gradientDragStartY)
             If Not start.HasValue Then Return
+            _gradientPreviousLayerId = _selectedMaskedAdjustmentLayerId
+            _gradientPreviousWorkingMaskId = _workingMaskId
+            _gradientPreviousComponentIndex = _activeMaskComponentIndex
+            _gradientDragClearedSelection = False
             RevealSelectionOverlay()
 
             ' HINZUFÜGEN, ABZIEHEN oder SCHNEIDEN heisst: dieser Verlauf gehoert IN die Maske, an der
@@ -2051,6 +2103,8 @@ Namespace ViewModels
             End If
 
             PushUndo(LocalizationService.T("Verlauf gezogen"))
+            _gradientDragUndoEntry = _lastPushedUndoEntry
+            _gradientDragClearedSelection = _hasActiveSelection
             ' Eine laufende Pixelauswahl hat mit dem Verlauf nichts zu tun und würde sonst als
             ' zweite, konkurrierende Maske weiterleben.
             If _hasActiveSelection Then ClearSelection(captureUndo:=False)
@@ -2117,6 +2171,8 @@ Namespace ViewModels
         ''' ihn zum aktiven - der Zug bedient ab jetzt IHN.</summary>
         Private Sub BeginGradientComponentDrag(target As ImageMask, start As SKPoint)
             PushUndo(LocalizationService.T("Verlauf geändert"))
+            _gradientDragUndoEntry = _lastPushedUndoEntry
+            _gradientDragClearedSelection = _hasActiveSelection AndAlso _editingLayerMaskId = ""
             ' Eine laufende PIXELAUSWAHL gehoert nicht dazu; sonst laege eine zweite Maske an. Die
             ' bearbeitete EBENENMASKE ist aber keine solche Auswahl, sondern genau die Maske, an die
             ' angehaengt wird - sie wegzuraeumen loeschte das rote Overlay und die Bindung daran.
@@ -2151,10 +2207,17 @@ Namespace ViewModels
         ''' 15-Grad-Schritte - so bekommt man einen exakt waagerechten Horizontverlauf.</summary>
         Public Sub UpdateGradientMaskDrag(xPercent As Double, yPercent As Double, rasten As Boolean)
             If Not _gradientDragActive Then Return
-            Dim mask = _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso m.Id = _gradientDragMaskId)
-            If mask Is Nothing Then Return
             Dim ende = DisplayPercentToSourcePercent(xPercent, yPercent)
             If Not ende.HasValue Then Return
+            If _gradientDragPending Then
+                If Not IsBeyondGradientMinimum(xPercent, yPercent) Then Return
+                _gradientDragPending = False
+                StartGradientMask()
+            End If
+            Dim mask = _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso m.Id = _gradientDragMaskId)
+            If mask Is Nothing Then Return
+            _gradientDragLastX = xPercent
+            _gradientDragLastY = yPercent
             ' Der Zug spannt den AKTIVEN Bestandteil auf. Beim Anhaengen an eine vorhandene Maske ist
             ' das der eben erzeugte - ohne das zoege man am ERSTEN Verlauf, und der neue bliebe ein
             ' Punkt.
@@ -2180,33 +2243,23 @@ Namespace ViewModels
             RaiseGradientPropertiesChanged()
         End Sub
 
-        ''' <summary>Schliesst den Zug ab. Ein blosser Klick (kein Weg) lässt keine leere Ebene zurück.</summary>
+        ''' <summary>Schliesst den Zug ab. Ein Klick hat noch nichts angelegt; ein Zug, der wieder am
+        ''' Druckpunkt endet, wird zurueckgenommen.</summary>
         Public Sub EndGradientMaskDrag()
             If Not _gradientDragActive Then Return
             _gradientDragActive = False
+            If _gradientDragPending Then
+                _gradientDragPending = False
+                Return
+            End If
             Dim mask = _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso m.Id = _gradientDragMaskId)
             _gradientDragMaskId = ""
+            Dim entry = _gradientDragUndoEntry
+            _gradientDragUndoEntry = Nothing
             If mask Is Nothing Then Return
-            Dim component = ActiveMaskComponent()
-            If component Is Nothing Then Return
-            Dim dx = (component.GradientEndXPercent - component.GradientStartXPercent) / 100.0 * mask.SourceWidthPixels
-            Dim dy = (component.GradientEndYPercent - component.GradientStartYPercent) / 100.0 * mask.SourceHeightPixels
-            If Math.Sqrt(dx * dx + dy * dy) < 4.0 Then
-                ' Ein blosser Klick laesst nichts Leeres zurueck. War der Verlauf ein WEITERER
-                ' Bestandteil, faellt nur er weg - die Maske darunter hat mit dem Fehlgriff nichts zu
-                ' tun, und sie samt Ebene zu entfernen waere ein Datenverlust.
-                If mask.ComponentCount > 1 Then
-                    mask.RemoveComponentAt(ActiveMaskComponentIndex)
-                    _activeMaskComponentIndex = -1
-                    ' Das rote Overlay nachziehen: waehrend des Zugs wurde der eben entfernte Verlauf
-                    ' laufend mitgezeichnet und bliebe sonst darin stehen, obwohl es ihn nicht mehr
-                    ' gibt. Die andere Seite raeumt es in RemoveGradientMaskAndLayer selbst ab.
-                    PublishGradientOverlay(mask)
-                Else
-                    RemoveGradientMaskAndLayer(mask)
-                End If
-                RebuildLayerRows()
-                RaiseGradientPropertiesChanged()
+            If ActiveMaskComponent() Is Nothing Then Return
+            If Not IsBeyondGradientMinimum(_gradientDragLastX, _gradientDragLastY) Then
+                DiscardGradientDrag(mask, entry)
                 Return
             End If
             RebuildLayerRows()
@@ -2214,6 +2267,41 @@ Namespace ViewModels
                                                       LocalizationService.T("Linearer Verlauf")))
             SchedulePreviewUpdate()
             RaiseGradientPropertiesChanged()
+        End Sub
+
+        ''' <summary>Nimmt einen angelegten Verlauf samt Ebene und Schritt wieder heraus.</summary>
+        Private Sub DiscardGradientDrag(mask As ImageMask, entry As UndoEntry)
+            ' War der Verlauf ein WEITERER Bestandteil, faellt nur er weg: die Maske darunter hat mit
+            ' dem Fehlgriff nichts zu tun, sie samt Ebene zu entfernen waere ein Datenverlust.
+            Dim wasAdditional = mask.ComponentCount > 1
+            If wasAdditional Then
+                mask.RemoveComponentAt(ActiveMaskComponentIndex)
+            Else
+                RemoveGradientMaskAndLayer(mask)
+            End If
+            _selectedMaskedAdjustmentLayerId = _gradientPreviousLayerId
+            _workingMaskId = _gradientPreviousWorkingMaskId
+            _activeMaskComponentIndex = _gradientPreviousComponentIndex
+            If entry IsNot Nothing AndAlso _undoStack.Count > 0 AndAlso Object.ReferenceEquals(_undoStack.Peek(), entry) Then
+                If _gradientDragClearedSelection Then
+                    ' Der Zug hat eine laufende Auswahl weggeraeumt; sie steht nur noch im Schritt.
+                    UndoAction()
+                    If Not _undoStack.Contains(entry) Then ClearRedoStack()
+                Else
+                    _undoStack.Pop()
+                    _lastPushedUndoEntry = Nothing
+                    _historyStepNamed = True
+                End If
+                RebuildHistorySteps()
+                Me.RaisePropertyChanged(NameOf(CanUndo))
+                Me.RaisePropertyChanged(NameOf(CanRedo))
+            End If
+            RebuildLayerRows()
+            RaiseMaskComponentsChanged()
+            RaiseGradientPropertiesChanged()
+            ' Das rote Overlay zeigte den entfernten Verlauf laufend mit.
+            If wasAdditional Then PublishGradientOverlay(mask) Else PublishMaskBrushOverlay()
+            SchedulePreviewUpdate()
         End Sub
 
         Private Sub RemoveGradientMaskAndLayer(mask As ImageMask)

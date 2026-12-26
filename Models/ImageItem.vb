@@ -90,9 +90,12 @@ Namespace Models
         Private Shared _runningThumbnailWorkers As Integer = 0
         Private Shared _runningBackgroundWorkers As Integer = 0
 
-        ''' <summary>Wie viele Vorschaubilder noch ausstehen - sichtbare und vorsorgliche zusammen.
-        ''' Fuer die Fusszeile der Galerie: dass im Hintergrund noch gearbeitet wird, war bisher nur
-        ''' daran zu merken, dass Kacheln nach und nach auftauchten.</summary>
+        ''' Was die Lader gerade in Arbeit haben. Unter _thumbnailQueueLock.
+        Private Shared ReadOnly _loadingItems As New HashSet(Of ImageItem)()
+
+        ''' <summary>Wie viele Vorschaubilder noch ausstehen - sichtbare und vorsorgliche zusammen,
+        ''' auch die, die nur von der Platte zu holen sind. Sagt anderer Arbeit an Bildern, dass die
+        ''' Galerie beschaeftigt ist; die Fusszeile nimmt <see cref="CountThumbnailsToBuild"/>.</summary>
         Public Shared ReadOnly Property PendingThumbnails As Integer
             Get
                 SyncLock _thumbnailQueueLock
@@ -100,6 +103,79 @@ Namespace Models
                 End SyncLock
             End Get
         End Property
+
+        Private Const BuildNeedUnknown As Integer = 0
+        Private Const BuildNeedYes As Integer = 1
+        Private Const BuildNeedNo As Integer = 2
+
+        ''' <summary>Muss die Kachel dieses Elements gerechnet werden (eines der drei Zeichen oben)?
+        ''' Unter _thumbnailQueueLock.</summary>
+        Private _buildNeed As Integer = BuildNeedUnknown
+        Private Shared _buildNeedLookupRunning As Boolean = False
+        Private Shared _lastBuildCount As Integer = 0
+
+        ''' <summary>Wie viele der ausstehenden Vorschaubilder wirklich ERST ENTSTEHEN muessen, fuer
+        ''' die Fusszeile der Galerie. Fertige Kacheln, die nur zu laden sind, zaehlen nicht.
+        '''
+        ''' Neu Eingereihtes klaert ein einzelner Hintergrundlauf (<see cref="LookUpBuildNeed"/>).
+        ''' Solange das meiste ungeklaert ist, bleibt die letzte Zahl stehen: sonst stuende nach dem
+        ''' Oeffnen eines Ordners kurz eine 1 da und dann erst die richtige.</summary>
+        Public Shared Function CountThumbnailsToBuild() As Integer
+            Dim unknown As New List(Of ImageItem)()
+            Dim count = 0
+            SyncLock _thumbnailQueueLock
+                Dim waiting = _loadingItems.Where(Function(i) Not i._inViewportQueue AndAlso Not i._inBackgroundQueue)
+                For Each item In _viewportQueue.Concat(_backgroundQueue).Concat(waiting)
+                    If item._buildNeed = BuildNeedYes Then count += 1
+                    If item._buildNeed = BuildNeedUnknown Then unknown.Add(item)
+                Next
+                If unknown.Count > count Then count = _lastBuildCount
+                _lastBuildCount = count
+                If unknown.Count = 0 OrElse _buildNeedLookupRunning Then Return count
+                _buildNeedLookupRunning = True
+            End SyncLock
+            Task.Run(Sub() LookUpBuildNeed(unknown))
+            Return count
+        End Function
+
+        ''' <summary>Klaert fuer eingereihte Elemente, ob ihre Kachel schon daliegt. Nur oertliche
+        ''' Ablagen, nie die Freigabe oder der Server. Ordner fuer Ordner, damit deren
+        ''' Namensverzeichnisse nicht mehrfach gelesen werden, und erst am Ende eingetragen: sonst
+        ''' zaehlte die Fusszeile waehrenddessen hoch.</summary>
+        Private Shared Sub LookUpBuildNeed(items As List(Of ImageItem))
+            Dim found As New List(Of KeyValuePair(Of ImageItem, Integer))(items.Count)
+            Try
+                For Each item In items.OrderBy(Function(i) Path.GetDirectoryName(i._filePath), StringComparer.Ordinal)
+                    found.Add(New KeyValuePair(Of ImageItem, Integer)(item, If(item.LacksStoredThumbnail(), BuildNeedYes, BuildNeedNo)))
+                Next
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Thumbnail.BuildNeed", ex)
+            Finally
+                SyncLock _thumbnailQueueLock
+                    For Each entry In found
+                        ' Der Lader weiss es inzwischen vielleicht genauer.
+                        If entry.Key._buildNeed = BuildNeedUnknown Then entry.Key._buildNeed = entry.Value
+                    Next
+                    _buildNeedLookupRunning = False
+                End SyncLock
+            End Try
+        End Sub
+
+        Private Function LacksStoredThumbnail() As Boolean
+            If _immichAssetId IsNot Nothing Then Return Not ImmichService.HasCachedThumbnail(_immichAssetId, _immichUpdatedAt)
+            If _nextcloudFileId IsNot Nothing Then Return Not NextcloudService.HasCachedThumbnail(_nextcloudFileId, _nextcloudETag)
+            ' Ohne Laufwerk entsteht nichts.
+            If IsOffline Then Return False
+            Dim modified As DateTime? = Nothing
+            If _fileInfoLoaded Then modified = DateModified
+            Return ThumbnailCacheService.NeedsBuild(ItemPath, modified, FileSize, _thumbnailCacheScopeId)
+        End Function
+
+        Private Sub SetBuildNeed(value As Integer, generation As Integer)
+            SyncLock _thumbnailQueueLock
+                If _thumbnailGeneration = generation Then _buildNeed = value
+            End SyncLock
+        End Sub
 
         Private _filePath As String
         Public Property FilePath As String
@@ -834,6 +910,11 @@ Namespace Models
             ' Offline liegt die Beistelldatei auf dem Laufwerk, das fehlt: dort wird nicht gefragt.
             Dim value = _immichAssetId Is Nothing AndAlso _nextcloudFileId Is Nothing AndAlso Not IsOffline AndAlso
                         Services.RawSidecarService.IsEditedFile(ItemPath)
+            SetIsEdited(value)
+            Return value
+        End Function
+
+        Private Sub SetIsEdited(value As Boolean)
             If Not _isEdited.HasValue OrElse _isEdited.Value <> value Then
                 _isEdited = value
                 If Dispatcher.UIThread.CheckAccess() Then
@@ -842,16 +923,41 @@ Namespace Models
                     Dispatcher.UIThread.Post(Sub() RaisePropertyChanged(NameOf(IsEdited)))
                 End If
             End If
-            Return value
-        End Function
+        End Sub
 
         ''' <summary>Bestimmt den Vermerk neu (Hintergrund) und meldet eine Aenderung auf dem
-        ''' Anzeigefaden.</summary>
-        Private Sub RefreshEditedState()
+        ''' Anzeigefaden. <paramref name="withoutRecipe"/>: es liegt sicher keine .fpxmp daneben
+        ''' (<see cref="IsTileWithoutRecipe"/>), dann ist nur ein Projektbuendel bearbeitet.</summary>
+        Private Sub RefreshEditedState(withoutRecipe As Boolean)
             Try
-                ResolveIsEdited()
+                If withoutRecipe Then
+                    SetIsEdited(FpxService.IsFpx(_filePath))
+                Else
+                    ResolveIsEdited()
+                End If
             Catch
             End Try
+        End Sub
+
+        ''' <summary>Liegt neben der Datei dieser Kachel sicher keine .fpxmp? EINE Antwort fuer alles,
+        ''' was beim Laden der Kachel danach fragt, wenn moeglich aus der Auflistung des Ordners. Ein
+        ''' schon einmal verworfenes Vorschaubild fragt immer die Platte: es wurde verworfen, weil sich
+        ''' etwas geaendert hat.</summary>
+        Private Function IsTileWithoutRecipe(generation As Integer) As Boolean
+            If _variantId.Length > 0 Then Return False
+            If Not RawSidecarService.IsRecipeFormat(_filePath) Then Return True
+            If generation = 0 AndAlso FolderRecipeListing.KnownWithoutRecipe(_filePath, Sub() ReloadAfterLateRecipe(generation)) Then Return True
+            Return Not RawSidecarService.Exists(_filePath)
+        End Function
+
+        ''' <summary>Die Auflistung war ueberholt, neben der Datei liegt inzwischen eine .fpxmp: die
+        ''' Kachel neu laden, wenn sie seither nicht ohnehin verworfen oder verdraengt wurde.</summary>
+        Private Sub ReloadAfterLateRecipe(generation As Integer)
+            SyncLock _thumbnailQueueLock
+                If _thumbnailGeneration <> generation OrElse _thumbState = 0 OrElse
+                   _thumbnailCancellationToken.IsCancellationRequested Then Return
+            End SyncLock
+            ReloadThumbnail()
         End Sub
 
         Public ReadOnly Property IsPicked As Boolean
@@ -1783,6 +1889,11 @@ Namespace Models
         End Property
 
         Private _thumbnail As Bitmap
+        ''' <summary>Der Name der Kachel, aus der <see cref="_thumbnail"/> stammt; Nothing bei einem
+        ''' Platzhalter, einer veralteten Kachel, ohne Kachelspeicher, offline und vom Server. Nur mit
+        ''' Namen laesst sich spaeter sagen, ob das Bild noch gilt, und nur dann wird es behalten
+        ''' (<see cref="ParkThumbnails"/>). Unter _thumbnailQueueLock.</summary>
+        Private _thumbnailTileName As String = Nothing
         ' Seitenverhaeltnis des zuletzt geladenen Vorschaubildes, siehe DisplayAspectRatio.
         Private _thumbnailAspectRatio As Double = 0
         Private _thumbState As Integer = 0       ' 0=unloaded, 1=queued/loading, 2=done
@@ -1943,9 +2054,19 @@ Namespace Models
         ''' Das Leeren von _thumbnail gehoert MIT unter das Lock - lag es frueher im
         ''' nachgelagerten Dispose-Schritt, konnte ein Worker sein Ergebnis dazwischen einhaengen und
         ''' die Verdraengung nullte es gleich wieder weg (bzw. umgekehrt). Herausgegeben wird deshalb
-        ''' das abgeloeste Bitmap, nicht das Element.</summary>
+        ''' das abgeloeste Bitmap, nicht das Element.
+        '''
+        ''' Die Grenze gilt fuer alles zusammen: zuerst gehen die behaltenen Bilder verlassener Ordner,
+        ''' aeltestes voran (Eintrag ohne Element), erst danach die des aktuellen.</summary>
         Private Shared Function EvictExcessLocked() As List(Of KeyValuePair(Of ImageItem, Bitmap))
             Dim evicted As List(Of KeyValuePair(Of ImageItem, Bitmap)) = Nothing
+            If _retained.Count > 0 Then
+                Dim dropped As New List(Of Bitmap)()
+                _retained.Trim(Math.Max(0, _maxResidentThumbnails - _residentLru.Count), dropped)
+                If dropped.Count > 0 Then
+                    evicted = dropped.Select(Function(b) New KeyValuePair(Of ImageItem, Bitmap)(Nothing, b)).ToList()
+                End If
+            End If
             Dim node = _residentLru.First
             While _residentLru.Count > _maxResidentThumbnails AndAlso node IsNot Nothing
                 Dim nextNode = node.Next
@@ -1980,13 +2101,126 @@ Namespace Models
                         Dispatcher.UIThread.Post(Sub()
                                                       PerformanceTraceService.Measure("Kachel gibt ihr Bild ab",
                                                           Sub()
-                                                              oldest.RaisePropertyChanged(NameOf(Thumbnail))
+                                                              oldest?.RaisePropertyChanged(NameOf(Thumbnail))
                                                               bmp.Dispose()
                                                           End Sub)
                                                   End Sub, ThumbnailReadyPriority)
                     End If
                 Next
             End If
+        End Sub
+
+        ' ── Vorschaubilder verlassener Ordner ───────────────────────────────────
+        ' Ein Bitmap gehoert immer genau einem: einem Element oder diesem Bestand. Umgehaengt wird
+        ' unter _thumbnailQueueLock.
+        Private Shared ReadOnly _retained As New RetainedThumbnails()
+
+        ''' <summary>Der Ordner dieser Elemente wird verlassen: ihre fertigen Vorschaubilder bleiben im
+        ''' Speicher und stehen beim Zurueckkehren sofort da (<see cref="TryAdoptRetainedThumbnail"/>).
+        ''' Was sich nicht pruefen liesse (<see cref="_thumbnailTileName"/>), wird freigegeben.</summary>
+        Public Shared Sub ParkThumbnails(items As HashSet(Of ImageItem))
+            If items Is Nothing Then Return
+            FolderRecipeListing.DiscardAll()
+            Dim dropped As New List(Of Bitmap)()
+            Dim parked As New HashSet(Of ImageItem)()
+            SyncLock _thumbnailQueueLock
+                ' In der Reihenfolge der letzten Nutzung, damit auch hier das aelteste zuerst faellt.
+                Dim node = _residentLru.First
+                While node IsNot Nothing
+                    Dim nextNode = node.Next
+                    Dim item = node.Value
+                    If item._thumbnail IsNot Nothing AndAlso Not String.IsNullOrEmpty(item._thumbnailTileName) AndAlso
+                       items.Contains(item) Then
+                        Dim tileName = item._thumbnailTileName
+                        _retained.Add(item.ItemPath, tileName, item.DetachThumbnailLocked(), dropped)
+                        parked.Add(item)
+                        ' NOCH IM SCHLOSS einreihen: verdraengt gleich ein Lader dieses Bitmap, steht
+                        ' seine Freigabe damit sicher hinter dieser Meldung.
+                        Dispatcher.UIThread.Post(Sub() item.RaisePropertyChanged(NameOf(Thumbnail)), ThumbnailReadyPriority)
+                    End If
+                    node = nextNode
+                End While
+                _retained.Trim(Math.Max(0, _maxResidentThumbnails - _residentLru.Count), dropped)
+            End SyncLock
+            DisposeRetainedThumbnails(dropped)
+            For Each item In items
+                If Not parked.Contains(item) Then item.ReleaseThumbnail()
+            Next
+        End Sub
+
+        ''' <summary>Uebernimmt das behaltene Vorschaubild dieses Elements, wenn es noch den Stand der
+        ''' Datei zeigt: verglichen wird der Name, den die Kachel jetzt haette. Zeigt es einen anderen,
+        ''' faellt es weg und die Kachel wird gewoehnlich geladen. <paramref name="previous"/> wie bei
+        ''' <see cref="CommitThumbnail"/>.</summary>
+        Private Function TryAdoptRetainedThumbnail(withoutRecipe As Boolean, generation As Integer, token As CancellationToken,
+                                                   ByRef previous As Bitmap) As Boolean
+            previous = Nothing
+            Dim key = ItemPath
+            SyncLock _thumbnailQueueLock
+                If Not _retained.Contains(key) Then Return False
+            End SyncLock
+            ' Ausserhalb des Schlosses, der Name kann einen Blick auf die Begleitdatei kosten.
+            Dim wanted = ThumbnailCacheService.CurrentTileName(key, DateModified, FileSize, withoutRecipe)
+            Dim dropped As New List(Of Bitmap)()
+            Dim adopted = False
+            SyncLock _thumbnailQueueLock
+                If _thumbnailGeneration <> generation OrElse token.IsCancellationRequested Then Return False
+                Dim kept = _retained.Take(key, wanted, dropped)
+                If kept IsNot Nothing Then
+                    adopted = CommitThumbnail(kept, generation, previous)
+                    _thumbnailTileName = wanted
+                    _needsSharpThumbnail = False
+                    _buildNeed = BuildNeedNo
+                End If
+            End SyncLock
+            DisposeRetainedThumbnails(dropped)
+            Return adopted
+        End Function
+
+        ''' <summary>Verwirft die behaltenen Vorschaubilder einer Datei samt ihren Varianten, bei einem
+        ''' Ordner alle darunter. Fuer jeden Weg, der ein Bild aendert, verschiebt oder loescht.</summary>
+        Public Shared Sub ForgetRetainedThumbnails(path As String)
+            Dim dropped As New List(Of Bitmap)()
+            SyncLock _thumbnailQueueLock
+                If _retained.Count = 0 Then Return
+                _retained.RemoveUnder(VariantKey.FileOf(path), dropped)
+            End SyncLock
+            DisposeRetainedThumbnails(dropped)
+        End Sub
+
+        ''' <summary>Verwirft alle behaltenen Vorschaubilder. Auch die gerade geladenen werden nicht
+        ''' mehr behalten: ihre Kachel gibt es nicht mehr oder sie hat eine andere Breite.</summary>
+        Public Shared Sub ForgetAllRetainedThumbnails()
+            Dim dropped As New List(Of Bitmap)()
+            SyncLock _thumbnailQueueLock
+                _retained.Clear(dropped)
+                For Each item In _residentLru
+                    item._thumbnailTileName = Nothing
+                Next
+            End SyncLock
+            DisposeRetainedThumbnails(dropped)
+        End Sub
+
+        ''' Freigeben auf dem Anzeigefaden, hinter der Meldung aus ParkThumbnails: bis dahin kann eine
+        ''' alte Kachel noch auf das Bitmap zeigen (siehe DisposeEvictedThumbnails).
+        Private Shared Sub DisposeRetainedThumbnails(dropped As List(Of Bitmap))
+            If dropped.Count = 0 Then Return
+            Dispatcher.UIThread.Post(Sub()
+                                          For Each bmp In dropped
+                                              bmp.Dispose()
+                                          Next
+                                      End Sub, ThumbnailReadyPriority)
+        End Sub
+
+        ''' <summary>Merkt den Namen der Kachel zu einem gerade eingehaengten Bild; ohne Namen bleibt es
+        ''' unbekannt. Zugleich ist dann klar, dass sie daliegt.</summary>
+        Private Sub RememberTileName(bmp As Bitmap, tileName As String, generation As Integer)
+            If String.IsNullOrEmpty(tileName) Then Return
+            SyncLock _thumbnailQueueLock
+                If _thumbnailGeneration <> generation OrElse _thumbnail IsNot bmp Then Return
+                _thumbnailTileName = tileName
+                _buildNeed = BuildNeedNo
+            End SyncLock
         End Sub
 
         Public Sub New(filePath As String)
@@ -2737,6 +2971,7 @@ Namespace Models
                         Return
                     End If
                     generation = item._thumbnailGeneration
+                    _loadingItems.Add(item)
                 End SyncLock
 
                 Try
@@ -2747,6 +2982,7 @@ Namespace Models
                 item.ApplyDeferredEviction()
                 SyncLock _thumbnailQueueLock
                     item._isThumbnailLoading = False
+                    _loadingItems.Remove(item)
                     If isBackgroundItem Then _runningBackgroundWorkers -= 1
                 End SyncLock
             End While
@@ -2810,6 +3046,7 @@ Namespace Models
                 If _thumbnailGeneration <> generation Then Return False
                 previous = _thumbnail
                 _thumbnail = bmp
+                _thumbnailTileName = Nothing
                 _thumbState = 2
                 If bmp IsNot Nothing Then
                     _localThumbnailLoadFailures = 0
@@ -2935,14 +3172,22 @@ Namespace Models
                 Dim bmp As Bitmap = Nothing
                 Dim cachedWasExact As Boolean = False
                 Dim isPlaceholder As Boolean = False
+                Dim tileName As String = Nothing
+                Dim adopted As Boolean = False
+                Dim beforeAdoption As Bitmap = Nothing
                 Try
                     If token.IsCancellationRequested Then Return
                     EnsureFileInfoLoaded()
                     ' Der Vermerk "bearbeitet" mit jeder Kachel: dieselbe Begleitdatei liest der
                     ' Kachelweg ohnehin fuer die Drehung, und neu geladen wird nach jedem Speichern.
-                    RefreshEditedState()
+                    Dim withoutRecipe = IsTileWithoutRecipe(generation)
+                    RefreshEditedState(withoutRecipe)
+                    adopted = TryAdoptRetainedThumbnail(withoutRecipe, generation, token, beforeAdoption)
                     Dim isExact As Boolean = False
-                    bmp = ThumbnailCacheService.LoadCached(ItemPath, DateModified, FileSize, True, isExact, token, _thumbnailCacheScopeId, _thumbnailCacheScopeName)
+                    If Not adopted Then
+                        bmp = ThumbnailCacheService.LoadCached(ItemPath, DateModified, FileSize, True, isExact, token, _thumbnailCacheScopeId, _thumbnailCacheScopeName, withoutRecipe)
+                        tileName = ThumbnailCacheService.TakeLastTileName()
+                    End If
                     cachedWasExact = isExact
                     ' Noch nichts im Speicher, und die Datei traegt ein eigenes Vorschaubild (HEIC
                     ' vom Telefon): das sofort als Platzhalter, das scharfe Bild spaeter im
@@ -2950,12 +3195,14 @@ Namespace Models
                     ' einige Millisekunden - und die sichtbaren Kacheln warteten sonst alle
                     ' nacheinander am Decode-Tor. Beim zweiten Durchlauf (_needsSharpThumbnail)
                     ' geht es direkt zum scharfen Bild.
-                    If bmp Is Nothing AndAlso Not _needsSharpThumbnail Then
+                    If bmp Is Nothing AndAlso Not adopted Then SetBuildNeed(BuildNeedYes, generation)
+                    If bmp Is Nothing AndAlso Not adopted AndAlso Not _needsSharpThumbnail Then
                         bmp = ThumbnailCacheService.TryLoadEmbeddedPreview(FilePath)
                         isPlaceholder = bmp IsNot Nothing
                     End If
-                    If bmp Is Nothing Then
+                    If bmp Is Nothing AndAlso Not adopted Then
                         bmp = ThumbnailCacheService.CreateOrUpdate(ItemPath, DateModified, FileSize, token, _thumbnailCacheScopeId, _thumbnailCacheScopeName, AddressOf IsStillWantedForThumbnail)
+                        tileName = ThumbnailCacheService.TakeLastTileName()
                         cachedWasExact = True
                     End If
                 Catch ex As OperationCanceledException
@@ -2963,6 +3210,12 @@ Namespace Models
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Thumbnail.LocalLoad", ex)
                 End Try
+
+                If adopted Then
+                    Await NotifyThumbnailReadyAsync()
+                    beforeAdoption?.Dispose()
+                    Return
+                End If
 
                 If token.IsCancellationRequested Then
                     bmp?.Dispose()
@@ -2993,6 +3246,7 @@ Namespace Models
                     bmp?.Dispose()
                     Return
                 End If
+                RememberTileName(bmp, tileName, generation)
                 Await NotifyThumbnailReadyAsync()
                 If Not Object.ReferenceEquals(abgeloest, bmp) Then abgeloest?.Dispose()
 
@@ -3012,7 +3266,9 @@ Namespace Models
                     Dim replacement As Bitmap = Nothing
                     Try
                         If token.IsCancellationRequested Then Return
+                        SetBuildNeed(BuildNeedYes, generation)
                         replacement = ThumbnailCacheService.CreateOrUpdate(ItemPath, DateModified, FileSize, token, _thumbnailCacheScopeId, _thumbnailCacheScopeName, AddressOf IsStillWantedForThumbnail)
+                        tileName = ThumbnailCacheService.TakeLastTileName()
                     Catch ex As OperationCanceledException
                         Throw
                     Catch
@@ -3021,6 +3277,7 @@ Namespace Models
                     Dim ersetzt As Bitmap = Nothing
                     If replacement IsNot Nothing AndAlso Not token.IsCancellationRequested AndAlso
                        CommitThumbnail(replacement, generation, ersetzt) Then
+                        RememberTileName(replacement, tileName, generation)
                         Await NotifyThumbnailReadyAsync()
                         If Not Object.ReferenceEquals(ersetzt, replacement) Then ersetzt?.Dispose()
                     Else
@@ -3252,7 +3509,9 @@ Namespace Models
         ''' <summary>ReloadThumbnail fuer alle Eintraege einer Liste, die auf denselben Pfad zeigen.
         ''' Nimmt Nothing als Liste an (eine Ansicht, die es gerade nicht gibt).</summary>
         Public Shared Sub ReloadThumbnailsFor(items As IEnumerable(Of ImageItem), path As String)
-            If items Is Nothing OrElse String.IsNullOrWhiteSpace(path) Then Return
+            If String.IsNullOrWhiteSpace(path) Then Return
+            ForgetRetainedThumbnails(path)
+            If items Is Nothing Then Return
             For Each item In items.ToList()
                 If item IsNot Nothing AndAlso PathIdentity.AreSame(item.FilePath, path) Then item.ReloadThumbnail()
             Next
@@ -3263,6 +3522,7 @@ Namespace Models
         ''' Bild kommen. Ohne das blieben bis zu MaxResidentThumbnails alte Kacheln stehen, denn die
         ''' Verdraengung behaelt fertige Kacheln ausdruecklich.</summary>
         Public Shared Sub ReloadAllResidentThumbnails()
+            ForgetAllRetainedThumbnails()
             Dim visible As New List(Of ImageItem)()
             Dim released As New List(Of KeyValuePair(Of ImageItem, Bitmap))()
             SyncLock _thumbnailQueueLock
@@ -3288,32 +3548,57 @@ Namespace Models
             Next
         End Sub
 
+        ''' <summary>Verwirft das Vorschaubild, weil es nicht mehr stimmt, auch ein aus einem frueheren
+        ''' Besuch des Ordners behaltenes. Wer nur den Speicher hergeben will, nimmt
+        ''' <see cref="ReleaseThumbnail"/>.</summary>
         Public Sub ClearThumbnail()
+            Dim key = ItemPath
+            If Not String.IsNullOrEmpty(key) Then
+                Dim dropped As New List(Of Bitmap)()
+                SyncLock _thumbnailQueueLock
+                    _retained.Remove(key, dropped)
+                End SyncLock
+                DisposeRetainedThumbnails(dropped)
+            End If
+            ReleaseThumbnail()
+        End Sub
+
+        ''' <summary>Loest das Vorschaubild vom Element und meldet laufende Anforderungen ab. Der
+        ''' Besitz am Bitmap geht an den Aufrufer. Unter _thumbnailQueueLock.</summary>
+        Private Function DetachThumbnailLocked() As Bitmap
+            Dim bmp = _thumbnail
+            _thumbnail = Nothing
+            _thumbnailTileName = Nothing
+            _buildNeed = BuildNeedUnknown
+            ' Ausdruecklich verworfen heisst: das Bild hat sich geaendert (gedreht, beschnitten).
+            ' Das alte Verhaeltnis gilt dann nicht mehr.
+            _thumbnailAspectRatio = 0
+            If _inViewportQueue Then _viewportQueue.Remove(Me)
+            If _inBackgroundQueue Then _backgroundQueue.Remove(Me)
+            _inViewportQueue = False
+            _inBackgroundQueue = False
+            _isThumbnailLoading = False
+            _evictThumbnailAfterLoad = False
+            _isPinnedVisible = False
+            _needsSharpThumbnail = False
+            _thumbState = 0
+            _localThumbnailLoadFailures = 0
+            ' Meldet einen etwa noch laufenden Ladevorgang ab: dessen Commit prallt danach ab
+            ' und disposed sein Bitmap selbst. _isThumbnailLoading = False allein reicht nicht -
+            ' es beendet den Worker nicht, es macht das Element nur wieder anforderbar.
+            _thumbnailGeneration += 1
+            If _residentLruNode IsNot Nothing Then
+                _residentLru.Remove(_residentLruNode)
+                _residentLruNode = Nothing
+            End If
+            Return bmp
+        End Function
+
+        ''' <summary>Gibt das Vorschaubild frei, weil das Element nicht mehr gezeigt wird.</summary>
+        Public Sub ReleaseThumbnail()
             Dim bmp As Bitmap = Nothing
             SyncLock _thumbnailQueueLock
-                bmp = _thumbnail
-                _thumbnail = Nothing
-                ' Ausdruecklich verworfen heisst: das Bild hat sich geaendert (gedreht, beschnitten).
-                ' Das alte Verhaeltnis gilt dann nicht mehr.
-                _thumbnailAspectRatio = 0
-                If _inViewportQueue Then _viewportQueue.Remove(Me)
-                If _inBackgroundQueue Then _backgroundQueue.Remove(Me)
-                _inViewportQueue = False
-                _inBackgroundQueue = False
-                _isThumbnailLoading = False
-                _evictThumbnailAfterLoad = False
-                _isPinnedVisible = False
-                _needsSharpThumbnail = False
-                _thumbState = 0
-                _localThumbnailLoadFailures = 0
-                ' Meldet einen etwa noch laufenden Ladevorgang ab: dessen Commit prallt danach ab
-                ' und disposed sein Bitmap selbst. _isThumbnailLoading = False allein reicht nicht -
-                ' es beendet den Worker nicht, es macht das Element nur wieder anforderbar.
-                _thumbnailGeneration += 1
-                If _residentLruNode IsNot Nothing Then
-                    _residentLru.Remove(_residentLruNode)
-                    _residentLruNode = Nothing
-                End If
+                bmp = DetachThumbnailLocked()
             End SyncLock
             ' Siehe TouchResident: Dispose erst nach der UI-Benachrichtigung, damit ein noch an
             ' dieses Bitmap gebundenes Image.Source nicht während eines Layoutdurchlaufs auf ein

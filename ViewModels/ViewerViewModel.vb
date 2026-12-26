@@ -5293,7 +5293,7 @@ Namespace ViewModels
             Next
             FilmstripItems.ReplaceAll(fresh)
             For Each filmItem In previous
-                If filmItem IsNot Nothing AndAlso Not kept.Contains(filmItem) Then filmItem.ClearThumbnail()
+                If filmItem IsNot Nothing AndAlso Not kept.Contains(filmItem) Then filmItem.ReleaseThumbnail()
             Next
             RefreshFilmstripItemBadges()
             ' Neue Kacheln kennen die Heftung noch nicht.

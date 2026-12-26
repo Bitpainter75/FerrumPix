@@ -10553,6 +10553,10 @@ Namespace ViewModels
             _watchedPaths.Enqueue(If(e?.FullPath, ""))
             Dim renamed = TryCast(e, RenamedEventArgs)
             If renamed IsNot Nothing Then _watchedPaths.Enqueue(If(renamed.OldFullPath, ""))
+            If e?.FullPath IsNot Nothing AndAlso
+               e.FullPath.EndsWith(RawSidecarService.Extension, StringComparison.OrdinalIgnoreCase) Then
+                FolderRecipeListing.Discard(IO.Path.GetDirectoryName(e.FullPath))
+            End If
             If _pendingReload Then Return
             _pendingReload = True
             Dispatcher.UIThread.Post(Sub()
@@ -11271,7 +11275,9 @@ Namespace ViewModels
         Private Sub RefreshBackgroundWorkText()
             Dim teile As New List(Of String)()
 
-            Dim thumbs = ImageItem.PendingThumbnails
+            ' Nur was gerechnet werden muss. Fertige Kacheln von der Platte zu holen ist keine Arbeit,
+            ' die man wissen muss.
+            Dim thumbs = ImageItem.CountThumbnailsToBuild()
             If thumbs > 0 Then teile.Add($"{thumbs:N0} {LocalizationService.T("Vorschaubilder")}")
 
             Dim total = Threading.Volatile.Read(_metaRefreshTotal)
@@ -11657,6 +11663,9 @@ Namespace ViewModels
                 Where(Function(p) Not String.IsNullOrWhiteSpace(p)).
                 ToHashSet(PathIdentity.Comparer)
             If changed.Count = 0 Then Return
+            For Each path In changed
+                ImageItem.ForgetRetainedThumbnails(path)
+            Next
 
             For Each item In _allItems.Where(Function(i) i IsNot Nothing AndAlso changed.Contains(i.FilePath))
                 item.RefreshFileInfo()
@@ -11915,18 +11924,20 @@ Namespace ViewModels
 
         Private Function BeginNewFolderThumbnailScope() As CancellationToken
             _thumbnailLoadCts.Cancel()
-            ClearLoadedThumbnails()
+            ParkLoadedThumbnails()
             _thumbnailLoadCts.Dispose()
             _thumbnailLoadCts = New CancellationTokenSource()
             Return _thumbnailLoadCts.Token
         End Function
 
-        Private Sub ClearLoadedThumbnails()
+        ''' Der Ordner wird verlassen: seine Vorschaubilder bleiben im Speicher, bis er wieder dran ist
+        ''' oder der Platz gebraucht wird.
+        Private Sub ParkLoadedThumbnails()
             Dim seen As New HashSet(Of ImageItem)()
             For Each item In Items.Concat(DisplayItems).Concat(_allItems)
-                If item Is Nothing OrElse Not seen.Add(item) Then Continue For
-                item.ClearThumbnail()
+                If item IsNot Nothing Then seen.Add(item)
             Next
+            ImageItem.ParkThumbnails(seen)
         End Sub
 
         ''' <summary>Baut die Segmente der Zeitleiste am rechten Galerierand passend zur AKTUELLEN
@@ -18644,6 +18655,7 @@ Namespace ViewModels
         ''' RAW/PSD: die landet im Sidecar, siehe RawSidecarService).</summary>
         Public Sub RefreshThumbnailFor(path As String)
             If String.IsNullOrWhiteSpace(path) Then Return
+            ImageItem.ForgetRetainedThumbnails(path)
             For Each item In Items.Where(Function(i) i IsNot Nothing AndAlso PathIdentity.AreSame(i.FilePath, path))
                 item.ReloadThumbnail()
             Next
@@ -18669,6 +18681,9 @@ Namespace ViewModels
         Private Sub RefreshAfterBatchFileRewrite(paths As IEnumerable(Of String))
             Dim changedPaths = New HashSet(Of String)(paths.Where(Function(p) Not String.IsNullOrWhiteSpace(p)), PathIdentity.Comparer)
             If changedPaths.Count > 0 Then
+                For Each path In changedPaths
+                    ImageItem.ForgetRetainedThumbnails(path)
+                Next
                 For Each item In Items.Where(Function(i) i IsNot Nothing AndAlso changedPaths.Contains(i.FilePath))
                     item.ReloadThumbnail()
                 Next

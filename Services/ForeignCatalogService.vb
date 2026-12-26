@@ -13,7 +13,8 @@ Namespace Services
     ''' <summary>Liest einen Katalog des Referenzprogramms (.lrcat) fuer den Katalog von FerrumPix:
     ''' Bewertung, Farbetikett, Markierung, Stichwoerter und die Entwicklung je Foto, dazu eine dort
     ''' geaenderte Aufnahmezeit (ueber ExifService.ReadExif, siehe <see cref="EditedCaptureTime"/>) sowie
-    ''' Copyright, Koordinate, Ort und Land (<see cref="ImportedMetadataFor"/>).
+    ''' Copyright, Koordinate, Ort und Land (<see cref="ImportedMetadataFor"/>) und eine dort
+    ''' vorgenommene Vierteldrehung oder Spiegelung (<see cref="TurnBetween"/>).
     '''
     ''' GLEICHER WEG WIE DIE .pp3: dieselbe Einstellung schaltet ihn ein
     ''' (<see cref="AppSettings.ReadPp3Sidecars"/>), dazu der Pfad des Katalogs
@@ -38,7 +39,7 @@ Namespace Services
     '''
     ''' DAS SCHEMA (Tabellen und Spalten, so wie das Referenzprogramm sie seit Jahren fuehrt):
     ''' Adobe_images (rating, pick, colorLabels, rootFile, masterImage, captureTime,
-    ''' originalCaptureTime), AgLibraryFile (baseName,
+    ''' originalCaptureTime, orientation), AgLibraryFile (baseName,
     ''' extension, folder), AgLibraryFolder (pathFromRoot, rootFolder), AgLibraryRootFolder
     ''' (absolutePath), AgLibraryKeywordImage und AgLibraryKeyword (name), und
     ''' Adobe_imageDevelopSettings (text, eine Lua-Tabelle mit den crs:-Schluesseln ohne Vorsilbe, und
@@ -66,6 +67,10 @@ Namespace Services
             ''' <summary>Die Aufnahmezeit vor der ersten Aenderung dort (originalCaptureTime); Nothing,
             ''' wenn sie nie geaendert wurde.</summary>
             Public Property OriginalCaptureTime As DateTime?
+            ''' <summary>Die Lage, in der das Referenzprogramm das Foto zeigt, als EXIF-Wert 1 bis 8
+            ''' (Adobe_images.orientation, siehe <see cref="ParseOrientation"/>); 0 ohne lesbare
+            ''' Angabe.</summary>
+            Public Property Orientation As Integer
             ''' <summary>Was aus der Datenbank je Foto dazukommt (Copyright, Ort, Zone), beim ersten
             ''' Bedarf gelesen (<see cref="ImportedMetadataFor"/>); gilt, solange dieser Stand des
             ''' Katalogs gilt.</summary>
@@ -556,6 +561,7 @@ Namespace Services
 
                     ReadEdited(conn, byId)
                     ReadCaptureTimes(conn, byId)
+                    ReadOrientations(conn, byId)
 
                     result.ByName = New Dictionary(Of String, List(Of CatalogEntry))(StringComparer.Ordinal)
                     For Each entry In byId.Values
@@ -646,6 +652,60 @@ Namespace Services
                 DiagnosticLogService.LogAlways("ForeignCatalog", "ohne Aufnahmezeiten: " & ex.Message)
             End Try
         End Sub
+
+        ''' <summary>Die Lage je Foto. Eigene Abfrage aus demselben Grund wie
+        ''' <see cref="ReadCaptureTimes"/>.</summary>
+        Private Shared Sub ReadOrientations(conn As SqliteConnection, byId As Dictionary(Of Long, CatalogEntry))
+            Try
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText = "SELECT id_local, orientation FROM Adobe_images"
+                    Using reader = cmd.ExecuteReader()
+                        While reader.Read()
+                            Dim entry As CatalogEntry = Nothing
+                            If byId.TryGetValue(reader.GetInt64(0), entry) Then entry.Orientation = ParseOrientation(TextAt(reader, 1))
+                        End While
+                    End Using
+                End Using
+            Catch ex As SqliteException
+                DiagnosticLogService.LogAlways("ForeignCatalog", "ohne Lage der Fotos: " & ex.Message)
+            End Try
+        End Sub
+
+        ''' <summary>Die Spalte Adobe_images.orientation als EXIF-Wert 1 bis 8, 0 bei allem anderen.
+        '''
+        ''' Die Ecken des gespeicherten Bildes heissen A, B, C, D, gegen den Uhrzeigersinn ab links
+        ''' unten; die zwei Buchstaben nennen die Ecken, die im GEZEIGTEN Bild links und rechts unten
+        ''' liegen. "AB" ist also ungedreht, und vertauschte Buchstaben sind dieselbe Lage waagerecht
+        ''' gespiegelt. Die Spalte beginnt beim Einlesen mit der Lage aus dem EXIF und aendert sich,
+        ''' wenn dort gedreht oder gespiegelt wird: sie nennt die endgueltige Lage, keinen Zusatz.</summary>
+        Friend Shared Function ParseOrientation(code As String) As Integer
+            Select Case If(code, "").Trim()
+                Case "AB" : Return 1
+                Case "BA" : Return 2
+                Case "CD" : Return 3
+                Case "DC" : Return 4
+                Case "CB" : Return 5
+                Case "BC" : Return 6
+                Case "AD" : Return 7
+                Case "DA" : Return 8
+            End Select
+            Return 0
+        End Function
+
+        ''' <summary>Der Schritt von einer Lage zur anderen, beide als EXIF-Wert 1 bis 8: erst die
+        ''' Vierteldrehung im Uhrzeigersinn, dann die waagerechte Spiegelung, in der Reihenfolge der
+        ''' Geometriekette. (0, False), wenn beide gleich sind oder eine unbekannt ist.</summary>
+        Friend Shared Function TurnBetween(fromOrientation As Integer, toOrientation As Integer) As (Degrees As Integer, Mirrored As Boolean)
+            If fromOrientation < 1 OrElse fromOrientation > 8 OrElse toOrientation < 1 OrElse toOrientation > 8 Then Return (0, False)
+            ' Jede Lage als Vierteldrehungen und eine Spiegelung danach.
+            Dim quarters = {0, 0, 2, 2, 1, 1, 3, 3}
+            Dim mirrors = {False, True, False, True, True, False, True, False}
+            Dim startMirrored = mirrors(fromOrientation - 1)
+            Dim difference = quarters(toOrientation - 1) - quarters(fromOrientation - 1)
+            ' Hinter einer Spiegelung laeuft jede Drehung andersherum.
+            If startMirrored Then difference = -difference
+            Return (((difference + 4) Mod 4) * 90, startMirrored Xor mirrors(toOrientation - 1))
+        End Function
 
         Private Shared ReadOnly CatalogTimePattern As New Regex(
             "^\s*(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?", RegexOptions.CultureInvariant)
@@ -822,7 +882,7 @@ Namespace Services
         ''' Zahlen, Texte und Wahrheitswerte als crs:-Attribute, Zahlenlisten als rdf:Seq (Kurven als
         ''' Paare "x, y", wie sie in einer XMP stehen), Textlisten ebenso, das Profil (Look) als
         ''' eigener Block, die Retusche und die lokalen Korrekturen als verschachtelte Listen wie in
-        ''' einer XMP. Andere Listen von Tabellen bleiben aussen vor.</summary>
+        ''' einer XMP, die Farbfelder der Punktfarbe als Zahlentext (<see cref="PointColorItem"/>). Andere Listen von Tabellen bleiben aussen vor.</summary>
         Friend Shared Function LuaDevelopToXmp(luaText As String) As String
             Dim root = TryCast(ParseLua(luaText), LuaTable)
             If root Is Nothing OrElse root.Named.Count = 0 Then Return ""
@@ -848,7 +908,10 @@ Namespace Services
                 End If
                 If table.Named.Count > 0 OrElse table.Items.Count = 0 Then Continue For
                 Dim items As New List(Of String)()
-                If table.Items.All(Function(i) TypeOf i Is Double) Then
+                If String.Equals(pair.Key, "PointColors", StringComparison.Ordinal) AndAlso
+                   table.Items.Any(Function(i) TypeOf i Is LuaTable) Then
+                    items.AddRange(table.Items.Select(AddressOf PointColorItem))
+                ElseIf table.Items.All(Function(i) TypeOf i Is Double) Then
                     Dim numbers = table.Items.Cast(Of Double)().ToList()
                     If pair.Key.StartsWith("ToneCurve", StringComparison.Ordinal) Then
                         For k = 0 To numbers.Count - 2 Step 2
@@ -871,6 +934,44 @@ Namespace Services
             Return "<x:xmpmeta xmlns:x=""adobe:ns:meta/""><rdf:RDF xmlns:rdf=""http://www.w3.org/1999/02/22-rdf-syntax-ns#"">" &
                    "<rdf:Description rdf:about="""" xmlns:crs=""http://ns.adobe.com/camera-raw-settings/1.0/""" & attributes.ToString() & ">" &
                    elements.ToString() & "</rdf:Description></rdf:RDF></x:xmpmeta>"
+        End Function
+
+        ''' <summary>Die 19 Zahlen eines Farbfelds in der Reihenfolge von crs:PointColors: die
+        ''' aufgenommene Farbe, die drei Verschiebungen und der Bereich, dann je vier Grenzen fuer
+        ''' Farbton, Saettigung und Helligkeit.</summary>
+        Private Shared ReadOnly PointColorFields As String() = {
+            "SrcHue", "SrcSat", "SrcLum", "HueShift", "SatScale", "LumScale", "RangeAmount"}
+        Private Shared ReadOnly PointColorRanges As String() = {"HueRange", "SatRange", "LumRange"}
+        Private Shared ReadOnly PointColorLimits As String() = {"LowerNone", "LowerFull", "UpperFull", "UpperNone"}
+
+        ''' <summary>Der Eintrag, den das Referenzprogramm fuer "keine Farbe gewaehlt" schreibt.</summary>
+        Private Shared ReadOnly EmptyPointColor As String = String.Join(", ", Enumerable.Repeat("-1", 19))
+
+        ''' <summary>Ein Farbfeld der Punktfarbe als Text mit 19 Zahlen, wie es in einer XMP steht.
+        ''' Neuere Kataloge fuehren es als Tabelle mit benannten Werten in denselben Einheiten, aeltere
+        ''' schon als Text. Fehlt ein Wert, steht an der Stelle die leere Auswahl: der Leser laesst sie
+        ''' aus, und die Streuungen (ColorVariance) bleiben bei ihrem Farbfeld.</summary>
+        Private Shared Function PointColorItem(item As Object) As String
+            Dim swatch = TryCast(item, LuaTable)
+            If swatch Is Nothing Then Return If(TryCast(item, String), EmptyPointColor)
+            Dim numbers As New List(Of String)()
+            Dim take = Sub(source As LuaTable, name As String)
+                           Dim value As Object = Nothing
+                           If source IsNot Nothing AndAlso source.Named.TryGetValue(name, value) AndAlso TypeOf value Is Double Then
+                               numbers.Add(FormatNumber(CDbl(value)))
+                           End If
+                       End Sub
+            For Each name In PointColorFields
+                take(swatch, name)
+            Next
+            For Each rangeName In PointColorRanges
+                Dim limits As Object = Nothing
+                swatch.Named.TryGetValue(rangeName, limits)
+                For Each limit In PointColorLimits
+                    take(TryCast(limits, LuaTable), limit)
+                Next
+            Next
+            Return If(numbers.Count = 19, String.Join(", ", numbers), EmptyPointColor)
         End Function
 
         ''' <summary>Die Listen von Retusche und lokalen Korrekturen, die als verschachtelte Struktur
