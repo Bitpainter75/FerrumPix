@@ -691,6 +691,30 @@ Namespace Services
             End Using
         End Function
 
+        ''' <summary>Ersetzt das Ergebnis dieses Speicherns seine Quelle? Ja bei demselben Pfad, bei
+        ''' derselben Datei auf der Platte (Verweis auf Datei oder Ordner, andere Schreibweise,
+        ''' PathIdentity.IsSameFileOnDisk) und dort, wo der Aufrufer eine Nachbardatei danach ueber das
+        ''' Original legt oder damit das Original auf dem Server ersetzt: Stapel sagen das mit
+        ''' <see cref="ReplacingSource"/>, Editor und Betrachter mit MissingSourceMetadata.Fail.</summary>
+        Private Shared Function ReplacesOriginal(sourcePath As String, targetPath As String,
+                                                 missingSource As MissingSourceMetadata) As Boolean
+            Return _replacingSourceDepth > 0 OrElse missingSource = MissingSourceMetadata.Fail OrElse
+                   PathIdentity.AreSame(sourcePath, targetPath) OrElse PathIdentity.IsSameFileOnDisk(sourcePath, targetPath)
+        End Function
+
+        ''' <summary>Fiel das verlangte Hochskalieren aus und ist das Ziel das Original, wird nichts
+        ''' geschrieben: sonst ersetzte eine neu kodierte Fassung in alter Groesse das Original, und
+        ''' das Rezept daneben samt vermerktem Hochskalieren waere fort. Vermerkt es im Ergebnis
+        ''' (SaveOutcome.OriginalKept); der Aufrufer raeumt sein Bild auf und gibt False zurueck.</summary>
+        Private Shared Function KeepsOriginalWithoutUpscale(outcome As SaveOutcome, sourcePath As String, targetPath As String,
+                                                            missingSource As MissingSourceMetadata) As Boolean
+            If Not outcome.UpscaleFailed OrElse Not ReplacesOriginal(sourcePath, targetPath, missingSource) Then Return False
+            outcome.OriginalKept = True
+            DiagnosticLogService.LogAlways("Hochskalieren",
+                $"nicht angewandt auf {IO.Path.GetFileName(sourcePath)} - das Original bleibt unveraendert")
+            Return True
+        End Function
+
         ''' <summary>Der Inhalt von <see cref="SaveImage"/>, ohne den Rahmen fuer den Vorrat.</summary>
         Private Shared Function SaveImageCore(sourcePath As String, targetPath As String, adj As ImageAdjustments, quality As Integer,
                                               preserveMetadata As Boolean,
@@ -712,10 +736,12 @@ Namespace Services
             ' das Protokoll sagt es: eine 16-Bit-Datei mit 8-Bit-Inhalt gibt es nicht.
             ' <outcome>: wer wissen will, mit welcher Farbtiefe die Datei wirklich entstand, gibt
             ' ein Objekt hinein und liest es danach.
-            If outcome IsNot Nothing Then
-                outcome.WrittenBitDepth = 8
-                outcome.UpscaleFailed = False
-            End If
+            ' Ohne Objekt vom Aufrufer ein eigenes: ob das Hochskalieren ausfiel, muss der Speicherweg
+            ' auch selbst wissen (KeepsOriginalWithoutUpscale).
+            If outcome Is Nothing Then outcome = New SaveOutcome()
+            outcome.WrittenBitDepth = 8
+            outcome.UpscaleFailed = False
+            outcome.OriginalKept = False
             ' <denoise>: Entrauschen mit Modell aus dem Stapel, siehe weiter unten beim Anwenden.
             ' <missingSource>: siehe MissingSourceMetadata und ProbeMetadataSource.
             '
@@ -843,6 +869,11 @@ Namespace Services
                         decoded = reapplied
                         pendingDenoiseApplied = HasRunnableDenoiseOperation(adj)
                     End If
+                    ' Schon hier und nicht erst nach dem Entrauschen: das Ergebnis wuerde verworfen.
+                    If KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) Then
+                        decoded.Dispose()
+                        Return False
+                    End If
                 End If
 
                 ' ENTRAUSCHEN AUS DEM STAPEL, je nach Datei auf einem von zwei Wegen:
@@ -952,8 +983,10 @@ Namespace Services
                 ' Hochskalieren mit Modell - HIER und nur hier, also im Speicherweg. Es steht VOR der
                 ' Reglerkette: dann kann deren Groessenaenderung danach noch auf ein Zielmass
                 ' verkleinern, und das ist die richtige Reihenfolge. Faellt es aus (Modell fehlt,
-                ' Speicher reicht nicht), wird gespeichert wie ohne - eine Vergroesserung, die nicht
-                ' geht, darf keine Datei kosten. Der Aufrufer erfaehrt es ueber das SaveOutcome.
+                ' Speicher reicht nicht), wird eine NEUE Datei gespeichert wie ohne - eine
+                ' Vergroesserung, die nicht geht, darf keine Datei kosten. Ueber das Original geht die
+                ' nicht vergroesserte Fassung dagegen nie (KeepsOriginalWithoutUpscale). Der Aufrufer
+                ' erfaehrt beides ueber das SaveOutcome.
                 If decoded IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(adj.UpscaleModel) Then
                     Dim upscaled = UpscaleModelService.Upscale(decoded, adj.UpscaleModel, cancel)
                     If upscaled IsNot Nothing Then
@@ -966,7 +999,11 @@ Namespace Services
                         decoded.Dispose()
                         Return False
                     Else
-                        If outcome IsNot Nothing Then outcome.UpscaleFailed = True
+                        outcome.UpscaleFailed = True
+                        If KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) Then
+                            decoded.Dispose()
+                            Return False
+                        End If
                         DiagnosticLogService.LogAlways("Hochskalieren",
                             $"nicht angewandt auf {IO.Path.GetFileName(sourcePath)} - es wird ohne gespeichert")
                     End If

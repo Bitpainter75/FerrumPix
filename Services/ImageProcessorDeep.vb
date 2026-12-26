@@ -52,6 +52,9 @@ Namespace Services
             ''' vermerkt und nachgezogen) und ist ausgefallen: die Datei entstand ohne Vergroesserung.
             ''' Ein Abbruch durch den Nutzer zaehlt nicht, dabei entsteht keine Datei.
             Public Property UpscaleFailed As Boolean = False
+            ''' Das Hochskalieren fiel aus und das Ziel war das Original: es wurde nichts geschrieben
+            ''' (ImageProcessor.ReplacesOriginal). SaveImage gibt dann False zurueck.
+            Public Property OriginalKept As Boolean = False
         End Class
 
         ''' <summary>Die erste Stelle, an der in diesem Aufruf ein tiefes Bild endete. Je Faden,

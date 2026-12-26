@@ -15794,4 +15794,7 @@
   <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>{0} फ़ाइल(ें) बिना बड़ा किए सहेजी गईं।</value></data>
   <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>बड़ा करना विफल रहा। चित्र बिना बड़ा किए सहेजा गया: {0}</value></data>
   <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>{0} चित्रों को बड़ा करना विफल रहा। वे बिना बड़ा किए सहेजे गए:</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_Hochskalieren_fehlgesc_bc2e0376" xml:space="preserve"><value>{0} फ़ाइल(ें) नहीं बदली गईं, बड़ा करना विफल रहा।</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_nich_236caf42" xml:space="preserve"><value>बड़ा करना विफल रहा। चित्र नहीं बदला गया: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_fb99e9fa" xml:space="preserve"><value>{0} चित्रों को बड़ा करना विफल रहा। वे नहीं बदले गए:</value></data>
 </root>
