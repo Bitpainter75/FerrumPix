@@ -179,8 +179,10 @@ Namespace Services
         ''' wie bei "DNG linear" (Verfahren und Staerke), leer, wenn es nicht ging.</summary>
         Public Shared Function Apply(path As String, image As LinearDngImage, strength As Double, cancel As CancellationToken) As String
             If image Is Nothing Then Return ""
-            Return RawDecodeService.ApplyModelDenoiseToCameraRgb(path, image,
-                New DenoiseModelService.DenoiseRequest With {.Automatic = False, .Strength = strength}, cancel)
+            Using MergeRunTrace.Section("Entrauschen")
+                Return RawDecodeService.ApplyModelDenoiseToCameraRgb(path, image,
+                    New DenoiseModelService.DenoiseRequest With {.Automatic = False, .Strength = strength}, cancel)
+            End Using
         End Function
 
     End Class

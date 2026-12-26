@@ -176,9 +176,13 @@ Namespace Services
             Dim image As IntPtr = IntPtr.Zero
             Try
                 pathPtr = StringToUtf8(path)
-                If _openFile(handle, pathPtr) <> 0 Then Return Nothing
-                ApplyOwnLinearDngCamera(handle, path)
-                If CheckedForMemory(UnpackChecked(handle, path), throwWithoutMemory) <> 0 Then Return Nothing
+                Dim unpackResult As Integer
+                Using MergeRunTrace.Section("Datei lesen und auspacken")
+                    If _openFile(handle, pathPtr) <> 0 Then Return Nothing
+                    ApplyOwnLinearDngCamera(handle, path)
+                    unpackResult = UnpackChecked(handle, path)
+                End Using
+                If CheckedForMemory(unpackResult, throwWithoutMemory) <> 0 Then Return Nothing
                 ApplyDngBadPixels(handle, path)
                 TryApplyLevelOverride(handle, path)
                 If HasBakedWhiteBalance(handle) Then Return Nothing
@@ -209,7 +213,11 @@ Namespace Services
                     _setUserMul.Invoke(handle, i, camMul(i))
                 Next
                 Dim rawStage = If(keep, SharedRawStageFor(handle, path, camMul, rgbCam, writeTime, demosaic), Nothing)
-                If CheckedForMemory(NoteIfCancelled(NativeProcess(handle), path, "Entwickeln"), throwWithoutMemory) <> 0 Then Return Nothing
+                Dim processResult As Integer
+                Using MergeRunTrace.Section("verrauscht entwickeln")
+                    processResult = NativeProcess(handle)
+                End Using
+                If CheckedForMemory(NoteIfCancelled(processResult, path, "Entwickeln"), throwWithoutMemory) <> 0 Then Return Nothing
                 Dim errc = 0
                 image = NativeMakeMemImage(handle, errc)
                 CheckedForMemory(errc, throwWithoutMemory)
@@ -366,12 +374,16 @@ Namespace Services
             If strength.Value < 100.0 Then
                 Dim pin = GCHandle.Alloc(noisy, GCHandleType.Pinned)
                 Try
-                    blended = BlendDenoised(pin.AddrOfPinnedObject(), denoised, width, height, CSng(strength.Value / 100.0), toneMatrix)
+                    Using MergeRunTrace.Section("Staerke mischen")
+                        blended = BlendDenoised(pin.AddrOfPinnedObject(), denoised, width, height, CSng(strength.Value / 100.0), toneMatrix)
+                    End Using
                 Finally
                     pin.Free()
                 End Try
             End If
-            If Not TransferDenoise(image.Pixels, noisy, blended) Then Return ""
+            Using MergeRunTrace.Section("ins Kamera-RGB uebertragen")
+                If Not TransferDenoise(image.Pixels, noisy, blended) Then Return ""
+            End Using
             Return method.KeyText & " " & strength.Value.ToString("0", Globalization.CultureInfo.InvariantCulture)
         End Function
 

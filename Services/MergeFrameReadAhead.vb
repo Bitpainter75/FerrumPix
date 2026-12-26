@@ -114,9 +114,15 @@ Namespace Services
             _pendingIndex = following
             _pendingState = state
             ' Ein eigener Faden: im Fadenvorrat stuende die Aufnahme hinter den parallelen Schleifen des Kerns.
-            _pending = Task.Factory.StartNew(Function() DecodeGate.Run(Function() If(state.TryLeaveWaiting(), _read(following), Nothing)),
+            _pending = Task.Factory.StartNew(Function() DecodeGate.Run(Function() If(state.TryLeaveWaiting(), ReadAhead(following), Nothing)),
                                              CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
         End Sub
+
+        Private Function ReadAhead(index As Integer) As LinearDngImage
+            Using MergeRunTrace.Section("Aufnahme voraus lesen")
+                Return _read(index)
+            End Using
+        End Function
 
         ''' <summary>Hat die Aufnahme die Masse der Vorpruefung? Die nennt bei einer RAW die des Sensors, die
         ''' Aufnahme einer senkrecht gehaltenen Kamera kommt gedreht.</summary>
@@ -143,6 +149,7 @@ Namespace Services
                (OperatingSystem.IsLinux() OrElse OperatingSystem.IsWindows()) Then
                 available += Math.Max(0L, Environment.WorkingSet - workingSetAtStart)
             End If
+            MergeRunTrace.Count(If(available >= neededBytes, "Speicher reicht zum Vorauslesen", "Speicher zu knapp zum Vorauslesen"))
             Return available >= neededBytes
         End Function
 

@@ -114,8 +114,10 @@ Namespace Services
             Dim outermost = Not Monitor.IsEntered(_gate)
             Dim counted = outermost AndAlso Not yielding
             If counted Then Interlocked.Increment(_waiting)
+            Dim arrived = Diagnostics.Stopwatch.GetTimestamp()
             Try
                 SyncLock _gate
+                    If outermost Then MergeRunTrace.Record("Warten auf die Decoder-Schleuse", Diagnostics.Stopwatch.GetElapsedTime(arrived).TotalMilliseconds)
                     If counted Then
                         Interlocked.Decrement(_waiting)
                         counted = False

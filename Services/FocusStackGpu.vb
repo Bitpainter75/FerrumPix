@@ -363,8 +363,10 @@ Namespace Services
             _cancellation.ThrowIfCancellationRequested()
             Dim done As Boolean
             Dim inner As Exception = Nothing
+            Dim queued = Diagnostics.Stopwatch.GetTimestamp(), waited = 0.0
             Dim ran = GpuImageService.TryRun(
                 Function(gr)
+                    waited = Diagnostics.Stopwatch.GetElapsedTime(queued).TotalMilliseconds
                     Try
                         work(gr)
                         gr.Flush()
@@ -376,6 +378,7 @@ Namespace Services
                     End Try
                     Return True
                 End Function, done)
+            MergeRunTrace.Record("Warten auf den Faden der Karte", waited)
             If Not ran OrElse Not done Then
                 Throw New FailedException(If(inner?.Message, If(GpuImageService.FailureReason.Length > 0, GpuImageService.FailureReason, "Der Auftrag lief nicht.")), inner)
             End If
@@ -384,6 +387,7 @@ Namespace Services
         ''' <summary>Fuellt <paramref name="target"/> Streifen fuer Streifen; <paramref name="pack"/> legt den Punkt p
         ''' ab der Stelle o ab.</summary>
         Private Sub Upload(target As SKSurface, pack As Action(Of Integer, Half(), Integer))
+            Dim uploading = MergeRunTrace.Section("Hochladen")
             Dim buffer = _upload
             For first = 0 To _height - 1 Step UploadRows
                 Dim start = first
@@ -397,6 +401,7 @@ Namespace Services
                     End Sub)
                 RunJob(Sub(gr) Draw(gr, target, buffer, _width, rows, start))
             Next
+            uploading?.Dispose()
         End Sub
 
         Private Function Read(surface As SKSurface, width As Integer, height As Integer) As Half()

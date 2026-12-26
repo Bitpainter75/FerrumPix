@@ -2259,6 +2259,7 @@ Namespace ViewModels
         ''' <param name="automatic">Eine Vorschau, die von selbst rechnet (SchedulePreviewRefresh).</param>
         Public Async Function RunAsync(Optional preview As Boolean = False, Optional automatic As Boolean = False) As Task(Of Boolean)
             If Not CanMerge Then Return False
+            Dim trace = If(preview OrElse Not IsFocusStack, Nothing, MergeRunTrace.Begin("Arbeitsflaeche"))
             CancelScheduledPreview()
             _previewWanted = False
             Dim generation = _loadGeneration
@@ -2305,7 +2306,9 @@ Namespace ViewModels
                 ProgressText = If(focusStack, LocalizationService.T("Fokusstapel wartet auf den laufenden Auftrag"), LocalizationService.T("HDR wartet auf den laufenden Auftrag"))
                 Dim entered = False
                 Try
+                    Dim waitingSince = Diagnostics.Stopwatch.GetTimestamp()
                     Await _mergeQueue.WaitAsync(cancel.Token)
+                    trace?.AddFront("Warten auf einen anderen Auftrag", waitingSince)
                     entered = True
                     ' Entrauschen mit Modell nur im vollen Lauf: EINE Staerke fuer die Reihe, an der
                     ' Bezugsaufnahme gemessen (MergeDenoise); jede Aufnahme bekommt sie beim Lesen.
@@ -2319,8 +2322,10 @@ Namespace ViewModels
                         _runFrames = runFrames
                         ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
                         ' HDR misst die Automatik am ohne Modell gemischten Ausschnitt, der Fokusstapel an der Bezugsaufnahme.
+                        Dim measuringSince = Diagnostics.Stopwatch.GetTimestamp()
                         Dim plan = Await Task.Run(Function() If(focusStack, MergeDenoise.PlanFor(reference, denoiseRequest),
                                                                 MergeDenoise.PlanForHdr(paths, reference, denoiseRequest, cancel.Token, cropToCommon, runFrames)))
+                        trace?.AddFront("Staerke des Entrauschens messen", measuringSince)
                         cancel.Token.ThrowIfCancellationRequested()
                         _runDenoiseStrength = plan.Strength
                         If plan.Strength.HasValue Then
@@ -2331,6 +2336,8 @@ Namespace ViewModels
                             denoiseHint = LocalizationService.T("Entrauschen ausgelassen: die Bezugsaufnahme ist sauber genug.")
                         End If
                     End If
+                    trace?.SetNote("Entrauschen", If(_runDenoiseStrength.HasValue, "an, " & denoiseNote, If(denoiseRequest Is Nothing, "aus", "ausgelassen")))
+                    trace?.SetNote("Geister entfernen", If(removeGhosts, "an, " & ghostLevel.ToString(), "aus"))
                     ' Ein Zwischenordner je Sitzung, darin ein Unterordner je Lauf: so behaelt jeder
                     ' Zwischenstand seine Datei, bis er aus der Liste faellt oder die Ansicht schliesst.
                     If String.IsNullOrEmpty(_workFolder) OrElse Not Directory.Exists(_workFolder) Then
@@ -2375,6 +2382,7 @@ Namespace ViewModels
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
                         _lastStack = outcome
+                        trace?.SetOutcome(If(outcome.Success, "fertig", If(outcome.Cancelled, "abgebrochen", "gescheitert")))
                         runFailure = RunFailureText(outcome.NotEnoughMemory, outcome.FrameProblem, outcome.FailedCheck, focusStack)
                         success = outcome.Success
                         cancelled = outcome.Cancelled
@@ -2429,7 +2437,9 @@ Namespace ViewModels
                     ProgressPercent = 100
                     Dim map = If(focusStack, _lastStack?.Result?.OriginMap, _lastHdr?.Result?.OriginMap)
                     Dim colors = MarkColorsByFrame(paths)
+                    Dim renderingSince = Diagnostics.Stopwatch.GetTimestamp()
                     Dim rendered = Await Task.Run(Function() RenderResultLayers(workTarget, start, map, colors, focusStack, displaySource))
+                    trace?.AddFront("Ergebnis oeffnen und anzeigen", renderingSince)
                     ' Auch das Rechnen der Anzeige laesst sich abbrechen; ab hier steht das Ergebnis.
                     If cancel.IsCancellationRequested Then DisposeResultLayers(rendered)
                     cancel.Token.ThrowIfCancellationRequested()
@@ -2477,6 +2487,7 @@ Namespace ViewModels
                     PrefetchShotGuide()
                     Return True
                 Catch ex As OperationCanceledException
+                    trace?.SetOutcome("abgebrochen")
                     If generation = _loadGeneration Then StatusText = CancelledText(focusStack)
                     Return False
                 Catch ex As Exception When generation <> _loadGeneration
@@ -2484,6 +2495,7 @@ Namespace ViewModels
                     DiagnosticLogService.LogException("Merge.AbandonedRun", ex)
                     Return False
                 Finally
+                    trace?.Finish()
                     ' Vor der Schlange: der naechste Lauf in ihr setzt seinen eigenen Vorrat.
                     If entered Then
                         _runFrames?.Dispose()
@@ -4716,8 +4728,10 @@ Namespace ViewModels
                     Dim unmoved = field Is Nothing AndAlso (transform Is Nothing OrElse IsIdentity(transform))
                     Using placed = If(unmoved OrElse _runRasterWidth <= 0, Nothing, PlaceOnReference(rendered, transform, field, _runRasterWidth, _runRasterHeight))
                         Dim bitmap = ImageProcessor.ToAvaloniaBitmap(If(placed, rendered))
+                        Dim trace = MergeRunTrace.Current, postedAt = Diagnostics.Stopwatch.GetTimestamp()
                         Dispatcher.UIThread.Post(
                             Sub()
+                                trace?.AddBeside("Anzeigefaden: bis er das Bild nimmt", postedAt)
                                 If token.IsCancellationRequested OrElse Not _isRunning Then Return
                                 ProgressBitmap = bitmap
                             End Sub)
@@ -4738,8 +4752,10 @@ Namespace ViewModels
                 Using rendered = RenderProgressFrame(image, 1.0, _progressScale)
                     If rendered Is Nothing Then Return
                     Dim bitmap = ImageProcessor.ToAvaloniaBitmap(rendered)
+                    Dim trace = MergeRunTrace.Current, postedAt = Diagnostics.Stopwatch.GetTimestamp()
                     Dispatcher.UIThread.Post(
                         Sub()
+                            trace?.AddBeside("Anzeigefaden: bis er das Bild nimmt", postedAt)
                             If token.IsCancellationRequested OrElse Not _isRunning Then Return
                             ProgressBitmap = bitmap
                         End Sub)
@@ -4861,7 +4877,9 @@ Namespace ViewModels
             _previewFactorSeen = MergePreviewFrames.FactorFor(image.Width, image.Height)
             SyncLock _previewFramesLock
                 If Not _previewFrames.ContainsKey(path) Then
-                    _previewFrames(path) = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
+                    Using MergeRunTrace.Section("kleine Fassung fuer die Oberflaeche")
+                        _previewFrames(path) = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
+                    End Using
                 End If
             End SyncLock
             ' Entrauschen erst nach der verkleinerten Fassung: die Vorschau rechnet ohne Modell.

@@ -233,11 +233,13 @@ Namespace Services
         ''' Kleine Bilder sammeln deshalb nur am Ende einer Aufnahme ein (<paramref name="endOfFrame"/>) und
         ''' geben nichts zurueck.</summary>
         Private Shared Sub ReleaseUnused(pixelCount As Long, endOfFrame As Boolean)
-            If pixelCount >= ReleasePixels Then
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking:=True, compacting:=True)
-            ElseIf endOfFrame Then
-                GC.Collect()
-            End If
+            Using MergeRunTrace.Section("Speicher einsammeln")
+                If pixelCount >= ReleasePixels Then
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking:=True, compacting:=True)
+                ElseIf endOfFrame Then
+                    GC.Collect()
+                End If
+            End Using
         End Sub
 
         ''' <summary>Uebernimmt fuer jeden Punkt die Werte dieser Aufnahme, wenn ihr geglaettetes Gewicht
@@ -314,12 +316,18 @@ Namespace Services
                                      Optional keepCardFree As Boolean = False,
                                      Optional loadDenoises As Boolean = False) As FocusStackResult
             ' Die Karte rechnet nur das einfache Mischen: keine Geister, keine Masken, keine eine Aufnahme je Flaeche.
-            Dim allowCard = Not keepCardFree AndAlso Not removeGhosts AndAlso blendMethod = FocusBlendMethod.Pyramid AndAlso
-                            (shotMasks Is Nothing OrElse Not shotMasks.Values.Any(Function(m) m IsNot Nothing AndAlso Not m.IsEmpty()))
+            Dim hasMasks = shotMasks IsNot Nothing AndAlso shotMasks.Values.Any(Function(m) m IsNot Nothing AndAlso Not m.IsEmpty())
+            Dim allowCard = Not keepCardFree AndAlso Not removeGhosts AndAlso blendMethod = FocusBlendMethod.Pyramid AndAlso Not hasMasks
+            Dim exclusions As New List(Of String)()
+            If keepCardFree Then exclusions.Add("die Karte gehoert dem Entrauschen mit Modell")
+            If removeGhosts Then exclusions.Add("Geister entfernen ist an")
+            If blendMethod <> FocusBlendMethod.Pyramid Then exclusions.Add("eine Aufnahme je Flaeche")
+            If hasMasks Then exclusions.Add("Masken je Aufnahme")
+            Dim excluded = String.Join(", ", exclusions)
             Dim card As FocusStackGpu = Nothing
             Try
                 Dim result = StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
-                                 ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, allowCard, False, loadDenoises, card)
+                                 ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, allowCard, False, loadDenoises, card, excluded)
                 ' StackCore kennt nur "nicht erlaubt"; dass ein Modell die Karte belegt, weiss erst dieser Aufruf.
                 If keepCardFree AndAlso result IsNot Nothing AndAlso result.Device = FocusStackDevice.ProcessorOptions Then result.Device = FocusStackDevice.ProcessorDenoising
                 Return result
@@ -332,7 +340,7 @@ Namespace Services
             cancellation.ThrowIfCancellationRequested()
             ReleaseUnused(ReleasePixels, endOfFrame:=True)
             Dim again = StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
-                                  ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, False, False, loadDenoises, Nothing)
+                                  ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, False, False, loadDenoises, Nothing, "die Karte ist mitten im Lauf ausgefallen")
             If again IsNot Nothing Then again.Device = FocusStackDevice.ProcessorCardUnusable
             Return again
         End Function
@@ -343,11 +351,13 @@ Namespace Services
                                            knownPairs As IReadOnlyDictionary(Of String, FocusStackPair), finish As FocusStackFinish,
                                            cancellation As CancellationToken) As FocusStackResult
             Dim card As FocusStackGpu = Nothing
+            Dim suspended = MergeRunTrace.Suspend()
             Try
                 Return StackCore(frames, referenceIndex, Nothing, cancellation, False, knownPairs, Nothing, Nothing, FocusBlendMethod.Pyramid,
                                  MergeGhostLevel.Medium, finish, Nothing, Nothing, Nothing, onCard, True, False, card)
             Finally
                 card?.Dispose()
+                suspended?.Dispose()
             End Try
         End Function
 
@@ -363,7 +373,8 @@ Namespace Services
                                           blendMethod As FocusBlendMethod, ghostStrength As MergeGhostLevel, finish As FocusStackFinish,
                                           alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset),
                                           alignmentRegion As MergeAlignmentRegion, resultGrowing As Action(Of LinearDngImage),
-                                          allowCard As Boolean, checkingCard As Boolean, loadDenoises As Boolean, ByRef card As FocusStackGpu) As FocusStackResult
+                                          allowCard As Boolean, checkingCard As Boolean, loadDenoises As Boolean, ByRef card As FocusStackGpu,
+                                          Optional cardExcluded As String = "") As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim workingSetAtStart = Environment.WorkingSet
@@ -371,12 +382,17 @@ Namespace Services
             Dim reports = Enumerable.Range(0, count).Select(Function(i) New FocusStackFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
 
             progress?.Invoke(HdrMergeStage.Reading, 1, count)
-            Dim reference = frames(referenceIndex).Load?.Invoke()
+            MergeRunTrace.SetFrame(frames(referenceIndex).Path)
+            Dim reference As LinearDngImage
+            Using MergeRunTrace.Section("Aufnahme lesen (Lauf wartet)")
+                reference = frames(referenceIndex).Load?.Invoke()
+            End Using
             If reference Is Nothing OrElse reference.Pixels Is Nothing Then Return Nothing
             Dim width = reference.Width, height = reference.Height
             Dim pixelCount = CLng(width) * height
             If reference.Pixels.LongLength <> pixelCount * 3 Then Return Nothing
             Dim refPixels = reference.Pixels
+            Dim preparing = MergeRunTrace.Section("Bezugsaufnahme vorbereiten")
             Dim refSaturated = HdrMergeService.SaturationMask(refPixels, width, height, parallel)
             Dim refAlignment = ImageAlignmentService.BuildImage(refPixels, width, height, parallel:=parallel)
             Dim levels = ImagePyramid.LevelCount(width, height, SmallestLevel)
@@ -393,12 +409,14 @@ Namespace Services
             Dim refWide = WideEnergy(refEnergy, width, height, parallel)
             Dim wideFloor = Math.Max(LowerQuartile(refWide), 0.000000000001)
             refEnergy = Nothing
+            preparing?.Dispose()
 
             ' Grafikkarte oder Prozessor: hier entschieden, weil erst jetzt die Masse bekannt sind.
             Dim gpu As FocusStackGpu = Nothing
             Dim device = If(OperatingSystem.IsMacOS() OrElse Not GpuImageService.Enabled OrElse pixelCount < If(FocusStackGpu.MinimumPixelsForChecks, FocusStackGpu.MinimumPixels), FocusStackDevice.ProcessorByDesign,
                             FocusStackDevice.ProcessorOptions)
             If allowCard Then
+                Dim choosing = MergeRunTrace.Section("Karte pruefen und Flaechen anlegen")
                 Dim refusal = FocusStackGpu.Refusal(width, height, count, checkingCard, cancellation, device)
                 If refusal Is Nothing Then
                     gpu = New FocusStackGpu(width, height, levels, refPixels, refWide, noiseFloor, wideFloor,
@@ -406,11 +424,19 @@ Namespace Services
                     card = gpu
                     refWide = Nothing
                 End If
+                choosing?.Dispose()
                 If Not checkingCard AndAlso pixelCount >= FocusStackGpu.MinimumPixels Then
                     DiagnosticLogService.LogAlways("FocusStack", If(gpu IsNot Nothing, $"Mischen auf der Grafikkarte ({GpuImageService.Renderer}), {FocusStackGpu.NeededMiB(pixelCount)} MiB",
                                                                     $"Mischen auf dem Prozessor: {refusal}"))
+                    MergeRunTrace.Note("Mischen", If(gpu IsNot Nothing, $"Grafikkarte ({GpuImageService.Renderer})", $"Prozessor, weil: {refusal}"))
                 End If
+            ElseIf Not checkingCard AndAlso pixelCount >= FocusStackGpu.MinimumPixels Then
+                ' Ohne diese Zeile stand im Protokoll nur "Prozessor", aber nicht, welche Einstellung es war.
+                Dim reason = cardExcluded & If(GpuImageService.Enabled, "", If(cardExcluded.Length > 0, ", ", "") & "die Grafikkarte ist ausgeschaltet")
+                DiagnosticLogService.LogAlways("FocusStack", $"Mischen auf dem Prozessor: {reason}")
+                MergeRunTrace.Note("Mischen", $"Prozessor, weil: {reason}")
             End If
+            MergeRunTrace.Note("Groesse", $"{count} Aufnahmen, {width}x{height}")
 
             ' Summen je Stufe: gewichtete Baender (drei Kanaele) und Gewichte.
             Dim bandSums As List(Of PyramidLevel) = Nothing
@@ -539,17 +565,23 @@ Namespace Services
 
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
             If gpu Is Nothing Then
-                addFrame(refFusion, Nothing, Nothing)
+                Using MergeRunTrace.Section("Mischen auf dem Prozessor")
+                    addFrame(refFusion, Nothing, Nothing)
+                End Using
             Else
-                gpu.Place(refPixels, Nothing, Nothing)
-                ' Erst mischen, dann eintragen: ohne Herkunftskarte wertet ?. auch die Argumente nicht aus.
-                Dim referenceCells = gpu.Merge(1.0)
-                originMap?.ObserveCells(referenceIndex, referenceCells)
+                Using MergeRunTrace.Section("Mischen auf der Karte")
+                    gpu.Place(refPixels, Nothing, Nothing)
+                    ' Erst mischen, dann eintragen: ohne Herkunftskarte wertet ?. auch die Argumente nicht aus.
+                    Dim referenceCells = gpu.Merge(1.0)
+                    originMap?.ObserveCells(referenceIndex, referenceCells)
+                End Using
             End If
             ' Verbraucht (LaplacianInPlace). Wo der Wurzelbereich der Bezugsaufnahme spaeter noch gebraucht
             ' wird, entsteht er je Punkt neu aus refPixels (FusionValue).
             refFusion = Nothing
-            frameAligned?.Invoke(reports(referenceIndex))
+            Using MergeRunTrace.Section("Fortschrittsbild der Oberflaeche")
+                frameAligned?.Invoke(reports(referenceIndex))
+            End Using
             ReleaseUnused(pixelCount, endOfFrame:=True)
 
             ' Ab der Bezugsaufnahme nach hinten, dann nach vorn; je Richtung startet die Kette neu.
@@ -609,9 +641,14 @@ Namespace Services
                     If merging Is Nothing Then Return
                     Dim current = merging
                     merging = Nothing
-                    Dim growing = current.GetAwaiter().GetResult()
-                    frameAligned?.Invoke(mergingReport)
-                    If growing IsNot Nothing Then resultGrowing.Invoke(growing)
+                    Dim growing As LinearDngImage
+                    Using MergeRunTrace.Section("Warten auf das Mischen der vorigen")
+                        growing = current.GetAwaiter().GetResult()
+                    End Using
+                    Using MergeRunTrace.Section("Fortschrittsbild der Oberflaeche")
+                        frameAligned?.Invoke(mergingReport)
+                        If growing IsNot Nothing Then resultGrowing.Invoke(growing)
+                    End Using
                 End Sub
             ' Entrauscht das Lesen und mischt der Prozessor, wird die naechste Aufnahme nur gelesen, waehrend diese
             ' hier ausgerichtet und gemischt wird.
@@ -623,6 +660,8 @@ Namespace Services
             ' sparen Bilder ein, die hier gebraucht wuerden) und ohne Bereich (er liegt in der Nachbarin dort, wohin ihre
             ' Abbildung ihn bringt).
             Dim overlapPairs = Not onlyRead AndAlso alignmentRegion.IsWhole AndAlso (knownPairs Is Nothing OrElse knownPairs.Count = 0)
+            MergeRunTrace.Note("Vorauslesen", If(ahead Is Nothing, "nein, der Lauf liest selbst", If(onlyRead, "die naechste Aufnahme nur lesen und entrauschen, Ausrichten im Lauf",
+                                                 "die naechste Aufnahme samt Ausrichten")) & If(overlapPairs, ", zwei Paare zugleich", ", ein Paar zur Zeit"))
             Dim prepareSecond =
                 Sub(position As Integer)
                     If Not overlapPairs OrElse ahead Is Nothing OrElse ahead.PendingCount <> 1 OrElse position >= order.Count - 2 OrElse
@@ -656,6 +695,7 @@ Namespace Services
                     Dim index = order(position)
                     stepNumber += 1
                     cancellation.ThrowIfCancellationRequested()
+                    MergeRunTrace.SetFrame(frames(index).Path)
                     ' Richtungswechsel: die Kette beginnt wieder bei der Bezugsaufnahme.
                     If Math.Sign(index - referenceIndex) <> Math.Sign(previousIndex - referenceIndex) Then
                         previousAlignment = refAlignment
@@ -669,14 +709,19 @@ Namespace Services
                     progress?.Invoke(HdrMergeStage.Reading, stepNumber, count)
                     Dim prepared As FocusStackLookAhead.PreparedFrame = Nothing
                     Try
-                        prepared = ahead?.Take(index)
+                        Using MergeRunTrace.Section("Warten auf die vorausgelesene Aufnahme")
+                            prepared = ahead?.Take(index)
+                        End Using
                     Catch ex As Exception When onlyRead AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
                         ' Neben dem Mischen reichte der Speicher doch nicht: ab hier nacheinander.
                         DiagnosticLogService.LogException("FocusStackLookAhead", ex)
                         ahead = Nothing
                         ReleaseUnused(pixelCount, endOfFrame:=True)
                     End Try
-                    If prepared Is Nothing Then prepared = PrepareFrame(frames(index), width, height, False, parallel)
+                    If prepared Is Nothing Then
+                        MergeRunTrace.Count("nicht vorausgelesen")
+                        prepared = PrepareFrame(frames(index), width, height, False, parallel)
+                    End If
                     If prepared.Pixels Is Nothing Then Return Nothing
                     ' Die uebernaechste wartet nur auf die naechste, nicht auf das Paar dieser Aufnahme.
                     prepareSecond(position)
@@ -701,9 +746,9 @@ Namespace Services
                         Else
                             report.AlignmentFailed = True
                         End If
-                        If needsImage.Contains(index) Then frameAlignment = If(prepared.Alignment, ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel))
+                        If needsImage.Contains(index) Then frameAlignment = If(prepared.Alignment, AlignmentImageOf(pixels, width, height, parallel))
                     Else
-                        frameAlignment = If(prepared.Alignment, ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel))
+                        frameAlignment = If(prepared.Alignment, AlignmentImageOf(pixels, width, height, parallel))
                         If previousAlignment Is Nothing Then
                             ' Die Nachbarin kam aus einem gemerkten Paar ohne Ausrichtungsbild (die Kette lief
                             ' anders als vorab nachgespielt): einmal neu laden.
@@ -792,6 +837,7 @@ Namespace Services
                     ' rechnet mit der gefundenen Abbildung weiter.
                     report.AlignmentOffset = MergeAlignmentOffset.Lookup(alignmentOffsets, pathOf(index))
                     Dim placed = report.PlacedTransform()
+                    Dim fieldSection = MergeRunTrace.Section("Verschiebungsfeld")
                     Dim working = AlignmentFieldEstimator.Prepare(pixels, width, height, parallel)
                     prepared = Nothing
                     ' Der Rest nach der globalen Lage (Parallaxe): ein Feld je Aufnahme, immer unmittelbar gegen
@@ -802,11 +848,14 @@ Namespace Services
                         report.Field = AlignmentFieldEstimator.Estimate(refWorking, working, report.Transform, previousWorking, parallel, gpu)
                     End If
                     previousWorking = AlignmentFieldEstimator.PlaceFrame(working, report.Transform, report.Field, parallel)
+                    fieldSection?.Dispose()
                     If gpu IsNot Nothing Then
                         finishMerging()
                         ' Einsammeln ohne Verdichten: die naechste Aufnahme bekommt dieselben Bereiche wieder. Zurueck an das
                         ' System gehen sie nach der letzten.
-                        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking:=True, compacting:=False)
+                        Using MergeRunTrace.Section("Speicher einsammeln")
+                            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking:=True, compacting:=False)
+                        End Using
                         cancellation.ThrowIfCancellationRequested()
                         progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
                         mergingReport = report
@@ -816,6 +865,7 @@ Namespace Services
                         working = Nothing
                         Continue For
                     End If
+                    Dim placing = MergeRunTrace.Section("Umrechnen und Helligkeit")
                     If Not IsIdentity(placed) OrElse report.Field IsNot Nothing Then
                         pixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
                         For i = 0 To covered.Length - 1
@@ -826,10 +876,14 @@ Namespace Services
                     Dim saturated = SaturatedOrUncovered(pixels, covered, width, height, parallel)
                     report.Brightness = MeasureBrightness(refPixels, refSaturated, pixels, saturated, width, height, parallel)
                     saturated = Nothing
-                    frameAligned?.Invoke(report)
+                    placing?.Dispose()
+                    Using MergeRunTrace.Section("Fortschrittsbild der Oberflaeche")
+                        frameAligned?.Invoke(report)
+                    End Using
 
                     cancellation.ThrowIfCancellationRequested()
                     progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
+                    Dim encoding = MergeRunTrace.Section("Wurzelbereich und Geistersuche")
                     Dim fusion = ToFusion(pixels, report.Brightness, parallel)
                     pixels = Nothing
                     If removeGhosts Then
@@ -845,17 +899,22 @@ Namespace Services
                         Next
                         report.GhostFraction = marked / CDbl(ghostMask.Length)
                     End If
+                    encoding?.Dispose()
                     ' Die gelesene Aufnahme und die Felder der Ausrichtung sind verbraucht; ohne Einsammeln stuenden
                     ' sie neben den Pyramiden des Mischens, der Stelle mit dem hoechsten Bedarf.
                     ReleaseUnused(pixelCount, endOfFrame:=False)
                     currentFrame = index
-                    addFrame(fusion, covered, If(removeGhosts AndAlso report.GhostFraction > 0, ghostMask, Nothing))
+                    Using MergeRunTrace.Section("Mischen auf dem Prozessor")
+                        addFrame(fusion, covered, If(removeGhosts AndAlso report.GhostFraction > 0, ghostMask, Nothing))
+                    End Using
                     ' Das Ergebnis im Aufbau fuer die Arbeitsflaeche (MergeBuildPreview), nur lesend.
                     If resultGrowing IsNot Nothing Then
+                        Dim showing = MergeRunTrace.Section("Bild im Aufbau fuer die Oberflaeche")
                         Dim growing = If(blendMethod = FocusBlendMethod.OneShotPerArea,
                                          MergeBuildPreview.FromEncoded(bestFusion, width, height, FusionGamma, reference.AsShotNeutral),
                                          MergeBuildPreview.FromPyramid(bandSums, weightSums, FusionGamma, False, reference.AsShotNeutral))
                         If growing IsNot Nothing Then resultGrowing.Invoke(growing)
+                        showing?.Dispose()
                     End If
                     fusion = Nothing
                     covered = Nothing
@@ -877,6 +936,7 @@ Namespace Services
             refAlignment = Nothing
             refWide = Nothing
 
+            Dim composing = MergeRunTrace.Section("Ergebnis zusammensetzen")
             Dim finishReport As New FocusStackFinishReport()
             ' Zusammensetzen: Baender durch Gewichte, Pyramide falten, zurueck ins Lineare. Bei einer
             ' Aufnahme je Stelle liegt das Ergebnis schon in bestFusion.
@@ -891,7 +951,10 @@ Namespace Services
                 ImagePyramid.NormalizeWeighted(bandSums, weightSums, parallel)
             Else
                 ' Ab hier rechnet wieder der Prozessor; die Karte wird sofort frei.
-                Dim state = gpu.ReadFinal(useRange, useSmooth)
+                Dim state As FocusStackGpu.FinalState
+                Using MergeRunTrace.Section("Zuruecklesen von der Karte")
+                    state = gpu.ReadFinal(useRange, useSmooth)
+                End Using
                 gpu.Dispose()
                 bandSums = state.Bands
                 common = state.Common
@@ -954,7 +1017,15 @@ Namespace Services
                 .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
                 .OriginMap = originMap, .Finish = finishReport, .ComputedOnCard = gpu IsNot Nothing, .Device = device}
             result.Frames.AddRange(reports)
+            composing?.Dispose()
             Return result
+        End Function
+
+        ''' <summary>Das Ausrichtungsbild einer Aufnahme, mit Messpunkt.</summary>
+        Private Shared Function AlignmentImageOf(pixels As Single(), width As Integer, height As Integer, parallel As ParallelOptions) As AlignmentImage
+            Using MergeRunTrace.Section("Ausrichtungsbild")
+                Return ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
+            End Using
         End Function
 
         ''' <summary>Liest eine Aufnahme und rechnet, wenn sie im Voraus dran ist (<paramref name="neighborTransform"/>
@@ -963,10 +1034,13 @@ Namespace Services
         Private Shared Function PrepareFrame(source As HdrMergeFrame, width As Integer, height As Integer, withImage As Boolean,
                                              parallel As ParallelOptions) As FocusStackLookAhead.PreparedFrame
             Dim result As New FocusStackLookAhead.PreparedFrame()
-            Dim frame = source.Load?.Invoke()
+            Dim frame As LinearDngImage
+            Using MergeRunTrace.Section(If(MergeRunTrace.IsFrontThread, "Aufnahme lesen (Lauf wartet)", "Aufnahme voraus lesen"), If(source.Path, ""))
+                frame = source.Load?.Invoke()
+            End Using
             If frame Is Nothing OrElse frame.Pixels Is Nothing OrElse frame.Width <> width OrElse frame.Height <> height Then Return result
             result.Pixels = frame.Pixels
-            If withImage Then result.Alignment = ImageAlignmentService.BuildImage(result.Pixels, width, height, parallel:=parallel)
+            If withImage Then result.Alignment = AlignmentImageOf(result.Pixels, width, height, parallel)
             Return result
         End Function
 
@@ -975,7 +1049,9 @@ Namespace Services
         ''' Nachbarin.</summary>
         Private Shared Function AlignPair(neighbor As AlignmentImage, neighborTransform As Double(), frame As AlignmentImage,
                                           region As MergeAlignmentRegion, parallel As ParallelOptions) As AlignmentResult
-            Return ImageAlignmentService.AlignNeighbors(region.MaskAlignment(neighbor, neighborTransform, parallel), frame, parallel, CoarseSearch)
+            Using MergeRunTrace.Section("Paar ausrichten")
+                Return ImageAlignmentService.AlignNeighbors(region.MaskAlignment(neighbor, neighborTransform, parallel), frame, parallel, CoarseSearch)
+            End Using
         End Function
 
         ''' <summary>Legt und mischt eine Aufnahme auf der Karte, auf einem eigenen Faden. Traegt die Helligkeit in
@@ -985,22 +1061,27 @@ Namespace Services
                                              asShotNeutral As Double(), width As Integer, height As Integer, parallel As ParallelOptions) As Task(Of LinearDngImage)
             Return Task.Factory.StartNew(
                 Function() As LinearDngImage
-                    Dim fieldSums = gpu.Place(pixels, placed, report.PlacedField())
-                    Dim factor = FactorFromFields(fieldSums.Reference, fieldSums.Frame, width, height)
-                    If Not factor.HasValue Then
-                        ' Zu wenige Felder: der Vergleich Punkt gegen Punkt braucht die gelegte Aufnahme hier.
-                        Dim covered As Byte() = Nothing
-                        Dim placedPixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
-                        factor = FactorByPoints(refPixels, refSaturated, placedPixels, SaturatedOrUncovered(placedPixels, covered, width, height, parallel), width, height)
-                    End If
-                    pixels = Nothing
-                    report.Brightness = factor.Value
-                    ' Erst mischen, dann eintragen: ohne Herkunftskarte wertet ?. auch die Argumente nicht aus.
-                    Dim cells = gpu.Merge(report.Brightness)
-                    originMap?.ObserveCells(index, cells)
-                    If Not withPreview Then Return Nothing
-                    Dim state = gpu.ReadCoarseLevels(MergePreviewFrames.LongSide)
-                    Return MergeBuildPreview.FromPyramid(state.Bands, state.Weights, FusionGamma, False, asShotNeutral)
+                    Dim merging = MergeRunTrace.Section("Mischen auf der Karte", If(report.Path, ""))
+                    Try
+                        Dim fieldSums = gpu.Place(pixels, placed, report.PlacedField())
+                        Dim factor = FactorFromFields(fieldSums.Reference, fieldSums.Frame, width, height)
+                        If Not factor.HasValue Then
+                            ' Zu wenige Felder: der Vergleich Punkt gegen Punkt braucht die gelegte Aufnahme hier.
+                            Dim covered As Byte() = Nothing
+                            Dim placedPixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
+                            factor = FactorByPoints(refPixels, refSaturated, placedPixels, SaturatedOrUncovered(placedPixels, covered, width, height, parallel), width, height)
+                        End If
+                        pixels = Nothing
+                        report.Brightness = factor.Value
+                        ' Erst mischen, dann eintragen: ohne Herkunftskarte wertet ?. auch die Argumente nicht aus.
+                        Dim cells = gpu.Merge(report.Brightness)
+                        originMap?.ObserveCells(index, cells)
+                        If Not withPreview Then Return Nothing
+                        Dim state = gpu.ReadCoarseLevels(MergePreviewFrames.LongSide)
+                        Return MergeBuildPreview.FromPyramid(state.Bands, state.Weights, FusionGamma, False, asShotNeutral)
+                    Finally
+                        merging?.Dispose()
+                    End Try
                 End Function, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
         End Function
 
@@ -1603,12 +1684,17 @@ Namespace Services
             Next
             If referenceIndex < 0 Then Return outcome
             Dim check As HdrMergeCheck
+            Dim onRun = MergeRunTrace.Front()
+            Dim checking = MergeRunTrace.Section("Quellen pruefen")
             Try
                 check = HdrMergeService.CheckSources(paths, keepOrder:=True, pixelBytes:=BytesPerPixel, allowImages:=True, throwWithoutMemory:=True)
             Catch ex As OutOfMemoryException
                 DiagnosticLogService.LogException("FocusStack", ex)
                 outcome.NotEnoughMemory = True
                 Return outcome
+            Finally
+                checking?.Dispose()
+                onRun?.Dispose()
             End Try
             If Not check.CanMerge Then
                 outcome.FailedCheck = check
@@ -1623,6 +1709,7 @@ Namespace Services
             Dim frames = paths.Select(Function(p) New HdrMergeFrame With {.Path = p, .Load = Function() read(p)}).ToList()
             Dim watch As New MergeFrameWatch(referencePath)
             Dim started = Diagnostics.Stopwatch.StartNew()
+            onRun = MergeRunTrace.Front()
             Try
                 Dim result As FocusStackResult
                 ' Nur fertige Bilder: eine RAW entwickelt selbst auf mehreren Kernen, braucht dabei ein Vielfaches
@@ -1655,7 +1742,11 @@ Namespace Services
                     ' Objektivkorrektur (die gibt es nur fuer das Kamera-RGB einer RAW) und ohne Rezept.
                     Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
                                          HdrMergeService.TargetPathFor(paths(0), FileSuffix, FocusStackImageInput.ResultExtension), targetPath)
-                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath, cancellation) Then
+                    Dim saved As Boolean
+                    Using MergeRunTrace.Section("TIFF schreiben")
+                        saved = FocusStackImageInput.WriteResult(imageTarget, image, referencePath, cancellation)
+                    End Using
+                    If Not saved Then
                         cancellation.ThrowIfCancellationRequested()
                         Return outcome
                     End If
@@ -1670,6 +1761,7 @@ Namespace Services
                     Return outcome
                 End If
                 Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
+                Dim correcting = MergeRunTrace.Section("Objektivkorrektur")
                 If AppSettingsService.Load().LensCorrectionEnabled Then
                     Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
                     If lens IsNot Nothing AndAlso (lens.HasVignetting OrElse lens.HasChromaticAberration OrElse lens.HasDistortion) Then
@@ -1678,6 +1770,7 @@ Namespace Services
                         image.LensName = If(lens.LensName, "")
                     End If
                 End If
+                correcting?.Dispose()
                 cancellation.ThrowIfCancellationRequested()
                 ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
                 If resultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, resultLayers, cancellation, result.OriginMap, outcome.UnreadableResultLayers)
@@ -1687,7 +1780,11 @@ Namespace Services
                 image.Recipe = ProvenanceText(paths, referenceIndex, result, image.LensCorrected, removeGhosts, ghostStrength, finish)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), HdrMergeService.TargetPathFor(paths(0), FileSuffix), targetPath)
                 Dim start = StartRecipeFrom(recipe)
-                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, throwWithoutMemory:=True) Then
+                Dim written As Boolean
+                Using MergeRunTrace.Section("DNG samt Vorschau schreiben")
+                    written = LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, throwWithoutMemory:=True)
+                End Using
+                If Not written Then
                     cancellation.ThrowIfCancellationRequested()
                     Return outcome
                 End If
@@ -1708,6 +1805,8 @@ Namespace Services
                 DiagnosticLogService.LogException("FocusStack", ex)
                 outcome.NotEnoughMemory = Not outcome.Success AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
                 Return outcome
+            Finally
+                onRun?.Dispose()
             End Try
         End Function
 

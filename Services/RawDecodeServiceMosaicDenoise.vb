@@ -346,6 +346,10 @@ Namespace Services
                 stage.Replacement = Nothing
                 Dim developMs = clock.ElapsedMilliseconds
                 Dim result = DenoiseModelService.FinishMosaicLevels(noisy, stage.Linear, width, height, normalization, toneMatrix, cells, cleaned.Noise, processing)
+                MergeRunTrace.Record("Mosaik auspacken", readMs)
+                MergeRunTrace.Record("Netz", networkMs - readMs)
+                MergeRunTrace.Record("entrauschtes Mosaik entwickeln", developMs - networkMs)
+                MergeRunTrace.Record("Tiefen", clock.ElapsedMilliseconds - developMs)
                 DenoiseModelService.LastReport = String.Format(
                     LocalizationService.T("Bild {0}x{1}, {2} Kacheln, {3} s"),
                     width, height, cleaned.Tiles, clock.Elapsed.TotalSeconds.ToString("F0"))
