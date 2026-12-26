@@ -98,9 +98,11 @@ Namespace Services
                     NamedOnnxValue.CreateFromTensor("image", tensor)}
                 Return AiModelService.RunWithProcessorFallback(EncoderFile,
                     Function(loaded) As Einbettung
-                        Using result = GpuModelRunService.Run(loaded.Session, input)
-                            Dim output = TryCast(result.First().Value, DenseTensor(Of Single))
-                            If output Is Nothing Then Return Nothing
+                        ' Geprueft VOR dem Merken: eine unbrauchbare Einbettung verdirbt sonst jeden
+                        ' Klick in diesem Bild. Lauter Nullen kommen als Einbettung nicht vor, auch nicht
+                        ' bei einem schwarzen Bild.
+                        Using result = CheckedModelRun.RunChecked(loaded.Session, input, 1, zerosAreUnusable:=True)
+                            Dim output = DirectCast(result.First().Value, DenseTensor(Of Single))
                             ' Der Tensor gehoert der Ergebnisliste und stirbt mit ihr - also kopieren.
                             Dim kopie = New DenseTensor(Of Single)(output.Dimensions.ToArray())
                             output.Buffer.Span.CopyTo(kopie.Buffer.Span)
@@ -202,9 +204,10 @@ Namespace Services
                     NamedOnnxValue.CreateFromTensor("orig_im_size",
                         New DenseTensor(Of Single)(New Single() {CSng(ModelEdge), CSng(ModelEdge)},
                                                    New Integer() {2}))}
-                Using result = GpuModelRunService.Run(session, input)
-                    Dim masks = TryCast(result.First(Function(r) r.Name = "masks").Value, DenseTensor(Of Single))
-                    If masks Is Nothing Then Return Nothing
+                ' Der Dekodierer rechnet nur auf dem Prozessor, ein zweiter Versuch entfaellt. Lauter
+                ' Nullen gelten: eine leere Maske kann echt sein.
+                Using result = CheckedModelRun.RunChecked(session, input, 1, zerosAreUnusable:=False, outputName:="masks")
+                    Dim masks = DirectCast(result.First(Function(r) r.Name = "masks").Value, DenseTensor(Of Single))
                     Return AsAlphaImage(masks, einbettung, edgePixels, extentPixels, grain, points)
                 End Using
             Catch ex As Exception

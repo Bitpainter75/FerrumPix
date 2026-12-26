@@ -149,9 +149,9 @@ Namespace Services
             If session Is Nothing Then Return Nothing
             Dim input = New List(Of NamedOnnxValue) From {
                 NamedOnnxValue.CreateFromTensor("pixel_values", tensor)}
-            Using result = GpuModelRunService.Run(session, input)
-                Dim output = TryCast(result.First().Value, DenseTensor(Of Single))
-                If output Is Nothing Then Return Nothing
+            ' Lauter Nullen kann ein einfarbiges Bild ergeben; die verwirft AsGrayscale als flach.
+            Using result = CheckedModelRun.RunChecked(session, input, width * height, zerosAreUnusable:=False)
+                Dim output = DirectCast(result.First().Value, DenseTensor(Of Single))
                 cancel.ThrowIfCancellationRequested()
                 Return AsGrayscale(output.Buffer.ToArray(), width, height, cancel)
             End Using

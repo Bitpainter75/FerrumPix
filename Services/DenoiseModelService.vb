@@ -499,6 +499,8 @@ Namespace Services
                 .Weights = New Single(width * tileH - 1) {}}
             Dim samples = data
             Dim result(data.Length - 1) As Byte
+            ' Prueft jede Kachel und wechselt auf den Prozessor, wenn die Karte Unsinn liefert.
+            Dim modelRun = New CheckedModelRun(ModelFile, loaded, cancel)
             Dim clock = Diagnostics.Stopwatch.StartNew()
             Dim done = 0
             Try
@@ -510,7 +512,7 @@ Namespace Services
                             DiagnosticLogService.LogAlways("Entrauschen", $"abgebrochen nach {done} von {tileCount} Kacheln")
                             Return Nothing
                         End If
-                        RunTile(session, inputName, condName, condTensor, samples, forward, scale, band,
+                        RunTile(modelRun, inputName, condName, condTensor, samples, forward, scale, band,
                                 width, height, x0, y0, tileW, tileH, rampsX(i), rampsY(j))
                         done += 1
                         Progress?.Invoke(done, tileCount)
@@ -524,7 +526,7 @@ Namespace Services
                 DiagnosticLogService.LogAlways("Entrauschen", ex.Message)
                 ' Auf der Karte gescheitert (etwa belegter Grafikspeicher): derselbe Auftrag noch
                 ' einmal, jetzt auf dem Prozessor und mit dessen Kachelgroesse.
-                If Not AiModelService.NoteRunFailureForRetry(ModelFile, loaded.Accelerator, ex, cancel) Then Return Nothing
+                If Not AiModelService.NoteRunFailureForRetry(ModelFile, modelRun.Accelerator, ex, cancel) Then Return Nothing
                 Return DenoiseLinear(data, width, height, normalization, toneMatrix, iso, cancel)
             End Try
             If RestoreCoarseLevelsEnabled Then
@@ -764,7 +766,7 @@ Namespace Services
         End Sub
 
         ''' <summary>Eine Kachel durch das Modell und gewichtet ins Band.</summary>
-        Private Shared Sub RunTile(session As InferenceSession, inputName As String, condName As String,
+        Private Shared Sub RunTile(modelRun As CheckedModelRun, inputName As String, condName As String,
                                    condTensor As DenseTensor(Of Single),
                                    samples As Byte(), forward As Single(), scale As Single, band As TileBand,
                                    width As Integer, height As Integer,
@@ -788,13 +790,11 @@ Namespace Services
                         span(layer * 2 + i) = Clamp01(b)
                     Next
                 End Sub)
-            Using run = GpuModelRunService.Run(session, New List(Of NamedOnnxValue) From {
+            Using run = modelRun.Run(New List(Of NamedOnnxValue) From {
                     NamedOnnxValue.CreateFromTensor(inputName, tensor),
-                    NamedOnnxValue.CreateFromTensor(condName, condTensor)})
-                Dim output = TryCast(run.First().Value, DenseTensor(Of Single))
-                If output Is Nothing Then Return
-                Dim values = output.Buffer.Span
-                If values.Length < layer * 3 Then Return
+                    NamedOnnxValue.CreateFromTensor(condName, condTensor)}, layer * 3,
+                    CheckedModelRun.IsVisible(tensor.Buffer, layer * 3))
+                Dim values = DirectCast(run.First().Value, DenseTensor(Of Single)).Buffer.Span
                 For yy = 0 To tileH - 1
                     Dim ty = y0 + yy
                     If ty >= height Then Exit For

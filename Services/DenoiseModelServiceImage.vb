@@ -140,6 +140,8 @@ Namespace Services
                 $"Start: {ImageModelFile}, Bild {image.Width}x{image.Height}, Kachel {edge}, " &
                 $"Staerke {CInt(amount * 100)} %, auf {wo}, Kartenspeicher {speicher} MiB")
 
+            ' Prueft jede Kachel und wechselt auf den Prozessor, wenn die Karte Unsinn liefert.
+            Dim modelRun = New CheckedModelRun(ImageModelFile, loaded, cancel)
             Dim result As SKBitmap = Nothing
             Dim padded As SKBitmap = Nothing
             Try
@@ -210,7 +212,7 @@ Namespace Services
                         Dim keepB = Math.Min(tiledSource.Height, y + stride)
                         If r - l = edge AndAlso b - t = edge AndAlso
                            keepR > keepL AndAlso keepB > keepT Then
-                            DenoiseTile(session, name, tiledSource, result,
+                            DenoiseTile(modelRun, name, tiledSource, result,
                                         New SKRectI(l, t, r, b), New SKRectI(keepL, keepT, keepR, keepB), amount, liftMap)
                             done += 1
                             Progress?.Invoke(done, tileCount)
@@ -257,7 +259,7 @@ Namespace Services
                 ' Auf der Karte gescheitert (etwa belegter Grafikspeicher): derselbe Auftrag noch
                 ' einmal, jetzt auf dem Prozessor und mit dessen Kachelgroesse. Das umgelegte Bild
                 ' lebt bis zum Finally, der zweite Lauf rechnet also darauf.
-                If Not AiModelService.NoteRunFailureForRetry(ImageModelFile, loaded.Accelerator, ex, cancel) Then Return Nothing
+                If Not AiModelService.NoteRunFailureForRetry(ImageModelFile, modelRun.Accelerator, ex, cancel) Then Return Nothing
                 Return DenoiseImage(image, strength, cancel)
             Finally
                 padded?.Dispose()
@@ -363,7 +365,7 @@ Namespace Services
         ''' rechts und unten vorab, damit die naechste Kachel dort ueberblenden kann. Frueher wurde
         ''' hart geschnitten; was das Modell am Kachelrand anders rechnet, stand dann als Stufe im
         ''' Bild. Den Versatz fuer dunkle Stellen liefert <see cref="DarkLiftMap"/>.</summary>
-        Private Shared Sub DenoiseTile(session As InferenceSession, name As String,
+        Private Shared Sub DenoiseTile(modelRun As CheckedModelRun, name As String,
                                        source As SKBitmap, target As SKBitmap,
                                        window As SKRectI, keep As SKRectI, amount As Single,
                                        liftMap As DarkLiftMap)
@@ -409,15 +411,15 @@ Namespace Services
             Dim writeR = Math.Min(window.Right, If(keep.Right < target.Width, keep.Right + overlap, keep.Right))
             Dim writeB = Math.Min(window.Bottom, If(keep.Bottom < target.Height, keep.Bottom + overlap, keep.Bottom))
 
-            Using run = GpuModelRunService.Run(session, New List(Of NamedOnnxValue) From {
-                    NamedOnnxValue.CreateFromTensor(name, tensor)})
-                Dim output = TryCast(run.First().Value, DenseTensor(Of Single))
-                If output Is Nothing Then Return
+            Using run = modelRun.Run(New List(Of NamedOnnxValue) From {
+                    NamedOnnxValue.CreateFromTensor(name, tensor)}, layer * 3,
+                    CheckedModelRun.IsVisible(tensor.Buffer, layer * 3))
+                Dim output = DirectCast(run.First().Value, DenseTensor(Of Single))
                 Dim dims = output.Dimensions.ToArray()
                 Dim rh = dims(dims.Length - 2), rw = dims(dims.Length - 1)
                 Dim rLayer = rw * rh
                 Dim values = output.Buffer.Span
-                If values.Length < rLayer * 3 Then Return
+                If values.Length < rLayer * 3 Then Throw New UnusableModelResultException("unbrauchbares Ergebnis: unerwartete Form")
 
                 Dim dstStride = target.RowBytes
                 Dim targetPixels = target.GetPixels()

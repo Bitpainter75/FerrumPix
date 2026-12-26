@@ -69,9 +69,10 @@
 - **Smooth brush strokes.** Fine brush work at high zoom no longer turns angular, and fast strokes keep their
   curves when the computer is busy (Windows and Linux). This applies to brush, eraser, mask brush, lasso, repair,
   clone stamp, smudge and liquify, and to mask brush, eraser and lasso when merging HDR shots and focus stacks.
-- **People and faulty graphics results.** Some graphics drivers can return unusable values when faces are compared.
-  FerrumPix now notices this and lets the processor take over, instead of creating a new person for every such
-  face. Named people are still recognized if one of their faces is affected.
+- **Faulty results from the graphics card.** Some graphics drivers can return unusable values from AI models.
+  FerrumPix now notices this and lets the processor take over. This applies to AI denoising, upscaling, removing
+  objects, object selection, depth maps and comparing faces. Before, noise, black areas or many wrong new people
+  could be left behind without a message. Named people are still recognized if one of their faces is affected.
 - **Gradient masks.** A slightly shaky click no longer leaves an empty gradient mask and layer behind. A new
   gradient starts after a short drag, at any zoom level and picture size.
 
