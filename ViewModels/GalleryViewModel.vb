@@ -14973,9 +14973,8 @@ Namespace ViewModels
         End Sub
 
         Public Sub RenamePath(target As String)
+            ' Ist es dort gesperrt, sagt der Aufruf, warum.
             If String.IsNullOrEmpty(target) Then Return
-            If Not FileOperationPolicy.CanRename(target) Then Return
-
             _mainVm.RequestRenamePath(target, Sub(newPath)
                                                   Dim folderRenamed = Directory.Exists(newPath)
                                                   If folderRenamed AndAlso String.Equals(NormalizePath(target), NormalizePath(_currentFolder), PathIdentity.Comparison) Then
@@ -15024,9 +15023,9 @@ Namespace ViewModels
         Private _batchRenameRunning As Boolean
 
         Private Async Sub BatchRenameSelected()
-            Dim paths = GetSelectedPaths().
-                Where(Function(p) FileOperationPolicy.CanRename(p)).
-                ToList()
+            Dim selected = GetSelectedPaths().ToList()
+            Dim paths = selected.Where(Function(p) FileOperationPolicy.CanRename(p)).ToList()
+            If paths.Count < selected.Count Then Await _mainVm.ReportRenameDenialAsync(selected)
             ' Live Photo: die andere Haelfte steht nicht im Dialog, sie folgt ihrer Datei auf
             ' denselben Stamm (LiveRenameFollowers).
             Dim followers = LiveRenameFollowers(paths)

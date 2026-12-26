@@ -15766,4 +15766,12 @@
   <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>グラフィックカードが検出されませんでした</value></data>
   <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>モデルを有効にすると検出されます</value></data>
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>モデル、画像編集、フォーカススタックに適用されます。</value></data>
+  <data name="Umbenennen_nicht_m_glich_3b9836eb" xml:space="preserve"><value>名前を変更できません</value></data>
+  <data name="Das_Laufwerk_oder_die_Netzfreigabe_ist_gerade_ni_22422483" xml:space="preserve"><value>ドライブまたはネットワーク共有に、今は接続できません。再び接続されると名前を変更できます。</value></data>
+  <data name="In_versteckten_Ordnern_und_im_Papierkorb_benennt_6ce8f6d1" xml:space="preserve"><value>FerrumPix は隠しフォルダーとゴミ箱の中では名前を変更しません。</value></data>
+  <data name="In_Ordnern_des_Systems_benennt_FerrumPix_nie_etw_ef111e8a" xml:space="preserve"><value>FerrumPix はシステムのフォルダーでは決して名前を変更しません。</value></data>
+  <data name="Au_erhalb_des_pers_nlichen_Ordners_benennt_Ferru_04d90dd0" xml:space="preserve"><value>FerrumPix は個人用フォルダーの外では名前を変更しません。設定, 全般, 個人用フォルダー以外でのファイル操作を許可 で許可できます。</value></data>
+  <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix は許可された写真フォルダーの外では名前を変更しません。</value></data>
+  <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>このフォルダーは保護されています。FerrumPix は名前を変更しません。</value></data>
+  <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{1} 個中 {0} 個のファイルがロックされています。</value></data>
 </root>

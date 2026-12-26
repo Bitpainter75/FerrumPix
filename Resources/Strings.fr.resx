@@ -15726,4 +15726,12 @@
   <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Aucune carte graphique détectée</value></data>
   <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Détectée à l'activation des modèles</value></data>
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>S'applique aux modèles, à la retouche d'images et au focus stacking.</value></data>
+  <data name="Umbenennen_nicht_m_glich_3b9836eb" xml:space="preserve"><value>Impossible de renommer</value></data>
+  <data name="Das_Laufwerk_oder_die_Netzfreigabe_ist_gerade_ni_22422483" xml:space="preserve"><value>Le lecteur ou le partage réseau est injoignable pour le moment. Il sera possible de renommer une fois qu'il sera reconnecté.</value></data>
+  <data name="In_versteckten_Ordnern_und_im_Papierkorb_benennt_6ce8f6d1" xml:space="preserve"><value>FerrumPix ne renomme rien dans les dossiers cachés ni dans la corbeille.</value></data>
+  <data name="In_Ordnern_des_Systems_benennt_FerrumPix_nie_etw_ef111e8a" xml:space="preserve"><value>FerrumPix ne renomme jamais rien dans les dossiers du système.</value></data>
+  <data name="Au_erhalb_des_pers_nlichen_Ordners_benennt_Ferru_04d90dd0" xml:space="preserve"><value>FerrumPix ne renomme rien hors du dossier personnel. Vous pouvez l'autoriser dans Paramètres, Général, Autoriser les opérations sur les fichiers hors du dossier personnel.</value></data>
+  <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix ne renomme rien hors des dossiers de photos autorisés.</value></data>
+  <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Ce dossier est protégé. FerrumPix ne le renomme pas.</value></data>
+  <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{0} fichiers sur {1} sont verrouillés.</value></data>
 </root>

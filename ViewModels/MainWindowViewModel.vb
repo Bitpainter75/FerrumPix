@@ -7746,6 +7746,42 @@ Namespace ViewModels
             Return String.Join(Environment.NewLine & Environment.NewLine, lines)
         End Function
 
+        ''' <summary>Warum sich die Pfade nicht umbenennen lassen, je Grund einmal. Leer, wenn keiner gesperrt ist;
+        ''' eine Datei, die es nicht mehr gibt, zaehlt nicht. Die Bedingungen sind dieselben wie beim Loeschen
+        ''' (<see cref="FileOperationPolicy.CanRename"/>), deshalb auch die Gruende.</summary>
+        Friend Shared Function RenameDenialMessage(paths As IEnumerable(Of String)) As String
+            Dim all = paths.ToList()
+            Dim denied = all.Select(Function(p) FileOperationPolicy.GetDeleteDenial(p)).
+                             Where(Function(r) r <> FileOperationDenial.None AndAlso r <> FileOperationDenial.Missing).ToList()
+            If denied.Count = 0 Then Return ""
+            Dim lines As New List(Of String)()
+            If all.Count > 1 Then lines.Add(String.Format(LocalizationService.T("{0} von {1} Dateien sind gesperrt."), denied.Count, all.Count))
+            For Each reason In denied.Distinct()
+                Select Case reason
+                    Case FileOperationDenial.UnreachableVolume
+                        lines.Add(LocalizationService.T("Das Laufwerk oder die Netzfreigabe ist gerade nicht erreichbar. Umbenennen geht erst, wenn es wieder verbunden ist."))
+                    Case FileOperationDenial.HiddenOrTrash
+                        lines.Add(LocalizationService.T("In versteckten Ordnern und im Papierkorb benennt FerrumPix nichts um."))
+                    Case FileOperationDenial.SystemFolder
+                        lines.Add(LocalizationService.T("In Ordnern des Systems benennt FerrumPix nie etwas um."))
+                    Case FileOperationDenial.OutsidePersonalFolder
+                        lines.Add(LocalizationService.T("Außerhalb des persönlichen Ordners benennt FerrumPix nichts um. Erlauben lässt sich das unter Einstellungen, Allgemein, Dateioperationen außerhalb des persönlichen Ordners erlauben."))
+                    Case FileOperationDenial.OutsideFolderRoots
+                        lines.Add(LocalizationService.T("Außerhalb der freigegebenen Fotoordner benennt FerrumPix nichts um."))
+                    Case FileOperationDenial.ProtectedFolder
+                        lines.Add(LocalizationService.T("Dieser Ordner ist geschützt. FerrumPix benennt ihn nicht um."))
+                End Select
+            Next
+            Return String.Join(Environment.NewLine & Environment.NewLine, lines)
+        End Function
+
+        ''' <summary>Meldet, was sich von <paramref name="paths"/> nicht umbenennen laesst und warum. Ohne gesperrte
+        ''' Datei geschieht nichts.</summary>
+        Friend Async Function ReportRenameDenialAsync(paths As IEnumerable(Of String)) As Task
+            Dim message = RenameDenialMessage(paths)
+            If message.Length > 0 Then Await ShowMessageAsync(LocalizationService.T("Umbenennen nicht möglich"), message)
+        End Function
+
         Private Async Function RequestDeletePathsCoreAsync(paths As IEnumerable(Of String), afterDelete As Action,
                                                            beforeDelete As Action,
                                                            Optional listFileNames As Boolean = False) As Task
@@ -7995,8 +8031,12 @@ Namespace ViewModels
         ''' die Endung wird nach der Eingabe automatisch wieder angehängt, damit sie beim Umbenennen
         ''' nicht versehentlich mit überschrieben/entfernt werden kann.
         Public Async Sub RequestRenamePath(itemPath As String, Optional afterRename As Action(Of String) = Nothing) Implements IViewerHost.RequestRenamePath, IEditorHost.RequestRenamePath
-            If String.IsNullOrEmpty(itemPath) OrElse Not (IO.File.Exists(itemPath) OrElse IO.Directory.Exists(itemPath)) Then Return
-            If Not FileOperationPolicy.CanRename(itemPath) Then Return
+            If String.IsNullOrEmpty(itemPath) Then Return
+            If Not FileOperationPolicy.CanRename(itemPath) Then
+                Await ReportRenameDenialAsync({itemPath})
+                Return
+            End If
+            If Not (IO.File.Exists(itemPath) OrElse IO.Directory.Exists(itemPath)) Then Return
             Dim oldName = IO.Path.GetFileName(itemPath.TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar))
             Dim isDirectory = IO.Directory.Exists(itemPath)
             ' Die Endung wird kleingeschrieben wieder angehaengt, wie bei jedem neu vergebenen Namen.

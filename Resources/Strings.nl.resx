@@ -15766,4 +15766,12 @@
   <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Geen grafische kaart gevonden</value></data>
   <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Wordt herkend bij het inschakelen van de modellen</value></data>
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>Geldt voor modellen, beeldbewerking en focusstapels.</value></data>
+  <data name="Umbenennen_nicht_m_glich_3b9836eb" xml:space="preserve"><value>Naam wijzigen niet mogelijk</value></data>
+  <data name="Das_Laufwerk_oder_die_Netzfreigabe_ist_gerade_ni_22422483" xml:space="preserve"><value>Het station of de netwerkshare is nu niet bereikbaar. Namen wijzigen kan weer zodra het opnieuw verbonden is.</value></data>
+  <data name="In_versteckten_Ordnern_und_im_Papierkorb_benennt_6ce8f6d1" xml:space="preserve"><value>FerrumPix wijzigt geen namen in verborgen mappen of in de prullenbak.</value></data>
+  <data name="In_Ordnern_des_Systems_benennt_FerrumPix_nie_etw_ef111e8a" xml:space="preserve"><value>FerrumPix wijzigt nooit namen in systeemmappen.</value></data>
+  <data name="Au_erhalb_des_pers_nlichen_Ordners_benennt_Ferru_04d90dd0" xml:space="preserve"><value>FerrumPix wijzigt geen namen buiten de persoonlijke map. Toestaan kan onder Instellingen, Algemeen, Bestandsbewerkingen buiten de persoonlijke map toestaan.</value></data>
+  <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix wijzigt geen namen buiten de vrijgegeven fotomappen.</value></data>
+  <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Deze map is beveiligd. FerrumPix wijzigt de naam niet.</value></data>
+  <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{0} van {1} bestanden zijn vergrendeld.</value></data>
 </root>

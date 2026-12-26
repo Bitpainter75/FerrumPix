@@ -15766,4 +15766,12 @@
   <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Inget grafikkort hittades</value></data>
   <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Identifieras när modellerna slås på</value></data>
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>Gäller för modeller, bildredigering och fokusstaplar.</value></data>
+  <data name="Umbenennen_nicht_m_glich_3b9836eb" xml:space="preserve"><value>Det går inte att byta namn</value></data>
+  <data name="Das_Laufwerk_oder_die_Netzfreigabe_ist_gerade_ni_22422483" xml:space="preserve"><value>Enheten eller nätverksresursen går inte att nå just nu. Det går att byta namn igen när den är ansluten.</value></data>
+  <data name="In_versteckten_Ordnern_und_im_Papierkorb_benennt_6ce8f6d1" xml:space="preserve"><value>FerrumPix byter inte namn på någonting i dolda mappar eller i papperskorgen.</value></data>
+  <data name="In_Ordnern_des_Systems_benennt_FerrumPix_nie_etw_ef111e8a" xml:space="preserve"><value>FerrumPix byter aldrig namn på någonting i systemmappar.</value></data>
+  <data name="Au_erhalb_des_pers_nlichen_Ordners_benennt_Ferru_04d90dd0" xml:space="preserve"><value>FerrumPix byter inte namn på någonting utanför den personliga mappen. Det kan tillåtas under Inställningar, Allmänt, Tillåt filåtgärder utanför den personliga mappen.</value></data>
+  <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix byter inte namn på någonting utanför de tillåtna fotomapparna.</value></data>
+  <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Den här mappen är skyddad. FerrumPix byter inte namn på den.</value></data>
+  <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{0} av {1} filer är spärrade.</value></data>
 </root>

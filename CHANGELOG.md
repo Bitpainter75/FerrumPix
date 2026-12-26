@@ -25,6 +25,8 @@
   being created, not finished ones that are just being loaded.
 - **Lightroom catalog.** Point colors saved by Lightroom Classic 13.3 and later are imported, and RAW and PSD
   photos rotated or flipped in Lightroom arrive that way.
+- **Renaming says why it is not allowed.** On other drives, FerrumPix renames files only if you allow it in the
+  settings. Until now nothing happened when you tried. A message now gives the reason and names the setting.
 - **Fujifilm star ratings.** Stars given in the camera are read from more RAF files, both from older models
   and from newer ones such as the X-T5 and X-S10, where they were missing until now. New JPEG files from these
   newer cameras bring their stars along too.

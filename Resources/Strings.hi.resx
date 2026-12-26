@@ -15770,4 +15770,12 @@
   <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>कोई ग्राफ़िक्स कार्ड नहीं मिला</value></data>
   <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>मॉडल चालू करने पर पहचाना जाएगा</value></data>
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>मॉडल, छवि संपादन और फ़ोकस स्टैक पर लागू होता है।</value></data>
+  <data name="Umbenennen_nicht_m_glich_3b9836eb" xml:space="preserve"><value>नाम नहीं बदला जा सकता</value></data>
+  <data name="Das_Laufwerk_oder_die_Netzfreigabe_ist_gerade_ni_22422483" xml:space="preserve"><value>ड्राइव या नेटवर्क शेयर अभी उपलब्ध नहीं है। दोबारा जुड़ने पर ही नाम बदला जा सकेगा।</value></data>
+  <data name="In_versteckten_Ordnern_und_im_Papierkorb_benennt_6ce8f6d1" xml:space="preserve"><value>FerrumPix छिपे फ़ोल्डरों और रीसायकल बिन में कोई नाम नहीं बदलता।</value></data>
+  <data name="In_Ordnern_des_Systems_benennt_FerrumPix_nie_etw_ef111e8a" xml:space="preserve"><value>FerrumPix सिस्टम फ़ोल्डरों में कभी कोई नाम नहीं बदलता।</value></data>
+  <data name="Au_erhalb_des_pers_nlichen_Ordners_benennt_Ferru_04d90dd0" xml:space="preserve"><value>FerrumPix व्यक्तिगत फ़ोल्डर के बाहर कोई नाम नहीं बदलता। इसे सेटिंग्स, सामान्य, व्यक्तिगत फ़ोल्डर के बाहर फ़ाइल संचालन की अनुमति दें में अनुमति दी जा सकती है।</value></data>
+  <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix अनुमत फ़ोटो फ़ोल्डरों के बाहर कोई नाम नहीं बदलता।</value></data>
+  <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>यह फ़ोल्डर सुरक्षित है। FerrumPix इसका नाम नहीं बदलता।</value></data>
+  <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{1} में से {0} फ़ाइलें लॉक हैं।</value></data>
 </root>

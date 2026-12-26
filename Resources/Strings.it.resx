@@ -15726,4 +15726,12 @@
   <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Nessuna scheda grafica rilevata</value></data>
   <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Rilevata all'attivazione dei modelli</value></data>
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>Vale per i modelli, la modifica delle immagini e il focus stacking.</value></data>
+  <data name="Umbenennen_nicht_m_glich_3b9836eb" xml:space="preserve"><value>Impossibile rinominare</value></data>
+  <data name="Das_Laufwerk_oder_die_Netzfreigabe_ist_gerade_ni_22422483" xml:space="preserve"><value>L'unità o la condivisione di rete non è raggiungibile al momento. Si potrà rinominare quando sarà di nuovo collegata.</value></data>
+  <data name="In_versteckten_Ordnern_und_im_Papierkorb_benennt_6ce8f6d1" xml:space="preserve"><value>FerrumPix non rinomina nulla nelle cartelle nascoste e nel cestino.</value></data>
+  <data name="In_Ordnern_des_Systems_benennt_FerrumPix_nie_etw_ef111e8a" xml:space="preserve"><value>FerrumPix non rinomina mai nulla nelle cartelle di sistema.</value></data>
+  <data name="Au_erhalb_des_pers_nlichen_Ordners_benennt_Ferru_04d90dd0" xml:space="preserve"><value>FerrumPix non rinomina nulla fuori dalla cartella personale. Si può consentire in Impostazioni, Generale, Consenti operazioni sui file fuori dalla cartella personale.</value></data>
+  <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix non rinomina nulla fuori dalle cartelle di foto consentite.</value></data>
+  <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Questa cartella è protetta. FerrumPix non la rinomina.</value></data>
+  <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{0} file su {1} sono bloccati.</value></data>
 </root>

@@ -15766,4 +15766,12 @@
   <data name="Keine_Grafikkarte_erkannt_01012b78" xml:space="preserve"><value>Nebyla rozpoznána žádná grafická karta</value></data>
   <data name="Wird_beim_Einschalten_der_Modelle_erkannt_a7923c53" xml:space="preserve"><value>Rozpozná se při zapnutí modelů</value></data>
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_096ed416" xml:space="preserve"><value>Platí pro modely, úpravy obrázků a skládání ostrosti.</value></data>
+  <data name="Umbenennen_nicht_m_glich_3b9836eb" xml:space="preserve"><value>Přejmenování není možné</value></data>
+  <data name="Das_Laufwerk_oder_die_Netzfreigabe_ist_gerade_ni_22422483" xml:space="preserve"><value>Jednotka nebo síťové sdílení teď není dostupné. Přejmenovat půjde, až bude znovu připojené.</value></data>
+  <data name="In_versteckten_Ordnern_und_im_Papierkorb_benennt_6ce8f6d1" xml:space="preserve"><value>Ve skrytých složkách a v koši FerrumPix nic nepřejmenovává.</value></data>
+  <data name="In_Ordnern_des_Systems_benennt_FerrumPix_nie_etw_ef111e8a" xml:space="preserve"><value>V systémových složkách FerrumPix nikdy nic nepřejmenovává.</value></data>
+  <data name="Au_erhalb_des_pers_nlichen_Ordners_benennt_Ferru_04d90dd0" xml:space="preserve"><value>Mimo osobní složku FerrumPix nic nepřejmenovává. Povolit to lze v Nastavení, Obecné, Povolit operace se soubory mimo osobní složku.</value></data>
+  <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>Mimo povolené složky s fotografiemi FerrumPix nic nepřejmenovává.</value></data>
+  <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Tato složka je chráněná. FerrumPix ji nepřejmenuje.</value></data>
+  <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>Uzamčené soubory: {0} z {1}.</value></data>
 </root>
