@@ -529,8 +529,8 @@ Namespace Services
         Public Property GalleryTilesKeepAspect As Boolean = False
         ''' In der FOTOWAND die Aufsaetze der Kachel (Sterne, Herz, Schnellaktionen, Metadaten,
         ''' Auswahlkreis, Abspielknopf, Bearbeitet) erst beim Ueberfahren zeigen, auch die auf "Immer"
-        ''' gestellten. Was etwas ueber den ZUSTAND des Bildes sagt (Behalten und Verworfen,
-        ''' Schaerfe in Serien), bleibt stehen.
+        ''' gestellten. Behalten und Verworfen bleiben stehen, sie sagen etwas ueber den
+        ''' Zustand des Bildes.
         ''' AB WERK AN: die Fotowand soll Bild zeigen, nicht Bedienelemente.
         Public Property GalleryWallBadgesOnHover As Boolean = True
         ''' ZEICHEN UND KNOEPFE AUF DER KACHEL, je Zeichen zwei Schalter (siehe Services.TileMarks):
@@ -544,8 +544,6 @@ Namespace Services
         Public Property GalleryShowMetadataBadges As Boolean = True
         Public Property GalleryEditedBadgeAlwaysVisible As Boolean = True
         Public Property GalleryPickBadgeAlwaysVisible As Boolean = True
-        Public Property GalleryShowSeriesSharpness As Boolean = True
-        Public Property GallerySeriesSharpnessAlwaysVisible As Boolean = True
         ''' Die Angaben unter einer Galeriekachel und in der Liste: bis zu drei Zeilen, je Zeile
         ''' eine Angabe links und eine rechts, hier je Seite die drei Zeilen (siehe
         ''' Models.TileCaptionSettings). Ab Werk eine Zeile mit dem Aufnahmedatum links und der

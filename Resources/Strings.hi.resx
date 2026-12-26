@@ -4008,12 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>रखी गई तस्वीरों के लिए हरा अंगूठा ऊपर और अस्वीकृत तस्वीरों के लिए लाल अंगूठा नीचे। क्लिक करने से चिह्न हट जाता है। अस्वीकृत तस्वीरें चिह्न के बिना भी धुंधली रहती हैं।</value>
   </data>
-  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
-    <value>टाइल पर श्रृंखला की तीक्ष्णता</value>
-  </data>
-  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
-    <value>श्रृंखला की तस्वीरों पर तीक्ष्णता की पट्टी और संकेत।</value>
-  </data>
   <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
     <value>फ़ोटो वॉल में तारे, दिल, त्वरित क्रियाएँ, मेटाडेटा आइकन, चयन का घेरा, चलाने का बटन और संपादित तस्वीरों का चिह्न तब तक छिपाता है जब तक माउस टाइल पर न हो, भले ही वे ऊपर "हमेशा" पर हों। बाकी चिह्न दिखते रहते हैं।</value>
   </data>

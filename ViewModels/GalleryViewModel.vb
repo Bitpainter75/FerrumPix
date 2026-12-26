@@ -1881,7 +1881,7 @@ Namespace ViewModels
         ' Listenzeile per RelativeSource gelesen. "ShowTile..." falsch nimmt das Zeichen ganz weg
         ' (IsVisible), damit es auch weder Klick noch Tastatur annimmt; "...AlwaysVisible" setzt die
         ' Klasse badge-always, ohne sie erscheint das Zeichen erst beim Ueberfahren. Auswahlkreis,
-        ' Abspielknopf, Stapelzeichen und "nicht erreichbar" gehoeren nicht dazu, sie haben ihr festes Verhalten.
+        ' Abspielknopf, Stapelzeichen, Serienschaerfe und "nicht erreichbar" gehoeren nicht dazu, sie haben ihr festes Verhalten.
 
         Public ReadOnly Property ShowTileRatingStars As Boolean
             Get
@@ -1967,18 +1967,6 @@ Namespace ViewModels
             End Get
         End Property
 
-        Public ReadOnly Property ShowTileSeriesSharpness As Boolean
-            Get
-                Return _tileMarks(TileMarks.SeriesSharpness) <> TileMarks.Never
-            End Get
-        End Property
-
-        Public ReadOnly Property SeriesSharpnessAlwaysVisible As Boolean
-            Get
-                Return _tileMarks(TileMarks.SeriesSharpness) = TileMarks.Always
-            End Get
-        End Property
-
         Private Sub SetTileMark(mark As String, level As String)
             Dim levels As New Dictionary(Of String, String)(_tileMarks, StringComparer.Ordinal)
             levels(mark) = level
@@ -2002,8 +1990,6 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(EditedBadgeAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTilePickBadge))
             Me.RaisePropertyChanged(NameOf(PickBadgeAlwaysVisible))
-            Me.RaisePropertyChanged(NameOf(ShowTileSeriesSharpness))
-            Me.RaisePropertyChanged(NameOf(SeriesSharpnessAlwaysVisible))
         End Sub
 
         Public Property ShowParentFolder As Boolean

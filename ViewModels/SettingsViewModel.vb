@@ -2737,12 +2737,6 @@ Namespace ViewModels
             End Get
         End Property
 
-        Public ReadOnly Property GallerySeriesSharpnessVisibility As String
-            Get
-                Return _tileMarks(TileMarks.SeriesSharpness)
-            End Get
-        End Property
-
         ''' <summary>Setzt die Stufe eines Zeichens; der Parameter nennt beides, etwa
         ''' "RatingStars:Never".</summary>
         Friend Sub SetTileMark(choice As String)
@@ -2765,7 +2759,6 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GalleryMetadataBadgesVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryEditedBadgeVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryPickBadgeVisibility))
-            Me.RaisePropertyChanged(NameOf(GallerySeriesSharpnessVisibility))
             _mainVm?.Gallery?.ApplyTileMarks(_tileMarks)
             SaveFileBrowserSettings()
         End Sub

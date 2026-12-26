@@ -4010,12 +4010,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Un pouce vert levé pour les images conservées et un pouce rouge baissé pour les images rejetées. Un clic retire le marquage. Les images rejetées restent estompées même sans ce repère.</value>
   </data>
-  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
-    <value>Netteté des rafales sur la vignette</value>
-  </data>
-  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
-    <value>La barre de netteté et les remarques sur les prises d’une rafale.</value>
-  </data>
   <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
     <value>Dans le mur de photos, masque les étoiles, le cœur, les actions rapides, les icônes de métadonnées, le cercle de sélection, le bouton de lecture et le repère des images modifiées tant que la souris n’est pas sur la vignette, même s’ils sont réglés plus haut sur Toujours. Les autres repères restent visibles.</value>
   </data>

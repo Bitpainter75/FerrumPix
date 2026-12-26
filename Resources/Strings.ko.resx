@@ -4008,12 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>보관한 사진에는 초록색 엄지 위로, 제외한 사진에는 빨간색 엄지 아래로 표시합니다. 클릭하면 표시가 해제됩니다. 제외한 사진은 표시가 없어도 흐리게 보입니다.</value>
   </data>
-  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
-    <value>타일의 연속 촬영 선명도</value>
-  </data>
-  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
-    <value>연속 촬영 사진에 나타나는 선명도 막대와 안내입니다.</value>
-  </data>
   <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
     <value>사진 벽에서 마우스가 타일 위에 올 때까지 별, 하트, 빠른 작업, 메타데이터 아이콘, 선택 원, 재생 버튼, 편집한 사진 표시를 숨깁니다. 위에서 항상으로 설정했어도 숨깁니다. 나머지 표시는 계속 보입니다.</value>
   </data>

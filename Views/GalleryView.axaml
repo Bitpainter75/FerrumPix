@@ -2934,19 +2934,13 @@
                                                         VerticalAlignment="Bottom"/>
                                                 <!-- Schaerfe innerhalb der Serie, im Verhaeltnis zur
                                                      schaerfsten Aufnahme; die schaerfste im Akzent. -->
-                                                <Border Classes="sharpness-track gallery-toggle-badge state-mark"
-                                                        Classes.badge-always="{Binding DataContext.SeriesSharpnessAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                <Border Classes="sharpness-track"
+                                                        IsVisible="{Binding HasSharpnessBar}"
                                                         Width="{x:Static models:ImageItem.SharpnessBarTrackWidth}"
                                                         HorizontalAlignment="Left"
                                                         VerticalAlignment="Bottom"
                                                         Margin="10,0,0,36"
                                                         ToolTip.Tip="Schärfe innerhalb der Serie">
-                                                    <Border.IsVisible>
-                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                            <Binding Path="HasSharpnessBar"/>
-                                                            <Binding Path="DataContext.ShowTileSeriesSharpness" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                        </MultiBinding>
-                                                    </Border.IsVisible>
                                                     <Border Classes="sharpness-fill"
                                                             Classes.best="{Binding IsSharpestInStack}"
                                                             Width="{Binding SharpnessBarWidth}"
@@ -2954,10 +2948,8 @@
                                                 </Border>
                                                 <!-- Was gegen die beste Aufnahme der Serie spricht, ueber
                                                      dem Balken: Augen zu oder weicher, sonst nichts. -->
-                                                <icons:DeferredPart Load="{Binding HasShotWeakness}"
-                                                                    IsVisible="{Binding DataContext.ShowTileSeriesSharpness, RelativeSource={RelativeSource AncestorType=UserControl}}"><Template>
-                                                <Border Classes="shot-weakness gallery-toggle-badge state-mark"
-                                                        Classes.badge-always="{Binding DataContext.SeriesSharpnessAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                <icons:DeferredPart Load="{Binding HasShotWeakness}"><Template>
+                                                <Border Classes="shot-weakness"
                                                         IsVisible="{Binding HasShotWeakness}"
                                                         HorizontalAlignment="Left"
                                                         VerticalAlignment="Bottom"

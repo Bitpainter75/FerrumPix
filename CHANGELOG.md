@@ -6,8 +6,8 @@
   Linux, the picture could freeze for about a second when the graphics card was in use. The preparation for this now
   runs in the background.
 - **Choose what appears on gallery tiles.** Under Settings, Gallery, these can be shown always, only on hover or
-  never: stars, heart, quick actions, metadata icons, the marks for edited, kept and rejected pictures, and the
-  sharpness of a burst. Your previous settings stay as they were. Thanks to nwgat for the idea and the first version.
+  never: stars, heart, quick actions, metadata icons and the marks for edited, kept and rejected pictures. Your
+  previous settings stay as they were. Thanks to nwgat for the idea and the first version.
 
 ## 1.0.6
 

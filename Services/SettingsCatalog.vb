@@ -180,7 +180,6 @@ Namespace Services
                 E("gallery.metadata", "GallerySection", LocalizationService.T("Metadaten-Symbole auf der Kachel"), "GalleryMetadataBadgesAlwaysVisible", "GalleryShowMetadataBadges"),
                 E("gallery.edited", "GallerySection", LocalizationService.T("Bearbeitete Bilder kennzeichnen"), "GalleryEditedBadge", "GalleryEditedBadgeAlwaysVisible"),
                 E("gallery.pick", "GallerySection", LocalizationService.T("Behalten und Verworfen kennzeichnen"), "GalleryPickBadge", "GalleryPickBadgeAlwaysVisible"),
-                E("gallery.seriessharpness", "GallerySection", LocalizationService.T("Schärfe in Serien auf der Kachel"), "GallerySeriesSharpnessAlwaysVisible", "GalleryShowSeriesSharpness"),
                 E("gallery.wallhover", "GallerySection", LocalizationService.T("Symbole der Fotowand nur beim Überfahren"), "GalleryWallBadgesOnHover"),
                 E("viewer.opengallery", "ViewerSection", LocalizationService.T("Bild aus der Galerie öffnen mit"), "GalleryOpenTarget"),
                 E("viewer.fitwindow", "ViewerSection", LocalizationService.T("Bilder an Fenstergröße anpassen"), "ViewerOpenFitToWindow"),

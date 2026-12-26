@@ -4010,12 +4010,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Un pulgar verde hacia arriba para las imágenes conservadas y uno rojo hacia abajo para las rechazadas. Un clic quita la marca. Las imágenes rechazadas siguen atenuadas aunque no se muestre la marca.</value>
   </data>
-  <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
-    <value>Nitidez en ráfagas en la miniatura</value>
-  </data>
-  <data name="Der_Sch_rfebalken_und_die_Hinweise_an_den_Aufnah_fa9ab95b" xml:space="preserve">
-    <value>La barra de nitidez y los avisos en las tomas de una ráfaga.</value>
-  </data>
   <data name="Blendet_in_der_Fotowand_Sterne_Herz_Schnellaktio_d721fa6b" xml:space="preserve">
     <value>En el mural de fotos, oculta las estrellas, el corazón, las acciones rápidas, los iconos de metadatos, el círculo de selección, el botón de reproducción y la marca de imágenes editadas hasta que el ratón esté sobre la miniatura, aunque arriba estén en Siempre. Las demás marcas siguen visibles.</value>
   </data>

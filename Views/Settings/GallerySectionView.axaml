@@ -351,30 +351,6 @@
                         </Grid>
 
                         <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Schärfe in Serien auf der Kachel" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Der Schärfebalken und die Hinweise an den Aufnahmen einer Serie." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GallerySeriesSharpnessVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Always}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="SeriesSharpness:Always">Immer</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GallerySeriesSharpnessVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Hover}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="SeriesSharpness:Hover">Beim Überfahren</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GallerySeriesSharpnessVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Never}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="SeriesSharpness:Never">Nie</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Symbole der Fotowand nur beim Überfahren" FontSize="{DynamicResource FP.Font.Body}"/>
                                 <TextBlock Text="Blendet in der Fotowand Sterne, Herz, Schnellaktionen, Metadaten-Symbole, Auswahlkreis, Abspielknopf und das Zeichen für bearbeitete Bilder aus, bis die Maus über der Kachel steht, auch wenn sie oben auf Immer stehen. Die übrigen Zeichen bleiben sichtbar." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
