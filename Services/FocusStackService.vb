@@ -82,6 +82,8 @@ Namespace Services
         ''' <summary>Herkunftskarte in Vorschaugroesse (welche Aufnahme auf der feinsten Stufe das hoechste
         ''' Gewicht hat), Nummern in der Reihenfolge der Eingabe; Nothing bei zu vielen Aufnahmen.</summary>
         Public Property OriginMap As MergeOriginMap
+        ''' <summary>Hat die Grafikkarte gemischt (<see cref="FocusStackGpu"/>) oder der Prozessor?</summary>
+        Public Property ComputedOnCard As Boolean
         ''' <summary>Was die Nachstufen getan haben (FocusStackFinish).</summary>
         Public Property Finish As New FocusStackFinishReport()
     End Class
@@ -193,7 +195,7 @@ Namespace Services
         ''' darueber hinaus Platz ist (<see cref="MergeFrameReadAhead"/>).</summary>
         Public Const BytesPerPixel As Long = 200
         ''' <summary>Exponent des Wurzelbereichs, in dem gemischt wird.</summary>
-        Private Const FusionGamma As Double = 2.2
+        Friend Const FusionGamma As Double = 2.2
 
         ''' <summary>Die Gauss-Stufe der Gewichte, an der "eine Aufnahme je Stelle" die schaerfste
         ''' Aufnahme abliest: geglaettet ueber rund 2^3 = 8 Punkte, damit nicht jedes Rauschkorn die
@@ -246,13 +248,13 @@ Namespace Services
         Private Const CoarseSearch As Integer = 6
         ''' <summary>Potenz des Schaerfemasses: hoch genug, dass die schaerfste Aufnahme eine Stelle fast
         ''' allein traegt (bei doppelter Energie 256-fach), auch wenn viele unscharfe daneben liegen.</summary>
-        Private Const WeightExponent As Double = 8.0
+        Friend Const WeightExponent As Double = 8.0
         ''' <summary>Welcher Teil des Rauschbodens als Sockel bleibt, nachdem das Rauschen abgezogen ist.</summary>
-        Private Const FloorShare As Double = 0.25
+        Friend Const FloorShare As Double = 0.25
         ''' <summary>Halbe Breite des weiten Schaerfemasses (zweimal ein Kasten, rund 65 Punkte Reichweite).</summary>
-        Private Const WideRadius As Integer = 16
+        Friend Const WideRadius As Integer = 16
         ''' <summary>Potenz des weiten Schaerfemasses.</summary>
-        Private Const WideExponent As Double = 2.0
+        Friend Const WideExponent As Double = 2.0
         ''' <summary>Schwelle der Maske fuer Bewegung: Unterschied der groben linearen Helligkeit zweier
         ''' Nachbaraufnahmen, bezogen auf die hellere (0,2 sind rund eine Viertelblende; mit 0,1 markierte
         ''' die ruhige Reihe mit Bernstein 29 Prozent, mit 0,2 noch 10) ...</summary>
@@ -262,7 +264,7 @@ Namespace Services
         ''' <summary>So viele Felder braucht die Messung des Lichts (<see cref="MeasureBrightness"/>).</summary>
         Private Const MinimumBrightnessFields As Integer = 20
         ''' <summary>Mittleres Gruen (linear, Weiss 1), ab dem ein Feld fuer das Licht zaehlt.</summary>
-        Private Const BrightnessFloor As Double = 0.002
+        Friend Const BrightnessFloor As Double = 0.002
         ''' <summary>Bis zu dieser Streuung der Kacheln (Anteil) gilt der gemessene Faktor ganz (gemessen: bis
         ''' 0,04 bei echtem Lichtunterschied) ...</summary>
         Private Const BrightnessSpreadTrusted As Double = 0.1
@@ -271,7 +273,7 @@ Namespace Services
         Private Const BrightnessSpreadRejected As Double = 0.2
         ''' <summary>Grenze des Gewichts als natuerlicher Logarithmus nach oben und unten (1e32 und 1e-32),
         ''' damit Summen und Gauss-Pyramide in Single bleiben.</summary>
-        Private Const MaxLogWeight As Double = 73.68
+        Friend Const MaxLogWeight As Double = 73.68
 
         ''' <summary>Stapelt die Aufnahmen in der gegebenen Reihenfolge (die der Schaerfeebenen).
         ''' Nothing, wenn eine Aufnahme sich nicht lesen laesst oder andere Masse hat; ein Abbruch wirft.</summary>
@@ -287,7 +289,52 @@ Namespace Services
                                      Optional finish As FocusStackFinish = Nothing,
                                      Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing,
                                      Optional alignmentRegion As MergeAlignmentRegion = Nothing,
-                                     Optional resultGrowing As Action(Of LinearDngImage) = Nothing) As FocusStackResult
+                                     Optional resultGrowing As Action(Of LinearDngImage) = Nothing,
+                                     Optional keepCardFree As Boolean = False) As FocusStackResult
+            ' Die Karte rechnet nur das einfache Mischen: keine Geister, keine Masken, keine eine Aufnahme je Flaeche.
+            Dim allowCard = Not keepCardFree AndAlso Not removeGhosts AndAlso blendMethod = FocusBlendMethod.Pyramid AndAlso
+                            (shotMasks Is Nothing OrElse Not shotMasks.Values.Any(Function(m) m IsNot Nothing AndAlso Not m.IsEmpty()))
+            Dim card As FocusStackGpu = Nothing
+            Try
+                Return StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
+                                 ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, allowCard, False, card)
+            Catch ex As FocusStackGpu.FailedException
+                FocusStackGpu.Block(ex.Message)
+                DiagnosticLogService.LogAlways("FocusStack", $"Die Grafikkarte ist beim Stapeln ausgefallen ({ex.Message}); der Lauf beginnt auf dem Prozessor neu.")
+            Finally
+                card?.Dispose()
+            End Try
+            cancellation.ThrowIfCancellationRequested()
+            ReleaseUnused(ReleasePixels, endOfFrame:=True)
+            Return StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
+                             ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, False, False, Nothing)
+        End Function
+
+        ''' <summary>Ein Lauf auf einem vorgegebenen Weg, fuer die Selbstpruefung der Karte
+        ''' (<see cref="FocusStackGpu.CompareOnSample"/>). Ein Fehler der Karte geht an den Aufrufer.</summary>
+        Friend Shared Function StackSample(frames As IReadOnlyList(Of HdrMergeFrame), referenceIndex As Integer, onCard As Boolean,
+                                           knownPairs As IReadOnlyDictionary(Of String, FocusStackPair), finish As FocusStackFinish,
+                                           cancellation As CancellationToken) As FocusStackResult
+            Dim card As FocusStackGpu = Nothing
+            Try
+                Return StackCore(frames, referenceIndex, Nothing, cancellation, False, knownPairs, Nothing, Nothing, FocusBlendMethod.Pyramid,
+                                 MergeGhostLevel.Medium, finish, Nothing, Nothing, Nothing, onCard, True, card)
+            Finally
+                card?.Dispose()
+            End Try
+        End Function
+
+        ''' <summary>Der Lauf selbst. Mit <paramref name="allowCard"/> mischt die Grafikkarte, wenn sie sich eignet
+        ''' (<see cref="FocusStackGpu.Refusal"/>); sie steht dann in <paramref name="card"/>, und der Aufrufer gibt sie
+        ''' frei. Faellt sie aus, wirft der Lauf <see cref="FocusStackGpu.FailedException"/>.</summary>
+        Private Shared Function StackCore(frames As IReadOnlyList(Of HdrMergeFrame), referenceIndex As Integer,
+                                          progress As Action(Of HdrMergeStage, Integer, Integer), cancellation As CancellationToken,
+                                          removeGhosts As Boolean, knownPairs As IReadOnlyDictionary(Of String, FocusStackPair),
+                                          frameAligned As Action(Of FocusStackFrameReport), shotMasks As IReadOnlyDictionary(Of String, MergeShotMask),
+                                          blendMethod As FocusBlendMethod, ghostStrength As MergeGhostLevel, finish As FocusStackFinish,
+                                          alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset),
+                                          alignmentRegion As MergeAlignmentRegion, resultGrowing As Action(Of LinearDngImage),
+                                          allowCard As Boolean, checkingCard As Boolean, ByRef card As FocusStackGpu) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim count = frames.Count
@@ -317,6 +364,22 @@ Namespace Services
             Dim wideFloor = Math.Max(LowerQuartile(refWide), 0.000000000001)
             refEnergy = Nothing
 
+            ' Grafikkarte oder Prozessor: hier entschieden, weil erst jetzt die Masse bekannt sind.
+            Dim gpu As FocusStackGpu = Nothing
+            If allowCard Then
+                Dim refusal = FocusStackGpu.Refusal(width, height, count, checkingCard, cancellation)
+                If refusal Is Nothing Then
+                    gpu = New FocusStackGpu(width, height, levels, refPixels, refWide, noiseFloor, wideFloor,
+                                            If(MergeOriginMap.Create(width, height, count)?.CellSize, 64), cancellation)
+                    card = gpu
+                    refWide = Nothing
+                End If
+                If Not checkingCard AndAlso pixelCount >= FocusStackGpu.MinimumPixels Then
+                    DiagnosticLogService.LogAlways("FocusStack", If(gpu IsNot Nothing, $"Mischen auf der Grafikkarte ({GpuImageService.Renderer}), {FocusStackGpu.NeededMiB(pixelCount)} MiB",
+                                                                    $"Mischen auf dem Prozessor: {refusal}"))
+                End If
+            End If
+
             ' Summen je Stufe: gewichtete Baender (drei Kanaele) und Gewichte.
             Dim bandSums As List(Of PyramidLevel) = Nothing
             Dim weightSums As List(Of PyramidLevel) = Nothing
@@ -327,14 +390,14 @@ Namespace Services
             ' ungewichtete feinste Stufe fuer das Glaetten strukturloser Flaechen. Nur bei der Pyramide.
             Dim useRange = finish IsNot Nothing AndAlso finish.UsesRange AndAlso blendMethod = FocusBlendMethod.Pyramid
             Dim rangeMin As Single() = Nothing, rangeMax As Single() = Nothing
-            If useRange Then
+            If useRange AndAlso gpu Is Nothing Then
                 rangeMin = New Single(CInt(pixelCount) - 1) {}
                 rangeMax = New Single(CInt(pixelCount) - 1) {}
                 Array.Fill(rangeMin, Single.MaxValue)
                 Array.Fill(rangeMax, Single.MinValue)
             End If
             Dim energySum As Single() = Nothing, energyMax As Single() = Nothing, contributors As Single() = Nothing, plainSum As Single() = Nothing
-            If useSmooth Then
+            If useSmooth AndAlso gpu Is Nothing Then
                 energySum = New Single(CInt(pixelCount) - 1) {}
                 energyMax = New Single(CInt(pixelCount) - 1) {}
                 contributors = New Single(CInt(pixelCount) - 1) {}
@@ -443,7 +506,12 @@ Namespace Services
                 End Sub
 
             progress?.Invoke(HdrMergeStage.Merging, 1, count)
-            addFrame(refFusion, Nothing, Nothing)
+            If gpu Is Nothing Then
+                addFrame(refFusion, Nothing, Nothing)
+            Else
+                gpu.Place(refPixels, Nothing, Nothing)
+                originMap?.ObserveCells(referenceIndex, gpu.Merge(1.0))
+            End If
             ' Verbraucht (LaplacianInPlace). Wo der Wurzelbereich der Bezugsaufnahme spaeter noch gebraucht
             ' wird, entsteht er je Punkt neu aus refPixels (FusionValue).
             refFusion = Nothing
@@ -607,6 +675,29 @@ Namespace Services
                     report.Field = AlignmentFieldEstimator.Estimate(refWorking, working, report.Transform, previousWorking, parallel)
                 End If
                 previousWorking = AlignmentFieldEstimator.PlaceFrame(working, report.Transform, report.Field, parallel)
+                If gpu IsNot Nothing Then
+                    Dim fieldSums = gpu.Place(pixels, placed, report.PlacedField())
+                    Dim factor = FactorFromFields(fieldSums.Reference, fieldSums.Frame, width, height)
+                    If Not factor.HasValue Then
+                        ' Zu wenige Felder: der Vergleich Punkt gegen Punkt braucht die gelegte Aufnahme hier.
+                        Dim placedPixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
+                        factor = FactorByPoints(refPixels, refSaturated, placedPixels, SaturatedOrUncovered(placedPixels, covered, width, height, parallel), width, height)
+                    End If
+                    report.Brightness = factor.Value
+                    pixels = Nothing
+                    working = Nothing
+                    frameAligned?.Invoke(report)
+                    cancellation.ThrowIfCancellationRequested()
+                    progress?.Invoke(HdrMergeStage.Merging, stepNumber, count)
+                    originMap?.ObserveCells(index, gpu.Merge(report.Brightness))
+                    If resultGrowing IsNot Nothing Then
+                        Dim state = gpu.ReadCoarseLevels(MergePreviewFrames.LongSide)
+                        Dim growing = MergeBuildPreview.FromPyramid(state.Bands, state.Weights, FusionGamma, False, reference.AsShotNeutral)
+                        If growing IsNot Nothing Then resultGrowing.Invoke(growing)
+                    End If
+                    ReleaseUnused(pixelCount, endOfFrame:=True)
+                    Continue For
+                End If
                 If Not IsIdentity(placed) OrElse report.Field IsNot Nothing Then
                     pixels = ImageAlignmentService.Warp(pixels, width, height, placed, covered, parallel, report.PlacedField())
                     For i = 0 To covered.Length - 1
@@ -614,12 +705,7 @@ Namespace Services
                     Next
                 End If
                 ' Helligkeit gegen die Bezugsaufnahme (Flackern des Lichts), ueber die gedeckten Punkte.
-                Dim saturated = HdrMergeService.SaturationMask(pixels, width, height, parallel)
-                If covered IsNot Nothing Then
-                    For i = 0 To covered.Length - 1
-                        If covered(i) = 0 Then saturated(i) = 1
-                    Next
-                End If
+                Dim saturated = SaturatedOrUncovered(pixels, covered, width, height, parallel)
                 report.Brightness = MeasureBrightness(refPixels, refSaturated, pixels, saturated, width, height, parallel)
                 saturated = Nothing
                 frameAligned?.Invoke(report)
@@ -671,7 +757,20 @@ Namespace Services
                 bestFusion = Nothing
                 bestScore = Nothing
             Else
-            ImagePyramid.NormalizeWeighted(bandSums, weightSums, parallel)
+            If gpu Is Nothing Then
+                ImagePyramid.NormalizeWeighted(bandSums, weightSums, parallel)
+            Else
+                ' Ab hier rechnet wieder der Prozessor; die Karte wird sofort frei.
+                Dim state = gpu.ReadFinal(useRange, useSmooth)
+                gpu.Dispose()
+                bandSums = state.Bands
+                common = state.Common
+                rangeMin = state.RangeMin : rangeMax = state.RangeMax
+                energySum = state.EnergySum : energyMax = state.EnergyMax : contributors = state.Contributors : plainSum = state.PlainSum
+                ' Die zurueckgelesenen Flaechen (halbe Gleitkomma) sind verbraucht; ohne Einsammeln stuenden sie neben
+                ' dem Falten und den Nachstufen.
+                ReleaseUnused(pixelCount, endOfFrame:=False)
+            End If
             weightSums = Nothing
             Dim smoothedFraction = 0.0
             If useSmooth Then
@@ -723,7 +822,7 @@ Namespace Services
                 .Image = image, .CommonAreaFraction = commonCount / CDbl(pixelCount),
                 .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),
                 .FailedAlignments = reports.Where(Function(r) r.AlignmentFailed).Count(),
-                .OriginMap = originMap, .Finish = finishReport}
+                .OriginMap = originMap, .Finish = finishReport, .ComputedOnCard = gpu IsNot Nothing}
             result.Frames.AddRange(reports)
             Return result
         End Function
@@ -827,7 +926,7 @@ Namespace Services
         ''' <see cref="BrightnessSpreadRejected"/> ganz.</summary>
         Friend Shared Function MeasureBrightness(refPixels As Single(), refSaturated As Byte(), pixels As Single(), saturated As Byte(),
                                                  width As Integer, height As Integer, parallel As ParallelOptions) As Double
-            Dim size = Math.Max(16, Math.Max(width, height) \ 150)
+            Dim size = BrightnessFieldSize(width, height)
             Dim columns = width \ size, rows = height \ size
             Dim refSums(Math.Max(0, columns * rows - 1)) As Double
             Dim sums(refSums.Length - 1) As Double
@@ -854,6 +953,36 @@ Namespace Services
                         sums(row * columns + column) = b
                     Next
                 End Sub)
+            Return If(FactorFromFields(refSums, sums, width, height), FactorByPoints(refPixels, refSaturated, pixels, saturated, width, height))
+        End Function
+
+        ''' <summary>Kante eines Felds von <see cref="MeasureBrightness"/> in Punkten.</summary>
+        Friend Shared Function BrightnessFieldSize(width As Integer, height As Integer) As Integer
+            Return Math.Max(16, Math.Max(width, height) \ 150)
+        End Function
+
+        ''' <summary>Die gesaettigten Punkte (<see cref="HdrMergeService.SaturationMask"/>) und die ungedeckten.</summary>
+        Private Shared Function SaturatedOrUncovered(pixels As Single(), covered As Byte(), width As Integer, height As Integer, parallel As ParallelOptions) As Byte()
+            Dim saturated = HdrMergeService.SaturationMask(pixels, width, height, parallel)
+            If covered IsNot Nothing Then
+                For i = 0 To covered.Length - 1
+                    If covered(i) = 0 Then saturated(i) = 1
+                Next
+            End If
+            Return saturated
+        End Function
+
+        ''' <summary>Der Vergleich Punkt gegen Punkt wie bei HDR, wenn kaum ein Feld ohne ausgefressene Stelle ist.</summary>
+        Private Shared Function FactorByPoints(refPixels As Single(), refSaturated As Byte(), pixels As Single(), saturated As Byte(),
+                                               width As Integer, height As Integer) As Double
+            Dim byPoints = HdrMergeService.MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, 0, 0)
+            Return If(byPoints.Samples >= HdrMergeService.MinimumFactorSamples AndAlso byPoints.Factor > 0.5 AndAlso byPoints.Factor < 2.0, byPoints.Factor, 1.0)
+        End Function
+
+        ''' <summary>Der Faktor aus den Summen je Feld (0, wo ein Feld nicht zaehlt), Nothing bei zu wenigen Feldern.</summary>
+        Friend Shared Function FactorFromFields(refSums As Double(), sums As Double(), width As Integer, height As Integer) As Double?
+            Dim size = BrightnessFieldSize(width, height)
+            Dim columns = width \ size, rows = height \ size
             Const tiles As Integer = 4
             Dim refTiles(tiles * tiles - 1) As Double, frameTiles(tiles * tiles - 1) As Double
             Dim refTotal = 0.0, total = 0.0
@@ -868,11 +997,7 @@ Namespace Services
                     used += 1
                 Next
             Next
-            If used < MinimumBrightnessFields Then
-                ' Kaum ein Feld ohne ausgefressene Stelle: der Vergleich Punkt gegen Punkt wie bei HDR.
-                Dim byPoints = HdrMergeService.MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, 0, 0)
-                Return If(byPoints.Samples >= HdrMergeService.MinimumFactorSamples AndAlso byPoints.Factor > 0.5 AndAlso byPoints.Factor < 2.0, byPoints.Factor, 1.0)
-            End If
+            If used < MinimumBrightnessFields Then Return Nothing
             Dim factor = refTotal / total
             If Not (factor > 0.5 AndAlso factor < 2.0) Then Return 1.0
             Dim variance = 0.0
@@ -1315,7 +1440,9 @@ Namespace Services
                         ' Die Wache liegt aussen: sie sieht eine Aufnahme erst, wenn der Kern sie holt.
                         frames(i).Load = watch.Watch(frames(i).Path, If(ahead Is Nothing, frames(i).Load, Function() ahead.Load(index)))
                     Next
-                    result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing)
+                    ' Entrauscht ein Modell beim Lesen auf der Karte, gehoert sie ihm.
+                    result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing,
+                                   keepCardFree:=Not String.IsNullOrEmpty(denoiseNote) AndAlso GpuAccelerationService.ShouldUse)
                 End Using
                 If result Is Nothing Then
                     outcome.FrameProblem = watch.Problem()
@@ -1345,7 +1472,7 @@ Namespace Services
                     If adoptSources Then HdrMergeService.AdoptSourceData(imageTarget, paths, Nothing, image.Width, image.Height)
                     DiagnosticLogService.LogAlways("FocusStack",
                         $"{Path.GetFileName(imageTarget)}: {paths.Count} Bilder, Bezug {Path.GetFileName(referencePath)}, " &
-                        $"gemeinsam {result.CommonAreaFraction * 100:0.0} %, gescheitert {result.FailedAlignments}, {started.Elapsed.TotalSeconds:0.0} s")
+                        $"gemeinsam {result.CommonAreaFraction * 100:0.0} %, gescheitert {result.FailedAlignments}, {If(result.ComputedOnCard, "Karte", "Prozessor")}, {started.Elapsed.TotalSeconds:0.0} s")
                     Return outcome
                 End If
                 Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
@@ -1378,7 +1505,7 @@ Namespace Services
                 If adoptSources Then HdrMergeService.AdoptSourceData(target, paths, start, image.Width, image.Height)
                 DiagnosticLogService.LogAlways("FocusStack",
                     $"{Path.GetFileName(target)}: {paths.Count} Aufnahmen, Bezug {Path.GetFileName(referencePath)}, " &
-                    $"gemeinsam {result.CommonAreaFraction * 100:0.0} %, gescheitert {result.FailedAlignments}, {started.Elapsed.TotalSeconds:0.0} s")
+                    $"gemeinsam {result.CommonAreaFraction * 100:0.0} %, gescheitert {result.FailedAlignments}, {If(result.ComputedOnCard, "Karte", "Prozessor")}, {started.Elapsed.TotalSeconds:0.0} s")
                 Return outcome
             Catch ex As OperationCanceledException
                 outcome.Cancelled = True

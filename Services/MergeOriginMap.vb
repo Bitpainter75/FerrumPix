@@ -235,6 +235,17 @@ Namespace Services
         ''' bisherigen Aufnahmen, gezaehlt wird der Zuwachs seit dem letzten Aufruf.</summary>
         Public Sub Observe(frameIndex As Integer, values As Single(), cumulative As Boolean)
             If values Is Nothing OrElse values.LongLength < CLng(SourceWidth) * SourceHeight Then Return
+            ObserveAt(frameIndex, Function(x, y, c) values(y * SourceWidth + x), cumulative)
+        End Sub
+
+        ''' <summary>Wie <see cref="Observe"/> ohne laufende Summe, aber <paramref name="cells"/> hat schon je Zelle den
+        ''' Wert an ihrer Mitte (<see cref="FocusStackGpu.Merge"/>).</summary>
+        Friend Sub ObserveCells(frameIndex As Integer, cells As Single())
+            If cells Is Nothing OrElse cells.Length <> Width * Height Then Return
+            ObserveAt(frameIndex, Function(x, y, c) cells(c), cumulative:=False)
+        End Sub
+
+        Private Sub ObserveAt(frameIndex As Integer, valueAt As Func(Of Integer, Integer, Integer, Single), cumulative As Boolean)
             If frameIndex < 0 OrElse frameIndex >= NoSource Then Return
             ' Beim Fokusstapel (Gewichte je Aufnahme, nicht laufend summiert) dazu das Mittel je Feld der
             ' Auswertung (FocusAnalysis).
@@ -249,7 +260,7 @@ Namespace Services
                 For cx = 0 To Width - 1
                     Dim x = Math.Min(SourceWidth - 1, cx * CellSize + CellSize \ 2)
                     Dim c = cy * Width + cx
-                    Dim v = values(y * SourceWidth + x)
+                    Dim v = valueAt(x, y, c)
                     Dim w = If(cumulative, v - _previous(c), v)
                     If cumulative Then _previous(c) = v
                     If Not cumulative AndAlso sums IsNot Nothing Then

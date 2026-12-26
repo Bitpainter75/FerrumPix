@@ -42,6 +42,8 @@ Namespace Services
         Private Delegate Function EnumerateDevicesFn(instance As IntPtr, ByRef count As UInteger, devices As IntPtr()) As Integer
         Private Delegate Sub DevicePropertiesFn(device As IntPtr, properties As Byte())
         Private Delegate Sub MemoryPropertiesFn(device As IntPtr, properties As Byte())
+        Private Delegate Sub MemoryProperties2Fn(device As IntPtr, properties As IntPtr)
+        Private Delegate Function DeviceExtensionsFn(device As IntPtr, layer As IntPtr, ByRef count As UInteger, properties As Byte()) As Integer
         Private Delegate Sub DestroyInstanceFn(instance As IntPtr, allocator As IntPtr)
 
         ''' <summary>Was Vulkan ueber eine Karte sagt.</summary>
@@ -130,6 +132,16 @@ Namespace Services
             Return MatchRendererMiB(renderer, Devices)
         End Function
 
+        ''' <summary>Wie viel eigenen Speicher die Karte, die <paramref name="renderer"/> nennt, JETZT noch hat, ueber
+        ''' alle Programme, in Mebibyte. 0 heisst unbekannt: kein Vulkan 1.1, kein VK_EXT_memory_budget, keine
+        ''' eindeutige Zuordnung oder eine Karte ohne eigenen Speicher. Legt jedes Mal eine Vulkan-Instanz an, gehoert
+        ''' also nicht auf den Anzeigefaden.</summary>
+        Public Shared Function AvailableMiBForRenderer(renderer As String) As Integer
+            If String.IsNullOrWhiteSpace(renderer) Then Return 0
+            ' Dieselbe Zuordnung wie beim ganzen Speicher; QueryDevices traegt hier den freien ein.
+            Return MatchRendererMiB(renderer, QueryDevices(available:=True))
+        End Function
+
         ''' <summary>Die Zuordnung hinter <see cref="DedicatedMiBForRenderer"/>, ohne Vulkan zu fragen.
         '''
         ''' Der Name im Kontext und der Name bei Vulkan sind nicht gleich geschrieben: der Treiber haengt
@@ -188,7 +200,9 @@ Namespace Services
             Return {"libvulkan.so.1", "libvulkan.so"}
         End Function
 
-        Private Shared Function QueryDevices() As List(Of VulkanDevice)
+        ''' <summary>Fragt Vulkan nach den Karten. Mit <paramref name="available"/> steht in
+        ''' <see cref="VulkanDevice.DeviceLocalMiB"/> der gerade freie Speicher statt des ganzen, 0 wenn unbekannt.</summary>
+        Private Shared Function QueryDevices(Optional available As Boolean = False) As List(Of VulkanDevice)
             Dim result As New List(Of VulkanDevice)()
             ' macOS hat kein natives Vulkan, und das ist dort keine Stoerung, sondern die Bauart:
             ' gerechnet wird ueber Metal. Ohne diesen Ausstieg stuende in jedem Mac-Log eine Zeile
@@ -207,6 +221,7 @@ Namespace Services
 
             Dim instance As IntPtr = IntPtr.Zero
             Dim createInfo As IntPtr = IntPtr.Zero
+            Dim applicationInfo As IntPtr = IntPtr.Zero
             Dim destroy As DestroyInstanceFn = Nothing
             Try
                 Dim create = GetExport(Of CreateInstanceFn)(library, "vkCreateInstance")
@@ -222,6 +237,15 @@ Namespace Services
                     Marshal.WriteByte(createInfo, i, 0)
                 Next
                 Marshal.WriteInt32(createInfo, 0, VkStructureTypeInstanceCreateInfo)
+                If available Then
+                    ' VkApplicationInfo mit Fassung 1.1 (Versatz 44): ohne sie gibt es die Abfrage des Budgets nicht.
+                    applicationInfo = Marshal.AllocHGlobal(48)
+                    For i = 0 To 47
+                        Marshal.WriteByte(applicationInfo, i, 0)
+                    Next
+                    Marshal.WriteInt32(applicationInfo, 44, (1 << 22) Or (1 << 12))
+                    Marshal.WriteIntPtr(createInfo, 24, applicationInfo)
+                End If
 
                 If create(createInfo, IntPtr.Zero, instance) <> 0 OrElse instance = IntPtr.Zero Then
                     DiagnosticLogService.LogAlways("Grafik", "Vulkan-Instanz liess sich nicht anlegen")
@@ -238,8 +262,11 @@ Namespace Services
 
                 For Each handle In found
                     If handle = IntPtr.Zero Then Continue For
-                    result.Add(ReadDevice(handle, deviceProps, memoryProps))
+                    Dim device = ReadDevice(handle, deviceProps, memoryProps)
+                    If available Then device.DeviceLocalMiB = ReadAvailableMiB(library, handle)
+                    result.Add(device)
                 Next
+                If available Then Return result
 
                 DiagnosticLogService.LogAlways("Grafik",
                     "Vulkan meldet " & result.Count.ToString() & " Karte(n): " &
@@ -257,6 +284,7 @@ Namespace Services
                 Catch
                 End Try
                 If createInfo <> IntPtr.Zero Then Marshal.FreeHGlobal(createInfo)
+                If applicationInfo <> IntPtr.Zero Then Marshal.FreeHGlobal(applicationInfo)
                 NativeLibrary.Free(library)
             End Try
             Return result
@@ -301,6 +329,58 @@ Namespace Services
                 .DeviceType = deviceType,
                 .DeviceLocalMiB = CInt(Math.Min(Integer.MaxValue, CLng(largest \ (1024UL * 1024UL))))
             }
+        End Function
+
+        ''' <summary>Der freie Speicher des groessten kartenEIGENEN Haufens in Mebibyte, 0 wenn unbekannt: Budget minus
+        ''' eigene Belegung (VK_EXT_memory_budget). Das Budget beruecksichtigt, was andere Programme belegen.</summary>
+        Private Shared Function ReadAvailableMiB(library As IntPtr, handle As IntPtr) As Integer
+            Dim entry As IntPtr
+            If Not NativeLibrary.TryGetExport(library, "vkGetPhysicalDeviceMemoryProperties2", entry) Then Return 0
+            Dim listExtensions = GetExport(Of DeviceExtensionsFn)(library, "vkEnumerateDeviceExtensionProperties")
+            Dim deviceProps = GetExport(Of DevicePropertiesFn)(library, "vkGetPhysicalDeviceProperties")
+            Dim props(1023) As Byte
+            deviceProps(handle, props)
+            If BitConverter.ToUInt32(props, 0) < CUInt((1 << 22) Or (1 << 12)) Then Return 0
+            ' VkExtensionProperties: Name (256) und Fassung (4).
+            Dim count As UInteger = 0
+            If listExtensions(handle, IntPtr.Zero, count, Nothing) <> 0 OrElse count = 0UI Then Return 0
+            Dim extensions(CInt(count) * 260 - 1) As Byte
+            If listExtensions(handle, IntPtr.Zero, count, extensions) < 0 Then Return 0
+            Dim supported = Enumerable.Range(0, CInt(count)).Any(
+                Function(i) Text.Encoding.ASCII.GetString(extensions, i * 260, 256).Split(ChrW(0))(0) = "VK_EXT_memory_budget")
+            If Not supported Then Return 0
+
+            ' VkPhysicalDeviceMemoryProperties2: sType(4) + 4, pNext(8), dann derselbe Block wie in ReadDevice (520).
+            ' VkPhysicalDeviceMemoryBudgetPropertiesEXT: sType(4) + 4, pNext(8), heapBudget(16 * 8), heapUsage(16 * 8).
+            Const propertiesSize As Integer = 16 + 520, budgetSize As Integer = 16 + 256
+            Dim block = Marshal.AllocHGlobal(propertiesSize + budgetSize)
+            Try
+                Dim values(propertiesSize + budgetSize - 1) As Byte
+                Marshal.Copy(values, 0, block, values.Length)
+                Marshal.WriteInt32(block, 0, 1000059006)
+                Marshal.WriteIntPtr(block, 8, block + propertiesSize)
+                Marshal.WriteInt32(block, propertiesSize, 1000237000)
+                Marshal.GetDelegateForFunctionPointer(Of MemoryProperties2Fn)(entry)(handle, block)
+                Marshal.Copy(block, values, 0, values.Length)
+                Const heapsOffset As Integer = 16 + 4 + 32 * 8 + 4
+                Dim heapCount = CInt(Math.Min(16UI, BitConverter.ToUInt32(values, heapsOffset - 4)))
+                Dim largest As ULong = 0UL
+                Dim free As ULong = 0UL
+                For i = 0 To heapCount - 1
+                    Dim size = BitConverter.ToUInt64(values, heapsOffset + i * 16)
+                    Dim flags = CULng(BitConverter.ToUInt32(values, heapsOffset + i * 16 + 8))
+                    If (flags And HeapDeviceLocal) = 0UL OrElse size <= largest Then Continue For
+                    largest = size
+                    Dim budget = BitConverter.ToUInt64(values, propertiesSize + 16 + i * 8)
+                    Dim used = BitConverter.ToUInt64(values, propertiesSize + 16 + 128 + i * 8)
+                    free = If(budget > used, budget - used, 0UL)
+                Next
+                If largest = 0UL Then Return 0
+                ' Eine volle Karte ist nicht unbekannt: 0 hiesse das, deshalb mindestens 1.
+                Return CInt(Math.Max(1L, Math.Min(Integer.MaxValue, CLng(free \ (1024UL * 1024UL)))))
+            Finally
+                Marshal.FreeHGlobal(block)
+            End Try
         End Function
 
         Private Shared Function GetExport(Of T)(library As IntPtr, name As String) As T
