@@ -93,6 +93,11 @@ Namespace ViewModels
         Private _filmstripKeepSelectionCentered As Boolean = False
         Private _galleryTileFrame As Boolean = True
         Private _galleryWallBadgesOnHover As Boolean = True
+        Private _galleryShowTileControls As Boolean = True
+        Private _galleryShowQuickActions As Boolean = True
+        Private _galleryShowSelectionBadge As Boolean = True
+        Private _galleryShowRatingStars As Boolean = True
+        Private _galleryShowFavoriteButton As Boolean = True
         Private _galleryTileCaptionLeft As String = TileCaptionSettings.DefaultLeft
         Private _galleryTileCaptionRight As String = TileCaptionSettings.DefaultRight
         Private _filmstripTileFrame As Boolean = True
@@ -317,6 +322,11 @@ Namespace ViewModels
         Private _savedFilmstripKeepSelectionCentered As Boolean = False
         Private _savedGalleryTileFrame As Boolean = True
         Private _savedGalleryWallBadgesOnHover As Boolean = True
+        Private _savedGalleryShowTileControls As Boolean = True
+        Private _savedGalleryShowQuickActions As Boolean = True
+        Private _savedGalleryShowSelectionBadge As Boolean = True
+        Private _savedGalleryShowRatingStars As Boolean = True
+        Private _savedGalleryShowFavoriteButton As Boolean = True
         Private _savedGalleryTileCaptionLeft As String = TileCaptionSettings.DefaultLeft
         Private _savedGalleryTileCaptionRight As String = TileCaptionSettings.DefaultRight
         Private _savedFilmstripTileFrame As Boolean = True
@@ -2767,6 +2777,69 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _galleryWallBadgesOnHover = value Then Return
                 Me.RaiseAndSetIfChanged(_galleryWallBadgesOnHover, value)
+                _mainVm?.RefreshLayoutBindings()
+                SaveLayoutSettings()
+            End Set
+        End Property
+
+        ''' <summary>Zeigt Schnellaktionen (Anzeigen, Anpassen, Loeschen), Auswahlkreis,
+        ''' Bewertungssterne und Favoriten-Herz auf den Kacheln und Listenzeilen an. Ausgeschaltet
+        ''' bleiben sie in allen Galerieansichten auch beim Ueberfahren verborgen.</summary>
+        Public Property GalleryShowTileControls As Boolean
+            Get
+                Return _galleryShowTileControls
+            End Get
+            Set(value As Boolean)
+                If _galleryShowTileControls = value Then Return
+                Me.RaiseAndSetIfChanged(_galleryShowTileControls, value)
+                _mainVm?.RefreshLayoutBindings()
+                SaveLayoutSettings()
+            End Set
+        End Property
+
+        Public Property GalleryShowQuickActions As Boolean
+            Get
+                Return _galleryShowQuickActions
+            End Get
+            Set(value As Boolean)
+                If _galleryShowQuickActions = value Then Return
+                Me.RaiseAndSetIfChanged(_galleryShowQuickActions, value)
+                _mainVm?.RefreshLayoutBindings()
+                SaveLayoutSettings()
+            End Set
+        End Property
+
+        Public Property GalleryShowSelectionBadge As Boolean
+            Get
+                Return _galleryShowSelectionBadge
+            End Get
+            Set(value As Boolean)
+                If _galleryShowSelectionBadge = value Then Return
+                Me.RaiseAndSetIfChanged(_galleryShowSelectionBadge, value)
+                _mainVm?.RefreshLayoutBindings()
+                SaveLayoutSettings()
+            End Set
+        End Property
+
+        Public Property GalleryShowRatingStars As Boolean
+            Get
+                Return _galleryShowRatingStars
+            End Get
+            Set(value As Boolean)
+                If _galleryShowRatingStars = value Then Return
+                Me.RaiseAndSetIfChanged(_galleryShowRatingStars, value)
+                _mainVm?.RefreshLayoutBindings()
+                SaveLayoutSettings()
+            End Set
+        End Property
+
+        Public Property GalleryShowFavoriteButton As Boolean
+            Get
+                Return _galleryShowFavoriteButton
+            End Get
+            Set(value As Boolean)
+                If _galleryShowFavoriteButton = value Then Return
+                Me.RaiseAndSetIfChanged(_galleryShowFavoriteButton, value)
                 _mainVm?.RefreshLayoutBindings()
                 SaveLayoutSettings()
             End Set
@@ -6085,6 +6158,11 @@ Namespace ViewModels
             _filmstripKeepSelectionCentered = _appSettings.FilmstripKeepSelectionCentered
             _galleryTileFrame = _appSettings.GalleryTileFrame
             _galleryWallBadgesOnHover = _appSettings.GalleryWallBadgesOnHover
+            _galleryShowTileControls = _appSettings.GalleryShowTileControls
+            _galleryShowQuickActions = _appSettings.GalleryShowQuickActions
+            _galleryShowSelectionBadge = _appSettings.GalleryShowSelectionBadge
+            _galleryShowRatingStars = _appSettings.GalleryShowRatingStars
+            _galleryShowFavoriteButton = _appSettings.GalleryShowFavoriteButton
             _galleryTileCaptionLeft = TileCaptionSettings.Format(TileCaptionSettings.Parse(_appSettings.GalleryTileCaptionLeft))
             _galleryTileCaptionRight = TileCaptionSettings.Format(TileCaptionSettings.Parse(_appSettings.GalleryTileCaptionRight))
             _filmstripTileFrame = _appSettings.FilmstripTileFrame
@@ -6592,6 +6670,11 @@ Namespace ViewModels
             _savedFilmstripKeepSelectionCentered = _filmstripKeepSelectionCentered
             _savedGalleryTileFrame = _galleryTileFrame
             _savedGalleryWallBadgesOnHover = _galleryWallBadgesOnHover
+            _savedGalleryShowTileControls = _galleryShowTileControls
+            _savedGalleryShowQuickActions = _galleryShowQuickActions
+            _savedGalleryShowSelectionBadge = _galleryShowSelectionBadge
+            _savedGalleryShowRatingStars = _galleryShowRatingStars
+            _savedGalleryShowFavoriteButton = _galleryShowFavoriteButton
             _savedGalleryTileCaptionLeft = _galleryTileCaptionLeft
             _savedGalleryTileCaptionRight = _galleryTileCaptionRight
             _savedFilmstripTileFrame = _filmstripTileFrame
@@ -6853,6 +6936,11 @@ Namespace ViewModels
             FilmstripKeepSelectionCentered = _savedFilmstripKeepSelectionCentered
             GalleryTileFrame = _savedGalleryTileFrame
             GalleryWallBadgesOnHover = _savedGalleryWallBadgesOnHover
+            GalleryShowTileControls = _savedGalleryShowTileControls
+            GalleryShowQuickActions = _savedGalleryShowQuickActions
+            GalleryShowSelectionBadge = _savedGalleryShowSelectionBadge
+            GalleryShowRatingStars = _savedGalleryShowRatingStars
+            GalleryShowFavoriteButton = _savedGalleryShowFavoriteButton
             SetGalleryTileCaption(_savedGalleryTileCaptionLeft, _savedGalleryTileCaptionRight)
             FilmstripTileFrame = _savedFilmstripTileFrame
             FilmstripTilesKeepAspect = _savedFilmstripTilesKeepAspect
@@ -7040,6 +7128,11 @@ Namespace ViewModels
             FilmstripKeepSelectionCentered = False
             GalleryTileFrame = True
             GalleryWallBadgesOnHover = True
+            GalleryShowTileControls = True
+            GalleryShowQuickActions = True
+            GalleryShowSelectionBadge = True
+            GalleryShowRatingStars = True
+            GalleryShowFavoriteButton = True
             SetGalleryTileCaption(TileCaptionSettings.DefaultLeft, TileCaptionSettings.DefaultRight)
             FilmstripTileFrame = True
             FilmstripTilesKeepAspect = False
@@ -7496,6 +7589,11 @@ Namespace ViewModels
                                           s.FilmstripKeepSelectionCentered = _filmstripKeepSelectionCentered
                                           s.GalleryTileFrame = _galleryTileFrame
                                           s.GalleryWallBadgesOnHover = _galleryWallBadgesOnHover
+                                          s.GalleryShowTileControls = _galleryShowTileControls
+                                          s.GalleryShowQuickActions = _galleryShowQuickActions
+                                          s.GalleryShowSelectionBadge = _galleryShowSelectionBadge
+                                          s.GalleryShowRatingStars = _galleryShowRatingStars
+                                          s.GalleryShowFavoriteButton = _galleryShowFavoriteButton
                                           s.FilmstripTileFrame = _filmstripTileFrame
                                           s.FilmstripTilesKeepAspect = _filmstripTilesKeepAspect
                                           s.GalleryTilesKeepAspect = _galleryTilesKeepAspect

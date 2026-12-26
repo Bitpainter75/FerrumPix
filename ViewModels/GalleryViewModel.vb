@@ -1,4 +1,4 @@
-﻿Imports System
+Imports System
 Imports System.Collections.Generic
 Imports System.Diagnostics
 Imports System.Collections.ObjectModel
@@ -2174,6 +2174,44 @@ Namespace ViewModels
             Get
                 Return IsWallView AndAlso _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
                        _mainVm.Settings.GalleryWallBadgesOnHover
+            End Get
+        End Property
+
+        ''' <summary>Versteckt Schnellaktionen, Auswahlkreis, Bewertungssterne und Favoriten-Herz auf
+        ''' allen Kacheln und Listenzeilen, auch beim Ueberfahren (Einstellung
+        ''' <c>GalleryShowTileControls</c> ausgeschaltet).</summary>
+        Public ReadOnly Property HideTileControls As Boolean
+            Get
+                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
+                       Not _mainVm.Settings.GalleryShowTileControls
+            End Get
+        End Property
+
+        Public ReadOnly Property HideTileQuickActions As Boolean
+            Get
+                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
+                       Not _mainVm.Settings.GalleryShowQuickActions
+            End Get
+        End Property
+
+        Public ReadOnly Property HideTileSelectionBadge As Boolean
+            Get
+                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
+                       Not _mainVm.Settings.GalleryShowSelectionBadge
+            End Get
+        End Property
+
+        Public ReadOnly Property HideTileRatingStars As Boolean
+            Get
+                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
+                       Not _mainVm.Settings.GalleryShowRatingStars
+            End Get
+        End Property
+
+        Public ReadOnly Property HideTileFavoriteButton As Boolean
+            Get
+                Return _mainVm IsNot Nothing AndAlso _mainVm.Settings IsNot Nothing AndAlso
+                       Not _mainVm.Settings.GalleryShowFavoriteButton
             End Get
         End Property
 

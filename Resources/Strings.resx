@@ -9018,6 +9018,36 @@
   <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
     <value>Hides stars, heart, metadata icons, selection circle and play button in the photo wall until the mouse is over the tile. Also applies to icons set to always show above.</value>
   </data>
+  <data name="Bedienelemente_auf_den_Kacheln_anzeigen_414cf074" xml:space="preserve">
+    <value>Show controls on tiles</value>
+  </data>
+  <data name="Zeigt_Schnellaktionen_Anzeigen_Anpassen_L_schen__99b5df32" xml:space="preserve">
+    <value>Shows quick actions (View, Adjust, Delete), selection circle, rating stars and favorite heart on tiles. When off, they remain hidden in all gallery views even on hover.</value>
+  </data>
+  <data name="Schnellaktionen_auf_den_Kacheln_anzeigen_3752f344" xml:space="preserve">
+    <value>Show quick actions on tiles</value>
+  </data>
+  <data name="Zeigt_die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_sch_78c8d0bf" xml:space="preserve">
+    <value>Shows the View, Adjust and Delete buttons at the top left of the tile.</value>
+  </data>
+  <data name="Auswahlkreis_auf_den_Kacheln_anzeigen_b212fa32" xml:space="preserve">
+    <value>Show selection circle on tiles</value>
+  </data>
+  <data name="Zeigt_den_Auswahlkreis_oben_rechts_auf_der_Kache_71c6595e" xml:space="preserve">
+    <value>Shows the selection circle at the top right of the tile.</value>
+  </data>
+  <data name="Bewertungssterne_auf_den_Kacheln_anzeigen_abc1706b" xml:space="preserve">
+    <value>Show rating stars on tiles</value>
+  </data>
+  <data name="Zeigt_die_Sterne_unten_links_auf_der_Kachel_Ausg_21020ab2" xml:space="preserve">
+    <value>Shows the rating stars at the bottom left of the tile. When off, they remain hidden even when set to always show above.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_den_Kacheln_anzeigen_3f63524d" xml:space="preserve">
+    <value>Show favorite heart on tiles</value>
+  </data>
+  <data name="Zeigt_das_Favoriten_Herz_unten_rechts_auf_der_Ka_89fe7c81" xml:space="preserve">
+    <value>Shows the favorite heart at the bottom right of the tile. When off, it remains hidden even when set to always show above.</value>
+  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Filmstrip tiles in the image's aspect ratio</value>
   </data>

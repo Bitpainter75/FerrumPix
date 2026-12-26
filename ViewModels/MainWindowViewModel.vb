@@ -1,4 +1,4 @@
-﻿Imports System.Windows.Input
+Imports System.Windows.Input
 Imports System.Linq
 Imports System.IO
 Imports System.Threading
@@ -1694,6 +1694,11 @@ Namespace ViewModels
             ' meldet allein sein eigener Setter (SettingsViewModel.GalleryTileGap).
             Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.TilesAreFlat))
             Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.TileBadgesOnHover))
+            Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.HideTileControls))
+            Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.HideTileQuickActions))
+            Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.HideTileSelectionBadge))
+            Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.HideTileRatingStars))
+            Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.HideTileFavoriteButton))
             Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.TileImageCornerRadius))
             Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.TileImageStretch))
             Gallery?.RaisePropertyChanged(NameOf(GalleryViewModel.TileListImageCornerRadius))

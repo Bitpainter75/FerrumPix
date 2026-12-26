@@ -2467,6 +2467,37 @@
     <Style Selector="Border.thumb-card:pointerover Button.selection-badge.compact">
         <Setter Property="Opacity" Value="1"/>
     </Style>
+    <!-- EINSTELLUNG "Bedienelemente auf den Kacheln anzeigen" ausgeschaltet (Klasse
+         hide-tile-controls an der Kachel). Versteckt Schnellaktionen (Anzeigen, Anpassen,
+         Loeschen, Download), Auswahlkreis, Bewertungssterne und Favoriten-Herz dauerhaft -
+         auch beim Ueberfahren und auch wenn Sterne/Herz auf "immer anzeigen" stehen. -->
+    <Style Selector="Border.thumb-card.hide-tile-controls StackPanel.gallery-hover-actions,
+                     Border.thumb-card.hide-tile-controls:pointerover StackPanel.gallery-hover-actions,
+                     Border.thumb-card.hide-quick-actions StackPanel.gallery-hover-actions,
+                     Border.thumb-card.hide-quick-actions:pointerover StackPanel.gallery-hover-actions,
+                     Border.thumb-card.hide-tile-controls Button.selection-badge-hit,
+                     Border.thumb-card.hide-tile-controls:pointerover Button.selection-badge-hit,
+                     Border.thumb-card.hide-selection-badge Button.selection-badge-hit,
+                     Border.thumb-card.hide-selection-badge:pointerover Button.selection-badge-hit,
+                     Border.thumb-card.hide-tile-controls Button.selection-badge.compact,
+                     Border.thumb-card.hide-tile-controls:pointerover Button.selection-badge.compact,
+                     Border.thumb-card.hide-selection-badge Button.selection-badge.compact,
+                     Border.thumb-card.hide-selection-badge:pointerover Button.selection-badge.compact,
+                     Border.thumb-card.hide-tile-controls StackPanel.gallery-rating-actions,
+                     Border.thumb-card.hide-tile-controls:pointerover StackPanel.gallery-rating-actions,
+                     Border.thumb-card.hide-tile-controls StackPanel.gallery-rating-actions.badge-always,
+                     Border.thumb-card.hide-rating-stars StackPanel.gallery-rating-actions,
+                     Border.thumb-card.hide-rating-stars:pointerover StackPanel.gallery-rating-actions,
+                     Border.thumb-card.hide-rating-stars StackPanel.gallery-rating-actions.badge-always,
+                     Border.thumb-card.hide-tile-controls Button.favorite-btn,
+                     Border.thumb-card.hide-tile-controls:pointerover Button.favorite-btn,
+                     Border.thumb-card.hide-tile-controls Button.favorite-btn.badge-always,
+                     Border.thumb-card.hide-favorite-button Button.favorite-btn,
+                     Border.thumb-card.hide-favorite-button:pointerover Button.favorite-btn,
+                     Border.thumb-card.hide-favorite-button Button.favorite-btn.badge-always">
+        <Setter Property="Opacity" Value="0"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
     <Style Selector="Border.selection-badge-dot.active">
         <Setter Property="Background" Value="{DynamicResource FP.Accent}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource FP.Accent}"/>

@@ -113,6 +113,48 @@
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
+                                <TextBlock Text="Bedienelemente auf den Kacheln anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Zeigt Schnellaktionen (Anzeigen, Anpassen, Löschen), Auswahlkreis, Bewertungssterne und Favoriten-Herz auf den Kacheln an. Ausgeschaltet bleiben sie in allen Galerieansichten auch beim Überfahren verborgen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding GalleryShowTileControls}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <StackPanel Spacing="12" Margin="24,0,0,0" IsEnabled="{Binding GalleryShowTileControls}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="636" Margin="0,0,40,0">
+                                    <TextBlock Text="Schnellaktionen auf den Kacheln anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Zeigt die Knöpfe zum Anzeigen, Anpassen und Löschen oben links auf der Kachel." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding GalleryShowQuickActions}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="636" Margin="0,0,40,0">
+                                    <TextBlock Text="Auswahlkreis auf den Kacheln anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Zeigt den Auswahlkreis oben rechts auf der Kachel." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding GalleryShowSelectionBadge}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="636" Margin="0,0,40,0">
+                                    <TextBlock Text="Bewertungssterne auf den Kacheln anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Zeigt die Sterne unten links auf der Kachel. Ausgeschaltet bleiben sie auch dann verborgen, wenn sie oben auf immer anzeigen stehen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding GalleryShowRatingStars}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="636" Margin="0,0,40,0">
+                                    <TextBlock Text="Favoriten-Herz auf den Kacheln anzeigen" FontSize="{DynamicResource FP.Font.Body}"/>
+                                    <TextBlock Text="Zeigt das Favoriten-Herz unten rechts auf der Kachel. Ausgeschaltet bleibt es auch dann verborgen, wenn es oben auf immer anzeigen steht." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding GalleryShowFavoriteButton}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                            </Grid>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Ansicht" FontSize="{DynamicResource FP.Font.Body}"/>
                                 <TextBlock Text="Legt fest, ob die Galerie als Raster, als Liste, in Gruppen oder als Fotowand angezeigt wird. Die Fotowand zeigt jedes Bild in seinem eigenen Seitenverhältnis, ohne Beschriftung und mit schmalem Abstand." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>

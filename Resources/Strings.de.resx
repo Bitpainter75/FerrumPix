@@ -9017,6 +9017,36 @@
   <data name="Blendet_in_der_Fotowand_Sterne_Herz_Metadaten_Sy_c5974ceb" xml:space="preserve">
     <value>Blendet in der Fotowand Sterne, Herz, Metadaten-Symbole, Auswahlkreis und Abspielknopf aus, bis die Maus über der Kachel steht. Gilt auch für Symbole, die oben auf immer anzeigen stehen.</value>
   </data>
+  <data name="Bedienelemente_auf_den_Kacheln_anzeigen_414cf074" xml:space="preserve">
+    <value>Bedienelemente auf den Kacheln anzeigen</value>
+  </data>
+  <data name="Zeigt_Schnellaktionen_Anzeigen_Anpassen_L_schen__99b5df32" xml:space="preserve">
+    <value>Zeigt Schnellaktionen (Anzeigen, Anpassen, Löschen), Auswahlkreis, Bewertungssterne und Favoriten-Herz auf den Kacheln an. Ausgeschaltet bleiben sie in allen Galerieansichten auch beim Überfahren verborgen.</value>
+  </data>
+  <data name="Schnellaktionen_auf_den_Kacheln_anzeigen_3752f344" xml:space="preserve">
+    <value>Schnellaktionen auf den Kacheln anzeigen</value>
+  </data>
+  <data name="Zeigt_die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_sch_78c8d0bf" xml:space="preserve">
+    <value>Zeigt die Knöpfe zum Anzeigen, Anpassen und Löschen oben links auf der Kachel.</value>
+  </data>
+  <data name="Auswahlkreis_auf_den_Kacheln_anzeigen_b212fa32" xml:space="preserve">
+    <value>Auswahlkreis auf den Kacheln anzeigen</value>
+  </data>
+  <data name="Zeigt_den_Auswahlkreis_oben_rechts_auf_der_Kache_71c6595e" xml:space="preserve">
+    <value>Zeigt den Auswahlkreis oben rechts auf der Kachel.</value>
+  </data>
+  <data name="Bewertungssterne_auf_den_Kacheln_anzeigen_abc1706b" xml:space="preserve">
+    <value>Bewertungssterne auf den Kacheln anzeigen</value>
+  </data>
+  <data name="Zeigt_die_Sterne_unten_links_auf_der_Kachel_Ausg_21020ab2" xml:space="preserve">
+    <value>Zeigt die Sterne unten links auf der Kachel. Ausgeschaltet bleiben sie auch dann verborgen, wenn sie oben auf immer anzeigen stehen.</value>
+  </data>
+  <data name="Favoriten_Herz_auf_den_Kacheln_anzeigen_3f63524d" xml:space="preserve">
+    <value>Favoriten-Herz auf den Kacheln anzeigen</value>
+  </data>
+  <data name="Zeigt_das_Favoriten_Herz_unten_rechts_auf_der_Ka_89fe7c81" xml:space="preserve">
+    <value>Zeigt das Favoriten-Herz unten rechts auf der Kachel. Ausgeschaltet bleibt es auch dann verborgen, wenn es oben auf immer anzeigen steht.</value>
+  </data>
   <data name="Kacheln_im_Filmstreifen_im_Seitenverh_ltnis_des__377fdfa9" xml:space="preserve">
     <value>Kacheln im Filmstreifen im Seitenverhältnis des Bildes</value>
   </data>

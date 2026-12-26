@@ -532,6 +532,15 @@ Namespace Services
         ''' Abspielknopf) erst beim Ueberfahren zeigen, auch die auf "immer anzeigen" gestellten.
         ''' AB WERK AN: die Fotowand soll Bild zeigen, nicht Bedienelemente.
         Public Property GalleryWallBadgesOnHover As Boolean = True
+        ''' Blendet Schnellaktionen (Anzeigen, Anpassen, Loeschen), Auswahlkreis, Bewertungssterne
+        ''' und Favoriten-Herz auf den Kacheln ein oder aus. Ausgeschaltet bleiben sie in allen
+        ''' Galerieansichten auch beim Ueberfahren verborgen.
+        Public Property GalleryShowTileControls As Boolean = True
+        ''' Einzelne Bedienelemente auf den Kacheln (wirken, solange GalleryShowTileControls an ist).
+        Public Property GalleryShowQuickActions As Boolean = True
+        Public Property GalleryShowSelectionBadge As Boolean = True
+        Public Property GalleryShowRatingStars As Boolean = True
+        Public Property GalleryShowFavoriteButton As Boolean = True
         ''' Die Angaben unter einer Galeriekachel und in der Liste: bis zu drei Zeilen, je Zeile
         ''' eine Angabe links und eine rechts, hier je Seite die drei Zeilen (siehe
         ''' Models.TileCaptionSettings). Ab Werk eine Zeile mit dem Aufnahmedatum links und der
