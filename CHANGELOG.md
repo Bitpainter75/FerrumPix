@@ -29,6 +29,8 @@
 - **macOS: saving to iCloud Drive.** iCloud Drive could mark a freshly saved or imported picture as hidden, so
   that Finder did not show it. FerrumPix no longer uses the kind of temporary file names
   that trigger this.
+- **macOS: moving to the trash.** Deleting a picture could report that the trash is not available and only offer to
+  delete it permanently.
 - **Focus stack: nearly black areas.** Next to bright details, tiny rounding errors could decide which shot was
   used in nearly black areas. The choice there is now stable.
 - **Map after opening a folder.** With only a few new pictures the map could stay empty until you switched

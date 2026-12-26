@@ -196,6 +196,9 @@ Namespace Services
             Return psi
         End Function
 
+        ''' <summary>Ueber den Finder, weil dort "Zuruecklegen" im Papierkorb zuverlaessig angeboten wird. Der Pfad
+        ''' wird VOR dem Aufruf an den Finder zur Dateiangabe: innerhalb fragt AppleScript den Finder nach
+        ''' einem Objekt "POSIX file ...", das er nicht kennt (Fehler -1728).</summary>
         Private Shared Function MacOsCommand(path As String) As ProcessStartInfo
             Dim psi As New ProcessStartInfo("osascript") With {
                 .UseShellExecute = False,
@@ -206,7 +209,9 @@ Namespace Services
             psi.ArgumentList.Add("-e")
             psi.ArgumentList.Add("on run argv")
             psi.ArgumentList.Add("-e")
-            psi.ArgumentList.Add("tell application ""Finder"" to delete POSIX file (item 1 of argv)")
+            psi.ArgumentList.Add("set targetFile to POSIX file (item 1 of argv)")
+            psi.ArgumentList.Add("-e")
+            psi.ArgumentList.Add("tell application ""Finder"" to delete targetFile")
             psi.ArgumentList.Add("-e")
             psi.ArgumentList.Add("end run")
             psi.ArgumentList.Add(path)
