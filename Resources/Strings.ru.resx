@@ -15787,4 +15787,7 @@
   <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Сервер неожиданно закрыл соединение.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Сервер доступен, но отклоняет ключ API.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>По этому адресу не отвечает сервер Immich. Проверьте URL сервера.</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>Сохранено без увеличения файлов: {0}.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>Не удалось увеличить. Изображение сохранено без увеличения: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>Не удалось увеличить изображения: {0}. Они сохранены без увеличения:</value></data>
 </root>

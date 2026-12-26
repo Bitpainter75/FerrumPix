@@ -15766,4 +15766,7 @@
   <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>The server closed the connection unexpectedly.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>The server can be reached but rejects the API key.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>No Immich server responds at this address. Please check the server URL.</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>{0} file(s) saved without being enlarged.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>Upscaling failed. The picture was saved without being enlarged: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>Upscaling failed for {0} pictures. They were saved without being enlarged:</value></data>
 </root>

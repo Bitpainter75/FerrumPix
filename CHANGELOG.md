@@ -73,6 +73,9 @@
   FerrumPix now notices this and lets the processor take over. This applies to AI denoising, upscaling, removing
   objects, object selection, depth maps and comparing faces. Before, noise, black areas or many wrong new people
   could be left behind without a message. Named people are still recognized if one of their faces is affected.
+- **Upscaling that fails is reported.** If a picture could not be enlarged with an AI model during export or in
+  another batch action, it was saved in its original size without a message. It is still saved, but FerrumPix now
+  tells you which pictures were not enlarged.
 - **Gradient masks.** A slightly shaky click no longer leaves an empty gradient mask and layer behind. A new
   gradient starts after a short drag, at any zoom level and picture size.
 

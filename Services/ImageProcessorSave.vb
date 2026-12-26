@@ -712,7 +712,10 @@ Namespace Services
             ' das Protokoll sagt es: eine 16-Bit-Datei mit 8-Bit-Inhalt gibt es nicht.
             ' <outcome>: wer wissen will, mit welcher Farbtiefe die Datei wirklich entstand, gibt
             ' ein Objekt hinein und liest es danach.
-            If outcome IsNot Nothing Then outcome.WrittenBitDepth = 8
+            If outcome IsNot Nothing Then
+                outcome.WrittenBitDepth = 8
+                outcome.UpscaleFailed = False
+            End If
             ' <denoise>: Entrauschen mit Modell aus dem Stapel, siehe weiter unten beim Anwenden.
             ' <missingSource>: siehe MissingSourceMetadata und ProbeMetadataSource.
             '
@@ -833,7 +836,7 @@ Namespace Services
                 ' bearbeiteten Stellen aus sich selbst (AttachDeepEditedRawSource).
                 Dim editedRawBitmap As SKBitmap = Nothing
                 If workingFull Is Nothing AndAlso applyPendingBaked AndAlso decoded IsNot Nothing Then
-                    Dim reapplied = ApplyPendingBakedOperations(decoded, adj, cancel)
+                    Dim reapplied = ApplyPendingBakedOperations(decoded, adj, cancel, outcome)
                     If reapplied IsNot Nothing Then
                         If ReferenceEquals(decoded, rawStageBitmap) Then editedRawBitmap = reapplied
                         decoded.Dispose()
@@ -950,7 +953,7 @@ Namespace Services
                 ' Reglerkette: dann kann deren Groessenaenderung danach noch auf ein Zielmass
                 ' verkleinern, und das ist die richtige Reihenfolge. Faellt es aus (Modell fehlt,
                 ' Speicher reicht nicht), wird gespeichert wie ohne - eine Vergroesserung, die nicht
-                ' geht, darf keine Datei kosten.
+                ' geht, darf keine Datei kosten. Der Aufrufer erfaehrt es ueber das SaveOutcome.
                 If decoded IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(adj.UpscaleModel) Then
                     Dim upscaled = UpscaleModelService.Upscale(decoded, adj.UpscaleModel, cancel)
                     If upscaled IsNot Nothing Then
@@ -963,6 +966,7 @@ Namespace Services
                         decoded.Dispose()
                         Return False
                     Else
+                        If outcome IsNot Nothing Then outcome.UpscaleFailed = True
                         DiagnosticLogService.LogAlways("Hochskalieren",
                             $"nicht angewandt auf {IO.Path.GetFileName(sourcePath)} - es wird ohne gespeichert")
                     End If

@@ -15791,4 +15791,7 @@
   <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>सर्वर ने कनेक्शन अचानक बंद कर दिया।</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>सर्वर तक पहुँचा जा सकता है, लेकिन वह API कुंजी अस्वीकार करता है।</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>इस पते पर कोई Immich सर्वर जवाब नहीं दे रहा है। कृपया सर्वर URL जाँचें।</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>{0} फ़ाइल(ें) बिना बड़ा किए सहेजी गईं।</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>बड़ा करना विफल रहा। चित्र बिना बड़ा किए सहेजा गया: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>{0} चित्रों को बड़ा करना विफल रहा। वे बिना बड़ा किए सहेजे गए:</value></data>
 </root>

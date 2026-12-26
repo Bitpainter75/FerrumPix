@@ -48,6 +48,10 @@ Namespace Services
             Public Property ModelDenoiseStrength As Double? = Nothing
             ''' Das Verfahren dazu; gilt nur mit <see cref="ModelDenoiseStrength"/>.
             Public Property ModelDenoiseMethod As RawDenoiseMethod = Nothing
+            ''' War ein Hochskalieren mit Modell verlangt (beim Speichern gewaehlt oder im Rezept
+            ''' vermerkt und nachgezogen) und ist ausgefallen: die Datei entstand ohne Vergroesserung.
+            ''' Ein Abbruch durch den Nutzer zaehlt nicht, dabei entsteht keine Datei.
+            Public Property UpscaleFailed As Boolean = False
         End Class
 
         ''' <summary>Die erste Stelle, an der in diesem Aufruf ein tiefes Bild endete. Je Faden,

@@ -647,8 +647,11 @@ Namespace Services
         ''' ersten Mal, also dauert es genauso lange - und ein Abbruch muss genauso gehen. Bricht
         ''' einer der Vorgaenge ab, wird der GANZE Nachzug verworfen: ein Bild mit dem Entfernen,
         ''' aber ohne die Retusche waere ein Zustand, den niemand bestellt hat.</param>
+        ''' <param name="outcome">Wer speichert, erfaehrt hier, dass ein vermerktes Hochskalieren
+        ''' ausgefallen ist (SaveOutcome.UpscaleFailed).</param>
         Friend Shared Function ApplyPendingBakedOperations(source As SKBitmap, adj As ImageAdjustments,
-                                                           Optional cancel As Threading.CancellationToken = Nothing) As SKBitmap
+                                                           Optional cancel As Threading.CancellationToken = Nothing,
+                                                           Optional outcome As SaveOutcome = Nothing) As SKBitmap
             If source Is Nothing OrElse Not HasPendingBakedOperations(adj) Then Return Nothing
 
             Dim current = source
@@ -672,7 +675,10 @@ Namespace Services
                             ' aufloesungsunabhaengig, und eine Groessenaenderung dahinter rechnet
                             ' auf ihr eigenes Zielmass. Faellt er aus, bleibt das Bild in seiner
                             ' Groesse - siehe RunBakedUpscale.
-                            current = ReplaceBitmapOwned(current, RunBakedUpscale(current, op, cancel), owned)
+                            Dim enlarged = RunBakedUpscale(current, op, cancel)
+                            If enlarged Is Nothing AndAlso outcome IsNot Nothing AndAlso
+                               Not cancel.IsCancellationRequested Then outcome.UpscaleFailed = True
+                            current = ReplaceBitmapOwned(current, enlarged, owned)
                         End If
                     Next
                 End If
@@ -720,6 +726,12 @@ Namespace Services
                 Return current
             Catch ex As Exception
                 DiagnosticLogService.LogException("ImageProcessor.BakedOperations", ex)
+                ' Der ganze Nachzug faellt weg, ein schon gelungenes Hochskalieren mit ihm.
+                If outcome IsNot Nothing AndAlso adj.BakedOperations IsNot Nothing AndAlso
+                   adj.BakedOperations.Any(Function(o) o IsNot Nothing AndAlso
+                       String.Equals(o.Kind, BakedOperation.KindUpscale, StringComparison.OrdinalIgnoreCase)) Then
+                    outcome.UpscaleFailed = True
+                End If
                 If owned Then current.Dispose()
                 Return Nothing
             End Try

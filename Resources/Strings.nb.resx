@@ -15787,4 +15787,7 @@
   <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Serveren avsluttet tilkoblingen uventet.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Serveren kan nås, men avviser API-nøkkelen.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Ingen Immich-server svarer på denne adressen. Kontroller server-URL-en.</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>{0} fil(er) lagret uten forstørring.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>Oppskaleringen mislyktes. Bildet ble lagret uten forstørring: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>Oppskaleringen mislyktes for {0} bilder. De ble lagret uten forstørring:</value></data>
 </root>

@@ -15765,4 +15765,7 @@
   <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Der Server hat die Verbindung unerwartet beendet.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Der Server ist erreichbar, lehnt den API-Key aber ab.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Unter dieser Adresse antwortet kein Immich-Server. Bitte die Server-URL prüfen.</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>{0} Datei(en) ohne Vergrößerung gespeichert.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>Hochskalieren fehlgeschlagen. Das Bild wurde ohne Vergrößerung gespeichert: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>Hochskalieren bei {0} Bildern fehlgeschlagen. Sie wurden ohne Vergrößerung gespeichert:</value></data>
 </root>

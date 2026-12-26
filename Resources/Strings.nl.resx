@@ -15787,4 +15787,7 @@
   <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>De server heeft de verbinding onverwacht verbroken.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>De server is bereikbaar, maar weigert de API-sleutel.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Op dit adres reageert geen Immich-server. Controleer de server-URL.</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>{0} bestand(en) opgeslagen zonder vergroting.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>Opschalen mislukt. De afbeelding is zonder vergroting opgeslagen: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>Opschalen mislukt voor {0} afbeeldingen. Ze zijn zonder vergroting opgeslagen:</value></data>
 </root>

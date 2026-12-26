@@ -15787,4 +15787,7 @@
   <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Server neočekávaně ukončil spojení.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Server je dostupný, ale odmítá klíč API.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Na této adrese neodpovídá žádný server Immich. Zkontrolujte adresu URL serveru.</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>Bez zvětšení uloženo souborů: {0}.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>Zvětšení se nezdařilo. Obrázek byl uložen bez zvětšení: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>Zvětšení se nezdařilo, počet obrázků: {0}. Byly uloženy bez zvětšení:</value></data>
 </root>

@@ -16422,6 +16422,8 @@ Namespace ViewModels
             ' Modelldienste: das Hochskalieren steigt an der naechsten Kachelgrenze aus, und das
             ' angefangene Bild wird NICHT geschrieben.
             Dim cancel = BeginBatchRun(targetItems.Count)
+            ' Quellen, deren Hochskalieren ausfiel, nur fuer diesen Lauf (BatchResultText).
+            Dim notUpscaled As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
             Dim writer = Function(source As String, target As String)
                              ' Prozent NICHT vorab aus der Datei schaetzen: SKCodec kennt die Masse
                              ' von RAW/PSD/.fpx nicht (das ergab stumm die Originalgroesse, und ohne
@@ -16457,6 +16459,7 @@ Namespace ViewModels
                                                              metadataParts:=PartsForNewFiles(resize.Overwrite, resize.MetadataParts),
                                                              bitDepth:=resize.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, resize.BitDepth, outcome)
+                             If saved AndAlso outcome.UpscaleFailed Then notUpscaled.Enqueue(source)
                              Return saved
                          End Function
 
@@ -16481,7 +16484,7 @@ Namespace ViewModels
                 uploadedCount = Await ProcessImmichBatchItemsAsync(immichItems, writer,
                                                                    Function(source) IO.Path.GetExtension(source),
                                                                    uploadedAssetIds).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) geändert"), changedCount + uploadedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) geändert"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
                 RefreshAfterBatchFileRewrite(localTargets)
                 If uploadedCount > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)
                 Return
@@ -16493,7 +16496,7 @@ Namespace ViewModels
             If String.Equals(resize.Target, "Nextcloud", StringComparison.OrdinalIgnoreCase) AndAlso NextcloudService.IsConfigured Then
                 changedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) resize.Extension,
                                                                        nameBuilder:=CreateNameBuilder(resize.NamePattern)).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) geändert"), changedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) geändert"), changedCount, targetItems.Count, notUpscaled)
                 Return
             End If
             If String.Equals(resize.Target, "Immich", StringComparison.OrdinalIgnoreCase) AndAlso ImmichService.IsConfigured Then
@@ -16503,7 +16506,7 @@ Namespace ViewModels
                 uploadedCount = Await ProcessImmichBatchItemsAsync(immichItems, writer,
                                                                    Function(source) resize.Extension,
                                                                    uploadedAssetIds, "").ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) geändert"), changedCount + uploadedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) geändert"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
                 If uploadedAssetIds.Count > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)
                 Return
             End If
@@ -16541,7 +16544,7 @@ Namespace ViewModels
                                                                        "", nameBuilder).ConfigureAwait(True)
             download.Run?.Finish()
 
-            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) geändert"), changedCount + uploadedCount, targetItems.Count)
+            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) geändert"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Function
 
@@ -16677,6 +16680,8 @@ Namespace ViewModels
             ' Bildern die Korrektur des ersten.
             Dim isAutoEnhance = String.Equals(result.SourceKind, BatchFilterDialogResult.SourceAuto, StringComparison.OrdinalIgnoreCase)
             Dim cancel = BeginBatchRun(targetItems.Count)
+            ' Quellen, deren Hochskalieren ausfiel, nur fuer diesen Lauf (BatchResultText).
+            Dim notUpscaled As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
             ' Schaltet die Vorlage die Umkehr ein: die Diaerkennung VOR dem Schreiben, wie beim
             ' Einfuegen. Serverbilder liegen nicht auf der Platte und bleiben draussen.
             ReportPositivesForNegative(Await FindPositivesForNegativeAsync(
@@ -16712,6 +16717,7 @@ Namespace ViewModels
                                                              metadataParts:=PartsForNewFiles(result.Overwrite, result.MetadataParts),
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             If saved AndAlso outcome.UpscaleFailed Then notUpscaled.Enqueue(source)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW (NoteBatchDenoiseInRecipe).
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
@@ -16749,7 +16755,7 @@ Namespace ViewModels
                 uploadedCount = Await ProcessImmichBatchItemsAsync(immichItems, writer,
                                                                    Function(source) IO.Path.GetExtension(source),
                                                                    uploadedAssetIds).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount + uploadedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
                 RefreshAfterBatchFileRewrite(localPaths)
                 If uploadedCount > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)
                 Return
@@ -16760,7 +16766,7 @@ Namespace ViewModels
             If String.Equals(result.Target, "Nextcloud", StringComparison.OrdinalIgnoreCase) AndAlso NextcloudService.IsConfigured Then
                 changedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) result.Extension,
                                                                        suffix, CreateNameBuilder(result.NamePattern)).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount, targetItems.Count, notUpscaled)
                 FinishBatchDenoiseNotes(denoiseNotes)
                 Return
             End If
@@ -16771,7 +16777,7 @@ Namespace ViewModels
                 uploadedCount = Await ProcessImmichBatchItemsAsync(immichItems, writer,
                                                                    Function(source) result.Extension,
                                                                    uploadedAssetIds, suffix).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount + uploadedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
                 FinishBatchDenoiseNotes(denoiseNotes)
                 If uploadedAssetIds.Count > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)
                 Return
@@ -16810,7 +16816,7 @@ Namespace ViewModels
                                                                        suffix, nameBuilder).ConfigureAwait(True)
             download.Run?.Finish()
 
-            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount + uploadedCount, targetItems.Count)
+            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
             FinishBatchDenoiseNotes(denoiseNotes)
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Function
@@ -17523,6 +17529,8 @@ Namespace ViewModels
             ' Einstellung ist nur noch die Vorbelegung.
             Dim preserveMetadata = result.PreserveMetadata
             Dim cancel = BeginBatchRun(targetItems.Count)
+            ' Quellen, deren Hochskalieren ausfiel, nur fuer diesen Lauf (BatchResultText).
+            Dim notUpscaled As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
             Dim writer = Function(source As String, target As String)
                              ' Das Wasserzeichen kommt ZUSAETZLICH auf die vorhandene Bearbeitung -
                              ' Objekte aus dem Rezept bleiben stehen.
@@ -17539,6 +17547,7 @@ Namespace ViewModels
                                                              metadataParts:=PartsForNewFiles(result.Overwrite, result.MetadataParts),
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             If saved AndAlso outcome.UpscaleFailed Then notUpscaled.Enqueue(source)
                              Return saved
                          End Function
             ' LOKAL heisst "hat eine Datei auf dieser Platte" - nicht "ist kein Immich". Ein
@@ -17559,7 +17568,7 @@ Namespace ViewModels
                 uploadedCount = Await ProcessImmichBatchItemsAsync(immichItems, writer,
                                                                    Function(source) IO.Path.GetExtension(source),
                                                                    uploadedAssetIds).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) mit Wasserzeichen versehen"), changedCount + uploadedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) mit Wasserzeichen versehen"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
                 RefreshAfterBatchFileRewrite(localTargets)
                 If uploadedCount > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)
                 Return
@@ -17569,7 +17578,7 @@ Namespace ViewModels
             If String.Equals(result.Target, "Nextcloud", StringComparison.OrdinalIgnoreCase) AndAlso NextcloudService.IsConfigured Then
                 changedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) result.Extension,
                                                                        nameBuilder:=nameBuilder).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) mit Wasserzeichen versehen"), changedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) mit Wasserzeichen versehen"), changedCount, targetItems.Count, notUpscaled)
                 Return
             End If
             If String.Equals(result.Target, "Immich", StringComparison.OrdinalIgnoreCase) AndAlso ImmichService.IsConfigured Then
@@ -17580,7 +17589,7 @@ Namespace ViewModels
                 uploadedCount = Await ProcessImmichBatchItemsAsync(immichItems, writer,
                                                                    Function(source) result.Extension,
                                                                    uploadedAssetIds, nameBuilder:=nameBuilder).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) mit Wasserzeichen versehen"), changedCount + uploadedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) mit Wasserzeichen versehen"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
                 If uploadedAssetIds.Count > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)
                 Return
             End If
@@ -17617,7 +17626,7 @@ Namespace ViewModels
                                                                        nameBuilder:=nameBuilder).ConfigureAwait(True)
             download.Run?.Finish()
 
-            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) mit Wasserzeichen versehen"), changedCount + uploadedCount, targetItems.Count)
+            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) mit Wasserzeichen versehen"), changedCount + uploadedCount, targetItems.Count, notUpscaled)
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Function
 
@@ -17779,7 +17788,11 @@ Namespace ViewModels
 
         ''' <summary>Die Schlussmeldung eines Stapels. Nach einem Abbruch sagt sie das auch: eine
         ''' blosse Zahl liest sich dort wie ein Fehlschlag.</summary>
-        Private Function BatchResultText(template As String, done As Integer, total As Integer) As String
+        ''' <param name="notUpscaled">Die Quellen dieses Laufs, deren Hochskalieren ausfiel und die
+        ''' ohne Vergroesserung geschrieben wurden (SaveOutcome.UpscaleFailed). Die Statuszeile nennt
+        ''' die Zahl, die Warnung des Fensters die Namen: sie bleibt stehen, bis man sie schliesst.</param>
+        Private Function BatchResultText(template As String, done As Integer, total As Integer,
+                                         Optional notUpscaled As IReadOnlyCollection(Of String) = Nothing) As String
             ' Dateien, die trotz gewaehlter 16 Bit mit 8 entstanden (NoteBatchBitDepth): die Meldung
             ' sagt es, sonst stuende es nur im Protokoll. Gelesen wird der Zaehler genau einmal.
             Dim shallow = Threading.Interlocked.Exchange(_batchShallowCount, 0)
@@ -17791,10 +17804,26 @@ Namespace ViewModels
             If profileMissing > 0 Then
                 note &= " " & String.Format(LocalizationService.T("{0} RAW(s) im Standard entwickelt, weil das Kameraprofil fehlt."), profileMissing)
             End If
+            If notUpscaled IsNot Nothing AndAlso notUpscaled.Count > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} Datei(en) ohne Vergrößerung gespeichert."), notUpscaled.Count)
+                _mainVm.ReportFileWarning(NotUpscaledMessage(notUpscaled))
+            End If
             If BatchWasCancelled() Then
                 Return String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total) & note
             End If
             Return String.Format(template, done, total) & note
+        End Function
+
+        ''' <summary>Der Hinweis zu Bildern, die ohne die verlangte Vergroesserung gespeichert wurden.
+        ''' Wie die uebrigen Stapelmeldungen: die Zahl nennt alle, die Liste die ersten zehn.</summary>
+        Private Shared Function NotUpscaledMessage(sources As IReadOnlyCollection(Of String)) As String
+            Dim names = sources.Take(10).Select(Function(s) IO.Path.GetFileName(VariantKey.FileOf(s))).ToList()
+            If sources.Count = 1 Then
+                Return String.Format(LocalizationService.T("Hochskalieren fehlgeschlagen. Das Bild wurde ohne Vergrößerung gespeichert: {0}"), names(0))
+            End If
+            Return String.Join(ControlChars.Lf,
+                {String.Format(LocalizationService.T("Hochskalieren bei {0} Bildern fehlgeschlagen. Sie wurden ohne Vergrößerung gespeichert:"), sources.Count)}.
+                Concat(names))
         End Function
 
         ''' <summary>Wie viele Dateien des laufenden Stapels trotz gewaehlter 16 Bit mit 8 entstanden
@@ -18828,6 +18857,8 @@ Namespace ViewModels
             StatusText = LocalizationService.T("Exportiere…")
             keepAwake()
             Dim cancel = BeginBatchRun(targetItems.Count)
+            ' Quellen, deren Hochskalieren ausfiel, nur fuer diesen Lauf (BatchResultText).
+            Dim notUpscaled As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
             ' Was "Entrauschen auch in der Beistelldatei vermerken" geschrieben hat, je RAW.
             Dim denoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()
             Dim writer = Function(source As String, target As String)
@@ -18877,6 +18908,7 @@ Namespace ViewModels
                                                              metadataParts:=result.MetadataParts,
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             If saved AndAlso outcome.UpscaleFailed Then notUpscaled.Enqueue(source)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW (NoteBatchDenoiseInRecipe).
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
@@ -18905,7 +18937,7 @@ Namespace ViewModels
             If String.Equals(result.Target, "Nextcloud", StringComparison.OrdinalIgnoreCase) AndAlso NextcloudService.IsConfigured Then
                 exportedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) result.Extension,
                                                                         nameBuilder:=nameBuilder).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) exportiert"), exportedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) exportiert"), exportedCount, targetItems.Count, notUpscaled)
                 FinishBatchDenoiseNotes(denoiseNotes)
                 Return
             End If
@@ -18973,7 +19005,7 @@ Namespace ViewModels
             If saveToImmich AndAlso uploadedAssetIds.Count > 0 Then Await RefreshImmichViewAsync()
             ' EINE Schablone statt dreier Bruchstuecke: in anderen Sprachen steht die Zahl woanders
             ' im Satz, und aus aneinandergehaengten Teilen laesst sich das nicht bauen.
-            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) exportiert"), exportedCount + uploadedCount, targetItems.Count)
+            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) exportiert"), exportedCount + uploadedCount, targetItems.Count, notUpscaled)
             FinishBatchDenoiseNotes(denoiseNotes)
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Function
@@ -19063,6 +19095,8 @@ Namespace ViewModels
             ' Entwicklung abgeschaltet hatte, bekam trotzdem die volle Entwicklung statt des Bildes,
             ' das ihm die Uebersicht zeigt. Gemeldet ueber Reddit am 2026-08-17.
             Dim cancel = BeginBatchRun(targetItems.Count)
+            ' Quellen, deren Hochskalieren ausfiel, nur fuer diesen Lauf (BatchResultText).
+            Dim notUpscaled As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
             ' Was "Entrauschen auch in der Beistelldatei vermerken" geschrieben hat, je RAW.
             Dim convertDenoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()
             Dim losslessJpegToJxl = result.LosslessJpegToJxl
@@ -19098,6 +19132,7 @@ Namespace ViewModels
                                                              metadataParts:=result.MetadataParts,
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             If saved AndAlso outcome.UpscaleFailed Then notUpscaled.Enqueue(source)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW, wie im Export.
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
@@ -19129,7 +19164,7 @@ Namespace ViewModels
             If String.Equals(result.Target, "Nextcloud", StringComparison.OrdinalIgnoreCase) AndAlso NextcloudService.IsConfigured Then
                 convertedCount = Await ProcessBatchItemsToNextcloudAsync(targetItems, writer, Function(source) result.Extension,
                                                                          skipSameExtension:=skipSameFormat, remoteWriter:=serverWriter).ConfigureAwait(True)
-                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) konvertiert"), convertedCount, targetItems.Count)
+                StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) konvertiert"), convertedCount, targetItems.Count, notUpscaled)
                 FinishBatchDenoiseNotes(convertDenoiseNotes)
                 Return
             End If
@@ -19187,7 +19222,7 @@ Namespace ViewModels
                 download.Run?.Finish()
             End If
 
-            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) konvertiert"), convertedCount + uploadedCount, targetItems.Count)
+            StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) konvertiert"), convertedCount + uploadedCount, targetItems.Count, notUpscaled)
             FinishBatchDenoiseNotes(convertDenoiseNotes)
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
             If saveToImmich AndAlso uploadedAssetIds.Count > 0 Then Await RefreshAfterImmichBatchUploadAsync(uploadedAssetIds)

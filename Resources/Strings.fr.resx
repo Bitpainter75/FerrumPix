@@ -15747,4 +15747,7 @@
   <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Le serveur a interrompu la connexion de manière inattendue.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Le serveur est joignable, mais il refuse la clé API.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Aucun serveur Immich ne répond à cette adresse. Vérifiez l'URL du serveur.</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>{0} fichier(s) enregistré(s) sans agrandissement.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>Échec de la mise à l'échelle. L'image a été enregistrée sans agrandissement : {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>Échec de la mise à l'échelle de {0} images. Elles ont été enregistrées sans agrandissement :</value></data>
 </root>
