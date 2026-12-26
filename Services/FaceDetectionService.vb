@@ -133,7 +133,11 @@ Namespace Services
         '''
         ''' Nothing, wenn ein Modell fehlt, nicht laedt oder der Lauf scheitert; leer heisst, dass gesucht und
         ''' nichts gefunden wurde. Wer beides gleich behandelt, loescht nach einem Fehler die schon
-        ''' bekannten Gesichter des Bilds.</summary>
+        ''' bekannten Gesichter des Bilds.
+        '''
+        ''' Liefert das Vergleichsmodell auch auf dem Prozessor nur Unbrauchbares, fliegt
+        ''' <see cref="UnusableModelResultException"/>: der Durchlauf muss diesen Fall kennen, damit er
+        ''' dasselbe Bild nicht immer wieder rechnet.</summary>
         Public Shared Function Detect(source As SKBitmap,
                                       Optional scoreThreshold As Single = DefaultScoreThreshold,
                                       Optional withEmbeddings As Boolean = True) As List(Of DetectedFace)
@@ -157,10 +161,13 @@ Namespace Services
                         If refined Is Nothing Then Continue For   ' zu klein, siehe unten
                         ' Ueber den Rueckfall: scheitert die Karte mitten im Ordner, fiele das Bild
                         ' sonst als gescheitert aus.
-                        face.Embedding = AiModelService.RunWithProcessorFallback(RecognizerKey,
-                            Function(loaded) RunRecognizer(loaded.Session, source, refined))
+                        face.Embedding = ComputeEmbedding(source, refined)
+                        ' Keine Sitzung mehr: wie oben, sonst verloere das Gesicht seine Person.
+                        If face.Embedding Is Nothing Then Return Nothing
                     Next
                 End If
+            Catch ex As UnusableModelResultException
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gesichter.Suchen", ex)
                 Return Nothing
@@ -184,8 +191,37 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Die Merkmalsreihe eines ausgerichteten Gesichts. Scheitert die Karte oder liefert
+        ''' sie Unbrauchbares, rechnet der Prozessor dieses Gesicht neu, und das Modell bleibt bis zum
+        ''' Programmende dort. Ist auch dessen Ergebnis unbrauchbar, fliegt
+        ''' <see cref="UnusableModelResultException"/>. Nothing ohne Sitzung.</summary>
+        Private Shared Function ComputeEmbedding(source As SKBitmap, face As DetectedFace) As Single()
+            Return AiModelService.RunWithProcessorFallback(RecognizerKey,
+                Function(loaded) RequireUsableEmbedding(RunRecognizer(loaded.Session, source, face)))
+        End Function
+
+        ''' <summary>Gibt eine brauchbare Merkmalsreihe unveraendert zurueck und wirft sonst.</summary>
+        Friend Shared Function RequireUsableEmbedding(values As Single()) As Single()
+            If IsUsableEmbedding(values) Then Return values
+            Throw New UnusableModelResultException("Merkmalsreihe mit ungueltigen Werten oder lauter Nullen")
+        End Function
+
+        ''' <summary>Laesst sich mit dieser Merkmalsreihe vergleichen? Nicht, wenn sie leer ist, NaN oder
+        ''' Unendlich enthaelt oder nur aus Nullen besteht. Eine einzige solche Reihe in der Mitte einer
+        ''' Person machte die ganze Person unauffindbar.</summary>
+        Public Shared Function IsUsableEmbedding(values As Single()) As Boolean
+            If values Is Nothing OrElse values.Length = 0 Then Return False
+            Dim anyValue = False
+            For Each v In values
+                If Not Single.IsFinite(v) Then Return False
+                If v <> 0.0F Then anyValue = True
+            Next
+            Return anyValue
+        End Function
+
         ''' <summary>Aehnlichkeit zweier Merkmalsreihen ueber den Kosinus: 1 heisst gleich, 0 heisst
-        ''' unabhaengig. Verglichen wird gegen <see cref="SamePersonThreshold"/>.</summary>
+        ''' unabhaengig. Verglichen wird gegen <see cref="SamePersonThreshold"/>. Eine Reihe mit
+        ''' ungueltigen Werten aehnelt niemandem (0).</summary>
         Public Shared Function Similarity(a As Single(), b As Single()) As Double
             If a Is Nothing OrElse b Is Nothing OrElse a.Length = 0 OrElse a.Length <> b.Length Then Return 0
             Dim dot As Double = 0, na As Double = 0, nb As Double = 0
@@ -195,7 +231,7 @@ Namespace Services
                 nb += CDbl(b(i)) * b(i)
             Next
             Dim denom = Math.Sqrt(na) * Math.Sqrt(nb)
-            If denom <= 0.000000001 Then Return 0
+            If Not Double.IsFinite(denom) OrElse denom <= 0.000000001 Then Return 0
             Return dot / denom
         End Function
 
@@ -268,8 +304,12 @@ Namespace Services
                 End Using
                 If found Is Nothing Then Return drawn
                 If Math.Max(found.Width, found.Height) >= MinimumFaceSize Then
-                    found.Embedding = AiModelService.RunWithProcessorFallback(RecognizerKey,
-                        Function(loaded) RunRecognizer(loaded.Session, source, found))
+                    Try
+                        found.Embedding = ComputeEmbedding(source, found)
+                    Catch ex As UnusableModelResultException
+                        ' Die Lage stimmt trotzdem; das Gesicht bleibt nur ohne Merkmale.
+                        DiagnosticLogService.LogException("Gesichter.Markieren", ex)
+                    End Try
                 End If
                 Return found
             Catch ex As Exception

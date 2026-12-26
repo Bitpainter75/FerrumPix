@@ -154,7 +154,7 @@ Namespace Services
                 .Width = w, .Height = h, .Pixels = pixels,
                 .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
                 .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
-                .MetadataSourcePath = image.MetadataSourcePath, .CameraBaseOffset = image.CameraBaseOffset}
+                .MetadataSourcePath = image.MetadataSourcePath, .CameraBaseOffset = image.CameraBaseOffset, .CameraName = image.CameraName}
         End Function
 
         ''' <summary>Ein Ausschnitt aus der Mitte eines Kamera-RGB samt seinen Angaben; das ganze Bild, wenn
@@ -172,15 +172,17 @@ Namespace Services
                 .Width = w, .Height = h, .Pixels = pixels,
                 .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
                 .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
-                .MetadataSourcePath = image.MetadataSourcePath, .CameraBaseOffset = image.CameraBaseOffset}
+                .MetadataSourcePath = image.MetadataSourcePath, .CameraBaseOffset = image.CameraBaseOffset, .CameraName = image.CameraName}
         End Function
 
         ''' <summary>Entrauscht eine gelesene Aufnahme mit der Staerke der Reihe. Zurueck der Vermerk
         ''' wie bei "DNG linear" (Verfahren und Staerke), leer, wenn es nicht ging.</summary>
         Public Shared Function Apply(path As String, image As LinearDngImage, strength As Double, cancel As CancellationToken) As String
             If image Is Nothing Then Return ""
-            Return RawDecodeService.ApplyModelDenoiseToCameraRgb(path, image,
-                New DenoiseModelService.DenoiseRequest With {.Automatic = False, .Strength = strength}, cancel)
+            Using MergeRunTrace.Section("Entrauschen")
+                Return RawDecodeService.ApplyModelDenoiseToCameraRgb(path, image,
+                    New DenoiseModelService.DenoiseRequest With {.Automatic = False, .Strength = strength}, cancel)
+            End Using
         End Function
 
     End Class

@@ -112,6 +112,26 @@
 
   <releases>
 
+    <release version="1.0.6-1" date="2026-12-26">
+      <description>
+        <p>This update speeds up merging and makes many things more reliable:</p>
+        <p xml:lang="de">Dieses Update beschleunigt das Zusammenfügen und macht vieles zuverlässiger:</p>
+        <ul>
+          <li>Focus stacks are much faster, with help from the graphics card on Windows and Linux. HDR, panoramas and merging with AI denoising take less time as well.</li>
+          <li xml:lang="de">Fokusstapel entstehen deutlich schneller, unter Windows und Linux mit Hilfe der Grafikkarte. Auch HDR, Panoramen und das Zusammenfügen mit KI-Entrauschen brauchen weniger Zeit.</li>
+          <li>On computers with several graphics cards you choose the one to use, now also for image editing on Windows. The settings show which card was detected.</li>
+          <li xml:lang="de">Bei mehreren Grafikkarten wählst du die gewünschte aus, unter Windows nun auch für die Bildbearbeitung. Die Einstellungen zeigen, welche Karte erkannt wurde.</li>
+          <li>New folders appear in the folder tree without a restart, and thumbnails stay when you leave a folder.</li>
+          <li xml:lang="de">Neue Ordner erscheinen ohne Neustart im Ordnerbaum, und Vorschaubilder bleiben erhalten, wenn du einen Ordner verlässt.</li>
+          <li>Brush strokes stay smooth, at high zoom and with fast movements.</li>
+          <li xml:lang="de">Pinselstriche bleiben rund, bei starker Vergrößerung und bei schnellen Bewegungen.</li>
+          <li>If upscaling with an AI model fails, FerrumPix says so, and your original stays untouched when overwriting.</li>
+          <li xml:lang="de">Scheitert das Hochskalieren mit einem KI-Modell, sagt FerrumPix das, und beim Überschreiben bleibt dein Original unberührt.</li>
+          <li>Fixes: merged pictures and linear DNGs match the colors of the single shot on more cameras, more Fujifilm star ratings are read, ratings and keywords reach the image files more reliably, and many more.</li>
+          <li xml:lang="de">Behoben: Zusammengefügte Bilder und lineare DNGs treffen bei mehr Kameras die Farben der Einzelaufnahme, mehr Sternebewertungen von Fujifilm werden gelesen, Bewertungen und Stichwörter kommen zuverlässiger in den Bilddateien an und vieles mehr.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.5-1" date="2026-12-25">
       <description>
         <p>This update merges overlapping shots to a panorama and lets you crop right in the viewer:</p>

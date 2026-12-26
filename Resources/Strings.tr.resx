@@ -15778,4 +15778,27 @@
   <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix izin verilen fotoğraf klasörlerinin dışında hiçbir şeyi yeniden adlandırmaz.</value></data>
   <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Bu klasör korunuyor. FerrumPix onu yeniden adlandırmaz.</value></data>
   <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{1} dosyadan {0} tanesi kilitli.</value></data>
+  <data name="Der_Server_ist_erreichbar_aber_der_Dienst_dahint_e0b5f1b1" xml:space="preserve"><value>Sunucuya ulaşılabiliyor, ancak arkasındaki hizmet yanıt vermiyor (HTTP {0}).</value></data>
+  <data name="Die_Server_URL_ist_ung_ltig_Sie_muss_mit_http_od_cabb0ee4" xml:space="preserve"><value>Sunucu URL'si geçersiz. http:// veya https:// ile başlamalıdır.</value></data>
+  <data name="Der_Servername_wurde_nicht_gefunden_Bitte_die_Sc_d72e2642" xml:space="preserve"><value>Sunucu adı bulunamadı. Lütfen sunucu URL'sinin yazımını ve ağ bağlantısını kontrol edin.</value></data>
+  <data name="Der_Server_lehnt_die_Verbindung_ab_Bitte_den_Por_698fb0c9" xml:space="preserve"><value>Sunucu bağlantıyı reddediyor. Lütfen sunucu URL'sindeki bağlantı noktasını ve hizmetin sunucuda çalışıp çalışmadığını kontrol edin.</value></data>
+  <data name="Das_Zertifikat_des_Servers_gilt_f_r_einen_andere_e5696508" xml:space="preserve"><value>Sunucunun sertifikası başka bir ad için geçerli. Lütfen sunucu URL'sinde sertifikadaki adı kullanın.</value></data>
+  <data name="Das_Zertifikat_des_Servers_ist_abgelaufen_oder_n_9a041994" xml:space="preserve"><value>Sunucunun sertifikasının süresi dolmuş veya henüz geçerli değil. Lütfen sertifikayı yenileyin ve bu bilgisayarın tarihini kontrol edin.</value></data>
+  <data name="Dieser_Rechner_vertraut_dem_Zertifikat_des_Serve_edbb0617" xml:space="preserve"><value>Bu bilgisayar sunucunun sertifikasına güvenmiyor. Lütfen sertifikayı veya sertifika yetkilisini sistemde güvenilir olarak ekleyin.</value></data>
+  <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Güvenli bağlantı kurulamadı. Lütfen bağlantı noktasının doğru olup olmadığını ve sunucunun https:// mi yoksa yalnızca http:// mi sunduğunu kontrol edin.</value></data>
+  <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Sunucuya ulaşılamıyor. Lütfen çalışıp çalışmadığını ve bu bilgisayarın sunucunun ağına bağlı olup olmadığını kontrol edin.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>Sunucu yanıt vermeden bağlantıyı kapattı. Lütfen sunucu URL'sinin https:// ile başlaması gerekip gerekmediğini kontrol edin.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Sunucu bağlantıyı beklenmedik şekilde kapattı.</value></data>
+  <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Sunucuya ulaşılabiliyor, ancak API anahtarını reddediyor.</value></data>
+  <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Bu adreste yanıt veren bir Immich sunucusu yok. Lütfen sunucu URL'sini kontrol edin.</value></data>
+  <data name="0_Datei_en_ohne_Vergr_erung_gespeichert_12c4cb20" xml:space="preserve"><value>{0} dosya büyütülmeden kaydedildi.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_ohne_7b9d6cc7" xml:space="preserve"><value>Büyütme başarısız oldu. Resim büyütülmeden kaydedildi: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_02fbb962" xml:space="preserve"><value>{0} resim için büyütme başarısız oldu. Büyütülmeden kaydedildiler:</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_Hochskalieren_fehlgesc_bc2e0376" xml:space="preserve"><value>{0} dosya değiştirilmedi, büyütme başarısız oldu.</value></data>
+  <data name="Hochskalieren_fehlgeschlagen_Das_Bild_wurde_nich_236caf42" xml:space="preserve"><value>Büyütme başarısız oldu. Resim değiştirilmedi: {0}</value></data>
+  <data name="Hochskalieren_bei_0_Bildern_fehlgeschlagen_Sie_w_fb99e9fa" xml:space="preserve"><value>{0} resim için büyütme başarısız oldu. Değiştirilmediler:</value></data>
+  <data name="Gespeicherte_Bearbeitung_ohne_das_Hochskalieren__2270cadb" xml:space="preserve"><value>Kaydedilmiş düzenleme büyütme olmadan uygulandı</value></data>
+  <data name="Ohne_Vergr_erung_speichern_9d610922" xml:space="preserve"><value>Büyütmeden kaydedilsin mi?</value></data>
+  <data name="Ohne_Vergr_erung_speichern_76d65fc5" xml:space="preserve"><value>Büyütmeden kaydet</value></data>
+  <data name="Das_gespeicherte_Hochskalieren_ist_fehlgeschlage_38333418" xml:space="preserve"><value>Kaydedilmiş büyütme başarısız oldu. Kaydettiğinizde büyütülmemiş resim orijinalin yerini alır.</value></data>
 </root>

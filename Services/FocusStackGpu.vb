@@ -345,8 +345,16 @@ Namespace Services
         Private Function NewSurface(gr As GRContext, width As Integer, height As Integer) As SKSurface
             Dim surface = SKSurface.Create(gr, False, New SKImageInfo(width, height, SKColorType.RgbaF16, SKAlphaType.Premul))
             If surface Is Nothing Then Throw New FailedException($"Die Karte legt keine Flaeche mit {width} x {height} Punkten an.")
-            _surfaces.Add(surface)
-            Return surface
+            SyncLock _surfaces
+                If Not _disposed Then
+                    _surfaces.Add(surface)
+                    Return surface
+                End If
+            End SyncLock
+            ' Der Auftrag kam erst nach Ablauf der Frist zurueck, der Aufrufer hat schon aufgeraeumt: hier,
+            ' auf dem Faden der Karte, darf die Flaeche noch freigegeben werden.
+            surface.Dispose()
+            Throw New FailedException("Der Auftrag kam erst nach Ablauf der Frist zurueck.")
         End Function
 
         ''' <summary>Ein Auftrag an den Faden der Karte. Er kehrt erst zurueck, wenn die Karte fertig ist: sonst
@@ -355,8 +363,10 @@ Namespace Services
             _cancellation.ThrowIfCancellationRequested()
             Dim done As Boolean
             Dim inner As Exception = Nothing
+            Dim queued = Diagnostics.Stopwatch.GetTimestamp(), waited = 0.0
             Dim ran = GpuImageService.TryRun(
                 Function(gr)
+                    waited = Diagnostics.Stopwatch.GetElapsedTime(queued).TotalMilliseconds
                     Try
                         work(gr)
                         gr.Flush()
@@ -368,6 +378,7 @@ Namespace Services
                     End Try
                     Return True
                 End Function, done)
+            MergeRunTrace.Record("Warten auf den Faden der Karte", waited)
             If Not ran OrElse Not done Then
                 Throw New FailedException(If(inner?.Message, If(GpuImageService.FailureReason.Length > 0, GpuImageService.FailureReason, "Der Auftrag lief nicht.")), inner)
             End If
@@ -376,6 +387,7 @@ Namespace Services
         ''' <summary>Fuellt <paramref name="target"/> Streifen fuer Streifen; <paramref name="pack"/> legt den Punkt p
         ''' ab der Stelle o ab.</summary>
         Private Sub Upload(target As SKSurface, pack As Action(Of Integer, Half(), Integer))
+            Dim uploading = MergeRunTrace.Section("Hochladen")
             Dim buffer = _upload
             For first = 0 To _height - 1 Step UploadRows
                 Dim start = first
@@ -389,6 +401,7 @@ Namespace Services
                     End Sub)
                 RunJob(Sub(gr) Draw(gr, target, buffer, _width, rows, start))
             Next
+            uploading?.Dispose()
         End Sub
 
         Private Function Read(surface As SKSurface, width As Integer, height As Integer) As Half()
@@ -847,11 +860,15 @@ Namespace Services
         ''' duerfen auch die Finalizer sie nicht auf einem fremden Faden anfassen.</summary>
         Public Sub Dispose() Implements IDisposable.Dispose
             If _disposed Then Return
-            _disposed = True
+            Dim surfaces As SKSurface()
+            SyncLock _surfaces
+                _disposed = True
+                surfaces = _surfaces.ToArray()
+            End SyncLock
             _upload = Nothing
-            If _surfaces.Count = 0 AndAlso _effects.Count = 0 Then Return
+            If surfaces.Length = 0 AndAlso _effects.Count = 0 Then Return
             Dim done As Boolean
-            Dim surfaces = _surfaces.ToArray(), effects = _effects.Values.ToArray()
+            Dim effects = _effects.Values.ToArray()
             GpuImageService.TryRun(Function(gr)
                                        For Each surface In surfaces
                                            surface.Dispose()
@@ -962,12 +979,12 @@ float4 body(float2 p){ float2 c = center(p); if (float4(placed.eval(c)).r < -0.5
                 Case "reduceWeight"
                     Return "uniform shader source;
 float4 body(float2 p){ float2 c = 2.0 * floor(p) + 0.5; float E = -1000.0; float S = 0.0;" & vbLf &
-                        ForKernel(Function(x, y, k) $" {{ float2 t = float4(source.eval(c + float2({x}.0, {y}.0))).xy; add(E, S, t.x, t.y * {k}.0); }}") &
+                        ForKernel(Function(x, y, k) $" {{ float2 t = float4(source.eval(c + float2({Whole(x)}.0, {Whole(y)}.0))).xy; add(E, S, t.x, t.y * {k}.0); }}") &
                         " normal(E, S); return float4(S > 0.0 ? E - 8.0 : 0.0, S, 0.0, 1.0); }"
                 Case "reduceImage"
                     Return "uniform shader source;
 float4 body(float2 p){ float2 c = 2.0 * floor(p) + 0.5; float3 u = float3(0.0);" & vbLf &
-                        ForKernel(Function(x, y, k) $" u += {k}.0 * colorOf(source.eval(c + float2({x}.0, {y}.0)));") &
+                        ForKernel(Function(x, y, k) $" u += {k}.0 * colorOf(source.eval(c + float2({Whole(x)}.0, {Whole(y)}.0)));") &
                         " return store(u / 256.0); }"
                 Case "blend"
                     Return BandText & "uniform shader weight; uniform shader mean; uniform shader rest; uniform float writeRest;
@@ -1027,6 +1044,12 @@ float4 body(float2 p){ float2 c = center(p); float2 u = float2(0.0);
                 Next
             Next
             Return text.ToString()
+        End Function
+
+        ''' <summary>Eine ganze Zahl im Programmtext. Ohne feste Kultur schriebe ein schwedisches oder
+        ''' norwegisches System das Minus als U+2212, und das Programm liesse sich nicht uebersetzen.</summary>
+        Private Shared Function Whole(value As Integer) As String
+            Return value.ToString(Globalization.CultureInfo.InvariantCulture)
         End Function
 
         Private Shared Function Number(value As Double) As String

@@ -92,6 +92,7 @@ Namespace Services
                     If frame.Pixels IsNot Nothing AndAlso Not Volatile.Read(_stopped) Then align(before?.Result, frame)
                     Return frame
                 End Function))
+            MergeRunTrace.Count("vorausgelesen")
             _pending.Enqueue(entry)
             _last = entry
         End Sub

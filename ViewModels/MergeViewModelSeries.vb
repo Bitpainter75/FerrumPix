@@ -113,6 +113,7 @@ Namespace ViewModels
             Dim target = ""
             ' Was die Automatik des Entrauschens schon gelesen hat, fuer das Zusammenfuegen danach.
             Dim store As New MergeFrameStore()
+            Dim trace = If(focusStack, MergeRunTrace.Begin("mehrere Reihen"), Nothing)
             Try
                 Dim check = CheckSeries(kind, paths, throwWithoutMemory:=True)
                 If Not check.CanMerge Then
@@ -143,8 +144,10 @@ Namespace ViewModels
                 Dim denoiseHint = ""
                 If denoise IsNot Nothing AndAlso Not images Then
                     report(LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen"), 0)
+                    Dim measuringSince = Diagnostics.Stopwatch.GetTimestamp()
                     Dim plan = If(focusStack, MergeDenoise.PlanFor(reference, denoise),
                                   MergeDenoise.PlanForHdr(ordered, reference, denoise, cancel, cropToCommon, store))
+                    trace?.AddFront("Staerke des Entrauschens messen", measuringSince)
                     strength = plan.Strength
                     If plan.Strength.HasValue Then
                         denoiseNote = plan.Method.KeyText & " " & plan.Strength.Value.ToString("0", CultureInfo.InvariantCulture)
@@ -152,6 +155,8 @@ Namespace ViewModels
                         denoiseHint = EditorViewModel.MissingModelHint
                     End If
                 End If
+                trace?.SetNote("Entrauschen", If(strength.HasValue, "an, " & denoiseNote, "aus oder ausgelassen"))
+                trace?.SetNote("Geister entfernen", If(ghostLevel <> MergeGhostLevel.Off, "an, " & ghostLevel.ToString(), "aus"))
                 cancel.ThrowIfCancellationRequested()
                 Dim loader = SeriesLoaderForChecks.Value
                 Dim denoiseFailed = False
@@ -187,6 +192,7 @@ Namespace ViewModels
                                                     adoptSources:=False, loadFrame:=loader, blendMethod:=blend, denoiseNote:=denoiseNote,
                                                     ghostStrength:=If(removeGhosts, ghostLevel, MergeGhostLevel.Medium), finish:=finish,
                                                     denoiseComplete:=Function() Not denoiseFailed)
+                    trace?.SetOutcome(If(run.Success, "fertig", If(run.Cancelled, "abgebrochen", "gescheitert")))
                     success = run.Success
                     cancelled = run.Cancelled
                     outcome.NotEnoughMemory = run.NotEnoughMemory
@@ -259,6 +265,7 @@ Namespace ViewModels
                 DeleteQuietly(target)
                 outcome.Cancelled = True
                 outcome.Message = CancelledText(focusStack)
+                trace?.SetOutcome("abgebrochen")
                 Return outcome
             Catch ex As Exception
                 DiagnosticLogService.LogException("MergeSeries", ex)
@@ -267,6 +274,7 @@ Namespace ViewModels
                 outcome.Message = If(outcome.NotEnoughMemory, SeriesShortageText(), failedText)
                 Return outcome
             Finally
+                trace?.Finish()
                 store.Dispose()
                 DeleteFolderQuietly(workFolder)
             End Try

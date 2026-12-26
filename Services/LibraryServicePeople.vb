@@ -212,7 +212,9 @@ Namespace Services
                             ' Ohne Merkmale keine Person: das Gesicht ist zu klein aufgeloest
                             ' (siehe FaceDetectionService.MinimumRasterSize). Es wird trotzdem
                             ' eingetragen - gefunden wurde es ja.
-                            If face.Embedding IsNot Nothing AndAlso face.Embedding.Length > 0 Then
+                            ' Unbrauchbare Merkmale (NaN, lauter Nullen) zaehlen wie keine.
+                            Dim hasEmbedding = FaceDetectionService.IsUsableEmbedding(face.Embedding)
+                            If hasEmbedding Then
                                 personId = MatchOrCreatePersonLocked(conn, tx, face.Embedding, stamp, usedOnThisImage)
                                 If personId IsNot Nothing Then usedOnThisImage.Add(personId)
                             End If
@@ -230,8 +232,8 @@ Namespace Services
                                 cmd.Parameters.AddWithValue("$w", CDbl(face.Width))
                                 cmd.Parameters.AddWithValue("$h", CDbl(face.Height))
                                 cmd.Parameters.AddWithValue("$s", CDbl(face.Score))
-                                cmd.Parameters.AddWithValue("$e", If(face.Embedding Is Nothing,
-                                                                     CObj(DBNull.Value), ToBlob(face.Embedding)))
+                                cmd.Parameters.AddWithValue("$e", If(hasEmbedding, CObj(ToBlob(face.Embedding)),
+                                                                     CObj(DBNull.Value)))
                                 cmd.Parameters.AddWithValue("$t", stamp)
                                 cmd.ExecuteNonQuery()
                             End Using
@@ -485,11 +487,14 @@ Namespace Services
         '''
         ''' Die ERSTE Reihe legt die Laenge fest, jede abweichende faellt weg - nach einem
         ''' Modellwechsel liegen alte 128er-Reihen neben neuen 512ern, und die beschreiben etwas
-        ''' voellig anderes. Dieselbe Sperre wie in <see cref="FaceDetectionService.Similarity"/>.</summary>
+        ''' voellig anderes. Dieselbe Sperre wie in <see cref="FaceDetectionService.Similarity"/>.
+        '''
+        ''' Eine gespeicherte Reihe mit ungueltigen Werten wird uebergangen, hier und beim Abziehen
+        ''' gleich, sonst stimmte die Anzahl nicht. In der Datenbank bleibt sie stehen.</summary>
         Private Shared Sub AddToCentroidLocked(sums As Dictionary(Of String, Double()),
                                                counts As Dictionary(Of String, Integer),
                                                personId As String, vec As Single())
-            If String.IsNullOrEmpty(personId) OrElse vec Is Nothing OrElse vec.Length = 0 Then Return
+            If String.IsNullOrEmpty(personId) OrElse Not FaceDetectionService.IsUsableEmbedding(vec) Then Return
             Dim acc As Double() = Nothing
             If Not sums.TryGetValue(personId, acc) Then
                 acc = New Double(vec.Length - 1) {}
@@ -508,7 +513,7 @@ Namespace Services
         Private Shared Sub RemoveFromCentroidLocked(sums As Dictionary(Of String, Double()),
                                                     counts As Dictionary(Of String, Integer),
                                                     personId As String, vec As Single())
-            If String.IsNullOrEmpty(personId) OrElse vec Is Nothing OrElse vec.Length = 0 Then Return
+            If String.IsNullOrEmpty(personId) OrElse Not FaceDetectionService.IsUsableEmbedding(vec) Then Return
             Dim acc As Double() = Nothing
             If Not sums.TryGetValue(personId, acc) Then Return
             If acc.Length <> vec.Length Then Return
@@ -1712,7 +1717,7 @@ Namespace Services
                             End Using
                         Next
 
-                        Dim hasEmbedding = embedding IsNot Nothing AndAlso embedding.Length > 0
+                        Dim hasEmbedding = FaceDetectionService.IsUsableEmbedding(embedding)
                         Dim personId As String = Nothing
                         Dim isManual = False
                         If clean.Length > 0 Then

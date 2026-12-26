@@ -169,6 +169,9 @@ Namespace Services
                 image = converted
             End If
 
+            ' Prueft jede Kachel und wechselt auf den Prozessor, wenn die Karte Unsinn liefert.
+            Dim modelRun = New CheckedModelRun(model.Key, loaded, cancel)
+
             Dim result As SKBitmap = Nothing
             Try
                 Dim name = session.InputMetadata.Keys.First()
@@ -233,7 +236,7 @@ Namespace Services
                         Dim keepR = Math.Min(image.Width, x + stride)
                         Dim keepB = Math.Min(image.Height, y + stride)
                         If r > l AndAlso b > t AndAlso keepR > keepL AndAlso keepB > keepT Then
-                            UpscaleTile(session, name, image, result, scale,
+                            UpscaleTile(modelRun, name, image, result, scale,
                                         New SKRectI(l, t, r, b), New SKRectI(keepL, keepT, keepR, keepB))
                             done += 1
                             Progress?.Invoke(done, tiles)
@@ -268,7 +271,7 @@ Namespace Services
                 result = Nothing
                 ' Auf der Karte gescheitert (etwa belegter Grafikspeicher): derselbe Auftrag noch
                 ' einmal, jetzt auf dem Prozessor. Das umgelegte Bild lebt bis zum Finally.
-                If Not AiModelService.NoteRunFailureForRetry(model.Key, loaded.Accelerator, ex, cancel) Then Return Nothing
+                If Not AiModelService.NoteRunFailureForRetry(model.Key, modelRun.Accelerator, ex, cancel) Then Return Nothing
                 Return Upscale(image, key, cancel)
             Finally
                 ' Nur die eigene Umlegung, nie das Bild des Aufrufers.
@@ -407,7 +410,7 @@ Namespace Services
         ''' <summary>Eine Kachel durch das Modell und nur ihren INNEREN Teil zurueckschreiben -
         ''' derselbe Aufbau wie beim Entrauschen, nur dass Ziel- und Quellraum sich um den
         ''' Massstab unterscheiden.</summary>
-        Private Shared Sub UpscaleTile(session As InferenceSession, name As String,
+        Private Shared Sub UpscaleTile(modelRun As CheckedModelRun, name As String,
                                        source As SKBitmap, target As SKBitmap, scale As Integer,
                                        window As SKRectI, keep As SKRectI)
             Dim w = window.Width, h = window.Height
@@ -432,15 +435,15 @@ Namespace Services
                 Next
             Next
 
-            Using run = GpuModelRunService.Run(session, New List(Of NamedOnnxValue) From {
-                    NamedOnnxValue.CreateFromTensor(name, tensor)})
-                Dim output = TryCast(run.First().Value, DenseTensor(Of Single))
-                If output Is Nothing Then Return
+            Using run = modelRun.Run(New List(Of NamedOnnxValue) From {
+                    NamedOnnxValue.CreateFromTensor(name, tensor)}, layer * 3,
+                    CheckedModelRun.IsVisible(tensor.Buffer, layer * 3))
+                Dim output = DirectCast(run.First().Value, DenseTensor(Of Single))
                 Dim dims = output.Dimensions.ToArray()
                 Dim rh = dims(dims.Length - 2), rw = dims(dims.Length - 1)
                 Dim rLayer = rw * rh
                 Dim values = output.Buffer.Span
-                If values.Length < rLayer * 3 Then Return
+                If values.Length < rLayer * 3 Then Throw New UnusableModelResultException("unbrauchbares Ergebnis: unerwartete Form")
 
                 Dim dstStride = target.RowBytes
                 Dim dstPixels = target.GetPixels()

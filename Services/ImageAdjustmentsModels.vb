@@ -293,6 +293,14 @@ Namespace Services
         ''' uebrigen Rezept, wird also mitgeschrieben und gelesen wie jede andere Maske.</summary>
         Public Property Mask As ImageMask = Nothing
 
+        ''' <summary>Nur beim Hochskalieren und nur in der laufenden Sitzung: der Vorgang wurde
+        ''' versucht, fiel aus und steckt NICHT im Arbeitsbild. Der Editor fragt damit vor dem
+        ''' Ersetzen des Originals. Am Vorgang selbst, damit Rueckgaengig, Zuruecksetzen und
+        ''' Bildwechsel den Vermerk von allein mitnehmen. Steht nie in einer Datei: beim naechsten
+        ''' Oeffnen wird das Hochskalieren neu angeboten.</summary>
+        <JsonIgnore>
+        Public Property MissingInPixels As Boolean = False
+
         ''' <summary>Felder einer neueren Fassung (siehe <see cref="RecipeUnknownFields"/>).</summary>
         <JsonExtensionData>
         Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
@@ -300,7 +308,7 @@ Namespace Services
         Public Function Clone() As BakedOperation
             Return New BakedOperation With {
                 .Kind = Kind, .DenoiseModel = DenoiseModel, .DenoiseStrength = DenoiseStrength,
-                .UpscaleModel = UpscaleModel,
+                .UpscaleModel = UpscaleModel, .MissingInPixels = MissingInPixels,
                 .Mask = If(Mask Is Nothing, Nothing, Mask.Clone()),
                 .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }

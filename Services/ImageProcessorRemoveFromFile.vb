@@ -29,14 +29,16 @@ Namespace Services
         Friend Shared Function RemoveFieldsFromBlocks(path As String, removal As MetadataRemovalFields,
                                                       editXmp As Func(Of IEnumerable(Of XElement), Boolean),
                                                       iptcReplacements As Dictionary(Of Integer, List(Of String))) As Boolean
-            Select Case IO.Path.GetExtension(path).ToLowerInvariant()
-                Case ".png"
-                    Return RemoveFieldsFromPng(path, removal, editXmp, iptcReplacements)
-                Case ".webp"
-                    Return RemoveFieldsFromWebp(path, removal, editXmp)
-                Case Else
-                    Throw New NotSupportedException("Weder PNG noch WebP: " & path)
-            End Select
+            SyncLock OwnFileWrites.RewriteLockFor(path)
+                Select Case IO.Path.GetExtension(path).ToLowerInvariant()
+                    Case ".png"
+                        Return RemoveFieldsFromPng(path, removal, editXmp, iptcReplacements)
+                    Case ".webp"
+                        Return RemoveFieldsFromWebp(path, removal, editXmp)
+                    Case Else
+                        Throw New NotSupportedException("Weder PNG noch WebP: " & path)
+                End Select
+            End SyncLock
         End Function
 
         Private Shared Function RemoveFieldsFromPng(path As String, removal As MetadataRemovalFields,

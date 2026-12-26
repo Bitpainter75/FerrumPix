@@ -910,8 +910,10 @@ Namespace Services
             ' Nur ein Fehler der LAUFZEIT ist einer der Karte. Die Fangbloecke der Dienste umfassen
             ' auch Fortschrittsmeldung, Bitmaps und Nacharbeit; ein Fehler dort naehme das Modell
             ' sonst grundlos von der Karte, und der zweite Lauf scheiterte an derselben Stelle.
-            ' Der zweite ist die abgelaufene Frist eines Laufs, der nicht zurueckkam.
-            If Not TypeOf ex Is OnnxRuntimeException AndAlso Not TypeOf ex Is GpuRunTimeoutException Then Return False
+            ' Der zweite ist die abgelaufene Frist eines Laufs, der nicht zurueckkam, der dritte ein Lauf,
+            ' der ohne Fehler endete und Unsinn lieferte.
+            If Not TypeOf ex Is OnnxRuntimeException AndAlso Not TypeOf ex Is GpuRunTimeoutException AndAlso
+               Not TypeOf ex Is UnusableModelResultException Then Return False
             Dim fileName = BestFile(key)
             If String.IsNullOrEmpty(fileName) Then Return False
             NoteGpuRunFailed(fileName, accelerator)

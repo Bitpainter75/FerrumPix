@@ -1726,6 +1726,9 @@ Namespace ViewModels
             '''
             ''' Der Eintrag besitzt das Bitmap und gibt es frei, wenn er vom Stapel faellt.</summary>
             Public WorkingFull As SKBitmap
+            ''' <summary>Beschreibt das Rezept alles, was in <see cref="WorkingFull"/> eingebacken ist?
+            ''' Dann darf nach dem Schritt weiter ins Rezept gespeichert werden.</summary>
+            Public WorkingRecorded As Boolean
         End Class
 
         Private ReadOnly _undoStack As New Stack(Of UndoEntry)()
@@ -12814,6 +12817,8 @@ Namespace ViewModels
         ''' Ebenenordnung, an der die Auswahl im Ebenenpanel haengt.</summary>
         Private Sub ScaleAnnotationsForNewSource(scaleX As Single, scaleY As Single)
             If Math.Abs(scaleX - 1.0F) < 0.0001F AndAlso Math.Abs(scaleY - 1.0F) < 0.0001F Then Return
+            ' Die mitgefuehrten Retuschestellen und Striche liegen im selben Pixelraum.
+            ImageProcessor.ScaleSpotsAndStrokesForSource(_carriedRetouchSpots, _carriedPaintStrokes, scaleX, scaleY)
             For i = 0 To _annotations.Count - 1
                 Dim annotation = _annotations(i)
                 If annotation Is Nothing Then Continue For
@@ -12966,6 +12971,7 @@ Namespace ViewModels
 
                             ' Erst jetzt uebernehmen: bis hier ist nichts passiert, ein Abbruch
                             ' laesst also wirklich alles stehen.
+                            Dim beforeRecorded = Not _workingImage.HasUnrecordedBakedContent
                             If Not AdoptWorkingImage(result, hasBakedContent:=True,
                                                      hasAlphaHoles:=_workingImage.HasAlphaHoles,
                                                      scheduleInitialRender:=True) Then
@@ -12974,10 +12980,14 @@ Namespace ViewModels
                                 Return
                             End If
                             undoItem.WorkingFull = before
+                            undoItem.WorkingRecorded = beforeRecorded
                             CommitPreparedUndo(undoItem)
 
                             ' Der Vermerk fuers Rezept: ohne ihn waere die Wartezeit beim naechsten
-                            ' Oeffnen einer RAW-Datei spurlos weg.
+                            ' Oeffnen einer RAW-Datei spurlos weg. Ein ausgefallenes Hochskalieren
+                            ' aus dem Rezept ist damit ersetzt: bliebe es daneben stehen, wuerde das
+                            ' Bild beim naechsten Oeffnen zweimal vergroessert.
+                            _bakedOperations.RemoveAll(Function(o) o.MissingInPixels)
                             _bakedOperations.Add(New BakedOperation With {
                                 .Kind = BakedOperation.KindUpscale,
                                 .UpscaleModel = key})
@@ -13223,6 +13233,15 @@ Namespace ViewModels
         ''' <see cref="ImageProcessor.BakedOperation"/>.</summary>
         Private _bakedOperations As New List(Of BakedOperation)()
 
+        ''' <summary>Retuschestellen und gemalte Striche, die mit dem Rezept hereinkamen (aus einer
+        ''' fremden Beistelldatei oder einem fremden Katalog). Der Editor legt hier selbst nichts ab:
+        ''' seine eigene Retusche und seine Pinselstriche gehen in die Pixel. Sie stehen fuer die
+        ''' ganze Sitzung im Rezept, offen wie angewendet, genau wie
+        ''' <see cref="_bakedOperations"/>; ob sie in den Pixeln stecken, sagt derselbe Vermerk.
+        ''' Weg sind sie nur ueber das Zuruecksetzen.</summary>
+        Private _carriedRetouchSpots As New List(Of RetouchSpot)()
+        Private _carriedPaintStrokes As New List(Of PixelPaintStroke)()
+
         ''' <summary>Traegt das ARBEITSBILD dieser Sitzung die Vorgaenge aus
         ''' <see cref="_bakedOperations"/> samt Retusche und Strichen bereits?
         '''
@@ -13246,6 +13265,66 @@ Namespace ViewModels
         Private Sub MarkBakedIntoWorkingImage()
             If Not _pendingBakedFromRecipe Then _bakedOperationsApplied = True
         End Sub
+
+        ''' <summary>Nach Rueckgaengig oder Wiederholen: sagt das Rezept "steckt in den Pixeln", das
+        ''' Arbeitsbild traegt aber nichts Eingebackenes, sind die Vorgaenge wieder offen. So nach dem
+        ''' Zurueckholen eines Zuruecksetzens, das die Pixel frisch aus der Datei nahm. Bliebe der
+        ''' Vermerk wahr, gaelte die Bearbeitung in einem Projekt als erledigt und fehlte dort.</summary>
+        Private Sub ReopenBakedWithoutPixels()
+            If Not _bakedOperationsApplied OrElse Not _workingImage.IsInitialized OrElse _workingImage.HasBakedContent Then Return
+            _bakedOperationsApplied = False
+            _pendingBakedFromRecipe = _bakedOperations.Count > 0 OrElse _carriedRetouchSpots.Count > 0 OrElse
+                                      _carriedPaintStrokes.Count > 0
+        End Sub
+
+        ''' <summary>Fehlt dem Arbeitsbild ein vermerktes Hochskalieren, weil es beim Anwenden der
+        ''' gespeicherten Bearbeitung ausfiel?</summary>
+        Private ReadOnly Property UpscaleMissingInPixels As Boolean
+            Get
+                Return _bakedOperations.Any(Function(o) o.MissingInPixels)
+            End Get
+        End Property
+
+        ''' <summary>Vermerkt die ausgefallenen Hochskalierungen (Stellen in der Liste der Vorgaenge).
+        ''' Auch an den Schritten im Verlauf, in denen sie noch offen sind: dort fehlt die
+        ''' Vergroesserung genauso.</summary>
+        Private Sub NoteMissingUpscales(failed As IReadOnlyCollection(Of Integer))
+            If failed.Count = 0 Then Return
+            Dim mark = Sub(operations As List(Of BakedOperation))
+                           If operations Is Nothing Then Return
+                           For Each index In failed
+                               If index < operations.Count AndAlso ImageProcessor.IsUpscaleOperation(operations(index)) Then
+                                   operations(index).MissingInPixels = True
+                               End If
+                           Next
+                       End Sub
+            mark(_bakedOperations)
+            For Each entry In _undoStack.Concat(_redoStack)
+                If ImageProcessor.HasPendingBakedOperations(entry.Adjustments) Then mark(entry.Adjustments.BakedOperations)
+            Next
+        End Sub
+
+        ''' <summary>Vor jedem Speichern, das das Original ersetzt (Datei, Immich-Asset, Original auf
+        ''' der Nextcloud): fehlt dem Bild das vermerkte Hochskalieren, wird gefragt. Danach waere mit
+        ''' dem Rezept auch der Vermerk fort. False heisst abgebrochen; bis hierher ist nichts
+        ''' geschrieben und am Dokument nichts veraendert.</summary>
+        Private Async Function ConfirmReplaceWithoutUpscaleAsync() As Task(Of Boolean)
+            If Not UpscaleMissingInPixels OrElse _mainVm Is Nothing Then Return True
+            Dim confirmed = Await _mainVm.ShowConfirmAsync(
+                LocalizationService.T("Ohne Vergrößerung speichern?"),
+                LocalizationService.T("Das gespeicherte Hochskalieren ist fehlgeschlagen. Beim Speichern ersetzt das nicht vergrößerte Bild das Original."),
+                LocalizationService.T("Ohne Vergrößerung speichern"), LocalizationService.T("Abbrechen"))
+            DiagnosticLogService.LogAlways("Editor.Save", $"upscaleMissing confirmed={confirmed}")
+            Return confirmed
+        End Function
+
+        ''' <summary>Ist diese Datei das geoeffnete Bild oder seine Renderquelle, auch ueber einen
+        ''' Verweis oder in anderer Schreibweise?</summary>
+        Private Function IsOpenSourceFile(targetPath As String) As Boolean
+            Return {_currentImagePath, RenderSourcePath}.Any(
+                Function(p) Not String.IsNullOrEmpty(p) AndAlso
+                            (PathIdentity.AreSame(p, targetPath) OrElse PathIdentity.IsSameFileOnDisk(p, targetPath)))
+        End Function
 
         ''' <summary>Welche Bilder in dieser Sitzung schon gefragt wurden. Ohne das kaeme beim
         ''' Blaettern durch eine Serie bei jedem Hin und Her dieselbe Frage.</summary>
@@ -13898,11 +13977,12 @@ Namespace ViewModels
             RefreshBusyState()
             Dim input = AsBgra8888(_workingImage.CloneFull())
             Dim result As SKBitmap = Nothing
+            Dim outcome As New ImageProcessor.SaveOutcome()
 
             Task.Run(
                 Sub()
                     Try
-                        result = ImageProcessor.ApplyPendingBakedOperations(input, recipe, cancel)
+                        result = ImageProcessor.ApplyPendingBakedOperations(input, recipe, cancel, outcome)
                     Catch ex As Exception
                         DiagnosticLogService.LogException("Editor.ApplyPendingBakedOperations", ex)
                     Finally
@@ -13923,6 +14003,7 @@ Namespace ViewModels
                                 ' vertagt, und kein Erfolg heisst ausdruecklich nicht "Vermerk weg" -
                                 ' beim naechsten Mal (oder auf einem Rechner mit der fehlenden
                                 ' Modelldatei) soll es wieder angeboten werden.
+                                If Not cancelled Then NoteMissingUpscales(outcome.FailedUpscales)
                                 StatusText = If(cancelled,
                                     LocalizationService.T("Anwenden abgebrochen - das Bild ist unverändert"),
                                     LocalizationService.T("Gespeicherte Bearbeitung konnte nicht angewendet werden"))
@@ -13948,19 +14029,27 @@ Namespace ViewModels
                                 ClearActiveSelectionForGeometry()
                             End If
 
+                            ' Alles, was hier in die Pixel kam, steht im Rezept. War vorher nichts
+                            ' anderes eingebacken, geht Speichern danach weiter ins Rezept.
+                            Dim beforeRecorded = Not _workingImage.HasUnrecordedBakedContent
                             If Not AdoptWorkingImage(result, hasBakedContent:=True,
                                                      hasAlphaHoles:=_workingImage.HasAlphaHoles,
-                                                     scheduleInitialRender:=True) Then
+                                                     scheduleInitialRender:=True,
+                                                     recordedInRecipe:=beforeRecorded) Then
                                 before.Dispose()
+                                ' Uebernommen ist nichts, auch ein gelungenes Hochskalieren nicht.
+                                NoteMissingUpscales(Enumerable.Range(0, recipe.BakedOperations.Count).ToList())
                                 StatusText = LocalizationService.T("Gespeicherte Bearbeitung konnte nicht angewendet werden")
                                 Return
                             End If
                             undoItem.WorkingFull = before
+                            undoItem.WorkingRecorded = beforeRecorded
                             CommitPreparedUndo(undoItem)
 
                             _pendingBakedFromRecipe = False
                             _bakedOperationsApplied = True
                             MarkBakedIntoWorkingImage()
+                            NoteMissingUpscales(outcome.FailedUpscales)
                             _hasChanges = True
                             If sizeChanged Then
                                 ' Die Groessenfelder stehen auf der neuen Groesse - mitgezogen
@@ -13973,8 +14062,11 @@ Namespace ViewModels
                                 RaiseResetButtonStateChanged()
                             End If
                             RaiseDisplayImageGeometryProperties()
-                            StatusText = LocalizationService.T("Gespeicherte Bearbeitung angewendet")
-                            NameHistoryStep(LocalizationService.T("Gespeicherte Bearbeitung angewendet"))
+                            Dim appliedText = If(outcome.FailedUpscales.Count > 0,
+                                LocalizationService.T("Gespeicherte Bearbeitung ohne das Hochskalieren angewendet"),
+                                LocalizationService.T("Gespeicherte Bearbeitung angewendet"))
+                            StatusText = appliedText
+                            NameHistoryStep(appliedText)
                             SchedulePreviewUpdate()
                         End Sub)
                 End Sub)
@@ -24904,12 +24996,15 @@ Namespace ViewModels
         ''' still das vorherige bleibt.
         '''
         ''' Das uebergebene Bitmap geht in den Besitz des Arbeitsbilds ueber.</summary>
+        ''' <param name="recordedInRecipe">Steht alles Eingebackene auch im Rezept? Nur dann darf
+        ''' Speichern danach in die Begleitdatei gehen.</param>
         Private Function AdoptWorkingImage(full As SKBitmap, hasBakedContent As Boolean,
-                                           hasAlphaHoles As Boolean, scheduleInitialRender As Boolean) As Boolean
+                                           hasAlphaHoles As Boolean, scheduleInitialRender As Boolean,
+                                           Optional recordedInRecipe As Boolean = False) As Boolean
             Dim edge = PreviewMaxDimension
             If full IsNot Nothing Then edge = ResolvePreviewSize(full.Width, full.Height, edge, checkGpuFirst:=False).MaxDimension
             Return AdoptPreparedWorkingImage(WorkingImageService.Prepare(full, edge), Nothing,
-                                             hasBakedContent, hasAlphaHoles, scheduleInitialRender)
+                                             hasBakedContent, hasAlphaHoles, scheduleInitialRender, recordedInRecipe)
         End Function
 
         ''' <summary>Dasselbe mit schon vorbereitetem Arbeitsbild und, wenn vorhanden, schon
@@ -24917,14 +25012,16 @@ Namespace ViewModels
         ''' entsteht beides im Hintergrund, und hier bleibt nur noch das Einsetzen.</summary>
         Private Function AdoptPreparedWorkingImage(prepared As WorkingImageService.PreparedImage, display As Bitmap,
                                                    hasBakedContent As Boolean, hasAlphaHoles As Boolean,
-                                                   scheduleInitialRender As Boolean) As Boolean
+                                                   scheduleInitialRender As Boolean,
+                                                   Optional recordedInRecipe As Boolean = False) As Boolean
             ' Mit welcher Kante die Vorschau entstand (EditorViewModelPreviewSize.vb); vor dem
             ' Einsetzen lesen, InitPrepared uebernimmt das Bild.
             Dim previewEdge = If(prepared IsNot Nothing AndAlso prepared.PreviewMaxDimension > 0,
                                  prepared.PreviewMaxDimension, PreviewMaxDimension)
             Dim source = _workingImage.InitPrepared(prepared,
                                                     hasBakedContent:=hasBakedContent,
-                                                    hasAlphaHoles:=hasAlphaHoles)
+                                                    hasAlphaHoles:=hasAlphaHoles,
+                                                    recordedInRecipe:=recordedInRecipe)
             If source Is Nothing Then
                 display?.Dispose()
                 ClearPreviewSource()
@@ -26459,7 +26556,10 @@ Namespace ViewModels
             DiagnosticLogService.LogAlways("Editor.Save", "stage=beforeDestinationBranches")
             ' Nicht bei RAW und PSD: deren "Speichern" ist das Rezept am Asset, eine Zeile darunter.
             If Not saveAs AndAlso SavesBackToImmich AndAlso
-               Not (IsCurrentImageSidecarFormat AndAlso String.IsNullOrEmpty(_currentFpxPath)) Then Return Await SaveBackToImmichAsync()
+               Not (IsCurrentImageSidecarFormat AndAlso String.IsNullOrEmpty(_currentFpxPath)) Then
+                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
+                Return Await SaveBackToImmichAsync()
+            End If
             ' "Speichern" bei RAW oder PSD = Rezept in die Begleitdatei (.fpxmp) schreiben -
             ' keines dieser Formate ist je ein Schreibziel.
             ' Ein geöffnetes .fpx kann ein RAW-/PSD-Basisbild haben. IsCurrentImageSidecarFormat
@@ -26502,7 +26602,10 @@ Namespace ViewModels
             End If
             ' "Speichern" bei einem Nextcloud-Bild mit der Einstellung "Originale ersetzen": die
             ' Bearbeitung geht an die Stelle des Originals auf dem Server.
-            If Not saveAs AndAlso SavesBackToNextcloud Then Return Await ReplaceNextcloudOriginalAsync()
+            If Not saveAs AndAlso SavesBackToNextcloud Then
+                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
+                Return Await ReplaceNextcloudOriginalAsync()
+            End If
             ' Ab hier schreibt "Speichern" UEBER die geoeffnete Datei (JPEG, PNG, WebP an Ort und
             ' Stelle, ein offenes .fpx in sich selbst). Hat ein anderes Programm sie seit dem Oeffnen
             ' geaendert, wird gefragt, statt dessen Fassung still zu ersetzen. Die Begleitdatei und
@@ -26696,6 +26799,14 @@ Namespace ViewModels
                     targetPath = resolved
                 End If
                 targetQuality = saveAsResult.JpgQuality
+            End If
+            ' Erst hier steht das Ziel fest. Gefragt wird nur, wo es das Original ersetzt: die
+            ' geoeffnete Datei selbst (auch ueber Speichern unter) und das Immich-Asset, das
+            ' Speichern unter mit "Vorhandene Assets aktualisieren" austauscht. Ein Projekt laesst
+            ' sein Basisbild unberuehrt.
+            If Not isFpxSave AndAlso UpscaleMissingInPixels AndAlso
+               If(saveToImmich, SavesBackToImmich, IsOpenSourceFile(targetPath)) Then
+                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
             End If
 
             Dim errorMessage As String = Nothing
@@ -27112,8 +27223,8 @@ Namespace ViewModels
                     Return False
                 End If
             Catch ex As Exception
-                StatusText = LocalizationService.T("Fehler: ") & ex.Message
-                errorMessage = ex.Message
+                errorMessage = ConnectionErrorText.ForRunningConnection(ex)
+                StatusText = LocalizationService.T("Fehler: ") & errorMessage
                 ' Speicherfehler landeten bisher NUR im Dialog - fürs Log-Debugging (z.B.
                 ' „Basisbild fehlt") braucht es den vollen Stacktrace in der Diagnose.
                 DiagnosticLogService.LogException("Editor.Save", ex)
@@ -27181,8 +27292,8 @@ Namespace ViewModels
                 Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException("Editor.SaveBackToImmich", ex)
-                StatusText = LocalizationService.T("Fehler: ") & ex.Message
-                errorMessage = ex.Message
+                errorMessage = ConnectionErrorText.ForRunningConnection(ex)
+                StatusText = LocalizationService.T("Fehler: ") & errorMessage
             Finally
                 Try
                     If IO.File.Exists(renderPath) Then IO.File.Delete(renderPath)
@@ -27346,8 +27457,8 @@ Namespace ViewModels
                 Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException("Editor.ReplaceNextcloudOriginal", ex)
-                StatusText = LocalizationService.T("Fehler: ") & ex.Message
-                errorMessage = ex.Message
+                errorMessage = ConnectionErrorText.ForRunningConnection(ex)
+                StatusText = LocalizationService.T("Fehler: ") & errorMessage
             Finally
                 Try
                     If IO.File.Exists(renderPath) Then IO.File.Delete(renderPath)
@@ -27623,8 +27734,11 @@ Namespace ViewModels
                 If Not Await WaitForDocumentWorkAsync() Then Return False
                 If Not _hasChanges Then Return True
             End If
+            ' Fehlt das vermerkte Hochskalieren, fragte das Speichern ueber das Original: dann erst
+            ' die gewohnte Frage. Ins Rezept und ins Projekt geht es weiter von selbst.
             If autoSave AndAlso CanSaveInPlace AndAlso
-               (Not SavesRecipeBesideCurrentImage OrElse CanSaveSidecar) Then
+               (Not SavesRecipeBesideCurrentImage OrElse CanSaveSidecar) AndAlso
+               (Not UpscaleMissingInPixels OrElse SavesRecipeBesideCurrentImage OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
                 DiagnosticLogService.LogAlways("Editor.Save", $"autoSave action={actionDescription}")
                 If Await SaveImageAsync(False) Then Return True
             End If
@@ -27933,6 +28047,8 @@ Namespace ViewModels
                 .AnnotationGroups = _annotationGroups.Select(Function(g) g.Clone()).ToList(),
                 .BakedOperations = _bakedOperations.Select(Function(o) o.Clone()).ToList(),
                 .BakedOperationsApplied = _bakedOperationsApplied,
+                .RetouchSpots = _carriedRetouchSpots.Select(Function(s) s.Clone()).ToList(),
+                .RasterPaintStrokes = _carriedPaintStrokes.Select(Function(s) s.Clone()).ToList(),
                 .Masks = _imageMasks.Select(Function(m) m.Clone()).ToList(),
                 .MaskedAdjustmentLayers = _maskedAdjustmentLayers.Select(Function(l) l.Clone()).ToList(),
                 .LightSources = _lightSources.Select(Function(l) l.Clone()).ToList(),
@@ -29035,7 +29151,8 @@ Namespace ViewModels
             _redoStack.Push(New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .Patch = entry.Patch,
                                                 .WarpSession = CaptureWarpSession(), .Label = entry.Label,
                                                 .IconSource = entry.IconSource,
-                                                .WorkingFull = currentFull})
+                                                .WorkingFull = currentFull,
+                                                .WorkingRecorded = Not _workingImage.HasUnrecordedBakedContent})
             _suppressUndoCapture = True
             Try
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=True)
@@ -29059,10 +29176,12 @@ Namespace ViewModels
             ' und das Arbeitsbild muss dazu passen.
             If entry.WorkingFull IsNot Nothing Then
                 AdoptWorkingImage(entry.WorkingFull, hasBakedContent:=True,
-                                  hasAlphaHoles:=_workingImage.HasAlphaHoles, scheduleInitialRender:=True)
+                                  hasAlphaHoles:=_workingImage.HasAlphaHoles, scheduleInitialRender:=True,
+                                  recordedInRecipe:=entry.WorkingRecorded)
                 entry.WorkingFull = Nothing
                 RaiseDisplayImageGeometryProperties()
             End If
+            ReopenBakedWithoutPixels()
             RebuildHistorySteps()
             ' Das rote Overlay neu zeichnen: ApplyAdjustments hat die transiente Auswahl-Bindung
             ' zurückgesetzt (_activeSelectionIsMask), und damit wäre das Overlay verschwunden -
@@ -29291,7 +29410,8 @@ Namespace ViewModels
             _undoStack.Push(New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .Patch = entry.Patch,
                                                 .WarpSession = CaptureWarpSession(), .Label = entry.Label,
                                                 .IconSource = entry.IconSource,
-                                                .WorkingFull = currentFull})
+                                                .WorkingFull = currentFull,
+                                                .WorkingRecorded = Not _workingImage.HasUnrecordedBakedContent})
             _suppressUndoCapture = True
             Try
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=True)
@@ -29310,10 +29430,12 @@ Namespace ViewModels
             End If
             If entry.WorkingFull IsNot Nothing Then
                 AdoptWorkingImage(entry.WorkingFull, hasBakedContent:=True,
-                                  hasAlphaHoles:=_workingImage.HasAlphaHoles, scheduleInitialRender:=True)
+                                  hasAlphaHoles:=_workingImage.HasAlphaHoles, scheduleInitialRender:=True,
+                                  recordedInRecipe:=entry.WorkingRecorded)
                 entry.WorkingFull = Nothing
                 RaiseDisplayImageGeometryProperties()
             End If
+            ReopenBakedWithoutPixels()
             RebuildHistorySteps()
             ' Das rote Overlay neu zeichnen: ApplyAdjustments hat die transiente Auswahl-Bindung
             ' zurückgesetzt (_activeSelectionIsMask), und damit wäre das Overlay verschwunden -
@@ -29546,6 +29668,12 @@ Namespace ViewModels
             _bakedOperations = If(adj.BakedOperations Is Nothing,
                                   New List(Of BakedOperation)(),
                                   adj.BakedOperations.Where(Function(o) o IsNot Nothing).Select(Function(o) o.Clone()).ToList())
+            _carriedRetouchSpots = If(adj.RetouchSpots Is Nothing,
+                                      New List(Of RetouchSpot)(),
+                                      adj.RetouchSpots.Where(Function(s) s IsNot Nothing).Select(Function(s) s.Clone()).ToList())
+            _carriedPaintStrokes = If(adj.RasterPaintStrokes Is Nothing,
+                                      New List(Of PixelPaintStroke)(),
+                                      adj.RasterPaintStrokes.Where(Function(s) s IsNot Nothing).Select(Function(s) s.Clone()).ToList())
             _bakedOperationsApplied = adj.BakedOperationsApplied
             _pendingBakedFromRecipe = ImageProcessor.HasPendingBakedOperations(adj)
             RaiseStoredDenoiseChanged()
@@ -30176,7 +30304,10 @@ Namespace ViewModels
             ' ueber gebackene Vorgaenge stehen bleiben. Bliebe er, wuerde er beim naechsten Oeffnen
             ' etwas anbieten, das der Nutzer gerade weggeworfen hat.
             _bakedOperations.Clear()
+            _carriedRetouchSpots.Clear()
+            _carriedPaintStrokes.Clear()
             _bakedOperationsApplied = False
+            _pendingBakedFromRecipe = False
             RaiseStoredDenoiseChanged()
             ' Was eine neuere Fassung im Rezept ablegte, gehoert zur Bearbeitung, die hier
             ' verworfen wird. Beim Oeffnen setzt ApplyAdjustments es danach aus dem neuen Rezept.

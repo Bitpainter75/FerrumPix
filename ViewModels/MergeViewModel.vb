@@ -2259,6 +2259,7 @@ Namespace ViewModels
         ''' <param name="automatic">Eine Vorschau, die von selbst rechnet (SchedulePreviewRefresh).</param>
         Public Async Function RunAsync(Optional preview As Boolean = False, Optional automatic As Boolean = False) As Task(Of Boolean)
             If Not CanMerge Then Return False
+            Dim trace = If(preview OrElse Not IsFocusStack, Nothing, MergeRunTrace.Begin("Arbeitsflaeche"))
             CancelScheduledPreview()
             _previewWanted = False
             Dim generation = _loadGeneration
@@ -2305,7 +2306,9 @@ Namespace ViewModels
                 ProgressText = If(focusStack, LocalizationService.T("Fokusstapel wartet auf den laufenden Auftrag"), LocalizationService.T("HDR wartet auf den laufenden Auftrag"))
                 Dim entered = False
                 Try
+                    Dim waitingSince = Diagnostics.Stopwatch.GetTimestamp()
                     Await _mergeQueue.WaitAsync(cancel.Token)
+                    trace?.AddFront("Warten auf einen anderen Auftrag", waitingSince)
                     entered = True
                     ' Entrauschen mit Modell nur im vollen Lauf: EINE Staerke fuer die Reihe, an der
                     ' Bezugsaufnahme gemessen (MergeDenoise); jede Aufnahme bekommt sie beim Lesen.
@@ -2319,8 +2322,10 @@ Namespace ViewModels
                         _runFrames = runFrames
                         ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
                         ' HDR misst die Automatik am ohne Modell gemischten Ausschnitt, der Fokusstapel an der Bezugsaufnahme.
+                        Dim measuringSince = Diagnostics.Stopwatch.GetTimestamp()
                         Dim plan = Await Task.Run(Function() If(focusStack, MergeDenoise.PlanFor(reference, denoiseRequest),
                                                                 MergeDenoise.PlanForHdr(paths, reference, denoiseRequest, cancel.Token, cropToCommon, runFrames)))
+                        trace?.AddFront("Staerke des Entrauschens messen", measuringSince)
                         cancel.Token.ThrowIfCancellationRequested()
                         _runDenoiseStrength = plan.Strength
                         If plan.Strength.HasValue Then
@@ -2331,6 +2336,8 @@ Namespace ViewModels
                             denoiseHint = LocalizationService.T("Entrauschen ausgelassen: die Bezugsaufnahme ist sauber genug.")
                         End If
                     End If
+                    trace?.SetNote("Entrauschen", If(_runDenoiseStrength.HasValue, "an, " & denoiseNote, If(denoiseRequest Is Nothing, "aus", "ausgelassen")))
+                    trace?.SetNote("Geister entfernen", If(removeGhosts, "an, " & ghostLevel.ToString(), "aus"))
                     ' Ein Zwischenordner je Sitzung, darin ein Unterordner je Lauf: so behaelt jeder
                     ' Zwischenstand seine Datei, bis er aus der Liste faellt oder die Ansicht schliesst.
                     If String.IsNullOrEmpty(_workFolder) OrElse Not Directory.Exists(_workFolder) Then
@@ -2375,6 +2382,7 @@ Namespace ViewModels
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
                         _lastStack = outcome
+                        trace?.SetOutcome(If(outcome.Success, "fertig", If(outcome.Cancelled, "abgebrochen", "gescheitert")))
                         runFailure = RunFailureText(outcome.NotEnoughMemory, outcome.FrameProblem, outcome.FailedCheck, focusStack)
                         success = outcome.Success
                         cancelled = outcome.Cancelled
@@ -2429,8 +2437,11 @@ Namespace ViewModels
                     ProgressPercent = 100
                     Dim map = If(focusStack, _lastStack?.Result?.OriginMap, _lastHdr?.Result?.OriginMap)
                     Dim colors = MarkColorsByFrame(paths)
+                    Dim renderingSince = Diagnostics.Stopwatch.GetTimestamp()
                     Dim rendered = Await Task.Run(Function() RenderResultLayers(workTarget, start, map, colors, focusStack, displaySource))
+                    trace?.AddFront("Ergebnis oeffnen und anzeigen", renderingSince)
                     ' Auch das Rechnen der Anzeige laesst sich abbrechen; ab hier steht das Ergebnis.
+                    If cancel.IsCancellationRequested Then DisposeResultLayers(rendered)
                     cancel.Token.ThrowIfCancellationRequested()
                     ResultBitmap = rendered.Result
                     OriginOverlayBitmap = rendered.Origin
@@ -2476,6 +2487,7 @@ Namespace ViewModels
                     PrefetchShotGuide()
                     Return True
                 Catch ex As OperationCanceledException
+                    trace?.SetOutcome("abgebrochen")
                     If generation = _loadGeneration Then StatusText = CancelledText(focusStack)
                     Return False
                 Catch ex As Exception When generation <> _loadGeneration
@@ -2483,6 +2495,7 @@ Namespace ViewModels
                     DiagnosticLogService.LogException("Merge.AbandonedRun", ex)
                     Return False
                 Finally
+                    trace?.Finish()
                     ' Vor der Schlange: der naechste Lauf in ihr setzt seinen eigenen Vorrat.
                     If entered Then
                         _runFrames?.Dispose()
@@ -3222,17 +3235,37 @@ Namespace ViewModels
             CommitComponent(shape, _strokeIndex, component)
         End Sub
 
-        ''' <summary>Ein Punkt des Strichs (Anteile 0 bis 1 des Bildes): Tupfer im Abstand eines Viertels
-        ''' des Durchmessers zwischen dem letzten und diesem Punkt.</summary>
+        ''' <summary>Ein einzelner Punkt des Strichs, siehe <see cref="PaintMaskAlong"/>.</summary>
         Public Sub PaintMaskAt(u As Double, v As Double)
+            PaintMaskAlong({New Avalonia.Point(u, v)})
+        End Sub
+
+        ''' <summary>Alle Punkte einer Bewegung des Strichs in ihrer Reihenfolge (Anteile 0 bis 1 des
+        ''' Bildes). Tupfer im Abstand eines Viertels des Radius entlang des Wegs: gemessen am Pinsel
+        ''' ist er auf dem Bildschirm bei jedem Zoom gleich fein, und er haengt nicht an der Zahl der
+        ''' Punkte, sonst naehme der weiche Radierer mit einer schnelleren Maus mehr weg. Maske und Anzeige kommen einmal je
+        ''' Bewegung nach, und nur, wenn ein Tupfer dazukam.</summary>
+        Public Sub PaintMaskAlong(points As IReadOnlyList(Of Avalonia.Point))
             Dim row = _strokeRow
             Dim shape = row?.Shape
             If shape Is Nothing OrElse _strokeIndex < 0 OrElse Not IsMaskPaintActive Then Return
             Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
             Dim radiusCells = Math.Max(0.5, _brushSize * Math.Max(w, h) / 2.0)
-            Dim x = u * w, y = v * h
-            _strokePoints.Add(New SkiaSharp.SKPoint(CSng(x), CSng(y)))
             _strokeRadiusCells = radiusCells
+            Dim painted = False
+            For Each point In points
+                If PaintStrokePoint(w, h, point.X * w, point.Y * h, radiusCells) Then painted = True
+            Next
+            If Not painted Then Return
+            CommitStroke(row)
+            RebuildMask(row)
+            UpdateMaskOverlay()
+        End Sub
+
+        ''' <summary>Fuehrt den Strich bis zu einem Punkt des Rasters. True, wenn dabei ein Tupfer fiel; ein
+        ''' kuerzerer Rest wartet auf den naechsten Punkt.</summary>
+        Private Function PaintStrokePoint(w As Integer, h As Integer, x As Double, y As Double, radiusCells As Double) As Boolean
+            _strokePoints.Add(New SkiaSharp.SKPoint(CSng(x), CSng(y)))
             If _strokeLast.HasValue Then
                 Dim dx = x - _strokeLast.Value.X, dy = y - _strokeLast.Value.Y
                 Dim distance = Math.Sqrt(dx * dx + dy * dy)
@@ -3243,14 +3276,12 @@ Namespace ViewModels
                     Dab(w, h, _strokeLast.Value.X + dx * t, _strokeLast.Value.Y + dy * t, radiusCells)
                 Next
                 If steps > 0 Then _strokeLast = (_strokeLast.Value.X + dx * steps * stepLength / distance, _strokeLast.Value.Y + dy * steps * stepLength / distance)
-            Else
-                Dab(w, h, x, y, radiusCells)
-                _strokeLast = (x, y)
+                Return steps > 0
             End If
-            CommitStroke(row)
-            RebuildMask(row)
-            UpdateMaskOverlay()
-        End Sub
+            Dab(w, h, x, y, radiusCells)
+            _strokeLast = (x, y)
+            Return True
+        End Function
 
         ''' <summary>Ein Tupfer: innen voll, nach aussen ueber den weichen Rand abfallend (Haerte 1 hart).
         ''' Hebt das eine Raster des Strichs auf das Maximum und senkt das andere.</summary>
@@ -4101,13 +4132,22 @@ Namespace ViewModels
             Return True
         End Function
 
+        ''' <summary>Alle Punkte einer Bewegung des Lassos in ihrer Reihenfolge; gemeldet wird einmal.</summary>
+        Public Sub ExtendMaskLasso(points As IReadOnlyList(Of Avalonia.Point))
+            If Not _shapeStart.HasValue OrElse _stageTool <> MergeStageTool.MaskLasso OrElse points.Count = 0 Then Return
+            For Each point In points
+                _shapePoints.Add((point.X, point.Y))
+            Next
+            _shapeEnd = (points(points.Count - 1).X, points(points.Count - 1).Y)
+            Me.RaisePropertyChanged(NameOf(LassoPath))
+        End Sub
+
         ''' <summary>Die Form folgt dem Zeiger; Verlaeufe zeigen ihr Ergebnis schon waehrend des Ziehens.</summary>
         Public Sub UpdateMaskShape(u As Double, v As Double)
             If Not _shapeStart.HasValue Then Return
             _shapeEnd = (u, v)
             If _stageTool = MergeStageTool.MaskLasso Then
-                _shapePoints.Add((u, v))
-                Me.RaisePropertyChanged(NameOf(LassoPath))
+                ExtendMaskLasso({New Avalonia.Point(u, v)})
                 Return
             End If
             Dim grid = MaskGrid(_shapeRow)
@@ -4688,8 +4728,10 @@ Namespace ViewModels
                     Dim unmoved = field Is Nothing AndAlso (transform Is Nothing OrElse IsIdentity(transform))
                     Using placed = If(unmoved OrElse _runRasterWidth <= 0, Nothing, PlaceOnReference(rendered, transform, field, _runRasterWidth, _runRasterHeight))
                         Dim bitmap = ImageProcessor.ToAvaloniaBitmap(If(placed, rendered))
+                        Dim trace = MergeRunTrace.Current, postedAt = Diagnostics.Stopwatch.GetTimestamp()
                         Dispatcher.UIThread.Post(
                             Sub()
+                                trace?.AddBeside("Anzeigefaden: bis er das Bild nimmt", postedAt)
                                 If token.IsCancellationRequested OrElse Not _isRunning Then Return
                                 ProgressBitmap = bitmap
                             End Sub)
@@ -4710,8 +4752,10 @@ Namespace ViewModels
                 Using rendered = RenderProgressFrame(image, 1.0, _progressScale)
                     If rendered Is Nothing Then Return
                     Dim bitmap = ImageProcessor.ToAvaloniaBitmap(rendered)
+                    Dim trace = MergeRunTrace.Current, postedAt = Diagnostics.Stopwatch.GetTimestamp()
                     Dispatcher.UIThread.Post(
                         Sub()
+                            trace?.AddBeside("Anzeigefaden: bis er das Bild nimmt", postedAt)
                             If token.IsCancellationRequested OrElse Not _isRunning Then Return
                             ProgressBitmap = bitmap
                         End Sub)
@@ -4833,7 +4877,9 @@ Namespace ViewModels
             _previewFactorSeen = MergePreviewFrames.FactorFor(image.Width, image.Height)
             SyncLock _previewFramesLock
                 If Not _previewFrames.ContainsKey(path) Then
-                    _previewFrames(path) = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
+                    Using MergeRunTrace.Section("kleine Fassung fuer die Oberflaeche")
+                        _previewFrames(path) = MergePreviewFrames.Downscale(image, MergePreviewFrames.FactorFor(image.Width, image.Height))
+                    End Using
                 End If
             End SyncLock
             ' Entrauschen erst nach der verkleinerten Fassung: die Vorschau rechnet ohne Modell.
@@ -5779,6 +5825,14 @@ Namespace ViewModels
                 Return (result, origin, second, ghost)
             End Using
         End Function
+
+        ''' <summary>Gibt die Bilder von <see cref="RenderResultLayers"/> frei, wenn sie niemand mehr anzeigt.</summary>
+        Private Shared Sub DisposeResultLayers(layers As (Result As Bitmap, Origin As Bitmap, Second As Bitmap, Ghost As Bitmap))
+            layers.Result?.Dispose()
+            layers.Origin?.Dispose()
+            layers.Second?.Dispose()
+            layers.Ghost?.Dispose()
+        End Sub
 
         ''' <summary>Saettigung der uebrigen Aufnahmen auf der Karte, wenn eine andere als die Bezugsaufnahme
         ''' gewaehlt ist (Solo): sie bleiben als Lage erkennbar, die gewaehlte sticht heraus.</summary>

@@ -207,7 +207,14 @@ Namespace Services
             If isPreview Then
                 loadImage = AddressOf prepared.SmallCopy
                 ' Blieben bei knappem Speicher nur die Kopien, bestimmt die Vorschau ihre Lage aus ihnen.
-                If Not prepared.CanPrepare(paths) Then prepared = Nothing
+                If Not prepared.CanPrepare(paths) Then
+                    If Not prepared.HaveSameFullSize(paths) Then
+                        outcome.Alignment = New PanoramaAlignment With {.Failure = PanoramaFailure.DifferentSizes}
+                        outcome.Failure = PanoramaRunFailure.Alignment
+                        Return
+                    End If
+                    prepared = Nothing
+                End If
             End If
             Dim alignment = PanoramaAlignmentService.SolveFiles(paths, options.Alignment, Nothing, cancellation, loadImage,
                 Sub(done, total) progress?.Invoke(PanoramaRunStage.Reading, done, total), prepared, forSmallCopies:=isPreview AndAlso prepared IsNot Nothing)

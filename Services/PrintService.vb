@@ -300,16 +300,48 @@ Namespace Services
             Return fallback
         End Function
 
+        ''' <summary>Haelt das zuletzt entwickelte Bild eines Druckauftrags, damit Kopien derselben
+        ''' Datei nur einmal entwickelt werden, auch ueber Seitengrenzen. BuildPages legt Kopien
+        ''' hintereinander, deshalb genuegt EIN Bild. Das alte wird freigegeben, BEVOR das naechste
+        ''' entwickelt wird: es liegen nie zwei volle Bilder im Speicher. Die Einstellungen gehoeren
+        ''' nicht zum Schluessel, der Halter lebt nur fuer einen Auftrag mit festen Optionen.</summary>
+        Friend NotInheritable Class LastDevelopedImage
+            Implements IDisposable
+
+            Private _path As String
+            Private _bitmap As SKBitmap
+
+            ''' <summary>Das Bild zu <paramref name="imagePath"/>; Nothing, wenn es sich nicht
+            ''' dekodieren laesst. Es gehoert dem Halter: der Aufrufer zeichnet daraus, aendert es
+            ''' nicht und gibt es nicht frei.</summary>
+            Public Function GetOrDevelop(imagePath As String, develop As Func(Of SKBitmap)) As SKBitmap
+                If _bitmap IsNot Nothing AndAlso String.Equals(_path, imagePath, StringComparison.Ordinal) Then Return _bitmap
+                Dispose()
+                _bitmap = develop()
+                _path = imagePath
+                Return _bitmap
+            End Function
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Dim released = _bitmap
+                _bitmap = Nothing
+                _path = Nothing
+                released?.Dispose()
+            End Sub
+        End Class
+
         ''' <summary>Zeichnet eine Seite: Hintergrund, die Bilder ihrer Zellen und optional die
         ''' Dateinamen. Gemeinsam von PDF-Ausgabe und Vorschau genutzt, damit die Vorschau nicht
         ''' vom Druckergebnis abweichen kann.</summary>
+        ''' <param name="lastDeveloped">Der Halter des Auftrags fuer die volle Ausgabe. Ohne ihn
+        ''' kommen die Bilder verkleinert aus dem Zwischenspeicher der Vorschau.</param>
         Private Shared Sub DrawPage(canvas As SKCanvas,
                                     pagePaths As IList(Of String),
                                     pageSize As SKSize,
                                     options As PrintOptions,
                                     scale As Single,
                                     embedAsJpeg As Boolean,
-                                    Optional fromPreviewCache As Boolean = False,
+                                    Optional lastDeveloped As LastDevelopedImage = Nothing,
                                     Optional cacheGeneration As Long = 0)
             canvas.Clear(ParseColor(options.BackgroundColor, SKColors.White))
 
@@ -351,10 +383,15 @@ Namespace Services
                             ' im Dialog neu.
                             Dim drawnRect As SKRect
                             Dim applyPending = options.ApplyPendingBakedOperations
-                            Using bitmap = If(fromPreviewCache,
-                                              PreviewImageCache.GetCopy(imagePath, $"raw=True;pending={applyPending}", cacheGeneration,
-                                                  Function() ImageProcessor.DecodeDevelopedForOutput(imagePath, True, applyPending)),
-                                              ImageProcessor.DecodeDevelopedForOutput(imagePath, True, applyPending))
+                            Dim develop As Func(Of SKBitmap) =
+                                Function() ImageProcessor.DecodeDevelopedForOutput(imagePath, True, applyPending)
+                            Dim previewCopy As SKBitmap = Nothing
+                            Try
+                                If lastDeveloped Is Nothing Then
+                                    previewCopy = PreviewImageCache.GetCopy(imagePath, $"raw=True;pending={applyPending}",
+                                                                            cacheGeneration, develop)
+                                End If
+                                Dim bitmap = If(lastDeveloped Is Nothing, previewCopy, lastDeveloped.GetOrDevelop(imagePath, develop))
                                 If bitmap Is Nothing Then
                                     ' Ohne diese Spur ist eine leer gebliebene Zelle im fertigen PDF
                                     ' nicht mehr zu erklären (so fiel .fpx lange nicht auf).
@@ -363,7 +400,9 @@ Namespace Services
                                 End If
                                 drawnRect = BuildImageRect(imageCell, bitmap.Width, bitmap.Height, options.EffectiveFitMode())
                                 DrawImageIntoRect(canvas, bitmap, imageCell, drawnRect, embedAsJpeg, imagePaint)
-                            End Using
+                            Finally
+                                previewCopy?.Dispose()
+                            End Try
 
                             If options.ShowCaption Then
                                 Dim caption = Path.GetFileName(imagePath)
@@ -423,13 +462,20 @@ Namespace Services
                 Dim pageSize = GetOrientedPageSize(options)
                 Return WritePdfDocument(outputPath,
                                         Sub(doc)
-                                            For Each page In pages
-                                                ' Der Canvas von BeginPage gehört dem Dokument - NICHT
-                                                ' disposen, EndPage gibt ihn frei.
-                                                Dim canvas = doc.BeginPage(pageSize.Width, pageSize.Height)
-                                                If canvas IsNot Nothing Then DrawPage(canvas, page, pageSize, options, 1.0F, embedAsJpeg:=True)
-                                                doc.EndPage()
-                                            Next
+                                            ' Ein Halter fuer alle Seiten; Using gibt ihn auch bei
+                                            ' einem Fehler mitten im Dokument frei.
+                                            Using lastDeveloped As New LastDevelopedImage()
+                                                For Each page In pages
+                                                    ' Der Canvas von BeginPage gehört dem Dokument - NICHT
+                                                    ' disposen, EndPage gibt ihn frei.
+                                                    Dim canvas = doc.BeginPage(pageSize.Width, pageSize.Height)
+                                                    If canvas IsNot Nothing Then
+                                                        DrawPage(canvas, page, pageSize, options, 1.0F, embedAsJpeg:=True,
+                                                                 lastDeveloped:=lastDeveloped)
+                                                    End If
+                                                    doc.EndPage()
+                                                Next
+                                            End Using
                                         End Sub)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Print.WritePdf", ex)
@@ -587,7 +633,7 @@ Namespace Services
             Try
                 Using surfaceBitmap = New SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul)
                     Using canvas = New SKCanvas(surfaceBitmap)
-                        DrawPage(canvas, pages(0), pageSize, options, scale, embedAsJpeg:=False, fromPreviewCache:=True,
+                        DrawPage(canvas, pages(0), pageSize, options, scale, embedAsJpeg:=False,
                                  cacheGeneration:=generation)
                     End Using
                     Return ImageProcessor.ToAvaloniaBitmap(surfaceBitmap)

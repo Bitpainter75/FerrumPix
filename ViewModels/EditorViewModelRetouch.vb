@@ -245,6 +245,32 @@ Namespace ViewModels
             Next
         End Sub
 
+        ''' <summary>Wie <see cref="AddRetouchSegment"/>, aber entlang aller Zeigerpunkte eines
+        ''' Ereignisses. Der Abstand der Tupfer zaehlt auf dem ganzen Weg, damit mehr Punkte keine
+        ''' dichtere und damit staerkere Spur ergeben. False, wenn der Weg fuer einen Tupfer noch zu
+        ''' kurz ist; dann bleibt der letzte Punkt der Ausgangspunkt.</summary>
+        Public Function AddRetouchPath(fromXPercent As Double, fromYPercent As Double,
+                                       points As IReadOnlyList(Of Avalonia.Point)) As Boolean
+            If points Is Nothing OrElse points.Count = 0 Then Return False
+            Dim scaleX = Math.Max(1, DisplayImageWidthPixels) / 100.0
+            Dim scaleY = Math.Max(1, DisplayImageHeightPixels) / 100.0
+            Dim start = New Avalonia.Point(fromXPercent, fromYPercent)
+            Dim spacingPixels = Math.Max(1.0, _retouchRadius * 0.35)
+            Dim distance = StrokeSampling.PathLength(start, points, scaleX, scaleY)
+            If distance < spacingPixels Then Return False
+            If points.Count = 1 Then
+                AddRetouchSegment(fromXPercent, fromYPercent, points(0).X, points(0).Y)
+                Return True
+            End If
+            If Not CanUsePixelTools OrElse Not _retouchStrokeActive Then Return True
+
+            Dim steps = Math.Max(1, CInt(Math.Ceiling(distance / spacingPixels)))
+            For Each target In StrokeSampling.Resample(start, points, scaleX, scaleY, steps)
+                AddRetouchSpot(target.X, target.Y, captureUndo:=False)
+            Next
+            Return True
+        End Function
+
         Private Sub UpdateRetouchLivePreview(spot As RetouchSpot, forcePublish As Boolean)
             If spot Is Nothing Then Return
             If Not _retouchStrokeActive Then

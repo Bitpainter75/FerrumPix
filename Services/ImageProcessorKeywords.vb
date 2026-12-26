@@ -327,6 +327,15 @@ Namespace Services
                                                       xmpBuilder As Func(Of Byte(), Byte()),
                                                       iptcBuilder As Func(Of Byte(), Byte()),
                                                       Optional exifRating As Integer? = Nothing) As Boolean
+            SyncLock OwnFileWrites.RewriteLockFor(path)
+                Return RewriteJpegXmpAndIptcLocked(path, xmpBuilder, iptcBuilder, exifRating)
+            End SyncLock
+        End Function
+
+        Private Shared Function RewriteJpegXmpAndIptcLocked(path As String,
+                                                            xmpBuilder As Func(Of Byte(), Byte()),
+                                                            iptcBuilder As Func(Of Byte(), Byte()),
+                                                            exifRating As Integer?) As Boolean
             Dim segments As New List(Of JpegHeaderSegment)()
             Dim headerEnd As Long = 0
             If Not ReadJpegHeaderSegments(path, segments, headerEnd) Then Throw New InvalidDataException("JPEG-Kopf nicht lesbar: " & path)
@@ -786,6 +795,12 @@ Namespace Services
         ''' <summary>Das XMP eines PNG neu schreiben; der Bauer wie bei
         ''' <see cref="RewriteJpegXmpAndIptc"/>.</summary>
         Private Shared Function RewritePngXmp(path As String, xmpBuilder As Func(Of Byte(), Byte())) As Boolean
+            SyncLock OwnFileWrites.RewriteLockFor(path)
+                Return RewritePngXmpLocked(path, xmpBuilder)
+            End SyncLock
+        End Function
+
+        Private Shared Function RewritePngXmpLocked(path As String, xmpBuilder As Func(Of Byte(), Byte())) As Boolean
             ' Ein Aufbau, der sich nicht sicher lesen laesst, WIRFT statt False zu melden: False
             ' heisst bei allen drei Formaten "nichts zu tun", und der Aufrufer muss beides
             ' unterscheiden koennen (ImageDescriptionService.Write).
@@ -885,6 +900,12 @@ Namespace Services
         ''' <summary>Das XMP eines WebP neu schreiben; der Bauer wie bei
         ''' <see cref="RewriteJpegXmpAndIptc"/>.</summary>
         Private Shared Function RewriteWebpXmp(path As String, xmpBuilder As Func(Of Byte(), Byte())) As Boolean
+            SyncLock OwnFileWrites.RewriteLockFor(path)
+                Return RewriteWebpXmpLocked(path, xmpBuilder)
+            End SyncLock
+        End Function
+
+        Private Shared Function RewriteWebpXmpLocked(path As String, xmpBuilder As Func(Of Byte(), Byte())) As Boolean
             Dim bytes = File.ReadAllBytes(path)
             ' Wie bei PNG: ein Aufbau, der sich nicht sicher lesen laesst, WIRFT; False heisst
             ' "nichts zu tun".

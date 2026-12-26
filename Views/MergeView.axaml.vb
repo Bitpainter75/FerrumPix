@@ -539,6 +539,37 @@ Namespace Views
             e.Handled = True
         End Sub
 
+        ''' <summary>Alle Bildstellen einer Bewegung in ihrer Reihenfolge (<see cref="StrokeSample.Read"/>),
+        ''' fuer Pinsel, Radierer und Lasso. Leer ohne Bild.</summary>
+        Private Function ImagePointsAlong(viewport As Control, e As PointerEventArgs) As List(Of Point)
+            Dim result As New List(Of Point)()
+            For Each sample In StrokeSample.Read(e, viewport)
+                Dim point = ImagePointAt(viewport, sample.Position)
+                If point.HasValue Then result.Add(point.Value)
+            Next
+            Return result
+        End Function
+
+        ''' <summary>Mindestabstand zweier Punkte des Lassos in Bildschirmpunkten, wie im Editor.</summary>
+        Private Const LassoPointSpacing As Double = 1.25
+
+        ''' <summary>Laesst die Punkte weg, die auf dem Bildschirm zu dicht am vorigen des Lassos liegen:
+        ''' der ganze Weg wird je Ereignis neu gezeichnet.</summary>
+        Private Function SpacedLassoPoints(viewport As Control, points As List(Of Point)) As List(Of Point)
+            Dim result As New List(Of Point)(points.Count)
+            Dim path = _model.LassoPath
+            Dim rect = DisplayedRect(viewport)
+            If path Is Nothing OrElse path.Count = 0 OrElse Not rect.HasValue Then Return points
+            Dim last = New Point(path(path.Count - 1).X, path(path.Count - 1).Y)
+            For Each point In points
+                Dim dx = (point.X - last.X) * rect.Value.Width, dy = (point.Y - last.Y) * rect.Value.Height
+                If dx * dx + dy * dy < LassoPointSpacing * LassoPointSpacing Then Continue For
+                result.Add(point)
+                last = point
+            Next
+            Return result
+        End Function
+
         Private Sub OnViewportPointerMoved(sender As Object, e As PointerEventArgs)
             Dim viewport = TryCast(sender, Control)
             If _model Is Nothing OrElse viewport Is Nothing Then Return
@@ -558,10 +589,11 @@ Namespace Views
                 viewport.Cursor = Nothing
             End If
             If _paintViewport Is viewport Then
-                Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
-                If point.HasValue Then _model.PaintMaskAt(point.Value.X, point.Value.Y)
+                _model.PaintMaskAlong(ImagePointsAlong(viewport, e))
             End If
-            If _shapeViewport Is viewport Then
+            If _shapeViewport Is viewport AndAlso _model.IsMaskLassoActive Then
+                _model.ExtendMaskLasso(SpacedLassoPoints(viewport, ImagePointsAlong(viewport, e)))
+            ElseIf _shapeViewport Is viewport Then
                 Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
                 If point.HasValue Then _model.UpdateMaskShape(point.Value.X, point.Value.Y)
             End If

@@ -2,6 +2,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
+Imports System.Net
 Imports System.Net.Http
 Imports System.Net.Http.Headers
 Imports System.Security.Cryptography
@@ -214,6 +215,21 @@ Namespace Services
         ''' leeres Ergebnis nicht stumm als „0 Bilder" erscheint). Nothing bei Erfolg.</summary>
         Public Shared Property LastError As String
 
+        ''' <summary>Der Grund fuer <see cref="LastError"/> aus einem Statuscode. 401 heisst bei jedem Abruf
+        ''' dasselbe wie beim Verbindungstest, ein 404 dagegen kann auch ein geloeschtes Bild sein.</summary>
+        Private Shared Function StatusReason(statusCode As Integer) As String
+            If statusCode = 401 Then Return LocalizationService.T("Der Server ist erreichbar, lehnt den API-Key aber ab.")
+            Dim gateway = ConnectionErrorText.ForGatewayStatus(CType(statusCode, HttpStatusCode))
+            Return If(gateway.Length > 0, gateway, $"HTTP {statusCode}")
+        End Function
+
+        ''' <summary>Der Grund fuer <see cref="LastError"/> aus einer Ausnahme.</summary>
+        Private Shared Function FailureReason(ex As Exception) As String
+            Dim request = TryCast(ex, HttpRequestException)
+            If request IsNot Nothing AndAlso request.StatusCode = HttpStatusCode.Unauthorized Then Return StatusReason(401)
+            Return ConnectionErrorText.ForRunningConnection(ex)
+        End Function
+
         Public Shared ReadOnly Property IsConfigured As Boolean
             Get
                 Dim s = AppSettingsService.Load()
@@ -424,7 +440,11 @@ Namespace Services
                     Using req = New HttpRequestMessage(HttpMethod.Get, baseUrl & "/api/users/me")
                         Using resp = Await client.SendAsync(req, cancellationToken).ConfigureAwait(False)
                             If Not resp.IsSuccessStatusCode Then
-                                Return New ImmichConnectionResult With {.Ok = False, .Message = $"HTTP {CInt(resp.StatusCode)} {resp.ReasonPhrase}"}
+                                Dim reason = ConnectionErrorText.ForGatewayStatus(resp.StatusCode)
+                                If resp.StatusCode = HttpStatusCode.Unauthorized Then reason = LocalizationService.T("Der Server ist erreichbar, lehnt den API-Key aber ab.")
+                                If resp.StatusCode = HttpStatusCode.NotFound Then reason = NotImmichText()
+                                If reason.Length = 0 Then reason = $"HTTP {CInt(resp.StatusCode)} {resp.ReasonPhrase}"
+                                Return New ImmichConnectionResult With {.Ok = False, .Message = reason}
                             End If
                             Dim body = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
                             Dim me_ = JsonSerializer.Deserialize(Of ImmichUserDto)(body, JsonOptions)
@@ -439,10 +459,18 @@ Namespace Services
                 ' Kein Fehler des Programms, sondern eine Adresse zum Eintragen: nur protokollieren.
                 DiagnosticLogService.LogAlways("Immich.TestConnection", ex.Message)
                 Return New ImmichConnectionResult With {.Ok = False, .Message = ex.Message}
+            Catch ex As JsonException
+                ' Eine Antwort, die kein JSON ist: meist die Webseite eines anderen Dienstes.
+                DiagnosticLogService.LogException("Immich.TestConnection", ex)
+                Return New ImmichConnectionResult With {.Ok = False, .Message = NotImmichText()}
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.TestConnection", ex)
-                Return New ImmichConnectionResult With {.Ok = False, .Message = ex.Message}
+                Return New ImmichConnectionResult With {.Ok = False, .Message = ConnectionErrorText.ForException(ex)}
             End Try
+        End Function
+
+        Private Shared Function NotImmichText() As String
+            Return LocalizationService.T("Unter dieser Adresse antwortet kein Immich-Server. Bitte die Server-URL prüfen.")
         End Function
 
         ''' <summary>Legt ein neues Album an und gibt dessen ID zurück (Nothing bei Fehler).</summary>
@@ -884,7 +912,7 @@ Namespace Services
                     Using resp = Await GetClient().PostAsync(ApiUrl("trash/restore/assets"), content, cancellationToken).ConfigureAwait(False)
                         If Not resp.IsSuccessStatusCode Then
                             Dim err = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                            LastError = $"HTTP {CInt(resp.StatusCode)}"
+                            LastError = StatusReason(CInt(resp.StatusCode))
                             DiagnosticLogService.LogAlways("Immich.RestoreAssets",
                                                            $"HTTP {CInt(resp.StatusCode)} n={ids.Count} {err.Substring(0, Math.Min(300, err.Length))}")
                             Return False
@@ -898,7 +926,7 @@ Namespace Services
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = FailureReason(ex)
                 DiagnosticLogService.LogException("Immich.RestoreAssets", ex)
                 Return False
             End Try
@@ -914,7 +942,7 @@ Namespace Services
                     Using resp = Await GetClient().PostAsync(ApiUrl("trash/empty"), content, cancellationToken).ConfigureAwait(False)
                         If Not resp.IsSuccessStatusCode Then
                             Dim err = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                            LastError = $"HTTP {CInt(resp.StatusCode)}"
+                            LastError = StatusReason(CInt(resp.StatusCode))
                             DiagnosticLogService.LogAlways("Immich.EmptyTrash",
                                                            $"HTTP {CInt(resp.StatusCode)} {err.Substring(0, Math.Min(300, err.Length))}")
                             Return False
@@ -925,7 +953,7 @@ Namespace Services
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = FailureReason(ex)
                 DiagnosticLogService.LogException("Immich.EmptyTrash", ex)
                 Return False
             End Try
@@ -1090,7 +1118,7 @@ Namespace Services
                     If smartResult.Ok Then Return smartResult.Page
 
                     If smartResult.StatusCode <> 400 OrElse smartResult.ErrorBody.IndexOf("Smart search is not enabled", StringComparison.OrdinalIgnoreCase) < 0 Then
-                        LastError = $"HTTP {smartResult.StatusCode}"
+                        LastError = StatusReason(smartResult.StatusCode)
                         Return smartResult.Page
                     End If
 
@@ -1101,7 +1129,7 @@ Namespace Services
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = FailureReason(ex)
                 DiagnosticLogService.LogException("Immich.Search", ex)
             End Try
             Return New ImmichAssetPage()
@@ -1185,7 +1213,7 @@ Namespace Services
             Dim clientFiltered = Await SearchMetadataClientFilteredAsync(query, favoriteOnly, rating, Math.Max(1, page), cancellationToken).ConfigureAwait(False)
             If clientFiltered IsNot Nothing Then Return clientFiltered
 
-            LastError = $"HTTP {metadataResult.StatusCode}"
+            LastError = StatusReason(metadataResult.StatusCode)
             Return metadataResult.Page
         End Function
 
@@ -1227,7 +1255,7 @@ Namespace Services
                 Dim body = BuildSearchBody(Nothing, favoriteOnly, 0, page, Nothing, useSmartQuery:=False, includeRatingFilter:=False, includeExif:=True)
                 Dim serverPage = Await ExecuteSearchRequestAsync("search/metadata", body, cancellationToken).ConfigureAwait(False)
                 If Not serverPage.Ok Then
-                    LastError = $"HTTP {serverPage.StatusCode}"
+                    LastError = StatusReason(serverPage.StatusCode)
                     Return result
                 End If
 
@@ -1327,7 +1355,7 @@ Namespace Services
                 End If
 
                 If statusCode < 200 OrElse statusCode >= 300 Then
-                    Throw New HttpRequestException($"HTTP {statusCode} bei Immich-Metadatensuche")
+                    Throw New HttpRequestException($"HTTP {statusCode} bei Immich-Metadatensuche", Nothing, CType(statusCode, HttpStatusCode))
                 End If
 
                 Dim dto = JsonSerializer.Deserialize(Of ImmichSearchResponseDto)(body, JsonOptions)
@@ -1347,7 +1375,7 @@ Namespace Services
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = FailureReason(ex)
                 DiagnosticLogService.LogException("Immich.GetAssetsPage", ex)
             End Try
             Return result
@@ -1407,7 +1435,7 @@ Namespace Services
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = FailureReason(ex)
                 DiagnosticLogService.LogException("Immich.GetPeople", ex)
             End Try
             Return result
@@ -1463,7 +1491,7 @@ Namespace Services
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = FailureReason(ex)
                 DiagnosticLogService.LogException("Immich.GetPlaces", ex)
             End Try
             Return result
@@ -1938,7 +1966,7 @@ Namespace Services
                     Return result
                 End If
                 If Not resp.IsSuccessStatusCode Then
-                    LastError = $"HTTP {CInt(resp.StatusCode)}"
+                    LastError = StatusReason(CInt(resp.StatusCode))
                     Return result
                 End If
                 result.Reachable = True
@@ -2021,7 +2049,7 @@ Namespace Services
                             Return RecipeSaveResult.Unsupported
                         End If
                         If Not resp.IsSuccessStatusCode Then
-                            LastError = $"HTTP {CInt(resp.StatusCode)}"
+                            LastError = StatusReason(CInt(resp.StatusCode))
                             DiagnosticLogService.LogAlways("Immich.RecipeSave", $"{LastError} (asset {assetId})")
                             Return RecipeSaveResult.Failed
                         End If
@@ -2044,7 +2072,7 @@ Namespace Services
                 Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.RecipeSave", ex)
-                LastError = ex.Message
+                LastError = FailureReason(ex)
                 Return RecipeSaveResult.Failed
             End Try
         End Function

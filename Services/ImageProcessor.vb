@@ -647,15 +647,19 @@ Namespace Services
         ''' ersten Mal, also dauert es genauso lange - und ein Abbruch muss genauso gehen. Bricht
         ''' einer der Vorgaenge ab, wird der GANZE Nachzug verworfen: ein Bild mit dem Entfernen,
         ''' aber ohne die Retusche waere ein Zustand, den niemand bestellt hat.</param>
+        ''' <param name="outcome">Wer speichert, erfaehrt hier, dass ein vermerktes Hochskalieren
+        ''' ausgefallen ist (SaveOutcome.UpscaleFailed).</param>
         Friend Shared Function ApplyPendingBakedOperations(source As SKBitmap, adj As ImageAdjustments,
-                                                           Optional cancel As Threading.CancellationToken = Nothing) As SKBitmap
+                                                           Optional cancel As Threading.CancellationToken = Nothing,
+                                                           Optional outcome As SaveOutcome = Nothing) As SKBitmap
             If source Is Nothing OrElse Not HasPendingBakedOperations(adj) Then Return Nothing
 
             Dim current = source
             Dim owned = False
             Try
                 If adj.BakedOperations IsNot Nothing Then
-                    For Each op In adj.BakedOperations
+                    For index = 0 To adj.BakedOperations.Count - 1
+                        Dim op = adj.BakedOperations(index)
                         If op Is Nothing Then Continue For
                         If cancel.IsCancellationRequested Then
                             If owned Then current.Dispose()
@@ -672,7 +676,13 @@ Namespace Services
                             ' aufloesungsunabhaengig, und eine Groessenaenderung dahinter rechnet
                             ' auf ihr eigenes Zielmass. Faellt er aus, bleibt das Bild in seiner
                             ' Groesse - siehe RunBakedUpscale.
-                            current = ReplaceBitmapOwned(current, RunBakedUpscale(current, op, cancel), owned)
+                            Dim enlarged = RunBakedUpscale(current, op, cancel)
+                            If enlarged Is Nothing AndAlso outcome IsNot Nothing AndAlso
+                               Not cancel.IsCancellationRequested Then
+                                outcome.UpscaleFailed = True
+                                outcome.FailedUpscales.Add(index)
+                            End If
+                            current = ReplaceBitmapOwned(current, enlarged, owned)
                         End If
                     Next
                 End If
@@ -720,6 +730,13 @@ Namespace Services
                 Return current
             Catch ex As Exception
                 DiagnosticLogService.LogException("ImageProcessor.BakedOperations", ex)
+                ' Der ganze Nachzug faellt weg, ein schon gelungenes Hochskalieren mit ihm.
+                If outcome IsNot Nothing AndAlso adj.BakedOperations IsNot Nothing Then
+                    outcome.FailedUpscales.Clear()
+                    outcome.FailedUpscales.AddRange(Enumerable.Range(0, adj.BakedOperations.Count).
+                        Where(Function(i) IsUpscaleOperation(adj.BakedOperations(i))))
+                    If outcome.FailedUpscales.Count > 0 Then outcome.UpscaleFailed = True
+                End If
                 If owned Then current.Dispose()
                 Return Nothing
             End Try
@@ -774,6 +791,12 @@ Namespace Services
         Friend Shared Function IsDenoiseOperation(op As BakedOperation) As Boolean
             Return op IsNot Nothing AndAlso
                    String.Equals(op.Kind, BakedOperation.KindDenoise, StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>Ein Hochskalieren mit Modell als gebackener Vorgang.</summary>
+        Friend Shared Function IsUpscaleOperation(op As BakedOperation) As Boolean
+            Return op IsNot Nothing AndAlso
+                   String.Equals(op.Kind, BakedOperation.KindUpscale, StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Traegt das Rezept ein Entrauschen am Bild, das <see cref="ApplyPendingBakedOperations"/>
@@ -7833,6 +7856,42 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             Return normalized = "brush" OrElse normalized = "eraser"
         End Function
 
+        ''' <summary>Retuschestellen und gemalte Striche auf einen neuen Quellraum umrechnen, an Ort
+        ''' und Stelle. Beim Laden eines Rezepts und beim Hochskalieren im Editor dieselbe Rechnung.</summary>
+        Friend Shared Sub ScaleSpotsAndStrokesForSource(spots As IEnumerable(Of RetouchSpot), strokes As IEnumerable(Of PixelPaintStroke),
+                                                        scaleX As Single, scaleY As Single)
+            Dim uniform = CSng(Math.Sqrt(Math.Max(0.0001F, scaleX * scaleY)))
+            If spots IsNot Nothing Then
+                For Each spot In spots
+                    If spot Is Nothing Then Continue For
+                    spot.XPixels *= scaleX
+                    spot.YPixels *= scaleY
+                    ' Die Klonquelle ebenso; ein negativer Wert heisst "keine" und bleibt.
+                    If spot.HasCloneSource Then
+                        spot.SourceXPixels *= scaleX
+                        spot.SourceYPixels *= scaleY
+                    End If
+                    ' Ein Radius hat nur EINEN Massstab. Bei ungleichen Faktoren ist das
+                    ' geometrische Mittel die einzige Wahl, die keine Achse bevorzugt.
+                    spot.RadiusPixels *= uniform
+                Next
+            End If
+
+            If strokes IsNot Nothing Then
+                For Each stroke In strokes
+                    If stroke Is Nothing Then Continue For
+                    stroke.XPixels *= scaleX
+                    stroke.YPixels *= scaleY
+                    stroke.WidthPixels *= scaleX
+                    stroke.HeightPixels *= scaleY
+                    stroke.StrokeWidth *= uniform
+                    If stroke.Strokes IsNot Nothing Then
+                        stroke.Strokes = stroke.Strokes.Select(Function(b) b.Scale(scaleX, scaleY)).ToList()
+                    End If
+                Next
+            End If
+        End Sub
+
         ''' <summary>Ein GELADENES Rezept auf die Masse des Bildes umrechnen, das wirklich vorliegt.
         '''
         ''' WOFUER: im Rezept steht mit <c>SourceWidthPixels</c>, in welchem Pixelraum seine Objekte,
@@ -7853,7 +7912,6 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
 
             Dim scaleX = width / CSng(recipeWidth)
             Dim scaleY = height / CSng(recipeHeight)
-            Dim uniform = CSng(Math.Sqrt(Math.Max(0.0001F, scaleX * scaleY)))
 
             ' Die Geometrie gehoert dazu, auch wenn sie kein Objekt ist: zwei Arten stehen in
             ' PIXELN. Ohne sie zeigte ein Rezept aus dem vierfachen Raum seine Leinwand von 28000
@@ -7873,30 +7931,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 Next
             End If
 
-            If adj.RetouchSpots IsNot Nothing Then
-                For Each spot In adj.RetouchSpots
-                    If spot Is Nothing Then Continue For
-                    spot.XPixels *= scaleX
-                    spot.YPixels *= scaleY
-                    ' Ein Radius hat nur EINEN Massstab. Bei ungleichen Faktoren ist das
-                    ' geometrische Mittel die einzige Wahl, die keine Achse bevorzugt.
-                    spot.RadiusPixels *= uniform
-                Next
-            End If
-
-            If adj.RasterPaintStrokes IsNot Nothing Then
-                For Each stroke In adj.RasterPaintStrokes
-                    If stroke Is Nothing Then Continue For
-                    stroke.XPixels *= scaleX
-                    stroke.YPixels *= scaleY
-                    stroke.WidthPixels *= scaleX
-                    stroke.HeightPixels *= scaleY
-                    stroke.StrokeWidth *= uniform
-                    If stroke.Strokes IsNot Nothing Then
-                        stroke.Strokes = stroke.Strokes.Select(Function(b) b.Scale(scaleX, scaleY)).ToList()
-                    End If
-                Next
-            End If
+            ScaleSpotsAndStrokesForSource(adj.RetouchSpots, adj.RasterPaintStrokes, scaleX, scaleY)
 
             adj.SourceWidthPixels = width
             adj.SourceHeightPixels = height

@@ -89,6 +89,22 @@ Namespace Services
 
         Public Shared Event MetadataRewritten As EventHandler(Of OwnMetadataRewriteEventArgs)
 
+        Private Shared ReadOnly _rewriteLocks As Object() = Enumerable.Range(0, 64).Select(Function(i) New Object()).ToArray()
+
+        ''' <summary>Die Sperre fuer Lesen, Aendern und Ersetzen einer Bilddatei als EIN Vorgang.
+        ''' Stichwoerter, Bewertungen, Ort und Beschreibung kommen von verschiedenen Faeden; laesen zwei
+        ''' davon denselben Stand, ginge die Aenderung des ersten beim Ersetzen durch den zweiten verloren.
+        ''' Unter der Sperre wird nie eine zweite Datei gesperrt: zwei Dateien koennen sich eine teilen.</summary>
+        Friend Shared Function RewriteLockFor(path As String) As Object
+            Dim target = path
+            Try
+                target = IO.Path.GetFullPath(ImageProcessor.ResolveWriteTarget(path))
+            Catch
+                ' Ein nicht aufloesbarer Pfad scheitert gleich beim Lesen selbst.
+            End Try
+            Return _rewriteLocks((StringComparer.OrdinalIgnoreCase.GetHashCode(If(target, "")) And Integer.MaxValue) Mod _rewriteLocks.Length)
+        End Function
+
         ''' <summary>Schreibt die Datei atomar neu (<see cref="ImageProcessor.ReplaceFileAtomic"/>) und
         ''' meldet danach <see cref="MetadataRewritten"/>. Nur fuer Wege, die die Bildpunkte
         ''' unveraendert aus der Datei uebernehmen. Wurde die Datei inzwischen umbenannt oder

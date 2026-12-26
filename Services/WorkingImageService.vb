@@ -228,7 +228,8 @@ Namespace Services
         ''' (siehe Klassenkommentar). Nothing, wenn nichts vorbereitet ist.</summary>
         Public Function InitPrepared(prepared As PreparedImage,
                                      Optional hasBakedContent As Boolean = False,
-                                     Optional hasAlphaHoles As Boolean = False) As SKBitmap
+                                     Optional hasAlphaHoles As Boolean = False,
+                                     Optional recordedInRecipe As Boolean = False) As SKBitmap
             If prepared Is Nothing OrElse prepared.Full Is Nothing OrElse prepared.Preview Is Nothing Then
                 prepared?.DisposeAll()
                 Return Nothing
@@ -250,8 +251,9 @@ Namespace Services
                 ' Arbeitsbild ist (Striche/Retusche eingebacken); hasAlphaHoles aus dem Rezept-Flag.
                 _permanentBaked = hasBakedContent
                 ' Was aus einer retouch.png kommt, sind PIXEL und kein Rezept - es liesse sich aus
-                ' einer Begleitdatei nicht wiederherstellen.
-                _permanentUnrecorded = hasBakedContent
+                ' einer Begleitdatei nicht wiederherstellen. Anders ein Bild, in das nur Vorgaenge
+                ' des Rezepts gerechnet wurden (recordedInRecipe).
+                _permanentUnrecorded = hasBakedContent AndAlso Not recordedInRecipe
                 bakedChanged = RecomputeBakedLocked()
                 _hasAlphaHoles = hasAlphaHoles
             End SyncLock

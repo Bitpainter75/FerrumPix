@@ -381,6 +381,8 @@ Namespace Services
             Dim loaded = AiModelService.SessionAndDeviceFor(ModelFile)
             Dim session = loaded?.Session
             If session Is Nothing Then Return Nothing
+            ' Prueft das Ergebnis und wechselt auf den Prozessor, wenn die Karte Unsinn liefert.
+            Dim modelRun = New CheckedModelRun(ModelFile, loaded, cancel)
             Dim runTimer = Stopwatch.StartNew()
             Dim timing = New FillTiming()
 
@@ -482,7 +484,7 @@ Namespace Services
                         ' Zahlen erschliessen.
                         WriteDiagnosticImages(small, smallMask, threshold)
 
-                        Dim filled = Compute(session, small, smallMask, aw, ah, pw, ph, threshold, timing)
+                        Dim filled = Compute(modelRun, session.InputMetadata.Keys.First(), small, smallMask, aw, ah, pw, ph, threshold, timing)
                         If filled Is Nothing Then Return Nothing
                         Using filled
                             ' Wer waehrend des Durchlaufs abgebrochen hat, bekommt sein Bild
@@ -512,7 +514,7 @@ Namespace Services
                 DiagnosticLogService.LogAlways("ObjektEntfernen", ex.Message)
                 ' Auf der Karte gescheitert (etwa belegter Grafikspeicher): derselbe Auftrag noch
                 ' einmal, jetzt auf dem Prozessor und mit dessen Obergrenze fuer den Ausschnitt.
-                If Not AiModelService.NoteRunFailureForRetry(ModelFile, loaded.Accelerator, ex, cancel) Then Return Nothing
+                If Not AiModelService.NoteRunFailureForRetry(ModelFile, modelRun.Accelerator, ex, cancel) Then Return Nothing
                 Return Fill(image, mask, cancel)
             Finally
                 ownMask?.Dispose()
@@ -638,7 +640,7 @@ Namespace Services
         ''' <paramref name="pw"/> und <paramref name="ph"/> sind auf das Modellraster aufgerundet;
         ''' was ueber aw und ah hinausgeht, wird mit dem Randwert gefuellt und danach
         ''' weggeschnitten.</summary>
-        Private Shared Function Compute(session As InferenceSession, small As SKBitmap,
+        Private Shared Function Compute(modelRun As CheckedModelRun, name As String, small As SKBitmap,
                                        smallMask As SKBitmap, aw As Integer, ah As Integer,
                                        pw As Integer, ph As Integer, threshold As Byte,
                                        timing As FillTiming) As SKBitmap
@@ -665,14 +667,13 @@ Namespace Services
             Next
             timing.TensorMs = phase.ElapsedMilliseconds
 
-            Dim name = session.InputMetadata.Keys.First()
             Dim input = New List(Of NamedOnnxValue) From {NamedOnnxValue.CreateFromTensor(name, tensor)}
             phase.Restart()
-            Using result = GpuModelRunService.Run(session, input)
+            ' Gemessen am Bild ohne die Luecke (die ersten drei Kanaele), nicht an der Maske.
+            Using result = modelRun.Run(input, layer * 3, CheckedModelRun.IsVisible(tensor.Buffer, layer * 3))
                 timing.InferenceMs = phase.ElapsedMilliseconds
                 phase.Restart()
-                Dim output = TryCast(result.First().Value, DenseTensor(Of Single))
-                If output Is Nothing Then Return Nothing
+                Dim output = DirectCast(result.First().Value, DenseTensor(Of Single))
                 Dim dims = output.Dimensions.ToArray()
                 Dim rh = dims(dims.Length - 2), rw = dims(dims.Length - 1)
                 Dim rLayer = rw * rh

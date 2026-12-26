@@ -64,6 +64,12 @@ Namespace Services
         ''' Eintrag und kaeme anders hell heraus als ihre Quelle
         ''' (RawDecodeService.CameraBaseExposureForDevelopment).</summary>
         Public Property CameraBaseOffset As Double = Double.NaN
+        ''' <summary>Die Kamera der Bezugsaufnahme als "Marke|Modell", wie LibRaw sie vereinheitlicht;
+        ''' leer, wenn unbekannt. Unter diesem Namen stehen die Tabellen fuer Farbe und Tiefen. Aus
+        ''' <see cref="Model"/> allein findet LibRaw ihn in einer DNG nicht immer: manche Kamera nennt sich in
+        ''' der Datei anders ("EOS R6m2" fuer die EOS R6 Mark II), und die Kennung aus den
+        ''' Herstellerdaten traegt die DNG nicht.</summary>
+        Public Property CameraName As String = ""
         ''' <summary>Stichwoerter fuer dc:subject im XMP der Datei; leer ohne.</summary>
         Public Property Keywords As New List(Of String)()
 
@@ -588,6 +594,7 @@ Namespace Services
             If Double.IsFinite(image.CameraBaseOffset) Then
                 text.Append(" fplin:CameraBaseOffset=""").Append(image.CameraBaseOffset.ToString("R", inv)).Append("""")
             End If
+            If Not String.IsNullOrEmpty(image.CameraName) Then text.Append(" fplin:CameraName=""").Append(Escape(image.CameraName)).Append("""")
             text.Append(" fplin:Recipe=""").Append(Escape(image.Recipe)).Append("""")
             If keywords.Count = 0 Then
                 text.Append("/>")
@@ -736,6 +743,22 @@ Namespace Services
                 Return Double.NaN
             End Try
             Return Double.NaN
+        End Function
+
+        ''' <summary>Die Kamera der Bezugsaufnahme als "Marke|Modell", wie das Herkunftsfeld sie nennt
+        ''' (<see cref="LinearDngImage.CameraName"/>); leer ohne.</summary>
+        Friend Shared Function CameraNameOf(directories As IEnumerable(Of MetadataExtractor.Directory)) As String
+            If directories Is Nothing Then Return ""
+            Try
+                For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim meta = xmp.XmpMeta
+                    If String.IsNullOrEmpty(meta?.GetProperty(OwnNamespace, "Version")?.Value) Then Continue For
+                    Return If(meta.GetProperty(OwnNamespace, "CameraName")?.Value, "").Trim()
+                Next
+            Catch
+                Return ""
+            End Try
+            Return ""
         End Function
 
         ''' <summary>Der Kopfraum in Blendenstufen, den eine eigene lineare DNG im Herkunftsfeld nennt;

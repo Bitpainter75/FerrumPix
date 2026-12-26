@@ -359,7 +359,8 @@ Namespace Services
                     Return result
                 End Using
             Catch ex As Exception
-                result.Message = ex.Message
+                DiagnosticLogService.LogException("Nextcloud.TestConnection", ex)
+                result.Message = ConnectionErrorText.ForException(ex)
                 Return result
             End Try
         End Function
@@ -630,7 +631,14 @@ Namespace Services
             End Try
             Dim message = ServerMessage(body)
             LastError = If(message.Length > 0, message,
-                           String.Format(LocalizationService.T("Nextcloud antwortet mit {0}"), CInt(response.StatusCode)))
+                           StatusReason(response.StatusCode))
+        End Function
+
+        ''' <summary>Der Grund aus dem nackten Status: der vorgeschaltete Server ohne Nextcloud dahinter, sonst
+        ''' die Zahl.</summary>
+        Private Shared Function StatusReason(status As Net.HttpStatusCode) As String
+            Dim gateway = ConnectionErrorText.ForGatewayStatus(status)
+            Return If(gateway.Length > 0, gateway, String.Format(LocalizationService.T("Nextcloud antwortet mit {0}"), CInt(status)))
         End Function
 
         Private Shared Async Function GetJsonAsync(Of T)(pathAndQuery As String, cancellationToken As CancellationToken) As Task(Of T)
@@ -648,7 +656,7 @@ Namespace Services
                 Dim body = Await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
                 Return JsonSerializer.Deserialize(Of T)(body, _jsonOptions)
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 ' Unabhaengig vom Diagnose-Schalter festhalten: ein verschluckter Fehlschlag im
                 ' Serverweg sieht in der Galerie wie "keine Bilder" aus. Genau das hat bei Immich
                 ' viel Zeit gekostet.
@@ -761,7 +769,7 @@ Namespace Services
                 End Using
                 Return If(JsonSerializer.Deserialize(Of List(Of NextcloudCluster))(body, _jsonOptions), leer)
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return leer
             End Try
@@ -825,7 +833,7 @@ Namespace Services
                 End If
                 Return bytes
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 Return Nothing
             End Try
         End Function
@@ -912,7 +920,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return result
             End Try
@@ -973,7 +981,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud.Rezeptabruf", ex)
                 Return result
             End Try
@@ -1045,7 +1053,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud.XmpOrdnerliste", ex)
                 Return Nothing
             End Try
@@ -1110,7 +1118,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud.XmpAbruf", ex)
                 Return result
             End Try
@@ -1299,7 +1307,7 @@ Namespace Services
                     Next
                 End Using
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
             End Try
             Return result
         End Function
@@ -1340,7 +1348,7 @@ Namespace Services
                     Return True
                 End Using
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return False
             End Try
@@ -1424,7 +1432,7 @@ Namespace Services
                 Catch ex As OperationCanceledException
                     Throw
                 Catch ex As Exception
-                    LastError = ex.Message
+                    LastError = ConnectionErrorText.ForRunningConnection(ex)
                     DiagnosticLogService.LogException("Nextcloud", ex)
                     Return False
                 End Try
@@ -1552,7 +1560,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
             End Try
             Return result
@@ -1588,7 +1596,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
             End Try
             Return result
@@ -1631,7 +1639,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return Nothing
             End Try
@@ -1692,7 +1700,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return Nothing
             End Try
@@ -1799,7 +1807,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
             End Try
             Return result
@@ -1923,7 +1931,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
             End Try
             Return result
@@ -1976,7 +1984,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 Return Nothing
             End Try
         End Function
@@ -2020,7 +2028,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return Nothing
             End Try
@@ -2079,7 +2087,7 @@ Namespace Services
                     Return False
                 End Using
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return False
             End Try
@@ -2284,7 +2292,7 @@ Namespace Services
                 Dim response = Await TransferWatch.GetAsync(GetTransferClient(), ApiUrl("stream/" & Uri.EscapeDataString(fileId)),
                                                             cancellationToken).ConfigureAwait(False)
                 If Not response.IsSuccessStatusCode Then
-                    LastError = String.Format(LocalizationService.T("Nextcloud antwortet mit {0}"), CInt(response.StatusCode))
+                    LastError = StatusReason(response.StatusCode)
                     Return Nothing
                 End If
                 Dim folder = Path.Combine(Path.GetTempPath(), TempFolderName)
@@ -2297,7 +2305,7 @@ Namespace Services
                 Await TransferWatch.SaveBodyAsync(response.Content, target, cancellationToken).ConfigureAwait(False)
                 Return target
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return Nothing
             End Try
@@ -2332,7 +2340,7 @@ Namespace Services
                                         fileId & "_" & Guid.NewGuid().ToString("N") & extension)
                 Using response = Await TransferWatch.GetAsync(GetTransferClient(), sourceUrl, cancellationToken).ConfigureAwait(False)
                     If Not response.IsSuccessStatusCode Then
-                        LastError = String.Format(LocalizationService.T("Nextcloud antwortet mit {0}"), CInt(response.StatusCode))
+                        LastError = StatusReason(response.StatusCode)
                         Return Nothing
                     End If
                     Await TransferWatch.SaveBodyAsync(response.Content, workPath, cancellationToken).ConfigureAwait(False)
@@ -2342,7 +2350,7 @@ Namespace Services
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud.DownloadOriginalWork", ex)
                 Return Nothing
             Finally

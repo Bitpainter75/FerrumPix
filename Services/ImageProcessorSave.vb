@@ -691,6 +691,30 @@ Namespace Services
             End Using
         End Function
 
+        ''' <summary>Ersetzt das Ergebnis dieses Speicherns seine Quelle? Ja bei demselben Pfad, bei
+        ''' derselben Datei auf der Platte (Verweis auf Datei oder Ordner, andere Schreibweise,
+        ''' PathIdentity.IsSameFileOnDisk) und dort, wo der Aufrufer eine Nachbardatei danach ueber das
+        ''' Original legt oder damit das Original auf dem Server ersetzt: Stapel sagen das mit
+        ''' <see cref="ReplacingSource"/>, Editor und Betrachter mit MissingSourceMetadata.Fail.</summary>
+        Private Shared Function ReplacesOriginal(sourcePath As String, targetPath As String,
+                                                 missingSource As MissingSourceMetadata) As Boolean
+            Return _replacingSourceDepth > 0 OrElse missingSource = MissingSourceMetadata.Fail OrElse
+                   PathIdentity.AreSame(sourcePath, targetPath) OrElse PathIdentity.IsSameFileOnDisk(sourcePath, targetPath)
+        End Function
+
+        ''' <summary>Fiel das verlangte Hochskalieren aus und ist das Ziel das Original, wird nichts
+        ''' geschrieben: sonst ersetzte eine neu kodierte Fassung in alter Groesse das Original, und
+        ''' das Rezept daneben samt vermerktem Hochskalieren waere fort. Vermerkt es im Ergebnis
+        ''' (SaveOutcome.OriginalKept); der Aufrufer raeumt sein Bild auf und gibt False zurueck.</summary>
+        Private Shared Function KeepsOriginalWithoutUpscale(outcome As SaveOutcome, sourcePath As String, targetPath As String,
+                                                            missingSource As MissingSourceMetadata) As Boolean
+            If Not outcome.UpscaleFailed OrElse Not ReplacesOriginal(sourcePath, targetPath, missingSource) Then Return False
+            outcome.OriginalKept = True
+            DiagnosticLogService.LogAlways("Hochskalieren",
+                $"nicht angewandt auf {IO.Path.GetFileName(sourcePath)} - das Original bleibt unveraendert")
+            Return True
+        End Function
+
         ''' <summary>Der Inhalt von <see cref="SaveImage"/>, ohne den Rahmen fuer den Vorrat.</summary>
         Private Shared Function SaveImageCore(sourcePath As String, targetPath As String, adj As ImageAdjustments, quality As Integer,
                                               preserveMetadata As Boolean,
@@ -712,7 +736,12 @@ Namespace Services
             ' das Protokoll sagt es: eine 16-Bit-Datei mit 8-Bit-Inhalt gibt es nicht.
             ' <outcome>: wer wissen will, mit welcher Farbtiefe die Datei wirklich entstand, gibt
             ' ein Objekt hinein und liest es danach.
-            If outcome IsNot Nothing Then outcome.WrittenBitDepth = 8
+            ' Ohne Objekt vom Aufrufer ein eigenes: ob das Hochskalieren ausfiel, muss der Speicherweg
+            ' auch selbst wissen (KeepsOriginalWithoutUpscale).
+            If outcome Is Nothing Then outcome = New SaveOutcome()
+            outcome.WrittenBitDepth = 8
+            outcome.UpscaleFailed = False
+            outcome.OriginalKept = False
             ' <denoise>: Entrauschen mit Modell aus dem Stapel, siehe weiter unten beim Anwenden.
             ' <missingSource>: siehe MissingSourceMetadata und ProbeMetadataSource.
             '
@@ -833,12 +862,17 @@ Namespace Services
                 ' bearbeiteten Stellen aus sich selbst (AttachDeepEditedRawSource).
                 Dim editedRawBitmap As SKBitmap = Nothing
                 If workingFull Is Nothing AndAlso applyPendingBaked AndAlso decoded IsNot Nothing Then
-                    Dim reapplied = ApplyPendingBakedOperations(decoded, adj, cancel)
+                    Dim reapplied = ApplyPendingBakedOperations(decoded, adj, cancel, outcome)
                     If reapplied IsNot Nothing Then
                         If ReferenceEquals(decoded, rawStageBitmap) Then editedRawBitmap = reapplied
                         decoded.Dispose()
                         decoded = reapplied
                         pendingDenoiseApplied = HasRunnableDenoiseOperation(adj)
+                    End If
+                    ' Schon hier und nicht erst nach dem Entrauschen: das Ergebnis wuerde verworfen.
+                    If KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) Then
+                        decoded.Dispose()
+                        Return False
                     End If
                 End If
 
@@ -949,8 +983,10 @@ Namespace Services
                 ' Hochskalieren mit Modell - HIER und nur hier, also im Speicherweg. Es steht VOR der
                 ' Reglerkette: dann kann deren Groessenaenderung danach noch auf ein Zielmass
                 ' verkleinern, und das ist die richtige Reihenfolge. Faellt es aus (Modell fehlt,
-                ' Speicher reicht nicht), wird gespeichert wie ohne - eine Vergroesserung, die nicht
-                ' geht, darf keine Datei kosten.
+                ' Speicher reicht nicht), wird eine NEUE Datei gespeichert wie ohne - eine
+                ' Vergroesserung, die nicht geht, darf keine Datei kosten. Ueber das Original geht die
+                ' nicht vergroesserte Fassung dagegen nie (KeepsOriginalWithoutUpscale). Der Aufrufer
+                ' erfaehrt beides ueber das SaveOutcome.
                 If decoded IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(adj.UpscaleModel) Then
                     Dim upscaled = UpscaleModelService.Upscale(decoded, adj.UpscaleModel, cancel)
                     If upscaled IsNot Nothing Then
@@ -963,6 +999,11 @@ Namespace Services
                         decoded.Dispose()
                         Return False
                     Else
+                        outcome.UpscaleFailed = True
+                        If KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) Then
+                            decoded.Dispose()
+                            Return False
+                        End If
                         DiagnosticLogService.LogAlways("Hochskalieren",
                             $"nicht angewandt auf {IO.Path.GetFileName(sourcePath)} - es wird ohne gespeichert")
                     End If
@@ -1045,7 +1086,11 @@ Namespace Services
                     Dim sourceCanBeReplaced = PathIdentity.AreSame(sourcePath, targetPath) OrElse
                                               missingSource = MissingSourceMetadata.Fail OrElse
                                               (_replacingSourceDepth > 0 AndAlso IsRewritableInPlace(sourcePath))
+                    ' Der Stand VOR dem Lesen: bis zum Schreiben vergehen Sekunden, in denen ein Ort oder
+                    ' eine Bewertung in dieselbe Datei gehen kann (RefreshSourceMetadata).
+                    Dim sourceStamp As FileStamp = Nothing
                     If keepMetadata AndAlso sourceCanBeReplaced Then
+                        sourceStamp = FileStamp.Read(sourcePath)
                         snapshot = SnapshotMetadataSource(sourcePath)
                         metadataSource = snapshot
                     End If
@@ -1084,8 +1129,9 @@ Namespace Services
                     ' ABGEWAEHLT HEISST: ES KOMMT GAR NICHT ERST HINEIN. Nur mit den Schaltern des
                     ' Dialogs und nur in eine neue Datei. Der Hinweis aus dem Dialog kommt spaeter
                     ' dazu und bleibt davon unberuehrt.
+                    Dim removal = MetadataRemovalFields.None
                     If keepMetadata AndAlso metadataParts.HasValue AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then
-                        Dim removal = UnselectedFields(metadataParts.Value)
+                        removal = UnselectedFields(metadataParts.Value)
                         RemoveFromSourceMetadata(sourceMetadata, removal)
                         RemoveFromExifFields(tiffMetadata, removal)
                         jxlExif = WithoutExifFields(jxlExif, removal)
@@ -1113,10 +1159,20 @@ Namespace Services
                         End If
 
                         ' Gesichtsrahmen im XMP der Quelle auf das neue Bild umrechnen.
+                        Dim refresh As Func(Of SourceMetadata) = Nothing
                         If keepMetadata Then
                             Dim regions = BuildRegionCarrier(renderAdj, sourceOrigin, original.Width, original.Height,
                                                              processed.Width, processed.Height)
                             CarryRegions(sourceMetadata, regions)
+                            If sourceStamp IsNot Nothing Then
+                                refresh = Function()
+                                              Dim current = RefreshSourceMetadata(sourcePath, targetPath, sourceStamp)
+                                              If current Is Nothing Then Return Nothing
+                                              If removal <> MetadataRemovalFields.None Then RemoveFromSourceMetadata(current, removal)
+                                              CarryRegions(current, regions)
+                                              Return current
+                                          End Function
+                            End If
                             jxlXmp = If(WithCarriedRegions(jxlXmp, regions), jxlXmp)
                         End If
 
@@ -1217,11 +1273,7 @@ Namespace Services
                                         ' Atomar: erst daneben schreiben, dann darüberbewegen - ein
                                         ' abgebrochener Encode darf das Original nicht zerstören.
                                         ' Mit Aufnahmedaten kommen sie vorher im Speicher hinzu.
-                                        If sourceMetadata IsNot Nothing AndAlso Not sourceMetadata.IsEmpty Then
-                                            WriteImageWithMetadataAtomic(targetPath, data.ToArray(), sourceMetadata)
-                                        Else
-                                            WriteFileAtomic(targetPath, Sub(fs) data.SaveTo(fs))
-                                        End If
+                                        WriteEncodedImage(sourcePath, targetPath, data, sourceMetadata, refresh)
                                     End Using
                                 End Using
                             End If
@@ -1739,7 +1791,7 @@ Namespace Services
                 written.Flush(flushToDisk:=True)
             End Using
             CarryOverFileMode(targetPath, writtenPath)
-            File.Move(writtenPath, targetPath, overwrite:=True)
+            MoveOverTarget(writtenPath, targetPath)
             ShareStore.NoteFileWritten(originalPath)
             If Not String.Equals(originalPath, targetPath, StringComparison.Ordinal) Then ShareStore.NoteFileWritten(targetPath)
         End Sub
@@ -1811,6 +1863,62 @@ Namespace Services
                 Return False
             End Try
         End Function
+
+        ''' <summary>Die Aufnahmedaten der Quelle noch einmal, wenn sie seit <paramref name="before"/>
+        ''' neu geschrieben wurde; sonst Nothing. Auch Nothing, wenn sie fehlt oder sich gerade nicht
+        ''' lesen laesst: dann gilt, was vorher gelesen wurde. Nur unter der Sperre der Quelle rufen.</summary>
+        Private Shared Function RefreshSourceMetadata(sourcePath As String, targetPath As String, before As FileStamp) As SourceMetadata
+            Dim current = FileStamp.Read(sourcePath)
+            If current Is Nothing OrElse Not current.Exists OrElse current.SameAs(before) Then Return Nothing
+            Dim fresh = ReadSourceMetadata(sourcePath, targetPath)
+            ' Leer ist eine gueltige Antwort: wer die Angaben gerade entfernt hat, will sie nicht zurueck.
+            If fresh Is Nothing Then Return Nothing
+            DiagnosticLogService.LogAlways("ImageProcessor.Save",
+                $"Aufnahmedaten waehrend des Speicherns geaendert, neu gelesen source={IO.Path.GetFileName(sourcePath)}")
+            Return fresh
+        End Function
+
+        ''' <summary>Legt das kodierte Bild ans Ziel, mit den Aufnahmedaten im Stand dieses Augenblicks.
+        ''' Ersetzt es seine Quelle selbst, sind Nachlesen und Ersetzen EIN Vorgang unter der Sperre der
+        ''' Datei (<see cref="OwnFileWrites.RewriteLockFor"/>): sonst ginge ein Ort oder eine Bewertung
+        ''' verloren, die waehrend des Rechnens hineinkam. Bei einer Nachbardatei wird nur das Nachlesen
+        ''' gesperrt; zwei Sperren zugleich haelt dieser Weg nie.</summary>
+        Private Shared Sub WriteEncodedImage(sourcePath As String, targetPath As String, data As SKData,
+                                             metadata As SourceMetadata, refresh As Func(Of SourceMetadata))
+            If refresh Is Nothing Then
+                WriteEncodedImageCore(targetPath, data, metadata)
+                Return
+            End If
+            Dim sourceLock = OwnFileWrites.RewriteLockFor(sourcePath)
+            Dim replacesSource = Object.ReferenceEquals(sourceLock, OwnFileWrites.RewriteLockFor(targetPath))
+            SyncLock sourceLock
+                metadata = If(refresh(), metadata)
+                If replacesSource Then WriteEncodedImageCore(targetPath, data, metadata)
+            End SyncLock
+            If Not replacesSource Then WriteEncodedImageCore(targetPath, data, metadata)
+        End Sub
+
+        Private Shared Sub WriteEncodedImageCore(targetPath As String, data As SKData, metadata As SourceMetadata)
+            If metadata IsNot Nothing AndAlso Not metadata.IsEmpty Then
+                WriteImageWithMetadataAtomic(targetPath, data.ToArray(), metadata)
+            Else
+                WriteFileAtomic(targetPath, Sub(fs) data.SaveTo(fs))
+            End If
+        End Sub
+
+        ''' <summary>Haengt die fertige Nachbardatei ueber das Ziel. Bei Bildern, in die wir auch
+        ''' Metadaten schreiben, unter deren Sperre (<see cref="OwnFileWrites.RewriteLockFor"/>): ein
+        ''' Schreiber, der gerade die alte Fassung kopiert, legte sie sonst danach zurueck, und die
+        ''' gespeicherte Bearbeitung waere fort. <paramref name="targetPath"/> ist schon aufgeloest.</summary>
+        Private Shared Sub MoveOverTarget(writtenPath As String, targetPath As String)
+            If Not IsRewritableInPlace(targetPath) Then
+                File.Move(writtenPath, targetPath, overwrite:=True)
+                Return
+            End If
+            SyncLock OwnFileWrites.RewriteLockFor(targetPath)
+                File.Move(writtenPath, targetPath, overwrite:=True)
+            End SyncLock
+        End Sub
 
         ''' <summary>Schreibt das kodierte Bild MIT den Aufnahmedaten und legt es erst danach ueber
         ''' das Ziel.
@@ -1891,7 +1999,7 @@ Namespace Services
                 End Using
                 CarryOverFileMode(targetPath, tempPath)
                 If onlyReplace Then ThrowIfTargetGone(targetPath)
-                File.Move(tempPath, targetPath, overwrite:=True)
+                MoveOverTarget(tempPath, targetPath)
                 ' Eine Freigabe per Link, die diese Datei zeigt, zeigt sie weiter (ShareStore).
                 ShareStore.NoteFileWritten(requestedPath)
                 If Not String.Equals(requestedPath, targetPath, StringComparison.Ordinal) Then ShareStore.NoteFileWritten(targetPath)
