@@ -40,6 +40,8 @@ Namespace Services
         Private Const CoarseFactor As Integer = 4
         ''' <summary>So viele Zellen neben der groben Naht darf die feine wandern.</summary>
         Private Const Band As Integer = 6
+        ''' <summary>So viele Knoten des Graphen traegt ein Faden am Stueck ein.</summary>
+        Private Const NodesPerBlock As Integer = 2048
 
         Private ReadOnly _cells As PanoramaCells
         Private ReadOnly _features As Single()()
@@ -48,7 +50,8 @@ Namespace Services
         ''' feinen selbst.</summary>
         Private ReadOnly _fine As PanoramaSeamFinder
         Private ReadOnly _factor As Integer = 1
-        ''' <summary>Je Paar der Unterschied an den Zellen der ersten Aufnahme, nur auf der groben Stufe.</summary>
+        ''' <summary>Je Paar der Unterschied an den Zellen der ersten Aufnahme, nur auf der groben Stufe. Waehrend
+        ''' mehrere Faeden den Graphen aufbauen, wird nur gelesen (<see cref="PrepareDifferences"/>).</summary>
         Private ReadOnly _differences As New Dictionary(Of (First As Byte, Second As Byte), Single())()
         ''' <summary>Zellen, die noch wechseln duerfen; Nothing: alle.</summary>
         Private _open As Boolean()
@@ -318,10 +321,51 @@ Namespace Services
             Return (before, after)
         End Function
 
+        ''' <summary>Ruft <paramref name="body"/> fuer alle Knoten, blockweise auf mehreren Faeden.</summary>
+        Private Sub ForNodes(count As Integer, body As Action(Of Integer))
+            System.Threading.Tasks.Parallel.For(0, (count + NodesPerBlock - 1) \ NodesPerBlock, _parallel,
+                Sub(block)
+                    For node = block * NodesPerBlock To Math.Min(count, (block + 1) * NodesPerBlock) - 1
+                        body(node)
+                    Next
+                End Sub)
+        End Sub
+
+        ''' <summary>Rechnet auf der groben Stufe die Unterschiede aller Paare, nach denen <see cref="AddNode"/> fragen
+        ''' wird, bevor es auf mehreren Faeden laeuft.</summary>
+        Private Sub PrepareDifferences(alpha As Byte, nodes As Integer())
+            If _fine Is Nothing Then Return
+            Dim count = _cells.Layers.Length
+            Dim wanted(count * count - 1) As Boolean
+            Dim want = Sub(first As Byte, second As Byte, cell As Integer)
+                           If first = second Then Return
+                           Dim x = cell Mod _cells.Width, y = cell \ _cells.Width
+                           If _cells.IndexIn(_cells.Layers(first), x, y) < 0 OrElse _cells.IndexIn(_cells.Layers(second), x, y) < 0 Then Return
+                           wanted(Math.Min(first, second) * count + Math.Max(first, second)) = True
+                       End Sub
+            ForNodes(nodes.Length,
+                Sub(node)
+                    Dim cell = nodes(node)
+                    Dim own = _labels(cell)
+                    For direction = 0 To PanoramaMinCut.Directions - 1
+                        Dim other = Neighbor(cell Mod _cells.Width, cell \ _cells.Width, direction)
+                        If other < 0 OrElse _labels(other) = PanoramaSeamMap.None Then Continue For
+                        For Each place In {cell, other}
+                            want(own, _labels(other), place)
+                            want(alpha, _labels(other), place)
+                            want(own, alpha, place)
+                        Next
+                    Next
+                End Sub)
+            For pair = 0 To wanted.Length - 1
+                If wanted(pair) Then DifferencesOf(CByte(pair \ count), CByte(pair Mod count))
+            Next
+        End Sub
+
         ''' <summary>Laesst eine Aufnahme sich ausbreiten. Die Zahl der Zellen, die gewechselt haben.</summary>
         Private Function Expand(alpha As Byte) As Integer
             Dim layer = _cells.Layers(alpha)
-            Dim nodes As New List(Of Integer)()
+            Dim nodeList As New List(Of Integer)()
             Dim places(_labels.Length - 1) As Integer
             Array.Fill(places, -1)
             For y = 0 To layer.Height - 1
@@ -329,47 +373,54 @@ Namespace Services
                     If layer.State(y * layer.Width + x) = 0 Then Continue For
                     Dim cell = (layer.Top + y) * _cells.Width + _cells.CanvasColumn(layer, x)
                     If _labels(cell) = alpha OrElse (_open IsNot Nothing AndAlso Not _open(cell)) Then Continue For
-                    places(cell) = nodes.Count
-                    nodes.Add(cell)
+                    places(cell) = nodeList.Count
+                    nodeList.Add(cell)
                 Next
             Next
-            If nodes.Count = 0 Then Return 0
-            ' Quelle: die Zelle behaelt ihre Aufnahme; Senke: sie wechselt zu alpha.
-            Dim cut As New PanoramaMinCut(nodes.Count)
-            For node = 0 To nodes.Count - 1
-                Dim cell = nodes(node)
-                Dim own = _labels(cell)
-                cut.AddCost(node, CellCost(own, cell), CellCost(alpha, cell))
-                For direction = 0 To PanoramaMinCut.Directions - 1
-                    Dim other = Neighbor(cell Mod _cells.Width, cell \ _cells.Width, direction)
-                    If other < 0 OrElse _labels(other) = PanoramaSeamMap.None Then Continue For
-                    Dim theirs = _labels(other)
-                    Dim target = places(other)
-                    If target < 0 Then
-                        cut.AddCost(node, SeamCost(own, theirs, cell, other), SeamCost(alpha, theirs, cell, other))
-                        Continue For
-                    End If
-                    cut.Neighbors(node * PanoramaMinCut.Directions + direction) = target
-                    ' Jedes Paar einmal, nach rechts und nach unten.
-                    If (direction And 1) = 1 Then Continue For
-                    ' Zerlegung nach Kolmogorov und Zabih (2004): A beide bleiben, B nur der Nachbar wechselt,
-                    ' C nur diese wechselt, beide wechseln kostet nichts.
-                    Dim a = SeamCost(own, theirs, cell, other), b = SeamCost(own, alpha, cell, other), c = SeamCost(alpha, theirs, cell, other)
-                    cut.AddCost(node, a, c)
-                    cut.AddCost(target, c, 0)
-                    ' Unter 0 nur durch Rundung und an Raendern ohne Vergleich.
-                    cut.AddEdge(node, direction, Math.Max(0, b + c - a))
-                Next
-            Next
+            If nodeList.Count = 0 Then Return 0
+            Dim nodes = nodeList.ToArray()
+            PrepareDifferences(alpha, nodes)
+            ' Quelle: die Zelle behaelt ihre Aufnahme; Senke: sie wechselt zu alpha. Die Knoten zaehlen in der
+            ' Reihenfolge der Zellen, davon haengt ab, welcher von zwei gleich guten Schnitten herauskommt.
+            Dim cut As New PanoramaMinCut(nodes.Length)
+            ForNodes(nodes.Length, Sub(node) AddNode(cut, alpha, node, nodes(node), places))
             cut.Solve()
             Dim changed = 0
-            For node = 0 To nodes.Count - 1
+            For node = 0 To nodes.Length - 1
                 If Not cut.IsSink(node) Then Continue For
                 _labels(nodes(node)) = alpha
                 changed += 1
             Next
             Return changed
         End Function
+
+        ''' <summary>Traegt die Kosten eines Knotens und seiner Kanten ein. Laeuft fuer viele Knoten zugleich und liest
+        ''' sonst nur.</summary>
+        ''' <param name="places">Je Zelle ihr Knoten, -1 ohne.</param>
+        Private Sub AddNode(cut As PanoramaMinCut, alpha As Byte, node As Integer, cell As Integer, places As Integer())
+            Dim own = _labels(cell)
+            cut.AddCost(node, CellCost(own, cell), CellCost(alpha, cell))
+            For direction = 0 To PanoramaMinCut.Directions - 1
+                Dim other = Neighbor(cell Mod _cells.Width, cell \ _cells.Width, direction)
+                If other < 0 OrElse _labels(other) = PanoramaSeamMap.None Then Continue For
+                Dim theirs = _labels(other)
+                Dim target = places(other)
+                If target < 0 Then
+                    cut.AddCost(node, SeamCost(own, theirs, cell, other), SeamCost(alpha, theirs, cell, other))
+                    Continue For
+                End If
+                cut.Neighbors(node * PanoramaMinCut.Directions + direction) = target
+                ' Jedes Paar einmal, nach rechts und nach unten.
+                If (direction And 1) = 1 Then Continue For
+                ' Zerlegung nach Kolmogorov und Zabih (2004): A beide bleiben, B nur der Nachbar wechselt,
+                ' C nur diese wechselt, beide wechseln kostet nichts.
+                Dim a = SeamCost(own, theirs, cell, other), b = SeamCost(own, alpha, cell, other), c = SeamCost(alpha, theirs, cell, other)
+                cut.AddCost(node, a, c)
+                cut.AddCost(target, c, 0)
+                ' Unter 0 nur durch Rundung und an Raendern ohne Vergleich.
+                cut.AddEdge(node, direction, Math.Max(0, b + c - a))
+            Next
+        End Sub
     End Class
 
 End Namespace

@@ -155,18 +155,25 @@ Namespace Services
         ''' <param name="adoptSources">False schreibt nur die Datei: Stichwoerter und Rezept legt dann erst
         ''' <see cref="AdoptSourceData"/> in den Bestand.</param>
         ''' <param name="loadImage">Ersetzt <see cref="PanoramaFrame.LoadImage"/>, etwa durch entrauschte
-        ''' Aufnahmen; wird je Aufnahme zweimal gefragt.</param>
+        ''' Aufnahmen; wird je Aufnahme zweimal gefragt, mit <paramref name="prepared"/> nur zum Mischen.</param>
+        ''' <param name="prepared">Was die Arbeitsflaeche von frueheren Laeufen behaelt: kleine Fassungen und Lage
+        ''' kommen daraus, soweit sie noch gelten. Die Datei ist dieselbe wie ohne.</param>
+        ''' <param name="isPreview">Gemischt wird aus den verkleinerten Kopien in <paramref name="prepared"/>, statt die
+        ''' Aufnahmen ein zweites Mal zu lesen; Masse und Lage zaehlen dann in ihren Punkten.</param>
         Public Shared Function Run(paths As IReadOnlyList(Of String), Optional options As PanoramaRunOptions = Nothing,
                                    Optional progress As Action(Of PanoramaRunStage, Integer, Integer) = Nothing,
                                    Optional cancellation As CancellationToken = Nothing,
                                    Optional targetPath As String = Nothing,
                                    Optional adoptSources As Boolean = True,
-                                   Optional loadImage As Func(Of String, LinearDngImage) = Nothing) As PanoramaOutcome
+                                   Optional loadImage As Func(Of String, LinearDngImage) = Nothing,
+                                   Optional prepared As PanoramaPreparedSeries = Nothing,
+                                   Optional isPreview As Boolean = False) As PanoramaOutcome
+            If isPreview AndAlso prepared Is Nothing Then Throw New ArgumentNullException(NameOf(prepared))
             If options Is Nothing Then options = New PanoramaRunOptions()
             Dim outcome As New PanoramaOutcome()
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                RunCore(outcome, paths, options, progress, cancellation, targetPath, adoptSources, loadImage)
+                RunCore(outcome, paths, options, progress, cancellation, targetPath, adoptSources, loadImage, prepared, isPreview)
             Catch ex As OperationCanceledException
                 outcome.Cancelled = True
             Catch ex As Exception When PanoramaMemory.IsShortageOrNoBitmap(ex)
@@ -190,13 +197,20 @@ Namespace Services
 
         Private Shared Sub RunCore(outcome As PanoramaOutcome, paths As IReadOnlyList(Of String), options As PanoramaRunOptions,
                                    progress As Action(Of PanoramaRunStage, Integer, Integer), cancellation As CancellationToken,
-                                   targetPath As String, adoptSources As Boolean, loadImage As Func(Of String, LinearDngImage))
+                                   targetPath As String, adoptSources As Boolean, loadImage As Func(Of String, LinearDngImage),
+                                   prepared As PanoramaPreparedSeries, isPreview As Boolean)
             outcome.Failure = CheckSources(outcome, paths)
             If outcome.Failure <> PanoramaRunFailure.None Then Return
             cancellation.ThrowIfCancellationRequested()
 
+            prepared?.DropOutdated()
+            If isPreview Then
+                loadImage = AddressOf prepared.SmallCopy
+                ' Blieben bei knappem Speicher nur die Kopien, bestimmt die Vorschau ihre Lage aus ihnen.
+                If Not prepared.CanPrepare(paths) Then prepared = Nothing
+            End If
             Dim alignment = PanoramaAlignmentService.SolveFiles(paths, options.Alignment, Nothing, cancellation, loadImage,
-                Sub(done, total) progress?.Invoke(PanoramaRunStage.Reading, done, total))
+                Sub(done, total) progress?.Invoke(PanoramaRunStage.Reading, done, total), prepared, forSmallCopies:=isPreview AndAlso prepared IsNot Nothing)
             outcome.Alignment = alignment
             If Not alignment.Success Then
                 outcome.Failure = If(alignment.Failure = PanoramaFailure.NotEnoughMemory, PanoramaRunFailure.NotEnoughMemory, PanoramaRunFailure.Alignment)

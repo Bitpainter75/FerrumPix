@@ -226,9 +226,9 @@ Namespace ViewModels
         Private _saveTask As Task(Of String)
         Private _isOpeningInEditor As Boolean
 
-        Private ReadOnly _previewFramesLock As New Object()
-        ''' <summary>Die verkleinerten Aufnahmen je Pfad, damit eine weitere Vorschau nichts neu entwickelt.</summary>
-        Private ReadOnly _previewFrames As New Dictionary(Of String, (Image As LinearDngImage, Reduction As Double))(StringComparer.Ordinal)
+        ''' <summary>Was von einem Lauf dieser Reihe zum naechsten bleibt: kleine Fassungen der Aufnahmen und ihre Lage.
+        ''' Mit jeder neuen Reihe ein neues, damit ein auslaufender Lauf der alten nichts hineinlegt.</summary>
+        Private _prepared As New PanoramaPreparedSeries()
 
         Private _isRunning As Boolean
         Private _isFullRun As Boolean
@@ -1113,6 +1113,7 @@ Namespace ViewModels
             CancelScheduledPreview()
             If Not CanMerge Then Return False
             Dim generation = _loadGeneration
+            Dim prepared = _prepared
             Dim previous = _result
             Dim result As New PanoramaStageResult With {
                 .Paths = IncludedPaths(), .Projection = _projection, .ReferencePath = _referencePath, .IsPreview = preview, .DenoiseKey = If(preview, "", DenoiseKey())}
@@ -1136,14 +1137,15 @@ Namespace ViewModels
                     Dim workTarget = Path.Combine(result.RunFolder, target)
                     Dim options As New PanoramaRunOptions With {.CropToCovered = _cropToCovered, .ReferencePath = _referencePath}
                     options.Alignment.Projection = _projection
-                    Dim loader As Func(Of String, LinearDngImage) = AddressOf LoadPreviewFrame
+                    Dim loader As Func(Of String, LinearDngImage) = Nothing
                     If preview Then
                         options.Alignment.MaxCanvasPixels = PreviewCanvasPixels
                     Else
                         loader = Await PrepareFullRunAsync(result, options, previous, cancel.Token)
                     End If
                     result.Outcome = Await Task.Run(Function() PanoramaService.Run(result.Paths, options,
-                        Sub(stage, done, total) ReportProgress(stage, done, total, cancel), cancel.Token, workTarget, adoptSources:=False, loadImage:=loader))
+                        Sub(stage, done, total) ReportProgress(stage, done, total, cancel), cancel.Token, workTarget, adoptSources:=False, loadImage:=loader,
+                        prepared:=prepared, isPreview:=preview))
                     cancel.Token.ThrowIfCancellationRequested()
                     If Not result.Outcome.Success Then
                         _runProblem = FailureText(result.Outcome)
@@ -1151,9 +1153,9 @@ Namespace ViewModels
                     End If
                     If Not preview AndAlso DenoiseRequestForRun() IsNot Nothing AndAlso _denoiseFailed Then result.Note = LocalizationService.T("Entrauschen fehlgeschlagen")
                     result.WorkPath = workTarget
-                    ' Die kleinen Fassungen der Aufnahmen braucht nur der Lauf.
+                    ' Die kleinen Fassungen der Aufnahmen braucht nur der Lauf; ueber ihr Behalten entscheidet _prepared.
                     result.Outcome.Alignment.Frames = Nothing
-                    If preview Then result.Reduction = ReductionOf(result.Paths(0))
+                    If preview Then result.Reduction = prepared.ReductionOf(result.Paths(0))
                     ProgressText = LocalizationService.T("Vorschau des Ergebnisses wird gerechnet")
                     ProgressPercent = 100
                     Await Task.Run(Sub() RenderLayers(result))
@@ -1334,47 +1336,12 @@ Namespace ViewModels
 
         ' ── Aufnahmen lesen ───────────────────────────────────────────────────
 
-        ''' <summary>Die verkleinerte Aufnahme fuer die Vorschau: aus dem Speicher oder einmal entwickelt. Immer
-        ''' eine eigene Kopie, der Rechenkern verbraucht die Punkte.</summary>
-        Private Function LoadPreviewFrame(path As String) As LinearDngImage
-            Dim kept As (Image As LinearDngImage, Reduction As Double) = Nothing
-            SyncLock _previewFramesLock
-                _previewFrames.TryGetValue(path, kept)
-            End SyncLock
-            If kept.Image Is Nothing Then
-                KeepPreviewFrame(path, PanoramaFrame.LoadImage(path))
-                SyncLock _previewFramesLock
-                    _previewFrames.TryGetValue(path, kept)
-                End SyncLock
-            End If
-            Return MergePreviewFrames.Copy(kept.Image)
-        End Function
-
-        ''' <summary>Behaelt eine Aufnahme so verkleinert, dass die Bestimmung der Lage dieselbe Aufloesung sieht
-        ''' wie im vollen Lauf (PanoramaFrame.ReductionFor).</summary>
-        Private Sub KeepPreviewFrame(path As String, image As LinearDngImage)
-            If image Is Nothing Then Return
-            SyncLock _previewFramesLock
-                If _previewFrames.ContainsKey(path) Then Return
-                Dim factor = PanoramaFrame.ReductionFor(image.Width, image.Height)
-                Dim small = MergePreviewFrames.Downscale(image, factor)
-                If small IsNot Nothing Then _previewFrames(path) = (small, factor)
-            End SyncLock
-        End Sub
-
-        Private Function ReductionOf(path As String) As Double
-            SyncLock _previewFramesLock
-                Dim kept As (Image As LinearDngImage, Reduction As Double) = Nothing
-                Return If(_previewFrames.TryGetValue(path, kept), kept.Reduction, 1.0)
-            End SyncLock
-        End Function
-
         Private _denoiseFailed As Boolean
 
         ''' <summary>Bereitet das Entrauschen des vollen Laufs vor (eine Staerke fuer die Reihe, gemessen an der
-        ''' Bezugsaufnahme der Vorschau) und gibt zurueck, wie er seine Aufnahmen liest. Entrauscht wird nur
-        ''' beim zweiten Lesen, aus dem das Bild entsteht: Lage, Helligkeit und Naht rechnen mit Mitteln
-        ''' ueber Bloecke, und das Modell liefe sonst fuer jede Aufnahme zweimal.</summary>
+        ''' Bezugsaufnahme der Vorschau) und gibt zurueck, wie er seine Aufnahmen zum Mischen liest. Entrauscht wird
+        ''' nur dort: Lage, Helligkeit und Naht rechnen mit Mitteln ueber Bloecke, sie kommen aus dem Lesen davor
+        ''' (<see cref="PanoramaPreparedSeries"/>), und das Modell liefe sonst fuer jede Aufnahme zweimal.</summary>
         Private Async Function PrepareFullRunAsync(result As PanoramaStageResult, options As PanoramaRunOptions, previous As PanoramaStageResult,
                                                    cancellation As CancellationToken) As Task(Of Func(Of String, LinearDngImage))
             _denoiseFailed = False
@@ -1401,15 +1368,9 @@ Namespace ViewModels
                 End If
             End If
             ProgressText = StageText(PanoramaRunStage.Reading, 0, result.Paths.Count)
-            Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
             Return Function(path)
                        Dim image = PanoramaFrame.LoadImage(path)
-                       KeepPreviewFrame(path, image)
-                       Dim isFirstRead As Boolean
-                       SyncLock seen
-                           isFirstRead = seen.Add(path)
-                       End SyncLock
-                       If strength.HasValue AndAlso image IsNot Nothing AndAlso Not isFirstRead AndAlso
+                       If strength.HasValue AndAlso image IsNot Nothing AndAlso
                           MergeDenoise.Apply(path, image, strength.Value, cancellation).Length = 0 Then
                            _denoiseFailed = True
                            ' Der Vermerk gilt nur, wenn jede Aufnahme entrauscht ist; geschrieben wird er nach dem Lesen.
@@ -1448,9 +1409,8 @@ Namespace ViewModels
             DropResult()
             _runProblem = ""
             _holdShot = False
-            SyncLock _previewFramesLock
-                _previewFrames.Clear()
-            End SyncLock
+            _prepared.Clear()
+            _prepared = New PanoramaPreparedSeries()
             MergeViewModel.DeleteFolderQuietly(_workFolder)
             _workFolder = ""
             RaiseAll()
@@ -1461,6 +1421,7 @@ Namespace ViewModels
         Public Sub ReleaseWorkFolder()
             CancelScheduledPreview()
             CancelRun()
+            _prepared.Clear()
             MergeViewModel.DeleteFolderQuietly(_workFolder)
             _workFolder = ""
         End Sub

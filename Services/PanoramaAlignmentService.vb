@@ -46,13 +46,19 @@ Namespace Services
         ''' <param name="loadImage">Ersetzt <see cref="PanoramaFrame.LoadImage"/>, etwa durch entrauschte
         ''' Aufnahmen.</param>
         ''' <param name="progress">Nach jeder gelesenen Aufnahme: wie viele von wie vielen.</param>
+        ''' <param name="prepared">Was die Arbeitsflaeche aus einem frueheren Lauf behalten hat: gelesen und gerechnet
+        ''' wird nur, was darin fehlt, und das Neue kommt hinein. <paramref name="loadImage"/> gilt dann nicht.</param>
+        ''' <param name="forSmallCopies">Die Lage kommt in Punkten der verkleinerten Kopien aus
+        ''' <paramref name="prepared"/> heraus statt in denen der vollen Aufnahmen.</param>
         Public Shared Function SolveFiles(paths As IReadOnlyList(Of String), Optional options As PanoramaOptions = Nothing,
                                           Optional parallel As ParallelOptions = Nothing,
                                           Optional cancellation As CancellationToken = Nothing,
                                           Optional loadImage As Func(Of String, LinearDngImage) = Nothing,
-                                          Optional progress As Action(Of Integer, Integer) = Nothing) As PanoramaAlignment
+                                          Optional progress As Action(Of Integer, Integer) = Nothing,
+                                          Optional prepared As PanoramaPreparedSeries = Nothing,
+                                          Optional forSmallCopies As Boolean = False) As PanoramaAlignment
             Try
-                Return SolveFilesCore(paths, options, parallel, cancellation, loadImage, progress)
+                Return SolveFilesCore(paths, If(options, New PanoramaOptions()), parallel, cancellation, loadImage, progress, prepared, forSmallCopies)
             Catch ex As Exception When PanoramaMemory.IsShortage(ex)
                 DiagnosticLogService.LogException("PanoramaAlignment", ex)
                 Return New PanoramaAlignment With {.Failure = PanoramaFailure.NotEnoughMemory}
@@ -62,7 +68,8 @@ Namespace Services
         Private Shared Function SolveFilesCore(paths As IReadOnlyList(Of String), options As PanoramaOptions,
                                                parallel As ParallelOptions, cancellation As CancellationToken,
                                                loadImage As Func(Of String, LinearDngImage),
-                                               progress As Action(Of Integer, Integer)) As PanoramaAlignment
+                                               progress As Action(Of Integer, Integer),
+                                               prepared As PanoramaPreparedSeries, forSmallCopies As Boolean) As PanoramaAlignment
             Dim result As New PanoramaAlignment()
             If paths Is Nothing OrElse paths.Count < 2 Then
                 result.Failure = PanoramaFailure.TooFewFrames
@@ -73,15 +80,26 @@ Namespace Services
             Dim metadata As New List(Of PanoramaFrameMetadata)()
             For Each path In paths
                 running.CancellationToken.ThrowIfCancellationRequested()
-                ' Vor der ersten Aufnahme ist die Groesse noch nicht bekannt.
-                If frames.Count > 0 Then PanoramaMemory.RequireForReading(frames(0).Width, frames(0).Height)
-                Dim frame = PanoramaFrame.FromImage(If(loadImage Is Nothing, PanoramaFrame.LoadImage(path), loadImage(path)), running)
-                If frame Is Nothing Then
+                Dim shot As (Frame As PanoramaFrame, Metadata As PanoramaFrameMetadata) = Nothing
+                If prepared IsNot Nothing Then shot = prepared.Find(path)
+                If shot.Frame Is Nothing Then
+                    ' Vor der ersten Aufnahme ist die Groesse noch nicht bekannt.
+                    If frames.Count > 0 Then PanoramaMemory.RequireForReading(frames(0).Width, frames(0).Height)
+                    If prepared IsNot Nothing Then
+                        shot = prepared.Read(path, running)
+                    Else
+                        shot.Frame = PanoramaFrame.FromImage(If(loadImage Is Nothing, PanoramaFrame.LoadImage(path), loadImage(path)), running)
+                        If shot.Frame IsNot Nothing Then
+                            shot.Frame.Path = path
+                            shot.Metadata = PanoramaFrameMetadata.Read(path)
+                        End If
+                    End If
+                End If
+                If shot.Frame Is Nothing Then
                     result.UnreadablePaths.Add(path)
                 Else
-                    frame.Path = path
-                    frames.Add(frame)
-                    metadata.Add(PanoramaFrameMetadata.Read(path))
+                    frames.Add(shot.Frame)
+                    metadata.Add(shot.Metadata)
                 End If
                 progress?.Invoke(frames.Count + result.UnreadablePaths.Count, paths.Count)
             Next
@@ -89,7 +107,12 @@ Namespace Services
                 result.Failure = PanoramaFailure.FrameUnreadable
                 Return result
             End If
-            Return Solve(frames, metadata, options, parallel, cancellation)
+            Dim solution = prepared?.SolutionFor(frames, options)
+            If solution Is Nothing Then
+                solution = SolveCameras(frames, metadata, options, running)
+                prepared?.Keep(solution)
+            End If
+            Return solution.ToAlignment(options, If(forSmallCopies, frames(0).Factor, 1))
         End Function
 
         ''' <summary>Bestimmt die Lage schon gelesener Aufnahmen.</summary>
@@ -101,25 +124,31 @@ Namespace Services
                                      Optional parallel As ParallelOptions = Nothing,
                                      Optional cancellation As CancellationToken = Nothing) As PanoramaAlignment
             If options Is Nothing Then options = New PanoramaOptions()
-            Dim running = WithCancellation(parallel, cancellation)
+            Return SolveCameras(images, metadata, options, WithCancellation(parallel, cancellation)).ToAlignment(options, 1)
+        End Function
+
+        ''' <summary>Alles, was von Projektion und Hoechstgroesse der Leinwand nicht abhaengt.</summary>
+        Private Shared Function SolveCameras(images As IReadOnlyList(Of PanoramaFrame), metadata As IReadOnlyList(Of PanoramaFrameMetadata),
+                                             options As PanoramaOptions, running As ParallelOptions) As PanoramaSolution
             Dim result As New PanoramaAlignment()
+            Dim solution As New PanoramaSolution(result, images, options.EstimateDistortion)
             If images Is Nothing OrElse images.Count < 2 Then
                 result.Failure = PanoramaFailure.TooFewFrames
-                Return result
+                Return solution
             End If
             Dim count = images.Count
             result.Cameras = New PanoramaCamera(count - 1) {}
             result.Frames = images
             If Not HaveSameSize(images) Then
                 result.Failure = PanoramaFailure.DifferentSizes
-                Return result
+                Return solution
             End If
 
             result.Pairs = PanoramaPairFinder.Find(images, running)
             Dim used = ChooseGroup(count, result)
             If result.Group.Count < 2 Then
                 result.Failure = PanoramaFailure.NoOverlap
-                Return result
+                Return solution
             End If
             result.HomographyFocalLength = PanoramaFocalLength.FromHomographies(images, used)
             Dim start = PanoramaFocalLength.Choose(images, metadata, result.Group, result.HomographyFocalLength)
@@ -142,7 +171,7 @@ Namespace Services
             End If
             If adjusted Is Nothing Then
                 result.Failure = PanoramaFailure.NotSolvable
-                Return result
+                Return solution
             End If
             For Each pair In used
                 pair.Used = True
@@ -166,14 +195,13 @@ Namespace Services
                 result.HorizontalDegrees = coverage.HorizontalAngle * 180.0 / Math.PI
                 result.VerticalDegrees = coverage.VerticalAngle * 180.0 / Math.PI
                 result.IsFullCircle = coverage.IsFullCircle
-                result.Projection = PanoramaProjection.Create(solved, coverage, options.Projection, options.MaxCanvasPixels)
             End If
             For i = 0 To result.Group.Count - 1
                 result.Cameras(result.Group(i)) = solved(i)
             Next
             result.Gaps = FindGaps(result, used)
-            If result.Projection Is Nothing Then result.Failure = PanoramaFailure.ProjectionNotPossible
-            Return result
+            solution.Coverage = coverage
+            Return solution
         End Function
 
         ''' <summary>Kommt die Brennweite aus den Aufnahmedaten?</summary>

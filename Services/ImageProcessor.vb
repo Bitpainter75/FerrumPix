@@ -1548,6 +1548,26 @@ Namespace Services
             End Using
         End Function
 
+        ''' <summary>Die Fassung, aus der <see cref="RenderPreviewBitmap"/> eine TIFF zeigt, die gerade mit
+        ''' diesen Werten und diesem Profil geschrieben wurde, ohne sie zurueckzulesen
+        ''' (<see cref="TiffPreviewService.AsReadBack"/>). Besitz beim Aufrufer; Nothing, wenn es nur ueber
+        ''' die Datei geht.</summary>
+        Friend Shared Function PreviewSourceFromWritten(written As SKBitmap, icc As Byte(), maxDimension As Integer) As SKBitmap
+            Dim original = TiffPreviewService.AsReadBack(written, icc)
+            Dim working = CreatePreviewWorkingBitmap(original, maxDimension)
+            If Not Object.ReferenceEquals(working, original) Then original.Dispose()
+            Return working
+        End Function
+
+        ''' <summary>Wie <see cref="RenderPreviewBitmap"/> aus der Datei, von einer Fassung aus
+        ''' <see cref="PreviewSourceFromWritten"/>; die bleibt beim Aufrufer.</summary>
+        Friend Shared Function RenderPreviewFromSource(source As SKBitmap, sourcePath As String, adj As ImageAdjustments) As SKBitmap
+            ' Wie beim Lesen der Datei: ein anderes Bild, das Ergebnis des letzten Entwickelns kann weg.
+            RawDecodeService.ClearCache()
+            Dim processed = ProcessBitmap(source, WithExposureInSource(adj, 0.0, False, 0.0, sourcePath))
+            Return If(Object.ReferenceEquals(processed, source), CopyBitmap(processed), processed)
+        End Function
+
         ''' <summary>Der Decode fuer <see cref="RenderPreviewBitmap"/>.
         '''
         ''' Eine RAW mit <paramref name="preferReducedRawDecode"/> halb aufgeloest

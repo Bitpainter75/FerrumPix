@@ -2292,6 +2292,8 @@ Namespace ViewModels
             _sliderUndoKey = ""
             Dim runFolder = ""
             Dim finished = False
+            ' Nur bei HDR aus fertigen Bildern: das Ergebnis, wie die Anzeige es sonst aus der Datei laese.
+            Dim displaySource As SkiaSharp.SKBitmap = Nothing
             _keepDifferenceForRun = True
             DiscardResult()
             _progressScale = Double.NaN
@@ -2388,10 +2390,13 @@ Namespace ViewModels
                         Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .GhostBasePath = ghostBase, .KnownAlignments = knownHdr, .ShotMasks = masks,
                             .ResultLayers = resultLayers, .AlignmentOffsets = offsets, .AlignmentRegion = region,
                             .DenoiseNote = denoiseNote, .DenoiseComplete = Function() Not _runDenoiseFailed, .AutoStartRecipe = _autoStartRecipe, .CropToCommon = cropToCommon,
+                            .DisplayLongSide = ResultPreviewLongSide,
                             .FrameAligned = Sub(report) ShowProgressFrame(report.Path, HdrTransformOf(report), report.Factor, cancel.Token),
                             .ResultGrowing = Sub(image) ShowGrowingResult(image, cancel.Token)}
                         Dim outcome = Await Task.Run(Function() HdrMergeService.Run(paths, reference, options, progress, cancel.Token, workTarget,
                                                                                    adoptSources:=False, loadFrame:=loader))
+                        displaySource = outcome.DisplaySource
+                        outcome.DisplaySource = Nothing
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
                         _lastHdr = outcome
@@ -2423,7 +2428,7 @@ Namespace ViewModels
                     ProgressPercent = 100
                     Dim map = If(focusStack, _lastStack?.Result?.OriginMap, _lastHdr?.Result?.OriginMap)
                     Dim colors = MarkColorsByFrame(paths)
-                    Dim rendered = Await Task.Run(Function() RenderResultLayers(workTarget, start, map, colors, focusStack))
+                    Dim rendered = Await Task.Run(Function() RenderResultLayers(workTarget, start, map, colors, focusStack, displaySource))
                     ' Auch das Rechnen der Anzeige laesst sich abbrechen; ab hier steht das Ergebnis.
                     cancel.Token.ThrowIfCancellationRequested()
                     ResultBitmap = rendered.Result
@@ -2483,6 +2488,7 @@ Namespace ViewModels
                         _runFrames = Nothing
                         _mergeQueue.Release()
                     End If
+                    displaySource?.Dispose()
                     _cancel = Nothing
                     ProgressBitmap = Nothing
                     ProgressText = ""
@@ -5741,10 +5747,14 @@ Namespace ViewModels
         ''' <summary>Das Ergebnis und seine Ebenen: Karte in den Farben der Liste (ohne Aufnahme grau),
         ''' beim Fokusstapel das Fokus-Peaking des Ergebnisses, bei beiden Arten die bewegten Stellen in
         ''' Rot. Auf einem Hintergrundfaden.</summary>
+        ''' <param name="source">Das Ergebnis aus <see cref="HdrMergeOutcome.DisplaySource"/>; ohne wird die
+        ''' Datei gelesen.</param>
         Friend Shared Function RenderResultLayers(dngPath As String, startRecipe As ImageAdjustments, map As MergeOriginMap,
-                                                  colors As SkiaSharp.SKColor(), focusStack As Boolean) As (Result As Bitmap, Origin As Bitmap, Second As Bitmap, Ghost As Bitmap)
+                                                  colors As SkiaSharp.SKColor(), focusStack As Boolean,
+                                                  Optional source As SkiaSharp.SKBitmap = Nothing) As (Result As Bitmap, Origin As Bitmap, Second As Bitmap, Ghost As Bitmap)
             Dim adjustments = If(startRecipe?.Clone(), If(RawPreviewService.IsCameraRaw(dngPath), ImageAdjustments.ForUneditedRaw(dngPath), New ImageAdjustments()))
-            Using rendered = ImageProcessor.RenderPreviewBitmap(dngPath, adjustments, ResultPreviewLongSide, preferReducedRawDecode:=True)
+            Using rendered = If(source Is Nothing, ImageProcessor.RenderPreviewBitmap(dngPath, adjustments, ResultPreviewLongSide, preferReducedRawDecode:=True),
+                                ImageProcessor.RenderPreviewFromSource(source, dngPath, adjustments))
                 If rendered Is Nothing Then Return (Nothing, Nothing, Nothing, Nothing)
                 Dim result = ImageProcessor.ToAvaloniaBitmap(rendered)
                 Dim origin As Bitmap = Nothing

@@ -8,6 +8,8 @@
 - **Faster focus stacks.** The graphics card now does most of the merging when it is turned on for image editing
   (Windows and Linux) and has enough free memory. With JPEG, PNG and TIFF, the next picture is also read while
   the current one is being merged. Merging such pictures to HDR or a panorama starts a little sooner as well.
+- **Faster HDR and panoramas.** The final panorama reuses the work already done for its preview, and changing the
+  projection updates the preview sooner. HDR merging takes less time as well.
 
 ### Fixes
 

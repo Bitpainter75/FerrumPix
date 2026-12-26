@@ -155,12 +155,13 @@ Namespace Services
         ''' aufgerundet log2 des groessten Werts, hoechstens <see cref="MaxHeadroomStops"/>.</summary>
         Public Shared Function HeadroomStopsFor(image As LinearDngImage) As Integer
             If image?.Pixels Is Nothing Then Return 0
-            Dim largest = 0.0F
-            For Each value In image.Pixels
-                If value > largest AndAlso Single.IsFinite(value) Then largest = value
-            Next
+            Dim largest = image.Pixels.AsParallel().Aggregate(0.0F, AddressOf LargerFinite, AddressOf Math.Max, Function(value) value)
             If largest <= 1.0F Then Return 0
             Return Math.Min(MaxHeadroomStops, CInt(Math.Ceiling(Math.Log(largest, 2.0) - 0.000001)))
+        End Function
+
+        Private Shared Function LargerFinite(largest As Single, value As Single) As Single
+            Return If(value > largest AndAlso Single.IsFinite(value), value, largest)
         End Function
 
         Private Const TagNewSubFileType As Integer = 254
@@ -238,19 +239,29 @@ Namespace Services
         ''' nicht, entsteht die Datei ohne sie, wie bisher.</summary>
         ''' <param name="throwWithoutMemory">Fehlt der Speicher fuer die Datei selbst, kommt die Ausnahme beim
         ''' Aufrufer an, statt dass es bei False bleibt. Fuer die Vorschau gilt das nicht.</param>
+        ''' <param name="prepareRecipe">Bekommt den Pfad der DNG im Zwischenordner und liefert das Rezept der
+        ''' Vorschau statt <paramref name="startRecipe"/>, wenn es sich erst am Ergebnis messen laesst. Nicht
+        ''' gerufen, wenn schon diese DNG nicht entstand. Seine Ausnahmen gehen an den Aufrufer.</param>
         Public Shared Function WriteWithPreview(targetPath As String, image As LinearDngImage, startRecipe As ImageAdjustments,
                                                 Optional cancellation As CancellationToken = Nothing,
                                                 Optional sampleFormat As LinearDngSampleFormat = DefaultSampleFormat,
-                                                Optional throwWithoutMemory As Boolean = False) As Boolean
+                                                Optional throwWithoutMemory As Boolean = False,
+                                                Optional prepareRecipe As Func(Of String, ImageAdjustments) = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
             Dim preview As LinearDngPreview = Nothing
+            Dim headroomStops = HeadroomStopsFor(image)
             Dim probe = Path.Combine(Path.GetTempPath(), "ferrumpix-lineardng-" & Guid.NewGuid().ToString("N") & ".dng")
             Try
                 ' Gleitkomma auch in der Probe: sie soll aussehen wie das Ziel.
                 Dim probeFormat = If(sampleFormat = LinearDngSampleFormat.Float16, sampleFormat, DefaultSampleFormat)
-                If Write(probe, image, probeFormat, HeadroomStopsFor(image), cancellation) Then preview = RenderPreview(probe, startRecipe)
-            Catch ex As Exception
-                DiagnosticLogService.LogException("LinearDngWriter.Preview", ex)
+                If Write(probe, image, probeFormat, headroomStops, cancellation) Then
+                    If prepareRecipe IsNot Nothing Then startRecipe = prepareRecipe(probe)
+                    Try
+                        preview = RenderPreview(probe, startRecipe)
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("LinearDngWriter.Preview", ex)
+                    End Try
+                End If
             Finally
                 Try
                     If File.Exists(probe) Then File.Delete(probe)
@@ -259,7 +270,7 @@ Namespace Services
             End Try
             If cancellation.IsCancellationRequested Then Return False
             If preview Is Nothing Then DiagnosticLogService.LogAlways("LinearDngWriter", "Vorschau nicht gerechnet, DNG ohne Vorschau: " & Path.GetFileName(targetPath))
-            Return Write(targetPath, image, sampleFormat, HeadroomStopsFor(image), cancellation, preview, throwWithoutMemory)
+            Return Write(targetPath, image, sampleFormat, headroomStops, cancellation, preview, throwWithoutMemory)
         End Function
 
         ''' <summary>Die Vorschau einer schon geschriebenen linearen DNG, gerechnet wie ihre Kachel.</summary>

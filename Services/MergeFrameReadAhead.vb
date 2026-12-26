@@ -6,8 +6,9 @@ Imports System.Threading.Tasks
 Namespace Services
 
     ''' <summary>
-    ''' Liest beim Fokusstapel aus fertigen Bildern die naechste Aufnahme, waehrend der Kern die aktuelle
-    ''' rechnet: das Entpacken laeuft auf einem Faden und stand sonst vor jeder Aufnahme allein.
+    ''' Liest beim Fokusstapel aus fertigen Bildern und bei HDR die naechste Aufnahme, waehrend der Kern die
+    ''' aktuelle rechnet: das Lesen laeuft zum groessten Teil auf einem Faden und stand sonst vor jeder
+    ''' Aufnahme allein.
     '''
     ''' <para>EIN DECODE ZUR SELBEN ZEIT: vorausgelesen wird durch <see cref="DecodeGate"/>, hoechstens eine
     ''' Aufnahme, und <see cref="Load"/> wartet sie ab, bevor es selbst liest.</para>
@@ -30,12 +31,15 @@ Namespace Services
         ''' der Rest deckt die Datei und den Decoder.</summary>
         Friend Const ExtraBytesPerPixel As Long = 32
 
-        Private ReadOnly _paths As IReadOnlyList(Of String)
-        Private ReadOnly _read As Func(Of String, LinearDngImage)
+        ''' <summary>Dasselbe fuer eine RAW: ihre Werte (12) und waehrend des Entwickelns die Rohdaten, das
+        ''' Arbeitsbild von LibRaw und dessen Ergebnis mit 16 Bit je Kanal; der Rest deckt die Datei.</summary>
+        Friend Const ExtraRawBytesPerPixel As Long = 36
+
+        Private ReadOnly _read As Func(Of Integer, LinearDngImage)
         Private ReadOnly _next As New Dictionary(Of Integer, Integer)()
         Private ReadOnly _width As Integer
         Private ReadOnly _height As Integer
-        Private ReadOnly _runBytesPerPixel As Long
+        Private ReadOnly _bytesPerPixel As Long
         Private ReadOnly _workingSetAtStart As Long
         Private _pending As Task(Of LinearDngImage)
         Private _pendingIndex As Integer = -1
@@ -57,23 +61,33 @@ Namespace Services
         ''' <param name="runBytesPerPixel">Bedarf des Laufs ohne Vorauslesen, wie in der Vorpruefung.</param>
         Public Sub New(paths As IReadOnlyList(Of String), referenceIndex As Integer, width As Integer, height As Integer,
                        runBytesPerPixel As Long, read As Func(Of String, LinearDngImage))
-            _paths = paths
+            Me.New(StackOrder(paths.Count, referenceIndex), width, height, runBytesPerPixel + ExtraBytesPerPixel, Function(index) read(paths(index)))
+        End Sub
+
+        ''' <param name="order">Die Aufnahmen in der Reihenfolge, in der der Lauf sie holt, jede einmal.</param>
+        ''' <param name="bytesPerPixel">Bedarf des Laufs samt der vorausgelesenen Aufnahme.</param>
+        Public Sub New(order As IReadOnlyList(Of Integer), width As Integer, height As Integer, bytesPerPixel As Long, read As Func(Of Integer, LinearDngImage))
             _read = read
             _width = width
             _height = height
-            _runBytesPerPixel = runBytesPerPixel
+            _bytesPerPixel = bytesPerPixel
             _workingSetAtStart = Environment.WorkingSet
-            ' Die Lesefolge von FocusStackService.Stack: Bezugsaufnahme, von ihr nach hinten, dann nach vorn.
-            Dim previous = referenceIndex
-            For i = referenceIndex + 1 To paths.Count - 1
-                _next(previous) = i
-                previous = i
-            Next
-            For i = referenceIndex - 1 To 0 Step -1
-                _next(previous) = i
-                previous = i
+            For i = 1 To order.Count - 1
+                _next(order(i - 1)) = order(i)
             Next
         End Sub
+
+        ''' <summary>Die Lesefolge von FocusStackService.Stack: Bezugsaufnahme, von ihr nach hinten, dann nach vorn.</summary>
+        Private Shared Function StackOrder(count As Integer, referenceIndex As Integer) As List(Of Integer)
+            Dim order As New List(Of Integer)()
+            For i = referenceIndex To count - 1
+                order.Add(i)
+            Next
+            For i = referenceIndex - 1 To 0 Step -1
+                order.Add(i)
+            Next
+            Return order
+        End Function
 
         ''' <summary>Die Aufnahme <paramref name="index"/>, vorausgelesen oder jetzt gelesen; danach beginnt
         ''' das Lesen der folgenden. Nur vom Faden des Laufs gerufen.</summary>
@@ -85,7 +99,7 @@ Namespace Services
                 If image?.Pixels Is Nothing Then image = Nothing
                 _pending = Nothing
             End If
-            If image Is Nothing Then image = _read(_paths(index))
+            If image Is Nothing Then image = _read(index)
             StartNext(index, image)
             Return image
         End Function
@@ -93,23 +107,28 @@ Namespace Services
         Private Sub StartNext(index As Integer, current As LinearDngImage)
             Dim following As Integer
             If _pending IsNot Nothing OrElse Not _next.TryGetValue(index, following) Then Return
-            If current?.Pixels Is Nothing OrElse current.Width <> _width OrElse current.Height <> _height Then Return
+            If current?.Pixels Is Nothing OrElse Not IsFullSize(current) Then Return
             ' Haelt der Lauf die Schleuse selbst, kaeme das Vorauslesen nie hinein.
             If DecodeGate.IsHeldByCurrentThread OrElse Not HasRoom() Then Return
-            Dim path = _paths(following)
             Dim state As New ReadState()
             _pendingIndex = following
             _pendingState = state
             ' Ein eigener Faden: im Fadenvorrat stuende die Aufnahme hinter den parallelen Schleifen des Kerns.
-            _pending = Task.Factory.StartNew(Function() DecodeGate.Run(Function() If(state.TryLeaveWaiting(), _read(path), Nothing)),
+            _pending = Task.Factory.StartNew(Function() DecodeGate.Run(Function() If(state.TryLeaveWaiting(), _read(following), Nothing)),
                                              CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
         End Sub
+
+        ''' <summary>Hat die Aufnahme die Masse der Vorpruefung? Die nennt bei einer RAW die des Sensors, die
+        ''' Aufnahme einer senkrecht gehaltenen Kamera kommt gedreht.</summary>
+        Private Function IsFullSize(image As LinearDngImage) As Boolean
+            Return (image.Width = _width AndAlso image.Height = _height) OrElse (image.Width = _height AndAlso image.Height = _width)
+        End Function
 
         ''' <summary>Reicht der Speicher fuer den Rest des Laufs UND eine Aufnahme mehr? Was der Prozess seit
         ''' dem Beginn des Laufs dazugenommen hat, ist Teil seines Bedarfs und zaehlt deshalb zum freien
         ''' Speicher; sonst waere der Bedarf mitten im Lauf doppelt gerechnet.</summary>
         Private Function HasRoom() As Boolean
-            Return HasRoom(CLng(_width) * _height * (_runBytesPerPixel + ExtraBytesPerPixel), _workingSetAtStart)
+            Return HasRoom(CLng(_width) * _height * _bytesPerPixel, _workingSetAtStart)
         End Function
 
         ''' <summary>Passen <paramref name="neededBytes"/> fuer einen Lauf, der bei <paramref name="workingSetAtStart"/>

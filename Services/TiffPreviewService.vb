@@ -32,6 +32,8 @@ Namespace Services
         ''' (4 Byte), dazu kommt das Ziel-Bitmap. 400 MP wären damit schon 3,2 GB - solche Dateien
         ''' werden abgewiesen statt den Prozess zu sprengen.</summary>
         Private Const MaxPixels As Long = 300L * 1000L * 1000L
+        ''' <summary>Ein groesseres Farbprofil gilt als kaputt.</summary>
+        Private Const MaxIccBytes As Integer = 16 * 1024 * 1024
 
         ''' <summary>Obergrenze fuer den Lesepuffer EINER Kachel oder Zeile im Gleitkomma-Leser
         ''' (TryReadLinear). 256 MB reichen fuer eine Kachel von 4096 mal 4096 Punkten mit vier
@@ -602,37 +604,59 @@ Namespace Services
             Dim deep = TryDecodeDeep(path)
             If deep Is Nothing Then Return Nothing
             Using deep
-                Dim width = deep.Width
-                Dim height = deep.Height
-                Dim bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul))
-                Try
-                    Dim source = deep.GetPixels()
-                    Dim target = bitmap.GetPixels()
-                    If source = IntPtr.Zero OrElse target = IntPtr.Zero Then
-                        bitmap.Dispose()
-                        Return Nothing
-                    End If
-                    Dim sourceStride = deep.RowBytes
-                    Dim targetStride = bitmap.RowBytes
-                    Threading.Tasks.Parallel.For(0, height,
-                        Sub(y)
-                            Dim deepRow(width * 4 - 1) As Short
-                            Dim row(width * 4 - 1) As Byte
-                            Marshal.Copy(source + y * sourceStride, deepRow, 0, width * 4)
-                            For x = 0 To width - 1
-                                Dim o = x * 4
-                                ' Gerundet, nicht abgeschnitten: 65535 wird 255, 128 wird 0, 129 wird 1.
-                                row(o) = CByte(((deepRow(o + 2) And &HFFFF) + 128) \ 257)
-                                row(o + 1) = CByte(((deepRow(o + 1) And &HFFFF) + 128) \ 257)
-                                row(o + 2) = CByte(((deepRow(o) And &HFFFF) + 128) \ 257)
-                                row(o + 3) = 255
-                            Next
-                            Marshal.Copy(row, 0, target + y * targetStride, width * 4)
-                        End Sub)
-                    Return bitmap
-                Catch
+                Return RoundedTo8Bit(deep)
+            End Using
+        End Function
+
+        ''' <summary>Ein deckendes tiefes Bild auf 8 Bit gerundet, oder Nothing. Die Quelle bleibt beim
+        ''' Aufrufer.</summary>
+        Private Shared Function RoundedTo8Bit(deep As SKBitmap) As SKBitmap
+            Dim width = deep.Width
+            Dim height = deep.Height
+            Dim bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul))
+            Try
+                Dim source = deep.GetPixels()
+                Dim target = bitmap.GetPixels()
+                If source = IntPtr.Zero OrElse target = IntPtr.Zero Then
                     bitmap.Dispose()
                     Return Nothing
+                End If
+                Dim sourceStride = deep.RowBytes
+                Dim targetStride = bitmap.RowBytes
+                Threading.Tasks.Parallel.For(0, height,
+                    Sub(y)
+                        Dim deepRow(width * 4 - 1) As Short
+                        Dim row(width * 4 - 1) As Byte
+                        Marshal.Copy(source + y * sourceStride, deepRow, 0, width * 4)
+                        For x = 0 To width - 1
+                            Dim o = x * 4
+                            ' Gerundet, nicht abgeschnitten: 65535 wird 255, 128 wird 0, 129 wird 1.
+                            row(o) = CByte(((deepRow(o + 2) And &HFFFF) + 128) \ 257)
+                            row(o + 1) = CByte(((deepRow(o + 1) And &HFFFF) + 128) \ 257)
+                            row(o + 2) = CByte(((deepRow(o) And &HFFFF) + 128) \ 257)
+                            row(o + 3) = 255
+                        Next
+                        Marshal.Copy(row, 0, target + y * targetStride, width * 4)
+                    End Sub)
+                Return bitmap
+            Catch
+                bitmap.Dispose()
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Was <see cref="ForeignImageDecoder.TryDecode"/> aus einer TIFF liest, die gerade mit
+        ''' diesen Werten (16 Bit, deckend, aufrecht) und diesem Profil geschrieben wurde: dieselben Schritte
+        ''' ohne die Datei. Nothing, wenn sie auf einem anderen Weg gelesen wuerde. Die Quelle bleibt beim
+        ''' Aufrufer.</summary>
+        Friend Shared Function AsReadBack(written As SKBitmap, icc As Byte()) As SKBitmap
+            If CLng(written.Width) * written.Height > MaxPixels OrElse icc Is Nothing OrElse icc.Length = 0 OrElse icc.Length > MaxIccBytes Then Return Nothing
+            Using profile = SKColorSpace.CreateIcc(icc)
+                Dim managed = ColorManagementService.ToSrgb(written, profile)
+                Try
+                    Return ForeignImageDecoder.ToDecodedFormOrNothing(RoundedTo8Bit(managed))
+                Finally
+                    If Not Object.ReferenceEquals(managed, written) Then managed.Dispose()
                 End Try
             End Using
         End Function
@@ -664,7 +688,7 @@ Namespace Services
                 Dim field = tif.GetField(TiffTag.ICCPROFILE)
                 If field Is Nothing OrElse field.Length < 2 Then Return Nothing
                 Dim length = field(0).ToInt()
-                If length <= 0 OrElse length > 16 * 1024 * 1024 Then Return Nothing
+                If length <= 0 OrElse length > MaxIccBytes Then Return Nothing
                 Dim bytes = field(1).ToByteArray()
                 If bytes Is Nothing OrElse bytes.Length = 0 Then Return Nothing
                 Return SKColorSpace.CreateIcc(bytes)

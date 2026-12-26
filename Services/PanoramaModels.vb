@@ -1,5 +1,6 @@
 Imports System
 Imports System.Collections.Generic
+Imports System.Linq
 
 Namespace Services
 
@@ -173,6 +174,83 @@ Namespace Services
         ''' <summary>Stellen, an denen die Reihe nicht wie der Rest belegt ist, von links nach rechts; auch
         ''' bei einem vollen Kreis moeglich. Leer, wenn alles in Ordnung ist.</summary>
         Public Property Gaps As New List(Of PanoramaGap)()
+
+        ''' <summary>Eine zweite Fassung zum Aendern der eigenen Angaben. Paare, Gruppe und Luecken teilen sich beide,
+        ''' nach dem Ausgleich aendert sie niemand mehr.</summary>
+        Friend Function ShallowCopy() As PanoramaAlignment
+            Return DirectCast(MemberwiseClone(), PanoramaAlignment)
+        End Function
+    End Class
+
+    ''' <summary>
+    ''' Eine bestimmte Lage ohne Projektion und Leinwand, wie die Arbeitsflaeche sie von Lauf zu Lauf behaelt
+    ''' (<see cref="PanoramaPreparedSeries"/>). <see cref="ToAlignment"/> macht daraus die Lage eines Laufs und laesst
+    ''' die behaltene unberuehrt.
+    ''' </summary>
+    Friend NotInheritable Class PanoramaSolution
+        Private ReadOnly _solved As PanoramaAlignment
+
+        Public Sub New(solved As PanoramaAlignment, frames As IReadOnlyList(Of PanoramaFrame), estimatedDistortion As Boolean)
+            _solved = solved
+            Me.Frames = frames
+            Me.EstimatedDistortion = estimatedDistortion
+        End Sub
+
+        ''' <summary>Die kleinen Fassungen, aus denen die Lage stammt.</summary>
+        Public ReadOnly Property Frames As IReadOnlyList(Of PanoramaFrame)
+        ''' <summary>Mit <see cref="PanoramaOptions.EstimateDistortion"/> gerechnet?</summary>
+        Public ReadOnly Property EstimatedDistortion As Boolean
+        ''' <summary>Der gedeckte Bereich; Nothing, wenn keine Projektion ihn abbilden kann.</summary>
+        Public Property Coverage As PanoramaProjection.Coverage
+
+        Public ReadOnly Property Success As Boolean
+            Get
+                Return _solved.Success
+            End Get
+        End Property
+
+        ''' <summary>Die Lage mit der verlangten Projektion.</summary>
+        ''' <param name="reduction">Ueber 1: alles in Punkten der Kopien, deren Punkte so viele volle breit sind (Mittel
+        ''' ueber Felder, ein Rest am Rand faellt weg, <see cref="MergePreviewFrames.Downscale"/>). Die Paare
+        ''' bleiben in vollen Punkten.</param>
+        Public Function ToAlignment(options As PanoramaOptions, reduction As Integer) As PanoramaAlignment
+            Dim result = _solved.ShallowCopy()
+            If Not result.Success Then Return result
+            If reduction > 1 Then
+                Dim first = Frames(result.Group(0))
+                Dim shift = SmallShift(result.CenterShiftX, result.CenterShiftY, first.Width, first.Height, reduction)
+                result.Cameras = result.Cameras.Select(Function(camera) SmallCamera(camera, reduction)).ToArray()
+                result.Frames = Frames.Select(Function(frame) frame.ForSmallCopy(reduction)).ToList()
+                result.FocalLength /= reduction
+                result.InitialFocalLength /= reduction
+                result.HomographyFocalLength /= reduction
+                result.ResidualRms /= reduction
+                result.CenterShiftX = shift.X
+                result.CenterShiftY = shift.Y
+            Else
+                result.Cameras = result.Cameras.ToArray()
+            End If
+            If Coverage IsNot Nothing Then
+                result.Projection = PanoramaProjection.Create(result.Group.Select(Function(i) result.Cameras(i)).ToList(), Coverage,
+                                                              options.Projection, options.MaxCanvasPixels)
+            End If
+            If result.Projection Is Nothing Then result.Failure = PanoramaFailure.ProjectionNotPossible
+            Return result
+        End Function
+
+        Private Shared Function SmallCamera(camera As PanoramaCamera, reduction As Integer) As PanoramaCamera
+            If camera Is Nothing Then Return Nothing
+            Dim shift = SmallShift(camera.ShiftX, camera.ShiftY, camera.Width, camera.Height, reduction)
+            Return New PanoramaCamera With {.Rotation = camera.Rotation, .FocalLength = camera.FocalLength / reduction, .K1 = camera.K1,
+                                            .ShiftX = shift.X, .ShiftY = shift.Y,
+                                            .Width = camera.Width \ reduction, .Height = camera.Height \ reduction}
+        End Function
+
+        ''' <summary>Der Versatz der optischen Mitte in der Kopie. Punkt i der Kopie steht fuer den vollen
+        ''' i * n + (n - 1) / 2; faellt am Rand ein Rest weg, liegt ihre Bildmitte woanders als die volle.</summary>
+        Private Shared Function SmallShift(x As Double, y As Double, width As Integer, height As Integer, reduction As Integer) As (X As Double, Y As Double)
+            Return ((x + (width Mod reduction) / 2.0) / reduction, (y + (height Mod reduction) / 2.0) / reduction)
+        End Function
     End Class
 
 End Namespace

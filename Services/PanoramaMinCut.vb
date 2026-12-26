@@ -1,12 +1,14 @@
 Imports System
 Imports System.Collections.Generic
+Imports System.Threading
 
 Namespace Services
 
     ''' <summary>
     ''' Kleinster Schnitt in einem Graphen, in dem jeder Knoten hoechstens vier Nachbarn hat (Zellen eines
     ''' Rasters), nach Boykov und Kolmogorov (2004): je ein Suchbaum von der Quelle und von der Senke, die nach
-    ''' jedem gefundenen Weg weiterleben. Ein Faden, ganze Zahlen, also immer dasselbe Ergebnis.
+    ''' jedem gefundenen Weg weiterleben. Gerechnet wird auf einem Faden und in ganzen Zahlen, also immer mit
+    ''' demselben Ergebnis. Eintragen duerfen mehrere Faeden zugleich, jeder die Kanten seiner eigenen Knoten.
     ''' </summary>
     Friend NotInheritable Class PanoramaMinCut
         Public Const Directions As Integer = 4
@@ -48,9 +50,10 @@ Namespace Services
         End Sub
 
         ''' <summary>Kosten eines Knotens: <paramref name="whenSource"/>, wenn er auf der Seite der Quelle bleibt,
-        ''' <paramref name="whenSink"/> auf der anderen.</summary>
+        ''' <paramref name="whenSink"/> auf der anderen. Auch aus mehreren Faeden fuer denselben Knoten; die Summe
+        ''' haengt nicht von der Reihenfolge ab.</summary>
         Public Sub AddCost(node As Integer, whenSource As Integer, whenSink As Integer)
-            _terminal(node) += whenSink - whenSource
+            Interlocked.Add(_terminal(node), whenSink - whenSource)
         End Sub
 
         ''' <summary>Kosten, wenn der Knoten bei der Quelle und sein Nachbar bei der Senke liegt.</summary>

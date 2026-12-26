@@ -106,6 +106,10 @@ Namespace Services
         Public Property ResultHeight As Integer
         ''' <summary>Fruehere Ergebnisse als Pinselquelle, die nicht passten (MergeResultLayers).</summary>
         Public Property SkippedResultLayers As New List(Of String)()
+        ''' <summary>Das Ergebnis aus fertigen Bildern, verkleinert fuer die Anzeige
+        ''' (<see cref="HdrMergeOptions.DisplayLongSide"/>), damit die Datei dafuer nicht zurueckgelesen wird;
+        ''' Nothing, wenn der Speicher dafuer knapp war. Besitz beim Aufrufer.</summary>
+        Public Property DisplaySource As SkiaSharp.SKBitmap
         ''' <summary>Fruehere Ergebnisse als Pinselquelle, deren Datei fehlte oder nicht lesbar war (ein Fehler).</summary>
         Public Property UnreadableResultLayers As New List(Of String)()
     End Class
@@ -265,12 +269,28 @@ Namespace Services
                            If(images, Function() FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
                               Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))}).ToList()
             Dim watch As New MergeFrameWatch(referencePath)
-            For Each frame In frames
-                frame.Load = watch.Watch(frame.Path, frame.Load)
+            Dim reads = frames.Select(Function(f) f.Load).ToList()
+            Dim ahead As MergeFrameReadAhead = Nothing
+            For i = 0 To frames.Count - 1
+                Dim index = i
+                ' Die Wache liegt aussen: sie sieht eine Aufnahme erst, wenn der Kern sie holt.
+                frames(i).Load = watch.Watch(frames(i).Path, Function() If(ahead Is Nothing, reads(index)(), ahead.Load(index)))
             Next
+            Dim openAhead As Action(Of IReadOnlyList(Of Integer)) =
+                Sub(order)
+                    ' Entrauscht ein Modell beim Lesen, rechnet es selbst auf allen Kernen oder der Karte.
+                    If Not String.IsNullOrEmpty(options?.DenoiseNote) Then Return
+                    Dim extra = If(images, MergeFrameReadAhead.ExtraBytesPerPixel, MergeFrameReadAhead.ExtraRawBytesPerPixel)
+                    ahead = New MergeFrameReadAhead(order, check.Sources(0).Width, check.Sources(0).Height, BytesPerPixel + extra, Function(index) reads(index)())
+                End Sub
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try
-                Dim result = Merge(frames, referenceIndex, options, progress, cancellation)
+                Dim result As HdrMergeResult
+                Try
+                    result = MergeCore(frames, referenceIndex, options, progress, cancellation, openAhead)
+                Finally
+                    ahead?.Dispose()
+                End Try
                 If result Is Nothing Then
                     outcome.FrameProblem = watch.Problem()
                     DiagnosticLogService.LogAlways("HdrMerge", $"Zusammenfuegen fehlgeschlagen: {Path.GetFileName(outcome.FrameProblem?.Path)} {outcome.FrameProblem?.Kind}")
@@ -286,7 +306,9 @@ Namespace Services
                     ' fertigen Bildern; ohne Objektivkorrektur, Kopfraum und Startrezept.
                     Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
                                          TargetPathFor(paths(0), FileSuffix, FocusStackImageInput.ResultExtension), targetPath)
-                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath) Then
+                    Dim keepDisplay As Action(Of SkiaSharp.SKBitmap, Byte()) =
+                        Sub(written, icc) outcome.DisplaySource = DisplaySourceOf(written, icc, options.DisplayLongSide)
+                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath, written:=If(options.DisplayLongSide > 0, keepDisplay, Nothing)) Then
                         cancellation.ThrowIfCancellationRequested()
                         Return outcome
                     End If
@@ -318,27 +340,37 @@ Namespace Services
                 image.Recipe = ProvenanceText(paths, referenceIndex, options, result, image.LensCorrected)
                 outcome.HeadroomStops = LinearDngWriterService.HeadroomStopsFor(image)
                 Dim limit = CSng(Math.Pow(2.0, outcome.HeadroomStops))
-                outcome.ClippedSamples = image.Pixels.LongCount(Function(v) v > limit)
+                outcome.ClippedSamples = image.Pixels.AsParallel().LongCount(Function(v) v > limit)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), TargetPathFor(paths(0)), targetPath)
                 Dim start = StartRecipeFrom(recipe)
-                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat, throwWithoutMemory:=True) Then
+                ' Automatische Einstellungen als Startrezept (Fahrplan Punkt 1): die Automatik des Editors
+                ' und danach Belichtung, Lichter und Weiss nach dem Kopfraum der DNG (HdrAutoStart), gemessen an
+                ' der DNG im Zwischenordner. So zeigt die eingebettete Vorschau das Rezept, mit dem das Bild
+                ' oeffnet, und das Ziel wird nur einmal geschrieben.
+                Dim auto As ImageAdjustments = Nothing
+                Dim measure As Func(Of String, ImageAdjustments) =
+                    Function(dngPath)
+                        cancellation.ThrowIfCancellationRequested()
+                        Dim measured = If(start?.Clone(), ImageAdjustments.ForUneditedRaw(dngPath))
+                        HdrAutoStart.ApplyTo(measured, dngPath, image, If(options.CropToCommon, MergeCommonCrop.RegionOf(result.CommonRect, image.Width, image.Height), Nothing))
+                        auto = measured
+                        Return measured
+                    End Function
+                Dim automatic = options IsNot Nothing AndAlso options.AutoStartRecipe
+                If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat, throwWithoutMemory:=True,
+                                                               prepareRecipe:=If(automatic, measure, Nothing)) Then
                     cancellation.ThrowIfCancellationRequested()
                     Return outcome
                 End If
-                ' Automatische Einstellungen als Startrezept (Fahrplan Punkt 1): die Automatik des Editors
-                ' und danach Belichtung, Lichter und Weiss nach dem Kopfraum der DNG (HdrAutoStart), an der eben
-                ' geschriebenen DNG. Danach noch einmal geschrieben, damit die eingebettete Vorschau das
-                ' Rezept zeigt, mit dem das Bild oeffnet.
-                If options IsNot Nothing AndAlso options.AutoStartRecipe Then
-                    cancellation.ThrowIfCancellationRequested()
-                    Dim auto = If(start?.Clone(), ImageAdjustments.ForUneditedRaw(target))
-                    HdrAutoStart.ApplyTo(auto, target, image, If(options.CropToCommon, MergeCommonCrop.RegionOf(result.CommonRect, image.Width, image.Height), Nothing))
-                    start = auto
-                    If Not LinearDngWriterService.WriteWithPreview(target, image, start, cancellation, LinearDngWriterService.HdrSampleFormat, throwWithoutMemory:=True) Then
+                If automatic AndAlso auto Is Nothing Then
+                    ' Im Zwischenordner war kein Platz fuer die DNG: am Ziel messen und es noch einmal schreiben.
+                    measure(target)
+                    If Not LinearDngWriterService.WriteWithPreview(target, image, auto, cancellation, LinearDngWriterService.HdrSampleFormat, throwWithoutMemory:=True) Then
                         cancellation.ThrowIfCancellationRequested()
                         Return outcome
                     End If
                 End If
+                If auto IsNot Nothing Then start = auto
                 outcome.Success = True
                 outcome.TargetPath = target
                 outcome.StartRecipe = start
@@ -358,6 +390,22 @@ Namespace Services
                 DiagnosticLogService.LogException("HdrMerge", ex)
                 outcome.NotEnoughMemory = Not outcome.Success AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
                 Return outcome
+            End Try
+        End Function
+
+        ''' <summary>Bedarf fuer <see cref="HdrMergeOutcome.DisplaySource"/> in Byte je Punkt: das Bild mit 16
+        ''' Bit im Farbraum der Anzeige (8) und zweimal mit 8 Bit (8), dazu Luft.</summary>
+        Private Const DisplayBytesPerPixel As Long = 24
+
+        ''' <summary>Die Fassung fuer die Anzeige, solange die Werte noch im Speicher stehen; Nothing bei
+        ''' knappem Speicher oder Fehler, dann liest der Aufrufer die Datei.</summary>
+        Private Shared Function DisplaySourceOf(written As SkiaSharp.SKBitmap, icc As Byte(), longSide As Integer) As SkiaSharp.SKBitmap
+            If AvailableMemoryService.AvailableBytes() < CLng(written.Width) * written.Height * DisplayBytesPerPixel Then Return Nothing
+            Try
+                Return ImageProcessor.PreviewSourceFromWritten(written, icc, longSide)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("HdrMerge.DisplaySource", ex)
+                Return Nothing
             End Try
         End Function
 

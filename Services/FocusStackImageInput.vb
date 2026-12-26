@@ -357,8 +357,11 @@ Namespace Services
         ''' der Bezugsaufnahme. Atomar; False bei Fehler. Ein Abbruch kommt als
         ''' OperationCanceledException heraus, fehlender Speicher als Ausnahme, die
         ''' <see cref="PanoramaMemory.IsShortageOrNoBitmap"/> erkennt; beide hinterlassen keine Datei.</summary>
+        ''' <param name="written">Gerufen, wenn die Datei steht, mit den Werten und dem Profil darin; das Bild
+        ''' gilt nur waehrend des Aufrufs.</param>
         Public Shared Function WriteResult(target As String, image As LinearDngImage, referencePath As String,
-                                           Optional cancellation As CancellationToken = Nothing) As Boolean
+                                           Optional cancellation As CancellationToken = Nothing,
+                                           Optional written As Action(Of SKBitmap, Byte()) = Nothing) As Boolean
             If image Is Nothing OrElse image.Pixels Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return False
             Dim w = image.Width, h = image.Height
             Using bitmap = ImageProcessor.NewDeepBitmap(w, h, SKAlphaType.Opaque)
@@ -388,7 +391,9 @@ Namespace Services
                 If icc Is Nothing OrElse icc.Length < 128 OrElse
                    Not String.Equals(Text.Encoding.ASCII.GetString(icc, 16, 4), "RGB ", StringComparison.Ordinal) Then icc = SrgbIccProfile.Bytes()
                 Dim metadata = ExifBuilderService.CollectFields(referencePath)
-                Return TiffWriterService.WriteWithProfile(target, bitmap, metadata, "", icc, cancellation:=cancellation)
+                If Not TiffWriterService.WriteWithProfile(target, bitmap, metadata, "", icc, cancellation:=cancellation) Then Return False
+                written?.Invoke(bitmap, icc)
+                Return True
             End Using
         End Function
 

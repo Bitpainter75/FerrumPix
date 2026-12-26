@@ -82,6 +82,9 @@ Namespace Services
         ''' 8): nur er traegt zur Suche der Verschiebung und zur Ausrichtung bei; ohne Bereich bitgleich.
         ''' Gemerkte Ausrichtungen gelten nur fuer denselben Bereich, das prueft der Aufrufer.</summary>
         Public Property AlignmentRegion As MergeAlignmentRegion
+        ''' <summary>Laengste Seite, in der der Aufrufer das Ergebnis zeigt: aus fertigen Bildern traegt es dann
+        ''' <see cref="HdrMergeOutcome.DisplaySource"/>. 0 ohne Anzeige.</summary>
+        Public Property DisplayLongSide As Integer
         ''' <summary>Fertige Bilder (Fahrplan Punkt 9): Belichtungsverschmelzung (ExposureFusion) statt
         ''' der Mischung im Licht. Ausrichtung, Faktor und Geistermaske bleiben dieselben.</summary>
         Public Property ExposureFusion As Boolean
@@ -336,6 +339,14 @@ Namespace Services
                                      options As HdrMergeOptions,
                                      Optional progress As Action(Of HdrMergeStage, Integer, Integer) = Nothing,
                                      Optional cancellation As CancellationToken = Nothing) As HdrMergeResult
+            Return MergeCore(frames, referenceIndex, options, progress, cancellation, Nothing)
+        End Function
+
+        ''' <param name="orderKnown">Gerufen vor dem ersten Lesen mit der Reihenfolge, in der die Aufnahmen
+        ''' geholt werden (fuer <see cref="MergeFrameReadAhead"/>); darf Nothing sein.</param>
+        Private Shared Function MergeCore(frames As IReadOnlyList(Of HdrMergeFrame), referenceIndex As Integer, options As HdrMergeOptions,
+                                          progress As Action(Of HdrMergeStage, Integer, Integer), cancellation As CancellationToken,
+                                          orderKnown As Action(Of IReadOnlyList(Of Integer))) As HdrMergeResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             If options Is Nothing Then options = New HdrMergeOptions()
             Dim count = frames.Count
@@ -370,6 +381,7 @@ Namespace Services
 
             progress?.Invoke(HdrMergeStage.Reading, 1, count)
             cancellation.ThrowIfCancellationRequested()
+            orderKnown?.Invoke(order)
             Dim reference = frames(referenceIndex).Load?.Invoke()
             If reference Is Nothing OrElse reference.Pixels Is Nothing Then Return Nothing
             Dim width = reference.Width, height = reference.Height
@@ -959,16 +971,17 @@ Namespace Services
             Dim blocksX = (width + GhostBlock - 1) \ GhostBlock
             Dim half = SoftGhostKernel.Length \ 2
             Dim columns(blocksX * height - 1) As Single
-            For y = 0 To height - 1
-                For bx = 0 To blocksX - 1
-                    Dim sum = 0.0F
-                    For d = -half To half
-                        Dim yy = Math.Min(height - 1, Math.Max(0, y + d))
-                        If ghosts((yy \ GhostBlock) * blocksX + bx) <> 0 Then sum += SoftGhostKernel(d + half)
+            System.Threading.Tasks.Parallel.For(0, height,
+                Sub(y)
+                    For bx = 0 To blocksX - 1
+                        Dim sum = 0.0F
+                        For d = -half To half
+                            Dim yy = Math.Min(height - 1, Math.Max(0, y + d))
+                            If ghosts((yy \ GhostBlock) * blocksX + bx) <> 0 Then sum += SoftGhostKernel(d + half)
+                        Next
+                        columns(y * blocksX + bx) = sum
                     Next
-                    columns(y * blocksX + bx) = sum
-                Next
-            Next
+                End Sub)
             Return columns
         End Function
 

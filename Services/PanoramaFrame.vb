@@ -167,6 +167,18 @@ Namespace Services
                                            .Thumbnail = PanoramaThumbnail.FromImage(image, 2 * factor, parallel)}
         End Function
 
+        ''' <summary>Dieselbe kleine Fassung mit den Massen einer Kopie, deren Punkte <paramref name="reduction"/> volle
+        ''' breit sind, zum Mischen aus dieser Kopie. Ein Block der Farbfassung ist ein ganzes Vielfaches davon
+        ''' (zweimal <see cref="Factor"/>), und beide lassen denselben Rest am Rand weg.</summary>
+        Friend Function ForSmallCopy(reduction As Integer) As PanoramaFrame
+            Dim colors = Thumbnail
+            Return New PanoramaFrame With {
+                .Path = Path, .Width = Width \ reduction, .Height = Height \ reduction, .Factor = Math.Max(1, Factor \ reduction), .Working = Working,
+                .Thumbnail = New PanoramaThumbnail With {.Block = Math.Max(1, colors.Block \ reduction), .Width = colors.Width, .Height = colors.Height,
+                                                         .Pixels = colors.Pixels, .Clipped = colors.Clipped, .WhiteBalance = colors.WhiteBalance,
+                                                         .IsCameraRgb = colors.IsCameraRgb}}
+        End Function
+
         ''' <summary>Der kleinste ganze Faktor, mit dem eine Aufnahme dieser Masse hoechstens
         ''' <see cref="FeatureAlignment.TargetPixels"/> Punkte hat. Vorschau und voller Lauf nehmen beide ihn,
         ''' sonst faenden sie verschiedene Paare.</summary>
