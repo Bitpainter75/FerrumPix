@@ -280,30 +280,6 @@
 
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Auswahlkreis auf der Kachel" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Der Kreis oben rechts zum Auswählen. Mit Nie bleiben ausgewählte Bilder am farbigen Rahmen erkennbar. Mehrere Bilder lassen sich dann mit Tastatur und Maus auswählen, auf einem Touchscreen nicht." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GallerySelectionBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Always}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="SelectionBadge:Always">Immer</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GallerySelectionBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Hover}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="SelectionBadge:Hover">Beim Überfahren</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GallerySelectionBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Never}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="SelectionBadge:Never">Nie</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Metadaten-Symbole auf der Kachel" FontSize="{DynamicResource FP.Font.Body}"/>
                                 <TextBlock Text="Die Symbole für EXIF, IPTC, XMP und ICC." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
@@ -371,78 +347,6 @@
                                         Padding="10,6"
                                         Command="{Binding SetTileMarkCommand}"
                                         CommandParameter="PickBadge:Never">Nie</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Abspielknopf auf der Kachel" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Der Knopf in der Mitte von Videos und Bewegtbildern. Ohne ihn öffnet ein Doppelklick das Video." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryPlayButtonVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Always}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="PlayButton:Always">Immer</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryPlayButtonVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Hover}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="PlayButton:Hover">Beim Überfahren</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryPlayButtonVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Never}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="PlayButton:Never">Nie</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Stapelzeichen auf der Kachel" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Das Zeichen an Serien und RAW+JPEG-Paaren mit der Anzahl der Bilder. Ohne das Zeichen lässt sich ein Stapel über das Menü mit der rechten Maustaste öffnen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryStackBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Always}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="StackBadge:Always">Immer</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryStackBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Hover}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="StackBadge:Hover">Beim Überfahren</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryStackBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Never}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="StackBadge:Never">Nie</Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Spacing="2" HorizontalAlignment="Left" VerticalAlignment="Center" MaxWidth="660" Margin="0,0,40,0">
-                                <TextBlock Text="Zeichen für nicht erreichbare Bilder" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Erscheint an Bildern, deren Laufwerk nicht angeschlossen ist oder deren Ordner fehlt." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryOfflineBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Always}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="OfflineBadge:Always">Immer</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryOfflineBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Hover}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="OfflineBadge:Hover">Beim Überfahren</Button>
-                                <Button Classes="ghost"
-                                        Classes.active="{Binding GalleryOfflineBadgeVisibility, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Never}"
-                                        Padding="10,6"
-                                        Command="{Binding SetTileMarkCommand}"
-                                        CommandParameter="OfflineBadge:Never">Nie</Button>
                             </StackPanel>
                         </Grid>
 

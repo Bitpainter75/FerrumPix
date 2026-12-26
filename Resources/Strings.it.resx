@@ -4010,24 +4010,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Un pollice verde in su per le immagini tenute e un pollice rosso in giù per quelle scartate. Un clic toglie il contrassegno. Le immagini scartate restano attenuate anche senza il simbolo.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Pulsante di riproduzione sulla miniatura</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>Il pulsante al centro dei video e delle immagini animate. Senza di esso, un doppio clic apre il video.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Simbolo della pila sulla miniatura</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>Il simbolo su raffiche e coppie RAW+JPEG con il numero di immagini. Senza di esso, una pila si può aprire dal menu del tasto destro.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Simbolo delle immagini non raggiungibili</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Appare sulle immagini la cui unità non è collegata o la cui cartella manca.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Nitidezza delle raffiche sulla miniatura</value>
   </data>
@@ -4045,12 +4027,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>I pulsanti per visualizzare, regolare ed eliminare, nel browser anche per scaricare.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Cerchio di selezione sulla miniatura</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>Il cerchio in alto a destra per selezionare. Con Mai, le immagini selezionate restano riconoscibili dalla cornice colorata. Più immagini si possono allora selezionare con tastiera e mouse, ma non su un touchscreen.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Al passaggio del mouse</value>

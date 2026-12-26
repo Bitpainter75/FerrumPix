@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>保留的图片显示绿色向上拇指，拒绝的图片显示红色向下拇指。点击可取消标记。即使没有该标记，拒绝的图片仍会变暗。</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>缩略图上的播放按钮</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>视频和动态照片中央的按钮。不显示时，双击即可打开视频。</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>缩略图上的堆叠标记</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>连拍和 RAW+JPEG 组合上显示图片数量的标记。不显示时，可通过右键菜单打开堆叠。</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>无法访问的图片的标记</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>显示在驱动器未连接或文件夹缺失的图片上。</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>缩略图上的连拍清晰度</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>用于查看、调整和删除的按钮，在浏览器中还包括下载。</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>缩略图上的选择圆圈</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>右上角用于选择的圆圈。设为“从不”时，仍可通过彩色边框识别已选图片。此时可用键盘和鼠标选择多张图片，但在触摸屏上不行。</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>悬停时</value>

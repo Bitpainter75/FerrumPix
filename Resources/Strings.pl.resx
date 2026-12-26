@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Zielony kciuk w górę dla zachowanych i czerwony kciuk w dół dla odrzuconych zdjęć. Kliknięcie usuwa oznaczenie. Odrzucone zdjęcia pozostają przyciemnione także bez znaku.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Przycisk odtwarzania na kafelku</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>Przycisk pośrodku filmów i ruchomych zdjęć. Bez niego film otwiera dwukrotne kliknięcie.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Znak stosu na kafelku</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>Znak na seriach i parach RAW+JPEG z liczbą zdjęć. Bez niego stos można otworzyć z menu pod prawym przyciskiem myszy.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Znak niedostępnych zdjęć</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Pojawia się na zdjęciach, których dysk nie jest podłączony lub których folderu brakuje.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Ostrość w seriach na kafelku</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Przyciski do wyświetlania, dostosowania i usuwania, w przeglądarce także do pobierania.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Kółko wyboru na kafelku</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>Kółko w prawym górnym rogu do zaznaczania. Przy ustawieniu Nigdy zaznaczone zdjęcia nadal można rozpoznać po kolorowej ramce. Wiele zdjęć można wtedy zaznaczyć klawiaturą i myszą, ale nie na ekranie dotykowym.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Po najechaniu</value>

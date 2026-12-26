@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Tutulan resimler için yeşil yukarı başparmak, reddedilenler için kırmızı aşağı başparmak. Tıklamak işareti kaldırır. Reddedilen resimler işaret olmadan da soluk kalır.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Karodaki oynatma düğmesi</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>Videoların ve hareketli resimlerin ortasındaki düğme. Düğme yoksa çift tıklama videoyu açar.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Karodaki yığın işareti</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>Serilerde ve RAW+JPEG çiftlerinde resim sayısını gösteren işaret. İşaret yoksa yığın sağ tık menüsünden açılabilir.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Erişilemeyen resimlerin işareti</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Sürücüsü bağlı olmayan veya klasörü eksik olan resimlerde görünür.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Karoda serilerin keskinliği</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Görüntüleme, ayarlama ve silme düğmeleri, tarayıcıda ayrıca indirme düğmesi.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Karodaki seçim dairesi</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>Seçmek için sağ üstteki daire. Asla seçildiğinde seçili resimler renkli çerçevelerinden yine tanınır. Birden çok resim bu durumda klavye ve fareyle seçilebilir, dokunmatik ekranda seçilemez.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Üzerine gelince</value>

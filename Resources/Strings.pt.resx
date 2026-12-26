@@ -4009,24 +4009,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Um polegar verde para cima nas imagens mantidas e um polegar vermelho para baixo nas rejeitadas. Um clique retira a marcação. As imagens rejeitadas continuam esbatidas mesmo sem a marca.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Botão de reprodução no bloco</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>O botão no centro dos vídeos e das imagens em movimento. Sem ele, um duplo clique abre o vídeo.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Marca de pilha no bloco</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>A marca nas séries e nos pares RAW+JPEG com o número de imagens. Sem ela, uma pilha pode ser aberta pelo menu do botão direito.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Marca de imagens inacessíveis</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Aparece nas imagens cuja unidade não está ligada ou cuja pasta falta.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Nitidez em séries no bloco</value>
   </data>
@@ -4044,12 +4026,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Os botões para ver, ajustar e eliminar, no navegador também para transferir.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Círculo de seleção no bloco</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>O círculo no canto superior direito para selecionar. Com Nunca, as imagens selecionadas continuam reconhecíveis pela moldura colorida. Várias imagens podem então ser selecionadas com o teclado e o rato, mas não num ecrã tátil.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Ao passar o rato</value>

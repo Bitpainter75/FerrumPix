@@ -4011,24 +4011,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>A green thumbs up for kept and a red thumbs down for rejected pictures. Clicking it removes the mark. Rejected pictures stay dimmed even without it.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Play button on the tile</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>The button in the middle of videos and motion pictures. Without it, a double-click opens the video.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Stack badge on the tile</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>The badge on bursts and RAW+JPEG pairs with the number of pictures. Without it, a stack can be opened from the right-click menu.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Mark for unreachable pictures</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Appears on pictures whose drive is not connected or whose folder is missing.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Sharpness in bursts on the tile</value>
   </data>
@@ -4046,12 +4028,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>The buttons to view, adjust and delete, and in the browser also to download.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Selection circle on the tile</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>The circle at the top right for selecting. With Never, selected pictures can still be recognized by their colored frame. Several pictures can then be selected with the keyboard and mouse, but not on a touchscreen.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>On hover</value>

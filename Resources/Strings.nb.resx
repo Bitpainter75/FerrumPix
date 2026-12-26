@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>En grønn tommel opp for beholdte og en rød tommel ned for forkastede bilder. Et klikk fjerner merkingen. Forkastede bilder forblir nedtonet også uten merket.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Avspillingsknapp på ruten</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>Knappen midt på videoer og levende bilder. Uten den åpner et dobbeltklikk videoen.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Stabelmerke på ruten</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>Merket på serier og RAW+JPEG-par med antall bilder. Uten merket kan en stabel åpnes fra høyreklikkmenyen.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Merke for utilgjengelige bilder</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Vises på bilder der stasjonen ikke er tilkoblet eller mappen mangler.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Skarphet i serier på ruten</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Knappene for å vise, justere og slette, i nettleseren også for å laste ned.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Valgsirkel på ruten</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>Sirkelen øverst til høyre for å velge. Med Aldri kjennes valgte bilder fortsatt igjen på den fargede rammen. Flere bilder kan da velges med tastatur og mus, men ikke på en berøringsskjerm.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Ved peking</value>

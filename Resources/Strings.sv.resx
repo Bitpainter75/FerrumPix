@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>En grön tumme upp för behållna och en röd tumme ner för avvisade bilder. Ett klick tar bort markeringen. Avvisade bilder förblir nedtonade även utan märket.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Uppspelningsknapp på rutan</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>Knappen mitt på videor och rörliga bilder. Utan den öppnar ett dubbelklick videon.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Stapelmärke på rutan</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>Märket på serier och RAW+JPEG-par med antalet bilder. Utan märket kan en stapel öppnas via högerklicksmenyn.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Märke för oåtkomliga bilder</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Visas på bilder vars enhet inte är ansluten eller vars mapp saknas.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Skärpa i serier på rutan</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Knapparna för att visa, justera och ta bort, i webbläsaren även för att ladda ner.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Markeringscirkel på rutan</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>Cirkeln uppe till höger för att välja. Med Aldrig känns valda bilder fortfarande igen på den färgade ramen. Flera bilder kan då väljas med tangentbord och mus, men inte på en pekskärm.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Vid hovring</value>

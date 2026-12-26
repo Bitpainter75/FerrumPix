@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>보관한 사진에는 초록색 엄지 위로, 제외한 사진에는 빨간색 엄지 아래로 표시합니다. 클릭하면 표시가 해제됩니다. 제외한 사진은 표시가 없어도 흐리게 보입니다.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>타일의 재생 버튼</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>동영상과 움직이는 사진 가운데에 있는 버튼입니다. 버튼이 없으면 두 번 클릭하여 동영상을 엽니다.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>타일의 스택 표시</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>연속 촬영과 RAW+JPEG 쌍에 사진 수를 보여 주는 표시입니다. 표시가 없으면 마우스 오른쪽 버튼 메뉴에서 스택을 열 수 있습니다.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>접근할 수 없는 사진 표시</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>드라이브가 연결되지 않았거나 폴더가 없는 사진에 나타납니다.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>타일의 연속 촬영 선명도</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>보기, 조정, 삭제 버튼이며 브라우저에서는 다운로드 버튼도 포함됩니다.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>타일의 선택 원</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>오른쪽 위에 있는 선택용 원입니다. 안 함으로 두어도 선택한 사진은 색 테두리로 알아볼 수 있습니다. 이때 여러 사진은 키보드와 마우스로 선택할 수 있지만 터치스크린에서는 선택할 수 없습니다.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>마우스를 올렸을 때</value>

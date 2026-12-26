@@ -2022,8 +2022,8 @@
     <!-- EINSTELLUNG "Fotowand: Symbole nur beim Ueberfahren" (Klasse badges-on-hover an der Kachel,
          nur in der Fotowand gesetzt). Versteckt die Aufsaetze, auch die auf badge-always gestellten,
          dazu Auswahlkreis und Abspielknopf. Zeichen mit der Klasse state-mark bleiben stehen: sie
-         sagen etwas ueber den Zustand des Bildes (Behalten und Verworfen, Stapel, nicht
-         erreichbar, Schaerfe in Serien). DIE REIHENFOLGE TRAEGT: das Verstecken steht hinter
+         sagen etwas ueber den Zustand des Bildes (Behalten und Verworfen, Schaerfe
+         in Serien). DIE REIHENFOLGE TRAEGT: das Verstecken steht hinter
          badge-always und gewinnt damit, das Zeigen beim Ueberfahren steht dahinter und gewinnt
          wiederum gegen das Verstecken. -->
     <Style Selector="Border.thumb-card.badges-on-hover :is(Control).gallery-toggle-badge.badge-always:not(.state-mark), Border.thumb-card.badges-on-hover Button.selection-badge-hit, Border.thumb-card.badges-on-hover Button.video-play-badge">
@@ -2461,10 +2461,6 @@
         <Setter Property="Opacity" Value="0"/>
     </Style>
     <Style Selector="Border.thumb-card:pointerover Button.selection-badge.compact">
-        <Setter Property="Opacity" Value="1"/>
-    </Style>
-    <!-- Auf "Immer" gestellt steht der leere Kreis auch im Ruhezustand da. -->
-    <Style Selector="Border.selection-badge-dot.badge-always, Button.selection-badge.compact.badge-always">
         <Setter Property="Opacity" Value="1"/>
     </Style>
     <Style Selector="Border.selection-badge-dot.active">

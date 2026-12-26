@@ -2768,16 +2768,11 @@
                                                          Laufwerk, gestrichelter Ordner fuer einen Ordner,
                                                          den es nicht mehr gibt), auf einer
                                                          Pille in den Flaechenfarben des Themas, damit er in
-                                                         allen vier Themen steht. Kein Knopf; steht er auf
-                                                         "Immer", ist er es auch in der Fotowand. -->
-                                                    <Border Classes="offline-badge gallery-toggle-badge state-mark" Classes.badge-always="{Binding DataContext.OfflineBadgeAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                         allen vier Themen steht. Kein Knopf und unabhaengig
+                                                         von Einstellungen, auch in der Fotowand immer sichtbar. -->
+                                                    <Border Classes="offline-badge"
+                                                            IsVisible="{Binding IsOffline}"
                                                             ToolTip.Tip="{Binding OfflineTip}">
-                                                        <Border.IsVisible>
-                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                                <Binding Path="IsOffline"/>
-                                                                <Binding Path="DataContext.ShowTileOfflineBadge" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                            </MultiBinding>
-                                                        </Border.IsVisible>
                                                         <Panel>
                                                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plugs.svg"
                                                                            Width="16" Height="16"
@@ -2833,11 +2828,9 @@
                                                      auf der Kachel; ein Klick oeffnet das Bild, und der
                                                      Betrachter spielt den Film gleich ab
                                                      (ViewerViewModel.RequestMotionOnOpen). -->
-                                                <icons:DeferredPart Load="{Binding ShowsMotionPlayBadge}"
-                                                                    IsVisible="{Binding DataContext.ShowTilePlayButton, RelativeSource={RelativeSource AncestorType=UserControl}}"><Template>
+                                                <icons:DeferredPart Load="{Binding ShowsMotionPlayBadge}"><Template>
                                                 <Button IsVisible="{Binding ShowsMotionPlayBadge}"
-                                                        Classes="video-play-badge gallery-toggle-badge"
-                                                        Classes.badge-always="{Binding DataContext.PlayButtonAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        Classes="video-play-badge"
                                                         Width="46" Height="46"
                                                         CornerRadius="23"
                                                         HorizontalAlignment="Center"
@@ -2853,11 +2846,9 @@
                                                                    IconBrush="{DynamicResource FP.OnAccent}"/>
                                                 </Button>
                                                 </Template></icons:DeferredPart>
-                                                <icons:DeferredPart Load="{Binding IsVideoFile}"
-                                                                    IsVisible="{Binding DataContext.ShowTilePlayButton, RelativeSource={RelativeSource AncestorType=UserControl}}"><Template>
+                                                <icons:DeferredPart Load="{Binding IsVideoFile}"><Template>
                                                 <Button IsVisible="{Binding IsVideoFile}"
-                                                        Classes="video-play-badge gallery-toggle-badge"
-                                                        Classes.badge-always="{Binding DataContext.PlayButtonAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        Classes="video-play-badge"
                                                         Width="46" Height="46"
                                                         CornerRadius="23"
                                                         HorizontalAlignment="Center"
@@ -2882,19 +2873,13 @@
                                                 <Button Classes="selection-badge-hit"
                                                         Width="28"
                                                         Height="28"
+                                                        IsVisible="{Binding IsSelectableEntry}"
                                                         HorizontalAlignment="Right"
                                                         VerticalAlignment="Top"
                                                         Margin="2,6,2,2"
                                                         Click="OnSelectionBadgeClick"
                                                         ToolTip.Tip="Auswählen">
-                                                    <Button.IsVisible>
-                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                            <Binding Path="IsSelectableEntry"/>
-                                                            <Binding Path="DataContext.ShowTileSelectionBadge" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                        </MultiBinding>
-                                                    </Button.IsVisible>
                                                     <Border Classes="selection-badge-dot"
-                                                            Classes.badge-always="{Binding DataContext.SelectionBadgeAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             Classes.active="{Binding IsSelected}"
                                                             Width="22" Height="22"
                                                             HorizontalAlignment="Center"
@@ -2921,10 +2906,8 @@
                                                      die Knoepfe links (gallery-hover-actions): beide
                                                      sind 30 hoch, ihre Mitten liegen auf einer Linie
                                                      (oben 5, siehe die Reihe Verworfen/Bearbeitet). -->
-                                                <icons:DeferredPart Load="{Binding HasStackBadge}" ZIndex="3"
-                                                                    IsVisible="{Binding DataContext.ShowTileStackBadge, RelativeSource={RelativeSource AncestorType=UserControl}}"><Template>
-                                                <Button Classes="gallery-overlay-btn stack-badge tile-action-hit gallery-toggle-badge state-mark"
-                                                        Classes.badge-always="{Binding DataContext.StackBadgeAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                <icons:DeferredPart Load="{Binding HasStackBadge}" ZIndex="3"><Template>
+                                                <Button Classes="gallery-overlay-btn stack-badge tile-action-hit"
                                                         Classes.expanded="{Binding IsStackExpanded}"
                                                         IsVisible="{Binding HasStackBadge}"
                                                         HorizontalAlignment="Right"
@@ -3453,20 +3436,14 @@
                                                                HorizontalAlignment="Center"
                                                                VerticalAlignment="Center"
                                                                IconBrush="{DynamicResource FP.Accent}"/>
-                                                <Button Classes="video-play-badge gallery-toggle-badge"
-                                                        Classes.badge-always="{Binding DataContext.PlayButtonAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                <Button IsVisible="{Binding IsVideoFile}"
+                                                        Classes="video-play-badge"
                                                         Width="26" Height="26"
                                                         CornerRadius="13"
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Center"
                                                         Click="OnVideoPlayBadgeClick"
                                                         ToolTip.Tip="Abspielen">
-                                                    <Button.IsVisible>
-                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                            <Binding Path="IsVideoFile"/>
-                                                            <Binding Path="DataContext.ShowTilePlayButton" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                        </MultiBinding>
-                                                    </Button.IsVisible>
                                                     <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/play.svg"
                                                                    Width="18" Height="18"
                                                                    HorizontalAlignment="Center"
@@ -3474,21 +3451,15 @@
                                                                    IconBrush="{DynamicResource FP.OnAccent}"/>
                                                 </Button>
                                                 <Button Classes="selection-badge compact"
-                                                        Classes.badge-always="{Binding DataContext.SelectionBadgeAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         Width="22"
                                                         Height="22"
+                                                        IsVisible="{Binding IsSelectableEntry}"
                                                         Classes.active="{Binding IsSelected}"
                                                         HorizontalAlignment="Right"
                                                         VerticalAlignment="Top"
                                                         Margin="4"
                                                         Click="OnSelectionBadgeClick"
                                                         ToolTip.Tip="Auswählen">
-                                                    <Button.IsVisible>
-                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                            <Binding Path="IsSelectableEntry"/>
-                                                            <Binding Path="DataContext.ShowTileSelectionBadge" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                        </MultiBinding>
-                                                    </Button.IsVisible>
                                                     <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/check.svg"
                                                                    Width="18"
                                                                    Height="18"
@@ -3506,14 +3477,9 @@
                                                     <!-- Nicht erreichbar: dasselbe Zeichen wie auf der Kachel, vor
                                                          dem Namen und nicht unter den Aufsaetzen, die erst beim
                                                          Ueberfahren erscheinen. -->
-                                                    <Border Classes="offline-badge gallery-toggle-badge state-mark" Classes.badge-always="{Binding DataContext.OfflineBadgeAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,8,0"
+                                                    <Border Classes="offline-badge" Margin="0,0,8,0"
+                                                            IsVisible="{Binding IsOffline}"
                                                             ToolTip.Tip="{Binding OfflineTip}">
-                                                        <Border.IsVisible>
-                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                                <Binding Path="IsOffline"/>
-                                                                <Binding Path="DataContext.ShowTileOfflineBadge" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                            </MultiBinding>
-                                                        </Border.IsVisible>
                                                         <Panel>
                                                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plugs.svg"
                                                                            Width="16" Height="16"
@@ -3530,14 +3496,9 @@
                                                         </Panel>
                                                     </Border>
                                                     <!-- Bewegtbild, wie auf der Kachel. -->
-                                                    <Border Classes="motion-badge gallery-toggle-badge" Classes.badge-always="{Binding DataContext.PlayButtonAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,0,6,0"
+                                                    <Border Classes="motion-badge" Margin="0,0,6,0"
+                                                            IsVisible="{Binding HasMotionBadge}"
                                                             ToolTip.Tip="{Binding MotionBadgeTip}">
-                                                        <Border.IsVisible>
-                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                                <Binding Path="HasMotionBadge"/>
-                                                                <Binding Path="DataContext.ShowTilePlayButton" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                            </MultiBinding>
-                                                        </Border.IsVisible>
                                                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/play-circle.svg"
                                                                        Width="16" Height="16"
                                                                        IconBrush="{DynamicResource FP.Accent}"
@@ -3554,20 +3515,14 @@
                                                            TextTrimming="CharacterEllipsis"/>
                                                 <!-- In der Zeile kleiner als auf der Kachel: die Zeile ist knapp. -->
                                                 <Button Grid.Column="2"
-                                                        Classes="gallery-overlay-btn stack-badge tile-action-hit gallery-toggle-badge state-mark"
-                                                        Classes.badge-always="{Binding DataContext.StackBadgeAlwaysVisible, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        Classes="gallery-overlay-btn stack-badge tile-action-hit"
                                                         Height="24" MinWidth="28" Padding="6,0" CornerRadius="12"
                                                         Classes.expanded="{Binding IsStackExpanded}"
+                                                        IsVisible="{Binding HasStackBadge}"
                                                         VerticalAlignment="Center"
                                                         Margin="8,0,0,0"
                                                         Click="OnStackBadgeClick"
                                                         ToolTip.Tip="Stapel auf- oder zuklappen">
-                                                    <Button.IsVisible>
-                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                            <Binding Path="HasStackBadge"/>
-                                                            <Binding Path="DataContext.ShowTileStackBadge" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                                        </MultiBinding>
-                                                    </Button.IsVisible>
                                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                                         <icons:ShadowedSvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/stack.svg"
                                                                        Width="18" Height="18"

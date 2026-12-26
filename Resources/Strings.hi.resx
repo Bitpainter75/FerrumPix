@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>रखी गई तस्वीरों के लिए हरा अंगूठा ऊपर और अस्वीकृत तस्वीरों के लिए लाल अंगूठा नीचे। क्लिक करने से चिह्न हट जाता है। अस्वीकृत तस्वीरें चिह्न के बिना भी धुंधली रहती हैं।</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>टाइल पर चलाने का बटन</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>वीडियो और चलती तस्वीरों के बीच का बटन। इसके बिना डबल-क्लिक से वीडियो खुलता है।</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>टाइल पर स्टैक का चिह्न</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>श्रृंखलाओं और RAW+JPEG जोड़ियों पर तस्वीरों की संख्या वाला चिह्न। इसके बिना स्टैक दाएँ क्लिक के मेनू से खोला जा सकता है।</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>पहुँच से बाहर तस्वीरों का चिह्न</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>उन तस्वीरों पर दिखता है जिनकी ड्राइव जुड़ी नहीं है या जिनका फ़ोल्डर नहीं है।</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>टाइल पर श्रृंखला की तीक्ष्णता</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>देखने, समायोजित करने और हटाने के बटन, ब्राउज़र में डाउनलोड करने का भी।</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>टाइल पर चयन का घेरा</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>चुनने के लिए ऊपर दाईं ओर का घेरा। "कभी नहीं" पर भी चुनी हुई तस्वीरें रंगीन फ़्रेम से पहचानी जाती हैं। तब कई तस्वीरें कीबोर्ड और माउस से चुनी जा सकती हैं, टचस्क्रीन पर नहीं।</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>माउस ले जाने पर</value>

@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>残す画像には緑の親指を上に、除外した画像には赤い親指を下に向けたマークを表示します。クリックするとマークが外れます。除外した画像はマークがなくても暗く表示されます。</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>タイルの再生ボタン</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>動画とモーションフォトの中央にあるボタンです。表示しない場合は、ダブルクリックで動画を開きます。</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>タイルのスタックマーク</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>連写と RAW+JPEG の組に付く、画像の枚数を示すマークです。表示しない場合は、右クリックメニューからスタックを開けます。</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>アクセスできない画像のマーク</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>ドライブが接続されていない画像や、フォルダーが見つからない画像に表示されます。</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>タイルの連写のシャープネス</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>表示、調整、削除のボタンです。ブラウザーではダウンロードのボタンも含みます。</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>タイルの選択サークル</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>右上にある選択用の丸です。「しない」にしても、選択した画像は色付きの枠で見分けられます。その場合、複数の画像はキーボードとマウスで選択でき、タッチスクリーンでは選択できません。</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>ホバー時</value>

@@ -5,10 +5,9 @@
 - **No more pause at the first slider.** The first time you moved a light or color slider after starting FerrumPix on
   Linux, the picture could freeze for about a second when the graphics card was in use. The preparation for this now
   runs in the background.
-- **Choose what appears on gallery tiles.** Under Settings, Gallery, every mark and button on the tile can be shown
-  always, only on hover or never: stars, heart, quick actions, selection circle, metadata icons, the marks for edited,
-  kept, rejected and unreachable pictures, play button, stack badge and the sharpness of a burst. Your previous
-  settings stay as they were. Thanks to nwgat for the idea and the first version.
+- **Choose what appears on gallery tiles.** Under Settings, Gallery, these can be shown always, only on hover or
+  never: stars, heart, quick actions, metadata icons, the marks for edited, kept and rejected pictures, and the
+  sharpness of a burst. Your previous settings stay as they were. Thanks to nwgat for the idea and the first version.
 
 ## 1.0.6
 

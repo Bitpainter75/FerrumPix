@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Jempol hijau ke atas untuk gambar yang disimpan dan jempol merah ke bawah untuk gambar yang ditolak. Mengekliknya menghapus tanda. Gambar yang ditolak tetap redup meski tanpa tanda.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Tombol putar pada ubin</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>Tombol di tengah video dan gambar bergerak. Tanpanya, klik ganda membuka video.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Tanda tumpukan pada ubin</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>Tanda pada rangkaian dan pasangan RAW+JPEG dengan jumlah gambar. Tanpanya, tumpukan dapat dibuka lewat menu klik kanan.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Tanda gambar yang tidak terjangkau</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Muncul pada gambar yang drive-nya tidak terhubung atau yang foldernya tidak ada.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Ketajaman rangkaian pada ubin</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Tombol untuk melihat, menyesuaikan, dan menghapus, di browser juga untuk mengunduh.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Lingkaran pilihan pada ubin</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>Lingkaran di kanan atas untuk memilih. Dengan Tidak pernah, gambar yang dipilih tetap dikenali dari bingkai berwarnanya. Beberapa gambar lalu dapat dipilih dengan papan ketik dan tetikus, tetapi tidak di layar sentuh.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Saat tetikus melintas</value>

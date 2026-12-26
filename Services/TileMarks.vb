@@ -4,7 +4,8 @@ Imports System.Collections.Generic
 Namespace Services
 
     ''' <summary>Die Zeichen und Knoepfe auf einer Galeriekachel und einer Listenzeile, und wann jedes
-    ''' erscheint: "Always", "Hover" (erst beim Ueberfahren) oder "Never".
+    ''' erscheint: "Always", "Hover" (erst beim Ueberfahren) oder "Never". Auswahlkreis, Abspielknopf,
+    ''' Stapelzeichen und das Zeichen fuer nicht erreichbare Bilder gehoeren nicht dazu, sie haben ihr festes Verhalten.
     '''
     ''' GESPEICHERT sind je Zeichen zwei Schalter in AppSettings: ob es das Zeichen ueberhaupt gibt und
     ''' ob es immer zu sehen ist. Einige davon standen schon in den Einstellungen, bevor es die drei
@@ -22,19 +23,15 @@ Namespace Services
         Public Const RatingStars As String = "RatingStars"
         Public Const FavoriteButton As String = "FavoriteButton"
         Public Const QuickActions As String = "QuickActions"
-        Public Const SelectionBadge As String = "SelectionBadge"
         Public Const MetadataBadges As String = "MetadataBadges"
         Public Const EditedBadge As String = "EditedBadge"
         Public Const PickBadge As String = "PickBadge"
-        Public Const PlayButton As String = "PlayButton"
-        Public Const StackBadge As String = "StackBadge"
-        Public Const OfflineBadge As String = "OfflineBadge"
         Public Const SeriesSharpness As String = "SeriesSharpness"
 
         ''' <summary>Alle Zeichen in der Reihenfolge der Einstellungsseite.</summary>
         Public Shared ReadOnly Property All As IReadOnlyList(Of String) = {
-            RatingStars, FavoriteButton, QuickActions, SelectionBadge, MetadataBadges, EditedBadge,
-            PickBadge, PlayButton, StackBadge, OfflineBadge, SeriesSharpness}
+            RatingStars, FavoriteButton, QuickActions, MetadataBadges, EditedBadge,
+            PickBadge, SeriesSharpness}
 
         ''' <summary>Die Stufe aller Zeichen aus den Einstellungen.</summary>
         Public Shared Function Read(settings As AppSettings) As Dictionary(Of String, String)
@@ -63,13 +60,9 @@ Namespace Services
                 Case RatingStars : Return (s.GalleryShowRatingStars, s.GalleryRatingBadgesAlwaysVisible)
                 Case FavoriteButton : Return (s.GalleryShowFavoriteButton, s.GalleryFavoriteBadgeAlwaysVisible)
                 Case QuickActions : Return (s.GalleryShowQuickActions, s.GalleryQuickActionsAlwaysVisible)
-                Case SelectionBadge : Return (s.GalleryShowSelectionBadge, s.GallerySelectionBadgeAlwaysVisible)
                 Case MetadataBadges : Return (s.GalleryShowMetadataBadges, s.GalleryMetadataBadgesAlwaysVisible)
                 Case EditedBadge : Return (s.GalleryEditedBadge, s.GalleryEditedBadgeAlwaysVisible)
                 Case PickBadge : Return (s.GalleryPickBadge, s.GalleryPickBadgeAlwaysVisible)
-                Case PlayButton : Return (s.GalleryShowPlayButton, s.GalleryPlayButtonAlwaysVisible)
-                Case StackBadge : Return (s.GalleryShowStackBadge, s.GalleryStackBadgeAlwaysVisible)
-                Case OfflineBadge : Return (s.GalleryShowOfflineBadge, s.GalleryOfflineBadgeAlwaysVisible)
                 Case SeriesSharpness : Return (s.GalleryShowSeriesSharpness, s.GallerySeriesSharpnessAlwaysVisible)
                 Case Else : Throw New ArgumentOutOfRangeException(NameOf(mark))
             End Select
@@ -86,9 +79,6 @@ Namespace Services
                 Case QuickActions
                     s.GalleryShowQuickActions = shown
                     s.GalleryQuickActionsAlwaysVisible = alwaysVisible
-                Case SelectionBadge
-                    s.GalleryShowSelectionBadge = shown
-                    s.GallerySelectionBadgeAlwaysVisible = alwaysVisible
                 Case MetadataBadges
                     s.GalleryShowMetadataBadges = shown
                     s.GalleryMetadataBadgesAlwaysVisible = alwaysVisible
@@ -98,15 +88,6 @@ Namespace Services
                 Case PickBadge
                     s.GalleryPickBadge = shown
                     s.GalleryPickBadgeAlwaysVisible = alwaysVisible
-                Case PlayButton
-                    s.GalleryShowPlayButton = shown
-                    s.GalleryPlayButtonAlwaysVisible = alwaysVisible
-                Case StackBadge
-                    s.GalleryShowStackBadge = shown
-                    s.GalleryStackBadgeAlwaysVisible = alwaysVisible
-                Case OfflineBadge
-                    s.GalleryShowOfflineBadge = shown
-                    s.GalleryOfflineBadgeAlwaysVisible = alwaysVisible
                 Case SeriesSharpness
                     s.GalleryShowSeriesSharpness = shown
                     s.GallerySeriesSharpnessAlwaysVisible = alwaysVisible

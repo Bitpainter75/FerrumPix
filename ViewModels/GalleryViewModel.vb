@@ -1880,8 +1880,8 @@ Namespace ViewModels
         ' ZEICHEN UND KNOEPFE AUF DER KACHEL (Services.TileMarks), von den Vorlagen der Kachel und der
         ' Listenzeile per RelativeSource gelesen. "ShowTile..." falsch nimmt das Zeichen ganz weg
         ' (IsVisible), damit es auch weder Klick noch Tastatur annimmt; "...AlwaysVisible" setzt die
-        ' Klasse badge-always, ohne sie erscheint das Zeichen erst beim Ueberfahren. Eine Auswahl
-        ' bleibt auch ohne den Kreis am Akzentrahmen zu sehen.
+        ' Klasse badge-always, ohne sie erscheint das Zeichen erst beim Ueberfahren. Auswahlkreis,
+        ' Abspielknopf, Stapelzeichen und "nicht erreichbar" gehoeren nicht dazu, sie haben ihr festes Verhalten.
 
         Public ReadOnly Property ShowTileRatingStars As Boolean
             Get
@@ -1927,18 +1927,6 @@ Namespace ViewModels
             End Get
         End Property
 
-        Public ReadOnly Property ShowTileSelectionBadge As Boolean
-            Get
-                Return _tileMarks(TileMarks.SelectionBadge) <> TileMarks.Never
-            End Get
-        End Property
-
-        Public ReadOnly Property SelectionBadgeAlwaysVisible As Boolean
-            Get
-                Return _tileMarks(TileMarks.SelectionBadge) = TileMarks.Always
-            End Get
-        End Property
-
         Public ReadOnly Property ShowTileMetadataBadges As Boolean
             Get
                 Return _tileMarks(TileMarks.MetadataBadges) <> TileMarks.Never
@@ -1979,42 +1967,6 @@ Namespace ViewModels
             End Get
         End Property
 
-        Public ReadOnly Property ShowTilePlayButton As Boolean
-            Get
-                Return _tileMarks(TileMarks.PlayButton) <> TileMarks.Never
-            End Get
-        End Property
-
-        Public ReadOnly Property PlayButtonAlwaysVisible As Boolean
-            Get
-                Return _tileMarks(TileMarks.PlayButton) = TileMarks.Always
-            End Get
-        End Property
-
-        Public ReadOnly Property ShowTileStackBadge As Boolean
-            Get
-                Return _tileMarks(TileMarks.StackBadge) <> TileMarks.Never
-            End Get
-        End Property
-
-        Public ReadOnly Property StackBadgeAlwaysVisible As Boolean
-            Get
-                Return _tileMarks(TileMarks.StackBadge) = TileMarks.Always
-            End Get
-        End Property
-
-        Public ReadOnly Property ShowTileOfflineBadge As Boolean
-            Get
-                Return _tileMarks(TileMarks.OfflineBadge) <> TileMarks.Never
-            End Get
-        End Property
-
-        Public ReadOnly Property OfflineBadgeAlwaysVisible As Boolean
-            Get
-                Return _tileMarks(TileMarks.OfflineBadge) = TileMarks.Always
-            End Get
-        End Property
-
         Public ReadOnly Property ShowTileSeriesSharpness As Boolean
             Get
                 Return _tileMarks(TileMarks.SeriesSharpness) <> TileMarks.Never
@@ -2044,20 +1996,12 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(FavoriteBadgeAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTileQuickActions))
             Me.RaisePropertyChanged(NameOf(QuickActionsAlwaysVisible))
-            Me.RaisePropertyChanged(NameOf(ShowTileSelectionBadge))
-            Me.RaisePropertyChanged(NameOf(SelectionBadgeAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTileMetadataBadges))
             Me.RaisePropertyChanged(NameOf(MetadataBadgesAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTileEditedBadge))
             Me.RaisePropertyChanged(NameOf(EditedBadgeAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTilePickBadge))
             Me.RaisePropertyChanged(NameOf(PickBadgeAlwaysVisible))
-            Me.RaisePropertyChanged(NameOf(ShowTilePlayButton))
-            Me.RaisePropertyChanged(NameOf(PlayButtonAlwaysVisible))
-            Me.RaisePropertyChanged(NameOf(ShowTileStackBadge))
-            Me.RaisePropertyChanged(NameOf(StackBadgeAlwaysVisible))
-            Me.RaisePropertyChanged(NameOf(ShowTileOfflineBadge))
-            Me.RaisePropertyChanged(NameOf(OfflineBadgeAlwaysVisible))
             Me.RaisePropertyChanged(NameOf(ShowTileSeriesSharpness))
             Me.RaisePropertyChanged(NameOf(SeriesSharpnessAlwaysVisible))
         End Sub

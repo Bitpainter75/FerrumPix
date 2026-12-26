@@ -529,8 +529,8 @@ Namespace Services
         Public Property GalleryTilesKeepAspect As Boolean = False
         ''' In der FOTOWAND die Aufsaetze der Kachel (Sterne, Herz, Schnellaktionen, Metadaten,
         ''' Auswahlkreis, Abspielknopf, Bearbeitet) erst beim Ueberfahren zeigen, auch die auf "Immer"
-        ''' gestellten. Was etwas ueber den ZUSTAND des Bildes sagt (Behalten und Verworfen, Stapel,
-        ''' nicht erreichbar, Schaerfe in Serien), bleibt stehen.
+        ''' gestellten. Was etwas ueber den ZUSTAND des Bildes sagt (Behalten und Verworfen,
+        ''' Schaerfe in Serien), bleibt stehen.
         ''' AB WERK AN: die Fotowand soll Bild zeigen, nicht Bedienelemente.
         Public Property GalleryWallBadgesOnHover As Boolean = True
         ''' ZEICHEN UND KNOEPFE AUF DER KACHEL, je Zeichen zwei Schalter (siehe Services.TileMarks):
@@ -541,17 +541,9 @@ Namespace Services
         Public Property GalleryShowFavoriteButton As Boolean = True
         Public Property GalleryShowQuickActions As Boolean = True
         Public Property GalleryQuickActionsAlwaysVisible As Boolean = False
-        Public Property GalleryShowSelectionBadge As Boolean = True
-        Public Property GallerySelectionBadgeAlwaysVisible As Boolean = False
         Public Property GalleryShowMetadataBadges As Boolean = True
         Public Property GalleryEditedBadgeAlwaysVisible As Boolean = True
         Public Property GalleryPickBadgeAlwaysVisible As Boolean = True
-        Public Property GalleryShowPlayButton As Boolean = True
-        Public Property GalleryPlayButtonAlwaysVisible As Boolean = True
-        Public Property GalleryShowStackBadge As Boolean = True
-        Public Property GalleryStackBadgeAlwaysVisible As Boolean = True
-        Public Property GalleryShowOfflineBadge As Boolean = True
-        Public Property GalleryOfflineBadgeAlwaysVisible As Boolean = True
         Public Property GalleryShowSeriesSharpness As Boolean = True
         Public Property GallerySeriesSharpnessAlwaysVisible As Boolean = True
         ''' Die Angaben unter einer Galeriekachel und in der Liste: bis zu drei Zeilen, je Zeile

@@ -4008,24 +4008,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>En grøn tommel op for beholdte og en rød tommel ned for afviste billeder. Et klik fjerner markeringen. Afviste billeder forbliver nedtonede også uden mærket.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Afspilningsknap på feltet</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>Knappen midt på videoer og levende billeder. Uden den åbner et dobbeltklik videoen.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Stakmærke på feltet</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>Mærket på serier og RAW+JPEG-par med antallet af billeder. Uden mærket kan en stak åbnes via højrekliksmenuen.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Mærke for utilgængelige billeder</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Vises på billeder, hvis drev ikke er tilsluttet, eller hvis mappe mangler.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Skarphed i serier på feltet</value>
   </data>
@@ -4043,12 +4025,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Knapperne til at vise, tilpasse og slette, i browseren også til at hente.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Markeringscirkel på feltet</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>Cirklen øverst til højre til at vælge med. Med Aldrig kan valgte billeder stadig kendes på den farvede ramme. Flere billeder kan så vælges med tastatur og mus, men ikke på en touchskærm.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Ved mouseover</value>

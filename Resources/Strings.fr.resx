@@ -4010,24 +4010,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Un pouce vert levé pour les images conservées et un pouce rouge baissé pour les images rejetées. Un clic retire le marquage. Les images rejetées restent estompées même sans ce repère.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Bouton de lecture sur la vignette</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>Le bouton au centre des vidéos et des images animées. Sans lui, un double-clic ouvre la vidéo.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Repère de pile sur la vignette</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>Le repère des rafales et des paires RAW+JPEG avec le nombre d’images. Sans lui, une pile peut être ouverte par le menu du clic droit.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Repère des images inaccessibles</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Apparaît sur les images dont le lecteur n’est pas connecté ou dont le dossier est absent.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Netteté des rafales sur la vignette</value>
   </data>
@@ -4045,12 +4027,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Les boutons pour afficher, régler et supprimer, et dans le navigateur aussi pour télécharger.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Cercle de sélection sur la vignette</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>Le cercle en haut à droite pour sélectionner. Avec Jamais, les images sélectionnées restent reconnaissables à leur cadre coloré. Plusieurs images peuvent alors être sélectionnées au clavier et à la souris, mais pas sur un écran tactile.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Au survol</value>

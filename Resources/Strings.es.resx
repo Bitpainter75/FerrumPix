@@ -4010,24 +4010,6 @@
   <data name="Ein_gr_ner_Daumen_nach_oben_f_r_behaltene_und_ei_ac6662ab" xml:space="preserve">
     <value>Un pulgar verde hacia arriba para las imágenes conservadas y uno rojo hacia abajo para las rechazadas. Un clic quita la marca. Las imágenes rechazadas siguen atenuadas aunque no se muestre la marca.</value>
   </data>
-  <data name="Abspielknopf_auf_der_Kachel_0e215157" xml:space="preserve">
-    <value>Botón de reproducción en la miniatura</value>
-  </data>
-  <data name="Der_Knopf_in_der_Mitte_von_Videos_und_Bewegtbild_af76be6e" xml:space="preserve">
-    <value>El botón en el centro de los vídeos y las imágenes en movimiento. Sin él, un doble clic abre el vídeo.</value>
-  </data>
-  <data name="Stapelzeichen_auf_der_Kachel_a56e52c2" xml:space="preserve">
-    <value>Marca de pila en la miniatura</value>
-  </data>
-  <data name="Das_Zeichen_an_Serien_und_RAW_JPEG_Paaren_mit_de_8d727fee" xml:space="preserve">
-    <value>La marca de las ráfagas y los pares RAW+JPEG con el número de imágenes. Sin ella, una pila se puede abrir desde el menú del botón derecho.</value>
-  </data>
-  <data name="Zeichen_f_r_nicht_erreichbare_Bilder_36332d31" xml:space="preserve">
-    <value>Marca de imágenes no accesibles</value>
-  </data>
-  <data name="Erscheint_an_Bildern_deren_Laufwerk_nicht_angesc_d34ee29b" xml:space="preserve">
-    <value>Aparece en las imágenes cuya unidad no está conectada o cuya carpeta falta.</value>
-  </data>
   <data name="Sch_rfe_in_Serien_auf_der_Kachel_2347a013" xml:space="preserve">
     <value>Nitidez en ráfagas en la miniatura</value>
   </data>
@@ -4045,12 +4027,6 @@
   </data>
   <data name="Die_Kn_pfe_zum_Anzeigen_Anpassen_und_L_schen_im__3edffb0c" xml:space="preserve">
     <value>Los botones para ver, ajustar y eliminar; en el navegador, también para descargar.</value>
-  </data>
-  <data name="Auswahlkreis_auf_der_Kachel_fd217c99" xml:space="preserve">
-    <value>Círculo de selección en la miniatura</value>
-  </data>
-  <data name="Der_Kreis_oben_rechts_zum_Ausw_hlen_Mit_Nie_blei_f74e3801" xml:space="preserve">
-    <value>El círculo de arriba a la derecha para seleccionar. Con Nunca, las imágenes seleccionadas se siguen reconociendo por el marco de color. Entonces se pueden seleccionar varias imágenes con el teclado y el ratón, pero no en una pantalla táctil.</value>
   </data>
   <data name="Beim_berfahren_8c25acbf" xml:space="preserve">
     <value>Al pasar el ratón</value>

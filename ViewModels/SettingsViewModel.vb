@@ -2719,12 +2719,6 @@ Namespace ViewModels
             End Get
         End Property
 
-        Public ReadOnly Property GallerySelectionBadgeVisibility As String
-            Get
-                Return _tileMarks(TileMarks.SelectionBadge)
-            End Get
-        End Property
-
         Public ReadOnly Property GalleryMetadataBadgesVisibility As String
             Get
                 Return _tileMarks(TileMarks.MetadataBadges)
@@ -2740,24 +2734,6 @@ Namespace ViewModels
         Public ReadOnly Property GalleryPickBadgeVisibility As String
             Get
                 Return _tileMarks(TileMarks.PickBadge)
-            End Get
-        End Property
-
-        Public ReadOnly Property GalleryPlayButtonVisibility As String
-            Get
-                Return _tileMarks(TileMarks.PlayButton)
-            End Get
-        End Property
-
-        Public ReadOnly Property GalleryStackBadgeVisibility As String
-            Get
-                Return _tileMarks(TileMarks.StackBadge)
-            End Get
-        End Property
-
-        Public ReadOnly Property GalleryOfflineBadgeVisibility As String
-            Get
-                Return _tileMarks(TileMarks.OfflineBadge)
             End Get
         End Property
 
@@ -2786,13 +2762,9 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GalleryRatingStarsVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryFavoriteButtonVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryQuickActionsVisibility))
-            Me.RaisePropertyChanged(NameOf(GallerySelectionBadgeVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryMetadataBadgesVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryEditedBadgeVisibility))
             Me.RaisePropertyChanged(NameOf(GalleryPickBadgeVisibility))
-            Me.RaisePropertyChanged(NameOf(GalleryPlayButtonVisibility))
-            Me.RaisePropertyChanged(NameOf(GalleryStackBadgeVisibility))
-            Me.RaisePropertyChanged(NameOf(GalleryOfflineBadgeVisibility))
             Me.RaisePropertyChanged(NameOf(GallerySeriesSharpnessVisibility))
             _mainVm?.Gallery?.ApplyTileMarks(_tileMarks)
             SaveFileBrowserSettings()
