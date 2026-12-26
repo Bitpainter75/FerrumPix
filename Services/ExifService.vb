@@ -1287,16 +1287,16 @@ Namespace Services
         ''' schon eingelesene Dateien weiter auf der Karte. Die RAW-Formate der Hersteller bleiben
         ''' aus: dorthin schreibt kaum ein Programm XMP, und ihr Neulesen ist das teuerste.
         '''
-        ''' raf 1: die in der Kamera vergebenen Sterne aelterer Gehaeuse
-        ''' (<see cref="FujifilmMakernoteRating"/>). Ohne die Erhoehung bekaemen sie nur neue
-        ''' Fotos.</summary>
+        ''' raf 2: die in der Kamera vergebenen Sterne, aelterer Gehaeuse aus dem Herstellerblock
+        ''' (<see cref="FujifilmMakernoteRating"/>) und neuerer aus XMP mit Nullbyte am Ende
+        ''' (<see cref="WithRepairedXmp"/>). Ohne die Erhoehung bekaemen sie nur neue Fotos.</summary>
         Private Shared ReadOnly ReaderVersions As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
             {".heic", "heif4"}, {".heif", "heif4"}, {".hif", "heif4"}, {".avif", "heif2"},
             {".jpg", "jpeg2"}, {".jpeg", "jpeg2"}, {".jpe", "jpeg2"}, {".jfif", "jpeg2"},
             {".mov", "mov2"}, {".mp4", "mp41"}, {".m4v", "mp41"},
             {".png", "png1"}, {".webp", "webp1"}, {".tif", "tiff1"}, {".tiff", "tiff1"},
             {".dng", "dng1"}, {".jxl", "jxl1"}, {".psd", "psd1"}, {".psb", "psd1"},
-            {".raf", "raf1"}
+            {".raf", "raf2"}
         }
 
         ''' <summary>Der Formatstempel fuer eine bestimmte Datei: <see cref="CurrentSummaryFormat"/>,

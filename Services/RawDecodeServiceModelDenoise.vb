@@ -401,11 +401,58 @@ Namespace Services
         ''' Auch das Netz auf dem Mosaik braucht die verrauschten Daten: fuer den Abgleich der Tiefen,
         ''' und die Staerke mischt mit ihnen.</summary>
         Public Shared Function PrepareModelDenoise(path As String, cancel As CancellationToken, Optional method As RawDenoiseMethod = Nothing) As Boolean
+            Dim denoised As Byte() = Nothing
+            Return RunModelDenoise(path, cancel, method, Nothing, denoised)
+        End Function
+
+        ''' <summary>Die linearen Daten einer Datei aus dem 16-Bit-Zwischenspeicher, festgehalten fuer einen
+        ''' Lauf: der Speicher fasst eine Datei, und eine Kachel oder der Betrachter kann ihn waehrend des
+        ''' Netzes leeren. Der Inhalt von <see cref="Bytes"/> aendert sich nie.</summary>
+        Private NotInheritable Class LinearRawData
+            Public Bytes As Byte()
+            Public Width As Integer
+            Public Height As Integer
+            Public Normalization As Double
+            Public ToneMatrix As Single()
+        End Class
+
+        ''' <summary>Die linearen Daten dieser Datei in voller Groesse, wenn sie noch im Zwischenspeicher
+        ''' liegen, sonst Nothing.</summary>
+        Private Shared Function TakeLinearRawData(path As String) As LinearRawData
+            If Not HasRawCacheFor(path) Then Return Nothing
+            SyncLock _cacheLock
+                If Cache.RawBytes Is Nothing OrElse Cache.RawHalf OrElse
+                   Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return Nothing
+                Return New LinearRawData With {
+                    .Bytes = Cache.RawBytes, .Width = Cache.RawWidth, .Height = Cache.RawHeight,
+                    .Normalization = Cache.RawNormalization, .ToneMatrix = Cache.RawToneMatrix}
+            End SyncLock
+        End Function
+
+        ''' <summary>Das abgelegte Ergebnis des Modells fuer diese Datei, sonst Nothing.</summary>
+        Private Shared Function TakeModelDenoised(path As String, method As RawDenoiseMethod) As Byte()
+            Dim key = DenoiseKeyFor(path, method)
+            If key.Length = 0 Then Return Nothing
+            SyncLock _cacheLock
+                Return If(String.Equals(_denoisedKey, key, StringComparison.Ordinal), _denoisedBytes, Nothing)
+            End SyncLock
+        End Function
+
+        ''' <summary>Der Lauf hinter <see cref="PrepareModelDenoise"/>. <paramref name="linear"/> sind schon
+        ''' genommene lineare Daten dieser Datei, oder Nothing. <paramref name="denoised"/> bekommt das Ergebnis
+        ''' auch dann, wenn der Zwischenspeicher inzwischen einer anderen Datei gehoert.</summary>
+        Private Shared Function RunModelDenoise(path As String, cancel As CancellationToken, method As RawDenoiseMethod,
+                                                linear As LinearRawData, ByRef denoised As Byte()) As Boolean
+            denoised = Nothing
             If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return False
-            If HasModelDenoised(path, method) Then Return True
+            denoised = TakeModelDenoised(path, method)
+            If denoised IsNot Nothing Then Return True
             ' Liegt das Ergebnis schon als Datei neben der RAW, rechnet das Modell nicht. VOR der
             ' Frage nach dem Modell: die Datei taugt auch, wenn es inzwischen entfernt wurde.
-            If LoadModelDenoiseFile(path, method) Then Return True
+            If LoadModelDenoiseFile(path, method) Then
+                denoised = TakeModelDenoised(path, method)
+                Return True
+            End If
             If Not DenoiseModelService.AvailableFor(method) OrElse Not DenoiseModelService.SupportsFile(path) Then Return False
             Dim onMosaic = method.IsMosaic
             If onMosaic AndAlso Not DenoiseModelService.MosaicNetworkFits(path, method) Then
@@ -414,40 +461,31 @@ Namespace Services
             End If
             Dim key = DenoiseKeyFor(path, method)
             If key.Length = 0 Then Return False
-            If Not HasRawCacheFor(path) AndAlso Not WarmRawCache(path) Then
+            If linear Is Nothing Then linear = TakeLinearRawData(path)
+            If linear Is Nothing AndAlso WarmRawCache(path) Then linear = TakeLinearRawData(path)
+            If linear Is Nothing Then
                 DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: keine linearen Daten - Lauf faellt aus")
                 Return False
             End If
             If cancel.IsCancellationRequested Then Return False
 
-            Dim bytes As Byte() = Nothing
-            Dim width = 0, height = 0
-            Dim normalization = 1.0
-            Dim toneMatrix As Single() = Nothing
-            SyncLock _cacheLock
-                If Cache.RawBytes Is Nothing OrElse Cache.RawHalf OrElse
-                   Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return False
-                bytes = Cache.RawBytes
-                width = Cache.RawWidth
-                height = Cache.RawHeight
-                normalization = Cache.RawNormalization
-                toneMatrix = Cache.RawToneMatrix
-            End SyncLock
-
             Dim iso = 0.0
             Dim facts = ReadFileMetadata(path)
             If facts IsNot Nothing AndAlso facts.Iso > 0 Then iso = facts.Iso
-            Dim denoised = PerformanceTraceService.Measure("RAW: mit Modell entrauschen",
+            Dim result = PerformanceTraceService.Measure("RAW: mit Modell entrauschen",
                 Function() If(onMosaic,
-                              DenoiseOnMosaic(path, bytes, width, height, normalization, toneMatrix, MosaicProcessing.ForMethod(method), cancel),
-                              DenoiseModelService.DenoiseLinear(bytes, width, height, normalization, toneMatrix, iso, cancel)))
-            If denoised Is Nothing Then Return False
+                              DenoiseOnMosaic(path, linear.Bytes, linear.Width, linear.Height, linear.Normalization, linear.ToneMatrix,
+                                              MosaicProcessing.ForMethod(method), cancel),
+                              DenoiseModelService.DenoiseLinear(linear.Bytes, linear.Width, linear.Height, linear.Normalization,
+                                                                linear.ToneMatrix, iso, cancel)))
+            If result Is Nothing Then Return False
             ' Das Netz auf dem Mosaik liess LibRaw ein zweites und drittes Mal laufen. Hat sich die Datei
             ' oder eine Einstellung dabei geaendert, gehoert das Ergebnis nicht zu diesem Schluessel.
             If onMosaic AndAlso Not String.Equals(DenoiseKeyFor(path, method), key, StringComparison.Ordinal) Then Return False
             SyncLock _cacheLock
-                StoreDenoisedLocked(denoised, key, width, height)
+                StoreDenoisedLocked(result, key, linear.Width, linear.Height)
             End SyncLock
+            denoised = result
             Return True
         End Function
 

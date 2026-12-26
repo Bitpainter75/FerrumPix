@@ -315,7 +315,7 @@ Namespace Services
         ''' Datei passt nicht, die Automatik haelt es fuer unnoetig, der Lauf fiel aus).
         '''
         ''' WIE: das Modell rechnet wie im Editor auf den linearen Daten des Zwischenspeichers
-        ''' (PrepareModelDenoise, Mischung nach der Staerke in ModelDenoisedSource). Diese liegen im
+        ''' (RunModelDenoise, Mischung nach der Staerke in BlendDenoised). Diese liegen im
         ''' Kameraraum mit Weissabgleich und LibRaws Skalierung; in das Kamera-RGB geht nur der
         ''' Unterschied entrauscht minus verrauscht, je Kanal mit dem Faktor zwischen beiden
         ''' Datensaetzen, der aus dem Bild selbst bestimmt wird (kleinste Quadrate ueber die Mitten).
@@ -337,36 +337,36 @@ Namespace Services
                 ' Eine feste Staerke braucht kein entwickeltes Bild zum Messen (die Arbeitsflaeche zum
                 ' Zusammenfuegen gibt jeder Aufnahme die an der Bezugsaufnahme gemessene Staerke).
                 strength = DenoiseModelService.StrengthForRequest(Nothing, request, name, rawStage:=True, method:=method)
-                ' Die linearen Daten dieser Datei muessen im Zwischenspeicher liegen (dort legt sie
-                ' DecodeCameraRgb mit keepForDenoise oder das Messen am entwickelten Bild ab); unten werden
-                ' sie gelesen.
-                If Not HasRawCacheFor(path) AndAlso Not WarmRawCache(path) Then Return ""
             End If
-            If Not strength.HasValue OrElse cancel.IsCancellationRequested Then Return ""
-            If Not PrepareModelDenoise(path, cancel, method) Then Return ""
-            Dim noisy As Byte() = Nothing
-            Dim width = 0, height = 0
-            Dim toneMatrix As Single() = Nothing
-            SyncLock _cacheLock
-                If Cache.RawBytes Is Nothing OrElse Cache.RawHalf OrElse
-                   Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return ""
-                noisy = Cache.RawBytes
-                width = Cache.RawWidth
-                height = Cache.RawHeight
-                toneMatrix = Cache.RawToneMatrix
-            End SyncLock
+            If Not strength.HasValue OrElse strength.Value < 0 OrElse cancel.IsCancellationRequested Then Return ""
+            ' Festgehalten, bevor das Netz laeuft: es rechnet Sekunden ausserhalb der Schleuse, und eine Kachel
+            ' oder der Betrachter kann den Zwischenspeicher in der Zeit leeren.
+            Dim linear = TakeLinearRawData(path)
+            If linear Is Nothing AndAlso WarmRawCache(path) Then linear = TakeLinearRawData(path)
+            If linear Is Nothing Then Return ""
+            Dim denoised As Byte() = Nothing
+            If Not RunModelDenoise(path, cancel, method, linear, denoised) OrElse denoised Is Nothing Then Return ""
+            Dim noisy = linear.Bytes
+            Dim width = linear.Width, height = linear.Height
+            Dim toneMatrix = linear.ToneMatrix
             If toneMatrix Is Nothing OrElse width <> image.Width OrElse height <> image.Height Then
                 DiagnosticLogService.LogAlways("Entrauschen", $"{name}: lineare DNG - Daten nicht im Kameraraum oder andere Groesse, ohne Entrauschen")
                 Return ""
             End If
-            Dim blended As Byte()
-            Dim pin = GCHandle.Alloc(noisy, GCHandleType.Pinned)
-            Try
-                blended = ModelDenoisedSource(path, pin.AddrOfPinnedObject(), width, height, strength.Value, toneMatrix, method)
-            Finally
-                pin.Free()
-            End Try
-            If blended Is Nothing OrElse Not TransferDenoise(image.Pixels, noisy, blended) Then Return ""
+            If CLng(denoised.Length) <> CLng(width) * height * 6 Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{name}: Ergebnis passt nicht zu {width}x{height} - ohne Entrauschen")
+                Return ""
+            End If
+            Dim blended = denoised
+            If strength.Value < 100.0 Then
+                Dim pin = GCHandle.Alloc(noisy, GCHandleType.Pinned)
+                Try
+                    blended = BlendDenoised(pin.AddrOfPinnedObject(), denoised, width, height, CSng(strength.Value / 100.0), toneMatrix)
+                Finally
+                    pin.Free()
+                End Try
+            End If
+            If Not TransferDenoise(image.Pixels, noisy, blended) Then Return ""
             Return method.KeyText & " " & strength.Value.ToString("0", Globalization.CultureInfo.InvariantCulture)
         End Function
 

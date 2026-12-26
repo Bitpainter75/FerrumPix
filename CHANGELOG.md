@@ -18,7 +18,8 @@
 - **Lightroom catalog.** Point colors saved by Lightroom Classic 13.3 and later are imported, and RAW and PSD
   photos rotated or flipped in Lightroom arrive that way.
 - **Fujifilm star ratings.** Stars given in the camera are read from more RAF files, both from older models
-  and from newer ones such as the X-T5 and X-S10, where they were missing until now.
+  and from newer ones such as the X-T5 and X-S10, where they were missing until now. New JPEG files from these
+  newer cameras bring their stars along too.
 
 ### Fixes
 
@@ -33,6 +34,8 @@
   that trigger this.
 - **macOS: moving to the trash.** Deleting a picture could report that the trash is not available and only offer to
   delete it permanently.
+- **Merging with AI denoising: single noisy shots.** If a thumbnail or another photo was opened in the background
+  at the wrong moment, one shot could be merged without noise reduction.
 - **Focus stack: nearly black areas.** Next to bright details, tiny rounding errors could decide which shot was
   used in nearly black areas. The choice there is now stable.
 - **Map after opening a folder.** With only a few new pictures the map could stay empty until you switched

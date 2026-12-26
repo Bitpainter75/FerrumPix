@@ -1077,7 +1077,8 @@ Namespace Services
         ''' sie auf die der Quelle gesetzt wird, und exFAT kennt keine echte Erstellzeit.</summary>
         Private Shared Sub RemoveStaleParts(folder As String)
             Try
-                For Each part In Directory.EnumerateFiles(folder, TemporaryNames.Prefix & "*" & PartSuffix)
+                ' Auch mit Punkt vorn, wo der Name heute ohne ihn beginnt: so hiessen sie in frueheren Fassungen.
+                For Each part In {TemporaryNames.Prefix, "."}.Distinct().SelectMany(Function(p) Directory.EnumerateFiles(folder, p & "*" & PartSuffix))
                     Dim name = Path.GetFileName(part)
                     Dim pieces = name.Substring(0, name.Length - PartSuffix.Length).Split("."c)
                     If pieces.Length < 3 Then Continue For

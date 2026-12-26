@@ -3031,6 +3031,9 @@ Namespace Services
                         $"Lage unklar (EXIF {current}, Decode {decoded}, Katalog {entry.Orientation}), Drehung nicht uebernommen: {Path.GetFileName(file)}")
                     Return Nothing
                 End If
+            ElseIf current = 0 Then
+                ' Ohne Angabe steht das Bild so, wie es gespeichert ist.
+                current = 1
             End If
             Dim turn = ForeignCatalogService.TurnBetween(current, entry.Orientation)
             If turn.Degrees = 0 AndAlso Not turn.Mirrored Then Return Nothing
