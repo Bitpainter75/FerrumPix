@@ -232,6 +232,12 @@
                                   Data="M 12 3 L 16 7 L 12 11 M 15 7 H 8 C 5 7 3 9 3 12 C 3 15 5 17 8 17 H 12" />
                         </Canvas>
                     </Button>
+                    <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                            Command="{Binding BackToViewerCommand}"
+                            ToolTip.Tip="Editor verlassen">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/x.svg"
+                                       Width="20" Height="20" />
+                    </Button>
                     <!-- DER VOLLE AKZENT NUR BEI ÄNDERUNG: ein dauerhaft leuchtender Knopf sagt
                          nichts, ein leuchtender bei ungesicherter Arbeit sagt alles. Ohne Änderung
                          bleibt er ein gewöhnlicher Knopf - anklickbar bleibt er, solange das Format
