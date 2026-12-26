@@ -15734,4 +15734,16 @@
   <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix non rinomina nulla fuori dalle cartelle di foto consentite.</value></data>
   <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Questa cartella è protetta. FerrumPix non la rinomina.</value></data>
   <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{0} file su {1} sono bloccati.</value></data>
+  <data name="Der_Server_ist_erreichbar_aber_der_Dienst_dahint_e0b5f1b1" xml:space="preserve"><value>Il server è raggiungibile, ma il servizio che c'è dietro non risponde (HTTP {0}).</value></data>
+  <data name="Die_Server_URL_ist_ung_ltig_Sie_muss_mit_http_od_cabb0ee4" xml:space="preserve"><value>L'URL del server non è valido. Deve iniziare con http:// o https://.</value></data>
+  <data name="Der_Servername_wurde_nicht_gefunden_Bitte_die_Sc_d72e2642" xml:space="preserve"><value>Il nome del server non è stato trovato. Controlla come è scritto l'URL del server e la connessione di rete.</value></data>
+  <data name="Der_Server_lehnt_die_Verbindung_ab_Bitte_den_Por_698fb0c9" xml:space="preserve"><value>Il server rifiuta la connessione. Controlla la porta nell'URL del server e se il servizio è in esecuzione sul server.</value></data>
+  <data name="Das_Zertifikat_des_Servers_gilt_f_r_einen_andere_e5696508" xml:space="preserve"><value>Il certificato del server vale per un altro nome. Usa nell'URL del server il nome indicato nel certificato.</value></data>
+  <data name="Das_Zertifikat_des_Servers_ist_abgelaufen_oder_n_9a041994" xml:space="preserve"><value>Il certificato del server è scaduto o non è ancora valido. Rinnova il certificato e controlla la data di questo computer.</value></data>
+  <data name="Dieser_Rechner_vertraut_dem_Zertifikat_des_Serve_edbb0617" xml:space="preserve"><value>Questo computer non considera attendibile il certificato del server. Aggiungi il certificato o la sua autorità di certificazione a quelli attendibili del sistema.</value></data>
+  <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Non è stato possibile stabilire una connessione sicura. Controlla se la porta è corretta e se il server offre https:// o solo http://.</value></data>
+  <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Il server non è raggiungibile. Controlla se è in funzione e se questo computer è collegato alla sua rete.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>Il server ha chiuso la connessione senza rispondere. Controlla se l'URL del server deve iniziare con https://.</value></data>
+  <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Il server è raggiungibile, ma rifiuta la chiave API.</value></data>
+  <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>A questo indirizzo non risponde alcun server Immich. Controlla l'URL del server.</value></data>
 </root>

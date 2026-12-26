@@ -27,6 +27,9 @@
   photos rotated or flipped in Lightroom arrive that way.
 - **Renaming says why it is not allowed.** On other drives, FerrumPix renames files only if you allow it in the
   settings. Until now nothing happened when you tried. A message now gives the reason and names the setting.
+- **Immich and Nextcloud: clearer connection errors.** If "Test connection" fails, the message now gives the reason,
+  such as an untrusted or expired certificate, a wrong server name or port, or a rejected API key, and in most cases
+  what you can check.
 - **Fujifilm star ratings.** Stars given in the camera are read from more RAF files, both from older models
   and from newer ones such as the X-T5 and X-S10, where they were missing until now. New JPEG files from these
   newer cameras bring their stars along too.

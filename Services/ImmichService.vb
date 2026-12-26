@@ -2,6 +2,7 @@ Imports System
 Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
+Imports System.Net
 Imports System.Net.Http
 Imports System.Net.Http.Headers
 Imports System.Security.Cryptography
@@ -424,7 +425,11 @@ Namespace Services
                     Using req = New HttpRequestMessage(HttpMethod.Get, baseUrl & "/api/users/me")
                         Using resp = Await client.SendAsync(req, cancellationToken).ConfigureAwait(False)
                             If Not resp.IsSuccessStatusCode Then
-                                Return New ImmichConnectionResult With {.Ok = False, .Message = $"HTTP {CInt(resp.StatusCode)} {resp.ReasonPhrase}"}
+                                Dim reason = ConnectionErrorText.ForGatewayStatus(resp.StatusCode)
+                                If resp.StatusCode = HttpStatusCode.Unauthorized Then reason = LocalizationService.T("Der Server ist erreichbar, lehnt den API-Key aber ab.")
+                                If resp.StatusCode = HttpStatusCode.NotFound Then reason = NotImmichText()
+                                If reason.Length = 0 Then reason = $"HTTP {CInt(resp.StatusCode)} {resp.ReasonPhrase}"
+                                Return New ImmichConnectionResult With {.Ok = False, .Message = reason}
                             End If
                             Dim body = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
                             Dim me_ = JsonSerializer.Deserialize(Of ImmichUserDto)(body, JsonOptions)
@@ -439,10 +444,18 @@ Namespace Services
                 ' Kein Fehler des Programms, sondern eine Adresse zum Eintragen: nur protokollieren.
                 DiagnosticLogService.LogAlways("Immich.TestConnection", ex.Message)
                 Return New ImmichConnectionResult With {.Ok = False, .Message = ex.Message}
+            Catch ex As JsonException
+                ' Eine Antwort, die kein JSON ist: meist die Webseite eines anderen Dienstes.
+                DiagnosticLogService.LogException("Immich.TestConnection", ex)
+                Return New ImmichConnectionResult With {.Ok = False, .Message = NotImmichText()}
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.TestConnection", ex)
-                Return New ImmichConnectionResult With {.Ok = False, .Message = ex.Message}
+                Return New ImmichConnectionResult With {.Ok = False, .Message = ConnectionErrorText.ForException(ex)}
             End Try
+        End Function
+
+        Private Shared Function NotImmichText() As String
+            Return LocalizationService.T("Unter dieser Adresse antwortet kein Immich-Server. Bitte die Server-URL prüfen.")
         End Function
 
         ''' <summary>Legt ein neues Album an und gibt dessen ID zurück (Nothing bei Fehler).</summary>

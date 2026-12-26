@@ -15774,4 +15774,16 @@
   <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix omdøber intet uden for de tilladte fotomapper.</value></data>
   <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Denne mappe er beskyttet. FerrumPix omdøber den ikke.</value></data>
   <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{0} af {1} filer er spærret.</value></data>
+  <data name="Der_Server_ist_erreichbar_aber_der_Dienst_dahint_e0b5f1b1" xml:space="preserve"><value>Serveren kan nås, men tjenesten bag den svarer ikke (HTTP {0}).</value></data>
+  <data name="Die_Server_URL_ist_ung_ltig_Sie_muss_mit_http_od_cabb0ee4" xml:space="preserve"><value>Serverens URL er ugyldig. Den skal begynde med http:// eller https://.</value></data>
+  <data name="Der_Servername_wurde_nicht_gefunden_Bitte_die_Sc_d72e2642" xml:space="preserve"><value>Servernavnet blev ikke fundet. Kontrollér stavningen af serverens URL og netværksforbindelsen.</value></data>
+  <data name="Der_Server_lehnt_die_Verbindung_ab_Bitte_den_Por_698fb0c9" xml:space="preserve"><value>Serveren afviser forbindelsen. Kontrollér porten i serverens URL, og om tjenesten kører på serveren.</value></data>
+  <data name="Das_Zertifikat_des_Servers_gilt_f_r_einen_andere_e5696508" xml:space="preserve"><value>Serverens certifikat gælder for et andet navn. Brug navnet fra certifikatet i serverens URL.</value></data>
+  <data name="Das_Zertifikat_des_Servers_ist_abgelaufen_oder_n_9a041994" xml:space="preserve"><value>Serverens certifikat er udløbet eller endnu ikke gyldigt. Forny certifikatet, og kontrollér datoen på denne computer.</value></data>
+  <data name="Dieser_Rechner_vertraut_dem_Zertifikat_des_Serve_edbb0617" xml:space="preserve"><value>Denne computer har ikke tillid til serverens certifikat. Tilføj certifikatet eller dets certifikatmyndighed som betroet i systemet.</value></data>
+  <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Der kunne ikke oprettes en sikker forbindelse. Kontrollér, om porten er korrekt, og om serveren tilbyder https:// eller kun http://.</value></data>
+  <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Serveren kan ikke nås. Kontrollér, om den kører, og om denne computer er forbundet til dens netværk.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>Serveren afsluttede forbindelsen uden at svare. Kontrollér, om serverens URL skal begynde med https://.</value></data>
+  <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Serveren kan nås, men afviser API-nøglen.</value></data>
+  <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Ingen Immich-server svarer på denne adresse. Kontrollér serverens URL.</value></data>
 </root>

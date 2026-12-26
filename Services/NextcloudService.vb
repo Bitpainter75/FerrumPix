@@ -359,7 +359,8 @@ Namespace Services
                     Return result
                 End Using
             Catch ex As Exception
-                result.Message = ex.Message
+                DiagnosticLogService.LogException("Nextcloud.TestConnection", ex)
+                result.Message = ConnectionErrorText.ForException(ex)
                 Return result
             End Try
         End Function

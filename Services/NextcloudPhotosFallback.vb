@@ -182,7 +182,9 @@ Namespace Services
                     Return result
                 End If
                 If CInt(response.StatusCode) <> 207 Then
-                    result.Message = String.Format(LocalizationService.T("WebDAV antwortet mit {0}"), CInt(response.StatusCode))
+                    Dim gateway = ConnectionErrorText.ForGatewayStatus(response.StatusCode)
+                    result.Message = If(gateway.Length > 0, gateway,
+                                        String.Format(LocalizationService.T("WebDAV antwortet mit {0}"), CInt(response.StatusCode)))
                     Return result
                 End If
             End Using

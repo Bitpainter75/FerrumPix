@@ -15732,4 +15732,16 @@
   <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix 不会在允许的照片文件夹之外重命名任何内容。</value></data>
   <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>此文件夹受保护。FerrumPix 不会将其重命名。</value></data>
   <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{1} 个文件中有 {0} 个被锁定。</value></data>
+  <data name="Der_Server_ist_erreichbar_aber_der_Dienst_dahint_e0b5f1b1" xml:space="preserve"><value>可以连接到服务器，但其后端服务没有响应 (HTTP {0})。</value></data>
+  <data name="Die_Server_URL_ist_ung_ltig_Sie_muss_mit_http_od_cabb0ee4" xml:space="preserve"><value>服务器 URL 无效，必须以 http:// 或 https:// 开头。</value></data>
+  <data name="Der_Servername_wurde_nicht_gefunden_Bitte_die_Sc_d72e2642" xml:space="preserve"><value>找不到服务器名称。请检查服务器 URL 的拼写和网络连接。</value></data>
+  <data name="Der_Server_lehnt_die_Verbindung_ab_Bitte_den_Por_698fb0c9" xml:space="preserve"><value>服务器拒绝连接。请检查服务器 URL 中的端口，以及服务是否正在服务器上运行。</value></data>
+  <data name="Das_Zertifikat_des_Servers_gilt_f_r_einen_andere_e5696508" xml:space="preserve"><value>服务器的证书适用于其他名称。请在服务器 URL 中使用证书上的名称。</value></data>
+  <data name="Das_Zertifikat_des_Servers_ist_abgelaufen_oder_n_9a041994" xml:space="preserve"><value>服务器的证书已过期或尚未生效。请更新证书并检查此计算机的日期。</value></data>
+  <data name="Dieser_Rechner_vertraut_dem_Zertifikat_des_Serve_edbb0617" xml:space="preserve"><value>此计算机不信任服务器的证书。请在系统中将该证书或其证书颁发机构添加为受信任。</value></data>
+  <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>无法建立安全连接。请检查端口是否正确，以及服务器提供 https:// 还是仅提供 http://。</value></data>
+  <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>无法连接到服务器。请检查服务器是否正在运行，以及此计算机是否已连接到其网络。</value></data>
+  <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>服务器未响应就关闭了连接。请检查服务器 URL 是否必须以 https:// 开头。</value></data>
+  <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>可以连接到服务器，但服务器拒绝了 API 密钥。</value></data>
+  <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>此地址没有 Immich 服务器响应。请检查服务器 URL。</value></data>
 </root>

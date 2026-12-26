@@ -15778,4 +15778,16 @@
   <data name="Au_erhalb_der_freigegebenen_Fotoordner_benennt_F_474d54f6" xml:space="preserve"><value>FerrumPix tidak mengganti nama apa pun di luar folder foto yang diizinkan.</value></data>
   <data name="Dieser_Ordner_ist_gesch_tzt_FerrumPix_benennt_ih_34939bc5" xml:space="preserve"><value>Folder ini dilindungi. FerrumPix tidak mengganti namanya.</value></data>
   <data name="0_von_1_Dateien_sind_gesperrt_7dcd9025" xml:space="preserve"><value>{0} dari {1} berkas terkunci.</value></data>
+  <data name="Der_Server_ist_erreichbar_aber_der_Dienst_dahint_e0b5f1b1" xml:space="preserve"><value>Server dapat dijangkau, tetapi layanan di belakangnya tidak merespons (HTTP {0}).</value></data>
+  <data name="Die_Server_URL_ist_ung_ltig_Sie_muss_mit_http_od_cabb0ee4" xml:space="preserve"><value>URL server tidak valid. URL harus diawali dengan http:// atau https://.</value></data>
+  <data name="Der_Servername_wurde_nicht_gefunden_Bitte_die_Sc_d72e2642" xml:space="preserve"><value>Nama server tidak ditemukan. Periksa penulisan URL server dan koneksi jaringan.</value></data>
+  <data name="Der_Server_lehnt_die_Verbindung_ab_Bitte_den_Por_698fb0c9" xml:space="preserve"><value>Server menolak koneksi. Periksa port pada URL server dan apakah layanan berjalan di server.</value></data>
+  <data name="Das_Zertifikat_des_Servers_gilt_f_r_einen_andere_e5696508" xml:space="preserve"><value>Sertifikat server berlaku untuk nama lain. Gunakan nama dari sertifikat pada URL server.</value></data>
+  <data name="Das_Zertifikat_des_Servers_ist_abgelaufen_oder_n_9a041994" xml:space="preserve"><value>Sertifikat server sudah kedaluwarsa atau belum berlaku. Perbarui sertifikat dan periksa tanggal di komputer ini.</value></data>
+  <data name="Dieser_Rechner_vertraut_dem_Zertifikat_des_Serve_edbb0617" xml:space="preserve"><value>Komputer ini tidak memercayai sertifikat server. Tambahkan sertifikat atau otoritas sertifikatnya sebagai tepercaya di sistem.</value></data>
+  <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Koneksi aman tidak dapat dibuat. Periksa apakah port benar dan apakah server menyediakan https:// atau hanya http://.</value></data>
+  <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Server tidak dapat dijangkau. Periksa apakah server berjalan dan apakah komputer ini terhubung ke jaringannya.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>Server menutup koneksi tanpa merespons. Periksa apakah URL server harus diawali dengan https://.</value></data>
+  <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Server dapat dijangkau, tetapi menolak kunci API.</value></data>
+  <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Tidak ada server Immich yang merespons di alamat ini. Periksa URL server.</value></data>
 </root>
