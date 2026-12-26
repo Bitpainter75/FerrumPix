@@ -83,7 +83,8 @@ Namespace Services
         ''' von /sys/fs/cgroup):
         ''' v2 (Zeile "0::/pfad"): memory.max und memory.current, fuer die eigene Gruppe und jede
         ''' darueber, denn die Grenze steht oft an einer Elterngruppe; der kleinste Rest gilt.
-        ''' v1 (Zeile mit "memory"): memory.limit_in_bytes und memory.usage_in_bytes unter memory/.
+        ''' v1 (Zeile mit "memory"): memory.limit_in_bytes und memory.usage_in_bytes unter memory/, ebenso
+        ''' mit den Gruppen darueber.
         ''' Wie MemAvailable zaehlt freigebbarer Seitenspeicher als frei: inactive_file
         ''' (v1 total_inactive_file) aus memory.stat geht vom Verbrauch ab. Liegt der Pfad aus der
         ''' Zeile nicht unter dem Einhaengepunkt (im Behaelter mit eigenem Namensraum), gilt dessen
@@ -103,28 +104,34 @@ Namespace Services
                     End If
                 Next
                 If v1Path IsNot Nothing Then
-                    Dim root = Path.Combine(cgroupMount, "memory")
-                    Dim available = CgroupRemaining(ResolveCgroupDirectory(root, v1Path),
-                                                    "memory.limit_in_bytes", "memory.usage_in_bytes", "total_inactive_file")
+                    Dim available = SmallestCgroupRemaining(Path.Combine(cgroupMount, "memory"), v1Path,
+                                                            "memory.limit_in_bytes", "memory.usage_in_bytes", "total_inactive_file")
                     If available > 0 Then Return available
                 End If
                 If v2Path IsNot Nothing Then
-                    Dim directoryPath = ResolveCgroupDirectory(cgroupMount, v2Path)
-                    Dim best = 0L
-                    Dim rootFull = Path.GetFullPath(cgroupMount).TrimEnd(Path.DirectorySeparatorChar)
-                    While directoryPath IsNot Nothing
-                        Dim available = CgroupRemaining(directoryPath, "memory.max", "memory.current", "inactive_file")
-                        If available > 0 AndAlso (best = 0 OrElse available < best) Then best = available
-                        Dim full = Path.GetFullPath(directoryPath).TrimEnd(Path.DirectorySeparatorChar)
-                        If String.Equals(full, rootFull, StringComparison.Ordinal) Then Exit While
-                        directoryPath = Path.GetDirectoryName(full)
-                        If directoryPath Is Nothing OrElse directoryPath.Length < rootFull.Length Then Exit While
-                    End While
-                    Return best
+                    Return SmallestCgroupRemaining(cgroupMount, v2Path, "memory.max", "memory.current", "inactive_file")
                 End If
             Catch
             End Try
             Return 0
+        End Function
+
+        ''' <summary>Der kleinste Rest der eigenen Gruppe und jeder darueber bis zum Einhaengepunkt; 0 ohne
+        ''' Grenze.</summary>
+        Private Shared Function SmallestCgroupRemaining(mount As String, groupPath As String, limitFile As String,
+                                                        usageFile As String, inactiveKey As String) As Long
+            Dim directoryPath = ResolveCgroupDirectory(mount, groupPath)
+            Dim best = 0L
+            Dim rootFull = Path.GetFullPath(mount).TrimEnd(Path.DirectorySeparatorChar)
+            While directoryPath IsNot Nothing
+                Dim available = CgroupRemaining(directoryPath, limitFile, usageFile, inactiveKey)
+                If available > 0 AndAlso (best = 0 OrElse available < best) Then best = available
+                Dim full = Path.GetFullPath(directoryPath).TrimEnd(Path.DirectorySeparatorChar)
+                If String.Equals(full, rootFull, StringComparison.Ordinal) Then Exit While
+                directoryPath = Path.GetDirectoryName(full)
+                If directoryPath Is Nothing OrElse directoryPath.Length < rootFull.Length Then Exit While
+            End While
+            Return best
         End Function
 
         ''' <summary>Der Ordner der Gruppe unter dem Einhaengepunkt, sonst der Einhaengepunkt selbst.</summary>

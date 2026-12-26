@@ -501,7 +501,6 @@ Public Class App
         ' Nur der Merker; die Karte wird erst kurz nach dem Oeffnen des Fensters angesprochen
         ' (ScheduleGpuCheckAfterStart). Endeten Sitzungen wiederholt mitten in ihrer Arbeit, bleibt
         ' sie aus; der Schalter behaelt seinen Wert.
-        GraphicsAdapterService.ConfirmStarted()
         GpuImageService.StartFromSettings()
         ' Niemand wartet auf die Selbstpruefung der Karte; bis sie durch ist, rechnet der Prozessor.
         ImageProcessor.UseBackgroundGpuCheck()
@@ -551,6 +550,8 @@ Public Class App
         AddHandler timer.Tick,
             Sub()
                 timer.Stop()
+                ' Erst jetzt, nach den ersten Bildern: der Treiber kann auch beim Zeichnen sterben.
+                GraphicsAdapterService.ConfirmStarted()
                 Avalonia.Threading.Dispatcher.UIThread.Post(Sub() ImageProcessor.StartGpuCheckInBackground(),
                                                             Avalonia.Threading.DispatcherPriority.ApplicationIdle)
             End Sub

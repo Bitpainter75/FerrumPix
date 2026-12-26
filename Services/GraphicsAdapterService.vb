@@ -125,6 +125,8 @@ Namespace Services
                     $"Fenster und Bildbearbeitung auf {target.Name} ({target.VendorId:x4}:{target.DeviceId:x4}); Karten: {String.Join(", ", adapters.Select(Function(a) a.Name))}")
                 ' Stirbt der Treiber beim Anlegen des Geraets, nimmt der naechste Start wieder die Karte von Windows.
                 NativeStartGuard.TryEnter(NativeStartGuard.WindowCard)
+                ' Ein ordentliches Ende vor dem ersten Bild ist kein Absturz.
+                AddHandler AppDomain.CurrentDomain.ProcessExit, Sub(sender As Object, e As EventArgs) ConfirmStarted()
                 Return builder.With(New Win32PlatformOptions With {
                     .GraphicsAdapterSelectionCallback = Function(offered) IndexOfLuid(offered, target.Luid)})
             Catch ex As Exception
@@ -133,7 +135,7 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Das Toolkit steht, das Geraet ist angelegt.</summary>
+        ''' <summary>Das Hauptfenster ist offen und hat gezeichnet: das Geraet traegt.</summary>
         Public Shared Sub ConfirmStarted()
             If OperatingSystem.IsWindows() Then NativeStartGuard.Leave(NativeStartGuard.WindowCard)
         End Sub

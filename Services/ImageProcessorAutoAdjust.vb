@@ -168,9 +168,13 @@ Namespace Services
                 ' Die Fassung der Belichtung, mit der das Rezept danach rechnet, leitet die Messung
                 ' aus dem Rezept ab (AutoExposureShapeVersionFor); ob das Bild durch die RAW-Stufe kam,
                 ' weiss nur der Decode hier.
-                Dim r = If(isFpx, AnalyzeAutoAdjustments(measured),
+                Dim r As AutoAdjustResult
+                Try
+                    r = If(isFpx, AnalyzeAutoAdjustments(measured),
                            AnalyzeAutoAdjustments(measured, adj, rawStage, iso, sourceFromRawStage:=throughRawStage))
-                part?.Dispose()
+                Finally
+                    part?.Dispose()
+                End Try
                 If Not r.HasMeasurement OrElse r.IsNeutral() Then Return
                 ' Die Messung rechnet in Double, die Regler sind Single. Das Verengen stand
                 ' vorher unsichtbar im Compiler; ausgeschrieben ist es nachvollziehbar.

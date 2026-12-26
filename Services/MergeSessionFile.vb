@@ -286,7 +286,7 @@ Namespace Services
             Using input As New MemoryStream(packed)
                 Using zip As New GZipStream(input, CompressionMode.Decompress)
                     Using plain As New MemoryStream()
-                        zip.CopyTo(plain)
+                        CopyLimited(zip, plain, MaxXmpBytes)
                         Dim session = JsonSerializer.Deserialize(Of MergeSession)(plain.ToArray(), JsonOptions)
                         If session Is Nothing Then Throw New InvalidDataException("empty session")
                         Return session
@@ -294,6 +294,20 @@ Namespace Services
                 End Using
             End Using
         End Function
+
+        ''' <summary>Entpackt hoechstens <paramref name="limit"/> Byte. Der Arbeitsstand ist ausgepackt kaum
+        ''' groesser als sein XMP, denn seine Raster sind schon gepackt; mehr ist eine beschaedigte Datei.</summary>
+        Private Shared Sub CopyLimited(source As Stream, target As Stream, limit As Long)
+            Dim buffer(81919) As Byte
+            Dim total = 0L
+            Do
+                Dim read = source.Read(buffer, 0, buffer.Length)
+                If read <= 0 Then Return
+                total += read
+                If total > limit Then Throw New InvalidDataException("session size")
+                target.Write(buffer, 0, read)
+            Loop
+        End Sub
 
         ' ── Masken ─────────────────────────────────────────────────────────────
 
@@ -412,6 +426,8 @@ Namespace Services
         ''' lesbar ist und passt; sonst bleibt die Karte ohne (keine Auswertung je Feld).</summary>
         Public Shared Function OriginMapFromData(data As MergeSessionOriginMap, Optional withSharpness As Boolean = True) As MergeOriginMap
             If data Is Nothing OrElse data.SourceWidth <= 0 OrElse data.SourceHeight <= 0 OrElse data.CellSize <= 0 Then Return Nothing
+            ' Eine beschaedigte Datei kann Masse nahe Integer.MaxValue nennen; die Summen hier und in der Karte liefen ueber.
+            If CLng(Math.Max(data.SourceWidth, data.SourceHeight)) + data.CellSize > Integer.MaxValue Then Return Nothing
             Dim cells = CLng((data.SourceWidth + data.CellSize - 1) \ data.CellSize) * ((data.SourceHeight + data.CellSize - 1) \ data.CellSize)
             If cells > CLng(MergeOriginMap.MaxLongSide) * MergeOriginMap.MaxLongSide Then Return Nothing
             Try

@@ -81,14 +81,19 @@ Namespace Services
             "llvmpipe", "softpipe", "swrast", "lavapipe", "SwiftShader",
             "Microsoft Basic Render", "GDI Generic", "Apple Software Renderer"}
 
-        ''' <summary>Die Marke liegt im Datenordner, solange die Karte arbeitet (Anlegen des
-        ''' Kontexts und jeder Auftrag); in einem gewaehlten Datenordner mit dem Rechnernamen, denn
-        ''' sie gilt der Karte dieses Rechners (AppFolders.GpuBusyMarkerPath). Stuerzt der Treiber
+        ''' <summary>Die Marke liegt im Ordner des Startschutzes, solange die Karte arbeitet (Anlegen
+        ''' des Kontexts und jeder Auftrag). JEDER PROZESS HAT SEINE EIGENE und loescht nur sie: mit
+        ''' einer gemeinsamen raeumte das eine FerrumPix die Marke des anderen weg. Der Ordner traegt in
+        ''' einem gewaehlten Datenordner den Rechnernamen, denn die Marke gilt der Karte dieses Rechners.
+        ''' Gelesen wird beim Start auch die gemeinsame Marke frueherer Fassungen
+        ''' (AppFolders.GpuBusyMarkerPath). Stuerzt der Treiber
         ''' ab, faengt kein Try das: der Prozess endet, und mit eingeschaltetem Schalter stuerzte
         ''' er beim naechsten Bild wieder ab. Findet der naechste Start die Marke noch, zaehlt er sie;
         ''' wiederholt es sich, bleibt die Karte aus (<see cref="StartFromSettings"/>). Ein normales Ende raeumt sie weg
         ''' (<see cref="DisarmMarkerAtExit"/>).</summary>
-        Private Shared ReadOnly MarkerPath As String = AppFolders.GpuBusyMarkerPath
+        Private Shared ReadOnly MarkerPath As String = IO.Path.Combine(AppFolders.StartGuardFolder,
+            MarkerFilePrefix & Environment.ProcessId.ToString(Globalization.CultureInfo.InvariantCulture) & AppFolders.GuardMarkerExtension)
+        Private Const MarkerFilePrefix As String = "gpu-busy."
         ''' <summary>Gesetzt, wenn die Karte haengt: die Marke bleibt dann auch beim normalen Ende
         ''' liegen, damit die Karte beim naechsten Start aus bleibt.</summary>
         Private Shared _markerSticky As Boolean
@@ -216,20 +221,7 @@ Namespace Services
         ''' <see cref="CrashLimit"/> bleibt die Karte aus. Eine haengende Karte zaehlt sofort voll. DER
         ''' SCHALTER SELBST BLEIBT, WIE DER NUTZER IHN GESTELLT HAT.</summary>
         Public Shared Sub StartFromSettings()
-            Dim leftover As String = Nothing
-            Try
-                If IO.File.Exists(MarkerPath) Then
-                    leftover = IO.File.ReadAllText(MarkerPath)
-                    If NativeStartGuard.IsOtherRunningInstance(MarkerProcessId(leftover)) Then
-                        ' Ein zweites FerrumPix rechnet gerade: kein Absturz, und die Marke gehoert ihm.
-                        leftover = Nothing
-                    Else
-                        IO.File.Delete(MarkerPath)
-                    End If
-                End If
-            Catch ex As Exception
-                DiagnosticLogService.LogException("GpuImage", ex)
-            End Try
+            Dim leftover = TakeLeftoverMarker()
             Dim settings = AppSettingsService.Load()
             Dim crashes = Math.Max(0, settings.GpuImageCrashCount)
             If leftover IsNot Nothing AndAlso settings.GpuImageProcessing Then
@@ -245,6 +237,34 @@ Namespace Services
             SwitchedOffAfterCrash = settings.GpuImageProcessing AndAlso crashes >= CrashLimit
             Enabled = settings.GpuImageProcessing AndAlso Not SwitchedOffAfterCrash
         End Sub
+
+        ''' <summary>Raeumt die Marken beendeter Prozesse weg und gibt den Text einer davon zurueck, eine
+        ''' haengende Karte zuerst; Nothing ohne. Mehrere zaehlen als ein Abbruch, denn ein Stromausfall
+        ''' beendet alle Prozesse zugleich.</summary>
+        Private Shared Function TakeLeftoverMarker() As String
+            Dim leftover As String = Nothing
+            Try
+                Dim markers As New List(Of String)()
+                If IO.File.Exists(AppFolders.GpuBusyMarkerPath) Then markers.Add(AppFolders.GpuBusyMarkerPath)
+                If IO.Directory.Exists(AppFolders.StartGuardFolder) Then
+                    markers.AddRange(IO.Directory.GetFiles(AppFolders.StartGuardFolder, MarkerFilePrefix & "*" & AppFolders.GuardMarkerExtension))
+                End If
+                For Each marker In markers
+                    Try
+                        Dim text = IO.File.ReadAllText(marker)
+                        ' Ein zweites FerrumPix rechnet gerade: kein Absturz, und die Marke gehoert ihm.
+                        If NativeStartGuard.IsOtherRunningInstance(MarkerProcessId(text)) Then Continue For
+                        IO.File.Delete(marker)
+                        If leftover Is Nothing OrElse text.Contains(HangMark, StringComparison.Ordinal) Then leftover = text
+                    Catch ex As IO.FileNotFoundException
+                        ' Der andere Prozess hat seine Marke gerade selbst weggeraeumt.
+                    End Try
+                Next
+            Catch ex As Exception
+                DiagnosticLogService.LogException("GpuImage", ex)
+            End Try
+            Return leftover
+        End Function
 
         ''' <summary>Der Nutzer hat den Schalter eingeschaltet: neuer Versuch, der Zaehler faellt.</summary>
         Public Shared Sub ResetAfterSwitch()
