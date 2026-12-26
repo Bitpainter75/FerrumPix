@@ -74,6 +74,10 @@ Namespace Services
         ''' geht davon ab.</summary>
         Friend Const ReserveMiB As Integer = 768
 
+        ''' <summary>Was das groessere der beiden Netze auf dem Mosaik beim Rechnen belegt (gemessen, siehe
+        ''' <see cref="GpuMemoryBudget"/>).</summary>
+        Private Const DenoisingMiB As Integer = 470
+
         ''' <summary>Darunter rechnet der Prozessor: der Gewinn ist klein, und die Vorschaulaeufe der
         ''' Arbeitsflaeche sollen die Karte nicht belegen.</summary>
         Friend Const MinimumPixels As Long = 4000000
@@ -167,9 +171,11 @@ Namespace Services
         Private _searchedReference As AlignmentFieldEstimator.Plane
 
         ''' <summary>Warum dieser Lauf nicht auf die Karte kann, oder Nothing. Legt beim ersten Mal den Kontext an
-        ''' und fragt Vulkan, gehoert also nicht auf den Anzeigefaden.</summary>
+        ''' und fragt Vulkan, gehoert also nicht auf den Anzeigefaden. <paramref name="claim"/> ist bei Nothing die Zusage
+        ''' ueber den Speicher: der Aufrufer gibt sie frei, sobald die Flaechen liegen.</summary>
         Friend Shared Function Refusal(width As Integer, height As Integer, frameCount As Integer, checkingItself As Boolean,
-                                        cancellation As CancellationToken, Optional ByRef device As FocusStackDevice = FocusStackDevice.Unspecified) As String
+                                        cancellation As CancellationToken, ByRef device As FocusStackDevice, ByRef claim As IDisposable) As String
+            claim = Nothing
             device = FocusStackDevice.ProcessorByDesign
             If OperatingSystem.IsMacOS() Then Return "unter macOS nicht vorgesehen"
             If Not GpuImageService.Enabled Then Return "Grafikkarte ausgeschaltet"
@@ -190,26 +196,40 @@ Namespace Services
             End If
             Dim needed = NeededMiB(width, height)
             Dim reserve = Volatile.Read(_requiredSpareMiB)
-            Dim free = FreeMiBNow()
-            ' Halten eigene, gerade unbenutzte Modelle den Speicher, werden sie zuerst freigegeben.
-            If free > 0 AndAlso free < needed + reserve AndAlso GpuMemoryBudget.ReleaseIdle() Then free = FreeMiBNow()
+            Dim free = 0
+            Dim granted = GpuMemoryBudget.ClaimForImage(needed, reserve, AddressOf FreeMiBNow, free)
             device = FocusStackDevice.ProcessorNoCardMemory
             If free <= 0 Then Return "freier Speicher der Karte unbekannt"
             device = FocusStackDevice.ProcessorCardFull
-            If free < needed + reserve Then Return $"Speicher der Karte: {free} MiB frei, {needed} MiB und {reserve} MiB Reserve noetig"
-            Volatile.Write(_grantedSpareMiB, free - needed)
-            device = FocusStackDevice.ProcessorCardUnusable
+            If granted Is Nothing Then Return $"Speicher der Karte: {free} MiB frei, {needed} MiB und {reserve} MiB Reserve noetig"
             If Not checkingItself AndAlso Not _verified Then
+                ' Die Probe fragt selbst nach Speicher; die Zusage fuer den Lauf zaehlte dort mit.
+                granted.Dispose()
+                device = FocusStackDevice.ProcessorCardUnusable
                 Dim deviation = SelfTest(cancellation)
                 If deviation IsNot Nothing Then
                     Block(deviation)
                     Return deviation
                 End If
                 _verified = True
+                granted = GpuMemoryBudget.ClaimForImage(needed, reserve, AddressOf FreeMiBNow, free)
+                device = FocusStackDevice.ProcessorCardFull
+                If granted Is Nothing Then Return $"Speicher der Karte: nach der Selbstpruefung nur {free} MiB frei, {needed} MiB und {reserve} MiB Reserve noetig"
             End If
+            Volatile.Write(_grantedSpareMiB, free - needed)
+            claim = granted
             device = FocusStackDevice.Card
             Return Nothing
         End Function
+
+        ''' <summary>Vor einem Lauf mit Entrauschen: solange noch kein Netz rechnet, lassen sich andere Modelle von der
+        ''' Karte nehmen, falls Netz und Mischen zusammen sonst keinen Platz haben.</summary>
+        Friend Shared Sub MakeRoomBeforeDenoising(width As Integer, height As Integer)
+            If OperatingSystem.IsMacOS() OrElse Not GpuImageService.Enabled OrElse _blockedReason.Length > 0 Then Return
+            If CLng(width) * height < If(MinimumPixelsForChecks, MinimumPixels) OrElse Not GpuMemoryBudget.HoldsMoreThanDenoising() Then Return
+            Dim free = FreeMiBNow()
+            If free > 0 AndAlso free < NeededMiB(width, height) + DenoisingMiB + Volatile.Read(_requiredSpareMiB) Then GpuMemoryBudget.ReleaseIdle()
+        End Sub
 
         ''' <summary>Stapelt einmal je Sitzung eine kleine gerechnete Reihe auf beiden Wegen und vergleicht: die
         ''' Selbstpruefung der Bildbearbeitung kennt diese Programme nicht, und ein Treiber, der sie annimmt, aber

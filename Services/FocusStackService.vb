@@ -99,7 +99,7 @@ Namespace Services
         ProcessorByDesign
         ''' <summary>Geister entfernen, Masken je Aufnahme oder eine Aufnahme je Flaeche.</summary>
         ProcessorOptions
-        ''' <summary>Ein Modell entrauscht beim Lesen auf der Karte.</summary>
+        ''' <summary>Der Speicher der Karte reicht nicht fuer das Entrauschen beim Lesen und das Mischen zugleich.</summary>
         ProcessorDenoising
         ''' <summary>Grafik im Prozessor, oder Vulkan nennt keinen freien Speicher.</summary>
         ProcessorNoCardMemory
@@ -313,25 +313,31 @@ Namespace Services
                                      Optional alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset) = Nothing,
                                      Optional alignmentRegion As MergeAlignmentRegion = Nothing,
                                      Optional resultGrowing As Action(Of LinearDngImage) = Nothing,
-                                     Optional keepCardFree As Boolean = False,
                                      Optional loadDenoises As Boolean = False,
-                                     Optional expectedPixels As Long = 0) As FocusStackResult
+                                     Optional expectedWidth As Integer = 0, Optional expectedHeight As Integer = 0) As FocusStackResult
             ' Die Karte rechnet nur das einfache Mischen: keine Geister, keine Masken, keine eine Aufnahme je Flaeche.
             Dim hasMasks = shotMasks IsNot Nothing AndAlso shotMasks.Values.Any(Function(m) m IsNot Nothing AndAlso Not m.IsEmpty())
-            Dim allowCard = Not keepCardFree AndAlso Not removeGhosts AndAlso blendMethod = FocusBlendMethod.Pyramid AndAlso Not hasMasks
+            Dim allowCard = Not removeGhosts AndAlso blendMethod = FocusBlendMethod.Pyramid AndAlso Not hasMasks
             Dim exclusions As New List(Of String)()
-            If keepCardFree Then exclusions.Add("die Karte gehoert dem Entrauschen mit Modell")
             If removeGhosts Then exclusions.Add("Geister entfernen ist an")
             If blendMethod <> FocusBlendMethod.Pyramid Then exclusions.Add("eine Aufnahme je Flaeche")
             If hasMasks Then exclusions.Add("Masken je Aufnahme")
             Dim excluded = String.Join(", ", exclusions)
             Dim card As FocusStackGpu = Nothing
             Dim ahead = DenoisingAhead(loadDenoises)
+            Dim expectedPixels = CLng(expectedWidth) * expectedHeight
+            ' Entrauscht ein Modell beim Lesen auf derselben Karte, rechnen beide dort nebeneinander.
+            Dim modelOnCard = loadDenoises AndAlso GpuAccelerationService.ShouldUse
+            Dim keeping As IDisposable = Nothing
             Try
+                If modelOnCard AndAlso allowCard Then
+                    FocusStackGpu.MakeRoomBeforeDenoising(expectedWidth, expectedHeight)
+                    keeping = GpuMemoryBudget.KeepSessions()
+                End If
                 Dim result = StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
                                  ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, allowCard, False, ahead, card, excluded, expectedPixels)
-                ' StackCore kennt nur "nicht erlaubt"; dass ein Modell die Karte belegt, weiss erst dieser Aufruf.
-                If keepCardFree AndAlso result IsNot Nothing AndAlso result.Device = FocusStackDevice.ProcessorOptions Then result.Device = FocusStackDevice.ProcessorDenoising
+                ' StackCore kennt nur den vollen Speicher; dass ein Modell mitrechnet, weiss erst dieser Aufruf.
+                If modelOnCard AndAlso result IsNot Nothing AndAlso result.Device = FocusStackDevice.ProcessorCardFull Then result.Device = FocusStackDevice.ProcessorDenoising
                 Return result
             Catch ex As FocusStackGpu.FailedException
                 FocusStackGpu.Block(ex.Message)
@@ -339,6 +345,7 @@ Namespace Services
             Finally
                 ahead?.Dispose()
                 card?.Dispose()
+                keeping?.Dispose()
             End Try
             cancellation.ThrowIfCancellationRequested()
             ReleaseUnused(ReleasePixels, endOfFrame:=True)
@@ -479,10 +486,15 @@ Namespace Services
                             FocusStackDevice.ProcessorOptions)
             If allowCard Then
                 Dim choosing = MergeRunTrace.Section("Karte pruefen und Flaechen anlegen")
-                Dim refusal = FocusStackGpu.Refusal(width, height, count, checkingCard, cancellation, device)
+                Dim claim As IDisposable = Nothing
+                Dim refusal = FocusStackGpu.Refusal(width, height, count, checkingCard, cancellation, device, claim)
                 If refusal Is Nothing Then
-                    gpu = New FocusStackGpu(width, height, levels, refPixels, refWide, noiseFloor, wideFloor,
-                                            If(MergeOriginMap.Create(width, height, count)?.CellSize, 64), cancellation)
+                    Try
+                        gpu = New FocusStackGpu(width, height, levels, refPixels, refWide, noiseFloor, wideFloor,
+                                                If(MergeOriginMap.Create(width, height, count)?.CellSize, 64), cancellation)
+                    Finally
+                        claim.Dispose()
+                    End Try
                     card = gpu
                     refWide = Nothing
                 End If
@@ -1790,11 +1802,9 @@ Namespace Services
                         ' Die Wache liegt aussen: sie sieht eine Aufnahme erst, wenn der Kern sie holt.
                         frames(i).Load = watch.Watch(frames(i).Path, If(ahead Is Nothing, frames(i).Load, Function() ahead.Load(index)))
                     Next
-                    ' Entrauscht ein Modell beim Lesen auf der Karte, gehoert sie ihm.
                     result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing,
-                                   keepCardFree:=Not String.IsNullOrEmpty(denoiseNote) AndAlso GpuAccelerationService.ShouldUse,
                                    loadDenoises:=Not images AndAlso Not String.IsNullOrEmpty(denoiseNote),
-                                   expectedPixels:=CLng(check.Sources(0).Width) * check.Sources(0).Height)
+                                   expectedWidth:=check.Sources(0).Width, expectedHeight:=check.Sources(0).Height)
                 End Using
                 If result Is Nothing Then
                     outcome.FrameProblem = watch.Problem()

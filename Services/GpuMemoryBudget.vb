@@ -36,6 +36,9 @@ Namespace Services
     ''' erst mit der letzten Sitzung her. Geschlossen wird nichts von Hand. Die Sitzungen verschwinden aus der
     ''' Liste, und die Speicherbereinigung raeumt die ab, auf die niemand mehr zeigt; eine benutzte bleibt heil.
     '''
+    ''' BILDFLAECHEN NEBEN MODELLEN: das Mischen des Fokusstapels rechnet zugleich mit dem Netz des Entrauschens.
+    ''' Es fragt hier an (<see cref="ClaimForImage"/>), und beide sehen, was dem anderen schon zugesagt ist.
+    '''
     ''' NACH EINEM SPEICHERMANGEL scheitert auf dieser Karte jede Sitzung des Programms, auch eine neue, bis
     ''' alle weg sind. Bis dahin gilt die Karte hier als erschoepft und bekommt keine Auftraege.</summary>
     Friend NotInheritable Class GpuMemoryBudget
@@ -116,6 +119,10 @@ Namespace Services
         Private Shared ReadOnly _decideLock As New Object()
         Private Shared ReadOnly _stateLock As New Object()
         Private Shared ReadOnly _jobs As New HashSet(Of Job)()
+        ''' Zugesagter Speicher fuer Bildflaechen, die gleich angelegt werden, in MiB.
+        Private Shared _claimedMiB As Integer
+        ''' Laeufe, deren Modell zwischen zwei Auftraegen geladen bleiben soll (KeepSessions).
+        Private Shared _keeping As Integer
         ''' Modell und Karte: die groesste Kachel, deren Speicher die Laufzeit schon haelt.
         Private Shared ReadOnly _held As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
         Private Shared ReadOnly _short As New Dictionary(Of String, ShortState)(StringComparer.OrdinalIgnoreCase)
@@ -273,7 +280,7 @@ Namespace Services
                 Dim held = HeldEdge(fileName, deviceKey)
                 Dim last As ShortState = Nothing
                 _short.TryGetValue(PairKey(fileName, deviceKey), last)
-                Dim available = free - PendingOn(deviceKey)
+                Dim available = free - PendingOn(deviceKey) - _claimedMiB
                 For Each edge In edges
                     If edge <= held Then Return edge
                     Dim required = NeedMiB(fileName, edge) + reserve
@@ -298,10 +305,55 @@ Namespace Services
 
         ' Ab hier nehmen sie das Schloss selbst.
 
-        ''' <summary>Was die eigenen Auftraege auf allen Karten noch belegen werden, in MiB.</summary>
+        ''' <summary>Was die eigenen Auftraege auf allen Karten noch belegen werden, Modelle und zugesagte Bildflaechen,
+        ''' in MiB.</summary>
         Friend Shared Function PendingMiB() As Integer
             SyncLock _stateLock
-                Return _jobs.Sum(Function(j) j.PendingMiB)
+                Return _jobs.Sum(Function(j) j.PendingMiB) + _claimedMiB
+            End SyncLock
+        End Function
+
+        ' ── Bildflaechen neben den Modellen ──────────────────────────────────────────────────
+
+        Private NotInheritable Class Undo
+            Implements IDisposable
+            Public Work As Action
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Interlocked.Exchange(Work, Nothing)?.Invoke()
+            End Sub
+        End Class
+
+        ''' <summary>Sagt einer Rechnung, die keine Modelle braucht (das Mischen des Fokusstapels), Speicher fuer ihre
+        ''' Flaechen zu, oder gibt Nothing zurueck. Gefragt und eingetragen wird unter demselben Schloss wie bei den
+        ''' Modellen: so bekommen beide nie denselben freien Speicher. Reicht er nicht, werden zuerst eigene unbenutzte
+        ''' Sitzungen freigegeben. Der Aufrufer gibt die Zusage frei, sobald die Flaechen liegen; dann zeigt der freie
+        ''' Speicher sie selbst.</summary>
+        ''' <param name="freeNow">Der freie Speicher, schon ohne <see cref="PendingMiB"/>; 0 heisst unbekannt.</param>
+        ''' <param name="free">Was zuletzt frei war.</param>
+        Friend Shared Function ClaimForImage(neededMiB As Integer, reserveMiB As Integer, freeNow As Func(Of Integer), ByRef free As Integer) As IDisposable
+            SyncLock _decideLock
+                free = freeNow()
+                If free > 0 AndAlso free < neededMiB + reserveMiB AndAlso ReleaseIdle() Then free = freeNow()
+                If free <= 0 OrElse free < neededMiB + reserveMiB Then Return Nothing
+                Interlocked.Add(_claimedMiB, neededMiB)
+                Return New Undo With {.Work = Sub() Interlocked.Add(_claimedMiB, -neededMiB)}
+            End SyncLock
+        End Function
+
+        ''' <summary>Fuer einen Lauf, der viele Auftraege mit demselben Modell stellt: bis zum Freigeben gilt keine
+        ''' Sitzung als unbenutzt, auch nicht zwischen zwei Auftraegen. Sonst naehme das Mischen dem Entrauschen sein
+        ''' Modell weg, und die naechste Aufnahme luede es neu. Nach einem Speichermangel wird trotzdem freigegeben.</summary>
+        Friend Shared Function KeepSessions() As IDisposable
+            Interlocked.Increment(_keeping)
+            Return New Undo With {.Work = Sub() Interlocked.Decrement(_keeping)}
+        End Function
+
+        ''' <summary>Halten Modelle Speicher, die ein Lauf mit Entrauschen nicht braucht? Dessen eigene Netze zaehlen
+        ''' nicht: sie freizugeben braechte nichts, der Lauf luede sie gleich wieder.</summary>
+        Friend Shared Function HoldsMoreThanDenoising() As Boolean
+            SyncLock _stateLock
+                Return _held.Keys.Any(Function(k) Not k.StartsWith("raw-denoise-", StringComparison.OrdinalIgnoreCase))
             End SyncLock
         End Function
 
@@ -314,6 +366,7 @@ Namespace Services
         End Function
 
         Private Shared Function IsBusy(deviceKey As String) As Boolean
+            If Volatile.Read(_keeping) > 0 Then Return True
             SyncLock _stateLock
                 Return _jobs.Any(Function(j) String.Equals(j.DeviceKey, deviceKey, StringComparison.Ordinal))
             End SyncLock

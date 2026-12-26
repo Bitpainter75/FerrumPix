@@ -6335,7 +6335,7 @@ Namespace ViewModels
                 Case FocusStackDevice.ProcessorOptions
                     Return LocalizationService.T("Auf dem Prozessor gerechnet, weil die Grafikkarte nur den Fokusstapel ohne Geister entfernen, Masken und andere Verfahren rechnet.")
                 Case FocusStackDevice.ProcessorDenoising
-                    Return LocalizationService.T("Auf dem Prozessor gerechnet, weil die Grafikkarte mit dem Entrauschen beschäftigt war.")
+                    Return LocalizationService.T("Auf dem Prozessor gerechnet, weil der freie Speicher der Grafikkarte nicht für Entrauschen und Mischen zugleich reichte.")
                 Case FocusStackDevice.ProcessorNoCardMemory
                     Return String.Format(LocalizationService.T("Auf dem Prozessor gerechnet: {0} hat keinen eigenen Speicher, oder er ist nicht bekannt. Eine andere Grafikkarte lässt sich in den Einstellungen unter Leistung wählen."), VulkanMemoryService.CardNameOf(GpuImageService.Renderer))
                 Case FocusStackDevice.ProcessorCardFull

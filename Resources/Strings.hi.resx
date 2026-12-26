@@ -15778,7 +15778,7 @@
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>मॉडलों, छवि संपादन और फ़ोकस स्टैक पर लागू होता है। छवि संपादन और फ़ोकस स्टैक पुनः आरंभ के बाद ही बदलते हैं, और तब विंडो भी इसी कार्ड पर बनाई जाती है।</value></data>
   <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>ग्राफ़िक्स कार्ड पर गणना की गई।</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि ग्राफ़िक्स कार्ड केवल घोस्ट हटाने, मास्क और अन्य विधियों के बिना फ़ोकस स्टैक की गणना करता है।</value></data>
-  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि ग्राफ़िक्स कार्ड नॉइज़ कम करने में व्यस्त था।</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_der_freie_Speic_6a85febe" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि ग्राफ़िक्स कार्ड की खाली मेमोरी नॉइज़ कम करने और मर्ज करने के लिए एक साथ पर्याप्त नहीं थी।</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>प्रोसेसर पर गणना की गई: {0} की अपनी मेमोरी नहीं है, या वह ज्ञात नहीं है। सेटिंग्स में निष्पादन के अंतर्गत दूसरा ग्राफ़िक्स कार्ड चुना जा सकता है।</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि ग्राफ़िक्स कार्ड पर पर्याप्त खाली मेमोरी नहीं थी।</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>प्रोसेसर पर गणना की गई, क्योंकि इसके लिए ग्राफ़िक्स कार्ड का उपयोग नहीं हो सका।</value></data>

@@ -15774,7 +15774,7 @@
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>Gäller för modeller, bildredigering och fokusstaplar. Bildredigering och fokusstaplar byter först efter en omstart, och fönstret ritas då också på det här kortet.</value></data>
   <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>Beräknat på grafikkortet.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortet bara beräknar fokusstaplar utan borttagning av spöken, masker och andra metoder.</value></data>
-  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortet var upptaget med brusreducering.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_der_freie_Speic_6a85febe" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortets lediga minne inte räckte till brusreducering och sammanfogning samtidigt.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Beräknat på processorn: {0} har inget eget minne, eller så är det okänt. Ett annat grafikkort kan väljas i inställningarna under Prestanda.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortet hade för lite ledigt minne.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Beräknat på processorn, eftersom grafikkortet inte kunde användas för detta.</value></data>

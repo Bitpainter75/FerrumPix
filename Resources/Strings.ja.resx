@@ -15774,7 +15774,7 @@
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>モデル、画像編集、フォーカススタックに適用されます。画像編集とフォーカススタックは再起動後に切り替わり、ウィンドウもこのカードで描画されます。</value></data>
   <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>グラフィックカードで計算しました。</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>グラフィックカードはゴースト除去、マスク、その他の方式を使わないフォーカススタックのみを計算するため、プロセッサーで計算しました。</value></data>
-  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>グラフィックカードがノイズ除去に使われていたため、プロセッサーで計算しました。</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_der_freie_Speic_6a85febe" xml:space="preserve"><value>グラフィックカードの空きメモリーがノイズ除去と合成を同時に行うには足りなかったため、プロセッサーで計算しました。</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>プロセッサーで計算しました。{0} には専用メモリーがないか、容量が不明です。別のグラフィックカードは設定のパフォーマンスで選べます。</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>グラフィックカードの空きメモリーが不足していたため、プロセッサーで計算しました。</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>グラフィックカードをこの処理に使用できなかったため、プロセッサーで計算しました。</value></data>

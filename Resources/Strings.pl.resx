@@ -15774,7 +15774,7 @@
   <data name="Gilt_f_r_Modelle_Bildbearbeitung_und_Fokusstapel_49634f5d" xml:space="preserve"><value>Dotyczy modeli, edycji obrazów i stosów ostrości. Edycja obrazów i stosy ostrości przełączają się dopiero po ponownym uruchomieniu, a okno jest wtedy również rysowane na tej karcie.</value></data>
   <data name="Auf_der_Grafikkarte_gerechnet_d3404431" xml:space="preserve"><value>Obliczono na karcie graficznej.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_e8e61d8a" xml:space="preserve"><value>Obliczono na procesorze, ponieważ karta graficzna oblicza tylko stosy ostrości bez usuwania duchów, masek i innych metod.</value></data>
-  <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_f6475da6" xml:space="preserve"><value>Obliczono na procesorze, ponieważ karta graficzna była zajęta odszumianiem.</value></data>
+  <data name="Auf_dem_Prozessor_gerechnet_weil_der_freie_Speic_6a85febe" xml:space="preserve"><value>Obliczono na procesorze, ponieważ wolnej pamięci karty graficznej nie wystarczyło na jednoczesne odszumianie i łączenie.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_0_hat_keinen_eigenen_b9b816b2" xml:space="preserve"><value>Obliczono na procesorze: {0} nie ma własnej pamięci lub jest ona nieznana. Inną kartę graficzną można wybrać w ustawieniach w sekcji Wydajność.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_auf_der_Grafikk_baf45549" xml:space="preserve"><value>Obliczono na procesorze, ponieważ na karcie graficznej było za mało wolnej pamięci.</value></data>
   <data name="Auf_dem_Prozessor_gerechnet_weil_die_Grafikkarte_d50725e6" xml:space="preserve"><value>Obliczono na procesorze, ponieważ karty graficznej nie dało się do tego użyć.</value></data>
