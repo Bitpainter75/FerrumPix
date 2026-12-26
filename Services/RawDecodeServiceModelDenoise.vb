@@ -476,8 +476,7 @@ Namespace Services
                 Function() If(onMosaic,
                               DenoiseOnMosaic(path, linear.Bytes, linear.Width, linear.Height, linear.Normalization, linear.ToneMatrix,
                                               MosaicProcessing.ForMethod(method), cancel),
-                              DenoiseModelService.DenoiseLinear(linear.Bytes, linear.Width, linear.Height, linear.Normalization,
-                                                                linear.ToneMatrix, iso, cancel)))
+                              DenoiseLinearInTurn(linear, iso, cancel)))
             If result Is Nothing Then Return False
             ' Das Netz auf dem Mosaik liess LibRaw ein zweites und drittes Mal laufen. Hat sich die Datei
             ' oder eine Einstellung dabei geaendert, gehoert das Ergebnis nicht zu diesem Schluessel.
@@ -487,6 +486,15 @@ Namespace Services
             End SyncLock
             denoised = result
             Return True
+        End Function
+
+        ''' <summary>Das Modell auf den linearen Daten, erst wenn es an der Reihe ist (<see cref="ModelTurn"/>).</summary>
+        Private Shared Function DenoiseLinearInTurn(linear As LinearRawData, iso As Double, cancel As CancellationToken) As Byte()
+            Using ModelTurn.Enter(cancel)
+                If cancel.IsCancellationRequested Then Return Nothing
+                Return DenoiseModelService.DenoiseLinear(linear.Bytes, linear.Width, linear.Height, linear.Normalization,
+                                                         linear.ToneMatrix, iso, cancel)
+            End Using
         End Function
 
         ''' <summary>Die Daten, aus denen ein Decode mit Entrauschen umsetzt, oder Nothing, wenn es

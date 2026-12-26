@@ -314,7 +314,8 @@ Namespace Services
                                      Optional alignmentRegion As MergeAlignmentRegion = Nothing,
                                      Optional resultGrowing As Action(Of LinearDngImage) = Nothing,
                                      Optional keepCardFree As Boolean = False,
-                                     Optional loadDenoises As Boolean = False) As FocusStackResult
+                                     Optional loadDenoises As Boolean = False,
+                                     Optional expectedPixels As Long = 0) As FocusStackResult
             ' Die Karte rechnet nur das einfache Mischen: keine Geister, keine Masken, keine eine Aufnahme je Flaeche.
             Dim hasMasks = shotMasks IsNot Nothing AndAlso shotMasks.Values.Any(Function(m) m IsNot Nothing AndAlso Not m.IsEmpty())
             Dim allowCard = Not keepCardFree AndAlso Not removeGhosts AndAlso blendMethod = FocusBlendMethod.Pyramid AndAlso Not hasMasks
@@ -325,9 +326,10 @@ Namespace Services
             If hasMasks Then exclusions.Add("Masken je Aufnahme")
             Dim excluded = String.Join(", ", exclusions)
             Dim card As FocusStackGpu = Nothing
+            Dim ahead = DenoisingAhead(loadDenoises)
             Try
                 Dim result = StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
-                                 ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, allowCard, False, loadDenoises, card, excluded)
+                                 ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, allowCard, False, ahead, card, excluded, expectedPixels)
                 ' StackCore kennt nur "nicht erlaubt"; dass ein Modell die Karte belegt, weiss erst dieser Aufruf.
                 If keepCardFree AndAlso result IsNot Nothing AndAlso result.Device = FocusStackDevice.ProcessorOptions Then result.Device = FocusStackDevice.ProcessorDenoising
                 Return result
@@ -335,14 +337,24 @@ Namespace Services
                 FocusStackGpu.Block(ex.Message)
                 DiagnosticLogService.LogAlways("FocusStack", $"Die Grafikkarte ist beim Stapeln ausgefallen ({ex.Message}); der Lauf beginnt auf dem Prozessor neu.")
             Finally
+                ahead?.Dispose()
                 card?.Dispose()
             End Try
             cancellation.ThrowIfCancellationRequested()
             ReleaseUnused(ReleasePixels, endOfFrame:=True)
-            Dim again = StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
-                                  ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, False, False, loadDenoises, Nothing, "die Karte ist mitten im Lauf ausgefallen")
+            Dim again As FocusStackResult
+            Using aheadAgain = DenoisingAhead(loadDenoises)
+                again = StackCore(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod,
+                                  ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing, False, False, aheadAgain, Nothing, "die Karte ist mitten im Lauf ausgefallen", expectedPixels)
+            End Using
             If again IsNot Nothing Then again.Device = FocusStackDevice.ProcessorCardUnusable
             Return again
+        End Function
+
+        ''' <summary>Der Vorauslaeufer fuer einen Lauf, dessen Lesen entrauscht. Haelt der Faden die Schleuse der Decodes
+        ''' selbst, kaeme er nie hinein; dann Nothing.</summary>
+        Private Shared Function DenoisingAhead(loadDenoises As Boolean) As FocusStackLookAhead
+            Return If(loadDenoises AndAlso Not DecodeGate.IsHeldByCurrentThread, New FocusStackLookAhead(denoises:=True), Nothing)
         End Function
 
         ''' <summary>Ein Lauf auf einem vorgegebenen Weg, fuer die Selbstpruefung der Karte
@@ -354,7 +366,7 @@ Namespace Services
             Dim suspended = MergeRunTrace.Suspend()
             Try
                 Return StackCore(frames, referenceIndex, Nothing, cancellation, False, knownPairs, Nothing, Nothing, FocusBlendMethod.Pyramid,
-                                 MergeGhostLevel.Medium, finish, Nothing, Nothing, Nothing, onCard, True, False, card)
+                                 MergeGhostLevel.Medium, finish, Nothing, Nothing, Nothing, onCard, True, Nothing, card)
             Finally
                 card?.Dispose()
                 suspended?.Dispose()
@@ -364,8 +376,10 @@ Namespace Services
         ''' <summary>Der Lauf selbst. Mit <paramref name="allowCard"/> mischt die Grafikkarte, wenn sie sich eignet
         ''' (<see cref="FocusStackGpu.Refusal"/>); sie steht dann in <paramref name="card"/>, und der Aufrufer gibt sie
         ''' frei. Faellt sie aus, wirft der Lauf <see cref="FocusStackGpu.FailedException"/>.
-        ''' <paramref name="loadDenoises"/>: das Lesen einer Aufnahme entrauscht sie mit einem Modell; dann liest auch
-        ''' ein Lauf auf dem Prozessor voraus (<see cref="FocusStackLookAhead"/>).</summary>
+        ''' <paramref name="denoisingAhead"/>: das Lesen einer Aufnahme entrauscht sie mit einem Modell; dann liest auch
+        ''' ein Lauf auf dem Prozessor voraus. Der Aufrufer gibt ihn frei, auch wenn der Lauf vorzeitig endet. Mit
+        ''' <paramref name="expectedPixels"/>, den Punkten je Aufnahme laut Vorpruefung, beginnt das schon neben der
+        ''' Bezugsaufnahme.</summary>
         Private Shared Function StackCore(frames As IReadOnlyList(Of HdrMergeFrame), referenceIndex As Integer,
                                           progress As Action(Of HdrMergeStage, Integer, Integer), cancellation As CancellationToken,
                                           removeGhosts As Boolean, knownPairs As IReadOnlyDictionary(Of String, FocusStackPair),
@@ -373,20 +387,68 @@ Namespace Services
                                           blendMethod As FocusBlendMethod, ghostStrength As MergeGhostLevel, finish As FocusStackFinish,
                                           alignmentOffsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset),
                                           alignmentRegion As MergeAlignmentRegion, resultGrowing As Action(Of LinearDngImage),
-                                          allowCard As Boolean, checkingCard As Boolean, loadDenoises As Boolean, ByRef card As FocusStackGpu,
-                                          Optional cardExcluded As String = "") As FocusStackResult
+                                          allowCard As Boolean, checkingCard As Boolean, denoisingAhead As FocusStackLookAhead, ByRef card As FocusStackGpu,
+                                          Optional cardExcluded As String = "", Optional expectedPixels As Long = 0) As FocusStackResult
             If frames Is Nothing OrElse frames.Count < 2 OrElse referenceIndex < 0 OrElse referenceIndex >= frames.Count Then Return Nothing
             Dim parallel As New ParallelOptions With {.CancellationToken = cancellation}
             Dim workingSetAtStart = Environment.WorkingSet
             Dim count = frames.Count
             Dim reports = Enumerable.Range(0, count).Select(Function(i) New FocusStackFrameReport With {.Path = If(frames(i).Path, "")}).ToList()
 
+            Dim loadDenoises = denoisingAhead IsNot Nothing
+            ' Ab der Bezugsaufnahme nach hinten, dann nach vorn; je Richtung startet die Kette neu.
+            Dim order As New List(Of Integer)()
+            For i = referenceIndex + 1 To count - 1
+                order.Add(i)
+            Next
+            For i = referenceIndex - 1 To 0 Step -1
+                order.Add(i)
+            Next
+
             progress?.Invoke(HdrMergeStage.Reading, 1, count)
             MergeRunTrace.SetFrame(frames(referenceIndex).Path)
-            Dim reference As LinearDngImage
-            Using MergeRunTrace.Section("Aufnahme lesen (Lauf wartet)")
-                reference = frames(referenceIndex).Load?.Invoke()
-            End Using
+            Dim reference As LinearDngImage = Nothing
+            Dim readByRun = Not loadDenoises OrElse expectedPixels <= 0 OrElse
+                            Not MergeFrameReadAhead.HasRoom(expectedPixels * (BytesPerPixel + FocusStackLookAhead.ExtraDenoiseBytesPerPixel), workingSetAtStart)
+            If Not readByRun Then
+                ' Die erste nach der Bezugsaufnahme beginnt, sobald das Modell an dieser rechnet. Ihre Masse prueft der
+                ' Lauf, wenn er sie holt: hier sind die der Bezugsaufnahme noch nicht bekannt.
+                Dim whole As LinearDngImage = Nothing
+                denoisingAhead.Start(referenceIndex,
+                                     Function()
+                                         cancellation.ThrowIfCancellationRequested()
+                                         Using MergeRunTrace.Section("Aufnahme voraus lesen", If(frames(referenceIndex).Path, ""))
+                                             whole = frames(referenceIndex).Load?.Invoke()
+                                         End Using
+                                         Return New FocusStackLookAhead.PreparedFrame With {.Pixels = whole?.Pixels}
+                                     End Function)
+                Dim first = frames(order(0))
+                denoisingAhead.Start(order(0),
+                                     Function()
+                                         cancellation.ThrowIfCancellationRequested()
+                                         Return PrepareFrame(first, 0, 0, False, parallel)
+                                     End Function)
+                Try
+                    Using MergeRunTrace.Section("Warten auf die vorausgelesene Aufnahme")
+                        denoisingAhead.Take(referenceIndex)
+                    End Using
+                    reference = whole
+                Catch ex As Exception When PanoramaMemory.IsShortageOrNoBitmap(ex)
+                    ' Fuer zwei zugleich reichte der Speicher nicht: der ganze Lauf nacheinander.
+                    DiagnosticLogService.LogException("FocusStackLookAhead", ex)
+                    denoisingAhead.Dispose()
+                    denoisingAhead = Nothing
+                    loadDenoises = False
+                    readByRun = True
+                    ReleaseUnused(ReleasePixels, endOfFrame:=True)
+                End Try
+                whole = Nothing
+            End If
+            If readByRun Then
+                Using MergeRunTrace.Section("Aufnahme lesen (Lauf wartet)")
+                    reference = frames(referenceIndex).Load?.Invoke()
+                End Using
+            End If
             If reference Is Nothing OrElse reference.Pixels Is Nothing Then Return Nothing
             Dim width = reference.Width, height = reference.Height
             Dim pixelCount = CLng(width) * height
@@ -584,14 +646,6 @@ Namespace Services
             End Using
             ReleaseUnused(pixelCount, endOfFrame:=True)
 
-            ' Ab der Bezugsaufnahme nach hinten, dann nach vorn; je Richtung startet die Kette neu.
-            Dim order As New List(Of Integer)()
-            For i = referenceIndex + 1 To count - 1
-                order.Add(i)
-            Next
-            For i = referenceIndex - 1 To 0 Step -1
-                order.Add(i)
-            Next
             ' Gemerkte Paare (Plan Stufe V3): je Aufnahme die Nachbarin, gegen die sie ausgerichtet wird,
             ' und welche Nachbarin danach ein Ausrichtungsbild braucht (dann muss es gebaut werden, auch
             ' wenn ihr eigenes Paar bekannt ist). Die Kette wird dafuer vorab nachgespielt, mit derselben
@@ -650,29 +704,32 @@ Namespace Services
                         If growing IsNot Nothing Then resultGrowing.Invoke(growing)
                     End Using
                 End Sub
-            ' Entrauscht das Lesen und mischt der Prozessor, wird die naechste Aufnahme nur gelesen, waehrend diese
-            ' hier ausgerichtet und gemischt wird.
-            Dim ahead = If((gpu Is Nothing AndAlso Not loadDenoises) OrElse DecodeGate.IsHeldByCurrentThread, Nothing, New FocusStackLookAhead())
+            ' Entrauscht das Lesen und mischt der Prozessor, werden die naechsten beiden Aufnahmen nur gelesen, waehrend
+            ' diese hier ausgerichtet und gemischt wird.
+            Dim ahead = If(denoisingAhead, If(gpu Is Nothing OrElse DecodeGate.IsHeldByCurrentThread, Nothing, New FocusStackLookAhead(denoises:=False)))
             Dim onlyRead = gpu Is Nothing
             Dim aheadBytes = pixelCount * (BytesPerPixel + If(onlyRead, 0L, FocusStackLookAhead.ExtraBytesPerPixel) +
                                            If(loadDenoises, FocusStackLookAhead.ExtraDenoiseBytesPerPixel, 0L))
             ' Zwei Paare zugleich nur, wo die Nachbarin feststeht, solange kein Paar scheitert: ohne gemerkte Paare (sie
             ' sparen Bilder ein, die hier gebraucht wuerden) und ohne Bereich (er liegt in der Nachbarin dort, wohin ihre
             ' Abbildung ihn bringt).
+            Dim secondBytes = pixelCount * If(loadDenoises, FocusStackLookAhead.SecondDenoiseBytesPerPixel, FocusStackLookAhead.SecondFrameBytesPerPixel)
             Dim overlapPairs = Not onlyRead AndAlso alignmentRegion.IsWhole AndAlso (knownPairs Is Nothing OrElse knownPairs.Count = 0)
-            MergeRunTrace.Note("Vorauslesen", If(ahead Is Nothing, "nein, der Lauf liest selbst", If(onlyRead, "die naechste Aufnahme nur lesen und entrauschen, Ausrichten im Lauf",
-                                                 "die naechste Aufnahme samt Ausrichten")) & If(overlapPairs, ", zwei Paare zugleich", ", ein Paar zur Zeit"))
+            MergeRunTrace.Note("Vorauslesen", If(ahead Is Nothing, "nein, der Lauf liest selbst", If(onlyRead, "zwei Aufnahmen versetzt lesen und entrauschen, Ausrichten im Lauf",
+                                                 If(loadDenoises, "zwei Aufnahmen versetzt lesen und entrauschen, samt Ausrichten", "die naechste Aufnahme samt Ausrichten"))) & If(overlapPairs, ", zwei Paare zugleich", ", ein Paar zur Zeit"))
             Dim prepareSecond =
                 Sub(position As Integer)
-                    If Not overlapPairs OrElse ahead Is Nothing OrElse ahead.PendingCount <> 1 OrElse position >= order.Count - 2 OrElse
-                       Not MergeFrameReadAhead.HasRoom(aheadBytes + pixelCount * FocusStackLookAhead.SecondFrameBytesPerPixel, workingSetAtStart) Then Return
+                    ' Beim Entrauschen lohnt die zweite auch ohne ihr Paar: das Modell ist sonst nicht ausgelastet.
+                    If Not (overlapPairs OrElse loadDenoises) OrElse ahead Is Nothing OrElse ahead.PendingCount <> 1 OrElse position >= order.Count - 2 OrElse
+                       Not MergeFrameReadAhead.HasRoom(aheadBytes + secondBytes, workingSetAtStart) Then Return
                     Dim first = order(position + 1), second = order(position + 2)
                     Dim turns = Math.Sign(second - referenceIndex) <> Math.Sign(first - referenceIndex)
                     ahead.Start(second, Function()
                                             cancellation.ThrowIfCancellationRequested()
-                                            Return PrepareFrame(frames(second), width, height, True, parallel)
+                                            Return PrepareFrame(frames(second), width, height, overlapPairs, parallel)
                                         End Function,
                                 Sub(before, frame)
+                                    If Not overlapPairs Then Return
                                     Dim neighbor = If(turns, refAlignment, before?.Alignment)
                                     If neighbor Is Nothing Then Return
                                     frame.Pair = AlignPair(neighbor, ImageAlignmentService.IdentityTransform(), frame.Alignment, alignmentRegion, parallel)
@@ -681,16 +738,24 @@ Namespace Services
                 End Sub
             Dim readFollowing =
                 Sub(position As Integer)
-                    If ahead Is Nothing OrElse ahead.PendingCount > 0 OrElse position >= order.Count - 1 OrElse
-                       Not MergeFrameReadAhead.HasRoom(aheadBytes, workingSetAtStart) Then Return
-                    Dim source = frames(order(position + 1))
-                    ahead.Start(order(position + 1),
-                                Function()
-                                    cancellation.ThrowIfCancellationRequested()
-                                    Return PrepareFrame(source, width, height, False, parallel)
-                                End Function)
+                    ' Geholt wird in dieser Folge, also liegen die begonnenen unmittelbar hinter position.
+                    While ahead IsNot Nothing AndAlso ahead.PendingCount < FocusStackLookAhead.MaximumPending
+                        Dim following = position + 1 + ahead.PendingCount
+                        If following >= order.Count OrElse
+                           Not MergeFrameReadAhead.HasRoom(aheadBytes + If(ahead.PendingCount > 0, secondBytes, 0L), workingSetAtStart) Then Return
+                        Dim source = frames(order(following))
+                        ahead.Start(order(following),
+                                    Function()
+                                        cancellation.ThrowIfCancellationRequested()
+                                        Return PrepareFrame(source, width, height, False, parallel)
+                                    End Function)
+                    End While
                 End Sub
             Try
+                ' Laeuft die erste schon neben der Bezugsaufnahme, folgt ihr gleich die zweite.
+                If ahead IsNot Nothing AndAlso ahead.PendingCount > 0 Then
+                    If onlyRead Then readFollowing(-1) Else prepareSecond(-1)
+                End If
                 For position = 0 To order.Count - 1
                     Dim index = order(position)
                     stepNumber += 1
@@ -712,9 +777,10 @@ Namespace Services
                         Using MergeRunTrace.Section("Warten auf die vorausgelesene Aufnahme")
                             prepared = ahead?.Take(index)
                         End Using
-                    Catch ex As Exception When onlyRead AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
+                    Catch ex As Exception When loadDenoises AndAlso PanoramaMemory.IsShortageOrNoBitmap(ex)
                         ' Neben dem Mischen reichte der Speicher doch nicht: ab hier nacheinander.
                         DiagnosticLogService.LogException("FocusStackLookAhead", ex)
+                        ahead.Dispose()
                         ahead = Nothing
                         ReleaseUnused(pixelCount, endOfFrame:=True)
                     End Try
@@ -722,7 +788,7 @@ Namespace Services
                         MergeRunTrace.Count("nicht vorausgelesen")
                         prepared = PrepareFrame(frames(index), width, height, False, parallel)
                     End If
-                    If prepared.Pixels Is Nothing Then Return Nothing
+                    If prepared.Pixels Is Nothing OrElse prepared.Width <> width OrElse prepared.Height <> height Then Return Nothing
                     ' Die uebernaechste wartet nur auf die naechste, nicht auf das Paar dieser Aufnahme.
                     prepareSecond(position)
                     ' Fehlt das Ausrichtungsbild der Nachbarin, laedt die Ausrichtung sie unten vielleicht neu; dann erst danach.
@@ -752,7 +818,8 @@ Namespace Services
                         If previousAlignment Is Nothing Then
                             ' Die Nachbarin kam aus einem gemerkten Paar ohne Ausrichtungsbild (die Kette lief
                             ' anders als vorab nachgespielt): einmal neu laden.
-                            Dim again = frames(chainPrevious).Load?.Invoke()
+                            Dim source = frames(chainPrevious)
+                            Dim again = If(ahead Is Nothing, source.Load?.Invoke(), ahead.ReadBeside(Function() source.Load?.Invoke()))
                             If again IsNot Nothing AndAlso again.Pixels IsNot Nothing AndAlso again.Width = width AndAlso again.Height = height Then
                                 previousAlignment = ImageAlignmentService.BuildImage(again.Pixels, width, height, parallel:=parallel)
                             End If
@@ -1030,7 +1097,8 @@ Namespace Services
 
         ''' <summary>Liest eine Aufnahme und rechnet, wenn sie im Voraus dran ist (<paramref name="neighborTransform"/>
         ''' gegeben), gleich Ausrichtungsbild und Paar. Ohne <paramref name="neighbor"/> bleibt
-        ''' das Paar offen.</summary>
+        ''' das Paar offen. Mit <paramref name="width"/> 0 sind die Masse noch nicht bekannt; geprueft werden sie dann
+        ''' beim Holen.</summary>
         Private Shared Function PrepareFrame(source As HdrMergeFrame, width As Integer, height As Integer, withImage As Boolean,
                                              parallel As ParallelOptions) As FocusStackLookAhead.PreparedFrame
             Dim result As New FocusStackLookAhead.PreparedFrame()
@@ -1038,9 +1106,11 @@ Namespace Services
             Using MergeRunTrace.Section(If(MergeRunTrace.IsFrontThread, "Aufnahme lesen (Lauf wartet)", "Aufnahme voraus lesen"), If(source.Path, ""))
                 frame = source.Load?.Invoke()
             End Using
-            If frame Is Nothing OrElse frame.Pixels Is Nothing OrElse frame.Width <> width OrElse frame.Height <> height Then Return result
+            If frame Is Nothing OrElse frame.Pixels Is Nothing OrElse (width > 0 AndAlso (frame.Width <> width OrElse frame.Height <> height)) Then Return result
             result.Pixels = frame.Pixels
-            If withImage Then result.Alignment = AlignmentImageOf(result.Pixels, width, height, parallel)
+            result.Width = frame.Width
+            result.Height = frame.Height
+            If withImage Then result.Alignment = AlignmentImageOf(result.Pixels, frame.Width, frame.Height, parallel)
             Return result
         End Function
 
@@ -1723,7 +1793,8 @@ Namespace Services
                     ' Entrauscht ein Modell beim Lesen auf der Karte, gehoert sie ihm.
                     result = Stack(frames, referenceIndex, progress, cancellation, removeGhosts, knownPairs, frameAligned, shotMasks, blendMethod, ghostStrength, finish, alignmentOffsets, alignmentRegion, resultGrowing,
                                    keepCardFree:=Not String.IsNullOrEmpty(denoiseNote) AndAlso GpuAccelerationService.ShouldUse,
-                                   loadDenoises:=Not images AndAlso Not String.IsNullOrEmpty(denoiseNote))
+                                   loadDenoises:=Not images AndAlso Not String.IsNullOrEmpty(denoiseNote),
+                                   expectedPixels:=CLng(check.Sources(0).Width) * check.Sources(0).Height)
                 End Using
                 If result Is Nothing Then
                     outcome.FrameProblem = watch.Problem()

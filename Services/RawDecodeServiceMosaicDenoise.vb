@@ -326,7 +326,14 @@ Namespace Services
                 End If
                 Dim readMs = clock.ElapsedMilliseconds
                 Dim cells = stage.Mosaic.CollectCells()
-                Dim cleaned = DenoiseModelService.DenoiseMosaic(stage.Mosaic, processing, cancel)
+                Dim cleaned As DenoiseModelService.MosaicDenoiseResult
+                Dim waited As Long
+                Using ModelTurn.Enter(cancel)
+                    If cancel.IsCancellationRequested Then Return Nothing
+                    ' Das Warten auf das Modell zaehlt nicht zum Netz.
+                    waited = clock.ElapsedMilliseconds - readMs
+                    cleaned = DenoiseModelService.DenoiseMosaic(stage.Mosaic, processing, cancel)
+                End Using
                 If cleaned Is Nothing OrElse cancel.IsCancellationRequested Then Return Nothing
                 Dim networkMs = clock.ElapsedMilliseconds
                 stage.Mosaic = Nothing
@@ -347,7 +354,7 @@ Namespace Services
                 Dim developMs = clock.ElapsedMilliseconds
                 Dim result = DenoiseModelService.FinishMosaicLevels(noisy, stage.Linear, width, height, normalization, toneMatrix, cells, cleaned.Noise, processing)
                 MergeRunTrace.Record("Mosaik auspacken", readMs)
-                MergeRunTrace.Record("Netz", networkMs - readMs)
+                MergeRunTrace.Record("Netz", networkMs - readMs - waited)
                 MergeRunTrace.Record("entrauschtes Mosaik entwickeln", developMs - networkMs)
                 MergeRunTrace.Record("Tiefen", clock.ElapsedMilliseconds - developMs)
                 DenoiseModelService.LastReport = String.Format(
@@ -355,7 +362,7 @@ Namespace Services
                     width, height, cleaned.Tiles, clock.Elapsed.TotalSeconds.ToString("F0"))
                 DiagnosticLogService.LogAlways("Entrauschen",
                     $"{name}: Netz auf dem Mosaik, {cleaned.Tiles} Kacheln auf {cleaned.DeviceLabel}, {cleaned.RecomputedTiles} auf dem Prozessor nachgerechnet, " &
-                    $"{cleaned.KeptTiles} im Original; lesen {readMs} ms, Netz {networkMs - readMs} ms, entwickeln {developMs - networkMs} ms, " &
+                    $"{cleaned.KeptTiles} im Original; lesen {readMs} ms, Netz {networkMs - readMs - waited} ms, entwickeln {developMs - networkMs} ms, " &
                     $"Tiefen {clock.ElapsedMilliseconds - developMs} ms")
                 Return result
             Catch ex As Exception
