@@ -751,6 +751,19 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Hat der Katalog eine Zeile fuer diese Datei?</summary>
+        Friend Function HasCatalogRow(filePath As String) As Boolean
+            If String.IsNullOrWhiteSpace(filePath) Then Return False
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText = "SELECT 1 FROM ImageMeta WHERE FilePath=$p"
+                    cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                    Return cmd.ExecuteScalar() IsNot Nothing
+                End Using
+            End Using
+        End Function
+
         Public Function HasXmpMetadata(filePath As String) As Boolean
             If String.IsNullOrWhiteSpace(filePath) Then Return False
             Using conn = New SqliteConnection(_connectionString)

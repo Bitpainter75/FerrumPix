@@ -29,7 +29,8 @@ Namespace Services
 
         Private Const Fields As CatalogField = CatalogField.Rating Or CatalogField.ColorLabel Or CatalogField.PickState
 
-        Private Shared ReadOnly _queue As New PendingFileQueue("Catalog.MarkFileWriter", AddressOf Write)
+        Private Shared ReadOnly _queue As New PendingFileQueue("Catalog.MarkFileWriter", AddressOf Write) With {
+            .IsKnown = Function(path) LibraryService.Instance.HasCatalogRow(path)}
 
         Private Sub New()
         End Sub

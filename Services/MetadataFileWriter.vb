@@ -66,11 +66,14 @@ Namespace Services
                         sidecarBefore = File.ReadAllBytes(existingSidecar)
                     Catch ex As Exception
                         DiagnosticLogService.LogException(logName & ".ReadSidecar", ex)
+                        PendingFileQueue.NoteFailure(ex)
                         Return result
                     End Try
                     If String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=False, edit:=editSidecar)) Then
                         DiagnosticLogService.LogAlways(logName & ".SyncSidecar",
                                                        "Beistelldatei nicht geschrieben, Bild unveraendert: " & imagePath)
+                        ' Ohne genaueren Grund: meist hat ein anderes Programm sie gerade geaendert.
+                        PendingFileQueue.NoteFailure(New IOException("sidecar not written"))
                         Return result
                     End If
                 End If
@@ -79,6 +82,7 @@ Namespace Services
                     If writeIntoFile() Then ExifService.Invalidate(imagePath)
                 Catch ex As Exception
                     DiagnosticLogService.LogException(logName & ".WriteIntoFile", ex)
+                    PendingFileQueue.NoteFailure(ex)
                     ' Mit dem Bild umbenannt, liegt die Beistelldatei nicht mehr hier: unter dem alten
                     ' Namen darf keine neue entstehen.
                     If sidecarBefore IsNot Nothing AndAlso File.Exists(existingSidecar) AndAlso

@@ -76,6 +76,7 @@ Namespace Services
                 End Select
             Catch ex As Exception
                 DiagnosticLogService.LogException("Keywords.WriteIntoFile", ex)
+                PendingFileQueue.NoteFailure(ex)
             End Try
             Return False
         End Function
@@ -103,6 +104,7 @@ Namespace Services
                 Return RewriteWebpXmp(path, KeywordXmpBuilder(change))
             Catch ex As Exception
                 DiagnosticLogService.LogException("Keywords.MergeIntoFile", ex)
+                PendingFileQueue.NoteFailure(ex)
                 Return False
             End Try
         End Function

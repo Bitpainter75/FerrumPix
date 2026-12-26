@@ -18,6 +18,11 @@ Namespace Services
     ''' dem neuen Namen wieder eingereiht. Dasselbe gilt fuer die Datei, die gerade geschrieben wird:
     ''' das Schreiben ersetzt nur eine vorhandene Datei (ImageProcessor.ReplaceFileAtomic) und legt
     ''' unter dem alten Namen nichts an.
+    '''
+    ''' SCHEITERT DAS SCHREIBEN VORUEBERGEHEND (Freigabe weg, Datei von einem anderen Programm gesperrt),
+    ''' folgen bis zu drei weitere Versuche in derselben Sitzung (<see cref="RetryDelays"/>). Fehlt das
+    ''' Schreibrecht oder laesst sich der Inhalt nicht aendern, bleibt es beim ersten. Die Schreiber
+    ''' fangen ihre Ausnahmen selbst; den Grund melden sie ueber <see cref="NoteFailure"/>.
     ''' </summary>
     Friend NotInheritable Class PendingFileQueue
 
@@ -35,6 +40,22 @@ Namespace Services
         Private _current As String
         Private _currentMovedTo As String
         Private _holds As Integer
+        Private ReadOnly _retries As New Dictionary(Of String, RetryState)(StringComparer.Ordinal)
+
+        Private NotInheritable Class RetryState
+            Public Attempts As Integer
+        End Class
+
+        ''' <summary>Der erste Fehler des laufenden Schreibens auf diesem Faden.</summary>
+        <ThreadStatic>
+        Private Shared _failure As Exception
+
+        ''' <summary>So lange nach dem jeweils letzten Versuch folgt der naechste.</summary>
+        Friend Property RetryDelays As TimeSpan() = {TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5)}
+
+        ''' <summary>Kennt der Katalog die Datei noch? Gefragt vor jedem WEITEREN Versuch: wurden ihre Zeilen
+        ''' inzwischen geloescht, schriebe er leere Angaben ueber die der Datei.</summary>
+        Friend Property IsKnown As Func(Of String, Boolean)
 
         ''' <param name="write">Schreibt eine Datei; laeuft auf dem Hintergrundfaden und nur fuer eine
         ''' Datei, die gerade vorhanden ist. Eine Ausnahme wird protokolliert.</param>
@@ -43,9 +64,15 @@ Namespace Services
             _write = write
         End Sub
 
+        ''' <summary>Fuer die Schreiber: warum das laufende Schreiben gescheitert ist. Der erste Grund zaehlt.</summary>
+        Friend Shared Sub NoteFailure(ex As Exception)
+            If _failure Is Nothing Then _failure = ex
+        End Sub
+
         Public Sub Add(path As String)
             SyncLock _gate
                 _parked.Remove(path)
+                _retries.Remove(path)
                 Enqueue(path)
                 StartIfNeeded()
             End SyncLock
@@ -74,6 +101,13 @@ Namespace Services
                     If moved Is Nothing Then Continue For
                     _parked.Remove(waiting)
                     Enqueue(moved)
+                Next
+                For Each waiting In _retries.Keys.ToList()
+                    Dim moved = ShareStore.MovedPath(waiting, oldPath, newPath)
+                    If moved Is Nothing Then Continue For
+                    _retries.Remove(waiting)
+                    ' Die gerade geschriebene Datei reiht Run selbst unter ihrem neuen Namen ein.
+                    If Not String.Equals(waiting, _current, StringComparison.Ordinal) Then Enqueue(moved)
                 Next
                 StartIfNeeded()
             End SyncLock
@@ -117,7 +151,8 @@ Namespace Services
         End Class
 
         ''' <summary>Wartet, bis die Schlange leer und die letzte Datei geschrieben ist, hoechstens
-        ''' <paramref name="timeoutMs"/>. Beiseitegelegte Eintraege halten nicht auf.</summary>
+        ''' <paramref name="timeoutMs"/>. Beiseitegelegte Eintraege und solche, die auf ihren naechsten
+        ''' Versuch warten, halten nicht auf.</summary>
         Public Function WaitIdle(timeoutMs As Integer) As Boolean
             Dim deadline = Environment.TickCount64 + timeoutMs
             Do
@@ -144,6 +179,7 @@ Namespace Services
         Private Sub Run()
             While True
                 Dim path As String
+                Dim attempts = 0
                 SyncLock _gate
                     If _pending.Count = 0 OrElse _holds > 0 Then
                         _running = False
@@ -154,29 +190,82 @@ Namespace Services
                     _pendingSet.Remove(path)
                     _current = path
                     _currentMovedTo = Nothing
+                    Dim state As RetryState = Nothing
+                    If _retries.TryGetValue(path, state) Then attempts = state.Attempts
                 End SyncLock
 
                 Dim present = False
+                _failure = Nothing
                 Try
-                    If IO.File.Exists(path) Then _write(path)
+                    If IO.File.Exists(path) AndAlso (attempts = 0 OrElse IsKnown Is Nothing OrElse IsKnown(path)) Then _write(path)
                     ' Danach noch einmal: verschwand sie waehrend des Schreibens, kam nichts an.
                     present = IO.File.Exists(path)
                 Catch ex As Exception
                     DiagnosticLogService.LogException(_logName, ex)
+                    NoteFailure(ex)
                     present = IO.File.Exists(path)
                 End Try
+                ' Fehlt nur die Datei, ist sie umbenannt oder geloescht; fehlt ihr Ordner, ist die Freigabe weg.
+                Dim retry = If(present, IsTransient(path, _failure), Not IO.Directory.Exists(IO.Path.GetDirectoryName(path)))
+                _failure = Nothing
 
                 SyncLock _gate
                     If _currentMovedTo IsNot Nothing Then
                         Enqueue(_currentMovedTo)
-                    ElseIf Not present Then
-                        Park(path)
+                    Else
+                        If Not present Then Park(path)
+                        ' Kam sie waehrenddessen neu dazu, beginnt die Zaehlung mit dem neuen Eintrag.
+                        If Not _pendingSet.Contains(path) Then
+                            If retry Then ScheduleRetry(path, attempts) Else _retries.Remove(path)
+                        End If
                     End If
                     _current = Nothing
                     _currentMovedTo = Nothing
                 End SyncLock
             End While
         End Sub
+
+        ' Nur unter _gate.
+        Private Sub ScheduleRetry(path As String, attempts As Integer)
+            If attempts >= RetryDelays.Length Then
+                _retries.Remove(path)
+                DiagnosticLogService.LogAlways(_logName, "given up after " & (attempts + 1).ToString() & " attempts: " & path)
+                Return
+            End If
+            Dim state As New RetryState With {.Attempts = attempts + 1}
+            _retries(path) = state
+            Dim ignored = Task.Delay(RetryDelays(attempts)).ContinueWith(Sub(done) Retry(path, state), TaskScheduler.Default)
+        End Sub
+
+        Private Sub Retry(path As String, state As RetryState)
+            SyncLock _gate
+                Dim current As RetryState = Nothing
+                ' Umgezogen oder neu eingereiht: dieser Versuch hat sich erledigt.
+                If Not _retries.TryGetValue(path, current) OrElse current IsNot state Then Return
+                _parked.Remove(path)
+                Enqueue(path)
+                StartIfNeeded()
+            End SyncLock
+        End Sub
+
+        ''' <summary>Kann dasselbe Schreiben spaeter gelingen?</summary>
+        Private Shared Function IsTransient(path As String, failure As Exception) As Boolean
+            If TypeOf failure Is UnauthorizedAccessException Then
+                ' Unter Windows meldet das Ersetzen einer geoeffneten Datei dasselbe wie ein fehlendes Recht.
+                If Not OperatingSystem.IsWindows() Then Return False
+                Try
+                    Using IO.File.Open(path, IO.FileMode.Open, IO.FileAccess.ReadWrite, IO.FileShare.ReadWrite Or IO.FileShare.Delete)
+                    End Using
+                    Return True
+                Catch ex As IO.IOException
+                    Return True
+                Catch
+                    Return False
+                End Try
+            End If
+            Return TypeOf failure Is IO.IOException AndAlso
+                   Not TypeOf failure Is IO.EndOfStreamException AndAlso Not TypeOf failure Is IO.PathTooLongException
+        End Function
 
         ' Nur unter _gate.
         Private Sub Park(path As String)

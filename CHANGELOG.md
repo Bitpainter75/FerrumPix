@@ -36,6 +36,8 @@
 - **Black result from JPEG and PNG.** Merging finished pictures to HDR, a focus stack or a panorama failed or
   came out black, often with a note about uncertain alignment, when the files carried a very common sRGB color
   profile. They are now read correctly.
+- **Ratings and keywords in picture files.** If a file could not be written because a network drive was briefly
+  unavailable or another program was using it, FerrumPix now tries again up to three times within a few minutes.
 - **Offline folders.** The tile of a folder just removed from the offline list could stay visible.
 - **macOS: pictures on external drives and in iCloud Drive.** FerrumPix treated these places as hidden folders
   and kept their pictures out of the catalog. They were missing on the map, and ratings, favorites and

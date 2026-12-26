@@ -27,10 +27,12 @@ Namespace Services
     Public NotInheritable Class KeywordFileWriter
 
         ''' <summary>Eigene Stichwoerter geaendert: sie ersetzen, was in den Feldern steht.</summary>
-        Private Shared ReadOnly _queue As New PendingFileQueue("Keywords.FileWriter", AddressOf WriteConfiguredOwn)
+        Private Shared ReadOnly _queue As New PendingFileQueue("Keywords.FileWriter", AddressOf WriteConfiguredOwn) With {
+            .IsKnown = Function(path) LibraryService.Instance.HasCatalogRow(path)}
 
         ''' <summary>KI-Stichwoerter geaendert: alles Uebrige in der Datei bleibt.</summary>
-        Private Shared ReadOnly _aiQueue As New PendingFileQueue("Keywords.AiFileWriter", Sub(path) WriteConfiguredAi(path))
+        Private Shared ReadOnly _aiQueue As New PendingFileQueue("Keywords.AiFileWriter", Sub(path) WriteConfiguredAi(path)) With {
+            .IsKnown = Function(path) LibraryService.Instance.HasCatalogRow(path)}
 
         ''' <summary>Beide Schlangen und die Menuebefehle koennen dieselbe Datei meinen; Lesen,
         ''' Schreiben und Vermerken gehoeren zusammen.</summary>

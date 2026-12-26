@@ -2291,7 +2291,8 @@ Namespace Services
                     If Not ReplaceSidecarIfUnchanged(tempPath, finalPath, before) Then Return False
                     LibraryService.NoteOwnXmpSidecarWrite(sidecarPath, before.Bytes, bytes, beforeWriteUtc)
                     Return True
-                Catch
+                Catch ex As Exception
+                    PendingFileQueue.NoteFailure(ex)
                     Try
                         If System.IO.File.Exists(tempPath) Then System.IO.File.Delete(tempPath)
                     Catch
