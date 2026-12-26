@@ -53,7 +53,7 @@ Namespace Services
             If cancellation.IsCancellationRequested Then Return False
             Dim name = IO.Path.GetFileName(source)
             Try
-                Dim image = RawDecodeService.TryDecodeCameraRgb(source)
+                Dim image = RawDecodeService.DecodeCameraRgb(source, throwWithoutMemory:=False, keepForDenoise:=WillDenoise(source, options?.Denoise))
                 If image Is Nothing Then
                     DiagnosticLogService.LogAlways("LinearDng", $"{name}: kein Kamera-RGB (Kamera nicht unterstuetzt), uebersprungen")
                     Return False
@@ -86,6 +86,13 @@ Namespace Services
                 DiagnosticLogService.LogException("LinearDng", ex)
                 Return False
             End Try
+        End Function
+
+        ''' <summary>Braucht dieser Auftrag die linearen Daten zum Entrauschen? Bei der Automatik auch, wenn
+        ''' sie danach auslaesst: sie misst am entwickelten Bild, und das entsteht aus denselben Daten.</summary>
+        Private Shared Function WillDenoise(source As String, request As DenoiseModelService.DenoiseRequest) As Boolean
+            Return request IsNot Nothing AndAlso DenoiseModelService.SupportsFile(source) AndAlso
+                   DenoiseModelService.AvailableFor(ImageAdjustments.ModelDenoiseMethodForDevelopment(source, ImageAdjustments.CurrentChdkDevelopmentVersion))
         End Function
 
         ''' <summary>Begrenzt die Werte auf das Weiss des Sensors, damit die Datei ohne Kopfraum auskommt.

@@ -16,6 +16,10 @@ Namespace Services
     ''' <para>NUR BEI REICHLICH SPEICHER, wie <see cref="MergeFrameReadAhead"/>: es stehen bis zu zwei Aufnahmen mehr im
     ''' Speicher. Ein Fehler beim Vorbereiten kommt beim Lauf an, wenn er die Aufnahme holt.</para>
     '''
+    ''' <para>MIT ENTRAUSCHEN BEIM LESEN mischt der Prozessor, und die Karte gehoert dem Modell. Dann wird die naechste
+    ''' Aufnahme nur gelesen und entrauscht, waehrend der Lauf die aktuelle ausrichtet und mischt; das Ausrichten bleibt
+    ''' beim Lauf. Es rechnet nie mehr als ein Modell: der Lauf liest selbst nur, solange hier nichts laeuft.</para>
+    '''
     ''' <para>Gehoert genau einem Lauf. <see cref="Dispose"/> wartet die laufende Vorbereitung ab.</para>
     ''' </summary>
     Friend NotInheritable Class FocusStackLookAhead
@@ -24,6 +28,11 @@ Namespace Services
         ''' <summary>Zusaetzlicher Bedarf in Byte je Punkt: zwei Aufnahmen zu 12 und ein Ausrichtungsbild mit
         ''' Pyramide.</summary>
         Friend Const ExtraBytesPerPixel As Long = 32
+
+        ''' <summary>Zusaetzlicher Bedarf in Byte je Punkt, wenn das Lesen auch entrauscht. Neben dem Mischen stehen
+        ''' die Aufnahme (12), ihre verrauschten und entrauschten 16-Bit-Daten (12) und der Arbeitsspeicher von LibRaw
+        ''' und Modell; gemessen 22 mehr Spitze bei 40 MP, hier mit doppelter Reserve.</summary>
+        Friend Const ExtraDenoiseBytesPerPixel As Long = 48
 
         ''' <summary>Eine vorbereitete Aufnahme. <see cref="Pixels"/> ist Nothing, wenn sie nicht lesbar war oder nicht
         ''' passt.</summary>
@@ -35,6 +44,13 @@ Namespace Services
 
         Private _pending As Task(Of PreparedFrame)
         Private _pendingIndex As Integer = -1
+
+        ''' <summary>Ist eine Aufnahme begonnen und noch nicht geholt?</summary>
+        Public ReadOnly Property HasPending As Boolean
+            Get
+                Return _pending IsNot Nothing
+            End Get
+        End Property
 
         ''' <summary>Beginnt die Aufnahme <paramref name="index"/> auf einem eigenen Faden.</summary>
         Public Sub Start(index As Integer, prepare As Func(Of PreparedFrame))

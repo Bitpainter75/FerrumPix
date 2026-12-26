@@ -1369,7 +1369,8 @@ Namespace ViewModels
             End If
             ProgressText = StageText(PanoramaRunStage.Reading, 0, result.Paths.Count)
             Return Function(path)
-                       Dim image = PanoramaFrame.LoadImage(path)
+                       Dim image = If(strength.HasValue AndAlso RawPreviewService.IsCameraRaw(path),
+                                      RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True, keepForDenoise:=True), PanoramaFrame.LoadImage(path))
                        If strength.HasValue AndAlso image IsNot Nothing AndAlso
                           MergeDenoise.Apply(path, image, strength.Value, cancellation).Length = 0 Then
                            _denoiseFailed = True

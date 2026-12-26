@@ -10,6 +10,8 @@
   the current one is being merged. Merging such pictures to HDR or a panorama starts a little sooner as well.
 - **Faster HDR and panoramas.** The final panorama reuses the work already done for its preview, and changing the
   projection updates the preview sooner. HDR merging takes less time as well.
+- **Faster merging with AI denoising.** Focus stacks, HDR, panoramas and the conversion to linear DNG take less time
+  when noise is removed with AI. Focus stacks gain the most, as long as enough memory is free.
 - **Thumbnails stay when you leave a folder.** Going back to a folder shows them right away, and opening
   folders on network drives needs far fewer file requests. The footer now counts only thumbnails that are
   being created, not finished ones that are just being loaded.

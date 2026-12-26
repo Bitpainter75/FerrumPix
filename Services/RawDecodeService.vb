@@ -3074,6 +3074,32 @@ Namespace Services
                 End Function)
         End Function
 
+        ''' <summary>Legt die linearen Daten eines LibRaw-Laufs in den 16-Bit-Zwischenspeicher. Der Inhalt von
+        ''' <paramref name="bytes"/> darf sich danach nicht mehr aendern.</summary>
+        Private Shared Sub StoreRawBits(path As String, bytes As Byte(), fraction As Byte(), width As Integer, height As Integer,
+                                        normalization As Double, toneMatrix As Single(), writeTime As DateTime, demosaic As Integer,
+                                        half As Boolean, cameraClip As Double(), pullClip As Double(), profileNeutral As Single())
+            SyncLock _cacheLock
+                Cache.RawBytes = bytes
+                Cache.RawFraction = fraction
+                FringePlane.Drop()
+                Cache.RawWidth = width
+                Cache.RawHeight = height
+                Cache.RawNormalization = normalization
+                Cache.RawToneMatrix = toneMatrix
+                Cache.RawPath = path
+                Cache.RawWriteTime = writeTime
+                Cache.RawDemosaic = demosaic
+                Cache.RawUnclip = ConfiguredHighlightUnclip()
+                Cache.RawColorPath = ColorPathState()
+                Cache.RawHalf = half
+                Cache.RawCameraClip = cameraClip
+                Cache.RawPullClip = pullClip
+                Cache.RawProfileNeutral = profileNeutral
+            End SyncLock
+            DiagnosticLogService.LogAlways("RawDecodeService.RawCache", $"abgelegt, {bytes.Length \ (1024 * 1024)} MB")
+        End Sub
+
         Private Shared Sub DropRawBits()
             Cache.RawBytes = Nothing
             Cache.RawFraction = Nothing
@@ -4596,27 +4622,9 @@ Namespace Services
                         Try
                             Dim keep(CInt(pixelCount * 3L * 2L) - 1) As Byte
                             Marshal.Copy(pixels, keep, 0, keep.Length)
-                            SyncLock _cacheLock
-                                Cache.RawBytes = keep
-                                Cache.RawFraction = fraction
-                                FringePlane.Drop()
-                                Cache.RawWidth = width
-                                Cache.RawHeight = height
-                                Cache.RawNormalization = normalization
-                                Cache.RawToneMatrix = toneMatrix
-                                Cache.RawPath = path
-                                Cache.RawWriteTime = writeTime
-                                Cache.RawDemosaic = demosaic
-                                Cache.RawUnclip = ConfiguredHighlightUnclip()
-                                Cache.RawColorPath = ColorPathState()
-                                Cache.RawHalf = useHalfSize
-                                Cache.RawCameraClip = cameraClipForVersion
-                                Cache.RawPullClip = pullClipForVersion
-                                Cache.RawProfileNeutral = profileNeutral
-                            End SyncLock
+                            StoreRawBits(path, keep, fraction, width, height, normalization, toneMatrix, writeTime, demosaic,
+                                         useHalfSize, cameraClipForVersion, pullClipForVersion, profileNeutral)
                             kept = keep
-                            DiagnosticLogService.LogAlways("RawDecodeService.RawCache",
-                                $"abgelegt, {keep.Length \ (1024 * 1024)} MB")
                         Catch ex As OutOfMemoryException
                             ' Kein Speicher fuer den Zwischenspeicher ist kein Grund, den Decode
                             ' scheitern zu lassen - er kostet dann eben wieder einen vollen Lauf.

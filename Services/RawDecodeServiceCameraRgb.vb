@@ -28,6 +28,11 @@ Namespace Services
     ' Kameraraum wendet LibRaw keine Matrix an. Die DNG traegt die Matrix dann selbst; beim Oeffnen
     ' meldet LibRaw sie, und OwnCameraMatrix greift nicht ein zweites Mal.
     '
+    ' FUER EIN ENTRAUSCHEN DANACH (keepForDenoise) geht dasselbe Ergebnis von LibRaw auch in den
+    ' 16-Bit-Zwischenspeicher, aus dem ApplyModelDenoiseToCameraRgb rechnet; sonst entwickelte
+    ' WarmRawCache dieselbe Datei gleich noch einmal. Nur, wo DecodeCore mit denselben Einstellungen
+    ' dieselben Werte ablegte (SharedRawStageFor); jede andere Datei nimmt den Weg ueber WarmRawCache.
+    '
     ' NICHT ABGEDECKT (dann Nothing): Kameras, fuer die weder LibRaw noch die eigene Tabelle eine Matrix
     ' hat, Daten mit schon angewandtem Weissabgleich, einkanalige und vierfarbige Sensoren.
     Partial Public NotInheritable Class RawDecodeService
@@ -49,17 +54,21 @@ Namespace Services
 
         ''' <summary>Wie <see cref="TryDecodeCameraRgb"/>; mit <paramref name="throwWithoutMemory"/> wird
         ''' fehlender Speicher zur OutOfMemoryException, statt wie eine unlesbare Datei Nothing zu
-        ''' ergeben.</summary>
-        Friend Shared Function DecodeCameraRgb(path As String, throwWithoutMemory As Boolean) As LinearDngImage
+        ''' ergeben. Mit <paramref name="keepForDenoise"/> liegen die linearen Daten danach moeglichst im
+        ''' 16-Bit-Zwischenspeicher, fuer <see cref="ApplyModelDenoiseToCameraRgb"/> gleich darauf; nur dann
+        ''' setzen, wenn wirklich entrauscht wird, denn sie verdraengen, was dort liegt.</summary>
+        Friend Shared Function DecodeCameraRgb(path As String, throwWithoutMemory As Boolean,
+                                               Optional keepForDenoise As Boolean = False) As LinearDngImage
             If String.IsNullOrWhiteSpace(path) OrElse IsLinearLightSource(path) OrElse Not IsAvailable Then Return Nothing
             If _setOutputColor Is Nothing OrElse _setUserMul Is Nothing OrElse _setGamma Is Nothing OrElse
                _setNoAutoBright Is Nothing OrElse _setHighlight Is Nothing OrElse _getRgbCam Is Nothing OrElse
                _getPreMul Is Nothing Then Return Nothing
+            Dim keep = keepForDenoise AndAlso DenoiseModelService.SupportsFile(path)
             Dim result = DecodeGate.Run(
                 Function()
-                    If _reentrant Then Return DecodeCameraRgbCore(path, throwWithoutMemory)
+                    If _reentrant Then Return DecodeCameraRgbCore(path, throwWithoutMemory, keep)
                     SyncLock _nativeLock
-                        Return DecodeCameraRgbCore(path, throwWithoutMemory)
+                        Return DecodeCameraRgbCore(path, throwWithoutMemory, keep)
                     End SyncLock
                 End Function)
             If result Is Nothing Then Return Nothing
@@ -90,7 +99,73 @@ Namespace Services
             Return code
         End Function
 
-        Private Shared Function DecodeCameraRgbCore(path As String, throwWithoutMemory As Boolean) As LinearDngImage
+        ''' <summary>Was zu den linearen Daten im 16-Bit-Zwischenspeicher gehoert.</summary>
+        Private NotInheritable Class SharedRawStage
+            Public WriteTime As DateTime
+            Public Demosaic As Integer
+            Public Normalization As Double
+            Public ToneMatrix As Single()
+            Public CameraClip As Double()
+            Public ProfileNeutral As Single()
+        End Class
+
+        ''' <summary>Die Angaben, mit denen <see cref="DecodeCore"/> das Ergebnis dieses LibRaw-Laufs ablegte,
+        ''' oder Nothing, wenn er diese Datei anders entwickelt oder die Daten danach noch aendert. Bei einem
+        ''' neuen Schritt in DecodeCore vor dem Ablegen gehoert er hier dazu. Nach dem Auspacken zu
+        ''' rufen.</summary>
+        Private Shared Function SharedRawStageFor(handle As IntPtr, path As String, camMul As Single(), rgbCam As Single(),
+                                                  writeTime As DateTime, demosaic As Integer) As SharedRawStage
+            ' Messschalter, unter denen die Daten nicht im Kameraraum oder veraendert abgelegt werden.
+            If Not WideToneStage OrElse HighlightReconstruction OrElse HighlightPullRule <> 0 Then Return Nothing
+            ' Eigener Leser, Umbau der Rohdaten, fertiges Bild, Abschattung vor dem Demosaic.
+            If OwnLinearDngInfoOf(path).IsHalfFloat OrElse OwnLinearDngHeadroomStops(path) <> 0 OrElse
+               DngJxlRawService.HasJxlRawData(path) OrElse IsFinishedRgb(path, ImageAdjustments.CurrentChdkDevelopmentVersion) OrElse
+               DngGainMapService.ReadStage2GainMaps(path) IsNot Nothing Then Return Nothing
+            ' Ohne Kopfraum zwischen den Kanaelen entwickelt DecodeCore mit Beschnitt.
+            Dim normalization = If(ConfiguredHighlightUnclip(), NormalizationFactor(camMul), 1.0)
+            If Not (normalization > 1.0) Then Return Nothing
+            Dim illuminant = If(IlluminantMatricesEnabled, IlluminantSolution(handle, camMul), Nothing)
+            ' Kennt LibRaw die Kamera nicht, entwickelt DecodeCore nur mit zwei Matrizen im Kameraraum; mit der
+            ' eigenen D65-Matrix allein laesst es LibRaw nach sRGB ausgeben.
+            If illuminant Is Nothing AndAlso OwnCameraMatrix(handle) IsNot Nothing Then Return Nothing
+            Return New SharedRawStage With {
+                .WriteTime = writeTime, .Demosaic = demosaic, .Normalization = normalization,
+                .ToneMatrix = ToneStageMatrix(If(illuminant?.RgbFromCamera, rgbCam)),
+                .CameraClip = CameraClipLevels(camMul), .ProfileNeutral = camMul}
+        End Function
+
+        ''' <summary>Legt das Ergebnis von LibRaw (<paramref name="samples"/>, 16 Bit, drei Kanaele) in den
+        ''' Zwischenspeicher und liefert dessen Feld; Nothing ohne Speicher dafuer, dann laeuft vor dem
+        ''' Entrauschen <see cref="WarmRawCache"/>.</summary>
+        Private Shared Function KeepSharedRawStage(path As String, stage As SharedRawStage, samples As IntPtr,
+                                                   width As Integer, height As Integer) As Byte()
+            Dim bytes As Byte()
+            Try
+                bytes = New Byte(CInt(CLng(width) * height * 6L) - 1) {}
+            Catch ex As OutOfMemoryException
+                Return Nothing
+            End Try
+            NoteContrastPivot(path, False, samples, width, height, stage.ToneMatrix, stage.Normalization)
+            Marshal.Copy(samples, bytes, 0, bytes.Length)
+            StoreRawBits(path, bytes, Nothing, width, height, stage.Normalization, stage.ToneMatrix, stage.WriteTime, stage.Demosaic,
+                         False, stage.CameraClip, Nothing, stage.ProfileNeutral)
+            Return bytes
+        End Function
+
+        Private Shared Function DecodeCameraRgbCore(path As String, throwWithoutMemory As Boolean, keepForDenoise As Boolean) As LinearDngImage
+            ' Vor dem Oeffnen gelesen, wie in DecodeCore: aendert sich die Datei waehrenddessen, gelten die
+            ' abgelegten Daten danach nicht.
+            Dim keep = keepForDenoise AndAlso Not HasRawCacheFor(path)
+            Dim writeTime As DateTime
+            Dim demosaic = 0
+            If keep Then
+                Try
+                    writeTime = IO.File.GetLastWriteTimeUtc(path)
+                    demosaic = ConfiguredDemosaic()
+                Catch
+                    keep = False
+                End Try
+            End If
             Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return Nothing
             Dim pathPtr As IntPtr = IntPtr.Zero
@@ -128,6 +203,7 @@ Namespace Services
                 For i = 0 To 3
                     _setUserMul.Invoke(handle, i, camMul(i))
                 Next
+                Dim rawStage = If(keep, SharedRawStageFor(handle, path, camMul, rgbCam, writeTime, demosaic), Nothing)
                 If CheckedForMemory(NoteIfCancelled(NativeProcess(handle), path, "Entwickeln"), throwWithoutMemory) <> 0 Then Return Nothing
                 Dim errc = 0
                 image = NativeMakeMemImage(handle, errc)
@@ -141,6 +217,7 @@ Namespace Services
                 If imageType <> 2 OrElse colors <> 3 OrElse bits <> 16 OrElse width <= 0 OrElse height <= 0 Then Return Nothing
                 Dim count = CLng(width) * height * 3L
                 If count > Integer.MaxValue Then Return Nothing
+                If count * 2L > Integer.MaxValue Then rawStage = Nothing
 
                 ' Der Anteil jedes Kanals am Weissabgleich, wie LibRaw ihn mit Lichtermodus 1 nahm:
                 ' Multiplikator durch den groessten (das zweite Gruen zaehlt mit, wenn es einen hat).
@@ -150,16 +227,32 @@ Namespace Services
                 For c = 0 To 2
                     gains(c) = camMul(c) / greatest * 65535.0
                 Next
-                Dim buffer(CInt(count) - 1) As Short
-                Marshal.Copy(image + 16, buffer, 0, buffer.Length)
-                Dim pixels(CInt(count) - 1) As Single
-                System.Threading.Tasks.Parallel.For(0, height,
-                    Sub(y)
-                        Dim first = y * width * 3
-                        For i = first To first + width * 3 - 1
-                            pixels(i) = CSng(CUShort(buffer(i) And &HFFFF) / gains(i Mod 3))
-                        Next
-                    End Sub)
+                Dim kept = If(rawStage Is Nothing, Nothing, KeepSharedRawStage(path, rawStage, image + 16, width, height))
+                Dim pixels As Single()
+                If kept IsNot Nothing Then
+                    ' Aus dem abgelegten Feld, ohne eine zweite Kopie; LibRaws Bild ist damit verbraucht.
+                    _clearMem.Invoke(image)
+                    image = IntPtr.Zero
+                    pixels = New Single(CInt(count) - 1) {}
+                    System.Threading.Tasks.Parallel.For(0, height,
+                        Sub(y)
+                            Dim first = y * width * 3
+                            For i = first To first + width * 3 - 1
+                                pixels(i) = CSng((CInt(kept(i * 2)) Or (CInt(kept(i * 2 + 1)) << 8)) / gains(i Mod 3))
+                            Next
+                        End Sub)
+                Else
+                    Dim buffer(CInt(count) - 1) As Short
+                    Marshal.Copy(image + 16, buffer, 0, buffer.Length)
+                    pixels = New Single(CInt(count) - 1) {}
+                    System.Threading.Tasks.Parallel.For(0, height,
+                        Sub(y)
+                            Dim first = y * width * 3
+                            For i = first To first + width * 3 - 1
+                                pixels(i) = CSng(CUShort(buffer(i) And &HFFFF) / gains(i Mod 3))
+                            Next
+                        End Sub)
+                End If
                 ' Aufnahmeweiss im Kameraraum: das Licht, das nach dem Abgleich neutral ist.
                 Dim neutral = Enumerable.Range(0, 3).Select(Function(c) CDbl(camMul(1)) / camMul(c)).ToArray()
                 Return New LinearDngImage With {
@@ -244,8 +337,9 @@ Namespace Services
                 ' Eine feste Staerke braucht kein entwickeltes Bild zum Messen (die Arbeitsflaeche zum
                 ' Zusammenfuegen gibt jeder Aufnahme die an der Bezugsaufnahme gemessene Staerke).
                 strength = DenoiseModelService.StrengthForRequest(Nothing, request, name, rawStage:=True, method:=method)
-                ' Die linearen Daten dieser Datei muessen im Zwischenspeicher liegen (das Messen am
-                ' entwickelten Bild legte sie sonst dorthin); unten werden sie gelesen.
+                ' Die linearen Daten dieser Datei muessen im Zwischenspeicher liegen (dort legt sie
+                ' DecodeCameraRgb mit keepForDenoise oder das Messen am entwickelten Bild ab); unten werden
+                ' sie gelesen.
                 If Not HasRawCacheFor(path) AndAlso Not WarmRawCache(path) Then Return ""
             End If
             If Not strength.HasValue OrElse cancel.IsCancellationRequested Then Return ""

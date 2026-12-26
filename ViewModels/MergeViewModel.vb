@@ -1324,11 +1324,11 @@ Namespace ViewModels
         ''' <summary>Laedt eine Aufnahme voll fuer den Kern: eine RAW als Kamera-RGB, ein fertiges Bild in
         ''' den Werten seiner Datei (FocusStackImageInput). Nothing, wenn sie sich nicht lesen laesst; fehlt
         ''' nur der Speicher, eine OutOfMemoryException, damit der Lauf den Mangel nennt.</summary>
-        Private Function DecodeFrame(path As String) As LinearDngImage
+        Private Function DecodeFrame(path As String, Optional keepForDenoise As Boolean = False) As LinearDngImage
             Dim forChecks = SeriesLoaderForChecks.Value
             If forChecks IsNot Nothing Then Return forChecks(path)
             If IsImageSeries Then Return FocusStackImageInput.LoadValues(path, throwWithoutMemory:=True)
-            Return RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True)
+            Return RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True, keepForDenoise:=keepForDenoise)
         End Function
 
         Private ReadOnly Property FileSuffix As String
@@ -4825,7 +4825,7 @@ Namespace ViewModels
         ''' <summary>Laedt eine Aufnahme voll fuer den Rechenkern und behaelt nebenbei ihre verkleinerte
         ''' Fassung fuer spaetere Vorschauen.</summary>
         Private Function LoadFullFrameAndKeep(path As String) As LinearDngImage
-            Dim image = If(_runFrames?.Take(path), DecodeFrame(path))
+            Dim image = If(_runFrames?.Take(path), DecodeFrame(path, keepForDenoise:=_runDenoiseStrength.HasValue))
             If image Is Nothing Then Return Nothing
             _runRasterWidth = image.Width
             _runRasterHeight = image.Height
