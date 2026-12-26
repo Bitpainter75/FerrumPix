@@ -163,6 +163,10 @@ Namespace Services
         ''' stumm Unsinn; bleibt der Speicher knapp, waere jede Kachel doppelt gerechnet.</summary>
         Private Const MosaicCardRejectLimit As Integer = 2
 
+        ''' <summary>So viele Kacheln sind auf der Karte zugleich in Arbeit: eine rechnet, eine wird eingesetzt oder
+        ''' eingelesen, eine liegt bereit.</summary>
+        Private Const MosaicTilesInWork As Integer = 3
+
         ''' <summary>Fuer den Pruefstand: verfaelscht das Ergebnis einer Kachel der KARTE, bevor es
         ''' geprueft wird.</summary>
         Friend Shared MosaicCardOutputForTest As Action(Of Single())
@@ -251,47 +255,64 @@ Namespace Services
             Dim period = If(mosaic.IsXTrans, 6, 2)
             Dim tops = TileOrigins(If(mosaic.IsXTrans, mosaic.PatternRow, mosaic.RedRow), period, mosaic.Height, run.Core)
             Dim lefts = TileOrigins(If(mosaic.IsXTrans, mosaic.PatternColumn, mosaic.RedColumn), period, mosaic.Width, run.Core)
-            result.Tiles = tops.Count * lefts.Count
-            Dim done = 0
+            Dim origins = tops.SelectMany(Function(t) lefts.Select(Function(l) (Top:=t, Left:=l))).ToList()
+            result.Tiles = origins.Count
             Dim rejectedOnCard = 0
             Dim processor As InferenceSession = Nothing
+            ' Rechnet die Karte, liest der Prozessor nebenher die naechsten Kacheln ein und setzt die fertige ein; das
+            ' Netz selbst nimmt sie einzeln und der Reihe nach, und geprueft wird jede, bevor die naechste beginnt.
+            ' Rechnet der Prozessor, gehoert er dem Netz: dann eine Kachel nach der anderen.
+            Dim tiles = Enumerable.Range(0, If(run.OnCard, Math.Min(MosaicTilesInWork, origins.Count), 1)).Select(Function(i) New MosaicTile(run)).ToArray()
+            Dim filled(origins.Count + tiles.Length - 1) As Task
             Try
-                For Each tileTop In tops
-                    For Each tileLeft In lefts
-                        If cancel.IsCancellationRequested Then
-                            DiagnosticLogService.LogAlways("Entrauschen", $"abgebrochen nach {done} von {result.Tiles} Kacheln")
-                            Return Nothing
+                For i = 0 To tiles.Length - 1
+                    Dim index = i
+                    filled(index) = Task.Run(Sub() tiles(index).Fill(origins(index).Top, origins(index).Left))
+                Next
+                For i = 0 To origins.Count - 1
+                    Dim index = i, tile = tiles(index Mod tiles.Length), origin = origins(index)
+                    If cancel.IsCancellationRequested Then
+                        DiagnosticLogService.LogAlways("Entrauschen", $"abgebrochen nach {index} von {result.Tiles} Kacheln")
+                        Return Nothing
+                    End If
+                    filled(index).GetAwaiter().GetResult()
+                    Dim problem As String = Nothing
+                    If Not run.OnCard OrElse rejectedOnCard < MosaicCardRejectLimit Then
+                        problem = tile.Compute(run.Session, If(run.OnCard, MosaicCardOutputForTest, Nothing))
+                        If problem IsNot Nothing Then
+                            DiagnosticLogService.LogAlways("Entrauschen",
+                                $"Kachel {origin.Left},{origin.Top} auf {result.DeviceLabel} unbrauchbar: {problem}")
                         End If
-                        run.Fill(tileTop, tileLeft)
-                        Dim problem As String = Nothing
-                        If Not run.OnCard OrElse rejectedOnCard < MosaicCardRejectLimit Then
-                            problem = run.Compute(run.Session, If(run.OnCard, MosaicCardOutputForTest, Nothing))
-                            If problem IsNot Nothing Then
+                    End If
+                    If run.OnCard AndAlso (problem IsNot Nothing OrElse rejectedOnCard >= MosaicCardRejectLimit) Then
+                        If problem IsNot Nothing Then
+                            rejectedOnCard += 1
+                            If rejectedOnCard = MosaicCardRejectLimit Then
                                 DiagnosticLogService.LogAlways("Entrauschen",
-                                    $"Kachel {tileLeft},{tileTop} auf {result.DeviceLabel} unbrauchbar: {problem}")
+                                    "die Karte liefert Unsinn, vermutlich fehlt Grafikspeicher - der Prozessor rechnet weiter")
                             End If
                         End If
-                        If run.OnCard AndAlso (problem IsNot Nothing OrElse rejectedOnCard >= MosaicCardRejectLimit) Then
-                            If problem IsNot Nothing Then
-                                rejectedOnCard += 1
-                                If rejectedOnCard = MosaicCardRejectLimit Then
-                                    DiagnosticLogService.LogAlways("Entrauschen",
-                                        "die Karte liefert Unsinn, vermutlich fehlt Grafikspeicher - der Prozessor rechnet weiter")
-                                End If
-                            End If
-                            If processor Is Nothing Then processor = AiModelService.NewProcessorSession(AiModelService.BestFile(modelKey))
-                            problem = run.Compute(processor, Nothing)
-                            If problem Is Nothing Then
-                                result.RecomputedTiles += 1
-                            Else
-                                DiagnosticLogService.LogAlways("Entrauschen", $"Kachel {tileLeft},{tileTop} auf dem Prozessor unbrauchbar: {problem}")
-                            End If
+                        If processor Is Nothing Then processor = AiModelService.NewProcessorSession(AiModelService.BestFile(modelKey))
+                        problem = tile.Compute(processor, Nothing)
+                        If problem Is Nothing Then
+                            result.RecomputedTiles += 1
+                        Else
+                            DiagnosticLogService.LogAlways("Entrauschen", $"Kachel {origin.Left},{origin.Top} auf dem Prozessor unbrauchbar: {problem}")
                         End If
-                        run.Store(tileTop, tileLeft, keepOriginal:=problem IsNot Nothing)
-                        If problem IsNot Nothing Then result.KeptTiles += 1
-                        done += 1
-                        Progress?.Invoke(done, result.Tiles)
-                    Next
+                    End If
+                    Dim keepOriginal = problem IsNot Nothing
+                    If keepOriginal Then result.KeptTiles += 1
+                    ' Dieselben Puffer nehmen danach die uebernaechste Kachel auf.
+                    Dim following = index + tiles.Length
+                    filled(following) = Task.Run(
+                        Sub()
+                            tile.Store(origin.Top, origin.Left, keepOriginal)
+                            If following < origins.Count Then tile.Fill(origins(following).Top, origins(following).Left)
+                        End Sub)
+                    Progress?.Invoke(index + 1, result.Tiles)
+                Next
+                For i = origins.Count To filled.Length - 1
+                    filled(i).GetAwaiter().GetResult()
                 Next
             Catch ex As GpuMemoryShortException
                 ' Der Karte fehlte Speicher: derselbe Auftrag noch einmal, von dort aus, wo er begann
@@ -299,10 +320,12 @@ Namespace Services
                 Throw
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("Entrauschen", ex.Message)
+                WaitForTiles(filled)
                 ' Auf der Karte gescheitert oder nicht zurueckgekommen: von vorn auf dem Prozessor.
                 If Not AiModelService.NoteRunFailureForRetry(modelKey, loaded.Accelerator, ex, cancel) Then Return Nothing
                 Return DenoiseMosaic(mosaic, processing, cancel)
             Finally
+                WaitForTiles(filled)
                 processor?.Dispose()
             End Try
             If result.KeptTiles = result.Tiles Then
@@ -312,6 +335,14 @@ Namespace Services
             result.Samples = run.Output
             Return result
         End Function
+
+        ''' <summary>Wartet nach Abbruch oder Fehler ab, was an Kacheln noch laeuft: nichts rechnet weiter, wenn der
+        ''' Auftrag kleiner oder auf dem Prozessor neu beginnt. Ihre Fehler sind dann schon gemeldet oder ohne Belang.</summary>
+        Private Shared Sub WaitForTiles(running As IEnumerable(Of Task))
+            For Each task In running
+                If task IsNot Nothing Then Threading.Tasks.Task.WaitAny(task)
+            Next
+        End Sub
 
         ''' <summary>Die Anfaenge der Kerne in einer Achse, alle auf der Phase von
         ''' <paramref name="phase"/> im Muster der Kante <paramref name="period"/>.</summary>
@@ -325,7 +356,7 @@ Namespace Services
             Return origins
         End Function
 
-        ''' <summary>Was alle Kacheln eines Laufs teilen, und die Puffer der laufenden.</summary>
+        ''' <summary>Was alle Kacheln eines Laufs teilen.</summary>
         Private NotInheritable Class MosaicRun
             Public Mosaic As SensorMosaic
             Public Core As Integer
@@ -334,16 +365,36 @@ Namespace Services
             Public OnCard As Boolean
             Public Stabilizers As NoiseStabilizer()
             Public Output As UShort()
-            ''' Die stabilisierte Kachel je Stelle (fuer die Pruefung) und in vier Ebenen (fuers Netz).
-            Private _tile As Single()
-            Private _planes As Single()
-            Private _values As Single()
 
             Public ReadOnly Property Side As Integer
                 Get
                     Return Core + 2 * MosaicMargin
                 End Get
             End Property
+        End Class
+
+        ''' <summary>Die Puffer einer Kachel in Arbeit. Zwei Kacheln duerfen auf zwei Faeden zugleich stehen: sie lesen
+        ''' dasselbe Mosaik und schreiben verschiedene Stellen des Ausgangs.</summary>
+        Private NotInheritable Class MosaicTile
+            Private ReadOnly Mosaic As SensorMosaic
+            Private ReadOnly Core As Integer
+            Private ReadOnly Side As Integer
+            Private ReadOnly InputName As String
+            Private ReadOnly Stabilizers As NoiseStabilizer()
+            Private ReadOnly Output As UShort()
+            ''' Die stabilisierte Kachel je Stelle (fuer die Pruefung) und in vier Ebenen (fuers Netz).
+            Private _tile As Single()
+            Private _planes As Single()
+            Private _values As Single()
+
+            Public Sub New(run As MosaicRun)
+                Mosaic = run.Mosaic
+                Core = run.Core
+                Side = run.Side
+                InputName = run.InputName
+                Stabilizers = run.Stabilizers
+                Output = run.Output
+            End Sub
 
             ''' <summary>Farbe einer Stelle IN der Kachel: jede beginnt auf Rot, bei X-Trans auf dem
             ''' kanonischen Muster.</summary>
@@ -406,29 +457,46 @@ Namespace Services
             ''' hoechstens 1 % der Stellen weiter als 10, dazu je 5 % der Spanne der Kachel.</summary>
             Private Function ImplausibleReason() As String
                 Dim edge = Side, plane = edge * edge
-                Dim low = Single.MaxValue, high = Single.MinValue
-                For y = MosaicMargin To edge - MosaicMargin - 1
-                    For x = MosaicMargin To edge - MosaicMargin - 1
-                        Dim v = _tile(y * edge + x)
-                        low = MathF.Min(low, v)
-                        high = MathF.Max(high, v)
-                    Next
-                Next
-                Dim span = Math.Max(0.0, CDbl(high - low))
+                ' Je Zeile auf eigenen Faeden, zusammengezaehlt der Reihe nach: das Netz wartet auf diese Antwort.
+                Dim lows(Core - 1) As Single, highs(Core - 1) As Single, sums(Core - 1) As Double, fars(Core - 1) As Integer
+                Dim broken(Core - 1) As Single?
+                Parallel.For(0, Core,
+                    Sub(row)
+                        Dim low = Single.MaxValue, high = Single.MinValue
+                        Dim start = (row + MosaicMargin) * edge + MosaicMargin
+                        For p = start To start + Core - 1
+                            low = MathF.Min(low, _tile(p))
+                            high = MathF.Max(high, _tile(p))
+                        Next
+                        lows(row) = low
+                        highs(row) = high
+                    End Sub)
+                Dim span = Math.Max(0.0, CDbl(highs.Max() - lows.Min()))
                 Dim farLimit = 10.0 + 0.05 * span
-                Dim sum = 0.0, count = 0, far = 0
-                For y = MosaicMargin To edge - MosaicMargin - 1
-                    For x = MosaicMargin To edge - MosaicMargin - 1
-                        Dim p = y * edge + x
-                        Dim v = _values(TileColor(y, x) * plane + p)
-                        If Not Single.IsFinite(v) Then Return $"Wert {v}"
-                        Dim distance = Math.Abs(CDbl(v - _tile(p)))
-                        sum += distance
-                        count += 1
-                        If distance > farLimit Then far += 1
-                    Next
+                Parallel.For(0, Core,
+                    Sub(row)
+                        Dim y = row + MosaicMargin
+                        Dim rowSum = 0.0, rowFar = 0
+                        For x = MosaicMargin To edge - MosaicMargin - 1
+                            Dim p = y * edge + x
+                            Dim v = _values(TileColor(y, x) * plane + p)
+                            If Not Single.IsFinite(v) Then
+                                broken(row) = v
+                                Return
+                            End If
+                            Dim distance = Math.Abs(CDbl(v - _tile(p)))
+                            rowSum += distance
+                            If distance > farLimit Then rowFar += 1
+                        Next
+                        sums(row) = rowSum
+                        fars(row) = rowFar
+                    End Sub)
+                For Each value In broken
+                    If value.HasValue Then Return $"Wert {value.Value}"
                 Next
-                Dim mean = sum / Math.Max(1, count)
+                Dim count = Core * Core
+                Dim far = fars.Sum()
+                Dim mean = sums.Sum() / count
                 If mean > 3.0 + 0.05 * span Then Return $"im Mittel {mean:F1} vom Eingang, Grenze {3.0 + 0.05 * span:F1}"
                 If far > 0.01 * count Then Return $"{100.0 * far / count:F2} % der Stellen weit vom Eingang"
                 Return Nothing
