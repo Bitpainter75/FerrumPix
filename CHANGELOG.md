@@ -7,7 +7,8 @@
   folder.
 - **Faster focus stacks.** The graphics card now does most of the merging when it is turned on for image editing
   (Windows and Linux) and has enough free memory. With JPEG, PNG and TIFF, the next picture is also read while
-  the current one is being merged. Merging such pictures to HDR or a panorama starts a little sooner as well.
+  the current one is being merged. JPEG and 8-bit PNG files are read faster, now also those with an embedded color
+  profile. Merging such pictures to HDR or a panorama starts sooner as well.
 - **Choose the graphics card on Windows too.** On computers with several graphics cards, "Graphics card in use" now
   also applies to image editing and focus stacks on Windows, as it already did on Linux. The choice is there even
   if AI models do not use the graphics card, and "Automatic" takes the dedicated card instead of the one built into the

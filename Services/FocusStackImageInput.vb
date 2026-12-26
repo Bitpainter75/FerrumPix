@@ -81,7 +81,7 @@ Namespace Services
 
         ''' <summary>Die Bildpunkte in den Werten der Datei (keine Umrechnung des Profils), aufrecht.
         ''' TIFF mit 16 Bit als Rgba16161616, sonst Bgra8888; JPEG und PNG als RgbaF16 oder, wenn nur die
-        ''' Stufe zaehlt (<see cref="HasPlainLevels"/>), als Rgba8888. Nothing,
+        ''' acht Bit der Datei zaehlen (<see cref="HasByteValues"/>), als Rgba8888. Nothing,
         ''' wenn unlesbar; fehlt beim TIFF nur der Speicher, mit <paramref name="throwWithoutMemory"/> eine
         ''' OutOfMemoryException.</summary>
         Private Shared Function DecodeValues(path As String, throwWithoutMemory As Boolean) As SKBitmap
@@ -91,13 +91,16 @@ Namespace Services
             End If
             Using codec = SKCodec.Create(path)
                 If codec Is Nothing Then Return Nothing
-                ' Der Farbraum der Datei als Ziel: Skia rechnet nichts um, die Werte bleiben die der Datei.
+                ' Mit 8 Bit ohne Farbraum am Ziel: Skia reicht die Werte des Decoders durch, gleich welches Profil.
+                ' Mit halber Gleitkomma der Farbraum der Datei als Ziel, so bleiben die Werte ebenfalls die der Datei.
                 ' Ohne Farbraum am Ziel gab Skia bei einem Profil mit Kurventabelle (das verbreitete
                 ' sRGB IEC61966-2.1) lauter Nullen und meldete trotzdem Erfolg. Das Bitmap selbst bleibt
                 ' ohne Farbraum, damit auch das Drehen nichts umrechnet.
-                Dim colorType = If(HasPlainLevels(path, codec), SKColorType.Rgba8888, SKColorType.RgbaF16)
+                Dim bytesOnly = HasByteValues(path, codec)
+                Dim colorType = If(bytesOnly, SKColorType.Rgba8888, SKColorType.RgbaF16)
                 Dim decoded As New SKBitmap(New SKImageInfo(codec.Info.Width, codec.Info.Height, colorType, SKAlphaType.Unpremul, Nothing))
-                Dim info As New SKImageInfo(codec.Info.Width, codec.Info.Height, colorType, SKAlphaType.Unpremul, codec.Info.ColorSpace)
+                Dim info As New SKImageInfo(codec.Info.Width, codec.Info.Height, colorType, SKAlphaType.Unpremul,
+                                            If(bytesOnly, Nothing, codec.Info.ColorSpace))
                 Dim result = codec.GetPixels(info, decoded.GetPixels())
                 If result <> SKCodecResult.Success AndAlso result <> SKCodecResult.IncompleteInput Then
                     decoded.Dispose()
@@ -121,7 +124,7 @@ Namespace Services
             Try
                 Using bitmap = DecodeValues(path, throwWithoutMemory)
                     If bitmap Is Nothing Then Return Nothing
-                    Dim values = ReadValues(bitmap, If(IsTiff(path), TiffLevels.Value, CodecLevels.Value))
+                    Dim values = ReadValues(bitmap, ByteLevels.Value)
                     If values Is Nothing Then Return Nothing
                     Return New LinearDngImage With {.Width = bitmap.Width, .Height = bitmap.Height, .Pixels = values,
                                                     .MetadataSourcePath = path}
@@ -147,96 +150,54 @@ Namespace Services
             Function() Enumerable.Range(0, 65536).Select(Function(i) ToKernel(CSng(BitConverter.UInt16BitsToHalf(CUShort(i))))).ToArray())
         Private Shared ReadOnly DeepTable As New Lazy(Of Single())(
             Function() Enumerable.Range(0, 65536).Select(Function(i) ToKernel(i / 65535.0F)).ToArray())
-        Private Shared ReadOnly TiffLevels As New Lazy(Of Single())(
+        Private Shared ReadOnly ByteLevels As New Lazy(Of Single())(
             Function() Enumerable.Range(0, 256).Select(Function(i) ToKernel(i / 255.0F)).ToArray())
 
-        ''' <summary>Dasselbe fuer JPEG und PNG mit 8 Bit, Nothing, wenn sie sich nicht bestimmen laesst. NICHT
-        ''' i / 255: Skia rechnet auf dem Weg nach RgbaF16 durch die Tonkurve und zurueck, 18 der 256 Stufen
-        ''' landen dabei auf dem Nachbarwert. Damit beide Wege dieselben Werte geben, stammt die Tafel aus Skia
-        ''' selbst: ein Verlauf ueber alle Stufen, gelesen als RgbaF16.</summary>
-        Private Shared ReadOnly CodecLevels As New Lazy(Of Single())(AddressOf BuildCodecLevels)
-
-        Private Shared Function BuildCodecLevels() As Single()
-            Try
-                Using ramp As New SKBitmap(New SKImageInfo(256, 1, SKColorType.Rgba8888, SKAlphaType.Opaque, Nothing))
-                    Dim bytes(1023) As Byte
-                    For i = 0 To 255
-                        bytes(i * 4) = CByte(i) : bytes(i * 4 + 1) = CByte(i) : bytes(i * 4 + 2) = CByte(i) : bytes(i * 4 + 3) = 255
-                    Next
-                    Marshal.Copy(bytes, 0, ramp.GetPixels(), bytes.Length)
-                    Using encoded = ramp.Encode(SKEncodedImageFormat.Png, 100)
-                        Using codec = SKCodec.Create(encoded)
-                            If codec Is Nothing OrElse codec.Info.ColorSpace Is Nothing OrElse Not codec.Info.ColorSpace.IsSrgb Then Return Nothing
-                            Dim info As New SKImageInfo(256, 1, SKColorType.RgbaF16, SKAlphaType.Unpremul, codec.Info.ColorSpace)
-                            Using decoded As New SKBitmap(New SKImageInfo(256, 1, SKColorType.RgbaF16, SKAlphaType.Unpremul, Nothing))
-                                If codec.GetPixels(info, decoded.GetPixels()) <> SKCodecResult.Success Then Return Nothing
-                                Dim halves(1023) As Short
-                                Marshal.Copy(decoded.GetPixels(), halves, 0, halves.Length)
-                                Return Enumerable.Range(0, 256).Select(Function(i) HalfTable.Value(CInt(halves(i * 4)) And &HFFFF)).ToArray()
-                            End Using
-                        End Using
-                    End Using
-                End Using
-            Catch ex As Exception
-                DiagnosticLogService.LogException("FocusStackImage.Levels", ex)
-                Return Nothing
-            End Try
-        End Function
-
-        ''' <summary>Haengt jeder Wert, den Skia als RgbaF16 lieferte, nur an seiner Stufe 0 bis 255, und zwar
-        ''' ueber <see cref="CodecLevels"/>? Dann genuegt das Entpacken mit 8 Bit. Bewusst eng: ein JPEG ohne
-        ''' Profil oder ein PNG mit 8 Bit RGB ohne eigene Farbangabe. Mit Profil gilt je Datei eine andere Tafel,
-        ''' und liegt es nur nahe an sRGB, mischt Skia die Kanaele ein wenig, dann gibt es gar keine. Deckung und
-        ''' 16 Bit gehen ebenfalls den Weg ueber RgbaF16.</summary>
-        Private Shared Function HasPlainLevels(path As String, codec As SKCodec) As Boolean
-            Dim info = codec.Info
-            If info.AlphaType <> SKAlphaType.Opaque OrElse info.ColorSpace Is Nothing OrElse Not info.ColorSpace.IsSrgb Then Return False
+        ''' <summary>Traegt die Datei nicht mehr als 8 Bit je Kanal, ohne Deckung und ohne Umrechnung nach RGB? Dann
+        ''' genuegt das Entpacken mit 8 Bit, das rund halb so lange dauert wie das nach RgbaF16. Ein Profil aendert
+        ''' daran nichts: gerechnet wird mit den Werten der Datei. JPEG mit einem oder drei Kanaelen und PNG mit
+        ''' 8 Bit RGB; CMYK, Deckung und 16 Bit gehen ueber RgbaF16, ebenso alles, was sich hier nicht lesen laesst.</summary>
+        Private Shared Function HasByteValues(path As String, codec As SKCodec) As Boolean
+            If codec.Info.AlphaType <> SKAlphaType.Opaque Then Return False
             If codec.EncodedFormat <> SKEncodedImageFormat.Jpeg AndAlso codec.EncodedFormat <> SKEncodedImageFormat.Png Then Return False
-            If CodecLevels.Value Is Nothing Then Return False
             Using stream = File.OpenRead(path)
-                Return If(codec.EncodedFormat = SKEncodedImageFormat.Jpeg, IsJpegWithoutProfile(stream), IsPlainPng(stream))
+                Return If(codec.EncodedFormat = SKEncodedImageFormat.Jpeg, IsGrayOrColorJpeg(stream), IsPlainPng(stream))
             End Using
         End Function
 
-        ''' <summary>True nur, wenn alle Segmente bis zu den Bilddaten lesbar sind und keines ein Profil traegt.</summary>
-        Private Shared Function IsJpegWithoutProfile(stream As Stream) As Boolean
-            Dim head(15) As Byte
+        ''' <summary>Nennt der Bildkopf des JPEG (SOF) einen oder drei Kanaele?</summary>
+        Private Shared Function IsGrayOrColorJpeg(stream As Stream) As Boolean
+            Dim head(7) As Byte
             If stream.ReadAtLeast(head.AsSpan(0, 2), 2, throwOnEndOfStream:=False) < 2 OrElse head(0) <> &HFF OrElse head(1) <> &HD8 Then Return False
             While True
                 If stream.ReadAtLeast(head.AsSpan(0, 4), 4, throwOnEndOfStream:=False) < 4 OrElse head(0) <> &HFF Then Return False
                 Dim marker = head(1)
-                If marker = &HDA Then Return True
                 Dim length = (CInt(head(2)) << 8) Or CInt(head(3))
                 ' Fuellbytes und Marken ohne Laenge stehen hier selten; dann lieber der Weg, der immer stimmt.
-                If marker < &HC0 OrElse (marker >= &HD0 AndAlso marker <= &HD9) OrElse marker = &HFF OrElse length < 2 Then Return False
-                Dim read = 0
-                If marker = &HE2 Then
-                    read = Math.Min(12, length - 2)
-                    If stream.ReadAtLeast(head.AsSpan(0, read), read, throwOnEndOfStream:=False) < read Then Return False
-                    If Text.Encoding.ASCII.GetString(head, 0, read).StartsWith("ICC_PROFILE", StringComparison.Ordinal) Then Return False
+                If marker < &HC0 OrElse (marker >= &HD0 AndAlso marker <= &HDA) OrElse marker = &HFF OrElse length < 2 Then Return False
+                ' SOF ist C0 bis CF ohne DHT (C4), JPG (C8) und DAC (CC): Bittiefe, Hoehe, Breite, Zahl der Kanaele.
+                If marker <= &HCF AndAlso marker <> &HC4 AndAlso marker <> &HC8 AndAlso marker <> &HCC Then
+                    If stream.ReadAtLeast(head.AsSpan(0, 6), 6, throwOnEndOfStream:=False) < 6 Then Return False
+                    Return head(0) = 8 AndAlso (head(5) = 1 OrElse head(5) = 3)
                 End If
-                stream.Seek(length - 2 - read, SeekOrigin.Current)
+                stream.Seek(length - 2, SeekOrigin.Current)
             End While
             Return False
         End Function
 
-        ''' <summary>PNG mit 8 Bit RGB, das keine Farbangabe oder ausdruecklich sRGB traegt. Nur Gamma oder
-        ''' Grundfarben (gAMA, cHRM) geben andere Werte; neben sRGB zaehlen sie nicht.</summary>
+        ''' <summary>PNG mit 8 Bit RGB ohne durchsichtige Farbe (tRNS) und ohne cICP.</summary>
         Private Shared Function IsPlainPng(stream As Stream) As Boolean
             Dim head(25) As Byte
             If stream.ReadAtLeast(head.AsSpan(), 26, throwOnEndOfStream:=False) < 26 Then Return False
             ' Signatur (8), Laenge und Name von IHDR (8), Breite und Hoehe (8), Bittiefe, Farbart.
             If head(24) <> 8 OrElse head(25) <> 2 Then Return False
             stream.Seek(8 + 8 + 13 + 4, SeekOrigin.Begin)
-            Dim isSrgb = False, hasGammaOrPrimaries = False
             While True
                 If stream.ReadAtLeast(head.AsSpan(0, 8), 8, throwOnEndOfStream:=False) < 8 OrElse head(0) >= 128 Then Return False
                 Dim length = (CLng(head(0)) << 24) Or (CLng(head(1)) << 16) Or (CLng(head(2)) << 8) Or CLng(head(3))
                 Select Case Text.Encoding.ASCII.GetString(head, 4, 4)
-                    Case "IDAT" : Return isSrgb OrElse Not hasGammaOrPrimaries
-                    Case "iCCP", "cICP", "tRNS", "IEND" : Return False
-                    Case "sRGB" : isSrgb = True
-                    Case "gAMA", "cHRM" : hasGammaOrPrimaries = True
+                    Case "IDAT" : Return True
+                    Case "cICP", "tRNS", "IEND" : Return False
                 End Select
                 stream.Seek(length + 4, SeekOrigin.Current)
             End While
@@ -270,7 +231,6 @@ Namespace Services
                         End Sub)
                     Return result
                 Case SKColorType.Bgra8888, SKColorType.Rgba8888
-                    If levels Is Nothing Then Return Nothing
                     Dim result(w * h * 3 - 1) As Single
                     Dim red = If(colorType = SKColorType.Bgra8888, 2, 0)
                     Parallel.For(0, h, Function() New Byte(w * 4 - 1) {},
