@@ -44,6 +44,7 @@
 - **Ratings and keywords in picture files.** If a file could not be written because a network drive was briefly
   unavailable or another program was using it, FerrumPix now tries again up to three times within a few minutes.
   A rating and a keyword given shortly after each other can no longer overwrite one another in the file.
+  The same goes for a rating, keyword or location written while an edited picture is being saved over the original.
 - **Colors of merged pictures and linear DNGs.** For the Canon EOS R6 Mark II, R5 Mark II and M50 Mark II, several
   other Canon models (Rebel, for example), many Hasselblads and a few older Sony cameras, focus stacks, HDR, panoramas
   and linear DNGs opened with slightly different colors than the single shot. They match now.
