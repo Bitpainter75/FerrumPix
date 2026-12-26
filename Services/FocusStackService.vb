@@ -488,7 +488,7 @@ Namespace Services
                 End If
                 choosing?.Dispose()
                 If Not checkingCard AndAlso pixelCount >= FocusStackGpu.MinimumPixels Then
-                    DiagnosticLogService.LogAlways("FocusStack", If(gpu IsNot Nothing, $"Mischen auf der Grafikkarte ({GpuImageService.Renderer}), {FocusStackGpu.NeededMiB(pixelCount)} MiB",
+                    DiagnosticLogService.LogAlways("FocusStack", If(gpu IsNot Nothing, $"Mischen auf der Grafikkarte ({GpuImageService.Renderer}), {FocusStackGpu.NeededMiB(width, height)} MiB",
                                                                     $"Mischen auf dem Prozessor: {refusal}"))
                     MergeRunTrace.Note("Mischen", If(gpu IsNot Nothing, $"Grafikkarte ({GpuImageService.Renderer})", $"Prozessor, weil: {refusal}"))
                 End If

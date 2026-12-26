@@ -33,6 +33,10 @@ Namespace Services
     ''' Baendern hinaus. Die Flaechen liegen waehrend des ganzen Laufs auf der Karte; gerechnet wird dort nur, wenn
     ''' danach noch <see cref="ReserveMiB"/> frei bleiben.
     '''
+    ''' STREIFEN: Zwischenergebnisse, die nur wenige Zeilen weit sehen (Schaerfemass, Gewicht, neuer Stand der
+    ''' Mischung), entstehen in Streifen ueber die ganze Breite (<see cref="StripLayout"/>) und nicht in eigenen Flaechen
+    ''' voller Groesse. Die Werte sind dieselben wie in einem Stueck.
+    '''
     ''' KEINE KACHELN: gut die Haelfte des Bedarfs ist der Stand der Mischung, der von Aufnahme zu Aufnahme
     ''' bleibt. Kacheln muessten ihn je Aufnahme hin und her tragen oder jede Aufnahme je Kachel neu lesen, und die
     ''' groben Stufen reichen ueber jede Kachel hinaus. Reicht der Speicher nicht, rechnet der Prozessor.
@@ -50,9 +54,19 @@ Namespace Services
             End Sub
         End Class
 
-        ''' <summary>Bedarf auf der Karte in Byte je Punkt: 12,3 Flaechen zu 8 Byte, dazu das Hochladen in
-        ''' Streifen und hoechstens 4 fuer die grobe Suche des Verschiebungsfelds.</summary>
-        Friend Const BytesPerPixel As Long = 106
+        ''' <summary>Bedarf auf der Karte in Byte je Punkt: 9,33 Flaechen zu 8 Byte und hoechstens 4 fuer die grobe
+        ''' Suche des Verschiebungsfelds. Dazu kommen die Streifen (<see cref="NeededMiB"/>).</summary>
+        Friend Const BytesPerPixel As Long = 79
+
+        ''' <summary>So viele Streifen sind angelegt (<see cref="CreateSurfaces"/>).</summary>
+        Private Const StripSurfaces As Integer = 5
+
+        ''' <summary>Rund so viele Zeilen hat ein Streifen ohne seinen Rand.</summary>
+        Private Const StripInnerRows As Integer = 432
+
+        ''' <summary>So viele Zeilen rechnet ein Streifen darueber und darunter mit und verwirft sie: so weit sehen die
+        ''' Mittel ueber die Hoehe (dreimal 2, zweimal 16) samt dem Laplace-Filter davor.</summary>
+        Private Const StripMargin As Integer = 40
 
         ''' <summary>So viel muss neben dem Bedarf frei bleiben: eine Vorschau der Bildbearbeitung braucht rund
         ''' 0,8 GB (<see cref="PreviewSizePolicy.EstimatedCardMiB"/>), und die Anzeige laeuft auf derselben Karte.
@@ -76,6 +90,9 @@ Namespace Services
 
         ''' <summary>Hochgeladen wird in Streifen von so vielen Zeilen.</summary>
         Private Const UploadRows As Integer = 1024
+
+        ''' <summary>So viele Streifen gehen in einem Auftrag an die Karte.</summary>
+        Private Const StripsPerJob As Integer = 4
 
         ' Nur fuer Pruefungen: kleinere Bilder zulassen, freien Speicher vorgeben, in der n-ten eingemischten
         ' Aufnahme scheitern.
@@ -129,8 +146,22 @@ Namespace Services
         Private _merged As Integer
         Private _disposed As Boolean
 
-        Private _reference, _placed, _scratchA, _scratchB, _plain, _sharpness, _range, _columns, _fields, _cells As SKSurface
+        ''' <summary>Nach dem Gewicht liegt in <see cref="_placed"/> dieses, die feinste Stufe von
+        ''' <see cref="_weights"/>: die gelegte Aufnahme wird dann nicht mehr gebraucht.</summary>
+        Private _reference, _placed, _plain, _sharpness, _range, _columns, _fields, _cells As SKSurface
         Private _images, _weights, _means, _rests As SKSurface()
+        Private _stripA, _stripB, _stripEnergy, _stripWeights, _stripWeightsBefore As SKSurface
+        Private ReadOnly _strips As (Count As Integer, Inner As Integer, Rows As Integer)
+
+        ''' <summary>Ein Streifen als Quelle: seine erste Zeile ist die Zeile <see cref="Top"/> des Bildes.</summary>
+        Private NotInheritable Class Strip
+            Public ReadOnly Surface As SKSurface
+            Public ReadOnly Top As Integer
+            Public Sub New(surface As SKSurface, top As Integer)
+                Me.Surface = surface
+                Me.Top = top
+            End Sub
+        End Class
         Private _searchReference, _searchFrame, _searchLines, _searchSums As SKSurface
         ''' <summary>Das Bild, das in <see cref="_searchReference"/> liegt: es bleibt den ganzen Lauf dasselbe.</summary>
         Private _searchedReference As AlignmentFieldEstimator.Plane
@@ -157,7 +188,7 @@ Namespace Services
             If Not ready Then
                 Return "Grafikkarte nicht bereit" & If(GpuImageService.FailureReason.Length > 0, ": " & GpuImageService.FailureReason, "")
             End If
-            Dim needed = NeededMiB(pixels)
+            Dim needed = NeededMiB(width, height)
             Dim reserve = Volatile.Read(_requiredSpareMiB)
             Dim free = FreeMiBNow()
             ' Halten eigene, gerade unbenutzte Modelle den Speicher, werden sie zuerst freigegeben.
@@ -269,8 +300,18 @@ Namespace Services
         End Function
 
         ''' <summary>Bedarf auf der Karte in MiB.</summary>
-        Friend Shared Function NeededMiB(pixels As Long) As Integer
-            Return CInt((pixels * BytesPerPixel + 1048575L) \ 1048576L)
+        Friend Shared Function NeededMiB(width As Integer, height As Integer) As Integer
+            Dim bytes = CLng(width) * height * BytesPerPixel +
+                        CLng(width) * 8 * (StripSurfaces * StripLayout(height).Rows + Math.Min(UploadRows, height))
+            Return CInt((bytes + 1048575L) \ 1048576L)
+        End Function
+
+        ''' <summary>Die Einteilung in Streifen: Anzahl, Zeilen ohne Rand (der letzte kann kuerzer sein) und Zeilen
+        ''' einer Flaeche samt Rand oben und unten.</summary>
+        Friend Shared Function StripLayout(height As Integer) As (Count As Integer, Inner As Integer, Rows As Integer)
+            Dim count = Math.Max(1, height \ StripInnerRows)
+            Dim inner = (height + count - 1) \ count
+            Return (count, inner, Math.Min(height, inner + 2 * StripMargin))
         End Function
 
         ''' <summary>Der freie Speicher der Karte abzueglich dessen, was laufende Modelle dort noch belegen
@@ -324,6 +365,7 @@ Namespace Services
             _width = width
             _height = height
             _levels = levels
+            _strips = StripLayout(height)
             _noiseFloor = CSng(noiseFloor)
             _wideFloor = CSng(wideFloor)
             _fieldSize = FocusStackService.BrightnessFieldSize(width, height)
@@ -365,8 +407,11 @@ Namespace Services
         Private Sub CreateSurfaces(gr As GRContext)
             _reference = NewSurface(gr, _width, _height)
             _placed = NewSurface(gr, _width, _height)
-            _scratchA = NewSurface(gr, _width, _height)
-            _scratchB = NewSurface(gr, _width, _height)
+            _stripA = NewSurface(gr, _width, _strips.Rows)
+            _stripB = NewSurface(gr, _width, _strips.Rows)
+            _stripEnergy = NewSurface(gr, _width, _strips.Rows)
+            _stripWeights = NewSurface(gr, _width, _strips.Rows)
+            _stripWeightsBefore = NewSurface(gr, _width, _strips.Rows)
             _plain = NewSurface(gr, _width, _height)
             _sharpness = NewSurface(gr, _width, _height)
             _range = NewSurface(gr, _width, _height)
@@ -380,7 +425,7 @@ Namespace Services
             Dim w = _width, h = _height
             For l = 0 To _levels - 1
                 _images(l) = NewSurface(gr, w, h)
-                _weights(l) = NewSurface(gr, w, h)
+                _weights(l) = If(l = 0, _placed, NewSurface(gr, w, h))
                 _means(l) = NewSurface(gr, w, h)
                 _rests(l) = NewSurface(gr, w, h)
                 _means(l).Canvas.Clear(SKColors.Transparent)
@@ -479,8 +524,8 @@ Namespace Services
             If FailAtFrameForChecks > 0 AndAlso _merged >= FailAtFrameForChecks Then
                 RunJob(Sub(gr) Throw New FailedException("Fehler fuer die Pruefung."))
             End If
-            ' Gruen mit Rest: eine RAW hat mehr als 11 Bit.
-            Upload(_scratchA,
+            ' Gruen mit Rest: eine RAW hat mehr als 11 Bit. Die feinste Stufe des Bildes entsteht erst nach dem Legen.
+            Upload(_images(0),
                    Sub(p, target, o)
                        Dim green = pixels(p * 3 + 1)
                        Dim coarse = CType(green, Half)
@@ -539,7 +584,7 @@ Namespace Services
                 ' selbst bei 8000 Punkten nur ein halbes Tausendstel genau.
                 Dim n = t(8)
                 Pass(gr, _placed, _width, _height, "place",
-                     {("source", CObj(_scratchA)), ("field", If(CObj(fieldImage), _scratchA))},
+                     {("source", CObj(_images(0))), ("field", If(CObj(fieldImage), _images(0)))},
                      ("rowX", {CSng(t(0) / n - 1), CSng(t(1) / n), CSng(t(2) / n), 0.0F}),
                      ("rowY", {CSng(t(3) / n), CSng(t(4) / n - 1), CSng(t(5) / n), 0.0F}),
                      ("rowW", {CSng(t(6) / n), CSng(t(7) / n)}), ("node", node), ("grid", grid))
@@ -554,23 +599,16 @@ Namespace Services
             RunJob(Sub(gr)
                        Pass(gr, _images(0), _width, _height, "encode", {("source", _placed), ("reference", _reference)},
                             ("gain", {CSng(Math.Pow(brightness, 1.0 / FocusStackService.FusionGamma))}))
-                       Pass(gr, _scratchA, _width, _height, "laplace", {("image", _images(0)), ("source", _placed)})
-                       For i = 1 To 3
-                           Pass(gr, _scratchB, _width, _height, "box2x", {("source", _scratchA)})
-                           Pass(gr, _scratchA, _width, _height, "box2y", {("source", _scratchB)})
-                       Next
-                       ' Die feinste Gewichtsflaeche haelt bis zum Gewicht das Schaerfemass.
-                       Pass(gr, _weights(0), _width, _height, "inside", {("source", _scratchA), ("placed", _placed)})
                    End Sub)
+            For first = 0 To _strips.Count - 1 Step StripsPerJob
+                Dim start = first
+                RunJob(Sub(gr)
+                           For i = start To Math.Min(_strips.Count, start + StripsPerJob) - 1
+                               WeighStrip(gr, i)
+                           Next
+                       End Sub)
+            Next
             RunJob(Sub(gr)
-                       Pass(gr, _scratchB, _width, _height, "box16x", {("source", _weights(0))})
-                       Pass(gr, _scratchA, _width, _height, "box16y", {("source", _scratchB)})
-                       Pass(gr, _scratchB, _width, _height, "box16x", {("source", _scratchA)})
-                       Pass(gr, _scratchA, _width, _height, "box16y", {("source", _scratchB)})
-                       Pass(gr, _scratchB, _width, _height, "weight",
-                            {("energy", _weights(0)), ("wide", _scratchA), ("reference", _reference), ("placed", _placed)},
-                            ("noiseFloor", {_noiseFloor}), ("wideFloor", {_wideFloor}))
-                       Swap(_scratchB, _weights(0))
                        For l = 1 To _levels - 1
                            Dim w = LevelWidth(l), h = LevelHeight(l)
                            Pass(gr, _weights(l), w, h, "reduceWeight", {("source", _weights(l - 1))})
@@ -583,13 +621,10 @@ Namespace Services
                        For l = 0 To _levels - 1
                            Blend(gr, l)
                        Next
-                       Pass(gr, _scratchA, _width, _height, "range", {("image", _images(0)), ("placed", _placed), ("before", _range)})
-                       Swap(_scratchA, _range)
-                       Pass(gr, _scratchA, _width, _height, "sharpness", {("weight", _weights(0)), ("placed", _placed), ("before", _sharpness), ("plain", _plain)})
-                       Swap(_scratchA, _sharpness)
-                       Pass(gr, _scratchA, _width, _height, "plain",
-                            {("fine", _images(0)), ("coarse", _images(Math.Min(1, _levels - 1))), ("weight", _weights(0)), ("before", _plain)}, ("last", {If(_levels = 1, 1.0F, 0.0F)}))
-                       Swap(_scratchA, _plain)
+                       Update(gr, _range, "range", {("image", _images(0)), ("weight", _weights(0)), ("before", _range)})
+                       Update(gr, _sharpness, "sharpness", {("weight", _weights(0)), ("before", _sharpness), ("plain", _plain)})
+                       Update(gr, _plain, "plain",
+                              {("fine", _images(0)), ("coarse", _images(Math.Min(1, _levels - 1))), ("weight", _weights(0)), ("before", _plain)}, ("last", {If(_levels = 1, 1.0F, 0.0F)}))
                        Pass(gr, _cells, cellColumns, cellRows, "cells", {("weight", _weights(0))})
                        values = Read(_cells, cellColumns, cellRows)
                    End Sub)
@@ -600,6 +635,59 @@ Namespace Services
             Next
             Return result
         End Function
+
+        ''' <summary>Das Gewicht eines Streifens, vom Schaerfemass bis zum Eintragen. Es kommt an die Stelle der gelegten
+        ''' Aufnahme; der naechste Streifen liest aber noch Zeilen von ihr, die zu diesem gehoeren. Eingetragen wird
+        ''' deshalb immer erst der Streifen davor, nach dem letzten auch dieser.</summary>
+        Private Sub WeighStrip(gr As GRContext, index As Integer)
+            Dim top = Math.Max(0, Math.Min(_height - _strips.Rows, index * _strips.Inner - StripMargin))
+            Dim a As New Strip(_stripA, top), b As New Strip(_stripB, top), energy As New Strip(_stripEnergy, top)
+            PassStrip(gr, a, "laplace", {("image", _images(0)), ("source", _placed)})
+            For i = 1 To 3
+                PassStrip(gr, b, "box2x", {("source", a)})
+                PassStrip(gr, a, "box2y", {("source", b)})
+            Next
+            PassStrip(gr, energy, "inside", {("source", a), ("placed", _placed)})
+            PassStrip(gr, b, "box16x", {("source", energy)})
+            PassStrip(gr, a, "box16y", {("source", b)})
+            PassStrip(gr, b, "box16x", {("source", a)})
+            PassStrip(gr, a, "box16y", {("source", b)})
+            PassStrip(gr, New Strip(_stripWeights, top), "weight",
+                      {("energy", energy), ("wide", a), ("reference", _reference), ("placed", _placed)},
+                      ("noiseFloor", {_noiseFloor}), ("wideFloor", {_wideFloor}))
+            If index > 0 Then
+                Dim before = index - 1
+                StoreWeights(gr, New Strip(_stripWeightsBefore, Math.Max(0, Math.Min(_height - _strips.Rows, before * _strips.Inner - StripMargin))), before)
+            End If
+            If index = _strips.Count - 1 Then StoreWeights(gr, New Strip(_stripWeights, top), index)
+            Swap(_stripWeights, _stripWeightsBefore)
+            gr.Flush()
+            gr.Submit(False)
+        End Sub
+
+        Private Sub StoreWeights(gr As GRContext, source As Strip, index As Integer)
+            Dim first = index * _strips.Inner
+            PassRows(gr, New Strip(_weights(0), 0), _width, first, Math.Min(_strips.Inner, _height - first), "copy", {("source", source)})
+        End Sub
+
+        Private Sub PassStrip(gr As GRContext, target As Strip, name As String, children As (Name As String, Source As Object)(),
+                              ParamArray uniforms As (Name As String, Values As Single())())
+            PassRows(gr, target, _width, target.Top, _strips.Rows, name, children, uniforms)
+        End Sub
+
+        ''' <summary>Rechnet eine Flaeche voller Groesse neu, deren Programm vom alten Stand nur den Punkt selbst liest:
+        ''' Streifen fuer Streifen ueber eine Arbeitsflaeche, denn Quelle kann nicht zugleich Ziel sein.</summary>
+        Private Sub Update(gr As GRContext, target As SKSurface, name As String, children As (Name As String, Source As Object)(),
+                           ParamArray uniforms As (Name As String, Values As Single())())
+            For first = 0 To _height - 1 Step _strips.Rows
+                Dim rows = Math.Min(_strips.Rows, _height - first)
+                Dim work As New Strip(_stripA, first)
+                PassRows(gr, work, _width, first, rows, name, children, uniforms)
+                PassRows(gr, New Strip(target, 0), _width, first, rows, "copy", {("source", work)})
+                gr.Flush()
+                gr.Submit(False)
+            Next
+        End Sub
 
         ' Wie genau GridProducts rechnet. Halbe Gleitkomma hat 11 gueltige Stellen, und die Karte schneidet ab: je
         ' Zeilensumme und fuer die Summe ueber die Hoehe hoechstens ein Tausendstel, zusammen hoechstens 0,002 der
@@ -723,21 +811,23 @@ Namespace Services
             b = t
         End Sub
 
-        ''' <summary>Rechnet eine Stufe der Aufnahme in das laufende Mittel. Quelle kann nicht zugleich Ziel sein: die
-        ''' feinste Stufe tauscht die Flaechen, die groeberen gehen ueber die grossen Arbeitsflaechen und zurueck.</summary>
+        ''' <summary>Rechnet eine Stufe der Aufnahme in das laufende Mittel, Streifen fuer Streifen ueber die
+        ''' Arbeitsflaechen und zurueck: Quelle kann nicht zugleich Ziel sein, und vom alten Stand zaehlt nur der Punkt
+        ''' selbst.</summary>
         Private Sub Blend(gr As GRContext, l As Integer)
             Dim w = LevelWidth(l), h = LevelHeight(l)
             Dim last = {If(l = _levels - 1, 1.0F, 0.0F)}
             Dim children = {("fine", CObj(_images(l))), ("coarse", _images(Math.Min(l + 1, _levels - 1))), ("weight", _weights(l)), ("mean", _means(l)), ("rest", _rests(l))}
-            Pass(gr, _scratchA, w, h, "blend", children, ("last", last), ("writeRest", {0.0F}))
-            Pass(gr, _scratchB, w, h, "blend", children, ("last", last), ("writeRest", {1.0F}))
-            If l = 0 Then
-                Swap(_scratchA, _means(0))
-                Swap(_scratchB, _rests(0))
-            Else
-                Pass(gr, _means(l), w, h, "copy", {("source", _scratchA)})
-                Pass(gr, _rests(l), w, h, "copy", {("source", _scratchB)})
-            End If
+            For first = 0 To h - 1 Step _strips.Rows
+                Dim rows = Math.Min(_strips.Rows, h - first)
+                Dim mean As New Strip(_stripA, first), rest As New Strip(_stripB, first)
+                PassRows(gr, mean, w, first, rows, "blend", children, ("last", last), ("writeRest", {0.0F}))
+                PassRows(gr, rest, w, first, rows, "blend", children, ("last", last), ("writeRest", {1.0F}))
+                PassRows(gr, New Strip(_means(l), 0), w, first, rows, "copy", {("source", mean)})
+                PassRows(gr, New Strip(_rests(l), 0), w, first, rows, "copy", {("source", rest)})
+                gr.Flush()
+                gr.Submit(False)
+            Next
         End Sub
 
         Private Function LevelWidth(level As Integer) As Integer
@@ -865,17 +955,26 @@ Namespace Services
         ''' <summary>Rechnet ein Programm ueber die linke obere Ecke von <paramref name="target"/>.</summary>
         Private Sub Pass(gr As GRContext, target As SKSurface, width As Integer, height As Integer, name As String,
                          children As (Name As String, Source As Object)(), ParamArray uniforms As (Name As String, Values As Single())())
+            PassRows(gr, New Strip(target, 0), width, 0, height, name, children, uniforms)
+        End Sub
+
+        ''' <summary>Rechnet <paramref name="rowCount"/> Zeilen ab der Zeile <paramref name="first"/>, gezaehlt im Bild und
+        ''' nicht im Streifen: die Programme merken von den Streifen nichts.</summary>
+        Private Sub PassRows(gr As GRContext, target As Strip, width As Integer, first As Integer, rowCount As Integer, name As String,
+                             children As (Name As String, Source As Object)(), ParamArray uniforms As (Name As String, Values As Single())())
             Dim effect = EffectFor(name)
             Dim owned As New List(Of IDisposable)()
             Try
                 Using childSet As New SKRuntimeEffectChildren(effect), uniformSet As New SKRuntimeEffectUniforms(effect)
                     For Each child In children
                         Dim image = TryCast(child.Source, SKImage)
+                        Dim strip = TryCast(child.Source, Strip)
                         If image Is Nothing Then
-                            image = DirectCast(child.Source, SKSurface).Snapshot()
+                            image = If(strip?.Surface, TryCast(child.Source, SKSurface)).Snapshot()
                             owned.Add(image)
                         End If
-                        Dim part = image.ToRawShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Nearest))
+                        Dim part = image.ToRawShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, New SKSamplingOptions(SKFilterMode.Nearest),
+                                                     SKMatrix.CreateTranslation(0, If(strip Is Nothing, 0, strip.Top)))
                         owned.Add(part)
                         childSet(child.Name) = part
                     Next
@@ -883,14 +982,17 @@ Namespace Services
                         If uniform.Values.Length = 1 Then uniformSet(uniform.Name) = uniform.Values(0) Else uniformSet(uniform.Name) = uniform.Values
                     Next
                     Using shader = effect.ToShader(uniformSet, childSet), paint As New SKPaint With {.Shader = shader, .BlendMode = SKBlendMode.Src}
-                        Dim rows = Math.Max(1, BandPixels \ width)
-                        For top = 0 To height - 1 Step rows
-                            target.Canvas.DrawRect(0, top, width, Math.Min(rows, height - top), paint)
-                            If height > rows Then
+                        Dim rows = Math.Max(1, BandPixels \ width), canvas = target.Surface.Canvas
+                        canvas.Save()
+                        canvas.Translate(0, -target.Top)
+                        For top = first To first + rowCount - 1 Step rows
+                            canvas.DrawRect(0, top, width, Math.Min(rows, first + rowCount - top), paint)
+                            If rowCount > rows Then
                                 gr.Flush()
                                 gr.Submit(False)
                             End If
                         Next
+                        canvas.Restore()
                     End Using
                 End Using
             Finally
@@ -1051,13 +1153,13 @@ float4 body(float2 p){ float2 c = center(p); float2 t = float4(weight.eval(c)).x
  if (t.y > 0.0) { float k = t.y * exp2(t.x - E) / S; m += k * (band(p) - m); }
  normal(E, S); float3 h = coarsePart(m); return writeRest > 0.5 ? float4(m - h, S) : float4(h, E); }"
                 Case "range" ' FocusStackFinish.ObserveRange, grob und Rest
-                    Return "uniform shader image; uniform shader placed; uniform shader before;
-float4 body(float2 p){ float2 c = center(p); float4 u = float4(before.eval(c)); if (float4(placed.eval(c)).r < -0.5) return u;
+                    Return "uniform shader image; uniform shader weight; uniform shader before;
+float4 body(float2 p){ float2 c = center(p); float4 u = float4(before.eval(c)); if (float4(weight.eval(c)).y <= 0.0) return u;
  float l = dot(colorOf(image.eval(c)), float3(0.299, 0.587, 0.114)); float2 t = float2(min(u.x + u.z, l), max(u.y + u.w, l)); float2 g = coarsePart(float3(t, 0.0)).xy; return float4(g, t - g); }"
                 Case "sharpness" ' FocusStackFinish.ObserveFlat: mittleres und groesstes Schaerfemass; dritter Kanal: von allen gedeckt
-                    Return "uniform shader weight; uniform shader placed; uniform shader before; uniform shader plain;
-float4 body(float2 p){ float2 c = center(p); float4 u = float4(before.eval(c)); if (float4(placed.eval(c)).r < -0.5) u.z = 0.0;
- float4 t = float4(weight.eval(c)); float n = float4(plain.eval(c)).a;
+                    Return "uniform shader weight; uniform shader before; uniform shader plain;
+float4 body(float2 p){ float2 c = center(p); float4 u = float4(before.eval(c)); float4 t = float4(weight.eval(c)); if (t.y <= 0.0) u.z = 0.0;
+ float n = float4(plain.eval(c)).a;
  if (t.y > 0.0) { u.x = pack((unpack(u.x) * n + unpack(t.a)) / (n + 1.0)); u.y = max(u.y, t.a); }
  return u; }"
                 Case "plain" ' ObserveFlat: ungewichtetes Mittel der feinsten Stufe und Zahl der Aufnahmen
