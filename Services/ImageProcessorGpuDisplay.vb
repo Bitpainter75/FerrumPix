@@ -984,60 +984,125 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Die Selbstpruefung der Kartenanzeige im Kontext des Fensters, einmal je Sitzung
-        ''' beim ersten Rahmen: die Pruefflaeche mit dem Rezept der Selbstpruefung des Bilddiensts
-        ''' samt Schaerfe und Vignette, einmal zurueckgelesen und gegen denselben Rahmen ueber Skia
-        ''' auf dem Prozessor verglichen. Liefert die groesste Abweichung in Tonstufen, oder -1,
-        ''' wenn der Rahmen auf der Karte nicht entsteht.</summary>
-        Friend Shared Function DisplaySelfCheck(gr As GRContext, ByRef detail As String) As Integer
+        ''' <summary>Die vorbereitete Selbstpruefung der Kartenanzeige: der Pruefrahmen und sein Gegenbild
+        ''' vom Prozessor. Haengt an keinem Kontext und gilt deshalb fuer jeden weiteren mit; alles liegt
+        ''' im Speicher des Prozessors.</summary>
+        Friend NotInheritable Class DisplayCheck
+            Implements IDisposable
+
+            Public Property Base As DisplayBase
+            Public Property Frame As DisplayFrame
+            Public Property Expected As SKBitmap
+            Public Property FrameMilliseconds As Double
+            Public Property ExpectedMilliseconds As Double
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Expected?.Dispose() : Expected = Nothing
+                Frame?.Dispose() : Frame = Nothing
+                Base?.Dispose() : Base = Nothing
+            End Sub
+        End Class
+
+        ''' <summary>Groesser als 0, solange <see cref="PrepareDisplayCheck"/> rechnet: der
+        ''' Tempovergleich wartet das ab (IsOtherImageWorkRunning).</summary>
+        Private Shared _displayChecksPreparing As Integer
+
+        ''' <summary>Die Pruefflaeche der Kartenanzeige: wie die des Bilddiensts (BuildGpuCheckImage)
+        ''' mit jedem zweiten Bildpunkt, also derselbe Farbkreis, dieselben vier Helligkeiten samt
+        ''' halbtransparentem Teil und dieselben Kanten je Zeile. Das Gegenbild kostet auf dem
+        ''' Prozessor je Bildpunkt; auf dieser Flaeche ist es ein Viertel.</summary>
+        Private Shared Function BuildDisplayCheckImage() As SKBitmap
+            Const Skip = 2
+            Using full = BuildGpuCheckImage()
+                Dim bmp As New SKBitmap(New SKImageInfo(full.Width \ Skip, full.Height \ Skip, full.ColorType, full.AlphaType))
+                For y = 0 To bmp.Height - 1
+                    For x = 0 To bmp.Width - 1
+                        bmp.SetPixel(x, y, full.GetPixel(x * Skip, y * Skip))
+                    Next
+                Next
+                Return bmp
+            End Using
+        End Function
+
+        ''' <summary>Der teure Teil der Selbstpruefung, ohne Kontext und ohne Schloss: die Pruefflaeche
+        ''' mit dem Rezept der Selbstpruefung des Bilddiensts samt Schaerfe und Vignette als Rahmen,
+        ''' dazu derselbe Rahmen ueber Skia auf dem Prozessor. Nothing samt Grund, wenn das Rezept
+        ''' keinen Rahmen ergibt.</summary>
+        Friend Shared Function PrepareDisplayCheck(ByRef detail As String) As DisplayCheck
             detail = ""
-            Using src = BuildGpuCheckImage()
+            Interlocked.Increment(_displayChecksPreparing)
+            Dim check As New DisplayCheck()
+            Dim complete = False
+            Try
+                Dim clock = Diagnostics.Stopwatch.StartNew()
                 Dim adj As New ImageAdjustments With {
                     .Exposure = 0.3F, .Contrast = 20, .Whites = 20, .Blacks = -10, .Temperature = -10,
                     .Saturation = 10, .Vibrance = 30, .RedHue = 15, .BlueSaturation = -20,
                     .CalibrationShadowTint = 10, .ChannelMixerRedGreen = 10, .Highlights = -40, .ShadowsLevel = 30,
                     .Sharpness = 40, .Vignette = 30}
                 Dim base As New DisplayBase With {
-                    .Bitmap = src.Copy(), .RecipeKey = "", .Key = "selbstpruefung|" & Guid.NewGuid().ToString("N")}
-                Try
-                    Dim stageReason As String = Nothing
-                    Dim stages = BuildDisplayStages(base.Bitmap, adj, 1.0, stageReason)
-                    If stages Is Nothing Then detail = stageReason : Return -1
-                    Dim chain = BuildPointOpChain(adj, base.Bitmap, Nothing)
-                    Dim frame As New DisplayFrame With {
-                        .Base = base, .Width = src.Width, .Height = src.Height, .Premul = True, .Stages = stages, .Chain = chain,
-                        .Table = BuildShaderTables(chain), .Dither = BuildDitherImage(),
-                        .CubeA = BuildCubeImage(chain, 0), .CubeB = BuildCubeImage(chain, 1), .Guide = BuildGuideImage(Nothing, chain),
-                        .LocalBase = BuildLocalToneBaseFor(base.Bitmap, chain)}
-                    frame.LocalBaseImage = BuildLocalBaseImage(frame.LocalBase)
-                    Using frame
-                        Using expected = RenderDisplayFrameOnCpu(frame)
-                            Dim residency As New DisplayResidency()
-                            residency.BeginRender(gr)
-                            Try
-                                Dim image = RenderDisplayFrame(gr, frame, residency)
-                                Using actual As New SKBitmap(expected.Info)
-                                    If Not image.ReadPixels(actual.Info, actual.GetPixels(), actual.RowBytes, 0, 0) Then
-                                        detail = "Zuruecklesen gescheitert"
-                                        Return -1
-                                    End If
-                                    Dim a = expected.GetPixelSpan()
-                                    Dim b = actual.GetPixelSpan()
-                                    Dim worst = 0
-                                    For i = 0 To a.Length - 1
-                                        Dim d = Math.Abs(CInt(a(i)) - CInt(b(i)))
-                                        If d > worst Then worst = d
-                                    Next
-                                    Return worst
-                                End Using
-                            Finally
-                                residency.ReleaseAll()
-                            End Try
-                        End Using
-                    End Using
-                Finally
-                    base.Dispose()
-                End Try
+                    .Bitmap = BuildDisplayCheckImage(), .RecipeKey = "", .Key = "selbstpruefung|" & Guid.NewGuid().ToString("N")}
+                check.Base = base
+                Dim stageReason As String = Nothing
+                Dim stages = BuildDisplayStages(base.Bitmap, adj, 1.0, stageReason)
+                If stages Is Nothing Then detail = stageReason : Return Nothing
+                Dim chain = BuildPointOpChain(adj, base.Bitmap, Nothing)
+                Dim frame As New DisplayFrame With {
+                    .Base = base, .Width = base.Bitmap.Width, .Height = base.Bitmap.Height, .Premul = True, .Stages = stages, .Chain = chain}
+                check.Frame = frame
+                frame.Table = BuildShaderTables(chain)
+                frame.Dither = BuildDitherImage()
+                frame.CubeA = BuildCubeImage(chain, 0)
+                frame.CubeB = BuildCubeImage(chain, 1)
+                frame.Guide = BuildGuideImage(Nothing, chain)
+                frame.LocalBase = BuildLocalToneBaseFor(base.Bitmap, chain)
+                frame.LocalBaseImage = BuildLocalBaseImage(frame.LocalBase)
+                check.FrameMilliseconds = clock.Elapsed.TotalMilliseconds
+                check.Expected = RenderDisplayFrameOnCpu(frame)
+                check.ExpectedMilliseconds = clock.Elapsed.TotalMilliseconds - check.FrameMilliseconds
+                complete = True
+                Return check
+            Finally
+                If Not complete Then check.Dispose()
+                Interlocked.Decrement(_displayChecksPreparing)
+            End Try
+        End Function
+
+        ''' <summary>Der kurze Teil der Selbstpruefung im Kontext des Fensters: den vorbereiteten Rahmen
+        ''' auf der Karte rechnen, zuruecklesen und vergleichen. Liefert die groesste Abweichung in
+        ''' Tonstufen, oder -1, wenn das Bild nicht zurueckkommt.</summary>
+        Friend Shared Function RunDisplayCheck(gr As GRContext, check As DisplayCheck, ByRef detail As String) As Integer
+            detail = ""
+            Dim expected = check.Expected
+            Dim residency As New DisplayResidency()
+            residency.BeginRender(gr)
+            Try
+                Dim image = RenderDisplayFrame(gr, check.Frame, residency)
+                Using actual As New SKBitmap(expected.Info)
+                    If Not image.ReadPixels(actual.Info, actual.GetPixels(), actual.RowBytes, 0, 0) Then
+                        detail = "Zuruecklesen gescheitert"
+                        Return -1
+                    End If
+                    Dim a = expected.GetPixelSpan()
+                    Dim b = actual.GetPixelSpan()
+                    Dim worst = 0
+                    For i = 0 To a.Length - 1
+                        Dim d = Math.Abs(CInt(a(i)) - CInt(b(i)))
+                        If d > worst Then worst = d
+                    Next
+                    Return worst
+                End Using
+            Finally
+                residency.ReleaseAll()
+            End Try
+        End Function
+
+        ''' <summary>Beide Teile der Selbstpruefung hintereinander, fuer Pruefstand und Messprogramme.
+        ''' -1, wenn der Rahmen nicht entsteht.</summary>
+        Friend Shared Function DisplaySelfCheck(gr As GRContext, ByRef detail As String) As Integer
+            Using check = PrepareDisplayCheck(detail)
+                If check Is Nothing Then Return -1
+                Return RunDisplayCheck(gr, check, detail)
             End Using
         End Function
 

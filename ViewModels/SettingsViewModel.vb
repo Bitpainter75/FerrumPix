@@ -4384,6 +4384,7 @@ Namespace ViewModels
                 If value Then GpuImageService.ResetAfterSwitch()
                 GpuImageService.Enabled = value
                 AppSettingsService.Update(Sub(s) s.GpuImageProcessing = _gpuImageProcessing)
+                If value Then Controls.GpuDragDisplay.PrepareCheckWhenQuiet()
                 Me.RaisePropertyChanged(NameOf(GpuImageProcessingStatusText))
                 If value AndAlso ImageProcessor.LastGpuCheck.State = ImageProcessor.GpuCheckState.Untested Then
                     Dim ignored = CheckGpuImageProcessingAsync()
@@ -4402,7 +4403,10 @@ Namespace ViewModels
                 If _gpuDragDisplay = value Then Return
                 Me.RaiseAndSetIfChanged(_gpuDragDisplay, value)
                 AppSettingsService.Update(Sub(s) s.GpuDragDisplay = _gpuDragDisplay)
-                If value Then Controls.GpuDragDisplay.ResetAfterSwitch()
+                If value Then
+                    Controls.GpuDragDisplay.ResetAfterSwitch()
+                    Controls.GpuDragDisplay.PrepareCheckWhenQuiet()
+                End If
                 Me.RaisePropertyChanged(NameOf(GpuDragDisplayStatusText))
                 Me.RaisePropertyChanged(NameOf(HasGpuDragDisplayStatus))
             End Set

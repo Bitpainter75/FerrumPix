@@ -1,5 +1,6 @@
 Imports System
 Imports System.Threading
+Imports System.Threading.Tasks
 Imports Avalonia
 Imports Avalonia.Media
 Imports Avalonia.Media.Imaging
@@ -137,6 +138,129 @@ Namespace Controls
             If SwitchedOff Then Return
             Volatile.Write(_offReason, reason)
             DiagnosticLogService.LogAlways("GpuDragDisplay", "aus fuer diese Sitzung: " & reason)
+            ReleasePreparedCheck()
+        End Sub
+
+        ' ── Vorbereitung der Selbstpruefung ─────────────────────────────────────
+
+        ''' <summary>Pruefrahmen und Gegenbild, fertig vorbereitet; Nothing bis dahin. Gelesen und
+        ''' freigegeben unter DisplayRenderLock. Bleibt fuer die Sitzung liegen: ein neuer Kontext des
+        ''' Fensters prueft damit noch einmal.</summary>
+        Private Shared _preparedCheck As ImageProcessor.DisplayCheck
+        ''' <summary>1, solange der Faden der Vorbereitung laeuft.</summary>
+        Private Shared _checkPreparing As Integer
+        ''' <summary>1, solange <see cref="PrepareCheckWhenQuiet"/> auf Ruhe wartet.</summary>
+        Private Shared _checkWaiting As Integer
+        ''' <summary>Pause bis zum naechsten Blick, ob die Anwendung ruht.</summary>
+        Private Const QuietRetryMs As Integer = 4000
+
+        ''' <summary>Darf ein Zug jetzt auf die Karte? In der Anwendung erst, wenn die Selbstpruefung
+        ''' vorbereitet ist: ihr Gegenbild rechnet auf dem Prozessor, und darauf warteten sonst
+        ''' Renderfaden und Oberflaeche beim ersten Griff. Fehlt sie, wird sie angestossen, und dieser Zug
+        ''' laeuft auf dem bisherigen Weg; das ist kein Fehlschlag. Ohne die Anwendung (Pruefstand)
+        ''' bereitet der erste Rahmen sie selbst vor.</summary>
+        Friend Shared Function IsCheckReady() As Boolean
+            If Volatile.Read(_preparedCheck) IsNot Nothing OrElse Not ImageProcessor.GpuChecksInBackground Then Return True
+            StartCheckPreparation()
+            Return False
+        End Function
+
+        ''' <summary>Soll die Selbstpruefung ohne Anlass vorbereitet werden? Nur in der Anwendung, wenn
+        ''' die Karte fuer die Bildbearbeitung und diese Anzeige eingeschaltet sind. Ist nur die Anzeige
+        ''' an, stoesst sie der erste Zug an (<see cref="IsCheckReady"/>).</summary>
+        Private Shared Function WantsPreparation() As Boolean
+            Return PlatformSupported AndAlso Not SwitchedOff AndAlso Volatile.Read(_preparedCheck) Is Nothing AndAlso
+                   ImageProcessor.GpuChecksInBackground AndAlso GpuImageService.Enabled AndAlso AppSettingsService.Load().GpuDragDisplay
+        End Function
+
+        ''' <summary>Das erste Bild steht im Editor: spaetestens jetzt vorbereiten. Kehrt sofort
+        ''' zurueck.</summary>
+        Friend Shared Sub PrepareCheckForEditor()
+            If Volatile.Read(_preparedCheck) Is Nothing AndAlso WantsPreparation() Then StartCheckPreparation()
+        End Sub
+
+        ''' <summary>Nach dem Start und nach dem Einschalten: vorbereiten, sobald die Anwendung ruht
+        ''' (dieselbe Erkennung wie beim Tempovergleich). Kehrt sofort zurueck.</summary>
+        Friend Shared Sub PrepareCheckWhenQuiet()
+            If Not WantsPreparation() Then Return
+            If Interlocked.CompareExchange(_checkWaiting, 1, 0) <> 0 Then Return
+            Dim ignored = Task.Run(
+                Async Function() As Task
+                    Try
+                        Do While WantsPreparation() AndAlso Volatile.Read(_checkPreparing) = 0
+                            If Await ImageProcessor.IsApplicationQuietAsync() Then
+                                If WantsPreparation() Then StartCheckPreparation()
+                                Return
+                            End If
+                            Await Task.Delay(QuietRetryMs)
+                        Loop
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("GpuDragDisplay", ex)
+                    Finally
+                        Volatile.Write(_checkWaiting, 0)
+                    End Try
+                End Function)
+        End Sub
+
+        ''' <summary>Startet den einen Faden der Vorbereitung, wenn keiner laeuft und nichts vorliegt.
+        ''' Ein eigener Faden mit niedriger Prioritaet, kein Platz im Fadenvorrat: er rechnet einige
+        ''' Zehntelsekunden am Stueck.</summary>
+        Private Shared Sub StartCheckPreparation()
+            If SwitchedOff OrElse Volatile.Read(_preparedCheck) IsNot Nothing Then Return
+            If Interlocked.CompareExchange(_checkPreparing, 1, 0) <> 0 Then Return
+            Try
+                Dim worker As New Thread(
+                    Sub()
+                        Try
+                            PrepareCheckNow()
+                        Finally
+                            Volatile.Write(_checkPreparing, 0)
+                        End Try
+                    End Sub) With {.IsBackground = True, .Name = "Kartenanzeige Vorbereitung", .Priority = ThreadPriority.Lowest}
+                worker.Start()
+            Catch ex As Exception
+                Volatile.Write(_checkPreparing, 0)
+                DiagnosticLogService.LogException("GpuDragDisplay", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Rechnet Pruefrahmen und Gegenbild und legt sie ab; das Schloss des Renderfadens haelt
+        ''' es nur fuer das Ablegen. Gelingt es nicht, laesst sich die Karte nicht pruefen, und der Weg
+        ''' bleibt fuer die Sitzung aus.</summary>
+        Private Shared Sub PrepareCheckNow()
+            Dim check As ImageProcessor.DisplayCheck = Nothing
+            Try
+                If Volatile.Read(_preparedCheck) IsNot Nothing Then Return
+                Dim detail As String = Nothing
+                check = ImageProcessor.PrepareDisplayCheck(detail)
+                If check Is Nothing Then
+                    SwitchOff("Selbstpruefung nicht vorbereitet: " & detail)
+                    Return
+                End If
+                Dim times = $"Rahmen {check.FrameMilliseconds:F0} ms, Gegenbild {check.ExpectedMilliseconds:F0} ms"
+                SyncLock ImageProcessor.DisplayRenderLock
+                    If Not SwitchedOff AndAlso _preparedCheck Is Nothing Then
+                        Volatile.Write(_preparedCheck, check)
+                        check = Nothing
+                    End If
+                End SyncLock
+                If check Is Nothing Then DiagnosticLogService.LogAlways("GpuDragDisplay", "Selbstpruefung vorbereitet: " & times)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("GpuDragDisplay", ex)
+                SwitchOff("Fehler beim Vorbereiten der Selbstpruefung: " & ex.Message)
+            Finally
+                check?.Dispose()
+            End Try
+        End Sub
+
+        ''' <summary>Der Weg ist aus: das Vorbereitete wird nicht mehr gebraucht. Wer ihn wieder
+        ''' einschaltet, bereitet neu vor.</summary>
+        Private Shared Sub ReleasePreparedCheck()
+            SyncLock ImageProcessor.DisplayRenderLock
+                Dim check = _preparedCheck
+                Volatile.Write(_preparedCheck, Nothing)
+                check?.Dispose()
+            End SyncLock
         End Sub
 
         ''' <summary>Legt den Rahmen fuer die Anzeige-Bitmap ab; der vorige geht frei, sobald kein
@@ -232,16 +356,33 @@ Namespace Controls
                         Return False
                     End If
                     Try
+                        If Not Object.ReferenceEquals(_checkedContext, gr) AndAlso _preparedCheck Is Nothing Then
+                            If ImageProcessor.GpuChecksInBackground Then
+                                ' Kein Zug kommt ohne Vorbereitung hierher (IsCheckReady); liegt sie doch
+                                ' nicht vor, wird hier nicht auf sie gewartet.
+                                StartCheckPreparation()
+                                ReportFailure("Selbstpruefung noch nicht vorbereitet", False)
+                                Return False
+                            End If
+                            PrepareCheckNow()
+                            If _preparedCheck Is Nothing Then
+                                ReportFailure("Selbstpruefung nicht vorbereitet", True)
+                                Return False
+                            End If
+                        End If
                         ArmMarker()
                         _residency.BeginRender(gr)
                         If Not Object.ReferenceEquals(_checkedContext, gr) Then
                             _checkedContext = gr
                             Dim detail As String = Nothing
+                            Dim checkClock = Diagnostics.Stopwatch.StartNew()
                             Dim worst = PerformanceTraceService.Measure("Kartenanzeige: Selbstpruefung",
-                                                                        Function() ImageProcessor.DisplaySelfCheck(gr, detail))
+                                                                        Function() ImageProcessor.RunDisplayCheck(gr, _preparedCheck, detail))
                             _checkPassed = worst >= 0 AndAlso worst <= ImageProcessor.DisplaySelfCheckTolerance
                             DiagnosticLogService.LogAlways("GpuDragDisplay",
-                                $"Selbstpruefung {If(_checkPassed, "bestanden", "nicht bestanden")}: hoechstens {worst} Tonstufe(n) {detail}")
+                                $"Selbstpruefung {If(_checkPassed, "bestanden", "nicht bestanden")}: hoechstens {worst} Tonstufe(n) {detail}; " &
+                                $"auf dem Renderfaden {checkClock.Elapsed.TotalMilliseconds:F0} ms, im Hintergrund vorbereitet in " &
+                                $"{_preparedCheck.FrameMilliseconds + _preparedCheck.ExpectedMilliseconds:F0} ms")
                             If Not _checkPassed Then
                                 ReportFailure($"Selbstpruefung nicht bestanden ({worst} Tonstufen {detail})", True)
                                 Return False

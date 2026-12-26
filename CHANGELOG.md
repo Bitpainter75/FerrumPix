@@ -1,3 +1,11 @@
+## Unreleased
+
+### Changes
+
+- **No more pause at the first slider.** The first time you moved a light or color slider after starting FerrumPix on
+  Linux, the picture could freeze for about a second when the graphics card was in use. The preparation for this now
+  runs in the background.
+
 ## 1.0.6
 
 ### Changes

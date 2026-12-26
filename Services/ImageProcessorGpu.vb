@@ -169,6 +169,13 @@ Namespace Services
         ''' <summary>1, solange eine Pruefung aus <see cref="StartGpuCheckInBackground"/> laeuft.</summary>
         Private Shared _backgroundGpuCheckRunning As Integer
 
+        ''' <summary>Laufen die Selbstpruefungen im Hintergrund, also in der Anwendung?</summary>
+        Friend Shared ReadOnly Property GpuChecksInBackground As Boolean
+            Get
+                Return Threading.Volatile.Read(_gpuCheckInBackground)
+            End Get
+        End Property
+
         ''' <summary>Schaltet <see cref="EnsureGpuChecked"/> auf "nicht warten". Nur die Anwendung
         ''' selbst ruft das (App.StartMainWindow), der Pruefstand nicht.</summary>
         Friend Shared Sub UseBackgroundGpuCheck()
@@ -277,13 +284,14 @@ Namespace Services
         ''' <summary>Rechnet die Anwendung gerade etwas, das den Tempovergleich verfaelscht? Billig
         ''' genug, um es zwischen den Laeufen des Vergleichs zu fragen.</summary>
         Private Shared Function IsOtherImageWorkRunning() As Boolean
-            Return Models.ImageItem.PendingThumbnails > 0 OrElse DecodeGate.IsBusy OrElse DecodeGate.WaitingCount > 0
+            Return Models.ImageItem.PendingThumbnails > 0 OrElse DecodeGate.IsBusy OrElse DecodeGate.WaitingCount > 0 OrElse
+                   Threading.Volatile.Read(_displayChecksPreparing) > 0
         End Function
 
         ''' <summary>Ruht die Anwendung? Keine Vorschaubilder und kein Decode, und ueber eine Sekunde
         ''' kaum eigene Rechenzeit; das faengt auch Indizierung, Modelle und die Vorschau des Editors,
         ''' ohne dass jeder dieser Wege sich melden muss.</summary>
-        Private Shared Async Function IsApplicationQuietAsync() As Task(Of Boolean)
+        Friend Shared Async Function IsApplicationQuietAsync() As Task(Of Boolean)
             If IsOtherImageWorkRunning() Then Return False
             Dim cpuBefore = OwnProcessorTime()
             Dim clock = Diagnostics.Stopwatch.StartNew()

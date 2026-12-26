@@ -33,6 +33,10 @@ Namespace ViewModels
         Private Sub BeginGpuDragDisplay(scaleSensitive As Boolean)
             If scaleSensitive OrElse _gpuDragDisplayActive Then Return
             If Not GpuDragDisplayAllowedNow() Then Return
+            If Not GpuDragDisplay.IsCheckReady() Then
+                DiagnosticLogService.LogAlways("GpuDragDisplay", "Zug auf dem bisherigen Weg: Selbstpruefung noch in Vorbereitung")
+                Return
+            End If
             If Not _gpuDragFailureHooked Then
                 _gpuDragFailureHooked = True
                 AddHandler GpuDragDisplay.Failed, AddressOf OnGpuDragDisplayFailed
@@ -63,6 +67,7 @@ Namespace ViewModels
         ''' Gerufen am Ende von SetSceneBitmapCore, nach dem Blit.</summary>
         Private Sub ClearGpuDragDisplayForScene()
             GpuDragDisplay.Clear()
+            GpuDragDisplay.PrepareCheckForEditor()
             If Not _gpuDragDisplayActive Then ReleaseGpuDragBase()
         End Sub
 

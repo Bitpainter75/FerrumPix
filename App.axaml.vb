@@ -552,8 +552,10 @@ Public Class App
                 timer.Stop()
                 ' Erst jetzt, nach den ersten Bildern: der Treiber kann auch beim Zeichnen sterben.
                 GraphicsAdapterService.ConfirmStarted()
-                Avalonia.Threading.Dispatcher.UIThread.Post(Sub() ImageProcessor.StartGpuCheckInBackground(),
-                                                            Avalonia.Threading.DispatcherPriority.ApplicationIdle)
+                Avalonia.Threading.Dispatcher.UIThread.Post(Sub()
+                                                                ImageProcessor.StartGpuCheckInBackground()
+                                                                Controls.GpuDragDisplay.PrepareCheckWhenQuiet()
+                                                            End Sub, Avalonia.Threading.DispatcherPriority.ApplicationIdle)
             End Sub
         timer.Start()
     End Sub
