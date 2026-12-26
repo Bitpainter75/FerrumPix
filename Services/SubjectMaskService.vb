@@ -67,8 +67,9 @@ Namespace Services
         ''' Nothing, wenn die Funktion nicht verfuegbar ist oder das Modell nicht laeuft.</summary>
         Public Shared Function Kodiere(image As SKBitmap) As Einbettung
             If image Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return Nothing
-            Dim session = AiModelService.SessionFor(EncoderFile)
-            If session Is Nothing Then Return Nothing
+            ' Nur ob es das Modell gibt: eine Sitzung in der Hand hielte den Speicher der Karte fest, den
+            ' RunWithProcessorFallback unten vielleicht erst freigeben muss.
+            If String.IsNullOrEmpty(AiModelService.BestFile(EncoderFile)) Then Return Nothing
 
             Dim scale = ModelEdge / CDbl(Math.Max(image.Width, image.Height))
             Dim nb = Math.Max(1, CInt(Math.Round(image.Width * scale)))

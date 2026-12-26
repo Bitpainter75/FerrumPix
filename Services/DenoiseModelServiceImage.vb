@@ -87,17 +87,26 @@ Namespace Services
                 DiagnosticLogService.LogAlways("Entrauschen", "kein Bild uebergeben")
                 Return Nothing
             End If
-            ' Sitzung und Rechenwerk in EINEM Stueck: die Kachelgroesse haengt daran, und zweimal
-            ' zu fragen hiesse, die zweite Antwort koennte schon zu einer anderen Sitzung gehoeren.
-            Dim loaded = AiModelService.SessionAndDeviceFor(ImageModelFile)
-            ' DIESE BEIDEN AUSSTIEGE WAREN STUMM, und das ist die schlechteste Sorte Fehler: der
-            ' Lauf endet ohne Wirkung und ohne Spur, und in der Anwendung sieht es aus, als habe das
-            ' Entrauschen nichts getan. Genau so kam es aus einer Nutzermeldung zurueck.
-            If loaded Is Nothing OrElse loaded.Session Is Nothing Then
+            Dim sessionFound = False
+            Dim result = AiModelService.RunInCardMemory(ImageModelFile, AddressOf TileEdgesForCard,
+                Function(loaded)
+                    sessionFound = True
+                    Return DenoiseImageOn(loaded, image, strength, cancel)
+                End Function)
+            ' Nicht stumm aussteigen: der Lauf endete sonst ohne Wirkung und ohne Spur, und in der
+            ' Anwendung saehe es aus, als habe das Entrauschen nichts getan.
+            If Not sessionFound Then
                 DiagnosticLogService.LogAlways("Entrauschen",
                     $"Modell {ImageModelFile} steht nicht bereit - keine Sitzung. Fehlt die Datei, oder hat die Karte sie abgelehnt?")
-                Return Nothing
             End If
+            Return result
+        End Function
+
+        ''' <summary>Derselbe Auftrag auf einer bestimmten Sitzung. Sitzung und Rechenwerk kommen in EINEM
+        ''' Stueck: die Kachelgroesse haengt daran, und zweimal zu fragen hiesse, die zweite Antwort koennte
+        ''' schon zu einer anderen Sitzung gehoeren.</summary>
+        Private Shared Function DenoiseImageOn(loaded As AiModelService.SessionHandle, image As SKBitmap,
+                                               strength As Single, cancel As Threading.CancellationToken) As SKBitmap
             Dim session = loaded.Session
             ' EIN ANDERS BELEGTES BILD WIRD UMGELEGT, statt den Lauf ausfallen zu lassen. Die
             ' Kachelschleife liest die Bytes fest als BGRA; welchen Farbtyp ein Bild hat, entscheidet
@@ -123,7 +132,7 @@ Namespace Services
             End If
 
             Dim amount = Math.Max(0.0F, Math.Min(1.0F, strength))
-            Dim edge = TileEdgeForRun(loaded.Accelerator)
+            Dim edge = If(loaded.TileEdge > 0, loaded.TileEdge, TileEdgeForRun(loaded.Accelerator))
 
             ' DIE ZEILE VOR DEM RECHNEN, und sie ist der eigentliche Grund fuer dieses Protokoll:
             ' geht dem Modell auf der Karte der Speicher aus, endet nicht der Lauf, sondern der
@@ -252,11 +261,16 @@ Namespace Services
                 Dim finished = result
                 result = Nothing
                 Return finished
+            Catch ex As GpuMemoryShortException
+                ' Der Karte fehlte Speicher: derselbe Auftrag noch einmal, von dort aus, wo er begann
+                ' (AiModelService.RunInCardMemory).
+                result?.Dispose()
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("Entrauschen", ex.Message)
                 result?.Dispose()
                 result = Nothing
-                ' Auf der Karte gescheitert (etwa belegter Grafikspeicher): derselbe Auftrag noch
+                ' Auf der Karte gescheitert: derselbe Auftrag noch
                 ' einmal, jetzt auf dem Prozessor und mit dessen Kachelgroesse. Das umgelegte Bild
                 ' lebt bis zum Finally, der zweite Lauf rechnet also darauf.
                 If Not AiModelService.NoteRunFailureForRetry(ImageModelFile, modelRun.Accelerator, ex, cancel) Then Return Nothing

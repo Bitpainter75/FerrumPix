@@ -123,6 +123,27 @@ Namespace Services
             Return 0
         End Function
 
+        ''' <summary>Wie viel eigenen Speicher die Karte mit diesem Schluessel JETZT noch hat, ueber alle Programme, in
+        ''' Mebibyte. 0 heisst unbekannt, auch bei zwei gleichen Karten: der Schluessel hier kennt den Steckplatz nicht,
+        ''' und die Zahl gehoerte dann vielleicht zur anderen. Legt jedes Mal eine Vulkan-Instanz an, gehoert also nicht
+        ''' auf den Anzeigefaden.</summary>
+        Public Shared Function AvailableMiBFor(key As String) As Integer
+            If String.IsNullOrWhiteSpace(key) Then Return 0
+            Return MatchKeyMiB(key, QueryDevices(available:=True))
+        End Function
+
+        ''' <summary>Die Zuordnung hinter <see cref="AvailableMiBFor"/>, ohne Vulkan zu fragen: nur eine eigene Karte, und nur
+        ''' wenn genau eine passt.</summary>
+        Friend Shared Function MatchKeyMiB(key As String, devices As IEnumerable(Of VulkanDevice)) As Integer
+            If String.IsNullOrWhiteSpace(key) OrElse devices Is Nothing Then Return 0
+            Dim parts = key.Split(":"c)
+            If parts.Length < 2 Then Return 0
+            Dim wanted = parts(0) & ":" & parts(1)
+            Dim matching = devices.Where(Function(d) d IsNot Nothing AndAlso String.Equals(d.Key, wanted, StringComparison.OrdinalIgnoreCase)).ToList()
+            If matching.Count <> 1 OrElse matching(0).DeviceType <> DeviceTypeDiscrete Then Return 0
+            Return matching(0).DeviceLocalMiB
+        End Function
+
         ''' <summary>Der eigene Speicher der Karte, die <paramref name="renderer"/> nennt (GL_RENDERER
         ''' des Kontexts der Bildbearbeitung), in Mebibyte. 0 heisst unbekannt: kein Vulkan, keine
         ''' eindeutige Zuordnung, oder die Karte hat keinen eigenen Speicher (Grafik im Prozessor).

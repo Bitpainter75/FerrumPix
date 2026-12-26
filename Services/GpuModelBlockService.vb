@@ -264,6 +264,12 @@ Namespace Services
                              Select(Function(kv) kv.Key).ToList()
         End Function
 
+        ''' <summary>Die Schluessel aller Karten, auf denen noch Sitzungen leben, auch losgelassene.</summary>
+        <MethodImpl(MethodImplOptions.NoInlining)>
+        Friend Shared Function DevicesWithSessions() As List(Of String)
+            Return _sessions.Select(Function(kv) kv.Value.Item2).Distinct(StringComparer.Ordinal).ToList()
+        End Function
+
         ' ---------------------------------------------------------------------------------------
         ' Sperrdatei
 

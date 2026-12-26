@@ -5,6 +5,9 @@
 - **No more pause at the first slider.** The first time you moved a light or color slider after starting FerrumPix on
   Linux, the picture could freeze for about a second when the graphics card was in use. The preparation for this now
   runs in the background.
+- **AI functions check the free memory of the graphics card first.** If other programs are using it, FerrumPix frees
+  its own unused models, then works in smaller steps where the result stays the same, and only then switches to the
+  processor. Once there is enough memory again, the card is used again without a restart.
 - **Choose what appears on gallery tiles.** Under Settings, Gallery, these can be shown always, only on hover or
   never: stars, heart, quick actions, the delete button, metadata icons and the marks for edited, kept and rejected
   pictures. Your previous settings stay as they were. Thanks to nwgat for the idea and the first version.

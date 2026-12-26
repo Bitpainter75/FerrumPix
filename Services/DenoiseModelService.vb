@@ -69,6 +69,13 @@ Namespace Services
             Return SmallTileEdge
         End Function
 
+        ''' <summary>Die Kacheln, unter denen der freie Speicher der Karte entscheidet
+        ''' (<see cref="AiModelService.RunInCardMemory"/>), die groesste zuerst.</summary>
+        Private Shared Function TileEdgesForCard(deviceKey As String) As Integer()
+            If TileEdgeForRun(deviceKey) = SmallTileEdge Then Return New Integer() {SmallTileEdge}
+            Return New Integer() {LargeTileEdge, SmallTileEdge}
+        End Function
+
         ''' <summary>Rechnet die Sitzung auf einer Karte mit weniger eigenem Speicher als
         ''' <see cref="LargeTileMinimumMiB"/>? Dieselbe Entscheidung ohne Protokoll: die Netze auf dem
         ''' Mosaik haben eigene Kacheln und nennen sie selbst (DenoiseModelServiceMosaic.vb), die Zahl
@@ -449,12 +456,25 @@ Namespace Services
                                              cancel As Threading.CancellationToken) As Byte()
             If data Is Nothing OrElse width <= 0 OrElse height <= 0 Then Return Nothing
             If CLng(data.Length) < CLng(width) * height * 6 Then Return Nothing
-            Dim loaded = AiModelService.SessionAndDeviceFor(ModelFile)
-            If loaded Is Nothing OrElse loaded.Session Is Nothing Then
+            Dim sessionFound = False
+            Dim result = AiModelService.RunInCardMemory(ModelFile, AddressOf TileEdgesForCard,
+                Function(loaded)
+                    sessionFound = True
+                    Return DenoiseLinearOn(loaded, data, width, height, normalization, toneMatrix, iso, cancel)
+                End Function)
+            If Not sessionFound Then
                 DiagnosticLogService.LogAlways("Entrauschen",
                     $"Modell {ModelFile} steht nicht bereit - keine Sitzung. Fehlt die Datei, oder hat die Karte sie abgelehnt?")
-                Return Nothing
             End If
+            Return result
+        End Function
+
+        ''' <summary>Derselbe Auftrag auf einer bestimmten Sitzung.</summary>
+        Private Shared Function DenoiseLinearOn(loaded As AiModelService.SessionHandle,
+                                                data As Byte(), width As Integer, height As Integer,
+                                                normalization As Double, toneMatrix As Single(),
+                                                iso As Double,
+                                                cancel As Threading.CancellationToken) As Byte()
             Dim session = loaded.Session
 
             ' Vom Speicherwert nach Rec.2020 (Weiss = 1) und zurueck.
@@ -468,7 +488,7 @@ Namespace Services
             Dim scale = CSng(Math.Max(1.0, normalization) / 65535.0)
             Dim cond = CSng(Math.Max(50.0, Math.Min(65535.0, If(iso > 0, iso, 800.0))) / 6400.0)
 
-            Dim edge = TileEdgeForRun(loaded.Accelerator)
+            Dim edge = If(loaded.TileEdge > 0, loaded.TileEdge, TileEdgeForRun(loaded.Accelerator))
             Dim wo = GpuAccelerationService.DeviceLabelFor(loaded.Accelerator)
             DiagnosticLogService.LogAlways("Entrauschen",
                 $"Start: {ModelFile}, Bild {width}x{height}, Kachel {edge}, ISO {iso:F0}, auf {wo}")
@@ -522,10 +542,14 @@ Namespace Services
                     FlushRows(band, samples, result, forward, inverse, scale, band.Top, finishedTo)
                     band.ShiftTo(finishedTo)
                 Next
+            Catch ex As GpuMemoryShortException
+                ' Der Karte fehlte Speicher: derselbe Auftrag noch einmal, von dort aus, wo er begann
+                ' (AiModelService.RunInCardMemory).
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("Entrauschen", ex.Message)
-                ' Auf der Karte gescheitert (etwa belegter Grafikspeicher): derselbe Auftrag noch
-                ' einmal, jetzt auf dem Prozessor und mit dessen Kachelgroesse.
+                ' Auf der Karte gescheitert: derselbe Auftrag noch einmal, jetzt auf dem Prozessor und
+                ' mit dessen Kachelgroesse.
                 If Not AiModelService.NoteRunFailureForRetry(ModelFile, modelRun.Accelerator, ex, cancel) Then Return Nothing
                 Return DenoiseLinear(data, width, height, normalization, toneMatrix, iso, cancel)
             End Try

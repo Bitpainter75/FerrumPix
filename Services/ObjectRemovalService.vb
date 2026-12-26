@@ -377,10 +377,17 @@ Namespace Services
             If image Is Nothing OrElse mask Is Nothing Then Return Nothing
             If image.Width <= 0 OrElse image.Height <= 0 Then Return Nothing
             If cancel.IsCancellationRequested Then Return Nothing
-            ' Sitzung und Rechenwerk in EINEM Stueck - Begruendung bei MaxEdgeForRun.
-            Dim loaded = AiModelService.SessionAndDeviceFor(ModelFile)
-            Dim session = loaded?.Session
-            If session Is Nothing Then Return Nothing
+            ' Nur EINE Kante: die kleinere kostet Aufloesung in der Fuellung. Reicht der freie Speicher der
+            ' Karte nicht, rechnet deshalb der Prozessor in voller Guete.
+            Return AiModelService.RunInCardMemory(ModelFile, Function(deviceKey) New Integer() {MaxEdgeForRun(deviceKey)},
+                                                  Function(loaded) FillOn(loaded, image, mask, cancel))
+        End Function
+
+        ''' <summary>Derselbe Auftrag auf einer bestimmten Sitzung. Sitzung und Rechenwerk in EINEM Stueck -
+        ''' Begruendung bei <see cref="MaxEdgeForRun"/>.</summary>
+        Private Shared Function FillOn(loaded As AiModelService.SessionHandle, image As SKBitmap, mask As SKBitmap,
+                                       cancel As Threading.CancellationToken) As SKBitmap
+            Dim session = loaded.Session
             ' Prueft das Ergebnis und wechselt auf den Prozessor, wenn die Karte Unsinn liefert.
             Dim modelRun = New CheckedModelRun(ModelFile, loaded, cancel)
             Dim runTimer = Stopwatch.StartNew()
@@ -510,9 +517,13 @@ Namespace Services
                         End Using
                     End Using
                 End Using
+            Catch ex As GpuMemoryShortException
+                ' Der Karte fehlte Speicher: derselbe Auftrag noch einmal, von dort aus, wo er begann
+                ' (AiModelService.RunInCardMemory).
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("ObjektEntfernen", ex.Message)
-                ' Auf der Karte gescheitert (etwa belegter Grafikspeicher): derselbe Auftrag noch
+                ' Auf der Karte gescheitert: derselbe Auftrag noch
                 ' einmal, jetzt auf dem Prozessor und mit dessen Obergrenze fuer den Ausschnitt.
                 If Not AiModelService.NoteRunFailureForRetry(ModelFile, modelRun.Accelerator, ex, cancel) Then Return Nothing
                 Return Fill(image, mask, cancel)

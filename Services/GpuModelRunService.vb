@@ -5,6 +5,7 @@ Imports System.IO
 Imports System.Runtime.CompilerServices
 Imports System.Threading
 Imports Microsoft.ML.OnnxRuntime
+Imports Microsoft.ML.OnnxRuntime.Tensors
 
 Namespace Services
 
@@ -78,12 +79,39 @@ Namespace Services
             If _abandoned.TryGetValue(session, ignored) Then
                 Throw New GpuRunTimeoutException("the graphics card did not answer an earlier run of this session")
             End If
+            Dim memoryErrors = GpuMemoryBudget.MemoryErrors
+            Dim result As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
             Try
-                Return RunWithin(fileName, deviceKey, Function() session.Run(inputs))
+                result = RunWithin(fileName, deviceKey, Function() session.Run(inputs))
             Catch ex As GpuRunTimeoutException When Not GpuShutdownService.IsShuttingDown
                 AbandonDevice(deviceKey)
                 Throw
+            Catch ex As OnnxRuntimeException
+                If GpuMemoryBudget.RanShort(deviceKey, memoryErrors) Then
+                    Throw New GpuMemoryShortException("the graphics card ran out of memory: " & ex.Message, ex)
+                End If
+                Throw
             End Try
+            ' Meldet die Karte unterwegs fehlenden Speicher und der Lauf endet trotzdem ohne Fehler, ist seinem
+            ' Ergebnis nicht zu trauen.
+            If GpuMemoryBudget.RanShort(deviceKey, memoryErrors) Then
+                result.Dispose()
+                Throw New GpuMemoryShortException("the graphics card ran out of memory")
+            End If
+            GpuMemoryBudget.NoteRunDone(fileName, deviceKey, InputArea(inputs))
+            Return result
+        End Function
+
+        ''' <summary>Die Flaeche des groessten Eingangs (die beiden letzten Achsen).</summary>
+        Private Shared Function InputArea(inputs As IReadOnlyCollection(Of NamedOnnxValue)) As Long
+            Dim largest = 0L
+            For Each entry In inputs
+                Dim tensor = TryCast(entry.Value, DenseTensor(Of Single))
+                If tensor Is Nothing OrElse tensor.Rank < 2 Then Continue For
+                Dim sides = tensor.Dimensions.ToArray()
+                largest = Math.Max(largest, CLng(sides(sides.Length - 1)) * sides(sides.Length - 2))
+            Next
+            Return largest
         End Function
 
         ''' <summary>Alle Sitzungen dieser Karte aufgeben und aus der Liste nehmen.</summary>

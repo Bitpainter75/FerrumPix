@@ -225,6 +225,32 @@ Namespace Services
             Return pairs
         End Function
 
+        ''' Der Rueckruf fuer das Protokoll der Laufzeit. Als Feld, weil die native Seite ihn bis zum
+        ''' Programmende behaelt.
+        Private Shared ReadOnly _runtimeLog As DOrtLoggingFunction = AddressOf WriteRuntimeLog
+
+        ''' <summary>Die Umgebung der Laufzeit, mit eigenem Protokoll: nur dort steht sicher, dass der
+        ''' Karte der Speicher ausging (<see cref="GpuMemoryBudget.IsMemoryMessage"/>). Besteht schon eine,
+        ''' bleibt es bei der; dann gilt ein Speichermangel als gewoehnlicher Fehler.</summary>
+        Private Shared Function CreateEnvironment() As OrtEnv
+            If OrtEnv.IsCreated Then Return OrtEnv.Instance()
+            Dim options As New EnvironmentCreationOptions With {
+                .logId = "FerrumPix",
+                .logLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_WARNING,
+                .loggingFunction = _runtimeLog}
+            Return OrtEnv.CreateInstanceWithOptions(options)
+        End Function
+
+        ''' <summary>Schreibt wie die Laufzeit selbst auf die Fehlerausgabe. Gerufen aus nativem Code, eine
+        ''' Ausnahme darf hier nicht hinaus.</summary>
+        Private Shared Sub WriteRuntimeLog(param As IntPtr, severity As OrtLoggingLevel, category As String,
+                                           logId As String, codeLocation As String, message As String)
+            Try
+                If GpuMemoryBudget.NoteRuntimeMessage(message) Then Console.Error.WriteLine($"[{category}:{logId}, {codeLocation}] {message}")
+            Catch
+            End Try
+        End Sub
+
         Private Shared Sub CheckRuntime()
             SyncLock _lock
                 If _runtimeChecked Then Return
@@ -255,7 +281,7 @@ Namespace Services
                     ' diese Klasse ohne den Programmstart benutzt. Beide Aufrufe sind harmlos, wenn
                     ' der andere schon gewirkt hat.
                     SuppressRuntimeTelemetry()
-                    OrtEnv.Instance().DisableTelemetryEvents()
+                    CreateEnvironment().DisableTelemetryEvents()
                     _telemetryOff = True
 
                     ' Eine Sitzungsoption zu bauen laedt die native Bibliothek - genau das, woran es
@@ -833,14 +859,19 @@ Namespace Services
         ''' <see cref="GpuModelBlockService"/> (gpu-blocked.json); eine aus einem Absturz verfaellt mit
         ''' neuem Treiber oder neuem Bau der Anwendung, eine aus einem Fehler mit dem Programmende.</summary>
         Private Shared Function IsGpuFailedModel(fileName As String, deviceKey As String) As Boolean
+            Return IsGpuFailedForGood(fileName, deviceKey) OrElse GpuMemoryBudget.IsHeldBack(fileName, deviceKey)
+        End Function
+
+        ''' <summary>Dasselbe ohne den Speichermangel des Augenblicks: danach fragt, wer gerade neu entscheidet,
+        ''' ob der Speicher reicht (<see cref="RunInCardMemory"/>).</summary>
+        Private Shared Function IsGpuFailedForGood(fileName As String, deviceKey As String) As Boolean
             Return GpuModelBlockService.IsBlocked(fileName, deviceKey) OrElse IsGpuRunFailed(fileName, deviceKey)
         End Function
 
         ''' <summary>Modelle, deren LAUF auf einer Karte in diesem Programmlauf gescheitert ist
-        ''' (Dateiname und Karte). Nur im Speicher und nur bis zum Programmende: der haeufigste Grund
-        ''' ist Grafikspeicher, den gerade ein anderes Programm belegt, und das ist ein Zustand des
-        ''' Augenblicks, keine Eigenschaft von Modell und Treiber wie die Sperren in
-        ''' <see cref="GpuModelBlockService"/>.</summary>
+        ''' (Dateiname und Karte). Nur im Speicher und nur bis zum Programmende, anders als die Sperren in
+        ''' <see cref="GpuModelBlockService"/>. Ein sicher erkannter Speichermangel steht nicht hier, sondern
+        ''' in <see cref="GpuMemoryBudget"/>, und vergeht, sobald wieder genug frei ist.</summary>
         Private Shared ReadOnly _gpuRunFailed As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
         Private Shared ReadOnly _gpuRunFailedLock As New Object()
 
@@ -861,26 +892,82 @@ Namespace Services
             End SyncLock
         End Sub
 
+        ''' <summary>Ein ganzer Auftrag mit dem Modell <paramref name="key"/>, auf der Karte, solange deren freier
+        ''' Speicher reicht (<see cref="GpuMemoryBudget"/>): sonst werden erst eigene unbenutzte Sitzungen
+        ''' freigegeben, dann gilt die naechste Kachel aus <paramref name="edges"/>, zuletzt rechnet der
+        ''' Prozessor. Geht der Speicher erst beim Rechnen aus, faengt derselbe Auftrag nach denselben Regeln von
+        ''' vorn an.
+        '''
+        ''' <paramref name="run"/> bekommt die Sitzung mit ihrer Kachel (<see cref="SessionHandle.TileEdge"/>) und
+        ''' laesst <see cref="GpuMemoryShortException"/> durch. Er darf die Sitzung nach dem Ende nicht behalten,
+        ''' sonst bleibt der Speicher belegt.</summary>
+        ''' <param name="edges">Zu einer Karte die moeglichen Kacheln, die groesste zuerst.</param>
+        Friend Shared Function RunInCardMemory(Of T As Class)(key As String, edges As Func(Of String, Integer()),
+                                                              run As Func(Of SessionHandle, T)) As T
+            Do
+                Dim memoryShort = False
+                Dim result = RunAttempt(key, edges, run, memoryShort)
+                If Not memoryShort Then Return result
+                ' Gleich freigeben und nicht erst mit dem naechsten Auftrag: die volle Karte fehlte sonst
+                ' solange allen Programmen.
+                GpuMemoryBudget.ReleaseIdle()
+                ' Endet sicher: nach hoechstens GpuMemoryBudget.FailureLimit Versuchen ist das Modell vermerkt,
+                ' und der naechste rechnet auf dem Prozessor.
+            Loop
+        End Function
+
+        ''' Eigener Rahmen und nie eingebaut: erst wenn er weg ist, zeigt niemand mehr auf die gescheiterte
+        ''' Sitzung, und der Speicher der Karte kann frei werden.
+        <Runtime.CompilerServices.MethodImpl(Runtime.CompilerServices.MethodImplOptions.NoInlining)>
+        Private Shared Function RunAttempt(Of T As Class)(key As String, edges As Func(Of String, Integer()),
+                                                          run As Func(Of SessionHandle, T), ByRef memoryShort As Boolean) As T
+            Dim fileName = BestFile(key)
+            If String.IsNullOrEmpty(fileName) OrElse Not EnsureRuntime() Then Return Nothing
+            Dim deviceKey = If(GpuAccelerationService.ShouldUse AndAlso IsGpuAllowed(fileName), GpuAccelerationService.ActiveDeviceKey, "")
+            If Not String.IsNullOrEmpty(deviceKey) AndAlso IsGpuFailedForGood(fileName, deviceKey) Then deviceKey = ""
+            Using job = GpuMemoryBudget.BeginJob(fileName, deviceKey, If(String.IsNullOrEmpty(deviceKey), Nothing, edges(deviceKey)))
+                Dim loaded = SessionAndDevice(fileName)
+                If loaded Is Nothing OrElse loaded.Session Is Nothing Then Return Nothing
+                If loaded.OnGpu AndAlso String.Equals(loaded.Accelerator, deviceKey, StringComparison.Ordinal) Then
+                    loaded.TileEdge = job.Edge
+                Else
+                    ' Die Karte hat das Modell nicht genommen: der Auftrag belegt dort nichts.
+                    job.Dispose()
+                End If
+                Try
+                    Return run(loaded)
+                Catch ex As GpuMemoryShortException When loaded.OnGpu
+                    GpuMemoryBudget.NoteShort(fileName, loaded.Accelerator, Math.Max(GpuMemoryBudget.SingleSize, loaded.TileEdge), job.FreeWhenGrantedMiB)
+                    memoryShort = True
+                    Return Nothing
+                End Try
+            End Using
+        End Function
+
         ''' <summary>Rechnet mit dem Modell <paramref name="key"/> und weicht auf den Prozessor aus,
         ''' wenn der Lauf auf der Grafikkarte scheitert.
         '''
         ''' Der Aufbau einer Sitzung faellt schon selbst auf den Prozessor zurueck
-        ''' (<see cref="LoadSession"/>). Der LAUF tat das nicht: reichte der Grafikspeicher erst
-        ''' beim Rechnen nicht, weil ein anderes Programm ihn belegt, flog die Ausnahme zum Aufrufer,
-        ''' der nur noch melden konnte, dass es nicht ging, und die Sitzung blieb auf der Karte, so
-        ''' dass auch der naechste Versuch scheiterte. Hier wird das Modell fuer diese Karte bis zum
-        ''' Programmende vermerkt, die Sitzung auf dem Prozessor neu geholt und EINMAL neu gerechnet.
+        ''' (<see cref="LoadSession"/>). Fuer den LAUF geschieht es hier: das Modell wird fuer diese Karte
+        ''' bis zum Programmende vermerkt, die Sitzung auf dem Prozessor neu geholt und EINMAL neu gerechnet.
+        ''' Fehlt nur Kartenspeicher, gilt <see cref="RunInCardMemory"/>: kleiner wird hier nicht gerechnet,
+        ''' und vermerkt bleibt das Modell nur, bis wieder genug frei ist.
         '''
         ''' Ein Abbruch ist kein Fehler der Karte und geht unveraendert hinaus. Scheitert auch der
         ''' Lauf auf dem Prozessor, fliegt dessen Ausnahme.</summary>
         ''' <returns>Das Ergebnis von <paramref name="run"/>, Nothing ohne Sitzung.</returns>
         Public Shared Function RunWithProcessorFallback(Of T As Class)(key As String, run As Func(Of SessionHandle, T)) As T
-            Dim loaded = SessionAndDeviceFor(key)
-            If loaded Is Nothing OrElse loaded.Session Is Nothing Then Return Nothing
+            Return RunInCardMemory(key, Function(deviceKey) New Integer() {GpuMemoryBudget.SingleSize},
+                                   Function(loaded) RunOnceMoreOnProcessor(key, loaded, run))
+        End Function
+
+        Private Shared Function RunOnceMoreOnProcessor(Of T As Class)(key As String, loaded As SessionHandle, run As Func(Of SessionHandle, T)) As T
             If Not loaded.OnGpu Then Return run(loaded)
             Try
                 Return run(loaded)
             Catch ex As OperationCanceledException
+                Throw
+            Catch ex As GpuMemoryShortException
                 Throw
             Catch ex As Exception
                 If Not NoteRunFailureForRetry(key, loaded.Accelerator, ex, Nothing) Then Throw
@@ -1110,6 +1197,9 @@ Namespace Services
             Public Property Session As InferenceSession
             ''' Leer heisst Prozessor, sonst der Schluessel der Karte.
             Public Property Accelerator As String = ""
+            ''' Die Kante des Eingangs, fuer die der freie Speicher der Karte geprueft ist
+            ''' (<see cref="RunInCardMemory"/>); 0 heisst keine Vorgabe, etwa auf dem Prozessor.
+            Public Property TileEdge As Integer
             Public ReadOnly Property OnGpu As Boolean
                 Get
                     Return Not String.IsNullOrEmpty(Accelerator)
@@ -1179,6 +1269,7 @@ Namespace Services
                     ' und werden hier nicht freigegeben (GpuAccelerationService.CreateSessionWithin).
                     Dim options As SessionOptions = Nothing
                     Dim abandoned = False
+                    Dim memoryErrors = GpuMemoryBudget.MemoryErrors
                     Try
                         options = BuildOptions(threads, fileName)
                         ' Vermerkt wird die Karte, die WIRKLICH angehaengt wurde, nicht das
@@ -1226,7 +1317,14 @@ Namespace Services
                         ' zur naechsten Probe auf den Prozessor zu schicken. Gesperrt wird deshalb
                         ' nur dieses Modell auf dieser Karte, und nur bis zum Programmende, damit es
                         ' nicht bei jeder Nutzung neu baut und die Karte wieder versucht.
-                        If appliedTo.Length > 0 Then NoteGpuFailedModel(fileName, appliedTo)
+                        ' Fehlte sicher nur Speicher, vergeht der Vermerk, sobald wieder genug frei ist.
+                        If appliedTo.Length > 0 Then
+                            If GpuMemoryBudget.RanShort(appliedTo, memoryErrors) Then
+                                GpuMemoryBudget.NoteShort(fileName, appliedTo, GpuMemoryBudget.SingleSize, 0)
+                            Else
+                                NoteGpuFailedModel(fileName, appliedTo)
+                            End If
+                        End If
                         DiagnosticLogService.LogAlways("KiModell",
                             $"nicht auf der Grafikkarte: {Path.GetFileName(filePath)} - {ex.Message}")
                         created = Nothing
@@ -1289,6 +1387,18 @@ Namespace Services
             If session Is Nothing Then Return
             SyncLock _lock
                 For Each filePath In _sessions.Where(Function(kv) kv.Value.Session Is session).Select(Function(kv) kv.Key).ToList()
+                    _sessions.Remove(filePath)
+                Next
+            End SyncLock
+        End Sub
+
+        ''' <summary>Alle Sitzungen dieser Karte aus der Liste nehmen, OHNE sie zu schliessen: eine, mit der
+        ''' gerade gerechnet wird, bleibt so heil. Frei wird ihr Speicher erst mit der Bereinigung
+        ''' (<see cref="GpuMemoryBudget"/>).</summary>
+        Friend Shared Sub DropSessionsOn(deviceKey As String)
+            SyncLock _lock
+                For Each filePath In _sessions.Where(Function(kv) String.Equals(kv.Value.Accelerator, deviceKey, StringComparison.Ordinal)).
+                                               Select(Function(kv) kv.Key).ToList()
                     _sessions.Remove(filePath)
                 Next
             End SyncLock

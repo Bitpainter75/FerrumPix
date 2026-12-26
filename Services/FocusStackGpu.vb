@@ -85,6 +85,19 @@ Namespace Services
         ''' <summary>Verfaelscht die Produkte der groben Suche, als rechnete der Treiber falsch.</summary>
         Friend Shared WrongProductsForChecks As Boolean
 
+        ''' <summary>So oft darf das Stapeln je Sitzung am Speicher der Karte scheitern, danach bleibt es auf dem
+        ''' Prozessor: jeder Versuch kostet bis zu einen halben Lauf.</summary>
+        Private Const MemoryFailureLimit As Integer = 3
+
+        ' Ein sicher erkannter Speichermangel: merkt NewSurface oder Draw, wertet Block aus.
+        Private Shared _shortOfMemory As Boolean
+        Private Shared _memoryFailures As Integer
+        ''' <summary>Was bei der letzten Zusage neben dem Bedarf frei war.</summary>
+        Private Shared _grantedSpareMiB As Integer
+        ''' <summary>Was nach einem Speichermangel neben dem Bedarf frei sein muss, mindestens
+        ''' <see cref="ReserveMiB"/>.</summary>
+        Private Shared _requiredSpareMiB As Integer = ReserveMiB
+
         ''' <summary>Warum die Karte in dieser Sitzung nicht mehr stapelt; leer, solange nichts war.</summary>
         Private Shared _blockedReason As String = ""
 
@@ -145,11 +158,15 @@ Namespace Services
                 Return "Grafikkarte nicht bereit" & If(GpuImageService.FailureReason.Length > 0, ": " & GpuImageService.FailureReason, "")
             End If
             Dim needed = NeededMiB(pixels)
-            Dim free = If(FreeMiBForChecks, VulkanMemoryService.AvailableMiBForRenderer(GpuImageService.Renderer))
+            Dim reserve = Volatile.Read(_requiredSpareMiB)
+            Dim free = FreeMiBNow()
+            ' Halten eigene, gerade unbenutzte Modelle den Speicher, werden sie zuerst freigegeben.
+            If free > 0 AndAlso free < needed + reserve AndAlso GpuMemoryBudget.ReleaseIdle() Then free = FreeMiBNow()
             device = FocusStackDevice.ProcessorNoCardMemory
             If free <= 0 Then Return "freier Speicher der Karte unbekannt"
             device = FocusStackDevice.ProcessorCardFull
-            If free < needed + ReserveMiB Then Return $"Speicher der Karte: {free} MiB frei, {needed} MiB und {ReserveMiB} MiB Reserve noetig"
+            If free < needed + reserve Then Return $"Speicher der Karte: {free} MiB frei, {needed} MiB und {reserve} MiB Reserve noetig"
+            Volatile.Write(_grantedSpareMiB, free - needed)
             device = FocusStackDevice.ProcessorCardUnusable
             If Not checkingItself AndAlso Not _verified Then
                 Dim deviation = SelfTest(cancellation)
@@ -256,16 +273,50 @@ Namespace Services
             Return CInt((pixels * BytesPerPixel + 1048575L) \ 1048576L)
         End Function
 
+        ''' <summary>Der freie Speicher der Karte abzueglich dessen, was laufende Modelle dort noch belegen
+        ''' werden; 0 heisst unbekannt.</summary>
+        Private Shared Function FreeMiBNow() As Integer
+            If FreeMiBForChecks.HasValue Then Return FreeMiBForChecks.Value
+            Dim free = VulkanMemoryService.AvailableMiBForRenderer(GpuImageService.Renderer)
+            If free <= 0 Then Return 0
+            Return Math.Max(1, free - GpuMemoryBudget.PendingMiB())
+        End Function
+
         ''' <summary>Ab jetzt stapelt diese Sitzung auf dem Prozessor. Ein zweiter Versuch kostete sonst jedes Mal
-        ''' einen halben Lauf.</summary>
+        ''' einen halben Lauf. War es sicher nur fehlender Speicher, darf der naechste Lauf wieder auf die Karte,
+        ''' wenn dort deutlich mehr frei ist als diesmal.</summary>
         Friend Shared Sub Block(reason As String)
+            If Volatile.Read(_shortOfMemory) Then
+                Volatile.Write(_shortOfMemory, False)
+                If Interlocked.Increment(_memoryFailures) < MemoryFailureLimit Then
+                    Volatile.Write(_requiredSpareMiB, Math.Max(ReserveMiB, Volatile.Read(_grantedSpareMiB) + GpuMemoryBudget.RetryGainMiB))
+                    DiagnosticLogService.LogAlways("FocusStack", $"Speicher der Karte ging aus, der naechste Lauf braucht {_requiredSpareMiB} MiB Reserve")
+                    Return
+                End If
+            End If
             _blockedReason = reason
         End Sub
 
         Friend Shared Sub UnblockForChecks()
             _blockedReason = ""
             _verified = False
+            _shortOfMemory = False
+            _memoryFailures = 0
+            _requiredSpareMiB = ReserveMiB
         End Sub
+
+        ''' <summary>Skia nennt keinen Grund, wenn es eine Flaeche nicht anlegt. Als Speichermangel gilt das nur,
+        ''' wenn die Karte in diesem Augenblick nachweislich keinen Platz dafuer hat; sonst bleibt der Fehler
+        ''' unklar und sperrt.</summary>
+        Private Shared Sub NoteIfShortOfMemory(width As Integer, height As Integer)
+            Dim free = If(FreeMiBForChecks, VulkanMemoryService.AvailableMiBForRenderer(GpuImageService.Renderer))
+            If IsShortOfMemory(free, width, height) Then Volatile.Write(_shortOfMemory, True)
+        End Sub
+
+        ''' <summary>Die Entscheidung dahinter; 0 MiB heisst unbekannt.</summary>
+        Friend Shared Function IsShortOfMemory(freeMiB As Integer, width As Integer, height As Integer) As Boolean
+            Return freeMiB > 0 AndAlso freeMiB < CLng(width) * height * 8 \ 1048576L + 1
+        End Function
 
         ''' <summary>Legt die Flaechen an und laedt die Bezugsaufnahme und ihr weites Schaerfemass hoch.</summary>
         Friend Sub New(width As Integer, height As Integer, levels As Integer, refPixels As Single(), refWide As Single(),
@@ -278,6 +329,7 @@ Namespace Services
             _fieldSize = FocusStackService.BrightnessFieldSize(width, height)
             _cellSize = Math.Max(1, cellSize)
             _cancellation = cancellation
+            Volatile.Write(_shortOfMemory, False)
             _upload = New Half(width * 4 * Math.Min(UploadRows, height) - 1) {}
             Dim columns = width \ _fieldSize, rows = height \ _fieldSize
             Dim fields(columns * rows - 1) As Double
@@ -344,7 +396,10 @@ Namespace Services
 
         Private Function NewSurface(gr As GRContext, width As Integer, height As Integer) As SKSurface
             Dim surface = SKSurface.Create(gr, False, New SKImageInfo(width, height, SKColorType.RgbaF16, SKAlphaType.Premul))
-            If surface Is Nothing Then Throw New FailedException($"Die Karte legt keine Flaeche mit {width} x {height} Punkten an.")
+            If surface Is Nothing Then
+                NoteIfShortOfMemory(width, height)
+                Throw New FailedException($"Die Karte legt keine Flaeche mit {width} x {height} Punkten an.")
+            End If
             SyncLock _surfaces
                 If Not _disposed Then
                     _surfaces.Add(surface)
@@ -644,7 +699,10 @@ Namespace Services
                 Using raster = SKImage.FromPixels(New SKImageInfo(width, rows, SKColorType.RgbaF16, SKAlphaType.Premul), pin.AddrOfPinnedObject(), width * 8),
                       texture = raster.ToTextureImage(gr, False, True),
                       paint As New SKPaint With {.BlendMode = SKBlendMode.Src}
-                    If texture Is Nothing Then Throw New FailedException("Das Hochladen ist gescheitert.")
+                    If texture Is Nothing Then
+                        NoteIfShortOfMemory(width, rows)
+                        Throw New FailedException("Das Hochladen ist gescheitert.")
+                    End If
                     target.Canvas.DrawImage(texture, 0, top, paint)
                     gr.Flush()
                     gr.Submit(True)

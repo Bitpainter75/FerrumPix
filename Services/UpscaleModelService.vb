@@ -74,6 +74,22 @@ Namespace Services
             Return If(scale >= 4, 192, 256)
         End Function
 
+        ''' <summary>Die kleine Kachel, wenn der freie Speicher der Karte fuer die gewoehnliche nicht reicht.</summary>
+        Private Const SmallTileEdge As Integer = 96
+
+        ''' <summary>Die Kacheln, unter denen der freie Speicher der Karte entscheidet
+        ''' (<see cref="AiModelService.RunInCardMemory"/>), die groesste zuerst.
+        '''
+        ''' Kleiner rechnen nur die beiden zuegigen Modelle: bei ihnen ist das Ergebnis bis auf unsichtbare
+        ''' Reste dasselbe (gemessen im Mittel hoechstens 0,3 Stufen von 255). Die gruendlichen und das fuer
+        ''' Zeichnungen sehen weiter: mit kleinerer Kachel geben sie dieselbe Stelle sichtbar anders wieder, mal
+        ''' scharf, mal weich. Fuer sie rechnet dann der Prozessor.</summary>
+        Friend Shared Function TileEdgesForCard(model As UpscaleModel) As Integer()
+            Dim edge = TileEdgeFor(model.Scale)
+            If model.Key.StartsWith("realesrgan-fast", StringComparison.Ordinal) Then Return New Integer() {edge, SmallTileEdge}
+            Return New Integer() {edge}
+        End Function
+
         ''' <summary>Wie weit sich zwei Kacheln ueberlappen - in der EINGABE gerechnet.
         '''
         ''' Dieselbe Begruendung wie beim Entrauschen: am Kachelrand hat das Modell auf einer Seite
@@ -148,11 +164,15 @@ Namespace Services
             If image Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return Nothing
             Dim model = ModelFor(key)
             If model Is Nothing Then Return Nothing
-            ' Sitzung samt Rechenwerk: scheitert der Lauf auf der Karte, muss der Rueckfall wissen,
-            ' auf welcher.
-            Dim loaded = AiModelService.SessionAndDeviceFor(model.Key)
-            Dim session = loaded?.Session
-            If session Is Nothing Then Return Nothing
+            Return AiModelService.RunInCardMemory(model.Key, Function(deviceKey) TileEdgesForCard(model),
+                                                  Function(loaded) UpscaleOn(loaded, model, image, key, cancel))
+        End Function
+
+        ''' <summary>Derselbe Auftrag auf einer bestimmten Sitzung. Sie kommt samt Rechenwerk: scheitert der
+        ''' Lauf auf der Karte, muss der Rueckfall wissen, auf welcher.</summary>
+        Private Shared Function UpscaleOn(loaded As AiModelService.SessionHandle, model As UpscaleModel, image As SKBitmap,
+                                          key As String, cancel As Threading.CancellationToken) As SKBitmap
+            Dim session = loaded.Session
 
             ' Wie beim Entrauschen: die Kachelschleife liest die Bytes fest als BGRA, und ein anders
             ' belegtes Bild wird deshalb einmal umgelegt statt abgewiesen. Ein Arbeitsbild mit
@@ -197,7 +217,7 @@ Namespace Services
                     Return Nothing
                 End If
 
-                Dim tileEdge = TileEdgeFor(scale)
+                Dim tileEdge = If(loaded.TileEdge > 0, loaded.TileEdge, TileEdgeFor(scale))
                 Dim stride = Math.Max(1, tileEdge - 2 * TileOverlap)
                 Dim tilesX = Math.Max(1, CInt(Math.Ceiling(image.Width / CDbl(stride))))
                 Dim tilesY = Math.Max(1, CInt(Math.Ceiling(image.Height / CDbl(stride))))
@@ -265,11 +285,16 @@ Namespace Services
                 Dim finished = result
                 result = Nothing
                 Return finished
+            Catch ex As GpuMemoryShortException
+                ' Der Karte fehlte Speicher: derselbe Auftrag noch einmal, von dort aus, wo er begann
+                ' (AiModelService.RunInCardMemory).
+                result?.Dispose()
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("Hochskalieren", ex.Message)
                 result?.Dispose()
                 result = Nothing
-                ' Auf der Karte gescheitert (etwa belegter Grafikspeicher): derselbe Auftrag noch
+                ' Auf der Karte gescheitert: derselbe Auftrag noch
                 ' einmal, jetzt auf dem Prozessor. Das umgelegte Bild lebt bis zum Finally.
                 If Not AiModelService.NoteRunFailureForRetry(model.Key, modelRun.Accelerator, ex, cancel) Then Return Nothing
                 Return Upscale(image, key, cancel)

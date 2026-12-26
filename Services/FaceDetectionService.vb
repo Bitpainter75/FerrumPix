@@ -151,9 +151,9 @@ Namespace Services
             Try
                 result = RunDetector(detector, source, scoreThreshold)
                 If withEmbeddings AndAlso result.Count > 0 Then
-                    Dim recognizer = AiModelService.SessionFor(RecognizerKey)
-                    ' Gesichter ohne Merkmale verloeren beim Speichern ihre Person.
-                    If recognizer Is Nothing Then Return Nothing
+                    ' Gesichter ohne Merkmale verloeren beim Speichern ihre Person. Hier nur, ob es das
+                    ' Modell gibt; seine Sitzung holt ComputeEmbedding.
+                    If String.IsNullOrEmpty(AiModelService.BestFile(RecognizerKey)) Then Return Nothing
                     For Each face In result
                         ' Zu klein IM BILD: dann gibt es bewusst gar keine Merkmale.
                         If Math.Max(face.Width, face.Height) < MinimumFaceSize Then Continue For
@@ -265,8 +265,7 @@ Namespace Services
             If source Is Nothing OrElse box.Width < 1 OrElse box.Height < 1 Then Return drawn
             If Not Available Then Return drawn
             Dim detector = AiModelService.SessionFor(DetectorKey)
-            Dim recognizer = AiModelService.SessionFor(RecognizerKey)
-            If detector Is Nothing OrElse recognizer Is Nothing Then Return drawn
+            If detector Is Nothing OrElse String.IsNullOrEmpty(AiModelService.BestFile(RecognizerKey)) Then Return drawn
 
             Try
                 Dim faceSize = Math.Max(box.Width, box.Height)

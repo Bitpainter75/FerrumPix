@@ -187,12 +187,39 @@ Namespace Services
                                              cancel As Threading.CancellationToken) As MosaicDenoiseResult
             If mosaic Is Nothing Then Return Nothing
             Dim modelKey = If(mosaic.IsXTrans, MosaicXTransModelFile, MosaicModelFile)
-            Dim loaded = AiModelService.SessionAndDeviceFor(modelKey)
-            If loaded Is Nothing OrElse loaded.Session Is Nothing Then
+            Dim sessionFound = False
+            Dim result = AiModelService.RunInCardMemory(modelKey, Function(deviceKey) MosaicEdgesForCard(deviceKey, mosaic.IsXTrans),
+                Function(loaded)
+                    sessionFound = True
+                    Return DenoiseMosaicOn(loaded, modelKey, mosaic, processing, cancel)
+                End Function)
+            If Not sessionFound Then
                 DiagnosticLogService.LogAlways("Entrauschen",
                     $"Modell {modelKey} steht nicht bereit - keine Sitzung. Fehlt die Datei, oder hat die Karte sie abgelehnt?")
-                Return Nothing
             End If
+            Return result
+        End Function
+
+        ''' <summary>Die Kante des Eingangs zu einem Kern: beim Bayer-Netz sind es vier Ebenen in halber
+        ''' Aufloesung.</summary>
+        Private Shared Function MosaicInputEdge(core As Integer, isXTrans As Boolean) As Integer
+            Dim side = core + 2 * MosaicMargin
+            Return If(isXTrans, side, side \ 2)
+        End Function
+
+        ''' <summary>Die Kacheln, unter denen der freie Speicher der Karte entscheidet
+        ''' (<see cref="AiModelService.RunInCardMemory"/>), als Kante des Eingangs, die groesste zuerst.</summary>
+        Private Shared Function MosaicEdgesForCard(deviceKey As String, isXTrans As Boolean) As Integer()
+            Dim small = MosaicInputEdge(If(isXTrans, SmallXTransCore, SmallMosaicCore), isXTrans)
+            Dim memory = 0
+            If IsSmallCardForMosaic(deviceKey, memory) Then Return New Integer() {small}
+            Return New Integer() {MosaicInputEdge(MosaicCore, isXTrans), small}
+        End Function
+
+        ''' <summary>Derselbe Auftrag auf einer bestimmten Sitzung.</summary>
+        Private Shared Function DenoiseMosaicOn(loaded As AiModelService.SessionHandle, modelKey As String,
+                                                mosaic As SensorMosaic, processing As MosaicProcessing,
+                                                cancel As Threading.CancellationToken) As MosaicDenoiseResult
             Dim inputName = loaded.Session.InputMetadata.Keys.First()
             Dim inputShape = loaded.Session.InputMetadata(inputName).Dimensions
             If loaded.Session.InputMetadata.Count <> 1 OrElse inputShape.Length <> 4 OrElse inputShape(1) <> If(mosaic.IsXTrans, 1, 4) Then
@@ -202,12 +229,14 @@ Namespace Services
 
             Dim memory = 0
             Dim small = IsSmallCardForMosaic(loaded.Accelerator, memory)
+            Dim shortOfMemory = Not small AndAlso loaded.TileEdge > 0 AndAlso
+                                loaded.TileEdge < MosaicInputEdge(MosaicCore, mosaic.IsXTrans)
             Dim result As New MosaicDenoiseResult With {
                 .DeviceLabel = GpuAccelerationService.DeviceLabelFor(loaded.Accelerator),
                 .Noise = processing.EstimateNoise(mosaic)}
             Dim run As New MosaicRun With {
                 .Mosaic = mosaic,
-                .Core = If(small, If(mosaic.IsXTrans, SmallXTransCore, SmallMosaicCore), MosaicCore),
+                .Core = If(small OrElse shortOfMemory, If(mosaic.IsXTrans, SmallXTransCore, SmallMosaicCore), MosaicCore),
                 .InputName = inputName,
                 .Session = loaded.Session,
                 .OnCard = loaded.OnGpu,
@@ -264,6 +293,10 @@ Namespace Services
                         Progress?.Invoke(done, result.Tiles)
                     Next
                 Next
+            Catch ex As GpuMemoryShortException
+                ' Der Karte fehlte Speicher: derselbe Auftrag noch einmal, von dort aus, wo er begann
+                ' (AiModelService.RunInCardMemory).
+                Throw
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("Entrauschen", ex.Message)
                 ' Auf der Karte gescheitert oder nicht zurueckgekommen: von vorn auf dem Prozessor.
