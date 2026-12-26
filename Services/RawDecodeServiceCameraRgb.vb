@@ -88,6 +88,10 @@ Namespace Services
             ' beim Oeffnen; fehlte das Feld, bekaeme die DNG nach spaeterem Einschalten den Wert einer
             ' Kamera-DNG ohne Eintrag und kaeme bis 0,26 EV anders heraus als ihre Quelle.
             result.CameraBaseOffset = CameraBaseExposureForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion, assumeTable:=True) - BaseExposureEv
+            Dim facts = ReadFileMetadata(path)
+            If Not String.IsNullOrWhiteSpace(facts?.NormalizedModel) Then
+                result.CameraName = facts.NormalizedMake.Trim() & "|" & facts.NormalizedModel.Trim()
+            End If
             result.MetadataSourcePath = path
             Return result
         End Function
@@ -173,6 +177,7 @@ Namespace Services
             Try
                 pathPtr = StringToUtf8(path)
                 If _openFile(handle, pathPtr) <> 0 Then Return Nothing
+                ApplyOwnLinearDngCamera(handle, path)
                 If CheckedForMemory(UnpackChecked(handle, path), throwWithoutMemory) <> 0 Then Return Nothing
                 ApplyDngBadPixels(handle, path)
                 TryApplyLevelOverride(handle, path)

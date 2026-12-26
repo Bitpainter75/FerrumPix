@@ -1827,6 +1827,7 @@ Namespace Services
             Try
                 pathPtr = StringToUtf8(path)
                 If _openFile(handle, pathPtr) <> 0 Then Return Nothing
+                ApplyOwnLinearDngCamera(handle, path)
 
                 Dim iparams = _getIparams(handle)
                 If iparams = IntPtr.Zero Then Return Nothing
@@ -2454,6 +2455,7 @@ Namespace Services
             Try
                 pathPtr = StringToUtf8(path)
                 If _openFile(handle, pathPtr) <> 0 Then Return (Nothing, False)
+                ApplyOwnLinearDngCamera(handle, path)
 
                 ' GELESEN WIRD NACH open_file, NICHT NACH unpack. LibRaw hat die drei Groessen
                 ' schon beim Erkennen der Datei gefuellt. Gemessen an 14 RAWs aus zehn Kameras
@@ -3803,6 +3805,8 @@ Namespace Services
         ''' still ins Bild schreiben.</summary>
         Private Shared Function TryApplyLevelOverride(handle As IntPtr, path As String) As Boolean
             If handle = IntPtr.Zero OrElse _getIparams Is Nothing Then Return False
+            ' Eine eigene lineare DNG hat ihre Pegel schon; die der Kamera gelten nur fuer deren Rohwerte.
+            If OwnLinearDngInfoOf(path).IsOwn Then Return False
             Dim iparams = _getIparams(handle)
             If iparams = IntPtr.Zero Then Return False
             Dim make = FixedText(iparams, IparamsNormalizedMakeOffset)
@@ -4265,6 +4269,7 @@ Namespace Services
                     ' im ANSI-Marshalling der C-API - dort greift dann der Vorschau-Rückfall.
                     pathPtr = StringToUtf8(path)
                     If _openFile(handle, pathPtr) <> 0 Then Return Nothing
+                    ApplyOwnLinearDngCamera(handle, path)
                 End If
                 ' Gemessen nur mit eingeschaltetem Diagnoseprotokoll: Auspacken und Entwickeln in
                 ' LibRaw sind die beiden Schritte, deren Dauer an der Einzelkernleistung haengt.

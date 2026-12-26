@@ -933,7 +933,7 @@ Namespace Services
                 .ColorMatrix = reference.ColorMatrix, .AsShotNeutral = reference.AsShotNeutral,
                 .Make = reference.Make, .Model = reference.Model,
                 .BaselineExposure = reference.BaselineExposure,
-                .CameraBaseOffset = reference.CameraBaseOffset,
+                .CameraBaseOffset = reference.CameraBaseOffset, .CameraName = reference.CameraName,
                 .MetadataSourcePath = reference.MetadataSourcePath,
                 .Origin = "stack"}
             Dim ghostCount = 0
