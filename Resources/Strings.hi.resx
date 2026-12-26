@@ -15788,6 +15788,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>सुरक्षित कनेक्शन नहीं बन सका। कृपया जाँचें कि पोर्ट सही है और सर्वर https:// देता है या केवल http://।</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>सर्वर तक नहीं पहुँचा जा सकता। कृपया जाँचें कि वह चल रहा है और यह कंप्यूटर उसके नेटवर्क से जुड़ा है।</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>सर्वर ने बिना जवाब दिए कनेक्शन बंद कर दिया। कृपया जाँचें कि क्या सर्वर URL को https:// से शुरू होना चाहिए।</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>सर्वर ने कनेक्शन अचानक बंद कर दिया।</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>सर्वर तक पहुँचा जा सकता है, लेकिन वह API कुंजी अस्वीकार करता है।</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>इस पते पर कोई Immich सर्वर जवाब नहीं दे रहा है। कृपया सर्वर URL जाँचें।</value></data>
 </root>

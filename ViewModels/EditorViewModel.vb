@@ -27112,8 +27112,8 @@ Namespace ViewModels
                     Return False
                 End If
             Catch ex As Exception
-                StatusText = LocalizationService.T("Fehler: ") & ex.Message
-                errorMessage = ex.Message
+                errorMessage = ConnectionErrorText.ForRunningConnection(ex)
+                StatusText = LocalizationService.T("Fehler: ") & errorMessage
                 ' Speicherfehler landeten bisher NUR im Dialog - fürs Log-Debugging (z.B.
                 ' „Basisbild fehlt") braucht es den vollen Stacktrace in der Diagnose.
                 DiagnosticLogService.LogException("Editor.Save", ex)
@@ -27181,8 +27181,8 @@ Namespace ViewModels
                 Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException("Editor.SaveBackToImmich", ex)
-                StatusText = LocalizationService.T("Fehler: ") & ex.Message
-                errorMessage = ex.Message
+                errorMessage = ConnectionErrorText.ForRunningConnection(ex)
+                StatusText = LocalizationService.T("Fehler: ") & errorMessage
             Finally
                 Try
                     If IO.File.Exists(renderPath) Then IO.File.Delete(renderPath)
@@ -27346,8 +27346,8 @@ Namespace ViewModels
                 Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException("Editor.ReplaceNextcloudOriginal", ex)
-                StatusText = LocalizationService.T("Fehler: ") & ex.Message
-                errorMessage = ex.Message
+                errorMessage = ConnectionErrorText.ForRunningConnection(ex)
+                StatusText = LocalizationService.T("Fehler: ") & errorMessage
             Finally
                 Try
                     If IO.File.Exists(renderPath) Then IO.File.Delete(renderPath)

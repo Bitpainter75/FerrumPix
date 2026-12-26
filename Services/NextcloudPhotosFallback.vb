@@ -807,7 +807,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return Nothing
             End Try
@@ -846,7 +846,7 @@ Namespace Services
             Catch ex As OperationCanceledException
                 Throw
             Catch ex As Exception
-                LastError = ex.Message
+                LastError = ConnectionErrorText.ForRunningConnection(ex)
                 DiagnosticLogService.LogException("Nextcloud", ex)
                 Return Nothing
             End Try

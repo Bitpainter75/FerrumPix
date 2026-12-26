@@ -15784,6 +15784,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>安全な接続を確立できませんでした。ポートが正しいか、サーバーが https:// に対応しているか、http:// のみかを確認してください。</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>サーバーに接続できません。サーバーが動作しているか、このコンピューターがそのネットワークに接続されているかを確認してください。</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>サーバーが応答せずに接続を閉じました。サーバー URL を https:// で始める必要があるか確認してください。</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>サーバーが予期せず接続を切断しました。</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>サーバーには接続できますが、API キーが拒否されました。</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>このアドレスでは Immich サーバーが応答しません。サーバー URL を確認してください。</value></data>
 </root>

@@ -15784,6 +15784,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Er kon geen beveiligde verbinding worden gemaakt. Controleer of de poort klopt en of de server https:// of alleen http:// aanbiedt.</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>De server is niet bereikbaar. Controleer of deze actief is en of deze computer met het netwerk ervan is verbonden.</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>De server heeft de verbinding zonder antwoord verbroken. Controleer of de server-URL met https:// moet beginnen.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>De server heeft de verbinding onverwacht verbroken.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>De server is bereikbaar, maar weigert de API-sleutel.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Op dit adres reageert geen Immich-server. Controleer de server-URL.</value></data>
 </root>

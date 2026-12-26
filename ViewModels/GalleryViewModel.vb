@@ -5173,7 +5173,7 @@ Namespace ViewModels
                 FilterAndSort()
                 StatusText = $"{total} {LocalizationService.T("Bilder")}"
             Catch ex As Exception
-                StatusText = ex.Message
+                StatusText = ConnectionErrorText.ForRunningConnection(ex)
             Finally
                 IsLoading = False
             End Try

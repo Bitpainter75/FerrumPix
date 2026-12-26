@@ -15788,6 +15788,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>보안 연결을 설정하지 못했습니다. 포트가 올바른지, 서버가 https://를 제공하는지 아니면 http://만 제공하는지 확인하세요.</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>서버에 연결할 수 없습니다. 서버가 실행 중인지, 이 컴퓨터가 해당 네트워크에 연결되어 있는지 확인하세요.</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>서버가 응답 없이 연결을 종료했습니다. 서버 URL이 https://로 시작해야 하는지 확인하세요.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>서버가 예기치 않게 연결을 종료했습니다.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>서버에 연결할 수 있지만 API 키가 거부되었습니다.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>이 주소에서 응답하는 Immich 서버가 없습니다. 서버 URL을 확인하세요.</value></data>
 </root>

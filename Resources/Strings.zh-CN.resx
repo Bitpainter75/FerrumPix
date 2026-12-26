@@ -15742,6 +15742,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>无法建立安全连接。请检查端口是否正确，以及服务器提供 https:// 还是仅提供 http://。</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>无法连接到服务器。请检查服务器是否正在运行，以及此计算机是否已连接到其网络。</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>服务器未响应就关闭了连接。请检查服务器 URL 是否必须以 https:// 开头。</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>服务器意外关闭了连接。</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>可以连接到服务器，但服务器拒绝了 API 密钥。</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>此地址没有 Immich 服务器响应。请检查服务器 URL。</value></data>
 </root>

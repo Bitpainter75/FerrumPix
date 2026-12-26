@@ -15743,6 +15743,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Não foi possível estabelecer uma ligação segura. Verifique se a porta está correta e se o servidor oferece https:// ou apenas http://.</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Não é possível aceder ao servidor. Verifique se está em execução e se este computador está ligado à rede dele.</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>O servidor fechou a ligação sem responder. Verifique se o URL do servidor tem de começar por https://.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>O servidor encerrou a ligação inesperadamente.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>O servidor está acessível, mas recusa a chave API.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Nenhum servidor Immich responde neste endereço. Verifique o URL do servidor.</value></data>
 </root>

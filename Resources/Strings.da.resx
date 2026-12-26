@@ -15784,6 +15784,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Der kunne ikke oprettes en sikker forbindelse. Kontrollér, om porten er korrekt, og om serveren tilbyder https:// eller kun http://.</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Serveren kan ikke nås. Kontrollér, om den kører, og om denne computer er forbundet til dens netværk.</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>Serveren afsluttede forbindelsen uden at svare. Kontrollér, om serverens URL skal begynde med https://.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Serveren afbrød forbindelsen uventet.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Serveren kan nås, men afviser API-nøglen.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Ingen Immich-server svarer på denne adresse. Kontrollér serverens URL.</value></data>
 </root>

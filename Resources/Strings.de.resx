@@ -15762,6 +15762,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Es kam keine sichere Verbindung zustande. Bitte prüfen, ob der Port stimmt und ob der Server https:// oder nur http:// anbietet.</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Der Server ist nicht erreichbar. Bitte prüfen, ob er läuft und ob dieser Rechner mit seinem Netzwerk verbunden ist.</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>Der Server hat die Verbindung ohne Antwort beendet. Bitte prüfen, ob die Server-URL mit https:// beginnen muss.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Der Server hat die Verbindung unerwartet beendet.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Der Server ist erreichbar, lehnt den API-Key aber ab.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Unter dieser Adresse antwortet kein Immich-Server. Bitte die Server-URL prüfen.</value></data>
 </root>

@@ -15744,6 +15744,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Aucune connexion sécurisée n'a pu être établie. Vérifiez si le port est correct et si le serveur propose https:// ou seulement http://.</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Le serveur est injoignable. Vérifiez s'il est en marche et si cet ordinateur est connecté à son réseau.</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>Le serveur a fermé la connexion sans répondre. Vérifiez si l'URL du serveur doit commencer par https://.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Le serveur a interrompu la connexion de manière inattendue.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Le serveur est joignable, mais il refuse la clé API.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Aucun serveur Immich ne répond à cette adresse. Vérifiez l'URL du serveur.</value></data>
 </root>

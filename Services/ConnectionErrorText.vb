@@ -6,7 +6,8 @@ Imports System.Security.Authentication
 Namespace Services
 
     ''' <summary>Der Grund einer gescheiterten Serververbindung als Satz fuer den Anwender, moeglichst mit dem,
-    ''' was er tun kann. Gebraucht vom Verbindungstest beider Server (Immich, Nextcloud): die oberste Meldung
+    ''' was er tun kann. Gebraucht vom Verbindungstest beider Server (Immich, Nextcloud) und von den
+    ''' Statuszeilen (<see cref="ForRunningConnection"/>): die oberste Meldung
     ''' von .NET verweist bei einem Zertifikat nur auf die innere Ausnahme, die sonst allein im Protokoll steht.
     '''
     ''' Die Zuordnung ist an lokalen Testservern unter Linux gemessen. Den Fehler eines Zertifikats nennt .NET
@@ -22,6 +23,31 @@ Namespace Services
             If ex Is Nothing Then Return ""
             Dim known = KnownReason(ex)
             Return If(known.Length > 0, known, ex.Message)
+        End Function
+
+        ''' <summary>Wie <see cref="ForException"/>, fuer Abrufe und Uploads nach dem Einrichten (Statuszeilen).
+        ''' Umgedeutet werden nur Fehler der Anfrage selbst: dieselben Fangstellen sehen auch Fehler beim
+        ''' Lesen der Antwort und am Dateisystem, und die sagen nichts ueber die Server-URL.</summary>
+        Public Shared Function ForRunningConnection(ex As Exception) As String
+            If ex Is Nothing Then Return ""
+            If IsClosedByServer(ex) Then Return LocalizationService.T("Der Server hat die Verbindung unerwartet beendet.")
+            Dim request = TryCast(ex, HttpRequestException)
+            If request Is Nothing AndAlso Not TypeOf ex Is OperationCanceledException Then Return ex.Message
+            Dim known = KnownReason(ex)
+            If known.Length = 0 AndAlso request IsNot Nothing AndAlso request.StatusCode.HasValue Then known = ForGatewayStatus(request.StatusCode.Value)
+            Return If(known.Length > 0, known, ex.Message)
+        End Function
+
+        ''' <summary>Endete die Verbindung mitten in Anfrage oder Antwort? Beim Lesen der Antwort kommt der
+        ''' Fehler auch ohne HttpRequestException an.</summary>
+        Private Shared Function IsClosedByServer(ex As Exception) As Boolean
+            Dim request = TryCast(ex, HttpRequestException)
+            If request IsNot Nothing AndAlso request.HttpRequestError = HttpRequestError.ResponseEnded Then Return True
+            Dim body = TryCast(ex, HttpIOException)
+            If body IsNot Nothing AndAlso body.HttpRequestError = HttpRequestError.ResponseEnded Then Return True
+            If request Is Nothing OrElse request.HttpRequestError = HttpRequestError.SecureConnectionError Then Return False
+            Dim socket = FindInner(Of SocketException)(ex)
+            Return socket IsNot Nothing AndAlso socket.SocketErrorCode = SocketError.ConnectionReset
         End Function
 
         ''' <summary>Die Meldung zu einem Statuscode, den ein vorgeschalteter Server statt des Dienstes schickt;

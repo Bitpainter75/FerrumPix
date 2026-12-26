@@ -15784,6 +15784,7 @@
   <data name="Es_kam_keine_sichere_Verbindung_zustande_Bitte_p_88f476a8" xml:space="preserve"><value>Det gick inte att upprätta en säker anslutning. Kontrollera om porten stämmer och om servern erbjuder https:// eller bara http://.</value></data>
   <data name="Der_Server_ist_nicht_erreichbar_Bitte_pr_fen_ob__a1998d36" xml:space="preserve"><value>Servern kan inte nås. Kontrollera om den körs och om den här datorn är ansluten till dess nätverk.</value></data>
   <data name="Der_Server_hat_die_Verbindung_ohne_Antwort_beend_ffb33ec3" xml:space="preserve"><value>Servern stängde anslutningen utan att svara. Kontrollera om server-URL:en måste börja med https://.</value></data>
+  <data name="Der_Server_hat_die_Verbindung_unerwartet_beendet_7ab07c7a" xml:space="preserve"><value>Servern avslutade anslutningen oväntat.</value></data>
   <data name="Der_Server_ist_erreichbar_lehnt_den_API_Key_aber_81b60636" xml:space="preserve"><value>Servern kan nås men avvisar API-nyckeln.</value></data>
   <data name="Unter_dieser_Adresse_antwortet_kein_Immich_Serve_acc9ae8c" xml:space="preserve"><value>Ingen Immich-server svarar på den här adressen. Kontrollera server-URL:en.</value></data>
 </root>
