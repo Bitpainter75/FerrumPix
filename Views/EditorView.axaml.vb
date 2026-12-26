@@ -3929,8 +3929,12 @@ Namespace Views
                 Dim vm = TryCast(DataContext, EditorViewModel)
                 If canvas Is Nothing OrElse vm Is Nothing Then Return
                 Dim imageRect = GetDisplayedImageRect(canvas, vm)
-                AddBrushPoint(ConstrainBrushLinePoint(SmoothBrushPosition(e.GetPosition(canvas), vm), e.KeyModifiers),
-                              imageRect, ReadBrushPressure(e, canvas))
+                Dim samples = ReadStrokeSamples(e, canvas)
+                Dim smoothed = SmoothStrokeSamples(samples, vm)
+                LearnBrushLineDirection(smoothed, e.KeyModifiers)
+                For i As Integer = 0 To smoothed.Count - 1
+                    AddBrushPoint(ConstrainBrushLinePoint(smoothed(i), e.KeyModifiers), imageRect, samples(i).Pressure)
+                Next
                 UpdateBrushPreviewLine(imageRect, vm)
                 e.Handled = True
                 Return
@@ -3943,20 +3947,21 @@ Namespace Views
                 If imageRect.Width <= 0 OrElse imageRect.Height <= 0 Then Return
                 ' Der Stempel bleibt absichtlich ausgenommen: Alt+Klick setzt dort weiter die
                 ' Quelle, und nur Strg wird künftig separat als Linienhilfe ergänzt.
-                Dim rawPos = e.GetPosition(canvas)
-                If Not vm.IsCloneMode OrElse e.KeyModifiers.HasFlag(KeyModifiers.Control) Then
-                    rawPos = ConstrainBrushLinePoint(rawPos, e.KeyModifiers, allowAxisLocks:=Not vm.IsCloneMode)
-                End If
-                ' Wie beim Ansetzen nicht auf den Bildrand: der Kreis darf darueber ragen.
-                Dim pos = ClampToBrushReach(rawPos, imageRect, vm)
-                Dim xPct = (pos.X - imageRect.Left) / imageRect.Width * 100.0
-                Dim yPct = (pos.Y - imageRect.Top) / imageRect.Height * 100.0
-                Dim dxPixels = (xPct - _lastRetouchPoint.X) / 100.0 * Math.Max(1, vm.DisplayImageWidthPixels)
-                Dim dyPixels = (yPct - _lastRetouchPoint.Y) / 100.0 * Math.Max(1, vm.DisplayImageHeightPixels)
-                Dim spacingPixels = Math.Max(1.0, vm.RetouchRadius * 0.35)
-                If dxPixels * dxPixels + dyPixels * dyPixels >= spacingPixels * spacingPixels Then
-                    vm.AddRetouchSegment(_lastRetouchPoint.X, _lastRetouchPoint.Y, xPct, yPct)
-                    _lastRetouchPoint = New Avalonia.Point(xPct, yPct)
+                Dim usesLineHelp = Not vm.IsCloneMode OrElse e.KeyModifiers.HasFlag(KeyModifiers.Control)
+                Dim rawPoints = ReadStrokeSamples(e, canvas).Select(Function(sample) sample.Position).ToList()
+                If usesLineHelp Then LearnBrushLineDirection(rawPoints, e.KeyModifiers, allowAxisLocks:=Not vm.IsCloneMode)
+                Dim path As New List(Of Avalonia.Point)(rawPoints.Count)
+                For Each rawPoint In rawPoints
+                    Dim guided = If(usesLineHelp,
+                                    ConstrainBrushLinePoint(rawPoint, e.KeyModifiers, allowAxisLocks:=Not vm.IsCloneMode),
+                                    rawPoint)
+                    ' Wie beim Ansetzen nicht auf den Bildrand: der Kreis darf darueber ragen.
+                    Dim pos = ClampToBrushReach(guided, imageRect, vm)
+                    path.Add(New Avalonia.Point((pos.X - imageRect.Left) / imageRect.Width * 100.0,
+                                                (pos.Y - imageRect.Top) / imageRect.Height * 100.0))
+                Next
+                If vm.AddRetouchPath(_lastRetouchPoint.X, _lastRetouchPoint.Y, path) Then
+                    _lastRetouchPoint = path(path.Count - 1)
                 End If
                 e.Handled = True
                 Return
@@ -4008,19 +4013,27 @@ Namespace Views
                 ' Ring dorthin, und der Strich malte einen vollen Kreis um den Randpunkt statt den
                 ' Teil des Kreises, der wirklich ueber dem Bild liegt.
                 UpdateBrushCursorPreview(ClampToBrushReach(ConstrainBrushLinePoint(raw, e.KeyModifiers), imageRect, vm), imageRect, vm)
-                Dim point = ClampToBrushReach(ConstrainBrushLinePoint(SmoothBrushPosition(raw, vm), e.KeyModifiers), imageRect, vm)
+                Dim samples = ReadStrokeSamples(e, canvas)
+                Dim smoothed = SmoothStrokeSamples(samples, vm)
+                LearnBrushLineDirection(smoothed, e.KeyModifiers)
                 ' Abstands-Gate: Punkte erst ab ~1/4 Pinseldurchmesser auf dem Schirm sammeln (wie Retusche).
                 Dim spacing = Math.Max(2.0, BrushDiameterOnScreen(imageRect, vm) * 0.25)
-                Dim dxb = point.X - _maskBrushLastScreenPoint.X
-                Dim dyb = point.Y - _maskBrushLastScreenPoint.Y
-                If dxb * dxb + dyb * dyb < spacing * spacing Then
+                Dim added = False
+                For i As Integer = 0 To smoothed.Count - 1
+                    Dim point = ClampToBrushReach(ConstrainBrushLinePoint(smoothed(i), e.KeyModifiers), imageRect, vm)
+                    Dim dxb = point.X - _maskBrushLastScreenPoint.X
+                    Dim dyb = point.Y - _maskBrushLastScreenPoint.Y
+                    If dxb * dxb + dyb * dyb < spacing * spacing Then Continue For
+                    _maskBrushLastScreenPoint = point
+                    _maskBrushPoints.Add(New Avalonia.Point((point.X - imageRect.Left) / imageRect.Width * 100.0,
+                                                            (point.Y - imageRect.Top) / imageRect.Height * 100.0))
+                    _maskBrushPressures.Add(samples(i).Pressure)
+                    added = True
+                Next
+                If Not added Then
                     e.Handled = True
                     Return
                 End If
-                _maskBrushLastScreenPoint = point
-                _maskBrushPoints.Add(New Avalonia.Point((point.X - imageRect.Left) / imageRect.Width * 100.0,
-                                                        (point.Y - imageRect.Top) / imageRect.Height * 100.0))
-                _maskBrushPressures.Add(ReadBrushPressure(e, canvas))
                 If _maskBrushPoints.Count >= 12000 Then
                     ' Beide Reihen im selben Takt ausdünnen, sonst gehörte der Druck zum falschen Punkt.
                     For i = _maskBrushPoints.Count - 2 To 1 Step -2
@@ -4039,18 +4052,23 @@ Namespace Views
                 If canvas Is Nothing OrElse vm Is Nothing Then Return
                 Dim imageRect = GetDisplayedImageRect(canvas, vm)
                 If imageRect.Width <= 0 OrElse imageRect.Height <= 0 Then Return
-                Dim point = ClampPointToRect(e.GetPosition(canvas), imageRect)
-                TrackSelectionGestureMovement(point)
-                If _lassoPoints.Count > 0 Then
-                    Dim previous = _lassoPoints(_lassoPoints.Count - 1)
-                    Dim dx = point.X - previous.X
-                    Dim dy = point.Y - previous.Y
-                    If dx * dx + dy * dy < _lassoMinimumPointDistance * _lassoMinimumPointDistance Then
-                        e.Handled = True
-                        Return
+                Dim added = False
+                For Each sample In ReadStrokeSamples(e, canvas)
+                    Dim point = ClampPointToRect(sample.Position, imageRect)
+                    TrackSelectionGestureMovement(point)
+                    If _lassoPoints.Count > 0 Then
+                        Dim previous = _lassoPoints(_lassoPoints.Count - 1)
+                        Dim dx = point.X - previous.X
+                        Dim dy = point.Y - previous.Y
+                        If dx * dx + dy * dy < _lassoMinimumPointDistance * _lassoMinimumPointDistance Then Continue For
                     End If
+                    _lassoPoints.Add(point)
+                    added = True
+                Next
+                If Not added Then
+                    e.Handled = True
+                    Return
                 End If
-                _lassoPoints.Add(point)
                 ' Extrem lange Zeichenbewegungen bleiben vollständig repräsentiert, ohne unbegrenzt
                 ' Punkte und ein entsprechend teures Polygon anzusammeln. Bei Erreichen der Grenze
                 ' wird die bisherige Spur gleichmäßig halbiert und danach gröber weiter abgetastet.
@@ -4146,8 +4164,9 @@ Namespace Views
                 Dim qPos = e.GetPosition(qCanvas)
                 _lastBrushCursorPosition = qPos
                 UpdateBrushCursorPreview(qPos, qRect, qVm)
-                qVm.UpdateLiquifyStroke((qPos.X - qRect.Left) / qRect.Width * 100.0,
-                                        (qPos.Y - qRect.Top) / qRect.Height * 100.0)
+                qVm.UpdateLiquifyStroke(ReadStrokeSamples(e, qCanvas).Select(
+                    Function(sample) New Avalonia.Point((sample.Position.X - qRect.Left) / qRect.Width * 100.0,
+                                                        (sample.Position.Y - qRect.Top) / qRect.Height * 100.0)).ToList())
                 UpdateSliderLayout()
                 e.Handled = True
                 Return
@@ -4491,7 +4510,41 @@ Namespace Views
         ''' abgeschalteter Einstellung immer 1.</summary>
         Private Function ReadBrushPressure(e As PointerEventArgs, relativeTo As Visual) As Single
             If Not _strokeReadsPressure OrElse e Is Nothing Then Return 1.0F
-            Return Math.Max(0.0F, Math.Min(1.0F, e.GetCurrentPoint(relativeTo).Properties.Pressure))
+            Return ClampedPressure(e.GetCurrentPoint(relativeTo))
+        End Function
+
+        Private Shared Function ClampedPressure(point As PointerPoint) As Single
+            Return Math.Max(0.0F, Math.Min(1.0F, point.Properties.Pressure))
+        End Function
+
+        ''' <summary>Ein Zeigerpunkt eines Zuges in Bühnenpunkten, mit seinem Druck.</summary>
+        Private Structure StrokeSample
+            Public Position As Avalonia.Point
+            Public Pressure As Single
+        End Structure
+
+        ''' <summary>ALLE Zeigerpunkte einer Bewegung in ihrer Reihenfolge, der jüngste zuletzt. Ist der
+        ''' Oberflächenfaden beschäftigt, fasst Avalonia wartende Bewegungen zu einer zusammen, und
+        ''' GetPosition nennt nur die letzte; ein schneller Bogen würde damit eckig. Für alles, was aus
+        ''' seinen Punkten einen WEG baut. Ein Griff oder Rahmen braucht nur die letzte Lage.
+        '''
+        ''' Von mehreren Punkten an derselben Stelle bleibt der jüngste. Ohne Zwischenpunkte ist es
+        ''' genau der eine, den GetPosition liefert.</summary>
+        Private Function ReadStrokeSamples(e As PointerEventArgs, relativeTo As Visual) As List(Of StrokeSample)
+            Dim points = e.GetIntermediatePoints(relativeTo)
+            Dim samples As New List(Of StrokeSample)(points.Count)
+            For Each point In points
+                Dim sample = New StrokeSample With {
+                    .Position = point.Position,
+                    .Pressure = If(_strokeReadsPressure, ClampedPressure(point), 1.0F)
+                }
+                If samples.Count > 0 AndAlso samples(samples.Count - 1).Position = sample.Position Then
+                    samples(samples.Count - 1) = sample
+                Else
+                    samples.Add(sample)
+                End If
+            Next
+            Return samples
         End Function
 
         ''' <summary>Beim Loslassen den Strich bis an den Zeiger fuehren. Der geglaettete Punkt haengt
@@ -4513,7 +4566,7 @@ Namespace Views
             Dim target = ConstrainBrushLinePoint(e.GetPosition(canvas), e.KeyModifiers)
             If _isBrushDrawing Then
                 Dim pressure = If(_brushPressures.Count > 0, _brushPressures(_brushPressures.Count - 1), 1.0F)
-                AddBrushPoint(target, imageRect, pressure)
+                AddBrushPoint(target, imageRect, pressure, minimumDistance:=1.0)
             ElseIf _isMaskBrushDrawing Then
                 Dim point = ClampToBrushReach(target, imageRect, vm)
                 Dim dx = point.X - _maskBrushLastScreenPoint.X
@@ -4535,17 +4588,25 @@ Namespace Views
         ''' auf dem Schirm gleich groß, egal wie weit hineingezoomt ist. Und VOR den Linienhilfen
         ''' (STRG, ALT, SHIFT), damit eine gerade Linie gerade bleibt.</summary>
         Private Function SmoothBrushPosition(raw As Avalonia.Point, vm As EditorViewModel) As Avalonia.Point
+            Return SmoothBrushPositions({raw}, vm)(0)
+        End Function
+
+        ''' <summary>Dasselbe für alle Punkte einer Bewegung. Der letzte liegt da, wo er auch ohne die
+        ''' Zwischenpunkte läge, siehe <see cref="StrokeSampling.Smooth"/>.</summary>
+        Private Function SmoothBrushPositions(raw As IReadOnlyList(Of Avalonia.Point),
+                                              vm As EditorViewModel) As IReadOnlyList(Of Avalonia.Point)
             Dim strength = If(vm Is Nothing, 0.0, Math.Max(0.0, Math.Min(100.0, vm.BrushSmoothing)) / 100.0)
-            If strength <= 0.0 OrElse Not _smoothedBrushPosition.HasValue Then
-                _smoothedBrushPosition = raw
-                Return raw
+            Dim smoothed = raw
+            If strength > 0.0 AndAlso _smoothedBrushPosition.HasValue Then
+                smoothed = StrokeSampling.Smooth(_smoothedBrushPosition.Value, raw, 1.0 - 0.9 * strength)
             End If
-            Dim follow = 1.0 - 0.9 * strength
-            Dim previous = _smoothedBrushPosition.Value
-            Dim smoothed = New Avalonia.Point(previous.X + (raw.X - previous.X) * follow,
-                                              previous.Y + (raw.Y - previous.Y) * follow)
-            _smoothedBrushPosition = smoothed
+            _smoothedBrushPosition = smoothed(smoothed.Count - 1)
             Return smoothed
+        End Function
+
+        Private Function SmoothStrokeSamples(samples As List(Of StrokeSample),
+                                             vm As EditorViewModel) As IReadOnlyList(Of Avalonia.Point)
+            Return SmoothBrushPositions(samples.Select(Function(sample) sample.Position).ToList(), vm)
         End Function
 
         ''' <summary>Die Druckreihe zum Weiterreichen, oder Nothing, wenn sie nichts sagt: ohne Stift,
@@ -4571,20 +4632,38 @@ Namespace Views
             Return ClampPointToRect(position, imageRect.Inflate(reach))
         End Function
 
+        ''' <summary>Sammelt einen Punkt des Pinselzugs. Der Mindestabstand zählt auf dem SCHIRM, wie bei
+        ''' Maskenpinsel und Lasso: in Prozent des Bildes gemessen lägen bei starker Vergrößerung
+        ''' Dutzende Schirmpunkte zwischen zwei Ecken des Wegs. Ein großer Pinsel kommt mit gröberem
+        ''' Abstand aus (ein Zwanzigstel seines Durchmessers), kleinere Ecken verschwinden in seiner
+        ''' Breite.</summary>
         Private Sub AddBrushPoint(position As Avalonia.Point, imageRect As Avalonia.Rect,
-                                  Optional pressure As Single = 1.0F)
+                                  Optional pressure As Single = 1.0F,
+                                  Optional minimumDistance As Double = 0.0)
             If imageRect.Width <= 0 OrElse imageRect.Height <= 0 Then Return
             ' Wie bei der Retusche: bis zu einem Pinselradius ausserhalb zulassen, damit am Bildrand
             ' der sichtbare Teilkreis wirkt statt eines auf den Rand gezogenen Vollkreises.
-            Dim pos = ClampToBrushReach(position, imageRect, TryCast(DataContext, EditorViewModel))
+            Dim vm = TryCast(DataContext, EditorViewModel)
+            Dim pos = ClampToBrushReach(position, imageRect, vm)
             Dim xPct = (pos.X - imageRect.Left) / imageRect.Width * 100.0
             Dim yPct = (pos.Y - imageRect.Top) / imageRect.Height * 100.0
             If _brushPoints.Count > 0 Then
                 Dim last = _brushPoints(_brushPoints.Count - 1)
-                If Math.Abs(last.X - xPct) < 0.15 AndAlso Math.Abs(last.Y - yPct) < 0.15 Then Return
+                Dim dx = (xPct - last.X) / 100.0 * imageRect.Width
+                Dim dy = (yPct - last.Y) / 100.0 * imageRect.Height
+                Dim spacing = If(minimumDistance > 0.0, minimumDistance,
+                                 Math.Max(1.25, BrushDiameterOnScreen(imageRect, vm) * 0.05))
+                If dx * dx + dy * dy < spacing * spacing Then Return
             End If
             _brushPoints.Add(New Avalonia.Point(xPct, yPct))
             _brushPressures.Add(pressure)
+            If _brushPoints.Count >= 12000 Then
+                ' Dieselbe Obergrenze wie beim Maskenpinsel; beide Reihen im selben Takt ausdünnen.
+                For i = _brushPoints.Count - 2 To 1 Step -2
+                    _brushPoints.RemoveAt(i)
+                    _brushPressures.RemoveAt(i)
+                Next
+            End If
         End Sub
 
         ''' <summary>Beginnt die gemeinsame Linienhilfe eines Pinselzugs. Der Ursprung liegt im
@@ -4645,6 +4724,14 @@ Namespace Views
             Return New Avalonia.Point(_brushConstraintStart.X + direction.X * distanceAlongLine,
                                       _brushConstraintStart.Y + direction.Y * distanceAlongLine)
         End Function
+
+        ''' <summary>Lässt STRG seine Richtung am JÜNGSTEN Punkt der Bewegung lernen, bevor die früheren
+        ''' an die Reihe kommen. Ein Zwischenpunkt drei Schirmpunkte neben dem Ansatz gäbe die Richtung
+        ''' viel gröber vor als der letzte, der bei einem schnellen Zug weiter weg liegt.</summary>
+        Private Sub LearnBrushLineDirection(points As IReadOnlyList(Of Avalonia.Point), modifiers As KeyModifiers,
+                                            Optional allowAxisLocks As Boolean = True)
+            If points.Count > 1 Then ConstrainBrushLinePoint(points(points.Count - 1), modifiers, allowAxisLocks)
+        End Sub
 
         Private Sub ShowBrushPreviewLine(visible As Boolean)
             Dim line = Me.FindControl(Of Polyline)("BrushPreviewLine")

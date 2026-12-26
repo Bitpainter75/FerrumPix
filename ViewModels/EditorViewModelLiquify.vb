@@ -1,4 +1,5 @@
 Imports System
+Imports System.Collections.Generic
 Imports System.Linq
 Imports Avalonia.Threading
 Imports SkiaSharp
@@ -740,6 +741,41 @@ Namespace ViewModels
             Next
             _liquifyLastX = tx
             _liquifyLastY = ty
+            AfterLiquifyChange()
+        End Sub
+
+        ''' <summary>Dieselbe Bewegung mit allen Zeigerpunkten eines Ereignisses. Die Tupfer verteilen
+        ''' sich gleichmaessig auf den ganzen Weg; je Punkt einen zu setzen liesse Strudel und
+        ''' Aufblaehen mit einer schnelleren Maus staerker wirken.</summary>
+        Public Sub UpdateLiquifyStroke(points As IReadOnlyList(Of Avalonia.Point))
+            If Not _liquifyStroking OrElse points Is Nothing OrElse points.Count = 0 Then Return
+            If points.Count = 1 Then
+                UpdateLiquifyStroke(points(0).X, points(0).Y)
+                Return
+            End If
+            Dim path As New List(Of Avalonia.Point)(points.Count)
+            For Each point In points
+                Dim p = DisplayToWarpSpace(point.X, point.Y)
+                If p.HasValue Then path.Add(New Avalonia.Point(p.Value.X, p.Value.Y))
+            Next
+            If path.Count = 0 Then Return
+            Dim scale = LiquifyPixelsPerPercent()
+            If scale.X <= 0 OrElse scale.Y <= 0 Then Return
+            Dim previous = New Avalonia.Point(_liquifyLastX, _liquifyLastY)
+            Dim distance = StrokeSampling.PathLength(previous, path, scale.X, scale.Y)
+            If distance < 0.5 Then Return
+            Dim stepLength = Math.Max(1.0, _liquifySize / 8.0)
+            Dim steps = Math.Max(1, CInt(Math.Ceiling(distance / stepLength)))
+            For Each target In StrokeSampling.Resample(previous, path, scale.X, scale.Y, steps)
+                If _liquifyBrush = "Push" Then
+                    ApplyLiquifyDab(previous.X, previous.Y, target.X - previous.X, target.Y - previous.Y)
+                Else
+                    ApplyLiquifyDab(target.X, target.Y, 0, 0)
+                End If
+                previous = target
+            Next
+            _liquifyLastX = previous.X
+            _liquifyLastY = previous.Y
             AfterLiquifyChange()
         End Sub
 
