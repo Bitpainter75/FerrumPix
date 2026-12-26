@@ -571,7 +571,14 @@ Namespace Services
                                                      replaceExisting As Func(Of Byte(), Byte()),
                                                      Optional createIfMissing As Func(Of Byte()) = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(sourcePath) OrElse replaceExisting Is Nothing Then Return False
+            SyncLock OwnFileWrites.RewriteLockFor(sourcePath)
+                Return RewriteJpegExifLocked(sourcePath, replaceExisting, createIfMissing)
+            End SyncLock
+        End Function
 
+        Private Shared Function RewriteJpegExifLocked(sourcePath As String,
+                                                      replaceExisting As Func(Of Byte(), Byte()),
+                                                      createIfMissing As Func(Of Byte())) As Boolean
             Dim existing As Byte() = Nothing
             Dim existingOffset As Long = -1
             Dim insertOffset As Long = -1

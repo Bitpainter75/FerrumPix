@@ -427,7 +427,7 @@ Namespace ViewModels
                                       AppendCropStep(adj, frame)
                                   End Sub
                 If target = CropSaveTarget.Copy Then
-                    Dim copyPath = Await SaveCroppedCopyAsync(path, entry, appendSteps)
+                    Dim copyPath = Await SaveCroppedCopyAsync(path, entry, appendSteps, shownStamp)
                     If copyPath Is Nothing Then Return
                     If Not String.Equals(path, _currentImagePath, PathIdentity.Comparison) Then Return
                     EndCrop(imageReplaced:=True)
@@ -479,8 +479,11 @@ Namespace ViewModels
         ''' letzte Stellung der Schalter dort (LastTakeOver). Nothing, wenn es nicht gelang; der Grund
         ''' ist dann gemeldet.</summary>
         ''' <param name="catalogSource">Der Katalogeintrag, von dem die Angaben kommen.</param>
+        ''' <param name="shownStamp">Der Stand, dem der Rahmen gilt; traegt die Datei einen anderen,
+        ''' entsteht keine Kopie.</param>
         Private Async Function SaveCroppedCopyAsync(source As String, catalogSource As String,
-                                                    appendSteps As Action(Of ImageAdjustments)) As Task(Of String)
+                                                    appendSteps As Action(Of ImageAdjustments),
+                                                    shownStamp As (WriteUtc As DateTime, Length As Long)?) As Task(Of String)
             Dim settings = AppSettingsService.Load()
             Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, settings.PreserveMetadataOnSave)
             Dim parts = ImageProcessor.SavedMetadataParts.None
@@ -491,6 +494,7 @@ Namespace ViewModels
             If settings.LastTakeOverCopyright Then parts = parts Or ImageProcessor.SavedMetadataParts.Copyright
             If settings.LastTakeOverPlace Then parts = parts Or ImageProcessor.SavedMetadataParts.Place
             Dim errorMessage As String = Nothing
+            Dim changedOutside = False
             Try
                 Dim written = Await Task.Run(
                     Function() As String
@@ -503,6 +507,12 @@ Namespace ViewModels
                                                             missingSource:=ImageProcessor.MissingSourceMetadata.Fail,
                                                             metadataParts:=parts) Then Return Nothing
                             If Not File.Exists(temp) Then Return Nothing
+                            Dim found = ReadFileStamp(source)
+                            If shownStamp.HasValue AndAlso (Not found.HasValue OrElse found.Value.WriteUtc <> shownStamp.Value.WriteUtc OrElse
+                                                            found.Value.Length <> shownStamp.Value.Length) Then
+                                changedOutside = True
+                                Return Nothing
+                            End If
                             While True
                                 Dim target = CopyFileNames.UniqueCopyPath(source)
                                 Try
@@ -524,6 +534,10 @@ Namespace ViewModels
                         End Try
                     End Function)
                 If written IsNot Nothing Then Return written
+                If changedOutside Then
+                    errorMessage = LocalizationService.T("Datei wurde inzwischen geändert")
+                    If String.Equals(source, _currentImagePath, PathIdentity.Comparison) Then ScheduleDiskReload()
+                End If
             Catch ex As Exception
                 errorMessage = ex.Message
             End Try

@@ -316,7 +316,10 @@ Namespace ViewModels
             Dim common As SkiaSharp.SKRectI? = Nothing
             If frames.Count > 0 AndAlso data.CommonRect IsNot Nothing Then
                 Dim c = data.CommonRect
-                common = New SkiaSharp.SKRectI(CInt(c.Left), CInt(c.Top), CInt(c.Right), CInt(c.Bottom))
+                ' Eine beschaedigte Datei kann hier jede Zahl tragen; CInt wirft ausserhalb von Integer.
+                If {c.Left, c.Top, c.Right, c.Bottom}.All(Function(v) Math.Abs(v) < 1000000.0) Then
+                    common = New SkiaSharp.SKRectI(CInt(c.Left), CInt(c.Top), CInt(c.Right), CInt(c.Bottom))
+                End If
             End If
             Dim offsetOf = Function(p As String) MergeAlignmentOffset.Lookup(checkpoint.Offsets, p)
             If kind = MergeKind.FocusStack Then
