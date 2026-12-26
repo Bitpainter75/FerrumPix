@@ -4510,41 +4510,13 @@ Namespace Views
         ''' abgeschalteter Einstellung immer 1.</summary>
         Private Function ReadBrushPressure(e As PointerEventArgs, relativeTo As Visual) As Single
             If Not _strokeReadsPressure OrElse e Is Nothing Then Return 1.0F
-            Return ClampedPressure(e.GetCurrentPoint(relativeTo))
+            Return StrokeSample.ClampedPressure(e.GetCurrentPoint(relativeTo))
         End Function
 
-        Private Shared Function ClampedPressure(point As PointerPoint) As Single
-            Return Math.Max(0.0F, Math.Min(1.0F, point.Properties.Pressure))
-        End Function
-
-        ''' <summary>Ein Zeigerpunkt eines Zuges in Bühnenpunkten, mit seinem Druck.</summary>
-        Private Structure StrokeSample
-            Public Position As Avalonia.Point
-            Public Pressure As Single
-        End Structure
-
-        ''' <summary>ALLE Zeigerpunkte einer Bewegung in ihrer Reihenfolge, der jüngste zuletzt. Ist der
-        ''' Oberflächenfaden beschäftigt, fasst Avalonia wartende Bewegungen zu einer zusammen, und
-        ''' GetPosition nennt nur die letzte; ein schneller Bogen würde damit eckig. Für alles, was aus
-        ''' seinen Punkten einen WEG baut. Ein Griff oder Rahmen braucht nur die letzte Lage.
-        '''
-        ''' Von mehreren Punkten an derselben Stelle bleibt der jüngste. Ohne Zwischenpunkte ist es
-        ''' genau der eine, den GetPosition liefert.</summary>
+        ''' <summary>Alle Zeigerpunkte einer Bewegung, siehe <see cref="StrokeSample.Read"/>; der Druck
+        ''' nur, wenn er für diesen Zug gilt.</summary>
         Private Function ReadStrokeSamples(e As PointerEventArgs, relativeTo As Visual) As List(Of StrokeSample)
-            Dim points = e.GetIntermediatePoints(relativeTo)
-            Dim samples As New List(Of StrokeSample)(points.Count)
-            For Each point In points
-                Dim sample = New StrokeSample With {
-                    .Position = point.Position,
-                    .Pressure = If(_strokeReadsPressure, ClampedPressure(point), 1.0F)
-                }
-                If samples.Count > 0 AndAlso samples(samples.Count - 1).Position = sample.Position Then
-                    samples(samples.Count - 1) = sample
-                Else
-                    samples.Add(sample)
-                End If
-            Next
-            Return samples
+            Return StrokeSample.Read(e, relativeTo, _strokeReadsPressure)
         End Function
 
         ''' <summary>Beim Loslassen den Strich bis an den Zeiger fuehren. Der geglaettete Punkt haengt

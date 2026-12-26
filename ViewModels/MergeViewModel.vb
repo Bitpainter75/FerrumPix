@@ -3222,17 +3222,37 @@ Namespace ViewModels
             CommitComponent(shape, _strokeIndex, component)
         End Sub
 
-        ''' <summary>Ein Punkt des Strichs (Anteile 0 bis 1 des Bildes): Tupfer im Abstand eines Viertels
-        ''' des Durchmessers zwischen dem letzten und diesem Punkt.</summary>
+        ''' <summary>Ein einzelner Punkt des Strichs, siehe <see cref="PaintMaskAlong"/>.</summary>
         Public Sub PaintMaskAt(u As Double, v As Double)
+            PaintMaskAlong({New Avalonia.Point(u, v)})
+        End Sub
+
+        ''' <summary>Alle Punkte einer Bewegung des Strichs in ihrer Reihenfolge (Anteile 0 bis 1 des
+        ''' Bildes). Tupfer im Abstand eines Viertels des Radius entlang des Wegs: gemessen am Pinsel
+        ''' ist er auf dem Bildschirm bei jedem Zoom gleich fein, und er haengt nicht an der Zahl der
+        ''' Punkte, sonst naehme der weiche Radierer mit einer schnelleren Maus mehr weg. Maske und Anzeige kommen einmal je
+        ''' Bewegung nach, und nur, wenn ein Tupfer dazukam.</summary>
+        Public Sub PaintMaskAlong(points As IReadOnlyList(Of Avalonia.Point))
             Dim row = _strokeRow
             Dim shape = row?.Shape
             If shape Is Nothing OrElse _strokeIndex < 0 OrElse Not IsMaskPaintActive Then Return
             Dim w = shape.SourceWidthPixels, h = shape.SourceHeightPixels
             Dim radiusCells = Math.Max(0.5, _brushSize * Math.Max(w, h) / 2.0)
-            Dim x = u * w, y = v * h
-            _strokePoints.Add(New SkiaSharp.SKPoint(CSng(x), CSng(y)))
             _strokeRadiusCells = radiusCells
+            Dim painted = False
+            For Each point In points
+                If PaintStrokePoint(w, h, point.X * w, point.Y * h, radiusCells) Then painted = True
+            Next
+            If Not painted Then Return
+            CommitStroke(row)
+            RebuildMask(row)
+            UpdateMaskOverlay()
+        End Sub
+
+        ''' <summary>Fuehrt den Strich bis zu einem Punkt des Rasters. True, wenn dabei ein Tupfer fiel; ein
+        ''' kuerzerer Rest wartet auf den naechsten Punkt.</summary>
+        Private Function PaintStrokePoint(w As Integer, h As Integer, x As Double, y As Double, radiusCells As Double) As Boolean
+            _strokePoints.Add(New SkiaSharp.SKPoint(CSng(x), CSng(y)))
             If _strokeLast.HasValue Then
                 Dim dx = x - _strokeLast.Value.X, dy = y - _strokeLast.Value.Y
                 Dim distance = Math.Sqrt(dx * dx + dy * dy)
@@ -3243,14 +3263,12 @@ Namespace ViewModels
                     Dab(w, h, _strokeLast.Value.X + dx * t, _strokeLast.Value.Y + dy * t, radiusCells)
                 Next
                 If steps > 0 Then _strokeLast = (_strokeLast.Value.X + dx * steps * stepLength / distance, _strokeLast.Value.Y + dy * steps * stepLength / distance)
-            Else
-                Dab(w, h, x, y, radiusCells)
-                _strokeLast = (x, y)
+                Return steps > 0
             End If
-            CommitStroke(row)
-            RebuildMask(row)
-            UpdateMaskOverlay()
-        End Sub
+            Dab(w, h, x, y, radiusCells)
+            _strokeLast = (x, y)
+            Return True
+        End Function
 
         ''' <summary>Ein Tupfer: innen voll, nach aussen ueber den weichen Rand abfallend (Haerte 1 hart).
         ''' Hebt das eine Raster des Strichs auf das Maximum und senkt das andere.</summary>
@@ -4101,13 +4119,22 @@ Namespace ViewModels
             Return True
         End Function
 
+        ''' <summary>Alle Punkte einer Bewegung des Lassos in ihrer Reihenfolge; gemeldet wird einmal.</summary>
+        Public Sub ExtendMaskLasso(points As IReadOnlyList(Of Avalonia.Point))
+            If Not _shapeStart.HasValue OrElse _stageTool <> MergeStageTool.MaskLasso OrElse points.Count = 0 Then Return
+            For Each point In points
+                _shapePoints.Add((point.X, point.Y))
+            Next
+            _shapeEnd = (points(points.Count - 1).X, points(points.Count - 1).Y)
+            Me.RaisePropertyChanged(NameOf(LassoPath))
+        End Sub
+
         ''' <summary>Die Form folgt dem Zeiger; Verlaeufe zeigen ihr Ergebnis schon waehrend des Ziehens.</summary>
         Public Sub UpdateMaskShape(u As Double, v As Double)
             If Not _shapeStart.HasValue Then Return
             _shapeEnd = (u, v)
             If _stageTool = MergeStageTool.MaskLasso Then
-                _shapePoints.Add((u, v))
-                Me.RaisePropertyChanged(NameOf(LassoPath))
+                ExtendMaskLasso({New Avalonia.Point(u, v)})
                 Return
             End If
             Dim grid = MaskGrid(_shapeRow)

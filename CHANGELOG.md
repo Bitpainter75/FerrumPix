@@ -66,7 +66,7 @@
   fonts from the internet or from other files.
 - **Smooth brush strokes.** Fine brush work at high zoom no longer turns angular, and fast strokes keep their
   curves when the computer is busy (Windows and Linux). This applies to brush, eraser, mask brush, lasso, repair,
-  clone stamp, smudge and liquify.
+  clone stamp, smudge and liquify, and to mask brush, eraser and lasso when merging HDR shots and focus stacks.
 - **Gradient masks.** A slightly shaky click no longer leaves an empty gradient mask and layer behind. A new
   gradient starts after a short drag, at any zoom level and picture size.
 
