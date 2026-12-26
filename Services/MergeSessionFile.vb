@@ -328,11 +328,15 @@ Namespace Services
                 .Shape = If(shape Is Nothing, "", FpxService.SerializeMask(shape))}
         End Function
 
+        ''' <summary>So viele Punkte darf das Raster einer gespeicherten Maske haben. Gemalt wird mit 512 Punkten an
+        ''' der langen Seite; gepackt ist ein riesiges, leeres Raster winzig und fuellte erst beim Oeffnen den Speicher.</summary>
+        Private Const MaxMaskCells As Long = 2048L * 2048
+
         ''' <summary>Das fertige Raster einer gespeicherten Maske mit Wirkung und Staerke. Wirft
         ''' InvalidDataException, wenn es nicht zu seinen Massen passt oder nicht lesbar ist.</summary>
         Public Shared Function MaskRasterFromData(data As MergeSessionMask) As MergeShotMask
             If data Is Nothing Then Throw New InvalidDataException("no mask")
-            If data.Width <= 0 OrElse data.Height <= 0 OrElse CLng(data.Width) * data.Height > 64L * 1024 * 1024 Then
+            If data.Width <= 0 OrElse data.Height <= 0 OrElse CLng(data.Width) * data.Height > MaxMaskCells Then
                 Throw New InvalidDataException("mask size")
             End If
             Dim count = data.Width * data.Height
@@ -400,6 +404,10 @@ Namespace Services
                 .Sharpness = If(map.HasSharpness, PackBytes(SharpnessBytes(map, sources.Count)), "")}
         End Function
 
+        ''' <summary>Hoechstens so gross wird die Schaerfe je Feld ausgepackt; 254 Aufnahmen mit einem Gigapixel
+        ''' brauchen halb so viel.</summary>
+        Private Const MaxSharpnessBytes As Long = 256L * 1024 * 1024
+
         ''' <summary>Kleinster Wert der gespeicherten Schaerfe: kein Gewicht (0).</summary>
         Private Const NoSharpness As Short = Short.MinValue
 
@@ -448,6 +456,8 @@ Namespace Services
         Private Shared Sub RestoreSharpness(map As MergeOriginMap, data As MergeSessionOriginMap)
             Dim count = If(data.MapSources?.Count, 0)
             If String.IsNullOrWhiteSpace(data.Sharpness) OrElse count <= 0 OrElse count >= MergeOriginMap.NoSource Then Return
+            ' Die Zahl der Felder folgt aus den Massen der Quelle, die eine beschaedigte Datei beliebig gross nennt.
+            If CLng(map.AnalysisWidth) * map.AnalysisHeight * count * 2 > MaxSharpnessBytes Then Return
             Dim blocks = map.AnalysisWidth * map.AnalysisHeight
             Dim bytes As Byte()
             Try

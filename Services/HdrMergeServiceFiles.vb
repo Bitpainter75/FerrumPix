@@ -281,7 +281,8 @@ Namespace Services
                     ' Entrauscht ein Modell beim Lesen, rechnet es selbst auf allen Kernen oder der Karte.
                     If Not String.IsNullOrEmpty(options?.DenoiseNote) Then Return
                     Dim extra = If(images, MergeFrameReadAhead.ExtraBytesPerPixel, MergeFrameReadAhead.ExtraRawBytesPerPixel)
-                    ahead = New MergeFrameReadAhead(order, check.Sources(0).Width, check.Sources(0).Height, BytesPerPixel + extra, Function(index) reads(index)())
+                    Dim runBytes = If(images, ExposureFusion.BytesPerPixel, BytesPerPixel)
+                    ahead = New MergeFrameReadAhead(order, check.Sources(0).Width, check.Sources(0).Height, runBytes + extra, Function(index) reads(index)())
                 End Sub
             Dim started = Diagnostics.Stopwatch.StartNew()
             Try

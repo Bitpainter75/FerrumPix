@@ -2431,6 +2431,7 @@ Namespace ViewModels
                     Dim colors = MarkColorsByFrame(paths)
                     Dim rendered = Await Task.Run(Function() RenderResultLayers(workTarget, start, map, colors, focusStack, displaySource))
                     ' Auch das Rechnen der Anzeige laesst sich abbrechen; ab hier steht das Ergebnis.
+                    If cancel.IsCancellationRequested Then DisposeResultLayers(rendered)
                     cancel.Token.ThrowIfCancellationRequested()
                     ResultBitmap = rendered.Result
                     OriginOverlayBitmap = rendered.Origin
@@ -5806,6 +5807,14 @@ Namespace ViewModels
                 Return (result, origin, second, ghost)
             End Using
         End Function
+
+        ''' <summary>Gibt die Bilder von <see cref="RenderResultLayers"/> frei, wenn sie niemand mehr anzeigt.</summary>
+        Private Shared Sub DisposeResultLayers(layers As (Result As Bitmap, Origin As Bitmap, Second As Bitmap, Ghost As Bitmap))
+            layers.Result?.Dispose()
+            layers.Origin?.Dispose()
+            layers.Second?.Dispose()
+            layers.Ghost?.Dispose()
+        End Sub
 
         ''' <summary>Saettigung der uebrigen Aufnahmen auf der Karte, wenn eine andere als die Bezugsaufnahme
         ''' gewaehlt ist (Solo): sie bleiben als Lage erkennbar, die gewaehlte sticht heraus.</summary>

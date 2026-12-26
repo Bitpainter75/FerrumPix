@@ -542,7 +542,9 @@ Namespace Services
                 addFrame(refFusion, Nothing, Nothing)
             Else
                 gpu.Place(refPixels, Nothing, Nothing)
-                originMap?.ObserveCells(referenceIndex, gpu.Merge(1.0))
+                ' Erst mischen, dann eintragen: ohne Herkunftskarte wertet ?. auch die Argumente nicht aus.
+                Dim referenceCells = gpu.Merge(1.0)
+                originMap?.ObserveCells(referenceIndex, referenceCells)
             End If
             ' Verbraucht (LaplacianInPlace). Wo der Wurzelbereich der Bezugsaufnahme spaeter noch gebraucht
             ' wird, entsteht er je Punkt neu aus refPixels (FusionValue).
@@ -993,7 +995,9 @@ Namespace Services
                     End If
                     pixels = Nothing
                     report.Brightness = factor.Value
-                    originMap?.ObserveCells(index, gpu.Merge(report.Brightness))
+                    ' Erst mischen, dann eintragen: ohne Herkunftskarte wertet ?. auch die Argumente nicht aus.
+                    Dim cells = gpu.Merge(report.Brightness)
+                    originMap?.ObserveCells(index, cells)
                     If Not withPreview Then Return Nothing
                     Dim state = gpu.ReadCoarseLevels(MergePreviewFrames.LongSide)
                     Return MergeBuildPreview.FromPyramid(state.Bands, state.Weights, FusionGamma, False, asShotNeutral)

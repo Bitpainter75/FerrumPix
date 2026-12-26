@@ -232,7 +232,10 @@ Namespace ViewModels
             Next
             Dim rendered = Await Task.Run(Function() RenderResultLayers(resultPath, start, map, colors, focusStack))
             ' Inzwischen verlassen oder eine andere Reihe geladen: dieses Ergebnis gehoert dort nicht hin.
-            If generation <> _loadGeneration Then Return
+            If generation <> _loadGeneration Then
+                DisposeResultLayers(rendered)
+                Return
+            End If
             checkpoint.ResultBitmap = rendered.Result
             checkpoint.Thumbnail = rendered.Result
             checkpoint.OriginBitmap = rendered.Origin

@@ -38,6 +38,9 @@ Namespace Services
             Public Metadata As PanoramaFrameMetadata
             Public Small As LinearDngImage
             Public Reduction As Integer
+            ''' <summary>Masse der vollen Aufnahme; sie bleiben auch, wenn nur die Kopie behalten wird.</summary>
+            Public FullWidth As Integer
+            Public FullHeight As Integer
         End Class
 
         Private ReadOnly _read As Func(Of String, LinearDngImage)
@@ -104,6 +107,15 @@ Namespace Services
             End SyncLock
         End Function
 
+        ''' <summary>Haben die behaltenen Aufnahmen gleiche Masse, hoch und quer gemischt erlaubt? Den Kopien sieht man
+        ''' einen Unterschied von wenigen Punkten nicht mehr an, der volle Lauf lehnt ihn aber ab.</summary>
+        Friend Function HaveSameFullSize(paths As IReadOnlyList(Of String)) As Boolean
+            SyncLock _lock
+                Return paths.Where(Function(p) _shots.ContainsKey(p)).Select(Function(p) _shots(p)).
+                    Select(Function(s) (Math.Max(s.FullWidth, s.FullHeight), Math.Min(s.FullWidth, s.FullHeight))).Distinct().Count() <= 1
+            End SyncLock
+        End Function
+
         ''' <summary>Die behaltene kleine Fassung einer Aufnahme mit ihren Angaben zur Brennweite; Nothing ohne.</summary>
         Friend Function Find(path As String) As (Frame As PanoramaFrame, Metadata As PanoramaFrameMetadata)
             SyncLock _lock
@@ -123,6 +135,8 @@ Namespace Services
             If result.Frame Is Nothing Then Return Nothing
             result.Frame.Path = path
             result.Reduction = result.Frame.Factor
+            result.FullWidth = result.Frame.Width
+            result.FullHeight = result.Frame.Height
             result.Small = MergePreviewFrames.Downscale(image, result.Reduction)
             result.Metadata = PanoramaFrameMetadata.Read(path)
             Dim answer = (result.Frame, result.Metadata)
