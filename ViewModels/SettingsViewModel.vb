@@ -4156,15 +4156,24 @@ Namespace ViewModels
             End Get
             Set(value As GpuDeviceOption)
                 If value Is Nothing Then Return
-                ' Der Eintrag, der ohnehin gilt: der gespeicherte Schluessel bleibt, wie er ist.
-                If value.Key = _gpuAccelerationDevice OrElse (value.Key.Length > 0 AndAlso value Is SelectedGpuDevice) Then Return
+                ' Der Eintrag, der ohnehin dasteht, ist keine neue Wahl: der gespeicherte Schluessel bleibt, wie er
+                ' ist, auch wenn seine Karte gerade fehlt und deshalb "Automatisch" dasteht.
+                If value.Key = _gpuAccelerationDevice OrElse value Is SelectedGpuDevice Then Return
                 SetGpuDeviceKey(value.Key)
             End Set
         End Property
 
+        ''' <summary>Der gespeicherte Schluessel selbst. Fehlt seine Karte gerade, zeigt
+        ''' <see cref="SelectedGpuDevice"/> einen anderen Eintrag.</summary>
+        Friend ReadOnly Property SavedGpuDeviceKey As String
+            Get
+                Return _gpuAccelerationDevice
+            End Get
+        End Property
+
         ''' <summary>Setzt den gespeicherten Schluessel, auch einen, zu dem gerade kein Eintrag in der Liste
         ''' steht.</summary>
-        Private Sub SetGpuDeviceKey(key As String)
+        Friend Sub SetGpuDeviceKey(key As String)
             If String.Equals(If(key, ""), _gpuAccelerationDevice) Then Return
             _gpuAccelerationDevice = If(key, "")
             Me.RaisePropertyChanged(NameOf(SelectedGpuDevice))

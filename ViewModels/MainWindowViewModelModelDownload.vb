@@ -210,7 +210,7 @@ Namespace ViewModels
             _dialogModelUseGpu = False
             _dialogModelGpuUsable = False
             _dialogModelGpuText = ""
-            _dialogModelOriginalDevice = If(settingsVm?.SelectedGpuDevice?.Key, "")
+            _dialogModelOriginalDevice = If(settingsVm?.SavedGpuDeviceKey, "")
             ApplyModelDialogGpuCard()
             _dialogModelProgress = 0
             _dialogModelStatus = ""
@@ -326,14 +326,11 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsDialogModelGpuCheckable))
         End Sub
 
-        ''' <summary>Abgebrochen beim Fragen: die Karte von vor dem Dialog wieder einsetzen.</summary>
+        ''' <summary>Abgebrochen beim Fragen: die Karte von vor dem Dialog wieder einsetzen, auch eine, die
+        ''' gerade fehlt und deshalb nicht in der Liste steht.</summary>
         Private Sub RestoreModelDialogGpuCard(settingsVm As SettingsViewModel)
             If settingsVm Is Nothing Then Return
-            Dim current = If(settingsVm.SelectedGpuDevice?.Key, "")
-            If String.Equals(current, _dialogModelOriginalDevice, StringComparison.Ordinal) Then Return
-            Dim original = settingsVm.GpuDeviceOptions.FirstOrDefault(
-                Function(o) String.Equals(o.Key, _dialogModelOriginalDevice, StringComparison.Ordinal))
-            If original IsNot Nothing Then settingsVm.SelectedGpuDevice = original
+            settingsVm.SetGpuDeviceKey(_dialogModelOriginalDevice)
             Me.RaisePropertyChanged(NameOf(DialogModelGpuDevice))
         End Sub
 
