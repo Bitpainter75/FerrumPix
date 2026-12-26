@@ -29,6 +29,8 @@ Namespace Services
         ''' <summary>Fuer diese Laeufe hat es nicht geklappt. Versucht wird es erst wieder, wenn alle
         ''' geendet haben und ein neuer beginnt.</summary>
         Private Shared _failed As Boolean
+        ''' <summary>Steigt, wenn nach einer Pause wieder ein Lauf beginnt.</summary>
+        Private Shared _generation As Integer
         Private Shared _workerRunning As Boolean
 
         ''' <summary>Fuer den Pruefstand: setzt die Sperre anstelle des Systems.</summary>
@@ -46,6 +48,7 @@ Namespace Services
                 If _count = 1 Then
                     _reason = If(reason, "")
                     _failed = False
+                    _generation += 1
                 End If
                 StartWorkerIfNeeded()
             End SyncLock
@@ -84,6 +87,7 @@ Namespace Services
             Do
                 Dim toRelease As IDisposable
                 Dim reason As String
+                Dim generation As Integer
                 SyncLock _gate
                     If NothingToDo() Then
                         _workerRunning = False
@@ -91,6 +95,7 @@ Namespace Services
                     End If
                     toRelease = _held
                     reason = _reason
+                    generation = _generation
                 End SyncLock
 
                 Dim acquired As IDisposable = Nothing
@@ -107,7 +112,8 @@ Namespace Services
 
                 SyncLock _gate
                     _held = acquired
-                    If toRelease Is Nothing AndAlso acquired Is Nothing Then _failed = True
+                    ' Der Fehlschlag gilt nur den Laeufen, fuer die versucht wurde; ein seither begonnener versucht es selbst.
+                    If toRelease Is Nothing AndAlso acquired Is Nothing AndAlso generation = _generation Then _failed = True
                 End SyncLock
             Loop
         End Sub

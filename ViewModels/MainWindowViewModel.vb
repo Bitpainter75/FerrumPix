@@ -1052,6 +1052,7 @@ Namespace ViewModels
             Try
                 If folders Is Nothing OrElse folders.Count < FolderCompareGroups.MinFolders OrElse
                    folders.Count > FolderCompareGroups.MaxFolders Then Return
+                Await WaitForViewerCropAsync()
                 If CurrentMode = AppMode.Editor Then
                     If Not Await ConfirmEditorLeaveAsync("den Viewer öffnest") Then Return
                 End If

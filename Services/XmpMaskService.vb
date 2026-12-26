@@ -214,12 +214,15 @@ Namespace Services
                 .Shape = XmpMaskShape.Brush, .Inverted = XmpPresetService.CorrFlag(fields, "MaskInverted", False)}
             For Each item In items
                 Dim paint = XmpRetouchService.Body(item)
+                Dim strokeFields = OwnFields(paint)
+                ' Ein ausgeschalteter Strich wirkt nicht, wie eine ausgeschaltete Maske (TryReadParts).
+                If Not XmpPresetService.CorrFlag(strokeFields, "MaskActive", True) Then Continue For
                 If Not String.Equals(Field(paint, "What"), "Mask/Paint", StringComparison.Ordinal) Then Return Nothing
-                Dim stroke = ReadStroke(paint, OwnFields(paint))
+                Dim stroke = ReadStroke(paint, strokeFields)
                 If stroke Is Nothing Then Return Nothing
                 part.Strokes.Add(stroke)
             Next
-            Return part
+            Return If(part.Strokes.Count = 0, Nothing, part)
         End Function
 
         ''' <summary>Ein Strich: "d x y" (aeltere Kataloge "M x y") setzt einen Tupfer; "r r", "f f" und

@@ -308,7 +308,7 @@ Namespace Services
                                          TargetPathFor(paths(0), FileSuffix, FocusStackImageInput.ResultExtension), targetPath)
                     Dim keepDisplay As Action(Of SkiaSharp.SKBitmap, Byte()) =
                         Sub(written, icc) outcome.DisplaySource = DisplaySourceOf(written, icc, options.DisplayLongSide)
-                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath, written:=If(options.DisplayLongSide > 0, keepDisplay, Nothing)) Then
+                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath, cancellation, written:=If(options.DisplayLongSide > 0, keepDisplay, Nothing)) Then
                         cancellation.ThrowIfCancellationRequested()
                         Return outcome
                     End If

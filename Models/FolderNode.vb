@@ -267,6 +267,8 @@ Namespace Models
             Public Entries As List(Of FolderEntry)
             ''' Der Ordner liess sich nicht lesen; Entries ist dann leer und sagt nichts aus.
             Public Failed As Boolean
+            ''' Ein Lesefehler, der vergehen kann, kein fehlendes Recht.
+            Public Transient As Boolean
         End Structure
 
         ''' <summary>Der lesende Teil: fragt Laufwerk, Platte und Katalog, fasst keinen Knoten an und
@@ -281,7 +283,7 @@ Namespace Models
             ' leeren Einhaengeort, schlimmstenfalls haengt er.
             Dim ownState = FolderListing.StateOf(folderPath)
             Dim wanted As List(Of FolderEntry)
-            Dim failed = False
+            Dim failed = False, transient = False
             Try
                 ' Die Kinder eines erreichbaren Ordners kommen von der Platte, dazu die, die nur
                 ' noch der Katalog kennt (abgezogenes Laufwerk, geloeschter Ordner); jedes mit
@@ -293,8 +295,9 @@ Namespace Models
             Catch ex As IOException
                 wanted = New List(Of FolderEntry)()
                 failed = True
+                transient = True
             End Try
-            Return New ChildListing With {.State = ownState, .Entries = wanted, .Failed = failed}
+            Return New ChildListing With {.State = ownState, .Entries = wanted, .Failed = failed, .Transient = transient}
         End Function
 
         ''' <summary>Der schreibende Teil, auf dem Anzeigefaden: gleicht die Unterknoten mit dem
@@ -311,6 +314,11 @@ Namespace Models
             ' die Ansicht bei tausenden Unterordnern nach jedem neu auf.
             If Not Children.Any(Function(c) Not String.IsNullOrEmpty(c.FullPath)) Then
                 If Children.Count = 0 AndAlso wanted.Count = 0 Then Return
+                ' Ein voruebergehender Lesefehler: der Platzhalter bleibt, der Ordner saehe sonst leer aus.
+                If listing.Transient Then
+                    _childrenLoaded = False
+                    Return
+                End If
                 DirectCast(Children, BulkObservableCollection(Of FolderNode)).ReplaceAll(wanted.Select(Function(w) CreateChild(w)).ToList())
                 Return
             End If

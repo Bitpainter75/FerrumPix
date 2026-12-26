@@ -1651,7 +1651,7 @@ Namespace Services
                     ' Objektivkorrektur (die gibt es nur fuer das Kamera-RGB einer RAW) und ohne Rezept.
                     Dim imageTarget = If(String.IsNullOrWhiteSpace(targetPath),
                                          HdrMergeService.TargetPathFor(paths(0), FileSuffix, FocusStackImageInput.ResultExtension), targetPath)
-                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath) Then
+                    If Not FocusStackImageInput.WriteResult(imageTarget, image, referencePath, cancellation) Then
                         cancellation.ThrowIfCancellationRequested()
                         Return outcome
                     End If
