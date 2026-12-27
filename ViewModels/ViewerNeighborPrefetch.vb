@@ -478,14 +478,17 @@ Namespace ViewModels
             job.Completion.TrySetResult(True)
         End Sub
 
-        ''' <summary>Fuellt nach den Zielen den 16-Bit-Zwischenspeicher fuer das gezeigte Bild. Weicht
+        ''' <summary>Fuellt nach den Zielen den 16-Bit-Zwischenspeicher fuer das gezeigte Bild und
+        ''' entwickelt daraus das Arbeitsbild des Editors (EditorRawWarm.FinishForOpening). Weicht
         ''' wie ein Vorlauf, und nur solange es noch das gezeigte ist.</summary>
         Private Sub RunWarm(path As String)
             Try
                 Interlocked.Increment(WarmCount)
                 Dim filled = DecodeGate.RunYielding(
                     Function() RawDecodeService.WarmRawCache(path, Function() IsWarmWanted(path)))
-                DiagnosticLogService.LogAlways("Viewer.Prefetch", $"Editor vorgewaermt={filled} file={IO.Path.GetFileName(path)}")
+                Dim outcome = "nicht begonnen"
+                If filled Then outcome = DecodeGate.RunYielding(Function() EditorRawWarm.FinishForOpening(path, Function() IsWarmWanted(path)))
+                DiagnosticLogService.LogAlways("Viewer.Prefetch", $"Editor vorgewaermt={filled}; Arbeitsbild {outcome} file={IO.Path.GetFileName(path)}")
             Catch ex As Exception
                 DiagnosticLogService.LogException("Viewer.Prefetch", ex)
             End Try

@@ -221,6 +221,18 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Dieselbe Frage fuer die Rechenfaeden einer Schleife: die Klammer gehoert dem
+        ''' aufrufenden Faden, er holt die Frage (<see cref="_stillWanted"/>) vor der Schleife. Ohne
+        ''' Klammer (Nothing) wird immer zu Ende gerechnet.</summary>
+        Private Shared Function StillNeeded(check As Func(Of Boolean)) As Boolean
+            If check Is Nothing Then Return True
+            Try
+                Return check()
+            Catch
+                Return True
+            End Try
+        End Function
+
         ''' <summary>Laeuft IM nativen Aufruf, meist auf dem festen Rechenfaden
         ''' (RawDecodeServiceComputeThread.vb). Darf nichts werfen; im Zweifel weiterrechnen.</summary>
         Private Shared Function OnLibRawProgress(data As IntPtr, stage As Integer, iteration As Integer, expected As Integer) As Integer
@@ -1367,7 +1379,14 @@ Namespace Services
                                                 lens As LensDataService.Korrektur) As SKBitmap
             If image Is Nothing Then Return Nothing
             If lens Is Nothing OrElse Not lens.HasDistortion Then Return image
-            Dim entzerrt = RemoveDistortion(image, lens)
+            Dim entzerrt As SKBitmap
+            Try
+                entzerrt = RemoveDistortion(image, lens)
+            Catch
+                ' Auch beim Abbruch (RunWhileWanted) ist das uebergebene Bild verbraucht.
+                image.Dispose()
+                Throw
+            End Try
             If entzerrt Is Nothing Then Return image
             image.Dispose()
             Return entzerrt
@@ -1483,9 +1502,14 @@ Namespace Services
             ' voneinander unabhaengig, es braucht keine Sperre. Der Grund: die Schleife rechnet je
             ' Pixel eine Wurzel und ein Polynom, und bei 45 MP dauerte sie auf einem Kern so lange,
             ' dass ein Objektivwechsel spuerbar stand.
-            Parallel.For(0, height,
+            Dim stillWanted = _stillWanted
+            Dim finished = Parallel.For(0, height,
                 Function() New Byte(width * 4 - 1) {},
                 Function(y As Integer, state As ParallelLoopState, output As Byte()) As Byte()
+                    If (y And 31) = 0 AndAlso Not StillNeeded(stillWanted) Then
+                        state.Stop()
+                        Return output
+                    End If
                     Dim dy = (y - cy) / zoom
                     Dim z = 0
                     For x = 0 To width - 1
@@ -1510,6 +1534,10 @@ Namespace Services
                 End Function,
                 Sub(output As Byte())
                 End Sub)
+            If Not finished.IsCompleted Then
+                target.Dispose()
+                Throw New OperationCanceledException()
+            End If
             Return target
         End Function
 
@@ -3007,6 +3035,16 @@ Namespace Services
             Return New Single() {1, 0, 0, 0, 1, 0, 0, 0, 1}
         End Function
 
+        ''' <summary>Wie viele Bildpunkte die linearen Daten dieser Datei im 16-Bit-Zwischenspeicher
+        ''' haben, 0 ohne passende Daten.</summary>
+        Friend Shared Function RawCachePixelsFor(path As String) As Long
+            If Not HasRawCacheFor(path) Then Return 0
+            SyncLock _cacheLock
+                If Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return 0
+                Return CLng(Cache.RawWidth) * Cache.RawHeight
+            End SyncLock
+        End Function
+
         ''' <summary>Liegen die linearen Daten dieser Datei schon im 16-Bit-Zwischenspeicher, mit
         ''' derselben Aenderungszeit, demselben Demosaic, demselben Entklemmen und denselben
         ''' Kameramatrizen?</summary>
@@ -3297,6 +3335,11 @@ Namespace Services
                 KeepCapturedDeep(deep)
                 deep = Nothing
                 Return bitmap
+            Catch ex As OperationCanceledException
+                ' Ergebnis nicht mehr gebraucht: kein Fehler, das halbe Bild geht weg.
+                deep?.Dispose()
+                bitmap.Dispose()
+                Return Nothing
             Catch ex As Exception
                 DiagnosticLogService.LogException("RawDecodeService.BuildFrom16Bit", ex)
                 deep?.Dispose()
@@ -4228,6 +4271,8 @@ Namespace Services
                         DiagnosticLogService.LogAlways("RawDecodeService.RawCache", "Treffer, LibRaw uebersprungen")
                         Return reused
                     End If
+                    ' Abgebrochen beim Umsetzen, weil niemand das Bild mehr braucht: nicht von vorn beginnen.
+                    If IsAbandoned() Then Return Nothing
                     DiagnosticLogService.LogAlways("RawDecodeService.RawCache", "kein Treffer, LibRaw laeuft")
                 Catch
                     ' Nicht lesbare Aenderungszeit heisst nur: kein Treffer. Der Decode laeuft.
@@ -5316,9 +5361,15 @@ Namespace Services
             Dim bandCount = (height + BandRows - 1) \ BandRows
             ' Die Puffer gehoeren dem Faden und gehen von Band zu Band weiter: je Band frisch angelegt
             ' waren es bei 40 Megapixeln rund 80 MB Speichermuell je Umsetzung.
-            Parallel.For(0, bandCount,
+            ' Braucht niemand mehr das Bild (RunWhileWanted), hoert der Lauf zwischen zwei Baendern auf.
+            Dim stillWanted = _stillWanted
+            Dim finished = Parallel.For(0, bandCount,
                 Function() New BandBuffers(width, ringSize, onDeepRow IsNot Nothing),
                 Function(band As Integer, state As ParallelLoopState, buffers As BandBuffers) As BandBuffers
+                    If Not StillNeeded(stillWanted) Then
+                        state.Stop()
+                        Return buffers
+                    End If
                     Dim ring = buffers.Ring
                     Dim stored = buffers.Stored
                     Dim ringRow = buffers.RingRow
@@ -5611,6 +5662,7 @@ Namespace Services
                 End Function,
                 Sub(buffers As BandBuffers)
                 End Sub)
+            If Not finished.IsCompleted Then Throw New OperationCanceledException()
             If fringeKey IsNot Nothing Then FringePlane.Put(fringeOwner, fringeKey, If(fringe, fringeFill))
         End Sub
 

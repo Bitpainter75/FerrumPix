@@ -7,7 +7,9 @@
   runs in the background.
 - **Sliders react sooner.** The picture now follows from the first movement of a slider instead of after a short pause.
 - **Haze is faster while you drag.** This also applies to sharpness, grain and vignette when haze is already set.
-- **RAW files open a little faster in the editor.** Opening them also causes less work for the memory.
+- **RAW files open faster in the editor.** A RAW file selected in the gallery is now prepared sooner and completely,
+  as long as enough memory is free. If you wait a few seconds before opening it, it appears almost at once. Opening
+  a file without this preparation is also a little faster.
 - **AI functions check the free memory of the graphics card first.** If other programs are using it, FerrumPix frees
   its own unused models, then works in smaller steps where the result stays the same, and only then switches to the
   processor. Once there is enough memory again, the card is used again without a restart.

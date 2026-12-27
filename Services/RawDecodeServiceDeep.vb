@@ -288,6 +288,9 @@ Namespace Services
                               magentaRecovery:=magentaRecovery, brightColor:=brightColor, profileRequest:=profileRequest,
                               fraction:=fraction)
                 Return bitmap
+            Catch ex As OperationCanceledException
+                bitmap.Dispose()
+                Return Nothing
             Catch ex As Exception
                 DiagnosticLogService.LogException("RawDecodeService.BuildDeepFrom16Bit", ex)
                 bitmap.Dispose()

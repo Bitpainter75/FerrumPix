@@ -1094,6 +1094,18 @@ Namespace ViewModels
             End Try
         End Function
 
+        ''' Der letzte Lauf von LoadInBackground.
+        Private _backgroundLoad As Task
+
+        ''' <summary>Holt die Leiste gerade noch Aufnahmedaten oder das Analysebild zum gezeigten
+        ''' Element? Das Vorentwickeln fuer den Editor laesst ihr den Vortritt
+        ''' (GalleryViewModelEditorWarm). Auf dem Anzeigefaden gefragt.</summary>
+        Friend ReadOnly Property IsLoadingInBackground As Boolean
+            Get
+                Return _backgroundLoad IsNot Nothing AndAlso Not _backgroundLoad.IsCompleted
+            End Get
+        End Property
+
         ''' <summary>Alles, was Arbeit kostet, laeuft NUR bei offener Info-Leiste in der Ansicht, die
         ''' gerade auf dem Schirm steht.
         '''
@@ -1110,7 +1122,7 @@ Namespace ViewModels
             End If
 
             Dim istServerbild = item IsNot Nothing AndAlso item.IsRemoteAsset
-            Task.Run(Async Function()
+            _backgroundLoad = Task.Run(Async Function()
                          ' Ein Serverbild hat keine lokale Datei. Aufnahmedaten und Histogramm
                          ' brauchen eine - der Betrachter holt sie sich deshalb in den Temp-Ordner,
                          ' und hier geschieht dasselbe. ABER erst nach der Wartezeit und nur bei
