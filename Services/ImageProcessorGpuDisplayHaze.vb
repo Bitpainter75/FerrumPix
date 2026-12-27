@@ -172,7 +172,7 @@ Namespace Services
             Return New DisplayFrame With {
                 .Base = frame.Base, .Chain = frame.Chain, .Table = frame.Table, .Dither = frame.Dither,
                 .CubeA = frame.CubeA, .CubeB = frame.CubeB, .Guide = frame.Guide, .LocalBaseImage = frame.LocalBaseImage,
-                .LocalBase = frame.LocalBase, .GpuGrid = frame.GpuGrid, .Width = frame.Width, .Height = frame.Height,
+                .LocalBase = frame.LocalBase, .GpuGrid = frame.GpuGrid, .CardBase = frame.CardBase, .Width = frame.Width, .Height = frame.Height,
                 .Premul = frame.Premul, .Sequence = frame.Sequence,
                 .Stages = frame.Stages.TakeWhile(Function(s) Not String.Equals(s.Name, DisplayHazeStage, StringComparison.Ordinal)).ToList()}
         End Function
