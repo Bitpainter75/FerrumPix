@@ -2,6 +2,9 @@
 
 ### Changes
 
+- **Set the location with a pin on the map.** The "Set location" dialog now shows a map: click to set the pin, drag it
+  to move it. Typing coordinates or a place name moves the pin as well. If the map is off, you can turn it on right in
+  the dialog.
 - **No more pause at the first slider.** The first time you moved a light or color slider after starting FerrumPix on
   Linux, the picture could freeze for about a second when the graphics card was in use. The preparation for this now
   runs in the background.

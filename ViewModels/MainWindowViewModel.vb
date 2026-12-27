@@ -4606,6 +4606,69 @@ Namespace ViewModels
         Private _dialogPlaceLabel As String = ""
         Private _dialogPlaceTargetSummary As String = ""
         Private _dialogPlaceSearchToken As CancellationTokenSource
+        Private _dialogPlaceMap As PlaceMapViewModel
+        Private _dialogPlaceMapRequested As Boolean
+
+        ''' <summary>Der zuletzt gesetzte Aufnahmeort, gesetzt oder eingefuegt. Dort oeffnet die Karte
+        ''' des Dialogs, wenn das Bild noch keinen Ort hat. Gilt nur bis zum Beenden.</summary>
+        Friend Property LastSetPlace As MapCoordinate
+
+        ''' <summary>Die Karte des Ortsdialogs. Nothing, solange die Kartenansicht nicht freigegeben
+        ''' oder der Dialog zu ist.</summary>
+        Public Property DialogPlaceMap As PlaceMapViewModel
+            Get
+                Return _dialogPlaceMap
+            End Get
+            Private Set(value As PlaceMapViewModel)
+                If _dialogPlaceMap Is value Then Return
+                _dialogPlaceMap = value
+                Me.RaisePropertyChanged()
+                Me.RaisePropertyChanged(NameOf(HasDialogPlaceMap))
+                Me.RaisePropertyChanged(NameOf(IsDialogPlaceMapHintVisible))
+                Me.RaisePropertyChanged(NameOf(DialogWidth))
+            End Set
+        End Property
+
+        Public ReadOnly Property HasDialogPlaceMap As Boolean
+            Get
+                Return _dialogPlaceMap IsNot Nothing
+            End Get
+        End Property
+
+        ''' <summary>Was man mit der Karte tun kann, an der Stelle der Ergebniszeile, solange es noch
+        ''' kein Ergebnis gibt.</summary>
+        Public ReadOnly Property IsDialogPlaceMapHintVisible As Boolean
+            Get
+                Return HasDialogPlaceMap AndAlso Not HasDialogPlace
+            End Get
+        End Property
+
+        ''' <summary>Der Knopf "Karte einschalten". Die Rueckfrage ist selbst ein Dialog, und es gibt
+        ''' immer nur einen: der Ortsdialog tritt fuer sie ab und kommt danach mit seinem Stand wieder
+        ''' (<see cref="ShowSetPlaceAsync"/>).</summary>
+        Public ReadOnly Property EnableDialogPlaceMapCommand As ICommand =
+            ReactiveCommand.Create(Sub()
+                                       If Not DialogShowsSetPlace OrElse Not IsDialogOpen Then Return
+                                       _dialogPlaceMapRequested = True
+                                       CompleteDialog(Nothing)
+                                   End Sub)
+
+        Private Function CreatePlaceMap() As PlaceMapViewModel
+            Return New PlaceMapViewModel(MapTileService.NormalizeTemplate(AppSettingsService.Load().MapTileUrl),
+                                         LastSetPlace, AddressOf TakePlaceFromMap) With {.Pin = CurrentDialogPlace()}
+        End Function
+
+        ''' <summary>Die Nadel wurde gesetzt: ihre Stelle geht ins Feld, und von dort laeuft alles wie
+        ''' beim Tippen.</summary>
+        Private Sub TakePlaceFromMap(place As MapCoordinate)
+            If place Is Nothing Then Return
+            DialogPlaceQuery = GeotagService.FormatForInput(place.Latitude, place.Longitude)
+        End Sub
+
+        Private Function CurrentDialogPlace() As MapCoordinate
+            If Not HasDialogPlace Then Return Nothing
+            Return New MapCoordinate(_dialogPlaceLatitude.Value, _dialogPlaceLongitude.Value)
+        End Function
 
         ''' <summary>Das eine Feld. Jede Aenderung stoesst die Auswertung an.</summary>
         Public Property DialogPlaceQuery As String
@@ -4715,6 +4778,8 @@ Namespace ViewModels
         Private _dialogPlaceSearchedEmpty As Boolean
 
         Private Sub RaisePlaceDialogProperties()
+            If _dialogPlaceMap IsNot Nothing Then _dialogPlaceMap.Pin = CurrentDialogPlace()
+            Me.RaisePropertyChanged(NameOf(IsDialogPlaceMapHintVisible))
             Me.RaisePropertyChanged(NameOf(DialogPlacePreview))
             Me.RaisePropertyChanged(NameOf(HasDialogPlace))
             Me.RaisePropertyChanged(NameOf(HasDialogPlaceMatches))
@@ -4819,12 +4884,26 @@ Namespace ViewModels
             ' die Vorschau steht sofort da.
             If Not String.IsNullOrWhiteSpace(initialQuery) Then DialogPlaceQuery = initialQuery
 
-            Dim result = Await ShowDialogAsync(AppDialogKind.SetPlace,
-                                               "Aufnahmeort setzen",
-                                               "Tippe eine Koordinate oder einen Ortsnamen. Die Ortssuche läuft auf diesem Gerät.",
-                                               "",
-                                               "Setzen",
-                                               "Abbrechen")
+            _dialogPlaceMapRequested = False
+            If AppSettingsService.Load().MapViewEnabled Then DialogPlaceMap = CreatePlaceMap()
+            Dim result As String = Nothing
+            Try
+                Do
+                    result = Await ShowDialogAsync(AppDialogKind.SetPlace,
+                                                   "Aufnahmeort setzen",
+                                                   "Tippe eine Koordinate oder einen Ortsnamen. Die Ortssuche läuft auf diesem Gerät.",
+                                                   "",
+                                                   "Setzen",
+                                                   "Abbrechen")
+                    If Not _dialogPlaceMapRequested Then Exit Do
+                    ' "Karte einschalten": erst die Rueckfrage, dann derselbe Dialog mit demselben Stand,
+                    ' nach einem Ja mit Karte.
+                    _dialogPlaceMapRequested = False
+                    If Await Settings.AskAndEnableMapViewAsync() Then DialogPlaceMap = CreatePlaceMap()
+                Loop
+            Finally
+                DialogPlaceMap = Nothing
+            End Try
             _dialogPlaceSearchToken?.Cancel()
             _dialogPlaceSearchToken = Nothing
             If result Is Nothing Then Return Nothing
@@ -5129,7 +5208,8 @@ Namespace ViewModels
                 If DialogShowsCaptureDate Then Return 570
                 ' Aufnahmeort in derselben Breite: die beiden Metadaten-Dialoge stehen im selben
                 ' Untermenue nebeneinander und sollen nicht unterschiedlich breit aufgehen.
-                If DialogShowsSetPlace Then Return 570
+                ' Mit Karte breiter: auf 570 sieht man von einer Stadt zu wenig, um sich zurechtzufinden.
+                If DialogShowsSetPlace Then Return If(HasDialogPlaceMap, 720, 570)
                 ' Titel und Beschreibung: dasselbe Untermenue, dieselbe Breite. Die Beschreibung
                 ' ist mehrzeilig und braucht die Breite fuer lesbare Zeilen.
                 If DialogShowsImageDescription Then Return 570

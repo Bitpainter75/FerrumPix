@@ -5841,6 +5841,15 @@
   <data name="Kartenkacheln_konnten_nicht_geladen_werden_1e5b70b6" xml:space="preserve">
     <value>Map tiles could not be loaded.</value>
   </data>
+  <data name="Karte_einschalten_a2c37f8e" xml:space="preserve">
+    <value>Turn on map</value>
+  </data>
+  <data name="Auf_einer_Karte_l_sst_sich_der_Ort_auch_anklicke_aa3360d4" xml:space="preserve">
+    <value>On a map, you can also click the location.</value>
+  </data>
+  <data name="Ein_Klick_auf_die_Karte_setzt_die_Nadel_Ziehen_v_4125e8c7" xml:space="preserve">
+    <value>Click the map to set the pin, drag to move it.</value>
+  </data>
   <data name="ArcFace_ResNet100_13907a88" xml:space="preserve">
     <value>ArcFace ResNet100</value>
   </data>

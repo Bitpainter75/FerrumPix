@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:FerrumPix.Controls"
+             xmlns:vm="clr-namespace:FerrumPix.ViewModels"
              x:Class="FerrumPix.Views.SetPlaceDialogView">
 
     <StackPanel Spacing="10">
@@ -82,6 +83,92 @@
                    Foreground="{DynamicResource FP.Text.Muted}"
                    FontSize="{DynamicResource FP.Font.Small}"
                    TextWrapping="Wrap"/>
+
+        <!-- DIE KARTE. Ihr Steuerelement entsteht erst aus DialogPlaceMap, und das gibt es nur bei
+             freigegebener Kartenansicht: ohne Zustimmung ist nichts da, das eine Kachel holen
+             könnte. Die Höhe richtet sich nach dem Fenster (SetPlaceDialogView.UpdateMapHeight). -->
+        <ContentControl x:Name="SetPlaceMapHost"
+                        Content="{Binding DialogPlaceMap}"
+                        IsVisible="{Binding HasDialogPlaceMap}"
+                        Focusable="False"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch">
+            <ContentControl.DataTemplates>
+                <DataTemplate DataType="{x:Type vm:PlaceMapViewModel}">
+                    <Grid>
+                        <Border CornerRadius="6" ClipToBounds="True">
+                            <icons:PhotoMapControl PinEnabled="True"
+                                                   StartPlace="{Binding StartPlace}"
+                                                   Pin="{Binding Pin, Mode=OneWay}"
+                                                   PinCommand="{Binding PlacePinCommand}"
+                                                   ZoomLevel="{Binding Zoom}"
+                                                   TileUrl="{Binding TileUrl}"
+                                                   FailureText="{Binding FailureText}"
+                                                   Background="{DynamicResource FP.Bg.Input}"
+                                                   AccentBrush="{DynamicResource FP.Accent}"/>
+                        </Border>
+                        <!-- Focusable=False: ein Klick nimmt dem Feld den Fokus nicht weg, und mit der
+                             Tastatur zoomt die Karte selbst über Plus und Minus. -->
+                        <StackPanel HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Margin="10"
+                                    Spacing="4">
+                            <Border Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6">
+                                <Button Classes="ghost" Width="32" Height="32" Padding="0" Focusable="False"
+                                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                        Command="{Binding ZoomInCommand}" ToolTip.Tip="Vergrößern">
+                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus.svg" Width="16" Height="16"/>
+                                </Button>
+                            </Border>
+                            <Border Background="{DynamicResource FP.Bg.Panel}" CornerRadius="6">
+                                <Button Classes="ghost" Width="32" Height="32" Padding="0" Focusable="False"
+                                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                        Command="{Binding ZoomOutCommand}" ToolTip.Tip="Verkleinern">
+                                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/minus.svg" Width="16" Height="16"/>
+                                </Button>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ContentControl.DataTemplates>
+        </ContentControl>
+
+        <!-- Karte nicht freigegeben: an ihrer Stelle der Weg dorthin. Gefragt wird wie in den
+             Einstellungen. -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding !HasDialogPlaceMap}">
+            <TextBlock Text="Auf einer Karte lässt sich der Ort auch anklicken."
+                       Foreground="{DynamicResource FP.Text.Secondary}"
+                       FontSize="{DynamicResource FP.Font.Small}"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap"/>
+            <Button Grid.Column="1"
+                    x:Name="SetPlaceEnableMapButton"
+                    Command="{Binding EnableDialogPlaceMapCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-trifold.svg"
+                                   Width="18" Height="18"
+                                   VerticalAlignment="Center"/>
+                    <TextBlock Text="Karte einschalten" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- So hoch wie die Ergebniszeile, die an ihre Stelle tritt: der Dialog springt beim ersten
+             Klick auf die Karte nicht. -->
+        <Border IsVisible="{Binding IsDialogPlaceMapHintVisible}"
+                BorderBrush="{DynamicResource FP.Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10,8">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/map-pin-simple.svg"
+                               Width="18" Height="18"
+                               VerticalAlignment="Center"/>
+                <TextBlock Text="Ein Klick auf die Karte setzt die Nadel, Ziehen verschiebt sie."
+                           Foreground="{DynamicResource FP.Text.Secondary}"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
 
         <!-- Was tatsächlich geschrieben wird, sobald es feststeht. -->
         <Border IsVisible="{Binding HasDialogPlace}"

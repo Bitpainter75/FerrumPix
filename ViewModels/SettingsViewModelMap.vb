@@ -44,8 +44,11 @@ Namespace ViewModels
             End Set
         End Property
 
-        Private Async Function AskAndEnableMapViewAsync() As Task
-            If _mapConsentPending OrElse _mainVm Is Nothing Then Return
+        ''' <summary>Die Rückfrage vor dem Einschalten, und bei einem Ja der Schalter dazu. Gerufen vom
+        ''' Schalter der Einstellungen und vom Dialog "Aufnahmeort setzen": wer die Karte dort
+        ''' einschaltet, liest dieselbe Auskunft. Gibt zurück, ob zugestimmt wurde.</summary>
+        Friend Async Function AskAndEnableMapViewAsync() As Task(Of Boolean)
+            If _mapConsentPending OrElse _mainVm Is Nothing Then Return False
             _mapConsentPending = True
             Try
                 Dim confirmed = Await _mainVm.ShowConfirmAsync(
@@ -55,8 +58,10 @@ Namespace ViewModels
                         LocalizationService.T("Einmal geladene Kacheln bleiben auf diesem Gerät gespeichert, bis Sie den Kartenspeicher leeren."),
                     "Einschalten", "Abbrechen")
                 If confirmed Then ApplyMapViewEnabled(True)
+                Return confirmed
             Catch ex As Exception
                 DiagnosticLogService.LogException("Settings.MapViewConsent", ex)
+                Return False
             Finally
                 _mapConsentPending = False
             End Try
@@ -138,10 +143,12 @@ Namespace ViewModels
 
         Private Sub SaveMapSettings()
             Dim enabled = _mapViewEnabled
-            Dim url = MapTileService.NormalizeTemplate(_mapTileUrl)
+            Dim url = _mapTileUrl
+            ' Steht im Feld gerade eine ungültige Adresse, bleibt die zuletzt gespeicherte stehen.
+            Dim urlIsValid = MapTileService.IsValidTemplate(url)
             UpdateChangedSettings(Sub(s)
                                           s.MapViewEnabled = enabled
-                                          s.MapTileUrl = url
+                                          If urlIsValid Then s.MapTileUrl = url
                                       End Sub)
             _mainVm?.Gallery?.RefreshMapSettings()
         End Sub

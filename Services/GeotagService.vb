@@ -265,6 +265,13 @@ Namespace Services
             Return $"{latitude:F5}°, {longitude:F5}°"
         End Function
 
+        ''' <summary>Die Koordinate fuer das Feld im Dialog "Aufnahmeort setzen": sechs
+        ''' Nachkommastellen, immer mit Punkt, damit das Komma dazwischen die Trennung bleibt.</summary>
+        Public Shared Function FormatForInput(latitude As Double, longitude As Double) As String
+            Return latitude.ToString("0.000000", Globalization.CultureInfo.InvariantCulture) & ", " &
+                   longitude.ToString("0.000000", Globalization.CultureInfo.InvariantCulture)
+        End Function
+
         ''' <summary>True, wenn die Koordinate ueberhaupt eine sein kann. Ein vertauschtes
         ''' Breiten-/Laengenpaar faellt damit nicht auf, ein Tippfehler um eine Stelle schon.</summary>
         Public Shared Function IsValidCoordinate(latitude As Double, longitude As Double) As Boolean

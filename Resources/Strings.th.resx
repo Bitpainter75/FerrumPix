@@ -5838,6 +5838,15 @@
   <data name="Kartenkacheln_konnten_nicht_geladen_werden_1e5b70b6" xml:space="preserve">
     <value>โหลดไทล์แผนที่ไม่ได้</value>
   </data>
+  <data name="Karte_einschalten_a2c37f8e" xml:space="preserve">
+    <value>เปิดแผนที่</value>
+  </data>
+  <data name="Auf_einer_Karte_l_sst_sich_der_Ort_auch_anklicke_aa3360d4" xml:space="preserve">
+    <value>บนแผนที่ คุณคลิกเลือกตำแหน่งได้ด้วย</value>
+  </data>
+  <data name="Ein_Klick_auf_die_Karte_setzt_die_Nadel_Ziehen_v_4125e8c7" xml:space="preserve">
+    <value>คลิกบนแผนที่เพื่อปักหมุด ลากเพื่อย้ายหมุด</value>
+  </data>
   <data name="ArcFace_ResNet100_13907a88" xml:space="preserve">
     <value>ArcFace ResNet100</value>
   </data>

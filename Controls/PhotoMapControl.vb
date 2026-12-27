@@ -31,7 +31,7 @@ Namespace Controls
     '''
     ''' <para>Die Namensnennung "© OpenStreetMap contributors" steht immer unten rechts; ein
     ''' Klick darauf öffnet die Lizenzseite.</para></summary>
-    Public Class PhotoMapControl
+    Partial Public Class PhotoMapControl
         Inherits Control
 
         Public Const AttributionText As String = "© OpenStreetMap contributors"
@@ -215,6 +215,7 @@ Namespace Controls
             ' Wer die Ansicht verlaesst und wiederkommt, erwartet einen neuen Versuch.
             _failed.Clear()
             ClearTiles()
+            _pinFollowTimer?.Stop()
             MyBase.OnDetachedFromVisualTree(e)
         End Sub
 
@@ -243,6 +244,8 @@ Namespace Controls
                 _failed.Clear()
                 ClearTiles()
                 InvalidateVisual()
+            Else
+                OnPinPropertyChanged(change)
             End If
         End Sub
 
@@ -276,6 +279,7 @@ Namespace Controls
 
         Private Sub FitToPoints(size As Size)
             _userMoved = False
+            If PinEnabled AndAlso FitToPin(size) Then Return
             Dim points = Me.Points
             If points Is Nothing OrElse points.Count = 0 Then
                 _zoom = 2
@@ -422,6 +426,9 @@ Namespace Controls
         ' ------------------------------------------------------------------------------------
 
         Public Overrides Sub Render(context As DrawingContext)
+            ' Avalonia zeichnet auch ein verdecktes Element, wenn es sich fuer ungueltig erklaert, und
+            ' beim Zeichnen werden Kacheln geholt. Fuer einen geschlossenen Dialog nicht.
+            If PinEnabled AndAlso Not IsEffectivelyVisible Then Return
             Dim size = Bounds.Size
             context.FillRectangle(Background, New Rect(size))
             If size.Width <= 0 OrElse size.Height <= 0 Then Return
@@ -435,10 +442,12 @@ Namespace Controls
 
             DrawTiles(context, size)
             DrawClusters(context, size)
+            If PinEnabled Then DrawPin(context, size)
             DrawAttribution(context, size)
             If _failed.Count > 0 AndAlso Not String.IsNullOrEmpty(FailureText) Then
                 DrawLabel(context, FailureText, New Point(10, 10), alignRight:=False)
             End If
+            If PinEnabled Then DrawFocusFrame(context, size)
         End Sub
 
         Private Sub DrawTiles(context As DrawingContext, size As Size)
@@ -701,6 +710,7 @@ Namespace Controls
             _dragOriginY = _originY
             _isDragging = True
             _moved = False
+            If PinEnabled Then BeginPinPress(e)
             e.Pointer.Capture(Me)
             e.Handled = True
         End Sub
@@ -714,6 +724,10 @@ Namespace Controls
                 Dim dy = position.Y - _dragStart.Y
                 If Not _moved AndAlso Math.Abs(dx) + Math.Abs(dy) < DragThreshold Then Return
                 _moved = True
+                If _pinGrabbed Then
+                    DragPin(position)
+                    Return
+                End If
                 _userMoved = True
                 _originX = _dragOriginX - dx
                 _originY = _dragOriginY - dy
@@ -723,7 +737,8 @@ Namespace Controls
             End If
             Dim hovered = HitCluster(position)
             Dim overAttribution = _attributionRect.Contains(position)
-            Cursor = If(hovered IsNot Nothing OrElse overAttribution, New Cursor(StandardCursorType.Hand), Cursor.Default)
+            Dim overPin = PinEnabled AndAlso HitPin(position).HasValue
+            Cursor = If(hovered IsNot Nothing OrElse overAttribution OrElse overPin, New Cursor(StandardCursorType.Hand), Cursor.Default)
             If hovered IsNot _hoverCluster Then
                 _hoverCluster = hovered
                 InvalidateVisual()
@@ -734,11 +749,21 @@ Namespace Controls
             MyBase.OnPointerReleased(e)
             If Not _isDragging Then Return
             _isDragging = False
+            ' Vor dem Freigeben merken: es meldet sich als verlorener Zeiger und verwirft den Zug.
+            Dim dropped = _draggedPin
             e.Pointer.Capture(Nothing)
+            If dropped IsNot Nothing Then
+                PublishPin(dropped)
+                Return
+            End If
             If _moved Then Return
             Dim position = e.GetPosition(Me)
             If _attributionRect.Contains(position) Then
                 ShellOpenService.Open(AttributionUrl, "PhotoMap.Attribution")
+                Return
+            End If
+            If PinEnabled Then
+                ClickForPin(position)
                 Return
             End If
             Dim cluster = HitCluster(position)
@@ -751,6 +776,10 @@ Namespace Controls
         Protected Overrides Sub OnPointerCaptureLost(e As PointerCaptureLostEventArgs)
             MyBase.OnPointerCaptureLost(e)
             _isDragging = False
+            If _draggedPin IsNot Nothing Then
+                _draggedPin = Nothing
+                InvalidateVisual()
+            End If
         End Sub
 
         Protected Overrides Sub OnPointerWheelChanged(e As PointerWheelEventArgs)
@@ -774,7 +803,7 @@ Namespace Controls
         Protected Overrides Sub OnDoubleTapped(e As TappedEventArgs)
             MyBase.OnDoubleTapped(e)
             If HitCluster(e.GetPosition(Me)) IsNot Nothing Then Return
-            ZoomAt(e.GetPosition(Me), 1)
+            ZoomAt(DoubleClickAnchor(e.GetPosition(Me)), 1)
             e.Handled = True
         End Sub
 

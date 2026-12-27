@@ -3066,8 +3066,7 @@ Namespace ViewModels
                 If images.Count = 1 Then
                     Dim stored = LibraryService.Instance.GetGpsCoordinates(images(0).FilePath)
                     If stored.Latitude.HasValue AndAlso stored.Longitude.HasValue Then
-                        initialQuery = stored.Latitude.Value.ToString("0.000000", Globalization.CultureInfo.InvariantCulture) & ", " &
-                                       stored.Longitude.Value.ToString("0.000000", Globalization.CultureInfo.InvariantCulture)
+                        initialQuery = GeotagService.FormatForInput(stored.Latitude.Value, stored.Longitude.Value)
                     End If
                 End If
 
@@ -3242,6 +3241,7 @@ Namespace ViewModels
 
             Dim batch = LibraryService.Instance.SetGpsCoordinatesForMany(
                 images.Select(Function(i) i.FilePath).ToList(), latitude, longitude)
+            If batch.SucceededCount > 0 AndAlso _mainVm IsNot Nothing Then _mainVm.LastSetPlace = New MapCoordinate(latitude, longitude)
 
             Dim ort = If(String.IsNullOrWhiteSpace(label), GeotagService.FormatCoordinates(latitude, longitude), label.Trim())
             If batch.Failed.Count = 0 Then

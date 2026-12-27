@@ -1391,6 +1391,10 @@ Namespace Views
                             If multiline IsNot Nothing AndAlso multiline.AcceptsReturn AndAlso
                                Not e.KeyModifiers.HasFlag(KeyModifiers.Control) Then
                                 e.Handled = False
+                            ElseIf TryCast(e.Source, Button)?.Name = "SetPlaceEnableMapButton" Then
+                                ' Der Knopf fragt nur nach der Karte; RETURN auf ihm soll ihn ausloesen
+                                ' und nicht den Dialog schliessen.
+                                e.Handled = False
                             Else
                                 vm.ConfirmDialog()
                                 e.Handled = True
