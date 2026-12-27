@@ -44,6 +44,9 @@ Namespace Services
             Public Property SourceWidth As Integer
             Public Property SourceHeight As Integer
 
+            ''' <summary>Tonstatistik und Raster der oertlichen Basis (ImageProcessorGpuDisplayState.vb).</summary>
+            Public ReadOnly Property ToneState As New DisplayToneState()
+
             Private _toneCellMeans As LocalToneCellMeans
             Private ReadOnly _toneCellMeansLock As New Object()
 
@@ -291,6 +294,9 @@ Namespace Services
                     _retired.Clear()
                     _lastFrame = Nothing
                     _lastImage = Nothing
+                    _smoothedGrid = Nothing
+                    _smoothedImage = Nothing
+                    _noiseMaskImage = Nothing
                     Return
                 End If
                 ReleaseRetired()
@@ -310,6 +316,41 @@ Namespace Services
             Public Sub Retire(item As IDisposable)
                 If item IsNot Nothing Then _retired.Add(item)
             End Sub
+
+            Private _smoothedGrid As LocalToneGrid
+            Private _smoothedImage As SKImage
+            Private _noiseMaskImage As SKImage
+            Private _noiseMaskLimit As Single
+            ''' <summary>Wie oft geglaettet und wie oft eine Rauschmaske gerechnet wurde; fuer den Pruefstand.</summary>
+            Public Property BasesSmoothed As Integer
+            Public Property NoiseMasksBuilt As Integer
+
+            ''' <summary>Die auf der Karte geglaettete Basis dieses Rasters, gerechnet nur bei neuen
+            ''' Feldern. Gehoert der Ablage. Nothing, wenn die Karte sie nicht glaetten kann.</summary>
+            Public Function SmoothedBaseFor(gr As GRContext, grid As LocalToneGrid) As SKImage
+                If _smoothedImage IsNot Nothing AndAlso _smoothedGrid.SharesFieldsWith(grid) AndAlso
+                   Object.ReferenceEquals(_smoothedGrid.Midtones, grid.Midtones) Then Return _smoothedImage
+                Retire(_smoothedImage)
+                _smoothedImage = SmoothLocalToneBaseOnGpu(gr, grid)
+                _smoothedGrid = If(_smoothedImage Is Nothing, Nothing, grid)
+                BasesSmoothed += 1
+                Return _smoothedImage
+            End Function
+
+            ''' <summary>Die Rauschmaske der Schaerfe zum Ausgangsbild auf der Karte und dieser Schwelle.
+            ''' Gehoert der Ablage; wechselt das Ausgangsbild, faellt sie mit ihm (BaseImageFor).</summary>
+            Public Function NoiseMaskFor(gr As GRContext, baseImage As SKImage, limit As Single) As SKImage
+                If _noiseMaskImage IsNot Nothing AndAlso _noiseMaskLimit = limit Then Return _noiseMaskImage
+                Retire(_noiseMaskImage)
+                _noiseMaskImage = Nothing
+                Dim surface = SharpenNoiseMaskOnGpu(gr, baseImage, limit)
+                If surface Is Nothing Then Return Nothing
+                Retire(surface)
+                _noiseMaskImage = surface.Snapshot()
+                _noiseMaskLimit = limit
+                NoiseMasksBuilt += 1
+                Return _noiseMaskImage
+            End Function
 
             ''' <summary>Das gemerkte Bild, wenn genau dieser Rahmen zuletzt gerechnet wurde.</summary>
             Public Function CachedImage(frame As DisplayFrame) As SKImage
@@ -340,6 +381,8 @@ Namespace Services
                     _retired.Add(_baseTexture)
                 End If
                 _baseTexture = Nothing
+                Retire(_noiseMaskImage)
+                _noiseMaskImage = Nothing
                 Dim bitmap = base.Bitmap
                 Dim made As SKImage
                 If gr Is Nothing Then
@@ -363,10 +406,15 @@ Namespace Services
             Public Sub ReleaseAll()
                 If _baseTexture IsNot Nothing Then _retired.Add(_baseTexture)
                 If _lastImage IsNot Nothing AndAlso Not Object.ReferenceEquals(_lastImage, _baseTexture) Then _retired.Add(_lastImage)
+                Retire(_smoothedImage)
+                Retire(_noiseMaskImage)
                 _baseTexture = Nothing
                 _baseKey = Nothing
                 _lastImage = Nothing
                 _lastFrame = Nothing
+                _smoothedGrid = Nothing
+                _smoothedImage = Nothing
+                _noiseMaskImage = Nothing
                 ReleaseRetired()
             End Sub
         End Class
@@ -839,7 +887,7 @@ Namespace Services
                 Return Nothing
             End If
             stages.AddRange(layers)
-            Dim chain = PerformanceTraceService.Measure("Kartenanzeige: Kette bauen", Function() BuildPointOpChain(adj, bitmap, Nothing))
+            Dim chain = PerformanceTraceService.Measure("Kartenanzeige: Kette bauen", Function() BuildPointOpChain(adj, bitmap, base.ToneState.ToneReferenceFor(bitmap, adj)))
             If chain.IsIdentity Then Return frame
             Dim chainReason As String = Nothing
             If Not CanRunPointOpChainShader(bitmap, chain, chainReason) Then
@@ -866,9 +914,11 @@ Namespace Services
                     Dim edge = _localToneReferenceEdge
                     ' Die Farbmittel je Feld haengen nur am Ausgangsbild und bleiben im Zug liegen;
                     ' je Schritt laufen nur die Stufen der Kette ueber das kleine Raster.
+                    ' Aendert der Zug keine Stufe vor den Tonzonen, bleibt auch das Raster.
                     Dim means = base.ToneCellMeans()
                     Dim grid = PerformanceTraceService.Measure("Pixel: Punktkette, oertliche Basis",
-                        Function() If(means Is Nothing, BuildLocalToneGridFor(bitmap, chain, edge), LocalToneGridFromMeans(means, chain, edge)))
+                        Function() base.ToneState.GridFor(chain, edge,
+                            Function() If(means Is Nothing, BuildLocalToneGridFor(bitmap, chain, edge), LocalToneGridFromMeans(means, chain, edge))))
                     If grid IsNot Nothing Then
                         Dim localBase = LocalToneBaseFromGrid(grid, allowSmoothing:=False)
                         If localBase Is Nothing AndAlso smoothOnGpu AndAlso LocalBaseFitsGpu(grid) Then
@@ -880,6 +930,7 @@ Namespace Services
                         End If
                         ' Die Fuehrungsebene der Mitteltoene wie in TryRunPointOpChainOnGpu.
                         AttachMidtonesGuide(chain, grid, localBase)
+                        base.ToneState.RememberMidtones(grid)
                         frame.LocalBase = localBase
                     End If
                 End If
@@ -914,14 +965,12 @@ Namespace Services
                 Dim smoothed As SKImage = Nothing
                 Dim localBase = frame.LocalBase
                 If frame.GpuGrid IsNot Nothing Then
-                    smoothed = SmoothLocalToneBaseOnGpu(gr, frame.GpuGrid)
+                    smoothed = residency.SmoothedBaseFor(gr, frame.GpuGrid)
                     If smoothed Is Nothing Then
                         localBase = SmoothLocalToneGrid(frame.GpuGrid)
                         Dim fallbackImage = BuildLocalBaseImage(localBase)
                         residency.Retire(fallbackImage)
                         smoothed = DisplayTexture(gr, fallbackImage, residency)
-                    Else
-                        residency.Retire(smoothed)
                     End If
                 Else
                     smoothed = DisplayTexture(gr, frame.LocalBaseImage, residency)
@@ -945,11 +994,8 @@ Namespace Services
             ' Fassung 1 der Rauschschwelle: die Maske aus dem Ausgangsbild, also vor der Kette.
             frame.NoiseMaskHolder.Value = Nothing
             If frame.NoiseMaskLimit > 0 Then
-                Dim maskSurface = SharpenNoiseMaskOnGpu(gr, baseImage, frame.NoiseMaskLimit)
-                If maskSurface Is Nothing Then Throw New InvalidOperationException("Maske der Rauschschwelle der Kartenanzeige nicht anlegbar.")
-                residency.Retire(maskSurface)
-                Dim maskImage = maskSurface.Snapshot()
-                residency.Retire(maskImage)
+                Dim maskImage = residency.NoiseMaskFor(gr, baseImage, frame.NoiseMaskLimit)
+                If maskImage Is Nothing Then Throw New InvalidOperationException("Maske der Rauschschwelle der Kartenanzeige nicht anlegbar.")
                 frame.NoiseMaskHolder.Value = maskImage
             End If
             For Each stage In frame.Stages

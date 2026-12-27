@@ -4453,6 +4453,21 @@ Namespace Services
             ''' Block an (SmoothLocalToneBaseOnGpu).
             Public Midtones As MidtonesGuide
 
+            ''' <summary>Dasselbe Raster als eigenes Objekt, ohne Fuehrungsebene; die Felder sind
+            ''' gemeinsam und werden nur gelesen.</summary>
+            Public Function ShareFields() As LocalToneGrid
+                Dim copy = CType(MemberwiseClone(), LocalToneGrid)
+                copy.Midtones = Nothing
+                Return copy
+            End Function
+
+            ''' <summary>Dieselben Felder und Radien, also dieselbe geglaettete Basis?</summary>
+            Public Function SharesFieldsWith(other As LocalToneGrid) As Boolean
+                Return other IsNot Nothing AndAlso Object.ReferenceEquals(Gray, other.Gray) AndAlso
+                       Object.ReferenceEquals(ColorR, other.ColorR) AndAlso Object.ReferenceEquals(RestoreR, other.RestoreR) AndAlso
+                       Radius = other.Radius AndAlso SmoothRadius = other.SmoothRadius
+            End Function
+
             ''' <summary>Teilt die Farbe des Restores ihre Felder mit der Farbe der gehobenen Tiefen?</summary>
             Public ReadOnly Property RestoreSharesColor As Boolean
                 Get
