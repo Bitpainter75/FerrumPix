@@ -26,11 +26,59 @@ Namespace Services
     ' eingeordnet; ein neues Feld ohne Einordnung meldet der Pruefstand.
     Partial Public Class ImageProcessor
 
-        ''' <summary>Der Stand nach Geometrie und Farbrauschen fuer die Kartenanzeige, mit seinem
-        ''' Namen. Gehoert dem Editor; freigegeben wird er ueber <see cref="RetireDisplayObject"/>,
-        ''' weil der Renderfaden ihn gerade lesen kann.</summary>
-        Friend NotInheritable Class DisplayBase
+        ''' <summary>Was der Anzeigefaden ablegt und der Renderfaden liest. Wer daraus rechnet, sichert es
+        ''' sich vorher (<see cref="TryUse"/>) und gibt es danach zurueck (<see cref="EndUse"/>); wer es
+        ''' nicht mehr braucht, meldet es ab (<see cref="Retire"/>). Frei wird es mit dem letzten der
+        ''' beiden, auf dessen Faden. So wartet der Anzeigefaden nie auf ein laufendes Rechnen.
+        ''' Gehalten wird nur Speicher des Prozessors, keine Textur.</summary>
+        Friend MustInherit Class DisplayObject
             Implements IDisposable
+
+            Private ReadOnly _useLock As New Object()
+            Private _uses As Integer
+            Private _retired As Boolean
+            Private _released As Boolean
+
+            ''' <summary>False, wenn es schon abgemeldet ist; dann darf niemand mehr daraus lesen.</summary>
+            Public Function TryUse() As Boolean
+                SyncLock _useLock
+                    If _retired Then Return False
+                    _uses += 1
+                    Return True
+                End SyncLock
+            End Function
+
+            Public Sub EndUse()
+                SyncLock _useLock
+                    _uses -= 1
+                    If Not _retired OrElse _uses > 0 OrElse _released Then Return
+                    _released = True
+                End SyncLock
+                Release()
+            End Sub
+
+            ''' <summary>Kein neuer Leser mehr; freigegeben jetzt oder mit dem letzten, der noch liest.</summary>
+            Public Sub Retire()
+                SyncLock _useLock
+                    _retired = True
+                    If _uses > 0 OrElse _released Then Return
+                    _released = True
+                End SyncLock
+                Release()
+            End Sub
+
+            ''' <summary>Dasselbe wie <see cref="Retire"/>, fuer Using und Aufraeumen.</summary>
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Retire()
+            End Sub
+
+            Protected MustOverride Sub Release()
+        End Class
+
+        ''' <summary>Der Stand nach Geometrie und Farbrauschen fuer die Kartenanzeige, mit seinem
+        ''' Namen. Gehoert dem Editor.</summary>
+        Friend NotInheritable Class DisplayBase
+            Inherits DisplayObject
 
             Public Property Bitmap As SKBitmap
             ''' <summary>Quelle, Groesse, Stempel und Rezept bis zum Farbrauschen, wie der Name der
@@ -70,7 +118,7 @@ Namespace Services
                 End SyncLock
             End Function
 
-            Public Sub Dispose() Implements IDisposable.Dispose
+            Protected Overrides Sub Release()
                 Bitmap?.Dispose()
                 Bitmap = Nothing
             End Sub
@@ -223,7 +271,7 @@ Namespace Services
         ''' Tabellen als Bilder im Speicher und die raeumlichen Stufen als Fabriken. Gerechnet wird
         ''' es erst auf dem Renderfaden (<see cref="RenderDisplayFrame"/>).</summary>
         Friend NotInheritable Class DisplayFrame
-            Implements IDisposable
+            Inherits DisplayObject
 
             Public Property Base As DisplayBase
             ''' <summary>Nothing, wenn die Kette nichts tut; dann laeuft das Ausgangsbild unveraendert
@@ -251,7 +299,20 @@ Namespace Services
             ''' <summary>Masken und Tabellen der Korrekturebenen (BuildDisplayLayers).</summary>
             Public ReadOnly Property Owned As New List(Of IDisposable)()
 
-            Public Sub Dispose() Implements IDisposable.Dispose
+            ''' <summary>Sichert den Rahmen samt seinem Ausgangsbild fuer ein Rechnen.</summary>
+            Public Function TryUseWithBase() As Boolean
+                If Not TryUse() Then Return False
+                If Base.TryUse() Then Return True
+                EndUse()
+                Return False
+            End Function
+
+            Public Sub EndUseWithBase()
+                Base.EndUse()
+                EndUse()
+            End Sub
+
+            Protected Overrides Sub Release()
                 For Each item In Owned
                     item.Dispose()
                 Next
@@ -419,18 +480,17 @@ Namespace Services
             End Sub
         End Class
 
-        ''' <summary>Schloss um jedes Rechnen eines Rahmens auf dem Renderfaden. Wer einen Rahmen
-        ''' oder ein Ausgangsbild freigibt, nimmt es auch (<see cref="RetireDisplayObject"/>): der
-        ''' Renderfaden koennte gerade daraus lesen.</summary>
+        ''' <summary>Schloss um jedes Rechnen eines Rahmens; nur der Renderfaden nimmt es. Der
+        ''' Anzeigefaden wartet NIE darauf: ein Rechnen dauert bis zu einigen Zehntelsekunden, und der
+        ''' Griff am Regler stuende so lange. Was beide teilen, haelt GpuDragDisplay unter seinem eigenen,
+        ''' kurzen Schloss, und Rahmen und Ausgangsbild sichert sich der Renderfaden
+        ''' (<see cref="DisplayObject"/>).</summary>
         Friend Shared ReadOnly DisplayRenderLock As New Object()
 
-        ''' <summary>Gibt einen Rahmen oder ein Ausgangsbild frei, sobald kein Render mehr daran
-        ''' rechnet. Beides haelt nur Speicher des Prozessors, keine Textur.</summary>
-        Friend Shared Sub RetireDisplayObject(item As IDisposable)
-            If item Is Nothing Then Return
-            SyncLock DisplayRenderLock
-                item.Dispose()
-            End SyncLock
+        ''' <summary>Meldet einen Rahmen oder ein Ausgangsbild ab, ohne auf ein laufendes Rechnen zu
+        ''' warten.</summary>
+        Friend Shared Sub RetireDisplayObject(item As DisplayObject)
+            item?.Retire()
         End Sub
 
         Private Shared _displayFrameSequence As Long
@@ -1034,7 +1094,7 @@ Namespace Services
         ''' vom Prozessor. Haengt an keinem Kontext und gilt deshalb fuer jeden weiteren mit; alles liegt
         ''' im Speicher des Prozessors.</summary>
         Friend NotInheritable Class DisplayCheck
-            Implements IDisposable
+            Inherits DisplayObject
 
             Public Property Base As DisplayBase
             Public Property Frame As DisplayFrame
@@ -1042,7 +1102,7 @@ Namespace Services
             Public Property FrameMilliseconds As Double
             Public Property ExpectedMilliseconds As Double
 
-            Public Sub Dispose() Implements IDisposable.Dispose
+            Protected Overrides Sub Release()
                 Expected?.Dispose() : Expected = Nothing
                 Frame?.Dispose() : Frame = Nothing
                 Base?.Dispose() : Base = Nothing

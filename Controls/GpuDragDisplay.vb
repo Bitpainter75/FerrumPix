@@ -34,6 +34,11 @@ Namespace Controls
         Private Sub New()
         End Sub
 
+        ''' <summary>Schuetzt, was Anzeigefaden und Renderfaden teilen: Ziel und Rahmen, die Zaehler der
+        ''' Zeitwache und die vorbereitete Selbstpruefung. Nur fuer Zuweisungen gehalten, NIE beim Rechnen
+        ''' oder bei einem Aufruf der Karte. Darf unter DisplayRenderLock genommen werden, nicht umgekehrt.</summary>
+        Private Shared ReadOnly _stateLock As New Object()
+
         Private Shared _target As Bitmap
         Private Shared _frame As ImageProcessor.DisplayFrame
         Private Shared ReadOnly _residency As New ImageProcessor.DisplayResidency()
@@ -41,8 +46,11 @@ Namespace Controls
         Private Shared _checkPassed As Boolean
         Private Shared _slowFrames As Integer
         ''' <summary>Der laufende Zug: seine Rahmen, und ob er schon wegen langsamer Rahmen endete.
-        ''' Wie <see cref="_slowDrags"/> nur unter DisplayRenderLock.</summary>
+        ''' Wie <see cref="_slowDrags"/> nur unter _stateLock.</summary>
         Private Shared _dragRunning As Boolean
+        ''' <summary>Der wievielte Zug: was der Renderfaden ueber einen Rahmen meldet, gilt nur dem Zug,
+        ''' in dem er ihn uebernommen hat. Der naechste kann inzwischen laufen.</summary>
+        Private Shared _dragNumber As Long
         Private Shared _dragFrames As Integer
         Private Shared _dragEndedSlow As Boolean
         ''' <summary>Zuege hintereinander, die wegen langsamer Rahmen endeten.</summary>
@@ -87,7 +95,7 @@ Namespace Controls
         ''' <summary>Endete der Zug nur, weil die Karte zu langsam war? Sein letzter Rahmen stimmt dann.</summary>
         Friend Shared ReadOnly Property DragEndedSlow As Boolean
             Get
-                SyncLock ImageProcessor.DisplayRenderLock
+                SyncLock _stateLock
                     Return _dragEndedSlow
                 End SyncLock
             End Get
@@ -158,7 +166,7 @@ Namespace Controls
             Volatile.Write(_offReason, "")
             _checkedContext = Nothing
             _checkPassed = False
-            SyncLock ImageProcessor.DisplayRenderLock
+            SyncLock _stateLock
                 _slowFrames = 0
                 _slowDrags = 0
                 _dragEndedSlow = False
@@ -177,7 +185,7 @@ Namespace Controls
         ' ── Vorbereitung der Selbstpruefung ─────────────────────────────────────
 
         ''' <summary>Pruefrahmen und Gegenbild, fertig vorbereitet; Nothing bis dahin. Gelesen und
-        ''' freigegeben unter DisplayRenderLock. Bleibt fuer die Sitzung liegen: ein neuer Kontext des
+        ''' freigegeben unter _stateLock. Bleibt fuer die Sitzung liegen: ein neuer Kontext des
         ''' Fensters prueft damit noch einmal.</summary>
         Private Shared _preparedCheck As ImageProcessor.DisplayCheck
         ''' <summary>1, solange der Faden der Vorbereitung laeuft.</summary>
@@ -257,8 +265,8 @@ Namespace Controls
             End Try
         End Sub
 
-        ''' <summary>Rechnet Pruefrahmen und Gegenbild und legt sie ab; das Schloss des Renderfadens haelt
-        ''' es nur fuer das Ablegen. Gelingt es nicht, laesst sich die Karte nicht pruefen, und der Weg
+        ''' <summary>Rechnet Pruefrahmen und Gegenbild und legt sie ab, ohne das Schloss des Renderfadens.
+        ''' Gelingt es nicht, laesst sich die Karte nicht pruefen, und der Weg
         ''' bleibt fuer die Sitzung aus.</summary>
         Private Shared Sub PrepareCheckNow()
             Dim check As ImageProcessor.DisplayCheck = Nothing
@@ -271,7 +279,7 @@ Namespace Controls
                     Return
                 End If
                 Dim times = $"Rahmen {check.FrameMilliseconds:F0} ms, Gegenbild {check.ExpectedMilliseconds:F0} ms"
-                SyncLock ImageProcessor.DisplayRenderLock
+                SyncLock _stateLock
                     If Not SwitchedOff AndAlso _preparedCheck Is Nothing Then
                         Volatile.Write(_preparedCheck, check)
                         check = Nothing
@@ -286,21 +294,23 @@ Namespace Controls
             End Try
         End Sub
 
-        ''' <summary>Der Weg ist aus: das Vorbereitete wird nicht mehr gebraucht. Wer ihn wieder
+        ''' <summary>Der Weg ist aus: das Vorbereitete wird nicht mehr gebraucht; prueft der Renderfaden
+        ''' gerade damit, geht es danach frei. Wer ihn wieder
         ''' einschaltet, bereitet neu vor.</summary>
         Private Shared Sub ReleasePreparedCheck()
-            SyncLock ImageProcessor.DisplayRenderLock
-                Dim check = _preparedCheck
+            Dim check As ImageProcessor.DisplayCheck
+            SyncLock _stateLock
+                check = _preparedCheck
                 Volatile.Write(_preparedCheck, Nothing)
-                check?.Dispose()
             End SyncLock
+            check?.Retire()
         End Sub
 
         ''' <summary>Legt den Rahmen fuer die Anzeige-Bitmap ab; der vorige geht frei, sobald kein
-        ''' Render mehr daran rechnet. Nur auf dem Anzeigefaden.</summary>
+        ''' Render mehr daran rechnet; darauf wartet hier niemand. Nur auf dem Anzeigefaden.</summary>
         Friend Shared Sub Show(target As Bitmap, frame As ImageProcessor.DisplayFrame)
             Dim previous As ImageProcessor.DisplayFrame
-            SyncLock ImageProcessor.DisplayRenderLock
+            SyncLock _stateLock
                 previous = _frame
                 _target = target
                 _frame = frame
@@ -312,7 +322,7 @@ Namespace Controls
         ''' <summary>Die Anzeige zeigt wieder die Bitmap. Nur auf dem Anzeigefaden.</summary>
         Friend Shared Sub Clear()
             Dim previous As ImageProcessor.DisplayFrame
-            SyncLock ImageProcessor.DisplayRenderLock
+            SyncLock _stateLock
                 previous = _frame
                 _frame = Nothing
                 _target = Nothing
@@ -322,7 +332,7 @@ Namespace Controls
 
         ''' <summary>Liegt ein Rahmen fuer diese Bitmap?</summary>
         Friend Shared Function IsShowing(target As Bitmap) As Boolean
-            SyncLock ImageProcessor.DisplayRenderLock
+            SyncLock _stateLock
                 Return _frame IsNot Nothing AndAlso Object.ReferenceEquals(_target, target)
             End SyncLock
         End Function
@@ -336,11 +346,21 @@ Namespace Controls
             Return New FrameOperation(bitmap, sourceRect, destRect, filter)
         End Function
 
-        Private Shared Sub ReportFailure(reason As String, switchOffForSession As Boolean)
+        ''' <param name="drag">Der Zug des Rahmens (<see cref="_dragNumber"/>): ist inzwischen ein anderer
+        ''' an der Reihe, erfaehrt der Editor von einem Rueckfall, der nur einen Zug betrifft, nichts mehr.</param>
+        Private Shared Sub ReportFailure(reason As String, switchOffForSession As Boolean, Optional drag As Long = -1)
             Volatile.Write(_lastFailure, reason)
             If switchOffForSession Then SwitchOff(reason) Else DiagnosticLogService.LogAlways("GpuDragDisplay", "Rueckfall: " & reason)
             If Interlocked.Exchange(_failurePosted, 1) = 1 Then Return
-            Avalonia.Threading.Dispatcher.UIThread.Post(Sub() RaiseEvent Failed(Nothing, EventArgs.Empty))
+            Avalonia.Threading.Dispatcher.UIThread.Post(
+                Sub()
+                    If drag >= 0 AndAlso Not switchOffForSession Then
+                        SyncLock _stateLock
+                            If drag <> _dragNumber Then Return
+                        End SyncLock
+                    End If
+                    RaiseEvent Failed(Nothing, EventArgs.Empty)
+                End Sub)
         End Sub
 
         ''' <summary>Zeitwache: so viele Rahmen in Folge ueber der Grenze beenden den Zug auf der Karte.</summary>
@@ -358,7 +378,8 @@ Namespace Controls
 
         ''' <summary>Ein Zug beginnt auf der Karte. Nur auf dem Anzeigefaden.</summary>
         Friend Shared Sub BeginDrag()
-            SyncLock ImageProcessor.DisplayRenderLock
+            SyncLock _stateLock
+                _dragNumber += 1
                 _dragRunning = True
                 _dragFrames = 0
                 _dragEndedSlow = False
@@ -369,7 +390,7 @@ Namespace Controls
         ''' <summary>Der Zug auf der Karte ist zu Ende, gleich warum. War er lang genug fuer ein Urteil
         ''' und nicht zu langsam, zaehlen die langsamen davor nicht mehr. Nur auf dem Anzeigefaden.</summary>
         Friend Shared Sub EndDrag()
-            SyncLock ImageProcessor.DisplayRenderLock
+            SyncLock _stateLock
                 If Not _dragRunning Then Return
                 _dragRunning = False
                 If Not _dragEndedSlow AndAlso _dragFrames >= SlowFrameLimit Then _slowDrags = 0
@@ -380,7 +401,7 @@ Namespace Controls
         ''' Ausserhalb eines Zugs (der letzte Rahmen steht noch und wird neu gezeichnet) und nach dem
         ''' Urteil ueber diesen Zug zaehlt nichts mehr.</summary>
         Friend Shared Function NoteFrameTime(milliseconds As Double) As SlowFrameVerdict
-            SyncLock ImageProcessor.DisplayRenderLock
+            SyncLock _stateLock
                 If Not _dragRunning OrElse _dragEndedSlow Then Return SlowFrameVerdict.Fine
                 _dragFrames += 1
                 _slowFrames = If(milliseconds > SlowFrameMilliseconds, _slowFrames + 1, 0)
@@ -389,6 +410,16 @@ Namespace Controls
                 _slowFrames = 0
                 _slowDrags += 1
                 Return If(_slowDrags >= SlowDragLimit, SlowFrameVerdict.EndSession, SlowFrameVerdict.EndDrag)
+            End SyncLock
+        End Function
+
+        ''' <summary>Ein Rahmen ist gezeichnet. Die Zeit zaehlt nur fuer den Zug, dem er gehoert, und als
+        ''' gezeichnet gilt er dem Editor nur, wenn nicht schon ein neuerer abgelegt ist: sonst faende
+        ''' dessen Wache (300 ms ungezeichnet) einen Rahmen gezeichnet, den nie jemand sah.</summary>
+        Private Shared Function NoteFrameDrawn(frame As ImageProcessor.DisplayFrame, drag As Long, milliseconds As Double) As SlowFrameVerdict
+            SyncLock _stateLock
+                If Object.ReferenceEquals(frame, _frame) Then Interlocked.Increment(_framesRenderedTotal)
+                Return If(drag = _dragNumber, NoteFrameTime(milliseconds), SlowFrameVerdict.Fine)
             End SyncLock
         End Function
 
@@ -424,29 +455,58 @@ Namespace Controls
 
         ''' <summary>Zeichnet den Rahmen auf dem Renderfaden. False, wenn er nicht auf der Karte
         ''' entstand; dann zeichnet der Aufrufer die Bitmap.</summary>
-        Private Shared Function RenderOnGpu(feature As ISkiaSharpApiLeaseFeature, bitmap As Bitmap, sourceRect As Rect,
+        ''' <param name="bitmapSize">Groesse der Anzeige-Bitmap, vom Anzeigefaden: die Bitmap selbst wird hier
+        ''' nur verglichen. Bei einem Wechsel der Groesse kann sie waehrend des Rechnens frei werden.</param>
+        Private Shared Function RenderOnGpu(feature As ISkiaSharpApiLeaseFeature, bitmap As Bitmap, bitmapSize As Size, sourceRect As Rect,
                                             destRect As Rect, filter As SKColorFilter) As Boolean
-            SyncLock ImageProcessor.DisplayRenderLock
-                Dim frame = _frame
+            Dim frame As ImageProcessor.DisplayFrame
+            Dim drag As Long
+            SyncLock _stateLock
+                frame = _frame
                 If frame Is Nothing OrElse Not Object.ReferenceEquals(_target, bitmap) OrElse SwitchedOff Then Return False
+                If Not frame.TryUseWithBase() Then Return False
+                drag = _dragNumber
+            End SyncLock
+            Try
+                Return RenderFrameOnGpu(feature, frame, drag, bitmapSize, sourceRect, destRect, filter)
+            Finally
+                frame.EndUseWithBase()
+            End Try
+        End Function
+
+        ''' <summary>Die vorbereitete Selbstpruefung, gesichert fuer den Renderfaden, oder Nothing.</summary>
+        Private Shared Function TakePreparedCheck() As ImageProcessor.DisplayCheck
+            SyncLock _stateLock
+                Return If(_preparedCheck IsNot Nothing AndAlso _preparedCheck.TryUse(), _preparedCheck, Nothing)
+            End SyncLock
+        End Function
+
+        ''' <summary>Der Teil von <see cref="RenderOnGpu"/>, der rechnet; Rahmen und Ausgangsbild sind
+        ''' gesichert.</summary>
+        Private Shared Function RenderFrameOnGpu(feature As ISkiaSharpApiLeaseFeature, frame As ImageProcessor.DisplayFrame, drag As Long, bitmapSize As Size,
+                                                 sourceRect As Rect, destRect As Rect, filter As SKColorFilter) As Boolean
+            SyncLock ImageProcessor.DisplayRenderLock
                 Using lease = feature.Lease()
                     Dim gr = lease.GrContext
                     If gr Is Nothing Then
-                        ReportFailure("das Fenster zeichnet ohne Grafikkarte", True)
+                        ReportFailure("das Fenster zeichnet ohne Grafikkarte", True, drag)
                         Return False
                     End If
+                    Dim check As ImageProcessor.DisplayCheck = Nothing
                     Try
-                        If Not Object.ReferenceEquals(_checkedContext, gr) AndAlso _preparedCheck Is Nothing Then
+                        If Not Object.ReferenceEquals(_checkedContext, gr) Then check = TakePreparedCheck()
+                        If Not Object.ReferenceEquals(_checkedContext, gr) AndAlso check Is Nothing Then
                             If ImageProcessor.GpuChecksInBackground Then
                                 ' Kein Zug kommt ohne Vorbereitung hierher (IsCheckReady); liegt sie doch
                                 ' nicht vor, wird hier nicht auf sie gewartet.
                                 StartCheckPreparation()
-                                ReportFailure("Selbstpruefung noch nicht vorbereitet", False)
+                                ReportFailure("Selbstpruefung noch nicht vorbereitet", False, drag)
                                 Return False
                             End If
                             PrepareCheckNow()
-                            If _preparedCheck Is Nothing Then
-                                ReportFailure("Selbstpruefung nicht vorbereitet", True)
+                            check = TakePreparedCheck()
+                            If check Is Nothing Then
+                                ReportFailure("Selbstpruefung nicht vorbereitet", True, drag)
                                 Return False
                             End If
                         End If
@@ -457,14 +517,14 @@ Namespace Controls
                             Dim detail As String = Nothing
                             Dim checkClock = Diagnostics.Stopwatch.StartNew()
                             Dim worst = PerformanceTraceService.Measure("Kartenanzeige: Selbstpruefung",
-                                                                        Function() ImageProcessor.RunDisplayCheck(gr, _preparedCheck, detail))
+                                                                        Function() ImageProcessor.RunDisplayCheck(gr, check, detail))
                             _checkPassed = worst >= 0 AndAlso worst <= ImageProcessor.DisplaySelfCheckTolerance
                             DiagnosticLogService.LogAlways("GpuDragDisplay",
                                 $"Selbstpruefung {If(_checkPassed, "bestanden", "nicht bestanden")}: hoechstens {worst} Tonstufe(n) {detail}; " &
                                 $"auf dem Renderfaden {checkClock.Elapsed.TotalMilliseconds:F0} ms, im Hintergrund vorbereitet in " &
-                                $"{_preparedCheck.FrameMilliseconds + _preparedCheck.ExpectedMilliseconds:F0} ms")
+                                $"{check.FrameMilliseconds + check.ExpectedMilliseconds:F0} ms")
                             If Not _checkPassed Then
-                                ReportFailure($"Selbstpruefung nicht bestanden ({worst} Tonstufen {detail})", True)
+                                ReportFailure($"Selbstpruefung nicht bestanden ({worst} Tonstufen {detail})", True, drag)
                                 Return False
                             End If
                         End If
@@ -473,8 +533,8 @@ Namespace Controls
                         Dim canvas = lease.SkCanvas
                         ' Die Quelle steht in Punkten der Anzeige-Bitmap; der Rahmen kann kleiner sein
                         ' (verkleinerte Zugquelle), also anteilig umrechnen.
-                        Dim scaleX = frame.Width / Math.Max(1.0, bitmap.Size.Width)
-                        Dim scaleY = frame.Height / Math.Max(1.0, bitmap.Size.Height)
+                        Dim scaleX = frame.Width / Math.Max(1.0, bitmapSize.Width)
+                        Dim scaleY = frame.Height / Math.Max(1.0, bitmapSize.Height)
                         Dim src = New SKRect(CSng(sourceRect.Left * scaleX), CSng(sourceRect.Top * scaleY),
                                              CSng(sourceRect.Right * scaleX), CSng(sourceRect.Bottom * scaleY))
                         Dim dst = New SKRect(CSng(destRect.Left), CSng(destRect.Top), CSng(destRect.Right), CSng(destRect.Bottom))
@@ -492,20 +552,21 @@ Namespace Controls
                         End Using
                         Dim elapsed = clock.Elapsed.TotalMilliseconds
                         PerformanceTraceService.Record("Kartenanzeige: Zeichnen", elapsed)
-                        Select Case NoteFrameTime(elapsed)
+                        Select Case NoteFrameDrawn(frame, drag, elapsed)
                             Case SlowFrameVerdict.EndDrag
-                                ReportFailure($"{SlowFrameLimit} Rahmen in Folge ueber {SlowFrameMilliseconds} ms, nur dieser Zug", False)
+                                ReportFailure($"{SlowFrameLimit} Rahmen in Folge ueber {SlowFrameMilliseconds} ms, nur dieser Zug", False, drag)
                             Case SlowFrameVerdict.EndSession
-                                ReportFailure($"{SlowDragLimit} Zuege hintereinander mit {SlowFrameLimit} Rahmen in Folge ueber {SlowFrameMilliseconds} ms", True)
+                                ReportFailure($"{SlowDragLimit} Zuege hintereinander mit {SlowFrameLimit} Rahmen in Folge ueber {SlowFrameMilliseconds} ms", True, drag)
                         End Select
                         _framesDrawn += 1
-                        Interlocked.Increment(_framesRenderedTotal)
                         If _framesDrawn = FramesUntilMarkerCleared Then DisarmMarker()
                         Return True
                     Catch ex As Exception
                         DiagnosticLogService.LogException("GpuDragDisplay", ex)
-                        ReportFailure("Fehler im Rahmen: " & ex.Message, True)
+                        ReportFailure("Fehler im Rahmen: " & ex.Message, True, drag)
                         Return False
+                    Finally
+                        check?.EndUse()
                     End Try
                 End Using
             End SyncLock
@@ -517,12 +578,14 @@ Namespace Controls
             Implements ICustomDrawOperation
 
             Private ReadOnly _bitmap As Bitmap
+            Private ReadOnly _bitmapSize As Size
             Private ReadOnly _sourceRect As Rect
             Private ReadOnly _destRect As Rect
             Private ReadOnly _filter As SKColorFilter
 
             Public Sub New(bitmap As Bitmap, sourceRect As Rect, destRect As Rect, filter As SKColorFilter)
                 _bitmap = bitmap
+                _bitmapSize = bitmap.Size
                 _sourceRect = sourceRect
                 _destRect = destRect
                 _filter = filter
@@ -550,7 +613,7 @@ Namespace Controls
 
             Public Sub Render(context As ImmediateDrawingContext) Implements ICustomDrawOperation.Render
                 Dim feature = TryCast(context.TryGetFeature(GetType(ISkiaSharpApiLeaseFeature)), ISkiaSharpApiLeaseFeature)
-                If feature IsNot Nothing AndAlso RenderOnGpu(feature, _bitmap, _sourceRect, _destRect, _filter) Then Return
+                If feature IsNot Nothing AndAlso RenderOnGpu(feature, _bitmap, _bitmapSize, _sourceRect, _destRect, _filter) Then Return
                 If feature Is Nothing Then ReportFailure("keine Zeichenflaeche von Skia", True)
                 ' Rueckfall: die Bitmap, mit dem Farbfilter wie in ColorManagedBitmap.
                 If feature Is Nothing OrElse _filter Is Nothing Then

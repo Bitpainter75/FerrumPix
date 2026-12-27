@@ -128,6 +128,10 @@ Namespace ViewModels
             Dim currentBase = _gpuDragBase
             Dim firstFrame = _gpuDragFramesShown = 0
             Dim clock = Diagnostics.Stopwatch.StartNew()
+            ' Der Bau laeuft im Hintergrund weiter, wenn der Zug endet und die Szene landet; bis dahin
+            ' bleibt das Ausgangsbild gesichert.
+            Dim baseInUse = currentBase IsNot Nothing AndAlso currentBase.TryUse()
+            If Not baseInUse Then currentBase = Nothing
             Try
                 Dim built = Await Task.Run(Function() BuildGpuDragFrame(currentBase, previewSource, adj, firstFrame))
                 If built.Frame Is Nothing Then
@@ -166,6 +170,7 @@ Namespace ViewModels
                 StopGpuDragDisplay("Fehler beim Bau des Rahmens: " & ex.Message)
                 Return True
             Finally
+                If baseInUse Then currentBase.EndUse()
                 RegisterPreviewRenderEnd()
                 ' Nach einem Rueckfall ohne laufenden Zug zieht RegisterPreviewRenderEnd nicht nach.
                 If Not _gpuDragDisplayActive AndAlso _previewPending AndAlso Not _sliderDragActive Then RestartPreviewTimer(1.0)
