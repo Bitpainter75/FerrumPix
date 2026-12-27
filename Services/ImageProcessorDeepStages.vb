@@ -27,24 +27,33 @@ Namespace Services
         ''' der Farbtyp nicht BGRA oder RGBA mit 8 Bit ist.</summary>
         Friend Shared Function ShallowFromDeep(deep As SKBitmap, colorType As SKColorType, alphaType As SKAlphaType) As SKBitmap
             If deep Is Nothing OrElse deep.ColorType <> DeepColorType Then Return Nothing
+            If colorType <> SKColorType.Bgra8888 AndAlso colorType <> SKColorType.Rgba8888 Then Return Nothing
+            Dim result = New SKBitmap(New SKImageInfo(deep.Width, deep.Height, colorType, alphaType))
+            If WriteShallowFromDeep(deep, result) Then Return result
+            result.Dispose()
+            Return Nothing
+        End Function
+
+        ''' <summary>Wie <see cref="ShallowFromDeep"/>, aber in ein vorhandenes 8-Bit-Bild derselben
+        ''' Masse, in dessen Farbtyp und Deckungsart. False, wenn das nicht geht; das Ziel ist dann
+        ''' unveraendert.</summary>
+        Private Shared Function WriteShallowFromDeep(deep As SKBitmap, result As SKBitmap) As Boolean
+            If deep Is Nothing OrElse result Is Nothing OrElse deep.ColorType <> DeepColorType Then Return False
+            If deep.Width <> result.Width OrElse deep.Height <> result.Height Then Return False
             Dim ri, bi As Integer
-            Select Case colorType
+            Select Case result.ColorType
                 Case SKColorType.Bgra8888
                     ri = 2 : bi = 0
                 Case SKColorType.Rgba8888
                     ri = 0 : bi = 2
                 Case Else
-                    Return Nothing
+                    Return False
             End Select
             Dim width = deep.Width, height = deep.Height
+            Dim alphaType = result.AlphaType
             Dim deepPixels = deep.GetPixels()
-            If deepPixels = IntPtr.Zero Then Return Nothing
-            Dim result = New SKBitmap(New SKImageInfo(width, height, colorType, alphaType))
             Dim target = result.GetPixels()
-            If target = IntPtr.Zero Then
-                result.Dispose()
-                Return Nothing
-            End If
+            If deepPixels = IntPtr.Zero OrElse target = IntPtr.Zero Then Return False
             Dim targetStride = result.RowBytes
             Parallel.For(0, height,
                 Sub(y)
@@ -73,7 +82,7 @@ Namespace Services
                     Marshal.Copy(row, 0, IntPtr.Add(target, y * targetStride), width * 4)
                 End Sub)
             result.NotifyPixelsChanged()
-            Return result
+            Return True
         End Function
 
         ''' <summary>Ein Bildpunkt des tiefen Bilds als Farbe ohne Vormultiplikation, in der Einheit

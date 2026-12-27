@@ -138,6 +138,7 @@ Namespace Services
                 Where(Function(l) l IsNot Nothing AndAlso Not String.IsNullOrEmpty(l.StackAboveAnnotationId)).ToList()
             Dim hasRenderStepGroup = HasRenderStepGroupMember(adj)
             If stacked.Count = 0 AndAlso Not hasRenderStepGroup Then
+                If TryDrawDeepLeading(result, adj, source.Width, source.Height, adj.Annotations) Then Return result
                 Using canvas = New SKCanvas(result)
                     NoteRasterTarget(canvas, result)
                     DrawAnnotationsOnCanvas(canvas, adj, source.Width, source.Height, 0, 0, source.Width, source.Height, adj.Annotations)
@@ -168,11 +169,13 @@ Namespace Services
                 Dim chain = RenderStepChainFor(adj, annotation)
                 If chain.Count = 0 Then
                     Dim oneObject = New System.Collections.Generic.List(Of ImageAnnotation) From {annotation}
-                    Using canvas = New SKCanvas(result)
-                        NoteRasterTarget(canvas, result)
-                        DrawAnnotationsOnCanvas(canvas, adj, source.Width, source.Height, 0, 0, source.Width, source.Height, oneObject)
-                    End Using
-                    DrawAnnotationsOnDeep(result, adj, source.Width, source.Height, oneObject)
+                    If Not TryDrawDeepLeading(result, adj, source.Width, source.Height, oneObject) Then
+                        Using canvas = New SKCanvas(result)
+                            NoteRasterTarget(canvas, result)
+                            DrawAnnotationsOnCanvas(canvas, adj, source.Width, source.Height, 0, 0, source.Width, source.Height, oneObject)
+                        End Using
+                        DrawAnnotationsOnDeep(result, adj, source.Width, source.Height, oneObject)
+                    End If
                     If stacked.Any(Function(l) String.Equals(l.StackAboveAnnotationId, annotation.Id, StringComparison.Ordinal)) Then
                         ' KEIN Using um das Ergebnis: es WIRD das neue Komposit (ReplaceBitmap gibt das
                         ' alte frei). Ein Using würde genau das Bitmap freigeben, mit dem weitergezeichnet
@@ -379,32 +382,41 @@ Namespace Services
                 ' Ecke mitgeben, sonst laege die Maske um den Zuschnitt verschoben.
                 If coverage IsNot Nothing Then ApplyCoverageToLayer(groupLayer, layerX, layerY, coverage, width, height)
             End If
-            Using canvas = New SKCanvas(target)
-                NoteRasterTarget(canvas, target)
-                Dim alpha = CByte(Math.Max(0, Math.Min(255, Math.Round(Clamp(CSng(group.Opacity), 0, 100) / 100.0 * 255.0))))
-                Using paint = New SKPaint With {
-                    .BlendMode = ResolveAnnotationBlendMode(group.BlendMode),
-                    .IsAntialias = True,
-                    .Color = New SKColor(255, 255, 255, alpha)}
-                    ApplyCustomAnnotationBlender(paint, group.BlendMode)
+            Dim alpha = CByte(Math.Max(0, Math.Min(255, Math.Round(Clamp(CSng(group.Opacity), 0, 100) / 100.0 * 255.0))))
+            Using paint = New SKPaint With {
+                .BlendMode = ResolveAnnotationBlendMode(group.BlendMode),
+                .IsAntialias = True,
+                .Color = New SKColor(255, 255, 255, alpha)}
+                ApplyCustomAnnotationBlender(paint, group.BlendMode)
+                ' Bei einer Mischmethode mit Sprungstellen kommt die Ebene nur in das tiefe Bild, und
+                ' das 8-Bit-Bild folgt ihm. Gelingt das nicht, ist das tiefe Bild beendet.
+                If DeepLeadsSteepBlends AndAlso IsSteepBlendMode(group.BlendMode) AndAlso DeepOf(target) IsNot Nothing Then
+                    DrawGroupLayerOnDeep(target, groupLayer, layerX - targetX, layerY - targetY, paint)
+                    If FollowDeep(target) Then Return
+                End If
+                Using canvas = New SKCanvas(target)
+                    NoteRasterTarget(canvas, target)
                     DrawLayerBitmap(canvas, groupLayer, layerX - targetX, layerY - targetY, paint)
-                    ' Haengt am Ziel ein tiefes Bild (Ausgabe in 16 Bit), kommt dieselbe Ebene mit
-                    ' derselben Mischung auch dort hinein. Die Ebene selbst ist so fein wie ihre
-                    ' Objekte, das Foto darunter bleibt tief. Die Maske oben liegt schon auf ihr.
-                    Dim deepTarget = DeepOf(target)
-                    If deepTarget IsNot Nothing Then
-                        Try
-                            Using deepCanvas = New SKCanvas(deepTarget)
-                                If DeepBlendOnAllCores Then NoteRasterTarget(deepCanvas, deepTarget)
-                                DrawLayerBitmap(deepCanvas, groupLayer, layerX - targetX, layerY - targetY, paint)
-                            End Using
-                        Catch ex As Exception
-                            DiagnosticLogService.LogException("ImageProcessor.Deep", ex)
-                            DropDeep(target)
-                        End Try
-                    End If
                 End Using
+                DrawGroupLayerOnDeep(target, groupLayer, layerX - targetX, layerY - targetY, paint)
             End Using
+        End Sub
+
+        ''' <summary>Haengt am Ziel ein tiefes Bild (Ausgabe in 16 Bit), kommt dieselbe Ebene mit
+        ''' derselben Mischung auch dort hinein. Die Ebene selbst ist so fein wie ihre Objekte, das
+        ''' Foto darunter bleibt tief. Scheitert das, endet das tiefe Bild.</summary>
+        Private Shared Sub DrawGroupLayerOnDeep(target As SKBitmap, groupLayer As SKBitmap, x As Integer, y As Integer, paint As SKPaint)
+            Dim deepTarget = DeepOf(target)
+            If deepTarget Is Nothing Then Return
+            Try
+                Using deepCanvas = New SKCanvas(deepTarget)
+                    If DeepBlendOnAllCores Then NoteRasterTarget(deepCanvas, deepTarget)
+                    DrawLayerBitmap(deepCanvas, groupLayer, x, y, paint)
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("ImageProcessor.Deep", ex)
+                DropDeep(target)
+            End Try
         End Sub
 
         ''' <summary>Zeichnet NUR die Objekte aus <paramref name="subset"/> auf das Ziel, aber mit

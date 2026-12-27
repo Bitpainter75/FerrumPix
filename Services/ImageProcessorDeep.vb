@@ -804,6 +804,8 @@ Namespace Services
         ' Die Gruppe als eigener Schritt wird als fertige 8-Bit-Ebene eingemischt, in das Komposit
         ' und mit derselben Mischung in sein tiefes Bild (CompositeGroupLayer): ihr Inhalt ist so
         ' fein wie 8 Bit, das Foto darunter bleibt tief.
+        ' Bei Mischmethoden mit Sprungstellen fuehrt das tiefe Bild, und das 8-Bit-Bild entsteht
+        ' daraus (TryDrawDeepLeading, FollowDeep), wie bei den tiefen Filterstufen.
 
         ''' <summary>Der Begleiter fuer das Komposit der Objekte: vormultipliziert wie
         ''' CloneBitmapForAnnotationComposite, mit dem tiefen Bild als Grund oder, bei ausgeblendetem
@@ -844,6 +846,47 @@ Namespace Services
                 DropDeep(composite)
             End Try
         End Sub
+
+        ''' <summary>MESSSCHALTER, ab Werk an: bei Mischmethoden mit Sprungstellen fuehrt das tiefe Bild
+        ''' (<see cref="TryDrawDeepLeading"/>). Aus werden beide Bilder getrennt gezeichnet; der
+        ''' Pruefstand vergleicht die tiefen Bilder beider Wege Byte fuer Byte.</summary>
+        Friend Shared DeepLeadsSteepBlends As Boolean = True
+
+        ''' <summary>Mischmethoden, deren Ergebnis an einer Stelle springt oder sehr steil ist. Dort
+        ''' genuegt der Dither des 8-Bit-Bilds, und dieselbe Zeichnung faellt auf beiden Bildern auf
+        ''' verschiedene Seiten: keins ist falsch, aber sie sind nicht mehr dasselbe Bild.</summary>
+        Private Shared Function IsSteepBlendMode(blendModeName As String) As Boolean
+            Select Case If(blendModeName, "").Trim().ToLowerInvariant()
+                Case "hardmix", "lightercolor", "darkercolor", "colorburn", "colordodge", "vividlight", "divide", "saturation"
+                    Return True
+                Case Else
+                    Return False
+            End Select
+        End Function
+
+        ''' <summary>Zeichnet die Objekte NUR auf das tiefe Bild und bildet das 8-Bit-Bild daraus, wenn
+        ''' eins von ihnen eine Mischmethode mit Sprungstellen traegt. False, wenn der gewohnte Weg
+        ''' (beide Bilder getrennt) zu gehen ist: ohne tiefes Bild, ohne solche Methode, oder wenn das
+        ''' tiefe Zeichnen scheiterte. Das tiefe Bild ist im letzten Fall schon beendet, das
+        ''' 8-Bit-Bild unberuehrt.</summary>
+        Private Shared Function TryDrawDeepLeading(composite As SKBitmap, adj As ImageAdjustments, width As Integer, height As Integer,
+                                                   annotations As IReadOnlyList(Of ImageAnnotation)) As Boolean
+            If Not DeepLeadsSteepBlends OrElse DeepOf(composite) Is Nothing OrElse annotations Is Nothing Then Return False
+            If Not annotations.Any(Function(a) a IsNot Nothing AndAlso IsSteepBlendMode(a.BlendMode) AndAlso
+                                               adj.IsAnnotationRenderVisible(a)) Then Return False
+            DrawAnnotationsOnDeep(composite, adj, width, height, annotations)
+            Return FollowDeep(composite)
+        End Function
+
+        ''' <summary>Schreibt das 8-Bit-Bild neu aus seinem tiefen, an Ort und Stelle. Geht das nicht,
+        ''' endet das tiefe Bild, und das 8-Bit-Bild bleibt, wie es ist.</summary>
+        Private Shared Function FollowDeep(composite As SKBitmap) As Boolean
+            Dim deep = DeepOf(composite)
+            If deep Is Nothing Then Return False
+            If WriteShallowFromDeep(deep, composite) Then Return True
+            DropDeep(composite)
+            Return False
+        End Function
 
         ''' <summary>Gibt das tiefe Bild von <paramref name="source"/> an <paramref name="target"/>
         ''' weiter, wenn das Ziel dasselbe Bild in anderer Anordnung ist (BGRA statt RGBA).</summary>
