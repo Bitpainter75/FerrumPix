@@ -4500,10 +4500,11 @@ Namespace ViewModels
             End Set
         End Property
 
-        ''' <summary>Ob der bestaetigende Knopf ueberhaupt etwas ausloesen kann.
+        ''' <summary>Ob sich der offene Dialog bestaetigen laesst. Die EINE Quelle dafuer: der Knopf
+        ''' ist daran gebunden, und <see cref="ConfirmDialog"/>, wo auch RETURN ankommt, fragt sie
+        ''' ebenso. Ein neuer Dialog mit einer Bedingung traegt sie nur hier ein.
         '''
-        ''' Zwei Dialoge machen davon Gebrauch, beide aus demselben Grund: ein Knopf, der nichts tut,
-        ''' laesst den Nutzer raten, ob seine Eingabe angekommen ist.
+        ''' Ein Knopf, der nichts tut, laesst den Nutzer raten, ob seine Eingabe angekommen ist.
         '''
         ''' Der ORTSDIALOG braucht etwas Lesbares im Feld.
         '''
@@ -7377,13 +7378,17 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsAppContentHitTestVisible))
             Me.RaisePropertyChanged(NameOf(IsDialogCancelVisible))
             Me.RaisePropertyChanged(NameOf(IsDialogSecondaryVisible))
+            ' Bleibt die Art dieselbe wie beim vorigen Dialog, meldet ihr Setter nichts; der Knopf
+            ' zeigte dann noch den Stand von damals.
+            Me.RaisePropertyChanged(NameOf(IsDialogPrimaryEnabled))
             Return _dialogCompletion.Task
         End Function
 
         Public Sub ConfirmDialog()
-            ' RETURN kommt am gesperrten Knopf vorbei hierher. Ohne erkannten Ort, auch solange die
-            ' Ortssuche noch laeuft, bleibt der Ortsdialog offen, statt sich ohne Wirkung zu schliessen.
-            If DialogShowsSetPlace AndAlso Not IsDialogPrimaryEnabled Then Return
+            ' RETURN kommt am gesperrten Knopf vorbei hierher. Was der Knopf nicht darf, darf die Taste
+            ' auch nicht: der Dialog bleibt offen, statt sich ohne Wirkung zu schliessen oder mit einer
+            ' Eingabe zu laufen, die er gerade ablehnt.
+            If Not IsDialogPrimaryEnabled Then Return
             If DialogShowsModelDownload Then
                 ConfirmModelDialog()
             ElseIf DialogShowsFileConflict Then

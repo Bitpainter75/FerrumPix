@@ -1339,6 +1339,15 @@ Namespace Views
             Return True
         End Function
 
+        ''' <summary>Fuer RETURN bei gesperrtem Bestaetigen: Knoepfe und offene Auswahllisten. Haken
+        ''' und Schalter nicht, obwohl sie von Button erben: RETURN legte sie sonst um.</summary>
+        Private Shared Function ActsOnReturnItself(source As Object) As Boolean
+            If TypeOf source Is Avalonia.Controls.Primitives.ToggleButton Then Return False
+            If TypeOf source Is Button OrElse TypeOf source Is ComboBoxItem Then Return True
+            Dim box = TryCast(source, ComboBox)
+            Return box IsNot Nothing AndAlso box.IsDropDownOpen
+        End Function
+
         Private Async Sub OnWindowKeyDown(sender As Object, e As KeyEventArgs)
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
@@ -1395,9 +1404,10 @@ Namespace Views
                                 ' Der Knopf fragt nur nach der Karte; RETURN auf ihm soll ihn ausloesen
                                 ' und nicht den Dialog schliessen.
                                 e.Handled = False
-                            ElseIf vm.DialogShowsSetPlace AndAlso Not vm.IsDialogPrimaryEnabled AndAlso TypeOf e.Source Is Button Then
-                                ' Zu setzen gibt es nichts, RETURN gehoert dann dem Knopf mit dem Fokus:
-                                ' auf Abbrechen schliesst es den Dialog weiterhin.
+                            ElseIf Not vm.IsDialogPrimaryEnabled AndAlso ActsOnReturnItself(e.Source) Then
+                                ' Zu bestaetigen gibt es nichts, RETURN gehoert dann dem Element mit dem
+                                ' Fokus: auf Abbrechen schliesst es den Dialog, in einer offenen
+                                ' Auswahlliste nimmt es den Eintrag.
                                 e.Handled = False
                             Else
                                 vm.ConfirmDialog()
