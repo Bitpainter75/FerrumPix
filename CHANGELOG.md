@@ -6,10 +6,10 @@
   Linux, the picture could freeze for about a second when the graphics card was in use. The preparation for this now
   runs in the background.
 - **Sliders react sooner.** The picture now follows from the first movement of a slider instead of after a short pause.
-- **Smoother dragging with the graphics card on Linux.** Most light and color sliders, sharpness and
-  midtones now move the picture with far less work between two steps, also when structure, the median noise
-  reduction or grain is set. White balance, exposure and saturation still take a little longer. The window no
-  longer waits for the graphics card while you drag.
+- **Smoother dragging with the graphics card on Linux.** Most light and color sliders now move the
+  picture with far less work between two steps, also when structure, the median noise reduction or grain is set,
+  and with haze if the graphics card is enabled for image editing. White balance, exposure and saturation still
+  take a little longer. The window no longer waits for the graphics card while you drag.
 - **Haze is faster while you drag.** This also applies to sharpness, grain and vignette when haze is already set.
 - **RAW files open faster in the editor.** A RAW file selected in the gallery is now prepared sooner and completely,
   as long as enough memory is free. If you wait a few seconds before opening it, it appears almost at once. Opening

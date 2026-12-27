@@ -20,8 +20,9 @@ Namespace Services
     ' Vorschau wie bisher, und erst wenn ihr Bild steht, zeigt das Fenster wieder die Szene.
     '
     ' WAS DER WEG KANN, steht in DisplayFrameEligibility und BuildDisplayStages: die ganze
-    ' Punktkette und die raeumlichen Stufen, deren Shader nichts zuruecklesen. Alles andere
-    ' (Dunst, manche Maskenebenen, Objekte, Auswahl-Skopus, Lichtquellen) laesst den
+    ' Punktkette und die raeumlichen Stufen, deren Shader nichts zuruecklesen; den Dunst
+    ' schaetzt der Rahmenbau vorher (ImageProcessorGpuDisplayHaze.vb). Alles andere
+    ' (Farbflecken, manche Maskenebenen, Objekte, Auswahl-Skopus, Lichtquellen) laesst den
     ' Zug auf dem bisherigen Weg. Jedes Feld des Rezepts ist in DisplayFrameRecipeFields
     ' eingeordnet; ein neues Feld ohne Einordnung meldet der Pruefstand.
     Partial Public Class ImageProcessor
@@ -95,6 +96,10 @@ Namespace Services
             ''' <summary>Tonstatistik und Raster der oertlichen Basis (ImageProcessorGpuDisplayState.vb).</summary>
             Public ReadOnly Property ToneState As New DisplayToneState()
 
+            ''' <summary>Hat der Vorlauf des Dunsts fuer dieses Bild Texturen im Bilddienst angelegt
+            ''' (ImageProcessorGpuDisplayHaze.vb)?</summary>
+            Public Property HazePreludeUsed As Boolean
+
             Private _toneCellMeans As LocalToneCellMeans
             Private ReadOnly _toneCellMeansLock As New Object()
 
@@ -121,6 +126,7 @@ Namespace Services
             Protected Overrides Sub Release()
                 Bitmap?.Dispose()
                 Bitmap = Nothing
+                If HazePreludeUsed Then ReleaseHazePrelude(Me)
             End Sub
         End Class
 
@@ -561,14 +567,14 @@ Namespace Services
                 "NegativeEnabled,NegativeMonochrome,NegativeBaseColor,NegativeDensityColor,NegativeGamma,NegativeModel,NegativeGrayBalance," &
                 "FilterPreset,FilterStrength,LutPath,LutStrength")
             add(DisplayFieldStage,
-                "Clarity,Structure,Grain,GrainSize,GrainFrequency,GrainColor,GrainModel," &
+                "Clarity,Structure,Haze,HazeModel,Grain,GrainSize,GrainFrequency,GrainColor,GrainModel," &
                 "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenNoiseThresholdModel,SharpenDeconvolutionModel,SharpnessAtOutputScale," &
                 "NoiseReduction,NoiseReductionMethod,NoiseReductionDetail,Blur,Glow,AddNoise," &
                 "Vignette,VignetteTransition,VignetteRoundness,VignetteFeather,VignetteCenterX,VignetteCenterY,VignetteStyle," &
                 "TiltShiftAmount,TiltShiftCenterX,TiltShiftCenterY,TiltShiftAngle,TiltShiftFocus,TiltShiftTransition," &
                 "SourceWidthPixels,SourceHeightPixels")
             add(DisplayFieldRejected,
-                "Haze,HazeModel,FarbrauschGrob,ColorNoiseCoarseScale,ColorNoiseAdd,DustScratches," &
+                "FarbrauschGrob,ColorNoiseCoarseScale,ColorNoiseAdd,DustScratches," &
                 "ExtensionSettings," &
                 "LightSources,LightAmbient,LightDepthToken," &
                 "Annotations,AnnotationGroups,Masks,MaskedAdjustmentLayers,GlobalAdjustmentsHidden," &
@@ -623,7 +629,6 @@ Namespace Services
             If Not String.IsNullOrEmpty(adj.ExtensionSettings) AndAlso
                (ExtensionRunOrder(adj, ExtensionStages.BeforeGrain).Any() OrElse
                 ExtensionRunOrder(adj, ExtensionStages.AfterGrain).Any()) Then Return (False, "Erweiterungen")
-            If adj.Haze <> 0 Then Return (False, "Dunst")
             If adj.NoiseReduction > 0 AndAlso adj.NoiseReductionMethod = NoiseReductionMethod.AdaptiveGuided Then
                 Return (False, "Rauschminderung mit Statistik")
             End If
@@ -765,12 +770,14 @@ Namespace Services
         ''' (NoiseBeforeChainLimitFor), und <paramref name="noiseMask"/> liefert die Maske, die
         ''' RenderDisplayFrame daraus baut; ohne sie kann der Weg die Fassung 1 nicht.
         ''' <paramref name="noiseFields"/>: die Rauschfelder des Kontexts, in dem der Rahmen gerechnet
-        ''' wird; die des Bilddiensts gelten dort nicht.</summary>
+        ''' wird; die des Bilddiensts gelten dort nicht. <paramref name="haze"/>: der Dunst, den der
+        ''' Rahmenbau danach schaetzt (PrepareDisplayHaze).</summary>
         Friend Shared Function BuildDisplayStages(base As SKBitmap, adj As ImageAdjustments, outputScale As Double,
                                                   ByRef reason As String,
                                                   Optional noiseLimit As Single? = Nothing,
                                                   Optional noiseMask As Func(Of GRContext, SKImage) = Nothing,
-                                                  Optional noiseFields As Func(Of NoiseFieldStore) = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+                                                  Optional noiseFields As Func(Of NoiseFieldStore) = Nothing,
+                                                  Optional haze As DisplayHaze = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             reason = ""
             Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             Dim failed As String = Nothing
@@ -790,6 +797,13 @@ Namespace Services
             ' Renderfaden nicht.
             If adj.Clarity <> 0 Then addStage("Klarheit", ClarityOnGpuWithoutReadback(base.Width, base.Height, adj.Clarity / 100.0F))
             If adj.[Structure] <> 0 Then addStage("Struktur", StructureOnGpu(adj.[Structure] / 100.0F))
+            If Math.Abs(DisplayHazeAmount(adj)) > 0.001F Then
+                If haze Is Nothing Then
+                    If failed Is Nothing Then failed = "Dunst: Schaetzung fehlt"
+                Else
+                    addStage(DisplayHazeStage, Function(gr, image) haze.Draw(gr, image))
+                End If
+            End If
             If adj.NoiseReduction > 0 Then
                 If adj.NoiseReductionMethod = NoiseReductionMethod.Median Then
                     addStage("Rauschen (Median)", MedianOnGpu(base, adj.NoiseReduction / 100.0F))
@@ -935,6 +949,12 @@ Namespace Services
             Dim check = DisplayFrameEligibility(adj)
             If Not check.Ok Then reason = check.Reason : Return Nothing
             If Not DisplayBaseMatches(base, source, adj) Then reason = "Ausgangsbild veraltet" : Return Nothing
+            If adj.Haze <> 0 AndAlso smoothOnGpu AndAlso Not DisplayHazeReady() Then
+                reason = "Dunst ohne Grafikkarte fuer die Bildbearbeitung"
+                Return Nothing
+            End If
+            ' Vor der Kette gebildet: wechselt eine LUT waehrend des Baus, traegt der Stand den alten Namen.
+            Dim hazeKey = If(adj.Haze <> 0, DisplayHazeKey(adj, smoothOnGpu), Nothing)
             Dim bitmap = base.Bitmap
             Dim stageReason As String = Nothing
             ' Fassung 1 der Rauschschwelle: das Ausgangsbild IST das Bild vor der Kette; seine Schwelle
@@ -945,9 +965,10 @@ Namespace Services
             Dim maskHolder As New Runtime.CompilerServices.StrongBox(Of SKImage)()
             Dim maskOfFrame As Func(Of GRContext, SKImage) = If(beforeChain, Function(gr As GRContext) maskHolder.Value, Nothing)
             Dim fieldsHolder As New Runtime.CompilerServices.StrongBox(Of NoiseFieldStore)()
+            Dim haze As New DisplayHaze()
             Dim stages = PerformanceTraceService.Measure("Kartenanzeige: Stufen bauen",
                 Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit, maskOfFrame,
-                                              Function() fieldsHolder.Value))
+                                              Function() fieldsHolder.Value, haze))
             If stages Is Nothing Then reason = stageReason : Return Nothing
             Dim frame As New DisplayFrame With {
                 .Base = base, .Width = bitmap.Width, .Height = bitmap.Height,
@@ -972,7 +993,7 @@ Namespace Services
             End If
             stages.AddRange(layers)
             Dim chain = PerformanceTraceService.Measure("Kartenanzeige: Kette bauen", Function() BuildPointOpChain(adj, bitmap, base.ToneState.ToneReferenceFor(bitmap, adj)))
-            If chain.IsIdentity Then Return frame
+            If chain.IsIdentity Then Return WithDisplayHaze(frame, adj, haze, hazeKey, smoothOnGpu, reason)
             Dim chainReason As String = Nothing
             If Not CanRunPointOpChainShader(bitmap, chain, chainReason) Then
                 frame.Dispose()
@@ -1019,11 +1040,11 @@ Namespace Services
                     End If
                 End If
                 If frame.GpuGrid Is Nothing Then frame.LocalBaseImage = BuildLocalBaseImage(frame.LocalBase)
-                Return frame
             Catch
                 frame.Dispose()
                 Throw
             End Try
+            Return WithDisplayHaze(frame, adj, haze, hazeKey, smoothOnGpu, reason)
         End Function
 
         ''' <summary>Hochladen eines kleinen Bilds; ohne Kontext (Pruefmodus) das Bild selbst.</summary>
@@ -1077,6 +1098,7 @@ Namespace Services
             End If
             ' Fassung 1 der Rauschschwelle: die Maske aus dem Ausgangsbild, also vor der Kette.
             frame.NoiseMaskHolder.Value = Nothing
+            Try
             If frame.NoiseMaskLimit > 0 Then
                 Dim maskImage = residency.NoiseMaskFor(gr, baseImage, frame.NoiseMaskLimit)
                 If maskImage Is Nothing Then Throw New InvalidOperationException("Maske der Rauschschwelle der Kartenanzeige nicht anlegbar.")
@@ -1091,6 +1113,11 @@ Namespace Services
                 If Not Object.ReferenceEquals(current, baseImage) Then residency.Retire(current)
                 current = nextSurface.Snapshot()
             Next
+            Catch
+                ' Das Zwischenbild geht mit den uebrigen frei, nicht irgendwann ohne Kontext.
+                If Not Object.ReferenceEquals(current, baseImage) Then residency.Retire(current)
+                Throw
+            End Try
             ' Felder einer Koernung, die der Zug nicht mehr zeigt, gehen mit dem naechsten Render frei.
             residency.NoiseFields.DropUnused()
             ' Das Ergebnis lebt, bis ein anderes es ersetzt (Avalonia zeichnet dieselbe Operation oft

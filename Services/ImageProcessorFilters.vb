@@ -2568,9 +2568,12 @@ Namespace Services
             ' Der kleinste Kanal je Zelle relativ zum Dunstlicht, im Licht gerechnet.
             Dim darkest = Math.Max(0.0001, Math.Min(linR, Math.Min(linG, linB)))
             Dim relative(count - 1) As Double
-            For i = 0 To count - 1
-                relative(i) = Math.Max(0.0, Math.Min(1.0, SrgbToLinear(lowOwn(i)) / darkest))
-            Next
+            ForEachRow(lw, lh,
+                Sub(y)
+                    For i = y * lw To (y + 1) * lw - 1
+                        relative(i) = Math.Max(0.0, Math.Min(1.0, SrgbToLinear(lowOwn(i)) / darkest))
+                    Next
+                End Sub)
             Dim map = MinFilter(relative, lw, lh, AddedHazePatch)
             Dim sigma = AddedHazeBlurFraction * Math.Min(lw, lh)
             If sigma >= 0.5 Then
@@ -2622,12 +2625,15 @@ Namespace Services
                 linear(c) = New Double(count - 1) {}
             Next
             Dim minChannel(count - 1) As Double
-            For i = 0 To count - 1
-                linear(0)(i) = SrgbToLinear(lowR(i))
-                linear(1)(i) = SrgbToLinear(lowG(i))
-                linear(2)(i) = SrgbToLinear(lowB(i))
-                minChannel(i) = Math.Min(linear(0)(i), Math.Min(linear(1)(i), linear(2)(i)))
-            Next
+            ForEachRow(lw, lh,
+                Sub(y)
+                    For i = y * lw To (y + 1) * lw - 1
+                        linear(0)(i) = SrgbToLinear(lowR(i))
+                        linear(1)(i) = SrgbToLinear(lowG(i))
+                        linear(2)(i) = SrgbToLinear(lowB(i))
+                        minChannel(i) = Math.Min(linear(0)(i), Math.Min(linear(1)(i), linear(2)(i)))
+                    Next
+                End Sub)
             Dim patch = Math.Max(1, CInt(Math.Round(Math.Max(lw, lh) * AddedHazeMedianPatchFraction)))
             Dim dark = MinFilter(minChannel, lw, lh, patch)
             Dim taken = Math.Max(1, CInt(Math.Ceiling(count * AddedHazeMedianFraction)))
@@ -2906,27 +2912,29 @@ Namespace Services
         ''' Zeilen und Spalten. Am Rand schrumpft das Fenster.</summary>
         Private Shared Function MinFilter(values As Double(), width As Integer, height As Integer, radius As Integer) As Double()
             Dim horizontal(values.Length - 1) As Double
-            For y = 0 To height - 1
-                Dim row = y * width
-                For x = 0 To width - 1
-                    Dim m = Double.MaxValue
-                    For k = Math.Max(0, x - radius) To Math.Min(width - 1, x + radius)
-                        If values(row + k) < m Then m = values(row + k)
+            ForEachRow(width, height,
+                Sub(y)
+                    Dim row = y * width
+                    For x = 0 To width - 1
+                        Dim m = Double.MaxValue
+                        For k = Math.Max(0, x - radius) To Math.Min(width - 1, x + radius)
+                            If values(row + k) < m Then m = values(row + k)
+                        Next
+                        horizontal(row + x) = m
                     Next
-                    horizontal(row + x) = m
-                Next
-            Next
+                End Sub)
             Dim result(values.Length - 1) As Double
-            For y = 0 To height - 1
-                For x = 0 To width - 1
-                    Dim m = Double.MaxValue
-                    For k = Math.Max(0, y - radius) To Math.Min(height - 1, y + radius)
-                        Dim v = horizontal(k * width + x)
-                        If v < m Then m = v
+            ForEachRow(width, height,
+                Sub(y)
+                    For x = 0 To width - 1
+                        Dim m = Double.MaxValue
+                        For k = Math.Max(0, y - radius) To Math.Min(height - 1, y + radius)
+                            Dim v = horizontal(k * width + x)
+                            If v < m Then m = v
+                        Next
+                        result(y * width + x) = m
                     Next
-                    result(y * width + x) = m
-                Next
-            Next
+                End Sub)
             Return result
         End Function
 
@@ -2934,29 +2942,31 @@ Namespace Services
         ''' Zeilen und Spalten ueber laufende Summen. Am Rand schrumpft das Fenster.</summary>
         Private Shared Function BoxMean(values As Double(), width As Integer, height As Integer, radius As Integer) As Double()
             Dim horizontal(values.Length - 1) As Double
-            For y = 0 To height - 1
-                Dim row = y * width
-                Dim prefix(width) As Double
-                For x = 0 To width - 1
-                    prefix(x + 1) = prefix(x) + values(row + x)
-                Next
-                For x = 0 To width - 1
-                    Dim a = Math.Max(0, x - radius), b = Math.Min(width - 1, x + radius)
-                    horizontal(row + x) = (prefix(b + 1) - prefix(a)) / (b - a + 1)
-                Next
-            Next
+            ForEachRow(width, height,
+                Sub(y)
+                    Dim row = y * width
+                    Dim prefix(width) As Double
+                    For x = 0 To width - 1
+                        prefix(x + 1) = prefix(x) + values(row + x)
+                    Next
+                    For x = 0 To width - 1
+                        Dim a = Math.Max(0, x - radius), b = Math.Min(width - 1, x + radius)
+                        horizontal(row + x) = (prefix(b + 1) - prefix(a)) / (b - a + 1)
+                    Next
+                End Sub)
             Dim result(values.Length - 1) As Double
-            Dim column(height) As Double
-            For x = 0 To width - 1
-                column(0) = 0
-                For y = 0 To height - 1
-                    column(y + 1) = column(y) + horizontal(y * width + x)
-                Next
-                For y = 0 To height - 1
-                    Dim a = Math.Max(0, y - radius), b = Math.Min(height - 1, y + radius)
-                    result(y * width + x) = (column(b + 1) - column(a)) / (b - a + 1)
-                Next
-            Next
+            ' Je Spalte eine eigene laufende Summe, die Spalten nebeneinander.
+            ForEachRow(height, width,
+                Sub(x)
+                    Dim column(height) As Double
+                    For y = 0 To height - 1
+                        column(y + 1) = column(y) + horizontal(y * width + x)
+                    Next
+                    For y = 0 To height - 1
+                        Dim a = Math.Max(0, y - radius), b = Math.Min(height - 1, y + radius)
+                        result(y * width + x) = (column(b + 1) - column(a)) / (b - a + 1)
+                    Next
+                End Sub)
             Return result
         End Function
 

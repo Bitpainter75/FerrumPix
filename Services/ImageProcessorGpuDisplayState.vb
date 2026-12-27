@@ -6,7 +6,7 @@ Namespace Services
     ' WAS DIE KARTENANZEIGE IM ZUG ZWISCHEN ZWEI RAHMEN BEHAELT (ImageProcessorGpuDisplay.vb).
     '
     ' Am Ausgangsbild (DisplayBase), im Speicher des Prozessors: die Tonstatistik, das Raster der
-    ' oertlichen Basis und die Fuehrungsebene der Mitteltoene. In der Ablage des Renderfadens
+    ' oertlichen Basis, die Fuehrungsebene der Mitteltoene und der geschaetzte Dunst. In der Ablage des Renderfadens
     ' (DisplayResidency), auf der Karte: die geglaettete Basis und die Rauschmaske der Schaerfe.
     '
     ' Das Raster haengt am Ausgangsbild und an den Stufen der Kette VOR den Tonzonen. Verglichen werden
@@ -92,6 +92,26 @@ Namespace Services
                     Return copy
                 End SyncLock
             End Function
+
+            Private _hazeKey As String
+            Private _haze As Object
+            ''' <summary>Wie oft der Dunst geschaetzt wurde; fuer den Pruefstand.</summary>
+            Public Property HazeEstimates As Integer
+
+            ''' <summary>Der geschaetzte Dunst zu diesem Namen (DisplayHazeKey), oder Nothing.</summary>
+            Public Function HazeFor(key As String) As Object
+                SyncLock _lock
+                    Return If(String.Equals(_hazeKey, key, StringComparison.Ordinal), _haze, Nothing)
+                End SyncLock
+            End Function
+
+            Public Sub RememberHaze(key As String, state As Object)
+                SyncLock _lock
+                    _hazeKey = key
+                    _haze = state
+                    HazeEstimates += 1
+                End SyncLock
+            End Sub
 
             ''' <summary>Merkt die Fuehrungsebene, die der Rahmenbau an sein Raster gehaengt hat.</summary>
             Public Sub RememberMidtones(grid As LocalToneGrid)

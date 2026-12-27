@@ -1775,12 +1775,9 @@ half4 main(float2 p) {
             If strength <= 0.001 Then Return Nothing
             Dim stateKey = HazeStateKey(inputKey, "-", 0, onGpu:=True)
             Return Function(gr, image)
-                       Dim width = image.Width, height = image.Height
-                       Dim scale = Math.Min(1.0, DehazeWorkMaxDimension / CDbl(Math.Max(width, height)))
-                       Dim lw = Math.Max(1, CInt(Math.Round(width * scale)))
-                       Dim lh = Math.Max(1, CInt(Math.Round(height * scale)))
-                       ' Die groesste Zelle; mehr als DehazeCellMax Punkte je Richtung kann der Shader nicht.
-                       If (width + lw - 1) \ lw + 1 > DehazeCellMax OrElse (height + lh - 1) \ lh + 1 > DehazeCellMax Then Return Nothing
+                       Dim cells = HazeCellGrid(image.Width, image.Height)
+                       Dim lw = cells.Width, lh = cells.Height
+                       If lw = 0 Then Return Nothing
                        ' Liegt der Zwischenstand fuer dieses Eingangsbild vor, liest die Stufe nichts zurueck.
                        Dim state = TakeHazeState(Of DehazeState)(stateKey)
                        If state Is Nothing Then
@@ -1789,26 +1786,36 @@ half4 main(float2 p) {
                            state = BuildDehazeState(lowR, lowG, lowB, lw, lh)
                            RememberHazeState(stateKey, state)
                        End If
-                       Dim atmR = state.AtmR, atmG = state.AtmG, atmB = state.AtmB
-                       Dim transmission = DehazeTransmission(state, strength)
-                       Dim t = New Single(transmission.Length - 1) {}
-                       For i = 0 To t.Length - 1
-                           t(i) = CSng(transmission(i))
-                       Next
-                       Using tImage = PairImage(t, t, lw, lh)
-                           Dim effect = StageEffect("Dunst entfernen", FloatShaderCommon & DehazeShader)
-                           Dim u = New SKRuntimeEffectUniforms(effect)
-                           u("lowSize") = New Single() {lw, lh}
-                           u("size") = New Single() {width, height}
-                           u("atmosphere") = New Single() {CSng(atmR), CSng(atmG), CSng(atmB)}
-                           u("floorFactor") = CSng(1.0 - (1.0 - DehazeDarkeningFloor) * strength)
-                           u("minTransmission") = CSng(DehazeMinTransmission)
-                           u("toe") = CSng(DehazeToe)
-                           u("shadowProtection") = CSng(DehazeShadowProtection)
-                           u("blackPoint") = CSng(DehazeBlackPoint * strength)
-                           Return DrawStage(gr, width, height, effect, u, ("src", image), ("transmission", tImage))
+                       Using tImage = SingleMapImage(DehazeTransmission(state, strength), lw, lh)
+                           Return DrawDehaze(gr, image, state, tImage, strength)
                        End Using
                    End Function
+        End Function
+
+        ''' <summary>Ein Feld als Bild fuer den Shader (joinValue ueber die ersten zwei Kanaele).</summary>
+        Private Shared Function SingleMapImage(values As Double(), width As Integer, height As Integer) As SKImage
+            Dim converted = New Single(values.Length - 1) {}
+            For i = 0 To converted.Length - 1
+                converted(i) = CSng(values(i))
+            Next
+            Return PairImage(converted, converted, width, height)
+        End Function
+
+        ''' <summary>Das Zurueckrechnen auf voller Aufloesung mit fertiger Durchlaessigkeit; auch fuer
+        ''' die Kartenanzeige, die nichts zuruecklesen darf.</summary>
+        Private Shared Function DrawDehaze(gr As GRContext, image As SKImage, state As DehazeState, transmission As SKImage,
+                                           strength As Double) As SKSurface
+            Dim effect = StageEffect("Dunst entfernen", FloatShaderCommon & DehazeShader)
+            Dim u = New SKRuntimeEffectUniforms(effect)
+            u("lowSize") = New Single() {state.Width, state.Height}
+            u("size") = New Single() {image.Width, image.Height}
+            u("atmosphere") = New Single() {CSng(state.AtmR), CSng(state.AtmG), CSng(state.AtmB)}
+            u("floorFactor") = CSng(1.0 - (1.0 - DehazeDarkeningFloor) * strength)
+            u("minTransmission") = CSng(DehazeMinTransmission)
+            u("toe") = CSng(DehazeToe)
+            u("shadowProtection") = CSng(DehazeShadowProtection)
+            u("blackPoint") = CSng(DehazeBlackPoint * strength)
+            Return DrawStage(gr, image.Width, image.Height, effect, u, ("src", image), ("transmission", transmission))
         End Function
 
         Private Const DehazeCellMax As Integer = 24
@@ -3612,11 +3619,9 @@ half4 main(float2 p) {
             If strength <= 0.001 Then Return Nothing
             Dim stateKey = HazeStateKey(inputKey, "+", hazeModel, onGpu:=True)
             Return Function(gr, image)
-                       Dim width = image.Width, height = image.Height
-                       Dim scale = Math.Min(1.0, DehazeWorkMaxDimension / CDbl(Math.Max(width, height)))
-                       Dim lw = Math.Max(1, CInt(Math.Round(width * scale)))
-                       Dim lh = Math.Max(1, CInt(Math.Round(height * scale)))
-                       If (width + lw - 1) \ lw + 1 > DehazeCellMax OrElse (height + lh - 1) \ lh + 1 > DehazeCellMax Then Return Nothing
+                       Dim cells = HazeCellGrid(image.Width, image.Height)
+                       Dim lw = cells.Width, lh = cells.Height
+                       If lw = 0 Then Return Nothing
                        Dim count = lw * lh
                        ' Liegt der Zwischenstand fuer dieses Eingangsbild vor, liest die Stufe nichts zurueck.
                        Dim state = TakeHazeState(Of AddedHazeState)(stateKey)
@@ -3627,30 +3632,30 @@ half4 main(float2 p) {
                            state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel)
                            RememberHazeState(stateKey, state)
                        End If
-                       Dim veil = state.Veil
-                       Dim lightFactor = state.LightFactor
-                       Dim map = state.Map
-                       Dim m = New Single(count - 1) {}
-                       For i = 0 To count - 1
-                           m(i) = CSng(map(i))
-                       Next
-                       Using mapImage = PairImage(m, m, lw, lh)
-                           Dim effect = StageEffect("Dunst", FloatShaderCommon & HazeShader)
-                           Dim u = New SKRuntimeEffectUniforms(effect)
-                           u("lowSize") = New Single() {lw, lh}
-                           u("size") = New Single() {width, height}
-                           u("veil") = New Single() {CSng(veil(0)), CSng(veil(1)), CSng(veil(2))}
-                           u("lightFactor") = CSng(lightFactor)
-                           u("amountPow") = CSng(Math.Pow(strength, AddedHazeExponent))
-                           u("strength") = CSng(strength)
-                           u("hazeFloor") = CSng(AddedHazeFloor)
-                           u("hazeScale") = CSng(AddedHazeScale)
-                           u("ceiling") = CSng(AddedHazeCeiling)
-                           u("greying") = CSng(AddedHazeGreying)
-                           u("power") = CSng(AddedHazePower)
-                           Return DrawStage(gr, width, height, effect, u, ("src", image), ("hazeMap", mapImage))
+                       Using mapImage = SingleMapImage(state.Map, state.Width, state.Height)
+                           Return DrawAddedHaze(gr, image, state, mapImage, strength)
                        End Using
                    End Function
+        End Function
+
+        ''' <summary>Das Mischen auf voller Aufloesung mit fertiger Karte; auch fuer die Kartenanzeige,
+        ''' die nichts zuruecklesen darf.</summary>
+        Private Shared Function DrawAddedHaze(gr As GRContext, image As SKImage, state As AddedHazeState, map As SKImage,
+                                              strength As Double) As SKSurface
+            Dim effect = StageEffect("Dunst", FloatShaderCommon & HazeShader)
+            Dim u = New SKRuntimeEffectUniforms(effect)
+            u("lowSize") = New Single() {state.Width, state.Height}
+            u("size") = New Single() {image.Width, image.Height}
+            u("veil") = New Single() {CSng(state.Veil(0)), CSng(state.Veil(1)), CSng(state.Veil(2))}
+            u("lightFactor") = CSng(state.LightFactor)
+            u("amountPow") = CSng(Math.Pow(strength, AddedHazeExponent))
+            u("strength") = CSng(strength)
+            u("hazeFloor") = CSng(AddedHazeFloor)
+            u("hazeScale") = CSng(AddedHazeScale)
+            u("ceiling") = CSng(AddedHazeCeiling)
+            u("greying") = CSng(AddedHazeGreying)
+            u("power") = CSng(AddedHazePower)
+            Return DrawStage(gr, image.Width, image.Height, effect, u, ("src", image), ("hazeMap", map))
         End Function
 
         Private Const HazeShader As String = "

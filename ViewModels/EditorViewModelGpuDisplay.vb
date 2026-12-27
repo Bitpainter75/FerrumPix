@@ -24,6 +24,9 @@ Namespace ViewModels
         Private _gpuDragShownTicks As Long
         Private _gpuDragRenderedAtShow As Long
         Private _gpuDragFramesShown As Integer
+        ''' <summary>Der laufende Zug. Der Bau eines Rahmens kann das Ende seines Zugs ueberleben; sein
+        ''' Scheitern darf dann nicht den naechsten beenden.</summary>
+        Private _gpuDragSerial As Long
 
         ''' <summary>Laenger als das wartet ein abgelegter Rahmen nicht auf sein Zeichnen.</summary>
         Private Const GpuDragUndrawnLimitMs As Double = 300.0
@@ -42,6 +45,7 @@ Namespace ViewModels
                 AddHandler GpuDragDisplay.Failed, AddressOf OnGpuDragDisplayFailed
             End If
             _gpuDragDisplayActive = True
+            _gpuDragSerial += 1
             _gpuDragFramesShown = 0
             GpuDragDisplay.BeginDrag()
         End Sub
@@ -54,6 +58,8 @@ Namespace ViewModels
             If Not AppSettingsService.Load().GpuDragDisplay Then Return False
             If _sceneDisplay Is Nothing OrElse Not Object.ReferenceEquals(_previewImage, _sceneDisplay) Then Return False
             If ShowClippingWarning OrElse HasRetouchLivePatch OrElse HasPreview OrElse _zoomDetailWanted Then Return False
+            ' Den Dunst schaetzt der Rahmenbau im Bilddienst (ImageProcessorGpuDisplayHaze.vb).
+            If _haze <> 0 AndAlso (Not GpuImageService.Enabled OrElse Not GpuImageService.IsRunning) Then Return False
             If _annotationPlacementEditActive OrElse IsObjectAdjustModeActive() OrElse HasCompositorObjects() Then Return False
             Return True
         End Function
@@ -123,6 +129,7 @@ Namespace ViewModels
 
             RegisterPreviewRenderStart()
             Dim requestId = _previewRequestId
+            Dim dragSerial = _gpuDragSerial
             Dim changeIdAtStart = Volatile.Read(_previewChangeId)
             Dim adj = GetSceneAdjustments()
             Dim currentBase = _gpuDragBase
@@ -136,10 +143,10 @@ Namespace ViewModels
                 Dim built = Await Task.Run(Function() BuildGpuDragFrame(currentBase, previewSource, adj, firstFrame))
                 If built.Frame Is Nothing Then
                     If built.Base IsNot Nothing AndAlso Not Object.ReferenceEquals(built.Base, currentBase) Then ImageProcessor.RetireDisplayObject(built.Base)
-                    StopGpuDragDisplay(built.Reason)
+                    If dragSerial = _gpuDragSerial Then StopGpuDragDisplay(built.Reason)
                     Return True
                 End If
-                If requestId <> _previewRequestId OrElse Not _gpuDragDisplayActive OrElse _sceneDisplay Is Nothing Then
+                If requestId <> _previewRequestId OrElse dragSerial <> _gpuDragSerial OrElse Not _gpuDragDisplayActive OrElse _sceneDisplay Is Nothing Then
                     ImageProcessor.RetireDisplayObject(built.Frame)
                     If Not Object.ReferenceEquals(built.Base, currentBase) Then ImageProcessor.RetireDisplayObject(built.Base)
                     Return True
@@ -167,7 +174,7 @@ Namespace ViewModels
                 Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException("GpuDragDisplay", ex)
-                StopGpuDragDisplay("Fehler beim Bau des Rahmens: " & ex.Message)
+                If dragSerial = _gpuDragSerial Then StopGpuDragDisplay("Fehler beim Bau des Rahmens: " & ex.Message)
                 Return True
             Finally
                 If baseInUse Then currentBase.EndUse()
