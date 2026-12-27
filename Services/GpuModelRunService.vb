@@ -74,7 +74,7 @@ Namespace Services
         Public Shared Function Run(session As InferenceSession, inputs As IReadOnlyCollection(Of NamedOnnxValue)) _
                 As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
             Dim fileName As String = Nothing, deviceKey As String = Nothing
-            If Not GpuModelBlockService.TryGetSessionPair(session, fileName, deviceKey) Then Return session.Run(inputs)
+            If Not GpuModelBlockService.TryGetSessionPair(session, fileName, deviceKey) Then Return RunOnProcessor(session, inputs)
             Dim ignored As Object = Nothing
             If _abandoned.TryGetValue(session, ignored) Then
                 Throw New GpuRunTimeoutException("the graphics card did not answer an earlier run of this session")
@@ -100,6 +100,38 @@ Namespace Services
             End If
             GpuMemoryBudget.NoteRunDone(fileName, deviceKey, InputArea(inputs))
             Return result
+        End Function
+
+        ''' Die Anweisung an die Laufzeit, am Ende eines Laufs den Arbeitsspeicher des Prozessors zurueckzugeben.
+        Private Const ShrinkMemoryKey As String = "memory.enable_memory_arena_shrinkage"
+        Private Const ShrinkProcessorMemory As String = "cpu:0"
+
+        ''' Kennt die Laufzeit dieses Systems keine Arena, lehnt sie die Anweisung ab. Dann gibt es auch
+        ''' nichts zurueckzugeben, und es wird bis zum Programmende ohne sie gerechnet.
+        Private Shared _shrinkRefused As Boolean = False
+
+        ''' <summary>Ein Lauf auf dem Prozessor. Grosse Modelle geben ihren Arbeitsspeicher danach zurueck
+        ''' (<see cref="AiModelService.ModelEntry.ReturnsMemoryAfterRun"/>), statt ihn bis zum Beenden zu
+        ''' behalten. Am Ergebnis aendert das nichts.</summary>
+        Private Shared Function RunOnProcessor(session As InferenceSession, inputs As IReadOnlyCollection(Of NamedOnnxValue)) _
+                As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
+            If Volatile.Read(_shrinkRefused) OrElse Not AiModelService.ReturnsMemoryAfterRun(session) Then Return session.Run(inputs)
+            Using options = New RunOptions()
+                options.AddRunConfigEntry(ShrinkMemoryKey, ShrinkProcessorMemory)
+                Try
+                    Return session.Run(inputs, session.OutputNames, options)
+                Catch ex As OnnxRuntimeException When IsShrinkRefusal(ex)
+                    Volatile.Write(_shrinkRefused, True)
+                    DiagnosticLogService.LogAlways("KiModell", "Arbeitsspeicher bleibt nach dem Lauf belegt: " & ex.Message)
+                End Try
+            End Using
+            Return session.Run(inputs)
+        End Function
+
+        ''' <summary>Lehnt die Laufzeit die Rueckgabe des Speichers ab? Das steht vor dem Rechnen fest; jeder
+        ''' andere Fehler gehoert dem Aufrufer.</summary>
+        Friend Shared Function IsShrinkRefusal(ex As OnnxRuntimeException) As Boolean
+            Return ex.Message.Contains("arena shrink", StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Die Flaeche des groessten Eingangs (die beiden letzten Achsen).</summary>

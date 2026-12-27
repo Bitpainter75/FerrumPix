@@ -412,6 +412,24 @@ Namespace Services
             ''' sich dabei kaum.</summary>
             Public Property WithoutMemoryArena As Boolean = False
 
+            ''' <summary>Gibt dieses Modell auf dem PROZESSOR den Arbeitsspeicher am Ende jedes Laufs
+            ''' zurueck? Gerechnet wird mit Arena wie sonst, sie wird danach nur geleert
+            ''' (<see cref="GpuModelRunService.Run"/>). Fuer die Modelle, die sonst hunderte MB bis
+            ''' mehrere GB bis zum Beenden behielten.
+            '''
+            ''' Nicht zusammen mit <see cref="WithoutMemoryArena"/>. Beim Motiv bleibt es bei jenem: mit
+            ''' Arena stiege dort die Spitze eines Laufs. Gesichter, Augen und der Maskendekodierer
+            ''' belegen zu wenig, als dass es lohnte (Messung in
+            ''' FerrumBuild/FerrumPix/Diagnostics/Modellspeicher).</summary>
+            Public Property ReturnsMemoryAfterRun As Boolean = False
+
+            ''' <summary>Auf dem PROZESSOR ohne Speichermuster rechnen? Fuer ein Modell, dessen Eingang
+            ''' zwischen den Laeufen die Groesse wechselt: mit Muster blieb beim Entfernen von Objekten
+            ''' nach dem Wechsel auf eine andere Kachel und zurueck trotz
+            ''' <see cref="ReturnsMemoryAfterRun"/> rund ein GB belegt. Zeit und Ergebnis bleiben
+            ''' gleich.</summary>
+            Public Property WithoutMemoryPattern As Boolean = False
+
             ''' <summary>Eigene Adresse, falls dieses Modell nicht bei den anderen liegt. Leer heisst:
             ''' <see cref="HerkunftBasis"/> plus Dateiname.
             '''
@@ -517,7 +535,7 @@ Namespace Services
             New List(Of ModelEntry) From {
                 New ModelEntry With {.Key = "mobilesam-encoder",
                                         .FileName = "mobilesam-encoder-v1.onnx", .Group = "Objektauswahl",
-                                        .Purpose = "Bildkodierer", .Bytes = 27982937, .GpuAllowed = True,
+                                        .Purpose = "Bildkodierer", .Bytes = 27982937, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .Sha256 = "fec144aeb820a5a2f45ff4d6f3c46362ebd09227fdab1e6e42ae569ffa7cc3d6"},
                 New ModelEntry With {.Key = "mobilesam-decoder",
                                         .FileName = "mobilesam-decoder-v1.onnx", .Group = "Objektauswahl",
@@ -529,51 +547,52 @@ Namespace Services
                                         .Sha256 = "d39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402"},
                 New ModelEntry With {.Key = "depth-anything-v2-small",
                                         .FileName = "depth-anything-v2-small-v1.onnx", .Group = "Tiefe",
-                                        .Purpose = "Tiefenkarte", .Bytes = 99060839, .GpuAllowed = True,
+                                        .Purpose = "Tiefenkarte", .Bytes = 99060839, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .NewInGroup = True, .ReplacesFiles = New String() {"midas-small-v1.onnx"},
                                         .Sha256 = "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"},
                 New ModelEntry With {.Key = "lama",
                                         .FileName = "lama-v1.onnx", .Group = "Objekt entfernen",
-                                        .Purpose = "Lücken füllen", .Bytes = 110513159, .GpuAllowed = True,
+                                        .Purpose = "Lücken füllen", .Bytes = 110513159, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
+                                        .WithoutMemoryPattern = True,
                                         .Sha256 = "11ba60a0e23344f7d42d2aba31cf9a599e9d1b3bb265b41b68595e2a2d72df16"},
                 New ModelEntry With {.Key = "treenet",
                                         .FileName = "treenet-v2.onnx", .Predecessors = New String() {"treenet-v1.onnx"}, .Group = "Entrauschen",
-                                        .Purpose = "Rauschen in RAW-Dateien entfernen", .Bytes = 44664674, .GpuAllowed = True,
+                                        .Purpose = "Rauschen in RAW-Dateien entfernen", .Bytes = 44664674, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .NewInGroup = True, .ReplacesFiles = New String() {"scunet-v1.onnx"},
                                         .Sha256 = "87ea69e71bc71924b7f3ee0aead830c634188e9a69b7be9a7e74f41e8e2e31ba"},
                 New ModelEntry With {.Key = "nafnet",
                                         .FileName = "nafnet-v1.onnx", .Group = "Entrauschen",
-                                        .Purpose = "Rauschen in fertigen Bildern entfernen", .Bytes = 118995025, .GpuAllowed = True,
+                                        .Purpose = "Rauschen in fertigen Bildern entfernen", .Bytes = 118995025, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .Sha256 = "052c9238b420e8f232c4030e583426a9ce2bff36d2305fb2484509361cbe395d"},
                 New ModelEntry With {.Key = "raw-denoise-bayer",
                                         .FileName = "raw-denoise-bayer-v1.onnx", .Group = "Entrauschen",
-                                        .Purpose = "Rauschen in RAW-Dateien mit Bayer-Sensor entfernen", .Bytes = MosaicModelBytes, .GpuAllowed = True,
+                                        .Purpose = "Rauschen in RAW-Dateien mit Bayer-Sensor entfernen", .Bytes = MosaicModelBytes, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .NewInGroup = True,
                                         .Sha256 = MosaicModelSha256},
                 New ModelEntry With {.Key = "raw-denoise-xtrans",
                                         .FileName = "raw-denoise-xtrans-v1.onnx", .Group = "Entrauschen",
-                                        .Purpose = "Rauschen in RAW-Dateien mit X-Trans-Sensor entfernen", .Bytes = MosaicXTransModelBytes, .GpuAllowed = True,
+                                        .Purpose = "Rauschen in RAW-Dateien mit X-Trans-Sensor entfernen", .Bytes = MosaicXTransModelBytes, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .NewInGroup = True,
                                         .Sha256 = MosaicXTransModelSha256},
                 New ModelEntry With {.Key = "realesrgan-x4",
                                         .FileName = "realesrgan-x4-v1.onnx", .Group = "Hochskalieren",
-                                        .Purpose = "Vierfach, gründlich", .Bytes = 67051642, .GpuAllowed = True,
+                                        .Purpose = "Vierfach, gründlich", .Bytes = 67051642, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .Sha256 = "4e455536c3e41c8f04a77b455165b01e11ab4217fd86212bdfd69d707023aece"},
                 New ModelEntry With {.Key = "realesrgan-x2",
                                         .FileName = "realesrgan-x2-v1.onnx", .Group = "Hochskalieren",
-                                        .Purpose = "Zweifach, gründlich", .Bytes = 67075997, .GpuAllowed = True,
+                                        .Purpose = "Zweifach, gründlich", .Bytes = 67075997, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .Sha256 = "c37a9de8d7b92e4fb3705b5d305080d10a2ada8fd2dd8ce25e37c26cf9d89042"},
                 New ModelEntry With {.Key = "realesrgan-fast-x4",
                                         .FileName = "realesrgan-fast-x4-v1.onnx", .Group = "Hochskalieren",
-                                        .Purpose = "Vierfach, zügig", .Bytes = 4866420, .GpuAllowed = True,
+                                        .Purpose = "Vierfach, zügig", .Bytes = 4866420, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .Sha256 = "d92d4628a6f570a8686fa9f8b0180c712fa36b04209ce0752949fac3cd760242"},
                 New ModelEntry With {.Key = "realesrgan-fast-wdn-x4",
                                         .FileName = "realesrgan-fast-wdn-x4-v1.onnx", .Group = "Hochskalieren",
-                                        .Purpose = "Vierfach, zügig und entrauschend", .Bytes = 4866420, .GpuAllowed = True,
+                                        .Purpose = "Vierfach, zügig und entrauschend", .Bytes = 4866420, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .Sha256 = "abc25fa980e4cc60ddef472f37e61b5e788831f01a8087cc4af596b4c73d5a40"},
                 New ModelEntry With {.Key = "realesrgan-anime-x4",
                                         .FileName = "realesrgan-anime-x4-v1.onnx", .Group = "Hochskalieren",
-                                        .Purpose = "Vierfach, für Zeichnungen", .Bytes = 17939967, .GpuAllowed = True,
+                                        .Purpose = "Vierfach, für Zeichnungen", .Bytes = 17939967, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,
                                         .Sha256 = "9d094b3efa58f18f10e7eec7acd6f9ee534d4ccd50ba265c599cd6e99549bfea"},
                 New ModelEntry With {.Key = "yunet",
                                         .FileName = "yunet-v1.onnx", .Group = "Personen",
@@ -599,7 +618,7 @@ Namespace Services
                                         .Sha256 = "eb02811de902804369cc37efcc311fdefbcb59bad61a71ac3e7d4ac76cf082c8"},
                 New ModelEntry With {.Key = "ram-plus",
                                         .FileName = "ram-plus-int8-v1.onnx", .Group = "Automatische Stichwörter",
-                                        .Purpose = "Bildinhalte erkennen (INT8, 833 MB)", .Bytes = 872789856,
+                                        .Purpose = "Bildinhalte erkennen (INT8, 833 MB)", .Bytes = 872789856, .ReturnsMemoryAfterRun = True,
                                         .Herkunft = "https://huggingface.co/anakhiu/ram-plus-onnx-int8/resolve/f5226bd4d7667a08fe475b95dcf0be66c86aa4fb/ram_plus_int8.onnx",
                                         .Sha256 = "44836da6724dcbdd7446632599c190426af96bd47d4457d47d876b019e10f8bd"},
                 New ModelEntry With {.Key = "ram-plus-tags",
@@ -1076,6 +1095,41 @@ Namespace Services
             Return False
         End Function
 
+        ''' Die Sitzungen auf dem Prozessor, deren Laeufe ihren Arbeitsspeicher zurueckgeben. Schwach
+        ''' gehalten, also ohne eine Sitzung am Leben zu lassen.
+        Private Shared ReadOnly _memoryReturning As New Runtime.CompilerServices.ConditionalWeakTable(Of InferenceSession, Object)()
+
+        ''' <summary>Soll ein Lauf dieser Sitzung den Arbeitsspeicher am Ende zurueckgeben
+        ''' (<see cref="ModelEntry.ReturnsMemoryAfterRun"/>)? Nein fuer jede Sitzung auf der Karte.</summary>
+        Friend Shared Function ReturnsMemoryAfterRun(session As InferenceSession) As Boolean
+            Dim ignored As Object = Nothing
+            Return session IsNot Nothing AndAlso _memoryReturning.TryGetValue(session, ignored)
+        End Function
+
+        ''' <summary>Gilt der Vermerk fuer diese DATEI? Wie bei <see cref="IsGpuAllowed"/> auch fuer aeltere
+        ''' Fassungen.</summary>
+        Friend Shared Function FileReturnsMemoryAfterRun(fileName As String) As Boolean
+            Return AnyEntryOfFile(fileName, Function(entry) entry.ReturnsMemoryAfterRun)
+        End Function
+
+        Private Shared Function AnyEntryOfFile(fileName As String, condition As Func(Of ModelEntry, Boolean)) As Boolean
+            If String.IsNullOrWhiteSpace(fileName) Then Return False
+            Return KnownEntries.Any(Function(entry) condition(entry) AndAlso
+                (String.Equals(entry.FileName, fileName, StringComparison.OrdinalIgnoreCase) OrElse
+                 (entry.Predecessors IsNot Nothing AndAlso
+                  entry.Predecessors.Any(Function(older) String.Equals(older, fileName, StringComparison.OrdinalIgnoreCase)))))
+        End Function
+
+        ''' <summary>Eine Sitzung auf dem Prozessor bauen, die eine Stelle dafuer.</summary>
+        Private Shared Function BuildProcessorSession(filePath As String, fileName As String, threads As Integer) As InferenceSession
+            Using options = BuildOptions(threads, fileName)
+                If AnyEntryOfFile(fileName, Function(entry) entry.WithoutMemoryPattern) Then options.EnableMemoryPattern = False
+                Dim session = New InferenceSession(filePath, options)
+                If FileReturnsMemoryAfterRun(fileName) Then _memoryReturning.AddOrUpdate(session, fileName)
+                Return session
+            End Using
+        End Function
+
         ''' <summary>Eine offene Sitzung und die Frage, auf welchem Rechenwerk sie gebaut wurde:
         ''' leer heisst Prozessor, sonst steht dort der Schluessel der Grafikkarte.
         '''
@@ -1122,9 +1176,7 @@ Namespace Services
         ''' frei.</summary>
         Friend Shared Function NewProcessorSession(fileName As String) As InferenceSession
             Dim threads = AppSettingsService.EffectiveModelThreadCount(AppSettingsService.Load().ModelThreadCount)
-            Using options = BuildOptions(threads, fileName)
-                Return New InferenceSession(ModelPath(fileName), options)
-            End Using
+            Return BuildProcessorSession(ModelPath(fileName), fileName, threads)
         End Function
 
         ''' <summary>Das Schloss, unter dem GENAU DIESE Modelldatei gebaut wird.
@@ -1334,9 +1386,7 @@ Namespace Services
                 End If
                 Try
                     If created Is Nothing Then
-                        Using options = BuildOptions(threads, fileName)
-                            created = New InferenceSession(filePath, options)
-                        End Using
+                        created = BuildProcessorSession(filePath, fileName, threads)
                         builtWith = ""
                     End If
                     Dim entry = New LoadedSession With {.Session = created, .Accelerator = builtWith, .Threads = threads}

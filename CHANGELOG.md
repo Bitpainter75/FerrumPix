@@ -25,6 +25,9 @@
 - **AI functions check the free memory of the graphics card first.** If other programs are using it, FerrumPix frees
   its own unused models, then works in smaller steps where the result stays the same, and only then switches to the
   processor. Once there is enough memory again, the card is used again without a restart.
+- **AI functions free their memory when they are done.** When removing objects, denoising, enlarging, finding keywords,
+  selecting objects or estimating depth runs on the processor, the working memory is now released afterwards instead
+  of staying occupied until you close FerrumPix. The result stays the same.
 - **Faster focus stacks with AI denoising.** While the noise is being removed from one RAW file, the next one is already
   being read, as long as enough memory is free. Removing the noise on the graphics card also takes a little less time,
   in the editor and in batches too. The result stays the same.
