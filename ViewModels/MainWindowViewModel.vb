@@ -7381,6 +7381,9 @@ Namespace ViewModels
         End Function
 
         Public Sub ConfirmDialog()
+            ' RETURN kommt am gesperrten Knopf vorbei hierher. Ohne erkannten Ort, auch solange die
+            ' Ortssuche noch laeuft, bleibt der Ortsdialog offen, statt sich ohne Wirkung zu schliessen.
+            If DialogShowsSetPlace AndAlso Not IsDialogPrimaryEnabled Then Return
             If DialogShowsModelDownload Then
                 ConfirmModelDialog()
             ElseIf DialogShowsFileConflict Then

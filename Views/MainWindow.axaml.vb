@@ -1395,6 +1395,10 @@ Namespace Views
                                 ' Der Knopf fragt nur nach der Karte; RETURN auf ihm soll ihn ausloesen
                                 ' und nicht den Dialog schliessen.
                                 e.Handled = False
+                            ElseIf vm.DialogShowsSetPlace AndAlso Not vm.IsDialogPrimaryEnabled AndAlso TypeOf e.Source Is Button Then
+                                ' Zu setzen gibt es nichts, RETURN gehoert dann dem Knopf mit dem Fokus:
+                                ' auf Abbrechen schliesst es den Dialog weiterhin.
+                                e.Handled = False
                             Else
                                 vm.ConfirmDialog()
                                 e.Handled = True
