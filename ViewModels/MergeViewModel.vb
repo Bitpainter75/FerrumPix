@@ -2338,7 +2338,7 @@ Namespace ViewModels
                     End If
                     If Not preview Then
                         knownHdr = MergeKnownAlignments.ForFullRun(knownHdr, _runDenoiseStrength.HasValue, offsets)
-                        knownStack = MergeKnownAlignments.ForFullRun(knownStack, _runDenoiseStrength.HasValue, offsets)
+                        knownStack = MergeKnownAlignments.ForFullRun(knownStack, _runDenoiseStrength.HasValue, offsets, paths, reference)
                     End If
                     trace?.SetNote("Entrauschen", If(_runDenoiseStrength.HasValue, "an, " & denoiseNote, If(denoiseRequest Is Nothing, "aus", "ausgelassen")))
                     trace?.SetNote("Geister entfernen", If(removeGhosts, "an, " & ghostLevel.ToString(), "aus"))

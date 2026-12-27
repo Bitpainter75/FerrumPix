@@ -11,7 +11,8 @@ Namespace Services
     '''
     ''' <para>Eine von Hand nachgestellte Aufnahme behaelt ihre gemerkte Lage in jedem Fall, auch die gescheiterte.
     ''' Die Verschiebung von Hand gilt gegen genau diese; faende die Suche jetzt die richtige, laege die Aufnahme um
-    ''' die Verschiebung daneben.</para>
+    ''' die Verschiebung daneben. Im Fokusstapel haengt sie an der Kette der Aufnahmen davor; auch die bleibt dann,
+    ''' wie sie war (<see cref="HeldForPlacedShots"/>).</para>
     '''
     ''' <para>Die Vorschau uebernimmt dagegen alles: sie zeigt die Lage des letzten vollen Laufs, und gegen die
     ''' stellt man von Hand nach.</para>
@@ -38,13 +39,44 @@ Namespace Services
         End Function
 
         ''' <summary>Die Paare des Fokusstapels fuer einen vollen Lauf; Nothing, wenn keines bleibt.</summary>
+        ''' <param name="paths">Die Aufnahmen des Laufs in ihrer Folge; ohne sie bleibt nur das eigene Paar einer
+        ''' nachgestellten Aufnahme, nicht die Kette davor.</param>
         Public Shared Function ForFullRun(known As IReadOnlyDictionary(Of String, FocusStackPair), denoises As Boolean,
-                                          offsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset)) As IReadOnlyDictionary(Of String, FocusStackPair)
+                                          offsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset),
+                                          Optional paths As IReadOnlyList(Of String) = Nothing,
+                                          Optional reference As String = Nothing) As IReadOnlyDictionary(Of String, FocusStackPair)
             If known Is Nothing Then Return Nothing
+            Dim held = HeldForPlacedShots(known, offsets, paths, reference)
             Dim kept = known.Where(Function(entry) entry.Value IsNot Nothing AndAlso
-                                       IsReusable(entry.Value.Transform Is Nothing, entry.Value.FoundDenoised, denoises, IsPlacedByHand(offsets, entry.Value.Path))).
+                                       IsReusable(entry.Value.Transform Is Nothing, entry.Value.FoundDenoised, denoises,
+                                                  IsPlacedByHand(offsets, entry.Value.Path) OrElse held.Contains(If(entry.Value.Path, "")))).
                 ToDictionary(Function(entry) entry.Key, Function(entry) entry.Value, StringComparer.Ordinal)
             Return If(kept.Count = 0, Nothing, kept)
+        End Function
+
+        ''' <summary>Die Aufnahmen, von deren gemerkter Lage eine von Hand nachgestellte abhaengt. Der Fokusstapel
+        ''' verkettet die Paare von der Bezugsaufnahme nach aussen; gelaenge eine gescheiterte davor jetzt doch, liefe
+        ''' die Kette ueber sie, und die nachgestellte laege woanders. Ist in dieser Kette etwas gescheitert, kam dessen
+        ''' Lage aus der Kurve aller bis dahin ausgerichteten, dann bleibt alles davor Gerechnete.</summary>
+        Private Shared Function HeldForPlacedShots(known As IReadOnlyDictionary(Of String, FocusStackPair),
+                                                   offsets As IReadOnlyDictionary(Of String, MergeAlignmentOffset),
+                                                   paths As IReadOnlyList(Of String), reference As String) As HashSet(Of String)
+            Dim held As New HashSet(Of String)(StringComparer.Ordinal)
+            If paths Is Nothing OrElse offsets Is Nothing Then Return held
+            Dim start = paths.ToList().IndexOf(reference)
+            If start < 0 Then Return held
+            Dim failed As New HashSet(Of String)(known.Values.Where(Function(p) p IsNot Nothing AndAlso p.Transform Is Nothing).
+                                                     Select(Function(p) If(p.Path, "")), StringComparer.Ordinal)
+            ' Dieselbe Folge wie FocusStackService: nach hinten, dann nach vorn.
+            Dim behind = paths.Skip(start + 1).ToList()
+            For Each side In {behind, Enumerable.Reverse(paths.Take(start)).ToList()}
+                Dim last = side.FindLastIndex(Function(p) IsPlacedByHand(offsets, p))
+                If last < 0 Then Continue For
+                Dim chain = side.Take(last + 1).ToList()
+                held.UnionWith(chain)
+                If side IsNot behind AndAlso chain.Any(Function(p) failed.Contains(p)) Then held.UnionWith(behind)
+            Next
+            Return held
         End Function
 
         ''' <summary>Vermerkt an den neu gesuchten Ausrichtungen eines Laufs, ob er entrauscht hat. Uebernommene

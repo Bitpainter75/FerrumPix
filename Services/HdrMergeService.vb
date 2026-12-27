@@ -400,6 +400,7 @@ Namespace Services
             ' Faktoren nach den Aufnahmedaten; ohne Zeit bei einer Aufnahme gilt fuer keine einer.
             Dim exifExposure = frames.Select(Function(f) RelativeExposure(f, frames)).ToArray()
             Dim exifKnown = exifExposure.All(Function(e) e > 0)
+            Dim exifComplete = HasUniformShotData(frames)
             For i = 0 To count - 1
                 If exifKnown Then reports(i).ExifFactor = exifExposure(referenceIndex) / exifExposure(i)
             Next
@@ -540,13 +541,14 @@ Namespace Services
                 report.FactorSamples = measured.Samples
                 ' Aus fertigen Bildern traegt der Faktor die Tonkurve mit und liegt gewollt neben den Aufnahmedaten.
                 Dim misplaced = report.AlignmentFailed AndAlso offset.IsZero
+                Dim expectedFactor = If(exifComplete, report.ExifFactor, Double.NaN)
                 If measured.Samples >= MinimumFactorSamples AndAlso
-                   (fusion IsNot Nothing OrElse IsPlausibleFactor(measured.Factor, report.ExifFactor, misplaced)) Then report.MeasuredFactor = measured.Factor
+                   (fusion IsNot Nothing OrElse IsPlausibleFactor(measured.Factor, expectedFactor, misplaced)) Then report.MeasuredFactor = measured.Factor
                 If Double.IsNaN(report.MeasuredFactor) AndAlso fusion Is Nothing Then
                     ' Zu wenig gemeinsame Punkte mit der Bezugsaufnahme: gegen das bisher Gemischte, das
                     ' ueber ihr Weiss hinausreicht, sobald eine dunklere Aufnahme darin steckt.
                     Dim chained = MeasureFactor(sums, valid, pixels, saturated, width, height, shiftX, shiftY, mergedWeights:=weights)
-                    If chained.Samples >= MinimumFactorSamples AndAlso IsPlausibleFactor(chained.Factor, report.ExifFactor, misplaced) Then
+                    If chained.Samples >= MinimumFactorSamples AndAlso IsPlausibleFactor(chained.Factor, expectedFactor, misplaced) Then
                         report.FactorSamples = chained.Samples
                         report.MeasuredFactor = chained.Factor
                     End If
@@ -1027,6 +1029,12 @@ Namespace Services
             If all.All(Function(f) f.Iso > 0) Then value *= frame.Iso / 100.0
             If all.All(Function(f) f.Aperture > 0) Then value /= frame.Aperture * frame.Aperture
             Return value
+        End Function
+
+        ''' <summary>Nennen alle Aufnahmen ISO und Blende, oder keine? Fehlt eine Angabe nur bei einzelnen, laesst
+        ''' <see cref="RelativeExposure"/> sie weg, und der Faktor daraus taugt nicht als Gegenprobe zur Messung.</summary>
+        Friend Shared Function HasUniformShotData(all As IReadOnlyList(Of HdrMergeFrame)) As Boolean
+            Return all.Select(Function(f) f.Iso > 0).Distinct().Count() <= 1 AndAlso all.Select(Function(f) f.Aperture > 0).Distinct().Count() <= 1
         End Function
 
         ''' <summary>1 an jedem Punkt, dessen hellster Kanal <see cref="SaturationLevel"/> erreicht,

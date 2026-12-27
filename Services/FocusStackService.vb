@@ -736,8 +736,10 @@ Namespace Services
             Dim onlyRead = gpu Is Nothing
             Dim ahead = If(denoisingAhead, If(oneByOne OrElse (onlyRead AndAlso Not readAheadOnProcessor) OrElse DecodeGate.IsHeldByCurrentThread, Nothing, New FocusStackLookAhead(denoises:=False)))
             Dim mostPending = If(onlyRead AndAlso Not loadDenoises, 1, FocusStackLookAhead.MaximumPending)
-            Dim aheadBytes = pixelCount * (BytesPerPixel + If(onlyRead, If(loadDenoises, 0L, MergeFrameReadAhead.ExtraRawBytesPerPixel), FocusStackLookAhead.ExtraBytesPerPixel) +
+            Dim aheadBytes = pixelCount * (BytesPerPixel + If(onlyRead, 0L, FocusStackLookAhead.ExtraBytesPerPixel) +
                                            If(loadDenoises, FocusStackLookAhead.ExtraDenoiseBytesPerPixel, 0L))
+            ' Eine RAW entwickelt voll, auch wenn der Lauf (die Vorschau) danach nur ihre kleine Fassung mischt.
+            If onlyRead AndAlso Not loadDenoises Then aheadBytes += Math.Max(pixelCount, expectedPixels) * MergeFrameReadAhead.ExtraRawBytesPerPixel
             ' Zwei Paare zugleich nur, wo die Nachbarin feststeht, solange kein Paar scheitert: ohne gemerkte Paare (sie
             ' sparen Bilder ein, die hier gebraucht wuerden) und ohne Bereich (er liegt in der Nachbarin dort, wohin ihre
             ' Abbildung ihn bringt).
