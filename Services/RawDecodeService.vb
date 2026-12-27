@@ -1079,8 +1079,7 @@ Namespace Services
             pixels = Nothing
             If Not pixelsOnly Then Return ImageProcessor.CopyBitmap(Cache.Bitmap)
             Dim stride = Cache.Bitmap.RowBytes
-            Dim bytes(stride * Cache.Bitmap.Height - 1) As Byte
-            Marshal.Copy(Cache.Bitmap.GetPixels(), bytes, 0, bytes.Length)
+            Dim bytes = BulkCopy.ToArray(Cache.Bitmap.GetPixels(), stride * Cache.Bitmap.Height)
             pixels = New CachedPixels With {.Bytes = bytes, .Stride = stride, .Width = Cache.Bitmap.Width,
                                             .Height = Cache.Bitmap.Height, .Info = Cache.Bitmap.Info}
             Return Nothing
@@ -1444,8 +1443,7 @@ Namespace Services
             ' sind das 80 MB fuer die Dauer der Umrechnung - vertretbar, weil die Stufe nur laeuft,
             ' wenn fuer dieses Objektiv wirklich Messwerte vorliegen.
             Dim sourceStride = source.RowBytes
-            Dim sourcePixels(sourceStride * height - 1) As Byte
-            Marshal.Copy(source.GetPixels(), sourcePixels, 0, sourcePixels.Length)
+            Dim sourcePixels = BulkCopy.ToArray(source.GetPixels(), sourceStride * height)
             Return RemoveDistortionFromPixels(sourcePixels, sourceStride, width, height, source.AlphaType, k)
         End Function
 
@@ -1486,9 +1484,9 @@ Namespace Services
             ' Pixel eine Wurzel und ein Polynom, und bei 45 MP dauerte sie auf einem Kern so lange,
             ' dass ein Objektivwechsel spuerbar stand.
             Parallel.For(0, height,
-                Sub(y)
+                Function() New Byte(width * 4 - 1) {},
+                Function(y As Integer, state As ParallelLoopState, output As Byte()) As Byte()
                     Dim dy = (y - cy) / zoom
-                    Dim output(width * 4 - 1) As Byte
                     Dim z = 0
                     For x = 0 To width - 1
                         Dim dx = (x - cx) / zoom
@@ -1508,6 +1506,9 @@ Namespace Services
                         z += 4
                     Next
                     Marshal.Copy(output, 0, IntPtr.Add(targetPointer, y * targetStride), output.Length)
+                    Return output
+                End Function,
+                Sub(output As Byte())
                 End Sub)
             Return target
         End Function
@@ -3197,7 +3198,9 @@ Namespace Services
                 End If
                 taken = Nothing
                 Try
-                    toFill = New Single(CInt(count) - 1) {}
+                    ' Ohne Nullen vorweg: die Bandschleife beschreibt jede Stelle, und nur ein
+                    ' vollstaendig gefuellter Vorrat kommt ueber Put zurueck.
+                    toFill = GC.AllocateUninitializedArray(Of Single)(CInt(count))
                 Catch ex As OutOfMemoryException
                     toFill = Nothing
                 End Try
@@ -4625,8 +4628,7 @@ Namespace Services
                     ' Die halbe Kantenlaenge wird NICHT abgelegt (ausser unter dem Messschalter).
                     If keepRaw Then
                         Try
-                            Dim keep(CInt(pixelCount * 3L * 2L) - 1) As Byte
-                            Marshal.Copy(pixels, keep, 0, keep.Length)
+                            Dim keep = BulkCopy.ToArray(pixels, CInt(pixelCount * 3L * 2L))
                             StoreRawBits(path, keep, fraction, width, height, normalization, toneMatrix, writeTime, demosaic,
                                          useHalfSize, cameraClipForVersion, pullClipForVersion, profileNeutral)
                             kept = keep
@@ -5132,6 +5134,28 @@ Namespace Services
                           lens, exposureEv, blackLevel, knee)
         End Sub
 
+        ''' <summary>Die Puffer eines Fadens in <see cref="Convert16Rows"/>: der Ring der gelesenen
+        ''' Zeilen, die Zeile aus dem Speicher und die Ausgabezeilen. Ein Band traegt nichts aus dem
+        ''' vorigen weiter, der Ring faengt je Band leer an.</summary>
+        Private NotInheritable Class BandBuffers
+            Friend ReadOnly Ring As Single()()
+            Friend ReadOnly RingRow As Integer()
+            Friend ReadOnly Stored As Short()
+            Friend ReadOnly RowBytes As Byte()
+            Friend ReadOnly DeepRow As Short()
+
+            Friend Sub New(width As Integer, ringSize As Integer, withDeepRow As Boolean)
+                Ring = New Single(ringSize - 1)() {}
+                For i = 0 To ringSize - 1
+                    Ring(i) = New Single(width * 3 - 1) {}
+                Next
+                RingRow = New Integer(ringSize - 1) {}
+                Stored = New Short(width * 3 - 1) {}
+                RowBytes = New Byte(width * 4 - 1) {}
+                If withDeepRow Then DeepRow = New Short(width * 4 - 1) {}
+            End Sub
+        End Class
+
         ''' <summary>16-Bit-LINEARE LibRaw-Ausgabe in 8-Bit-sRGB umsetzen: Belichtungsrampe,
         ''' ACR3-Tonkurve nach Adobes RGBTone-Regel, sRGB-Gamma, Bayer-Dither. Umgesetzt wird EINE
         ''' Zeile nach der anderen in <paramref name="rowBuffer"/>; wohin sie geht, entscheidet der
@@ -5290,16 +5314,17 @@ Namespace Services
             ' fuer sich; onRow bekommt den Puffer mit und darf nur die eigene Zeile beschreiben.
             Const BandRows = 64
             Dim bandCount = (height + BandRows - 1) \ BandRows
+            ' Die Puffer gehoeren dem Faden und gehen von Band zu Band weiter: je Band frisch angelegt
+            ' waren es bei 40 Megapixeln rund 80 MB Speichermuell je Umsetzung.
             Parallel.For(0, bandCount,
-                Sub(band As Integer)
-                    Dim ring(ringSize - 1)() As Single
-                    Dim stored(width * 3 - 1) As Short
-                    Dim ringRow(ringSize - 1) As Integer
-                    For i = 0 To ringSize - 1
-                        ReDim ring(i)(width * 3 - 1) : ringRow(i) = -1
-                    Next
-                    Dim rowBuffer(width * 4 - 1) As Byte
-                    Dim deepRow As Short() = If(onDeepRow Is Nothing, Nothing, New Short(width * 4 - 1) {})
+                Function() New BandBuffers(width, ringSize, onDeepRow IsNot Nothing),
+                Function(band As Integer, state As ParallelLoopState, buffers As BandBuffers) As BandBuffers
+                    Dim ring = buffers.Ring
+                    Dim stored = buffers.Stored
+                    Dim ringRow = buffers.RingRow
+                    Array.Fill(ringRow, -1)
+                    Dim rowBuffer = buffers.RowBytes
+                    Dim deepRow = buffers.DeepRow
                     ' MIT Typangabe: ohne sie ist das ein anonymer Delegattyp, und jede Uebergabe an
                     ' SampleBilinear(Rgb), die Func(Of Integer, Single()) erwarten, baute einen neuen
                     ' Delegaten samt Huelle, zwei je Bildpunkt mit Farbquerfehler (gemessen 3 bis 7,5 GB
@@ -5582,6 +5607,9 @@ Namespace Services
                         onRow(y, rowBuffer)
                         If deepRow IsNot Nothing Then onDeepRow(y, deepRow)
                     Next
+                    Return buffers
+                End Function,
+                Sub(buffers As BandBuffers)
                 End Sub)
             If fringeKey IsNot Nothing Then FringePlane.Put(fringeOwner, fringeKey, If(fringe, fringeFill))
         End Sub

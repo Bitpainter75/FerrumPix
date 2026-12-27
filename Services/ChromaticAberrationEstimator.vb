@@ -175,7 +175,7 @@ Namespace Services
             If red Is Nothing OrElse green Is Nothing OrElse blue Is Nothing OrElse width < 1 OrElse height < 1 Then Return Nothing
             Dim planes = {red, green, blue}
             Return Reduce(width, height,
-                          Sub(y As Integer, rows As Single()())
+                          Sub(y As Integer, rows As Single()(), scratch As Byte())
                               For c = 0 To 2
                                   Array.Copy(planes(c), y * width, rows(c), 0, width)
                               Next
@@ -188,24 +188,39 @@ Namespace Services
         Friend Shared Function ReduceBgra(pixels As IntPtr, rowBytes As Integer, width As Integer, height As Integer) As ReducedImage
             If pixels = IntPtr.Zero OrElse width < 1 OrElse height < 1 Then Return Nothing
             Return Reduce(width, height,
-                          Sub(y As Integer, rows As Single()())
-                              Dim buffer = New Byte(width * 4 - 1) {}
-                              Marshal.Copy(IntPtr.Add(pixels, y * rowBytes), buffer, 0, buffer.Length)
+                          Sub(y As Integer, rows As Single()(), scratch As Byte())
+                              Marshal.Copy(IntPtr.Add(pixels, y * rowBytes), scratch, 0, width * 4)
                               Dim r = rows(0), g = rows(1), b = rows(2)
                               For x = 0 To width - 1
-                                  b(x) = CSng(buffer(x * 4)) / 255.0F
-                                  g(x) = CSng(buffer(x * 4 + 1)) / 255.0F
-                                  r(x) = CSng(buffer(x * 4 + 2)) / 255.0F
+                                  b(x) = CSng(scratch(x * 4)) / 255.0F
+                                  g(x) = CSng(scratch(x * 4 + 1)) / 255.0F
+                                  r(x) = CSng(scratch(x * 4 + 2)) / 255.0F
                               Next
                           End Sub)
         End Function
 
+        ''' <summary>Die Zeilenpuffer eines Fadens beim Verkleinern.</summary>
+        Private NotInheritable Class ReduceBuffers
+            Friend ReadOnly Rows As Single()()
+            Friend ReadOnly Reduced As Single()()
+            Friend ReadOnly Sums As Double()()
+            ''' <summary>Eine Quellzeile im Speicherformat, vier Byte je Punkt.</summary>
+            Friend ReadOnly Scratch As Byte()
+
+            Friend Sub New(width As Integer, outWidth As Integer)
+                Rows = {New Single(width - 1) {}, New Single(width - 1) {}, New Single(width - 1) {}}
+                Reduced = {New Single(outWidth - 1) {}, New Single(outWidth - 1) {}, New Single(outWidth - 1) {}}
+                Sums = {New Double(outWidth - 1) {}, New Double(outWidth - 1) {}, New Double(outWidth - 1) {}}
+                Scratch = New Byte(width * 4 - 1) {}
+            End Sub
+        End Class
+
         ''' <summary>Die Verkleinerung selbst, getrennt in zwei Durchgaenge wie bei Pillow: erst
         ''' waagerecht (Summe in doppelter Genauigkeit, Ablage in einfacher), dann senkrecht. Je
         ''' Zielzeile werden die Quellzeilen frisch gelesen; so braucht es keinen Zwischenpuffer von
-        ''' Bildgroesse.</summary>
+        ''' Bildgroesse. Die Zeilenpuffer gehoeren dem Faden (<see cref="ReduceBuffers"/>).</summary>
         Private Shared Function Reduce(width As Integer, height As Integer,
-                                       readRow As Action(Of Integer, Single()())) As ReducedImage
+                                       readRow As Action(Of Integer, Single()(), Byte())) As ReducedImage
             Dim size = ReducedSize(width, height)
             Dim result = New ReducedImage With {
                 .Width = size.Width, .Height = size.Height, .FullWidth = width, .FullHeight = height,
@@ -215,12 +230,15 @@ Namespace Services
             Dim targets = {result.Red, result.Green, result.Blue}
             If size.Width = width AndAlso size.Height = height Then
                 Parallel.For(0, height,
-                    Sub(y)
-                        Dim rows = {New Single(width - 1) {}, New Single(width - 1) {}, New Single(width - 1) {}}
-                        readRow(y, rows)
+                    Function() New ReduceBuffers(width, 0),
+                    Function(y As Integer, state As ParallelLoopState, buffers As ReduceBuffers) As ReduceBuffers
+                        readRow(y, buffers.Rows, buffers.Scratch)
                         For c = 0 To 2
-                            Array.Copy(rows(c), 0, targets(c), y * width, width)
+                            Array.Copy(buffers.Rows(c), 0, targets(c), y * width, width)
                         Next
+                        Return buffers
+                    End Function,
+                    Sub(buffers As ReduceBuffers)
                     End Sub)
                 Return result
             End If
@@ -228,13 +246,17 @@ Namespace Services
             Dim vertical = BoxWeights(height, size.Height)
             Dim outWidth = size.Width
             Parallel.For(0, size.Height,
-                Sub(yy)
-                    Dim rows = {New Single(width - 1) {}, New Single(width - 1) {}, New Single(width - 1) {}}
-                    Dim reduced = {New Single(outWidth - 1) {}, New Single(outWidth - 1) {}, New Single(outWidth - 1) {}}
-                    Dim sums = {New Double(outWidth - 1) {}, New Double(outWidth - 1) {}, New Double(outWidth - 1) {}}
+                Function() New ReduceBuffers(width, outWidth),
+                Function(yy As Integer, state As ParallelLoopState, buffers As ReduceBuffers) As ReduceBuffers
+                    Dim rows = buffers.Rows
+                    Dim reduced = buffers.Reduced
+                    Dim sums = buffers.Sums
+                    For c = 0 To 2
+                        Array.Clear(sums(c))
+                    Next
                     Dim ky = vertical.Weights(yy)
                     For j = 0 To vertical.Count(yy) - 1
-                        readRow(vertical.Start(yy) + j, rows)
+                        readRow(vertical.Start(yy) + j, rows, buffers.Scratch)
                         For c = 0 To 2
                             Dim row = rows(c)
                             Dim line = reduced(c)
@@ -261,6 +283,9 @@ Namespace Services
                             target(offset + xx) = CSng(acc(xx))
                         Next
                     Next
+                    Return buffers
+                End Function,
+                Sub(buffers As ReduceBuffers)
                 End Sub)
             Return result
         End Function
@@ -288,7 +313,7 @@ Namespace Services
             For i = 0 To 2 * radius
                 kernel(i) = CSng(raw(i) / sum)
             Next
-            Dim between = New Single(source.Length - 1) {}
+            Dim between = GC.AllocateUninitializedArray(Of Single)(source.Length)
             Parallel.For(0, height,
                 Sub(y)
                     Dim offset = y * width
@@ -301,7 +326,7 @@ Namespace Services
                         between(offset + x) = acc
                     Next
                 End Sub)
-            Dim result = New Single(source.Length - 1) {}
+            Dim result = GC.AllocateUninitializedArray(Of Single)(source.Length)
             Parallel.For(0, height,
                 Sub(y)
                     Dim offset = y * width
@@ -354,7 +379,7 @@ Namespace Services
             Dim linear = New Single(2)() {}
             For c = 0 To 2
                 Dim source = encoded(c)
-                Dim target = New Single(source.Length - 1) {}
+                Dim target = GC.AllocateUninitializedArray(Of Single)(source.Length)
                 Parallel.For(0, h,
                     Sub(y)
                         Dim offset = y * w
@@ -366,9 +391,9 @@ Namespace Services
             Next
             ' Der Gradient am GEFILTERTEN Gruen in der Kodierung des Bildes, wie im Messprogramm.
             Dim g = GaussBlur1(image.Green, w, h)
-            Dim gx = New Single(g.Length - 1) {}
-            Dim gy = New Single(g.Length - 1) {}
-            Dim magnitude = New Single(g.Length - 1) {}
+            Dim gx = GC.AllocateUninitializedArray(Of Single)(g.Length)
+            Dim gy = GC.AllocateUninitializedArray(Of Single)(g.Length)
+            Dim magnitude = GC.AllocateUninitializedArray(Of Single)(g.Length)
             Parallel.For(0, h,
                 Sub(y)
                     Dim offset = y * w
@@ -435,14 +460,14 @@ Namespace Services
             Dim radial = New Double(count - 1) {}
             Dim tangential = New Double(count - 1) {}
             Parallel.For(0, count,
-                Sub(i)
+                Function() New Single(steps - 1) {},
+                Function(i As Integer, state As ParallelLoopState, profile As Single()) As Single()
                     Dim x = xs(i), y = ys(i)
                     Dim offset = y * w + x
                     Dim m = magnitude(offset)
                     Dim nx = gx(offset) / m
                     Dim ny = gy(offset) / m
                     Dim ok = True
-                    Dim profile = New Single(steps - 1) {}
                     For c = 0 To 2
                         Dim plane = linear(c)
                         For s = 0 To steps - 1
@@ -488,6 +513,9 @@ Namespace Services
                     radial(i) = (nx * rx + ny * ry) / norm
                     tangential(i) = (-nx * ry + ny * rx) / norm
                     radiusFraction(i) = rr / half
+                    Return profile
+                End Function,
+                Sub(profile As Single())
                 End Sub)
             Dim redOffset = New Single(count - 1) {}
             Dim blueOffset = New Single(count - 1) {}
