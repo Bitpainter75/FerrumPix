@@ -19,6 +19,8 @@
   pictures. Your previous settings stay as they were, with one exception: in the photo wall, the mark for edited
   pictures now also follows "Show photo wall icons only on hover". If that is off, it can stay visible there.
   Thanks to nwgat for the idea and the first version.
+- **Settings: models come first.** "AI & resources" now starts with the models, followed by extensions, maps and place
+  names, people and AI keywords. Maps have moved there, so the other category is now simply called "Connections".
 
 ## 1.0.6
 

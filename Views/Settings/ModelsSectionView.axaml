@@ -6,8 +6,7 @@
              xmlns:views="clr-namespace:FerrumPix.Views"
              x:Class="FerrumPix.Views.Settings.ModelsSectionView">
                     <!-- Kategorie "KI und Ressourcen". Die Ortstabelle ("Aufnahmeorte benennen")
-                         steht seit der Einteilung in Kategorien bei der Kartenansicht unter
-                         "Verbindungen und Karten" (MapSectionView). -->
+                         steht bei der Kartenansicht (MapSectionView). -->
                     <StackPanel Spacing="14">
                         <TextBlock x:Name="ModelsHeading" Classes="settings-subcategory first" Text="Modelle"/>
                         <StackPanel Spacing="2">

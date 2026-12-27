@@ -158,7 +158,7 @@
                         Click="OnSectionNavClick">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plugs-connected.svg" Width="20" Height="20"/>
-                        <TextBlock Text="Verbindungen und Karten"/>
+                        <TextBlock Text="Verbindungen"/>
                     </StackPanel>
                 </Button>
                 <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
@@ -423,12 +423,6 @@
 
                 <StackPanel x:Name="AiCategory" Classes="settings-category" Spacing="32" IsVisible="False">
                     <TextBlock Classes="settings-category-title" Text="KI und Ressourcen" IsVisible="False"/>
-                    <!-- PERSONEN: nur mit vorhandener Laufzeit fuer die Modelle, NICHT mit
-                         eingeschalteter Erkennung: der Schalter selbst steht darin. -->
-                    <Border x:Name="PeopleSection" Classes="section" IsVisible="{Binding ModelRuntimeAvailable}">
-                    </Border>
-                    <Border x:Name="AutoKeywordsSection" Classes="section">
-                    </Border>
                     <!-- MODELLE: der einzige Ort der Anwendung, der etwas aus dem Netz holt. KEINE
                          ANZAHL im Text darunter, sie veraltet mit dem naechsten Eintrag. -->
                     <Border x:Name="ModelsSection" Classes="section" IsVisible="{Binding ModelRuntimeAvailable}">
@@ -436,21 +430,26 @@
                     <!-- ERWEITERUNGEN: Dateien mit eigenen Reglern und eigener Farbrechnung. -->
                     <Border x:Name="ExtensionsSection" Classes="section">
                     </Border>
+                    <!-- KARTENANSICHT und Ortsnamen. Die Karte braucht keine Modell-Laufzeit, die
+                         Ortsnamen schon; ihre Zeile traegt die Bedingung selbst. -->
+                    <Border x:Name="MapSection" Classes="section">
+                    </Border>
+                    <!-- PERSONEN: nur mit vorhandener Laufzeit fuer die Modelle, NICHT mit
+                         eingeschalteter Erkennung: der Schalter selbst steht darin. -->
+                    <Border x:Name="PeopleSection" Classes="section" IsVisible="{Binding ModelRuntimeAvailable}">
+                    </Border>
+                    <Border x:Name="AutoKeywordsSection" Classes="section">
+                    </Border>
                     <!-- Schriften und gespeicherte Anpassungen: Dateien, die der Editor mitliest. -->
                     <Border x:Name="ResourcesSection" Classes="section">
                     </Border>
                 </StackPanel>
 
                 <StackPanel x:Name="ConnectionsCategory" Classes="settings-category" Spacing="32" IsVisible="False">
-                    <TextBlock Classes="settings-category-title" Text="Verbindungen und Karten" IsVisible="False"/>
-                    <!-- Oben die beiden kurzen Abschnitte, darunter die Server. -->
+                    <TextBlock Classes="settings-category-title" Text="Verbindungen" IsVisible="False"/>
                     <!-- Externe Programme: "Oeffnen mit" und G'MIC, wie die Server ein Weg aus
                          FerrumPix hinaus. -->
                     <Border x:Name="ExternalProgramsSection" Classes="section">
-                    </Border>
-                    <!-- KARTENANSICHT und Ortsnamen. Die Karte braucht keine Modell-Laufzeit, die
-                         Ortsnamen schon; ihre Zeile traegt die Bedingung selbst. -->
-                    <Border x:Name="MapSection" Classes="section">
                     </Border>
                     <Border x:Name="ImmichSection" Classes="section">
                     </Border>
