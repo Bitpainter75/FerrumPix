@@ -6,8 +6,8 @@ Imports System.Threading.Tasks
 Namespace Services
 
     ''' <summary>
-    ''' Bereitet beim Fokusstapel mit Grafikkarte die naechste Aufnahme vor, waehrend die aktuelle ihr
-    ''' Verschiebungsfeld bekommt und die vorige auf der Karte gemischt wird: Lesen, Ausrichtungsbild und Paar gegen die
+    ''' Bereitet beim Fokusstapel die naechste Aufnahme vor, waehrend die aktuelle ihr
+    ''' Verschiebungsfeld bekommt und, mit Grafikkarte, die vorige dort gemischt wird: Lesen, Ausrichtungsbild und Paar gegen die
     ''' Nachbarin. Gerechnet wird dasselbe wie nacheinander, nur frueher.
     '''
     ''' <para>HOECHSTENS ZWEI Aufnahmen, immer die, die der Lauf als naechste holt, in seiner Lesefolge. Es laeuft nie
@@ -21,8 +21,10 @@ Namespace Services
     '''
     ''' <para>MIT ENTRAUSCHEN BEIM LESEN wird versetzt gelesen: sobald das Modell an einer Aufnahme rechnet, liest der
     ''' Decoder schon die naechste. Decoder und Modell nehmen jeder nur eine Aufnahme zur selben Zeit, in der Lesefolge
-    ''' (<see cref="ModelTurn"/>). Mischt der Prozessor, wird nur gelesen und entrauscht, das Ausrichten bleibt beim
-    ''' Lauf.</para>
+    ''' (<see cref="ModelTurn"/>).</para>
+    '''
+    ''' <para>MISCHT DER PROZESSOR, wird nur gelesen (und entrauscht), das Ausrichten bleibt beim Lauf; ohne Entrauschen
+    ''' ist hoechstens eine RAW voraus.</para>
     '''
     ''' <para>Gehoert genau einem Lauf. <see cref="Dispose"/> wartet die laufende Vorbereitung ab.</para>
     ''' </summary>

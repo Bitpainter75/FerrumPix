@@ -23,6 +23,8 @@
 - **Faster focus stacks with AI denoising.** While the noise is being removed from one RAW file, the next one is already
   being read, as long as enough memory is free. Removing the noise on the graphics card also takes a little less time,
   in the editor and in batches too. The result stays the same.
+- **Faster focus stacks from RAW files without the graphics card.** While the processor merges one shot, the next RAW
+  file is already being read, as long as enough memory is free. The result stays the same.
 - **Focus stacks with AI denoising can also be merged on the graphics card.** Merging also needs less memory there
   than before. If the free memory is not enough for both, the processor does the merging, and the message at the end
   says so. Removing ghosts and masks for single shots are still calculated on the processor.
