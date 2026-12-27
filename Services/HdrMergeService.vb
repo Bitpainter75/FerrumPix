@@ -158,6 +158,11 @@ Namespace Services
         Public Property CornerShift As Double
         ''' <summary>Kam die Abbildung ueber die Startschaetzung aus den Merkmalen zustande?</summary>
         Public Property ByFeatures As Boolean
+        ''' <summary>Kam die Ausrichtung aus einem frueheren Lauf?</summary>
+        Public Property AlignmentReused As Boolean
+        ''' <summary>Gefunden an entrauschten Aufnahmen? Sonst sucht ein Lauf mit Entrauschen neu
+        ''' (<see cref="MergeKnownAlignments"/>).</summary>
+        Public Property FoundDenoised As Boolean
         ''' <summary>Die von Hand nachgestellte Verschiebung, die dieser Lauf nach der gefundenen
         ''' Abbildung angewandt hat (Fahrplan Punkt 8); die Felder oben bleiben die gefundenen, damit ein
         ''' neuer Lauf mit gemerkter Ausrichtung sie nicht doppelt nimmt.</summary>
@@ -470,6 +475,8 @@ Namespace Services
                 If options.KnownAlignments IsNot Nothing AndAlso options.KnownAlignments.TryGetValue(If(frames(index).Path, ""), known) AndAlso known IsNot Nothing Then
                     ' Ausrichtung aus einem frueheren Lauf: dieselben Werte, kein neues Suchen. Die
                     ' Umrechnung und die Deckung folgen demselben Weg wie in AlignFrame.
+                    report.AlignmentReused = True
+                    report.FoundDenoised = known.FoundDenoised
                     report.ShiftX = known.ShiftX
                     report.ShiftY = known.ShiftY
                     report.ShiftTrusted = known.ShiftTrusted

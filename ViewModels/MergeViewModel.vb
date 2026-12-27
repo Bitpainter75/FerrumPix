@@ -2336,6 +2336,10 @@ Namespace ViewModels
                             denoiseHint = If(focusStack, LocalizationService.T("Entrauschen ausgelassen: die Bezugsaufnahme ist sauber genug."), LocalizationService.T("Entrauschen ausgelassen: die Reihe ist sauber genug."))
                         End If
                     End If
+                    If Not preview Then
+                        knownHdr = MergeKnownAlignments.ForFullRun(knownHdr, _runDenoiseStrength.HasValue, offsets)
+                        knownStack = MergeKnownAlignments.ForFullRun(knownStack, _runDenoiseStrength.HasValue, offsets)
+                    End If
                     trace?.SetNote("Entrauschen", If(_runDenoiseStrength.HasValue, "an, " & denoiseNote, If(denoiseRequest Is Nothing, "aus", "ausgelassen")))
                     trace?.SetNote("Geister entfernen", If(removeGhosts, "an, " & ghostLevel.ToString(), "aus"))
                     ' Ein Zwischenordner je Sitzung, darin ein Unterordner je Lauf: so behaelt jeder
@@ -2381,6 +2385,7 @@ Namespace ViewModels
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
+                        MergeKnownAlignments.MarkFound(outcome.Result?.Frames, _runDenoiseStrength.HasValue AndAlso Not _runDenoiseFailed)
                         _lastStack = outcome
                         trace?.SetOutcome(If(outcome.Success, "fertig", If(outcome.Cancelled, "abgebrochen", "gescheitert")))
                         runFailure = RunFailureText(outcome.NotEnoughMemory, outcome.FrameProblem, outcome.FailedCheck, focusStack)
@@ -2408,6 +2413,7 @@ Namespace ViewModels
                         outcome.DisplaySource = Nothing
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
+                        MergeKnownAlignments.MarkFound(outcome.Result?.Frames, _runDenoiseStrength.HasValue AndAlso Not _runDenoiseFailed)
                         _lastHdr = outcome
                         runFailure = RunFailureText(outcome.NotEnoughMemory, outcome.FrameProblem, outcome.FailedCheck, focusStack)
                         success = outcome.Success
@@ -4970,7 +4976,8 @@ Namespace ViewModels
 
         ''' <summary>Merkt die Ausrichtungen eines vollen Laufs. Was schon bekannt ist, bleibt; neu
         ''' gerechnete kommen dazu, damit spaeter auch eine wieder aufgenommene Aufnahme passt. Ein
-        ''' anderer Bereich fuer die Ausrichtung verwirft die alten.</summary>
+        ''' anderer Bereich fuer die Ausrichtung verwirft die alten. Auch gescheiterte stehen hier: die
+        ''' Vorschau zeigt sie so, der naechste volle Lauf sucht sie neu (MergeKnownAlignments).</summary>
         Private Sub RememberFullAlignments(reference As String, width As Integer, height As Integer, region As MergeAlignmentRegion)
             Dim kind = _kind
             If kind <> _fullKind OrElse Not String.Equals(reference, _fullReference, StringComparison.Ordinal) OrElse Not _fullRegion.SameAs(region) Then
@@ -4990,7 +4997,8 @@ Namespace ViewModels
                 For Each report In If(_lastStack?.Result?.Frames, New List(Of FocusStackFrameReport)())
                     If String.Equals(report.Path, reference, StringComparison.Ordinal) Then Continue For
                     _fullStack(FocusStackService.PairKey(report.PreviousPath, report.Path)) =
-                        New FocusStackPair With {.Transform = report.PairTransform, .Model = report.Model,
+                        New FocusStackPair With {.Path = report.Path, .FoundDenoised = report.FoundDenoised,
+                                                 .Transform = report.PairTransform, .Model = report.Model,
                                                  .Field = report.Field, .FieldTransform = report.Transform}
                 Next
             End If

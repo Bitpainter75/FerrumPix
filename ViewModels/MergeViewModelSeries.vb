@@ -202,6 +202,7 @@ Namespace ViewModels
                     height = run.ResultHeight
                     common = run.Result?.CommonRect
                     If run.Result IsNot Nothing Then run.Result.Image = Nothing
+                    MergeKnownAlignments.MarkFound(run.Result?.Frames, strength.HasValue AndAlso Not denoiseFailed)
                     checkpoint.LastStack = run
                 Else
                     Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .DenoiseNote = denoiseNote, .DenoiseComplete = Function() Not denoiseFailed,
@@ -217,6 +218,7 @@ Namespace ViewModels
                     height = run.ResultHeight
                     common = run.Result?.CommonRect
                     If run.Result IsNot Nothing Then run.Result.Image = Nothing
+                    MergeKnownAlignments.MarkFound(run.Result?.Frames, strength.HasValue AndAlso Not denoiseFailed)
                     checkpoint.LastHdr = run
                 End If
                 If cancelled OrElse cancel.IsCancellationRequested Then

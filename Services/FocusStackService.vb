@@ -32,6 +32,9 @@ Namespace Services
         Public Property PairTransform As Double()
         ''' <summary>Kam die Ausrichtung gegen die Nachbarin aus einem frueheren Lauf?</summary>
         Public Property AlignmentReused As Boolean
+        ''' <summary>Gefunden an entrauschten Aufnahmen? Sonst sucht ein Lauf mit Entrauschen neu
+        ''' (<see cref="MergeKnownAlignments"/>).</summary>
+        Public Property FoundDenoised As Boolean
         ''' <summary>Kam die Abbildung ueber die Startschaetzung aus den Merkmalen zustande?</summary>
         Public Property ByFeatures As Boolean
         ''' <summary>Die von Hand nachgestellte Verschiebung, die dieser Lauf nach der verketteten
@@ -59,6 +62,11 @@ Namespace Services
     ''' Aufnahme (Nothing, wenn sie scheiterte) und ihr Modell. Sie haengt nur an den beiden Aufnahmen,
     ''' deshalb gilt sie in jedem Lauf, in dem dieselben zwei Nachbarn sind.</summary>
     Public NotInheritable Class FocusStackPair
+        ''' <summary>Die Aufnahme des Paars, nicht die Nachbarin.</summary>
+        Public Property Path As String = ""
+        ''' <summary>Gefunden an entrauschten Aufnahmen? Sonst sucht ein Lauf mit Entrauschen neu
+        ''' (<see cref="MergeKnownAlignments"/>).</summary>
+        Public Property FoundDenoised As Boolean
         Public Property Transform As Double()
         Public Property Model As AlignmentModel
         ''' <summary>Die oertliche Nachausrichtung der Aufnahme gegen die Bezugsaufnahme (Nothing: keine) und die
@@ -820,6 +828,7 @@ Namespace Services
                         ' Dieses Paar ist aus einem frueheren Lauf bekannt: dieselbe Abbildung, kein Suchen.
                         ' Verkettet wird wie sonst, also stimmt das Ergebnis mit einem frischen Lauf ueberein.
                         report.AlignmentReused = True
+                        report.FoundDenoised = pair.FoundDenoised
                         report.Model = pair.Model
                         report.PairTransform = pair.Transform
                         If pair.Transform IsNot Nothing Then

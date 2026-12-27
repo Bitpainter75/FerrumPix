@@ -142,6 +142,9 @@ Namespace Services
         Public Property Transform As Double()
         Public Property AlignmentFailed As Boolean
         Public Property ByFeatures As Boolean
+        ''' <summary>Gefunden an entrauschten Aufnahmen; Nothing in Dateien, die das noch nicht vermerken
+        ''' (gilt dann als nein, ein Lauf mit Entrauschen sucht neu).</summary>
+        Public Property Denoised As Boolean?
         Public Property GhostFraction As Double
         ' HDR
         Public Property Factor As Double?
@@ -483,7 +486,7 @@ Namespace Services
         Public Shared Function HdrFrameToData(report As HdrFrameReport, source As Integer) As MergeSessionFrameAlignment
             Return New MergeSessionFrameAlignment With {
                 .Source = source, .Model = report.Model.ToString(), .Transform = report.Transform?.ToArray(),
-                .AlignmentFailed = report.AlignmentFailed, .ByFeatures = report.ByFeatures, .GhostFraction = report.GhostFraction,
+                .AlignmentFailed = report.AlignmentFailed, .ByFeatures = report.ByFeatures, .Denoised = report.FoundDenoised, .GhostFraction = report.GhostFraction,
                 .Factor = Finite(report.Factor), .ExifFactor = Finite(report.ExifFactor), .MeasuredFactor = Finite(report.MeasuredFactor),
                 .FactorSamples = report.FactorSamples, .ShiftX = report.ShiftX, .ShiftY = report.ShiftY, .ShiftTrusted = report.ShiftTrusted,
                 .ResidualX = Finite(report.ResidualX), .ResidualY = Finite(report.ResidualY), .Warped = report.Warped,
@@ -496,7 +499,7 @@ Namespace Services
             If data Is Nothing OrElse Not ValidTransform(data.Transform, allowNothing:=True) Then Return Nothing
             Return New HdrFrameReport With {
                 .Path = path, .Model = ParseModel(data.Model), .Transform = data.Transform?.ToArray(),
-                .AlignmentFailed = data.AlignmentFailed, .ByFeatures = data.ByFeatures, .GhostFraction = data.GhostFraction,
+                .AlignmentFailed = data.AlignmentFailed, .ByFeatures = data.ByFeatures, .FoundDenoised = If(data.Denoised, False), .GhostFraction = data.GhostFraction,
                 .Factor = If(data.Factor, 1.0), .ExifFactor = If(data.ExifFactor, Double.NaN), .MeasuredFactor = If(data.MeasuredFactor, Double.NaN),
                 .FactorSamples = If(data.FactorSamples, 0), .ShiftX = If(data.ShiftX, 0), .ShiftY = If(data.ShiftY, 0),
                 .ShiftTrusted = If(data.ShiftTrusted, False), .ResidualX = If(data.ResidualX, Double.NaN), .ResidualY = If(data.ResidualY, Double.NaN),
@@ -507,7 +510,7 @@ Namespace Services
         Public Shared Function StackFrameToData(report As FocusStackFrameReport, source As Integer, previous As Integer) As MergeSessionFrameAlignment
             Return New MergeSessionFrameAlignment With {
                 .Source = source, .Previous = previous, .Model = report.Model.ToString(), .Transform = report.Transform?.ToArray(),
-                .PairTransform = report.PairTransform?.ToArray(), .AlignmentFailed = report.AlignmentFailed, .ByFeatures = report.ByFeatures,
+                .PairTransform = report.PairTransform?.ToArray(), .AlignmentFailed = report.AlignmentFailed, .ByFeatures = report.ByFeatures, .Denoised = report.FoundDenoised,
                 .GhostFraction = report.GhostFraction, .Scale = Finite(report.Scale), .Brightness = Finite(report.Brightness),
                 .AlignmentReused = report.AlignmentReused, .Field = FieldToData(report.Field)}
         End Function
@@ -519,7 +522,7 @@ Namespace Services
                Not ValidTransform(data.PairTransform, allowNothing:=True) Then Return Nothing
             Return New FocusStackFrameReport With {
                 .Path = path, .PreviousPath = If(previousPath, ""), .Model = ParseModel(data.Model), .Transform = data.Transform.ToArray(),
-                .PairTransform = data.PairTransform?.ToArray(), .AlignmentFailed = data.AlignmentFailed, .ByFeatures = data.ByFeatures,
+                .PairTransform = data.PairTransform?.ToArray(), .AlignmentFailed = data.AlignmentFailed, .ByFeatures = data.ByFeatures, .FoundDenoised = If(data.Denoised, False),
                 .GhostFraction = data.GhostFraction, .Scale = If(data.Scale, 1.0), .Brightness = If(data.Brightness, 1.0),
                 .AlignmentReused = If(data.AlignmentReused, False), .Field = FieldFromData(data.Field), .AlignmentOffset = offset}
         End Function

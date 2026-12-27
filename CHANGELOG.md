@@ -47,4 +47,7 @@
 - **HDR from RAW files keeps the detail in bright windows.** Very dark shots taken by hand often could not be aligned,
   and windows in a dark room then stayed white. FerrumPix now aligns many of these shots, and no longer misjudges their
   brightness if it does not succeed. The message at the end names the shots concerned.
+- **HDR and focus stacking try failed shots again.** A shot that could not be aligned stayed that way when you merged the
+  series again, for example after turning on AI denoising or opening a saved result. It is now aligned anew. Shots you
+  moved by hand stay where you put them.
 
