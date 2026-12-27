@@ -117,7 +117,10 @@ Module Program
         End If
 
         Dim builder = If(browserRequested, BuildBrowserApp(args), BuildAvaloniaApp())
+        ' Steht ein Umzug des Datenordners an, meldet die Anwendungsklasse die Signale erst danach an.
+        If Not _folderWorkDeferred Then App.HandleTerminationSignals()
         Dim exitCode = builder.StartWithClassicDesktopLifetime(ForwardedArguments(args))
+        TerminationSignalService.NoteLoopEnded()
         ' DIE LETZTE ZEILE IST SELBST EIN BEFUND: kommt sie, hat der Aufbau des Toolkits gehalten
         ' und die Anwendung ist geordnet zu Ende gegangen. Bleibt sie aus, endete der Prozess
         ' vorher - und der Unterschied ist genau der, den ein Fehlerbericht sonst nicht hergibt.
@@ -180,6 +183,8 @@ Module Program
     Friend Sub WaitBeforeClosingOwnConsole()
         If Not _ownsConsole Then Return
         _ownsConsole = False
+        ' Das System wartet auf das Ende, es drueckt niemand mehr eine Taste.
+        If TerminationSignalService.IsRequested Then Return
         Try
             Console.Out.WriteLine("Press Enter to close this window.")
             Console.In.ReadLine()

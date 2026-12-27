@@ -22,6 +22,12 @@
 - **Settings: models come first.** "AI & resources" now starts with the models, followed by extensions, maps and place
   names, people and AI keywords. Maps have moved there, so the other category is now simply called "Connections".
 
+### Fixes
+
+- **Clean exit when the system ends FerrumPix.** When FerrumPix was ended by the system, for example with `kill`,
+  settings changed in the last moments and the last opened folder could be lost. They are now saved first.
+  Unsaved edits to a picture are not saved this way.
+
 ## 1.0.6
 
 ### Changes

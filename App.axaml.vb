@@ -461,12 +461,29 @@ Public Class App
             closeWindow:=Sub() window?.Close(),
             continueStart:=Sub()
                                RemoveHandler desktop.ShutdownRequested, refuseShutdown
+                               HandleTerminationSignals()
                                ' Nach einem kurzen Umzug laeuft das noch in
                                ' OnFrameworkInitializationCompleted, und die Laufzeit zeigt das
                                ' Hauptfenster danach selbst.
                                StartMainWindow(desktop, showNow:=coordinator.ContinuesLater)
                            End Sub)
         coordinator.Start(StartupMoveWindowDelay)
+    End Sub
+
+    ''' <summary>SIGTERM, SIGHUP und STRG+C im Terminal beenden die Anwendung geordnet: dasselbe
+    ''' Schliessen des Fensters wie sonst, ohne Rueckfragen (TerminationSignalService).</summary>
+    Friend Shared Sub HandleTerminationSignals()
+        TerminationSignalService.Install(
+            Function()
+                ' ERST NACHSEHEN, DANN DEN ANZEIGEFADEN ANFASSEN: er gehoert dem Faden, der ihn als
+                ' erster abfragt. Vor dem Aufbau des Toolkits waere das der des Signals, und der
+                ' Aufbau auf dem Hauptfaden stuerzte ab. Steht die Anwendung, steht auch er.
+                Dim desktop = TryCast(Current?.ApplicationLifetime, IClassicDesktopStyleApplicationLifetime)
+                If desktop Is Nothing Then Return False
+                Avalonia.Threading.Dispatcher.UIThread.Post(Sub() desktop.Shutdown(),
+                                                            Avalonia.Threading.DispatcherPriority.Send)
+                Return True
+            End Function)
     End Sub
 
     ''' <summary>Ueberschrift und Satz fuer das Fenster des Umzugs, oder Nothing, wenn er
