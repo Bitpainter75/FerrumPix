@@ -12,7 +12,8 @@
   exposure and saturation still take a little longer. The window no longer waits for the graphics card while you drag.
 - **Haze is faster while you drag.** This also applies to sharpness, grain and vignette when haze is already set.
 - **Faster blend modes.** Objects and groups with Linear burn, Vivid light, Linear light, Pin light, Hard mix,
-  Subtract, Divide, Lighter color or Darker color are now drawn much faster. The picture stays the same.
+  Subtract, Divide, Lighter color or Darker color are now drawn much faster. Saving with 16 bits per channel is also
+  faster with all blend modes. The picture stays the same.
 - **RAW files open faster in the editor.** A RAW file selected in the gallery is now prepared sooner and completely,
   as long as enough memory is free. If you wait a few seconds before opening it, it appears almost at once. Opening
   a file without this preparation is also a little faster.

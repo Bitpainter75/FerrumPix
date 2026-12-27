@@ -395,6 +395,7 @@ Namespace Services
                     If deepTarget IsNot Nothing Then
                         Try
                             Using deepCanvas = New SKCanvas(deepTarget)
+                                If DeepBlendOnAllCores Then NoteRasterTarget(deepCanvas, deepTarget)
                                 DrawLayerBitmap(deepCanvas, groupLayer, layerX - targetX, layerY - targetY, paint)
                             End Using
                         Catch ex As Exception
