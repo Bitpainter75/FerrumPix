@@ -9,7 +9,10 @@ Namespace Services
     ''' WEICHES LICHT GEHOERT NICHT DAZU. Skias eingebaute Methode rechnet die W3C-Formel, die auch
     ''' das Referenzprogramm trifft (unter einem Viertel die Kubik, darueber die Wurzel), und ist
     ''' auf dem Prozessor ein Mehrfaches schneller als ein Blender hier. Der Schluessel aelterer
-    ''' Dateien (PsdSoftLight) laeuft auf dieselbe Methode (ImageProcessor.ResolveAnnotationBlendMode).</summary>
+    ''' Dateien (PsdSoftLight) laeuft auf dieselbe Methode (ImageProcessor.ResolveAnnotationBlendMode).
+    '''
+    ''' DIE FORMELN STEHEN ZWEIMAL: hier als Shader und in <see cref="PsdBlendLoop"/> als schnelle
+    ''' Schleife, die auf dem Prozessor den Vortritt hat. Beide muessen dasselbe Bild ergeben.</summary>
     Friend NotInheritable Class PsdBlendModes
         Private Sub New()
         End Sub
@@ -29,6 +32,17 @@ Namespace Services
         Public Shared Function GetBlender(name As String) As SKBlender
             If Not IsCustom(name) Then Return Nothing
             Return Cache.GetOrAdd(name.Trim().ToLowerInvariant(), AddressOf BuildBlender)
+        End Function
+
+        ''' <summary>Der klein geschriebene Name der Methode, zu der ein Mischer aus
+        ''' <see cref="GetBlender"/> gehoert, sonst Nothing. Auch die eingebauten Methoden haengen als
+        ''' Mischer am Stift; sie stehen nicht hier.</summary>
+        Public Shared Function NameOfBlender(blender As SKBlender) As String
+            If blender Is Nothing Then Return Nothing
+            For Each entry In Cache
+                If entry.Value.Handle = blender.Handle Then Return entry.Key
+            Next
+            Return Nothing
         End Function
 
         Private Shared Function BuildBlender(name As String) As SKBlender
