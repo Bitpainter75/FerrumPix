@@ -21,7 +21,7 @@ Namespace Services
     '
     ' WAS DER WEG KANN, steht in DisplayFrameEligibility und BuildDisplayStages: die ganze
     ' Punktkette und die raeumlichen Stufen, deren Shader nichts zuruecklesen. Alles andere
-    ' (Klarheit, Dunst, Korn, Maskenebenen, Objekte, Auswahl-Skopus, Lichtquellen) laesst den
+    ' (Dunst, manche Maskenebenen, Objekte, Auswahl-Skopus, Lichtquellen) laesst den
     ' Zug auf dem bisherigen Weg. Jedes Feld des Rezepts ist in DisplayFrameRecipeFields
     ' eingeordnet; ein neues Feld ohne Einordnung meldet der Pruefstand.
     Partial Public Class ImageProcessor
@@ -296,6 +296,9 @@ Namespace Services
             Public Property NoiseMaskLimit As Single
             ''' <summary>Die Maske dieses Renders fuer die Stufe Schaerfe; das Bild gehoert der Ablage.</summary>
             Public Property NoiseMaskHolder As New Runtime.CompilerServices.StrongBox(Of SKImage)()
+            ''' <summary>Die Rauschfelder der Ablage, in der dieser Rahmen gerade gerechnet wird; fuer die
+            ''' Koernung.</summary>
+            Public Property NoiseFieldsHolder As New Runtime.CompilerServices.StrongBox(Of NoiseFieldStore)()
             ''' <summary>Masken und Tabellen der Korrekturebenen (BuildDisplayLayers).</summary>
             Public ReadOnly Property Owned As New List(Of IDisposable)()
 
@@ -343,6 +346,8 @@ Namespace Services
             Private _lastFrame As DisplayFrame
             Private _lastImage As SKImage
             Public Property Uploads As Integer
+            ''' <summary>Die Rauschfelder der Koernung in diesem Kontext.</summary>
+            Public ReadOnly Property NoiseFields As New NoiseFieldStore(AddressOf Retire)
 
             ''' <summary>Vor jedem Render: ein anderer Kontext laesst alles Alte fallen, ohne es
             ''' freizugeben; sonst geht frei, was der vorige Render liegen liess.</summary>
@@ -358,6 +363,7 @@ Namespace Services
                     _smoothedGrid = Nothing
                     _smoothedImage = Nothing
                     _noiseMaskImage = Nothing
+                    NoiseFields.Forget()
                     Return
                 End If
                 ReleaseRetired()
@@ -469,6 +475,9 @@ Namespace Services
                 If _lastImage IsNot Nothing AndAlso Not Object.ReferenceEquals(_lastImage, _baseTexture) Then _retired.Add(_lastImage)
                 Retire(_smoothedImage)
                 Retire(_noiseMaskImage)
+                ' Zweimal: der erste Aufruf nimmt nur weg, was seit dem vorigen Rahmen ungenutzt blieb.
+                NoiseFields.DropUnused()
+                NoiseFields.DropUnused()
                 _baseTexture = Nothing
                 _baseKey = Nothing
                 _lastImage = Nothing
@@ -552,15 +561,15 @@ Namespace Services
                 "NegativeEnabled,NegativeMonochrome,NegativeBaseColor,NegativeDensityColor,NegativeGamma,NegativeModel,NegativeGrayBalance," &
                 "FilterPreset,FilterStrength,LutPath,LutStrength")
             add(DisplayFieldStage,
-                "Clarity," &
+                "Clarity,Structure,Grain,GrainSize,GrainFrequency,GrainColor,GrainModel," &
                 "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenNoiseThresholdModel,SharpenDeconvolutionModel,SharpnessAtOutputScale," &
                 "NoiseReduction,NoiseReductionMethod,NoiseReductionDetail,Blur,Glow,AddNoise," &
                 "Vignette,VignetteTransition,VignetteRoundness,VignetteFeather,VignetteCenterX,VignetteCenterY,VignetteStyle," &
                 "TiltShiftAmount,TiltShiftCenterX,TiltShiftCenterY,TiltShiftAngle,TiltShiftFocus,TiltShiftTransition," &
                 "SourceWidthPixels,SourceHeightPixels")
             add(DisplayFieldRejected,
-                "Structure,Haze,HazeModel,FarbrauschGrob,ColorNoiseCoarseScale,ColorNoiseAdd,DustScratches," &
-                "Grain,GrainSize,GrainFrequency,GrainColor,GrainModel,ExtensionSettings," &
+                "Haze,HazeModel,FarbrauschGrob,ColorNoiseCoarseScale,ColorNoiseAdd,DustScratches," &
+                "ExtensionSettings," &
                 "LightSources,LightAmbient,LightDepthToken," &
                 "Annotations,AnnotationGroups,Masks,MaskedAdjustmentLayers,GlobalAdjustmentsHidden," &
                 "SelectionScopeEnabled,HasActiveSelection,ActiveSelectionIsMask,SelectionXPercent,SelectionYPercent," &
@@ -614,16 +623,13 @@ Namespace Services
             If Not String.IsNullOrEmpty(adj.ExtensionSettings) AndAlso
                (ExtensionRunOrder(adj, ExtensionStages.BeforeGrain).Any() OrElse
                 ExtensionRunOrder(adj, ExtensionStages.AfterGrain).Any()) Then Return (False, "Erweiterungen")
-            If adj.[Structure] <> 0 Then Return (False, "Struktur")
             If adj.Haze <> 0 Then Return (False, "Dunst")
-            If adj.NoiseReduction > 0 AndAlso
-               (adj.NoiseReductionMethod = NoiseReductionMethod.Median OrElse adj.NoiseReductionMethod = NoiseReductionMethod.AdaptiveGuided) Then
-                Return (False, "Rauschminderung mit Statistik oder Median")
+            If adj.NoiseReduction > 0 AndAlso adj.NoiseReductionMethod = NoiseReductionMethod.AdaptiveGuided Then
+                Return (False, "Rauschminderung mit Statistik")
             End If
             If adj.FarbrauschGrob > 0 Then Return (False, "Farbrauschen grob")
             If adj.ColorNoiseAdd > 0 Then Return (False, "Farbflecken")
             If adj.DustScratches <> 0 Then Return (False, "Staub und Kratzer")
-            If adj.Grain > 0 Then Return (False, "Koernung")
             If adj.AddNoise > 0 Then Return (False, "Rauschen hinzufuegen")
             Return (True, "")
         End Function
@@ -757,11 +763,14 @@ Namespace Services
         ''' wenn keine gemessen ist; braucht das Rezept sie, kann der Weg dann nicht. In Fassung 1
         ''' (SharpenNoiseThresholdModel) die Schwelle des Ausgangsbilds selbst
         ''' (NoiseBeforeChainLimitFor), und <paramref name="noiseMask"/> liefert die Maske, die
-        ''' RenderDisplayFrame daraus baut; ohne sie kann der Weg die Fassung 1 nicht.</summary>
+        ''' RenderDisplayFrame daraus baut; ohne sie kann der Weg die Fassung 1 nicht.
+        ''' <paramref name="noiseFields"/>: die Rauschfelder des Kontexts, in dem der Rahmen gerechnet
+        ''' wird; die des Bilddiensts gelten dort nicht.</summary>
         Friend Shared Function BuildDisplayStages(base As SKBitmap, adj As ImageAdjustments, outputScale As Double,
                                                   ByRef reason As String,
                                                   Optional noiseLimit As Single? = Nothing,
-                                                  Optional noiseMask As Func(Of GRContext, SKImage) = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+                                                  Optional noiseMask As Func(Of GRContext, SKImage) = Nothing,
+                                                  Optional noiseFields As Func(Of NoiseFieldStore) = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             reason = ""
             Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             Dim failed As String = Nothing
@@ -780,8 +789,11 @@ Namespace Services
             ' rechnet sie auf dem Prozessor und liest dafuer ein kleines Feld zurueck, das darf der
             ' Renderfaden nicht.
             If adj.Clarity <> 0 Then addStage("Klarheit", ClarityOnGpuWithoutReadback(base.Width, base.Height, adj.Clarity / 100.0F))
+            If adj.[Structure] <> 0 Then addStage("Struktur", StructureOnGpu(adj.[Structure] / 100.0F))
             If adj.NoiseReduction > 0 Then
-                If adj.NoiseReductionMethod = NoiseReductionMethod.Guided Then
+                If adj.NoiseReductionMethod = NoiseReductionMethod.Median Then
+                    addStage("Rauschen (Median)", MedianOnGpu(base, adj.NoiseReduction / 100.0F))
+                ElseIf adj.NoiseReductionMethod = NoiseReductionMethod.Guided Then
                     addStage("Rauschen (Fuehrung)", GuidedNoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F,
                                                                              adaptive:=False, multiScale:=False))
                 Else
@@ -824,6 +836,15 @@ Namespace Services
                 vignetteAmount *= If(vignetteAmount > 0, 0.59F, 0.85F)
                 addStage("Vignette", VignetteOnGpu(base, vignetteAmount, adj.VignetteTransition, adj.VignetteRoundness, adj.VignetteFeather,
                                                    adj.VignetteCenterX, adj.VignetteCenterY, adj.VignetteStyle))
+            End If
+            If adj.Grain > 0 Then
+                If noiseFields Is Nothing Then
+                    If failed Is Nothing Then failed = "Koernung: Rauschfelder des Kontexts fehlen"
+                ElseIf adj.GrainModel >= 1 Then
+                    addStage("Koernung", GrainFilmOnGpu(adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F, noiseFields))
+                Else
+                    addStage("Koernung", GrainOnGpu(base, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F, noiseFields))
+                End If
             End If
             If adj.AddNoise < 0 Then addStage("Rauschen hinzufuegen", NoiseReductionOnGpu(-adj.AddNoise / 100.0F))
             If failed IsNot Nothing Then
@@ -923,8 +944,10 @@ Namespace Services
                                 SceneNoiseLimitFor(base.SourceIdentityValue, bitmap.Width, bitmap.Height, base.SourceStamp))
             Dim maskHolder As New Runtime.CompilerServices.StrongBox(Of SKImage)()
             Dim maskOfFrame As Func(Of GRContext, SKImage) = If(beforeChain, Function(gr As GRContext) maskHolder.Value, Nothing)
+            Dim fieldsHolder As New Runtime.CompilerServices.StrongBox(Of NoiseFieldStore)()
             Dim stages = PerformanceTraceService.Measure("Kartenanzeige: Stufen bauen",
-                Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit, maskOfFrame))
+                Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit, maskOfFrame,
+                                              Function() fieldsHolder.Value))
             If stages Is Nothing Then reason = stageReason : Return Nothing
             Dim frame As New DisplayFrame With {
                 .Base = base, .Width = bitmap.Width, .Height = bitmap.Height,
@@ -932,6 +955,7 @@ Namespace Services
                 .Sequence = Interlocked.Increment(_displayFrameSequence),
                 .NoiseMaskLimit = If(beforeChain AndAlso sceneLimit.HasValue, sceneLimit.Value * SharpenNoiseThresholdFactor(adj), 0.0F)}
             frame.NoiseMaskHolder = maskHolder
+            frame.NoiseFieldsHolder = fieldsHolder
             ' Die Korrekturebenen nach den Detailstufen, wie in der Kette.
             Dim layerReason As String = Nothing
             Dim layers As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
@@ -1058,6 +1082,7 @@ Namespace Services
                 If maskImage Is Nothing Then Throw New InvalidOperationException("Maske der Rauschschwelle der Kartenanzeige nicht anlegbar.")
                 frame.NoiseMaskHolder.Value = maskImage
             End If
+            frame.NoiseFieldsHolder.Value = residency.NoiseFields
             For Each stage In frame.Stages
                 Dim nextSurface = stage.Gpu(gr, current)
                 If nextSurface Is Nothing Then Throw New InvalidOperationException($"Stufe {stage.Name} der Kartenanzeige gescheitert.")
@@ -1066,6 +1091,8 @@ Namespace Services
                 If Not Object.ReferenceEquals(current, baseImage) Then residency.Retire(current)
                 current = nextSurface.Snapshot()
             Next
+            ' Felder einer Koernung, die der Zug nicht mehr zeigt, gehen mit dem naechsten Render frei.
+            residency.NoiseFields.DropUnused()
             ' Das Ergebnis lebt, bis ein anderes es ersetzt (Avalonia zeichnet dieselbe Operation oft
             ' mehrmals). Ohne Kette und ohne Stufen ist es das Ausgangsbild selbst; das bleibt der Ablage.
             residency.RememberImage(frame, current)

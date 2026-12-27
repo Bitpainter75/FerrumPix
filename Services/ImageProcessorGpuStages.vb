@@ -2920,32 +2920,74 @@ half4 main(float2 p) {
         ' Karte, solange die Groesse gleich bleibt. Je Wert 16 Bit Festkomma: Fehler hoechstens
         ' 1/65535 des Einheitswerts, bei der staerksten Stufe ein Tausendstel Tonstufe.
 
-        Private Shared ReadOnly _noiseFields As New Dictionary(Of String, SKImage)()
+        ''' <summary>Rauschfelder eines Kontexts, je Art eines. Der Bilddienst hat seine Ablage fuer die
+        ''' Sitzung, die Kartenanzeige eine je Kontext des Fensters (DisplayResidency.NoiseFields).
+        ''' Nur auf dem Faden des Kontexts angefasst, im Pruefmodus auf dem rufenden.</summary>
+        Friend NotInheritable Class NoiseFieldStore
+            Private ReadOnly _fields As New Dictionary(Of String, SKImage)()
+            Private ReadOnly _used As New HashSet(Of String)()
+            Private ReadOnly _retire As Action(Of IDisposable)
 
-        ''' <summary>Ein Rauschfeld aus dem Zwischenspeicher oder frisch gebaut. Nur auf dem GPU-Faden
-        ''' (oder im Pruefmodus auf dem rufenden) angefasst; je Art bleibt ein Feld liegen.</summary>
+            ''' <param name="retire">Wer ein Feld freigibt, das hier herausfaellt; Nothing: sofort.</param>
+            Public Sub New(Optional retire As Action(Of IDisposable) = Nothing)
+                _retire = retire
+            End Sub
+
+            ''' <summary>Ein Rauschfeld aus der Ablage oder frisch gebaut.</summary>
+            Public Function TextureFor(gr As GRContext, kind As String, key As String, build As Func(Of SKImage)) As SKImage
+                Dim slot = kind & If(gr Is Nothing, ":raster", ":gpu")
+                SyncLock _fields
+                    Dim existing As SKImage = Nothing
+                    _used.Add(slot & "|" & key)
+                    If _fields.TryGetValue(slot & "|" & key, existing) Then Return existing
+                    ' Ein Feld anderer Groesse derselben Art faellt heraus.
+                    For Each stale In _fields.Keys.Where(Function(k) k.StartsWith(slot & "|", StringComparison.Ordinal)).ToList()
+                        Drop(stale)
+                    Next
+                    Dim raster = build()
+                    If raster Is Nothing Then Return Nothing
+                    Dim image = raster
+                    If gr IsNot Nothing Then
+                        image = raster.ToTextureImage(gr)
+                        raster.Dispose()
+                        If image Is Nothing Then Return Nothing
+                    End If
+                    _fields(slot & "|" & key) = image
+                    Return image
+                End SyncLock
+            End Function
+
+            Private Sub Drop(name As String)
+                Dim image = _fields(name)
+                _fields.Remove(name)
+                If _retire Is Nothing Then image.Dispose() Else _retire(image)
+            End Sub
+
+            ''' <summary>Gibt frei, was seit dem letzten Aufruf niemand gebraucht hat.</summary>
+            Public Sub DropUnused()
+                SyncLock _fields
+                    For Each name In _fields.Keys.Where(Function(k) Not _used.Contains(k)).ToList()
+                        Drop(name)
+                    Next
+                    _used.Clear()
+                End SyncLock
+            End Sub
+
+            ''' <summary>Vergisst alles, ohne es freizugeben: der Kontext ist verloren.</summary>
+            Public Sub Forget()
+                SyncLock _fields
+                    _fields.Clear()
+                    _used.Clear()
+                End SyncLock
+            End Sub
+        End Class
+
+        Private Shared ReadOnly _noiseFields As New NoiseFieldStore()
+
+        ''' <summary>Ein Rauschfeld aus der Ablage des Bilddiensts.</summary>
         Private Shared Function NoiseFieldTexture(gr As GRContext, kind As String, key As String,
                                                   build As Func(Of SKImage)) As SKImage
-            Dim slot = kind & If(gr Is Nothing, ":raster", ":gpu")
-            SyncLock _noiseFields
-                Dim existing As SKImage = Nothing
-                If _noiseFields.TryGetValue(slot & "|" & key, existing) Then Return existing
-                ' Ein Feld anderer Groesse derselben Art faellt heraus.
-                For Each stale In _noiseFields.Keys.Where(Function(k) k.StartsWith(slot & "|", StringComparison.Ordinal)).ToList()
-                    _noiseFields(stale).Dispose()
-                    _noiseFields.Remove(stale)
-                Next
-                Dim raster = build()
-                If raster Is Nothing Then Return Nothing
-                Dim image = raster
-                If gr IsNot Nothing Then
-                    image = raster.ToTextureImage(gr)
-                    raster.Dispose()
-                    If image Is Nothing Then Return Nothing
-                End If
-                _noiseFields(slot & "|" & key) = image
-                Return image
-            End SyncLock
+            Return _noiseFields.TextureFor(gr, kind, key, build)
         End Function
 
         ''' <summary>Werte -1 bis 1 als 16 Bit Festkomma, zwei Werte je Bildpunkt (Rot/Gruen und
@@ -3018,7 +3060,8 @@ float noiseValue(half2 t) {
         ''' <summary>ApplyGrain, fein und strukturiert. Das Zellfeld traegt je Zelle den Kornwert und,
         ''' mit Farbe, die drei Kanalabweichungen; die Rauheit hat ein eigenes Feld je 16er-Zelle.</summary>
         Private Shared Function GrainOnGpu(source As SKBitmap, amount As Single, sizeAmount As Single,
-                                           freqAmount As Single, colorAmount As Single) As Func(Of GRContext, SKImage, SKSurface)
+                                           freqAmount As Single, colorAmount As Single,
+                                           Optional fields As Func(Of NoiseFieldStore) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Clamp(amount, 0, 1)
             If strength <= 0 Then Return Nothing
             Dim textured = Not (sizeAmount <= 0 AndAlso freqAmount <= 0 AndAlso colorAmount <= 0)
@@ -3030,11 +3073,12 @@ float noiseValue(half2 t) {
             Dim amplitude = 8.0 + strength * 34.0
             Return Function(gr, image)
                        Dim w = image.Width, h = image.Height
+                       Dim store = If(fields Is Nothing, _noiseFields, fields())
                        Dim seed = w * 397 Xor h * 151
                        Dim gridW = (w + cell - 1) \ cell, gridH = (h + cell - 1) \ cell
                        Const ModCell As Integer = 16
                        Dim modW = (w + ModCell - 1) \ ModCell, modH = (h + ModCell - 1) \ ModCell
-                       Dim cells = NoiseFieldTexture(gr, "Koernung Zellen", $"{w}x{h}:{cell}",
+                       Dim cells = store.TextureFor(gr, "Koernung Zellen", $"{w}x{h}:{cell}",
                            Function() NoisePairImage(gridW, gridH,
                                Sub(gy, first, second)
                                    For gx = 0 To gridW - 1
@@ -3043,7 +3087,7 @@ float noiseValue(half2 t) {
                                        second(gx) = CellChannelNoise(index, 1)
                                    Next
                                End Sub))
-                       Dim colors = If(colorMix <= 0, cells, NoiseFieldTexture(gr, "Koernung Farbe", $"{w}x{h}:{cell}",
+                       Dim colors = If(colorMix <= 0, cells, store.TextureFor(gr, "Koernung Farbe", $"{w}x{h}:{cell}",
                            Function() NoisePairImage(gridW, gridH,
                                Sub(gy, first, second)
                                    For gx = 0 To gridW - 1
@@ -3052,7 +3096,7 @@ float noiseValue(half2 t) {
                                        second(gx) = CellChannelNoise(index, 3)
                                    Next
                                End Sub)))
-                       Dim modulation = If(freq <= 0, cells, NoiseFieldTexture(gr, "Koernung Rauheit", $"{w}x{h}",
+                       Dim modulation = If(freq <= 0, cells, store.TextureFor(gr, "Koernung Rauheit", $"{w}x{h}",
                            Function() NoisePairImage(modW, modH,
                                Sub(my, first, second)
                                    For mx = 0 To modW - 1
@@ -3115,10 +3159,12 @@ half4 main(float2 p) {
         ''' auf der Karte, je zwei Felder in einer; geglaettet, gewichtet und aufgetragen wird auf der
         ''' Karte. Textur A traegt die erste Lage und Rot, B Gruen und Blau, C die zweite Lage.</summary>
         Private Shared Function GrainFilmOnGpu(amount As Single, sizeAmount As Single, freqAmount As Single,
-                                               colorAmount As Single) As Func(Of GRContext, SKImage, SKSurface)
+                                               colorAmount As Single,
+                                               Optional fields As Func(Of NoiseFieldStore) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             If Clamp(amount, 0, 1) <= 0 Then Return Nothing
             Return Function(gr, image)
                        Dim w = image.Width, h = image.Height
+                       Dim store = If(fields Is Nothing, _noiseFields, fields())
                        Dim plan = GrainFilmPlanFor(w, h, amount, sizeAmount, freqAmount, colorAmount)
                        Dim spacing = plan.Spacing
                        Dim lattice = Function(fieldSpacing As Double, firstSeed As UInteger, secondSeed As UInteger, kind As String) As SKImage
@@ -3128,7 +3174,7 @@ half4 main(float2 p) {
                                          GrainFilmAxis(h, fieldSpacing, starts, weights, ny)
                                          Dim key = $"{nx}x{ny}:{firstSeed}:{secondSeed}"
                                          ' Werte bis 3: geviertelt, damit sie in die Festkommatextur passen.
-                                         Return NoiseFieldTexture(gr, kind, key,
+                                         Return store.TextureFor(gr, kind, key,
                                              Function() NoisePairImage(nx, ny,
                                                  Sub(j, first, second)
                                                      For i = 0 To nx - 1
