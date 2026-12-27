@@ -15801,4 +15801,10 @@
   <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
     <value>Redução de ruído ignorada: a série está suficientemente limpa.</value>
   </data>
+  <data name="Vorschaubilder_auf_Ordnern_anzeigen_79b46848" xml:space="preserve">
+    <value>Mostrar miniaturas nas pastas</value>
+  </data>
+  <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
+    <value>Mostra nos blocos de pasta uma miniatura do conteúdo de cada pasta em vez de apenas o ícone.</value>
+  </data>
 </root>

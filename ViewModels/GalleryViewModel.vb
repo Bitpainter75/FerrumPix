@@ -1,4 +1,4 @@
-Imports System
+﻿Imports System
 Imports System.Collections.Generic
 Imports System.Diagnostics
 Imports System.Collections.ObjectModel
@@ -68,7 +68,6 @@ Namespace ViewModels
         Private _sortAscending As Boolean = AppSettingsService.DefaultGallerySortAscending
         Private _groupDateStep As String = AppSettingsService.DefaultGalleryGroupDateStep
         Private _showFolders As Boolean = True
-        Private _showFolderThumbnails As Boolean = False
         Private _showParentFolder As Boolean = True
         ''' Abzeichen "bearbeitet" an der Kachel (Einstellung, ab Werk aus).
         Private _tileMarks As Dictionary(Of String, String) = TileMarks.Read(New AppSettings())
@@ -1878,22 +1877,6 @@ Namespace ViewModels
             End Set
         End Property
 
-        Public Property ShowFolderThumbnails As Boolean
-            Get
-                Return _showFolderThumbnails
-            End Get
-            Set(value As Boolean)
-                If _showFolderThumbnails = value Then Return
-                Me.RaiseAndSetIfChanged(_showFolderThumbnails, value)
-                If value Then
-                    QueueFolderThumbnails(_allItems.ToList(), _thumbnailLoadCts.Token)
-                Else
-                    ClearFolderThumbnails()
-                End If
-                SaveFileBrowserSettings()
-            End Set
-        End Property
-
         ' ZEICHEN UND KNOEPFE AUF DER KACHEL (Services.TileMarks), von den Vorlagen der Kachel und der
         ' Listenzeile per RelativeSource gelesen. "ShowTile..." falsch nimmt das Zeichen ganz weg
         ' (IsVisible), damit es auch weder Klick noch Tastatur annimmt; "...AlwaysVisible" setzt die
@@ -2734,6 +2717,7 @@ Namespace ViewModels
             _groupDateStep = AppSettingsService.NormalizeGalleryGroupDateStep(settings.GalleryGroupDateStep)
             _showFolders = settings.GalleryShowFolders
             _showFolderThumbnails = settings.GalleryShowFolderThumbnails
+            ImageItem.FolderCoversEnabled = _showFolderThumbnails
             _showParentFolder = settings.GalleryShowParentFolder
             _filterFavorite = settings.GalleryFilterFavorite
             _filterRatings.UnionWith(settings.GalleryFilterRatings)
@@ -10959,7 +10943,6 @@ Namespace ViewModels
             ' Worker-Kapazität laufen (siehe ImageItem.MaxConcurrentBackgroundJobs).
             Const BackgroundThumbnailStartupDelayMs As Integer = 1500
             Dim itemsSnapshot = _allItems.ToList()
-            If _showFolderThumbnails Then QueueFolderThumbnails(itemsSnapshot, thumbnailToken)
             Dim ignoredPreload = Task.Run(Async Function()
                                               Try
                                                   Await Task.Delay(BackgroundThumbnailStartupDelayMs, thumbnailToken)
@@ -11544,7 +11527,7 @@ Namespace ViewModels
 
             If metaRefresh.Count > 0 Then QueueBackgroundMetaRefresh(metaRefresh, thumbnailToken)
             If thumbnails.Count > 0 Then ImageItem.QueueBackgroundThumbnails(thumbnails)
-            If _showFolderThumbnails Then QueueFolderThumbnails(_allItems.ToList(), thumbnailToken)
+            RecheckFolderCovers()
         End Function
 
         ''' <summary>Die Liste, mit der der Betrachter aus dieser Ansicht geoeffnet wird (Bilder und
@@ -11774,6 +11757,7 @@ Namespace ViewModels
                 item.RefreshFileInfo()
                 item.ClearThumbnail()
             Next
+            RefreshFolderCoversFor(changed)
 
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Sub
@@ -12042,122 +12026,6 @@ Namespace ViewModels
             Next
             ImageItem.ParkThumbnails(seen)
         End Sub
-
-        ''' <summary>Entfernt alle geladenen Ordner-Vorschaubilder in der aktuellen Ansicht.</summary>
-        Private Sub ClearFolderThumbnails()
-            For Each item In _allItems
-                If item IsNot Nothing AndAlso item.IsFolder Then
-                    item.ClearFolderThumbnail()
-                End If
-            Next
-        End Sub
-
-        ''' <summary>Sucht im Hintergrund fuer alle sichtbaren Ordnerkacheln ohne Vorschaubild ein
-        ''' Deckbild (erst Katalog, dann direkter Ordner, dann begrenzt erste Unterordnerebene) und
-        ''' laedt dessen Kachel ueber den vorhandenen Thumbnail-Cache.</summary>
-        Private Sub QueueFolderThumbnails(items As List(Of ImageItem), token As CancellationToken)
-            If Not _showFolderThumbnails OrElse items Is Nothing OrElse token.IsCancellationRequested Then Return
-            Dim folders = items.
-                Where(Function(i) i IsNot Nothing AndAlso i.IsFolder AndAlso Not i.IsParentFolderEntry AndAlso
-                                  Not i.IsOffline AndAlso Not i.HasFolderThumbnail AndAlso
-                                  Not String.IsNullOrEmpty(i.FilePath)).
-                ToList()
-            If folders.Count = 0 Then Return
-
-            Dim ignored = Task.Run(
-                Sub()
-                    For Each folderItem In folders
-                        If token.IsCancellationRequested OrElse Not _showFolderThumbnails Then Return
-                        Try
-                            Dim coverPath = FindFolderCoverImage(folderItem.FilePath, _imageExtensions, token)
-                            If String.IsNullOrEmpty(coverPath) OrElse token.IsCancellationRequested Then Continue For
-                            Dim bmp = LoadFolderCoverBitmap(coverPath, token)
-                            If bmp Is Nothing Then Continue For
-                            If token.IsCancellationRequested OrElse Not _showFolderThumbnails Then
-                                bmp.Dispose()
-                                Return
-                            End If
-                            folderItem.SetFolderThumbnail(bmp)
-                        Catch ex As OperationCanceledException
-                            Return
-                        Catch ex As Exception
-                            DiagnosticLogService.LogException("Gallery.FolderThumbnail", ex)
-                        End Try
-                    Next
-                End Sub, token)
-        End Sub
-
-        ''' <summary>Findet das erste unterstuetzte Bild als Deckbild fuer einen Ordner: bevorzugt
-        ''' ueber den Katalog (kein Dateisystem-Scan), danach direkt im Ordner, zuletzt bis zu einer
-        ''' Ebene tief in nicht versteckten Unterordnern.</summary>
-        Private Shared Function FindFolderCoverImage(folderPath As String,
-                                                     extensions As HashSet(Of String),
-                                                     token As CancellationToken) As String
-            If String.IsNullOrEmpty(folderPath) OrElse extensions Is Nothing Then Return Nothing
-            Try
-                Dim catalogRows = LibraryService.Instance.GetImagesInFolder(folderPath, restoreSpelling:=False)
-                If catalogRows IsNot Nothing AndAlso catalogRows.Count > 0 Then
-                    Dim cover = catalogRows.
-                        Where(Function(m) m IsNot Nothing AndAlso Not String.IsNullOrEmpty(m.FilePath) AndAlso
-                                          extensions.Contains(IO.Path.GetExtension(m.FilePath).ToLowerInvariant())).
-                        Select(Function(m) m.FilePath).
-                        OrderBy(Function(p) NaturalFileKey(IO.Path.GetFileName(p)), StringComparer.OrdinalIgnoreCase).
-                        FirstOrDefault(Function(p) File.Exists(p))
-                    If Not String.IsNullOrEmpty(cover) Then Return cover
-                End If
-            Catch
-            End Try
-
-            Dim direct = FindFirstImageInDirectory(folderPath, extensions)
-            If Not String.IsNullOrEmpty(direct) Then Return direct
-
-            Const MaxSubfolderProbe As Integer = 12
-            Dim checked As Integer = 0
-            Try
-                For Each subFolder In FolderListing.ListSubfolders(folderPath, FolderState.Present, FolderNode.ShowHiddenFolders)
-                    If token.IsCancellationRequested Then Return Nothing
-                    If subFolder.State <> FolderState.Present Then Continue For
-                    checked += 1
-                    If checked > MaxSubfolderProbe Then Exit For
-                    Dim subCover = FindFirstImageInDirectory(subFolder.Path, extensions)
-                    If Not String.IsNullOrEmpty(subCover) Then Return subCover
-                Next
-            Catch
-            End Try
-            Return Nothing
-        End Function
-
-        Private Shared Function FindFirstImageInDirectory(folderPath As String, extensions As HashSet(Of String)) As String
-            Try
-                Dim dir As New DirectoryInfo(folderPath)
-                If Not dir.Exists Then Return Nothing
-                Return dir.EnumerateFiles().
-                    Where(Function(f) extensions.Contains(f.Extension.ToLowerInvariant())).
-                    OrderBy(Function(f) NaturalFileKey(f.Name), StringComparer.OrdinalIgnoreCase).
-                    Select(Function(f) f.FullName).
-                    FirstOrDefault()
-            Catch
-                Return Nothing
-            End Try
-        End Function
-
-        Private Shared Function LoadFolderCoverBitmap(filePath As String, token As CancellationToken) As Avalonia.Media.Imaging.Bitmap
-            Dim info As FileInfo
-            Try
-                info = New FileInfo(filePath)
-                If Not info.Exists Then Return Nothing
-            Catch
-                Return Nothing
-            End Try
-            Dim lastWrite = info.LastWriteTime
-            Dim size = info.Length
-            Dim isExact As Boolean = False
-            Dim bmp = ThumbnailCacheService.LoadCached(filePath, lastWrite, size, True, isExact, token)
-            If bmp IsNot Nothing OrElse token.IsCancellationRequested Then Return bmp
-            bmp = ThumbnailCacheService.TryLoadEmbeddedPreview(filePath)
-            If bmp IsNot Nothing OrElse token.IsCancellationRequested Then Return bmp
-            Return ThumbnailCacheService.CreateOrUpdate(filePath, lastWrite, size, token)
-        End Function
 
         ''' <summary>Baut die Segmente der Zeitleiste am rechten Galerierand passend zur AKTUELLEN
         ''' Sortierung aus Items: Datums-Sortierungen liefern Monats-Segmente (Grob-Marker nur beim
@@ -13145,6 +13013,7 @@ Namespace ViewModels
                 item.PickState = state
             Next
             LibraryService.Instance.SetPickStateForMany(items.Select(Function(i) i.ItemPath), state, syncToXmp:=True)
+            RefreshFolderCoversFor(items.Select(Function(i) i.FilePath))
             If _filterRejected <> "Show" Then
                 FilterAfterMark(items)
             ElseIf _openMarkStep Is Nothing Then
@@ -18944,6 +18813,7 @@ Namespace ViewModels
             For Each item In Items.Where(Function(i) i IsNot Nothing AndAlso PathIdentity.AreSame(i.FilePath, path))
                 item.ReloadThumbnail()
             Next
+            RefreshFolderCoversFor({path})
             ' Der Vermerk "bearbeitet" kann sich mit dem Speichern geaendert haben. Nachgezogen wird er
             ' an ALLEN Eintraegen der Datei, auch an denen, die der Filter gerade ausblendet, und bei
             ' aktivem Filter laeuft er danach neu: sonst bliebe das Bild im falschen Filter stehen
@@ -18972,6 +18842,7 @@ Namespace ViewModels
                 For Each item In Items.Where(Function(i) i IsNot Nothing AndAlso changedPaths.Contains(i.FilePath))
                     item.ReloadThumbnail()
                 Next
+                RefreshFolderCoversFor(changedPaths)
                 Dim editedChanged = False
                 For Each item In _allItems.Where(Function(i) i IsNot Nothing AndAlso changedPaths.Contains(i.FilePath))
                     Dim before = item.IsEdited

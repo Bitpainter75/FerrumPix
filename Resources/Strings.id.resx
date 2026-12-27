@@ -15846,4 +15846,10 @@
   <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
     <value>Pengurangan derau dilewati: rangkaian sudah cukup bersih.</value>
   </data>
+  <data name="Vorschaubilder_auf_Ordnern_anzeigen_79b46848" xml:space="preserve">
+    <value>Tampilkan gambar mini pada folder</value>
+  </data>
+  <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
+    <value>Menampilkan gambar mini dari isi setiap folder pada petak folder, bukan hanya ikon folder.</value>
+  </data>
 </root>

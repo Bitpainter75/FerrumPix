@@ -2789,31 +2789,47 @@
                                                         </Panel>
                                                     </Border>
                                                 </StackPanel>
-                                                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
-                                                               IsVisible="{Binding ShowFolderIcon}"
-                                                               Width="54" Height="54"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"
-                                                               IconBrush="{DynamicResource FP.Accent}"/>
-                                                <Image Source="{Binding FolderThumbnail}"
-                                                       Classes="tile-thumb"
-                                                       IsVisible="{Binding HasFolderThumbnail}"
-                                                       Stretch="UniformToFill"
-                                                       RenderOptions.BitmapInterpolationMode="MediumQuality"/>
-                                                <Border IsVisible="{Binding HasFolderThumbnail}"
-                                                        Background="#B8000000"
-                                                        CornerRadius="6"
-                                                        Padding="5,3"
-                                                        Margin="8"
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Top"
-                                                        IsHitTestVisible="False">
+                                                <Panel IsVisible="{Binding IsFolder}">
                                                     <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
-                                                                   Width="16" Height="16"
-                                                                   IconBrush="White"
+                                                                   IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}"
+                                                                   Width="54" Height="54"
                                                                    HorizontalAlignment="Center"
-                                                                   VerticalAlignment="Center"/>
-                                                </Border>
+                                                                   VerticalAlignment="Center"
+                                                                   IconBrush="{DynamicResource FP.Accent}"/>
+                                                    <Image Source="{Binding Thumbnail}"
+                                                           Classes="tile-thumb"
+                                                           Stretch="UniformToFill"
+                                                           RenderOptions.BitmapInterpolationMode="MediumQuality"/>
+                                                    <!-- Ueber einem Titelbild: unten links, denn oben links steht der
+                                                         Loeschknopf. In der Fotowand steht der Name mit darin, auf dunklem
+                                                         Grund und damit ueber jedem Bild lesbar. -->
+                                                    <Border IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                            Background="#B8000000"
+                                                            CornerRadius="6"
+                                                            Padding="6,4"
+                                                            Margin="8"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Bottom"
+                                                            IsHitTestVisible="False">
+                                                        <Grid ColumnDefinitions="Auto,*">
+                                                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
+                                                                           Width="16" Height="16"
+                                                                           IconBrush="White"
+                                                                           VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="1"
+                                                                       Text="{Binding FileName}"
+                                                                       Classes="no-translate"
+                                                                       IsVisible="{Binding DataContext.AreTileLabelsHidden, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                       Margin="6,0,0,0"
+                                                                       MaxWidth="240"
+                                                                       VerticalAlignment="Center"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Foreground="White"
+                                                                       FontSize="{DynamicResource FP.Font.ItemTitle}"
+                                                                       FontWeight="SemiBold"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </Panel>
                                                 <!-- DER NAME EINES ORDNERS, wenn es den
                                                      Beschriftungsstreifen nicht gibt (Fotowand). Ein
                                                      Bild erklaert sich selbst, ein Ordner ist ohne
@@ -2836,6 +2852,7 @@
                                                     <TextBlock.IsVisible>
                                                         <MultiBinding Converter="{StaticResource AllTrueConverter}">
                                                             <Binding Path="IsFolder"/>
+                                                            <Binding Path="Thumbnail" Converter="{x:Static ObjectConverters.IsNull}"/>
                                                             <Binding Path="DataContext.AreTileLabelsHidden"
                                                                      RelativeSource="{RelativeSource AncestorType=UserControl}"/>
                                                         </MultiBinding>
@@ -3463,30 +3480,31 @@
                                                        IsVisible="{Binding IsImage}"
                                                        Stretch="UniformToFill"
                                                        RenderOptions.BitmapInterpolationMode="MediumQuality"/>
-                                                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
-                                                               IsVisible="{Binding ShowFolderIcon}"
-                                                               Width="28" Height="28"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"
-                                                               IconBrush="{DynamicResource FP.Accent}"/>
-                                                <Image Source="{Binding FolderThumbnail}"
-                                                       IsVisible="{Binding HasFolderThumbnail}"
-                                                       Stretch="UniformToFill"
-                                                       RenderOptions.BitmapInterpolationMode="MediumQuality"/>
-                                                <Border IsVisible="{Binding HasFolderThumbnail}"
-                                                        Background="#B8000000"
-                                                        CornerRadius="4"
-                                                        Padding="3,2"
-                                                        Margin="3"
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Bottom"
-                                                        IsHitTestVisible="False">
+                                                <Panel IsVisible="{Binding IsFolder}">
                                                     <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
-                                                                   Width="11" Height="11"
-                                                                   IconBrush="White"
+                                                                   IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}"
+                                                                   Width="28" Height="28"
                                                                    HorizontalAlignment="Center"
-                                                                   VerticalAlignment="Center"/>
-                                                </Border>
+                                                                   VerticalAlignment="Center"
+                                                                   IconBrush="{DynamicResource FP.Accent}"/>
+                                                    <Image Source="{Binding Thumbnail}"
+                                                           Stretch="UniformToFill"
+                                                           RenderOptions.BitmapInterpolationMode="MediumQuality"/>
+                                                    <Border IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                            Background="#B8000000"
+                                                            CornerRadius="4"
+                                                            Padding="3,2"
+                                                            Margin="3"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Bottom"
+                                                            IsHitTestVisible="False">
+                                                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/folder.svg"
+                                                                       Width="11" Height="11"
+                                                                       IconBrush="White"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center"/>
+                                                    </Border>
+                                                </Panel>
                                                 <Button IsVisible="{Binding IsVideoFile}"
                                                         Classes="video-play-badge"
                                                         Width="26" Height="26"
