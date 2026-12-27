@@ -46,9 +46,11 @@ Namespace Services
         ''' ab der ersten mit hoechstens <see cref="MergePreviewFrames.LongSide"/> Punkten an der laengeren
         ''' Seite, als Kopien normiert und gefaltet. Das ist das gemischte Bild in dieser Groesse; die
         ''' feineren Stufen saehe man darin ohnehin nicht. Zurueck ins Lineare mit dem Exponenten
-        ''' <paramref name="gamma"/>, mit <paramref name="clampToOne"/> vorher auf 0 bis 1 geklemmt.</summary>
+        ''' <paramref name="gamma"/>, mit <paramref name="clampToOne"/> vorher auf 0 bis 1 geklemmt.
+        ''' <paramref name="adjust"/> bekommt vorher das gemischte Bild und seine Stufe und darf es aendern.</summary>
         Public Shared Function FromPyramid(bandSums As List(Of PyramidLevel), weightSums As List(Of PyramidLevel),
-                                           gamma As Double, clampToOne As Boolean, neutral As Double()) As LinearDngImage
+                                           gamma As Double, clampToOne As Boolean, neutral As Double(),
+                                           Optional adjust As Action(Of PyramidLevel, Integer) = Nothing) As LinearDngImage
             If bandSums Is Nothing OrElse weightSums Is Nothing OrElse bandSums.Count = 0 OrElse bandSums.Count <> weightSums.Count Then Return Nothing
             Dim first = bandSums.Count - 1
             For l = 0 To bandSums.Count - 1
@@ -73,6 +75,7 @@ Namespace Services
                 copies.Add(copy)
             Next
             Dim collapsed = ImagePyramid.Collapse(copies, New ParallelOptions())
+            adjust?.Invoke(collapsed, first)
             Dim result = collapsed.Values
             ' Bei nur einer Stufe gibt Collapse die Kopie selbst zurueck; sie gehoert ohnehin uns.
             For i = 0 To result.Length - 1
