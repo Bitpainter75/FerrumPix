@@ -394,12 +394,23 @@ Namespace ViewModels
                     DiagnosticLogService.LogAlways("Viewer.Prefetch", $"Lesen abgebrochen file={name}")
                 Else
                     Interlocked.Increment(StartedCount)
+                    ' EINMAL NEIN BLEIBT NEIN: wird der Vorlauf mitten im Abbruch uebernommen, hiesse es
+                    ' danach wieder Ja, und die Vorschau aus der Datei ginge als entwickeltes Bild durch.
+                    ' So kommt nichts, und der Betrachter entwickelt selbst.
+                    Dim gaveUp = 0
+                    Dim stillWanted As Func(Of Boolean) =
+                        Function()
+                            If Volatile.Read(gaveUp) <> 0 Then Return False
+                            If wanted() Then Return True
+                            Volatile.Write(gaveUp, 1)
+                            Return False
+                        End Function
                     result = DecodeGate.RunYielding(
                         Function() As (Bitmap As Bitmap, RawDeveloped As Boolean)
-                            If Not wanted() Then Return (Nothing, False)
-                            Return RawDecodeService.RunWhileWanted(wanted, Function() _decode(job.Path, job.Reduced))
+                            If Not stillWanted() Then Return (Nothing, False)
+                            Return RawDecodeService.RunWhileWanted(stillWanted, Function() _decode(job.Path, job.Reduced))
                         End Function)
-                    failed = result.Bitmap Is Nothing AndAlso wanted()
+                    failed = result.Bitmap Is Nothing AndAlso stillWanted()
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Viewer.Prefetch", ex)

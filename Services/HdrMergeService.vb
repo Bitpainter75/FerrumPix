@@ -158,6 +158,11 @@ Namespace Services
         Public Property CornerShift As Double
         ''' <summary>Kam die Abbildung ueber die Startschaetzung aus den Merkmalen zustande?</summary>
         Public Property ByFeatures As Boolean
+        ''' <summary>Kam die Ausrichtung aus einem frueheren Lauf?</summary>
+        Public Property AlignmentReused As Boolean
+        ''' <summary>Gefunden an entrauschten Aufnahmen? Sonst sucht ein Lauf mit Entrauschen neu
+        ''' (<see cref="MergeKnownAlignments"/>).</summary>
+        Public Property FoundDenoised As Boolean
         ''' <summary>Die von Hand nachgestellte Verschiebung, die dieser Lauf nach der gefundenen
         ''' Abbildung angewandt hat (Fahrplan Punkt 8); die Felder oben bleiben die gefundenen, damit ein
         ''' neuer Lauf mit gemerkter Ausrichtung sie nicht doppelt nimmt.</summary>
@@ -222,7 +227,8 @@ Namespace Services
     ''' weichen bis 0,18 Blenden vom gemessenen Faktor ab (M1 im Plan), und ein falscher Faktor zeigt
     ''' sich als Band an den Uebergaengen der Gewichte. Ohne genug Punkte gegen die Bezugsaufnahme wird
     ''' gegen das bisher Gemischte gemessen (die Aufnahmen kommen in der Reihenfolge ihres Abstands zur
-    ''' Bezugsaufnahme), erst dann gilt der Faktor der Aufnahmedaten.
+    ''' Bezugsaufnahme), erst dann gilt der Faktor der Aufnahmedaten. Er gilt auch, wenn die Ausrichtung
+    ''' scheiterte oder die Messung weit daneben liegt (<see cref="IsPlausibleFactor"/>).
     '''
     ''' MITTEN: zuletzt wird das Ergebnis als Ganzes so skaliert, dass es die Bezugsaufnahme dort trifft,
     ''' wo sie gut belichtet ist (5 bis 70 Prozent der Saettigung, gleiche Rechnung wie der Faktor). Die
@@ -255,7 +261,8 @@ Namespace Services
     ''' ImageAlignmentService mit Modellwahl aus (Verschiebung bis Homographie). Reicht keine Bewegung
     ''' oder eine um ganze Punkte, bleibt es beim Weg oben, ohne Umrechnen: eine Reihe vom Stativ kommt
     ''' unveraendert heraus. Sonst wird die Aufnahme mit Lanczos-3 auf das Raster der Bezugsaufnahme
-    ''' umgerechnet. DER RAND: das Ergebnis behaelt die Flaeche der Bezugsaufnahme (Maße, Aufnahmedaten,
+    ''' umgerechnet. Scheitert die Ausrichtung (sehr dunkle Aufnahme), folgt ein zweiter Versuch auf
+    ''' gemittelten Punkten (<see cref="AlignDark"/>). DER RAND: das Ergebnis behaelt die Flaeche der Bezugsaufnahme (Maße, Aufnahmedaten,
     ''' Gesichter und Zuschnitt des Rezepts bleiben gueltig); wo eine Aufnahme nicht hinreicht, tragen
     ''' die uebrigen, mindestens die Bezugsaufnahme. Nichts wird erfunden, und zuschneiden kann man im
     ''' Editor; wie viel Flaeche alle Aufnahmen decken, steht in HdrMergeResult.CommonAreaFraction.
@@ -311,8 +318,32 @@ Namespace Services
         Public Const AnchorHigh As Single = 0.7F
         ''' <summary>So viele Punkte braucht ein gemessener Faktor.</summary>
         Public Const MinimumFactorSamples As Integer = 1000
+        ''' <summary>So viele Blenden darf ein gemessener Faktor hoechstens neben dem der Aufnahmedaten liegen
+        ''' (<see cref="IsPlausibleFactor"/>). Echte Reihen weichen bis 0,18 ab, eine erweiterte ISO, die auf dem
+        ''' Sensor keine ist, um eine ganze Blende (gemessen 1,09); falsch uebereinander liegende Aufnahmen um 1,4
+        ''' bis 7.</summary>
+        Public Const MaxFactorDeviationStops As Double = 1.5
         ''' <summary>Suchweite der Verschiebung auf dem Viertel der Groesse (mal 4 in Punkten).</summary>
         Public Const QuarterSearch As Integer = 8
+        ''' <summary>Blockgroesse des zweiten Versuchs der Ausrichtung (<see cref="AlignDark"/>) ...</summary>
+        Private Const DarkAlignBlock As Integer = 4
+        ''' <summary>... und das kleinste Gruen eines Blocks, das dort noch zaehlt: gemittelt rauscht die Tiefe so
+        ''' viel weniger, dass weit unter der Grenze des einzelnen Punkts noch Struktur steht.</summary>
+        Private Const DarkAlignFloor As Double = 0.0003
+        ''' <summary>Hin und zurueck gerechnet darf keine Ecke weiter als so viele Bloecke danebenliegen. Gemessen:
+        ''' richtige Lagen hoechstens 1,2, Aufnahmen, die nicht zusammengehoeren, mindestens 10.</summary>
+        Private Const DarkAlignRoundTrip As Double = 1.5
+        ''' <summary>So viel groesser muss der Rest zwei Bloecke daneben sein (Anteil). Gemessen: richtige Lagen ab
+        ''' 0,048, Aufnahmen, die nicht zusammengehoeren, hoechstens 0,02.</summary>
+        Private Const DarkAlignMargin As Double = 0.035
+        ''' <summary>Erst ab so vielen Punkten Unterschied an einer Ecke ersetzt der zweite Versuch eine sichere
+        ''' Verschiebung der groben Suche. Gemessen: vom Stativ hoechstens 1,0, bei einer Drehung um 0,1 Grad
+        ''' mindestens 2.</summary>
+        Private Const DarkAlignReplaces As Double = 1.5
+        ''' <summary>... und nur bei einer Aufnahme, die nach den Aufnahmedaten um diesen Faktor dunkler ist als die
+        ''' Bezugsaufnahme (eine Blende). An etwa gleich hellen, stark verrauschten Aufnahmen vom Stativ lag der
+        ''' zweite Versuch an den Ecken 4 bis 6 Punkte neben der richtigen Verschiebung.</summary>
+        Private Const DarkAlignMinimumFactor As Double = 2.0
         ''' <summary>Kantenlaenge der Felder der Geistermaske.</summary>
         Public Const GhostBlock As Integer = 16
         ''' <summary>So weit muss eine Abweichung mindestens gehen, damit ein Feld als bewegt gilt (Stufe
@@ -369,6 +400,7 @@ Namespace Services
             ' Faktoren nach den Aufnahmedaten; ohne Zeit bei einer Aufnahme gilt fuer keine einer.
             Dim exifExposure = frames.Select(Function(f) RelativeExposure(f, frames)).ToArray()
             Dim exifKnown = exifExposure.All(Function(e) e > 0)
+            Dim exifComplete = HasUniformShotData(frames)
             For i = 0 To count - 1
                 If exifKnown Then reports(i).ExifFactor = exifExposure(referenceIndex) / exifExposure(i)
             Next
@@ -452,6 +484,8 @@ Namespace Services
                 If options.KnownAlignments IsNot Nothing AndAlso options.KnownAlignments.TryGetValue(If(frames(index).Path, ""), known) AndAlso known IsNot Nothing Then
                     ' Ausrichtung aus einem frueheren Lauf: dieselben Werte, kein neues Suchen. Die
                     ' Umrechnung und die Deckung folgen demselben Weg wie in AlignFrame.
+                    report.AlignmentReused = True
+                    report.FoundDenoised = known.FoundDenoised
                     report.ShiftX = known.ShiftX
                     report.ShiftY = known.ShiftY
                     report.ShiftTrusted = known.ShiftTrusted
@@ -478,7 +512,7 @@ Namespace Services
                         ' Fertige Bilder: als Gegenprobe auch mit der Tonkurve der Aufnahme auf die der Bezugsaufnahme gebracht.
                         Dim toneMatched = If(fusion Is Nothing, Nothing,
                             ToneMatchedAlignmentImage(refPixels, refSaturated, pixels, saturated, width, height, report.ShiftX, report.ShiftY, parallel))
-                        Dim aligned = AlignFrame(refAlignment, refPixels, pixels, width, height, startFactor, report, parallel, region, toneMatched)
+                        Dim aligned = AlignFrame(refAlignment, refPixels, pixels, width, height, startFactor, report, parallel, region, toneMatched, retryDark:=fusion Is Nothing)
                         If aligned IsNot Nothing Then
                             pixels = aligned.Value.Pixels
                             covered = aligned.Value.Covered
@@ -505,12 +539,16 @@ Namespace Services
                 End If
                 Dim measured = MeasureFactor(refPixels, refSaturated, pixels, saturated, width, height, shiftX, shiftY)
                 report.FactorSamples = measured.Samples
-                If measured.Samples >= MinimumFactorSamples Then report.MeasuredFactor = measured.Factor
+                ' Aus fertigen Bildern traegt der Faktor die Tonkurve mit und liegt gewollt neben den Aufnahmedaten.
+                Dim misplaced = report.AlignmentFailed AndAlso offset.IsZero
+                Dim expectedFactor = If(exifComplete, report.ExifFactor, Double.NaN)
+                If measured.Samples >= MinimumFactorSamples AndAlso
+                   (fusion IsNot Nothing OrElse IsPlausibleFactor(measured.Factor, expectedFactor, misplaced)) Then report.MeasuredFactor = measured.Factor
                 If Double.IsNaN(report.MeasuredFactor) AndAlso fusion Is Nothing Then
                     ' Zu wenig gemeinsame Punkte mit der Bezugsaufnahme: gegen das bisher Gemischte, das
                     ' ueber ihr Weiss hinausreicht, sobald eine dunklere Aufnahme darin steckt.
                     Dim chained = MeasureFactor(sums, valid, pixels, saturated, width, height, shiftX, shiftY, mergedWeights:=weights)
-                    If chained.Samples >= MinimumFactorSamples Then
+                    If chained.Samples >= MinimumFactorSamples AndAlso IsPlausibleFactor(chained.Factor, expectedFactor, misplaced) Then
                         report.FactorSamples = chained.Samples
                         report.MeasuredFactor = chained.Factor
                     End If
@@ -722,12 +760,16 @@ Namespace Services
         ''' umgerechnete Aufnahme auf dem Raster der Bezugsaufnahme und welche Punkte sie deckt.
         ''' <paramref name="toneMatched"/>: bei fertigen Bildern das Ausrichtungsbild nach der Kennlinie
         ''' (<see cref="ToneMatchedAlignmentImage"/>). Es wird zusaetzlich ausgerichtet und gilt, wenn es aufgeht
-        ''' und den kleineren Rest hat (oder die Rechnung auf den Punkten scheitert).</summary>
+        ''' und den kleineren Rest hat (oder die Rechnung auf den Punkten scheitert).
+        ''' <paramref name="retryDark"/>: geht die Rechnung nicht auf, ein zweiter Versuch (<see cref="AlignDark"/>);
+        ''' gegen eine sichere Verschiebung nur ab <see cref="DarkAlignMinimumFactor"/> und erst ab
+        ''' <see cref="DarkAlignReplaces"/>.</summary>
         Private Shared Function AlignFrame(refAlignment As AlignmentImage, refPixels As Single(), pixels As Single(),
                                            width As Integer, height As Integer, startFactor As Double,
                                            report As HdrFrameReport, parallel As ParallelOptions,
                                            region As MergeAlignmentRegion,
-                                           Optional toneMatched As AlignmentImage = Nothing) As (Pixels As Single(), Covered As Byte())?
+                                           Optional toneMatched As AlignmentImage = Nothing,
+                                           Optional retryDark As Boolean = False) As (Pixels As Single(), Covered As Byte())?
             Dim searchX = report.ShiftX + If(Double.IsNaN(report.ResidualX), 0.0, report.ResidualX)
             Dim searchY = report.ShiftY + If(Double.IsNaN(report.ResidualY), 0.0, report.ResidualY)
             Dim frameAlignment = ImageAlignmentService.BuildImage(pixels, width, height, parallel:=parallel)
@@ -741,11 +783,20 @@ Namespace Services
                 If matched.Converged AndAlso (Not aligned.Converged OrElse matched.ResidualSigma < aligned.ResidualSigma) Then aligned = matched
             End If
             If Not aligned.Converged Then
+                Dim asksAgain = retryDark AndAlso (Not report.ShiftTrusted OrElse startFactor >= DarkAlignMinimumFactor)
+                aligned = If(asksAgain, AlignDark(refPixels, pixels, width, height, parallel, region), Nothing)
                 ' Gescheitert heisst: auch die grobe Suche fand nichts Sicheres. Eine sehr dunkle
                 ' Aufnahme hat oft zu wenig nutzbare Punkte fuer die feine Rechnung; dort gilt die
-                ' Verschiebung der Suche wie vom Stativ, und das ist kein Fehlschlag.
-                report.AlignmentFailed = Not report.ShiftTrusted
-                Return Nothing
+                ' Verschiebung der Suche wie vom Stativ, und das ist kein Fehlschlag. Eine Drehung kennt
+                ' die Suche aber nicht: findet der zweite Versuch eine deutlich andere Lage, gilt diese.
+                If report.ShiftTrusted Then
+                    Dim shifted = {1.0, 0.0, CDbl(report.ShiftX), 0.0, 1.0, CDbl(report.ShiftY), 0.0, 0.0, 1.0}
+                    If aligned Is Nothing OrElse Not (CornerDistance(aligned.Transform, shifted, width, height) > DarkAlignReplaces) Then Return Nothing
+                End If
+                If aligned Is Nothing Then
+                    report.AlignmentFailed = True
+                    Return Nothing
+                End If
             End If
             report.Model = aligned.Model
             report.Transform = aligned.Transform
@@ -776,6 +827,92 @@ Namespace Services
             report.ResidualX = If(rest.Trusted, rest.X + rest.ResidualX, Double.NaN)
             report.ResidualY = If(rest.Trusted, rest.Y + rest.ResidualY, Double.NaN)
             Return (warped, covered)
+        End Function
+
+        ''' <summary>So weit liegen zwei Abbildungen (volle Punkte) an der schlechtesten Bildecke auseinander.</summary>
+        Private Shared Function CornerDistance(first As Double(), second As Double(), width As Integer, height As Integer) As Double
+            Dim furthest = 0.0
+            For Each corner In {(0.0, 0.0), (width - 1.0, 0.0), (0.0, height - 1.0), (width - 1.0, height - 1.0)}
+                Dim a = ImageAlignmentService.MapPoint(first, corner.Item1, corner.Item2)
+                Dim b = ImageAlignmentService.MapPoint(second, corner.Item1, corner.Item2)
+                furthest = Math.Max(furthest, Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)))
+            Next
+            Return furthest
+        End Function
+
+        ''' <summary>Zweiter Versuch fuer eine Aufnahme, deren Ausrichtung scheiterte, weil sie mit der
+        ''' Bezugsaufnahme kaum nutzbare Punkte teilt (dunkler Raum mit hellen Fenstern): dieselbe Rechnung auf
+        ''' Mitteln von <see cref="DarkAlignBlock"/> mal <see cref="DarkAlignBlock"/> Punkten mit der Grenze
+        ''' <see cref="DarkAlignFloor"/>. Gemessen an gerechneten Reihen aus der Hand auf 0,4 Punkte genau, acht
+        ''' Blenden unter der Bezugsaufnahme auf 1,8.
+        '''
+        ''' GUETE: das Ergebnis gilt nur, wenn die Gegenrichtung es bestaetigt (<see cref="DarkAlignRoundTrip"/>)
+        ''' und der Rest dort ein deutliches Minimum hat, also zwei Bloecke daneben in jeder Richtung um
+        ''' <see cref="DarkAlignMargin"/> groesser ist. Sonst Nothing, und die Aufnahme bleibt als unsicher
+        ''' gemeldet. Die Abbildung steht in vollen Punkten.</summary>
+        Private Shared Function AlignDark(refPixels As Single(), pixels As Single(), width As Integer, height As Integer,
+                                          parallel As ParallelOptions, region As MergeAlignmentRegion) As AlignmentResult
+            Dim blocksX = width \ DarkAlignBlock, blocksY = height \ DarkAlignBlock
+            If blocksX < 4 * QuarterSearch OrElse blocksY < 4 * QuarterSearch Then Return Nothing
+            Dim refBlocks = BlockLog(refPixels, width, height, DarkAlignBlock, 1.0, parallel, DarkAlignFloor)
+            Dim blocks = BlockLog(pixels, width, height, DarkAlignBlock, 1.0, parallel, DarkAlignFloor)
+            region.MaskBlocks(refBlocks, blocksX, blocksY, DarkAlignBlock, width, height)
+            Dim refImage = ImageAlignmentService.FromValues(refBlocks, blocksX, blocksY, parallel)
+            Dim image = ImageAlignmentService.FromValues(blocks, blocksX, blocksY, parallel)
+            Dim there = ImageAlignmentService.AlignChecked(refImage, image, 0, 0, parallel:=parallel)
+            If Not there.Converged Then Return Nothing
+            ' Zurueck mit hoechstens demselben Modell: bei so wenig Punkten laeuft ein freieres an den Ecken davon.
+            Dim backModel = CType(Math.Max(CInt(there.Model), CInt(AlignmentModel.Translation)), AlignmentModel)
+            Dim back = ImageAlignmentService.AlignChecked(image, refImage, 0, 0, mostGeneral:=backModel, parallel:=parallel)
+            If Not back.Converged Then Return Nothing
+            Dim roundTrip = ImageAlignmentService.Compose(there.Transform, back.Transform)
+            For Each corner In {(0.0, 0.0), (blocksX - 1.0, 0.0), (0.0, blocksY - 1.0), (blocksX - 1.0, blocksY - 1.0)}
+                Dim at = ImageAlignmentService.MapPoint(roundTrip, corner.Item1, corner.Item2)
+                Dim dx = at.X - corner.Item1, dy = at.Y - corner.Item2
+                If Not (dx * dx + dy * dy <= DarkAlignRoundTrip * DarkAlignRoundTrip) Then Return Nothing
+            Next
+            Dim best = SpreadAt(refBlocks, blocks, blocksX, blocksY, there.Transform, 0, 0)
+            For Each stepAside In {(2, 0), (-2, 0), (0, 2), (0, -2)}
+                If Not (SpreadAt(refBlocks, blocks, blocksX, blocksY, there.Transform, stepAside.Item1, stepAside.Item2) > best * (1.0 + DarkAlignMargin)) Then Return Nothing
+            Next
+            there.Transform = MergePreviewFrames.ToFull(there.Transform, DarkAlignBlock)
+            there.UnroundedTransform = MergePreviewFrames.ToFull(there.UnroundedTransform, DarkAlignBlock)
+            there.CornerShift *= DarkAlignBlock
+            Return there
+        End Function
+
+        ''' <summary>Die Streuung des Unterschieds zweier Raster (logarithmisch, NaN = nicht nutzbar) unter einer
+        ''' Abbildung, um (<paramref name="asideX"/>, <paramref name="asideY"/>) daneben, am naechsten Punkt
+        ''' gelesen; NaN bei unter <see cref="MinimumFactorSamples"/> gemeinsamen Punkten.</summary>
+        Private Shared Function SpreadAt(a As Single(), b As Single(), width As Integer, height As Integer,
+                                         transform As Double(), asideX As Integer, asideY As Integer) As Double
+            Dim sum = 0.0, square = 0.0
+            Dim n = 0
+            For y = 0 To height - 1
+                For x = 0 To width - 1
+                    Dim va = a(y * width + x)
+                    If Single.IsNaN(va) Then Continue For
+                    Dim at = ImageAlignmentService.MapPoint(transform, x, y)
+                    Dim sx = Math.Round(at.X) + asideX, sy = Math.Round(at.Y) + asideY
+                    If Not (sx >= 0 AndAlso sx < width AndAlso sy >= 0 AndAlso sy < height) Then Continue For
+                    Dim vb = b(CInt(sy) * width + CInt(sx))
+                    If Single.IsNaN(vb) Then Continue For
+                    Dim d = CDbl(vb) - va
+                    sum += d : square += d * d : n += 1
+                Next
+            Next
+            If n < MinimumFactorSamples Then Return Double.NaN
+            Return square / n - (sum / n) * (sum / n)
+        End Function
+
+        ''' <summary>Gilt ein gemessener Faktor gegen den der Aufnahmedaten? Ohne Aufnahmedaten immer. Liegt die
+        ''' Aufnahme falsch (<paramref name="misplaced"/>), vergleicht die Messung verschiedene Stellen des Motivs,
+        ''' und eine dunkle Aufnahme gaelte als fast so hell wie die Bezugsaufnahme: ihre Lichter fehlten dann im
+        ''' Ergebnis. Sonst entscheidet <see cref="MaxFactorDeviationStops"/>.</summary>
+        Friend Shared Function IsPlausibleFactor(measured As Double, fromShotData As Double, misplaced As Boolean) As Boolean
+            If Not (fromShotData > 0) OrElse Double.IsInfinity(fromShotData) Then Return True
+            If misplaced OrElse Not (measured > 0) Then Return False
+            Return Math.Abs(Math.Log(measured / fromShotData, 2.0)) <= MaxFactorDeviationStops
         End Function
 
         ''' <summary>Setzt in <paramref name="common"/> die Punkte auf 0, die eine um ganze Punkte
@@ -892,6 +1029,12 @@ Namespace Services
             If all.All(Function(f) f.Iso > 0) Then value *= frame.Iso / 100.0
             If all.All(Function(f) f.Aperture > 0) Then value /= frame.Aperture * frame.Aperture
             Return value
+        End Function
+
+        ''' <summary>Nennen alle Aufnahmen ISO und Blende, oder keine? Fehlt eine Angabe nur bei einzelnen, laesst
+        ''' <see cref="RelativeExposure"/> sie weg, und der Faktor daraus taugt nicht als Gegenprobe zur Messung.</summary>
+        Friend Shared Function HasUniformShotData(all As IReadOnlyList(Of HdrMergeFrame)) As Boolean
+            Return all.Select(Function(f) f.Iso > 0).Distinct().Count() <= 1 AndAlso all.Select(Function(f) f.Aperture > 0).Distinct().Count() <= 1
         End Function
 
         ''' <summary>1 an jedem Punkt, dessen hellster Kanal <see cref="SaturationLevel"/> erreicht,
@@ -1258,10 +1401,11 @@ Namespace Services
         End Function
 
         ''' <summary>Log des mittleren Gruens je Block von <paramref name="size"/> Punkten, mal
-        ''' <paramref name="factor"/>; NaN, wo ein Kanal gesaettigt ist oder das Gruen unter 0,5 Prozent
-        ''' liegt.</summary>
+        ''' <paramref name="factor"/>; NaN, wo ein Kanal gesaettigt ist oder das Gruen unter
+        ''' <paramref name="floor"/> liegt.</summary>
         Private Shared Function BlockLog(pixels As Single(), width As Integer, height As Integer, size As Integer,
-                                         factor As Double, parallel As ParallelOptions) As Single()
+                                         factor As Double, parallel As ParallelOptions,
+                                         Optional floor As Double = 0.005) As Single()
             Dim bw = width \ size, bh = height \ size
             Dim result(bw * bh - 1) As Single
             Dim area = size * size
@@ -1280,7 +1424,7 @@ Namespace Services
                             Next
                         Next
                         Dim mean = sum / area
-                        result(by * bw + bx) = If(bad OrElse mean < 0.005, Single.NaN, CSng(Math.Log(mean * factor)))
+                        result(by * bw + bx) = If(bad OrElse mean < floor, Single.NaN, CSng(Math.Log(mean * factor)))
                     Next
                 End Sub)
             Return result

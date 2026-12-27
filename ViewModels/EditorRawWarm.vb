@@ -145,6 +145,11 @@ Namespace ViewModels
                     If Not wanted() Then Return "ueberholt"
                     ' Eine Variante oeffnet mit ihrem eigenen Rezept.
                     If VariantKey.IsVariant(path) Then Return "ausgelassen (Variante)"
+                    ' Die Masse der linearen Daten aus dem ersten Teil; ohne sie nichts. Vor dem
+                    ' Rezept gefragt: mit grossen Masken belegt schon dessen Lesen viel Speicher.
+                    Dim pixels = RawDecodeService.RawCachePixelsFor(path)
+                    If pixels <= 0 Then Return "ausgelassen (keine linearen Daten)"
+                    If AvailableMemoryService.AvailableBytes() < pixels * FreeBytesPerPixel Then Return "ausgelassen (zu wenig freier Speicher)"
                     Dim recipe As ImageAdjustments = Nothing
                     If RawSidecarService.HasRecipeBeside(path) Then RawSidecarService.ReadRecipe(path, recipe)
                     If recipe Is Nothing Then recipe = ImageAdjustments.ForUneditedRaw(path)
@@ -153,10 +158,6 @@ Namespace ViewModels
                     Dim choice = ImageProcessor.LensChoiceFrom(recipe)
                     If Not ImageProcessor.DevelopsWithLibRaw(path, developRaw:=True) OrElse
                        Not RawDecodeService.DevelopsThroughRawStageFor(path, choice) Then Return "ausgelassen (nicht ueber die RAW-Stufe)"
-                    ' Die Masse der linearen Daten aus dem ersten Teil; ohne sie nichts.
-                    Dim pixels = RawDecodeService.RawCachePixelsFor(path)
-                    If pixels <= 0 Then Return "ausgelassen (keine linearen Daten)"
-                    If AvailableMemoryService.AvailableBytes() < pixels * FreeBytesPerPixel Then Return "ausgelassen (zu wenig freier Speicher)"
 
                     Dim recover = recipe.RawHighlightRecovery
                     Dim knee = recipe.RawHighlightKnee()

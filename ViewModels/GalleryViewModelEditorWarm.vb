@@ -48,17 +48,22 @@ Namespace ViewModels
 
         ''' Die Datei des letzten Auftrags, Nothing ohne Auftrag.
         Private _editorWarmPath As String
+        ''' Soll dieser Auftrag auch das fertige Arbeitsbild entwickeln (nur fuer das Original)?
+        Private _editorWarmFinishes As Boolean
 
         ''' <summary>Nach jedem Wechsel der Auswahl (UpdateInfoPanelTarget). Dieselbe Stelle laeuft
         ''' auch nach dem Schreiben von Metadaten an die markierten Bilder; bleibt die Datei dieselbe,
         ''' laeuft der Auftrag ungestoert weiter, statt abzubrechen und von vorn zu beginnen.</summary>
         Private Sub ScheduleEditorWarm(targets As IList(Of ImageItem))
             Dim path = EditorWarmPathFor(targets)
-            If String.Equals(path, _editorWarmPath, PathIdentity.Comparison) Then Return
+            ' Original und zusaetzliche Variante teilen sich die Datei, aber nicht das Arbeitsbild.
+            Dim finishPicture = path IsNot Nothing AndAlso Not VariantKey.IsVariant(targets(0).ItemPath)
+            If String.Equals(path, _editorWarmPath, PathIdentity.Comparison) AndAlso finishPicture = _editorWarmFinishes Then Return
             _editorWarmPath = path
+            _editorWarmFinishes = finishPicture
             Dim token = Interlocked.Increment(_editorWarmToken)
             If path Is Nothing Then Return
-            Dim ignored = WarmSelectedAsync(path, token, Not VariantKey.IsVariant(targets(0).ItemPath))
+            Dim ignored = WarmSelectedAsync(path, token, finishPicture)
         End Sub
 
         Private Async Function WarmSelectedAsync(path As String, token As Integer, finishPicture As Boolean) As Task

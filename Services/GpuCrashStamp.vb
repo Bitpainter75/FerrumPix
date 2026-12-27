@@ -60,7 +60,10 @@ Namespace Services
                    String.Equals(now.Driver, before.Driver, StringComparison.Ordinal)
         End Function
 
+        ''' <summary>Ist der Treiber unbekannt, endet der Stempel mit dem Trenner, und beim Lesen der
+        ''' Merkdatei geht dessen letztes Leerzeichen verloren. Hier kommt es wieder hinzu.</summary>
         Private Shared Function Split(stamp As String) As (Program As String, Driver As String)
+            stamp = stamp.TrimEnd() & " "
             Dim at = stamp.LastIndexOf(Separator, StringComparison.Ordinal)
             If at < 0 Then Return (stamp.Trim(), "")
             Return (stamp.Substring(0, at).Trim(), stamp.Substring(at + Separator.Length).Trim())

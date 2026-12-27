@@ -28,9 +28,11 @@ Namespace Services
     ''' jede Aufnahme einmal gelesen, und der Speicher haengt nicht an der Zahl der Aufnahmen. Gemessen
     ''' gegen das Normieren je Punkt vor der Pyramide (das jede Aufnahme zweimal liest): mit den
     ''' Exponenten ab Werk weniger Werte ausserhalb der Spanne an vier von fuenf Reihen, im Mittel 1,5
-    ''' bis 3,4 Stufen von 255 Unterschied (Plan, Punkt 9). Das
-    ''' Ergebnis wird auf 0 bis 1 geklemmt (die Rueckrechnung der Pyramide kann leicht darueber
-    ''' hinausschiessen).
+    ''' bis 3,4 Stufen von 255 Unterschied (Plan, Punkt 9).
+    '''
+    ''' UEBER WEISS: die groben Stufen heben helle Stellen in dunkler Umgebung mit an, oft weit ueber Weiss.
+    ''' <see cref="FusionLiftLimit"/> nimmt die Anhebung dort zurueck, mit dem Mittel je Punkt
+    ''' (<see cref="Add"/> summiert es mit) als Bezug. Danach wird auf 0 bis 1 geklemmt.
     ''' </summary>
     Public NotInheritable Class ExposureFusion
 
@@ -54,11 +56,11 @@ Namespace Services
         Public Const MinimumWeight As Single = 0.000001F
         ''' <summary>Die kleinste Stufe der Pyramide hat mindestens so viele Punkte an der kuerzeren Seite.</summary>
         Public Const SmallestLevel As Integer = 16
-        ''' <summary>Bedarf an Arbeitsspeicher je Bildpunkt (Byte) fuer die Vorpruefung. Gemessen als
-        ''' Spitze des ganzen Prozesses 140 bis 147 Byte, mit eigenem Basisbild fuer bewegte Bereiche 176 bis
-        ''' 196 (24 MP, drei bis zehn Aufnahmen, TIFF und JPEG): Pyramiden der Summen, Baender und Gewichte
-        ''' der laufenden Aufnahme neben der Bezugsaufnahme und der Ausrichtung.</summary>
-        Public Const BytesPerPixel As Long = 220
+        ''' <summary>Bedarf an Arbeitsspeicher je Bildpunkt (Byte) fuer die Vorpruefung: Pyramiden der Summen,
+        ''' Baender und Gewichte der laufenden Aufnahme neben der Bezugsaufnahme, der Ausrichtung und dem Mittel
+        ''' je Punkt (12 Byte). Gemessen als Spitze des ganzen Prozesses 206 bis 215 Byte (24 MP, sieben
+        ''' JPEG).</summary>
+        Public Const BytesPerPixel As Long = 232
 
         Private ReadOnly _width As Integer
         Private ReadOnly _height As Integer
@@ -66,6 +68,9 @@ Namespace Services
         Private ReadOnly _parallel As ParallelOptions
         Private _bandSums As List(Of PyramidLevel)
         Private _weightSums As List(Of PyramidLevel)
+        ''' <summary>Gewicht mal Wert je Punkt ohne Pyramide; das Gewicht dazu ist die feinste Stufe von
+        ''' <see cref="_weightSums"/>.</summary>
+        Private _pointSums As Single()
 
         Public Sub New(width As Integer, height As Integer, parallel As ParallelOptions)
             _width = width
@@ -164,38 +169,96 @@ Namespace Services
             If _bandSums Is Nothing Then
                 _bandSums = bands.ConvertAll(Function(b) PyramidLevel.Create(b.Width, b.Height, 3))
                 _weightSums = gauss.ConvertAll(Function(b) PyramidLevel.Create(b.Width, b.Height, 1))
+                _pointSums = New Single(encoded.Length - 1) {}
             End If
             ImagePyramid.AccumulateWeighted(_bandSums, _weightSums, bands, gauss, _parallel)
+            Dim sums = _pointSums
+            Dim w = _width
+            System.Threading.Tasks.Parallel.For(0, _height, _parallel,
+                Sub(y)
+                    For p = y * w To (y + 1) * w - 1
+                        Dim wv = weights(p)
+                        sums(p * 3) += wv * encoded(p * 3)
+                        sums(p * 3 + 1) += wv * encoded(p * 3 + 1)
+                        sums(p * 3 + 2) += wv * encoded(p * 3 + 2)
+                    Next
+                End Sub)
         End Sub
 
         ''' <summary>Das Ergebnis im Aufbau in kleiner Groesse (MergeBuildPreview), ohne die Summen
-        ''' anzufassen; Nothing vor der ersten Aufnahme.</summary>
+        ''' anzufassen; Nothing vor der ersten Aufnahme. Helle Stellen begrenzt wie in <see cref="Result"/>.</summary>
         Public Function Preview(neutral As Double()) As LinearDngImage
-            Return MergeBuildPreview.FromPyramid(_bandSums, _weightSums, FocusStackImageInput.EncodingGamma, True, neutral)
+            Return MergeBuildPreview.FromPyramid(_bandSums, _weightSums, FocusStackImageInput.EncodingGamma, True, neutral, AddressOf LimitPreview)
         End Function
 
+        ''' <summary>Die Begrenzung auf der kleinen Stufe <paramref name="level"/> der Pyramide: das Mittel je Punkt
+        ''' dort ist der Durchschnitt der Punkte, fuer die ein kleiner steht.</summary>
+        Private Sub LimitPreview(small As PyramidLevel, level As Integer)
+            If Not Array.Exists(small.Values, Function(v) v > 1.0F) Then Return
+            Dim point(small.Values.Length - 1) As Single
+            Dim sums = _pointSums, weights = _weightSums(0).Values, fused = small.Values
+            Dim stepSize = 1 << level, half = stepSize \ 2
+            Dim w = _width, h = _height, smallWidth = small.Width
+            System.Threading.Tasks.Parallel.For(0, small.Height, _parallel,
+                Sub(y)
+                    For x = 0 To smallWidth - 1
+                        Dim r = 0.0F, g = 0.0F, b = 0.0F
+                        Dim count = 0
+                        For sy = Math.Max(0, y * stepSize - half) To Math.Min(h - 1, y * stepSize + half)
+                            For sx = Math.Max(0, x * stepSize - half) To Math.Min(w - 1, x * stepSize + half)
+                                Dim p = sy * w + sx
+                                Dim wv = weights(p)
+                                If wv <= 0.0F Then Continue For
+                                r += sums(p * 3) / wv : g += sums(p * 3 + 1) / wv : b += sums(p * 3 + 2) / wv
+                                count += 1
+                            Next
+                        Next
+                        Dim o = (y * smallWidth + x) * 3
+                        If count > 0 Then
+                            point(o) = r / count : point(o + 1) = g / count : point(o + 2) = b / count
+                        Else
+                            point(o) = fused(o) : point(o + 1) = fused(o + 1) : point(o + 2) = fused(o + 2)
+                        End If
+                    Next
+                End Sub)
+            FusionLiftLimit.Apply(fused, point, smallWidth, small.Height, _parallel)
+        End Sub
+
         ''' <summary>Das Ergebnis in den Einheiten des Kerns (Wert der Datei hoch
-        ''' <see cref="FocusStackImageInput.EncodingGamma"/>), vorher auf 0 bis 1 geklemmt. Danach sind
-        ''' die Summen verbraucht. Zaehlt die Werte, die geklemmt wurden.</summary>
+        ''' <see cref="FocusStackImageInput.EncodingGamma"/>), vorher helle Stellen begrenzt
+        ''' (<see cref="FusionLiftLimit"/>) und auf 0 bis 1 geklemmt. Danach sind die Summen verbraucht. Zaehlt
+        ''' die Werte, die nach dem Mischen ausserhalb von 0 bis 1 lagen.</summary>
         Public Function Result(ByRef clampedSamples As Long) As Single()
             If _bandSums Is Nothing Then Return Nothing
             ImagePyramid.NormalizeWeighted(_bandSums, _weightSums, _parallel)
+            Dim w = _width
+            Dim point = _pointSums, weights = _weightSums(0).Values
+            _pointSums = Nothing
             _weightSums = Nothing
             Dim values = ImagePyramid.Collapse(_bandSums, _parallel).Values
             _bandSums = Nothing
             Dim gamma = FocusStackImageInput.EncodingGamma
             Dim clamped(_height - 1) As Long
-            Dim w = _width
             System.Threading.Tasks.Parallel.For(0, _height, _parallel,
                 Sub(y)
                     Dim rowClamped = 0L
-                    For i = y * w * 3 To (y + 1) * w * 3 - 1
-                        Dim v = values(i)
-                        If v < 0.0F OrElse v > 1.0F Then rowClamped += 1
-                        v = Math.Max(0.0F, Math.Min(1.0F, v))
-                        values(i) = CSng(Math.Pow(v, gamma))
+                    For p = y * w To (y + 1) * w - 1
+                        Dim wv = weights(p)
+                        For i = p * 3 To p * 3 + 2
+                            Dim v = values(i)
+                            If v < 0.0F OrElse v > 1.0F Then rowClamped += 1
+                            ' Ohne Gewicht gibt es kein Mittel: dort bleibt die Verschmelzung.
+                            point(i) = If(wv > 0.0F, point(i) / wv, v)
+                        Next
                     Next
                     clamped(y) = rowClamped
+                End Sub)
+            FusionLiftLimit.Apply(values, point, w, _height, _parallel)
+            System.Threading.Tasks.Parallel.For(0, _height, _parallel,
+                Sub(y)
+                    For i = y * w * 3 To (y + 1) * w * 3 - 1
+                        values(i) = CSng(Math.Pow(Math.Max(0.0F, Math.Min(1.0F, values(i))), gamma))
+                    Next
                 End Sub)
             Dim total = 0L
             For Each c In clamped

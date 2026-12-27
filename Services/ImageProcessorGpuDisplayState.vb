@@ -9,6 +9,9 @@ Namespace Services
     ' oertlichen Basis, die Fuehrungsebene der Mitteltoene und der geschaetzte Dunst. In der Ablage des Renderfadens
     ' (DisplayResidency), auf der Karte: die geglaettete Basis und die Rauschmaske der Schaerfe.
     '
+    ' Bei einem deckenden Bild ohne Mitteltoene entsteht die ganze Basis auf der Karte
+    ' (ImageProcessorGpuDisplayCardBase.vb); das Raster vom Prozessor gibt es dann nicht.
+    '
     ' Das Raster haengt am Ausgangsbild und an den Stufen der Kette VOR den Tonzonen. Verglichen werden
     ' deren Tabellen und Matrizen selbst (LocalGridInputs), kein Name aus dem Rezept: ein neuer Regler,
     ' der vor den Tonzonen wirkt, aendert eine davon. Kommt in ApplyStagesBeforeTone oder ApplyToneBefore
@@ -92,6 +95,31 @@ Namespace Services
                     Return copy
                 End SyncLock
             End Function
+
+            Private _cardInputs As LocalGridInputs
+
+            ''' <summary>Die Stufen vor den Tonzonen als Kennung: dasselbe Objekt, solange sich keine
+            ''' aendert. Gilt nur fuer dieses Ausgangsbild.</summary>
+            Public Function CardInputsFor(chain As PointOpChain, referenceEdge As Double) As Object
+                Dim inputs As New LocalGridInputs(chain, referenceEdge)
+                SyncLock _lock
+                    If Not inputs.SameAs(_cardInputs) Then _cardInputs = inputs
+                    Return _cardInputs
+                End SyncLock
+            End Function
+
+            Private _cardBaseFailed As Integer
+
+            ''' <summary>Ist die Basis fuer dieses Ausgangsbild auf der Karte schon gescheitert? Dann nimmt
+            ''' der Zug das Raster vom Prozessor. Gesetzt vom Renderfaden und vom Bilddienst.</summary>
+            Public Property CardBaseFailed As Boolean
+                Get
+                    Return Threading.Volatile.Read(_cardBaseFailed) <> 0
+                End Get
+                Set(value As Boolean)
+                    Threading.Volatile.Write(_cardBaseFailed, If(value, 1, 0))
+                End Set
+            End Property
 
             Private _hazeKey As String
             Private _haze As Object

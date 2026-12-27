@@ -5484,7 +5484,10 @@ Namespace ViewModels
         ''' Zwischenzeit ausgefallen ist.</summary>
         Friend Sub SetViewActive(active As Boolean)
             InfoPanel.IsOwnerViewActive = active
-            If active Then EnsureScopeUpToDate()
+            If Not active Then Return
+            ' Auch ohne Bild: die Fusszeile zeigt den Stand der Karte schon im leeren Editor.
+            RegisterForPreviewSizeChanges()
+            EnsureScopeUpToDate()
         End Sub
 
         ''' <summary>Nach einer Aenderung in den Einstellungen den Stand der Leiste nachziehen -

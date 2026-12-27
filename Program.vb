@@ -116,6 +116,9 @@ Module Program
             End If
         End If
 
+        ' Vor dem ersten Bild, fuer Fenster und Browser gleich, und nach den Sicherheitsnetzen oben.
+        RasterInstructionSets.Enable()
+
         Dim builder = If(browserRequested, BuildBrowserApp(args), BuildAvaloniaApp())
         ' Steht ein Umzug des Datenordners an, meldet die Anwendungsklasse die Signale erst danach an.
         If Not _folderWorkDeferred Then App.HandleTerminationSignals()

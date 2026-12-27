@@ -208,6 +208,15 @@ half4 main(float2 p) {
             End SyncLock
         End Function
 
+        ''' <summary>Der Platzhalter der Basis zu diesem Plan: Lage, Groesse und welche Bloecke das
+        ''' Rasterbild traegt; die Werte liegen nur auf der Karte.</summary>
+        Private Shared Function LayerLocalBaseStubFor(plan As LayerLocalBasePlan) As LocalToneBase
+            Return New LocalToneBase With {
+                .Width = plan.Width, .Height = plan.Height, .StepSize = plan.StepSize, .OriginX = 0, .OriginY = 0,
+                .SurroundOnGpu = plan.WithColor, .RestoreOnGpu = plan.WithRestore,
+                .RestoreBlock = If(plan.WithRestore, LocalToneBase.RestoreBlockFor(plan.WithColor, plan.RestoreSharesColor), -1)}
+        End Function
+
         ''' <summary>Wie oft die Basis einer Ebene auf der Karte entstand; fuer den Pruefstand.</summary>
         Friend Shared GpuLayerBasesBuilt As Integer
 
@@ -247,11 +256,7 @@ half4 main(float2 p) {
                 Dim smoothed = SmoothLocalBaseImages(gr, plan.Width, plan.Height, plan.Radius, plan.SmoothRadius, gray, channels)
                 If smoothed Is Nothing Then Throw New InvalidOperationException("Basis einer Ebene auf der Karte nicht glaettbar.")
                 Threading.Interlocked.Increment(GpuLayerBasesBuilt)
-                Dim stub = New LocalToneBase With {
-                    .Width = plan.Width, .Height = plan.Height, .StepSize = plan.StepSize, .OriginX = 0, .OriginY = 0,
-                    .SurroundOnGpu = plan.WithColor, .RestoreOnGpu = plan.WithRestore,
-                    .RestoreBlock = If(plan.WithRestore, LocalToneBase.RestoreBlockFor(plan.WithColor, plan.RestoreSharesColor), -1)}
-                Return (smoothed, stub)
+                Return (smoothed, LayerLocalBaseStubFor(plan))
             Finally
                 For Each item In made
                     item.Dispose()

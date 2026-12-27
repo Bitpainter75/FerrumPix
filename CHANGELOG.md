@@ -8,9 +8,14 @@
 - **Sliders react sooner.** The picture now follows from the first movement of a slider instead of after a short pause.
 - **Smoother dragging with the graphics card on Linux.** Most light and color sliders now move the
   picture with far less work between two steps, also when structure, the median noise reduction or grain is set,
-  and with haze if the graphics card is enabled for image editing. White balance, exposure and saturation still
-  take a little longer. The window no longer waits for the graphics card while you drag.
+  and with haze if the graphics card is enabled for image editing. With midtones set, white balance,
+  exposure and saturation still take a little longer. The window no longer waits for the graphics card while you drag.
 - **Haze is faster while you drag.** This also applies to sharpness, grain and vignette when haze is already set.
+- **Faster blend modes.** Objects and groups with Linear burn, Vivid light, Linear light, Pin light, Hard mix,
+  Subtract, Divide, Lighter color or Darker color are now drawn much faster. Saving with 16 bits per channel is also
+  faster with all blend modes. The picture stays the same.
+- **Objects are drawn faster.** Text, shapes, image layers and groups take less time to appear, and so does saving a
+  picture that contains them. Very small differences in single pixels are possible.
 - **RAW files open faster in the editor.** A RAW file selected in the gallery is now prepared sooner and completely,
   as long as enough memory is free. If you wait a few seconds before opening it, it appears almost at once. Opening
   a file without this preparation is also a little faster.
@@ -20,6 +25,8 @@
 - **Faster focus stacks with AI denoising.** While the noise is being removed from one RAW file, the next one is already
   being read, as long as enough memory is free. Removing the noise on the graphics card also takes a little less time,
   in the editor and in batches too. The result stays the same.
+- **Faster focus stacks from RAW files without the graphics card.** While the processor merges one shot, the next RAW
+  file is already being read, as long as enough memory is free. The result stays the same.
 - **Focus stacks with AI denoising can also be merged on the graphics card.** Merging also needs less memory there
   than before. If the free memory is not enough for both, the processor does the merging, and the message at the end
   says so. Removing ghosts and masks for single shots are still calculated on the processor.
@@ -41,4 +48,12 @@
 - **Clean exit when the system ends FerrumPix.** When FerrumPix was ended by the system, for example with `kill`,
   settings changed in the last moments and the last opened folder could be lost. They are now saved first.
   Unsaved edits to a picture are not saved this way.
+- **HDR keeps the detail in bright windows.** In RAW files, very dark shots taken by hand often could not be aligned,
+  and windows in a dark room then stayed white. FerrumPix now aligns many of these shots, and no longer misjudges their
+  brightness if it does not succeed. The message at the end names the shots concerned. Dark shots from a slightly
+  turned camera now fit too. HDR from finished pictures now keeps far more detail in windows, lamps and flames when
+  one of the shots still shows it.
+- **HDR and focus stacking try failed shots again.** A shot that could not be aligned stayed that way when you merged the
+  series again, for example after turning on AI denoising or opening a saved result. It is now aligned anew. Shots you
+  moved by hand stay where you put them.
 

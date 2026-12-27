@@ -824,6 +824,10 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>False: Mischmethoden laufen auf dem tiefen Bild auf einem Faden, ueber den Mischer von
+        ''' Skia. Nur fuer Pruefungen und Messungen, die beide Wege vergleichen.</summary>
+        Friend Shared DeepBlendOnAllCores As Boolean = True
+
         ''' <summary>Zeichnet dieselben Objekte, die eben auf <paramref name="composite"/> gezeichnet
         ''' wurden, auf dessen tiefes Bild. Scheitert das, endet das tiefe Bild hier.</summary>
         Private Shared Sub DrawAnnotationsOnDeep(composite As SKBitmap, adj As ImageAdjustments, width As Integer, height As Integer,
@@ -832,6 +836,7 @@ Namespace Services
             If deep Is Nothing Then Return
             Try
                 Using canvas = New SKCanvas(deep)
+                    If DeepBlendOnAllCores Then NoteRasterTarget(canvas, deep)
                     DrawAnnotationsOnCanvas(canvas, adj, width, height, 0, 0, width, height, annotations)
                 End Using
             Catch ex As Exception

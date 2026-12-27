@@ -292,6 +292,9 @@ Namespace Services
             Public Property LocalBase As LocalToneBase
             ''' <summary>Raster der oertlichen Basis, das erst auf der Karte geglaettet wird.</summary>
             Public Property GpuGrid As LocalToneGrid
+            ''' <summary>Die oertliche Basis, die ganz auf der Karte entsteht, aus der Textur des
+            ''' Ausgangsbilds; dann gibt es kein <see cref="GpuGrid"/>.</summary>
+            Public Property CardBase As DisplayCardBase
             Public Property Stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             Public Property Width As Integer
             Public Property Height As Integer
@@ -367,6 +370,7 @@ Namespace Services
                     _lastFrame = Nothing
                     _lastImage = Nothing
                     _smoothedGrid = Nothing
+                    _smoothedCardBase = Nothing
                     _smoothedImage = Nothing
                     _noiseMaskImage = Nothing
                     NoiseFields.Forget()
@@ -391,6 +395,7 @@ Namespace Services
             End Sub
 
             Private _smoothedGrid As LocalToneGrid
+            Private _smoothedCardBase As DisplayCardBase
             Private _smoothedImage As SKImage
             Private _noiseMaskImage As SKImage
             Private _noiseMaskLimit As Single
@@ -401,14 +406,33 @@ Namespace Services
             ''' <summary>Die auf der Karte geglaettete Basis dieses Rasters, gerechnet nur bei neuen
             ''' Feldern. Gehoert der Ablage. Nothing, wenn die Karte sie nicht glaetten kann.</summary>
             Public Function SmoothedBaseFor(gr As GRContext, grid As LocalToneGrid) As SKImage
-                If _smoothedImage IsNot Nothing AndAlso _smoothedGrid.SharesFieldsWith(grid) AndAlso
+                If _smoothedImage IsNot Nothing AndAlso _smoothedGrid IsNot Nothing AndAlso _smoothedGrid.SharesFieldsWith(grid) AndAlso
                    Object.ReferenceEquals(_smoothedGrid.Midtones, grid.Midtones) Then Return _smoothedImage
-                Retire(_smoothedImage)
+                ForgetSmoothedBase()
                 _smoothedImage = SmoothLocalToneBaseOnGpu(gr, grid)
                 _smoothedGrid = If(_smoothedImage Is Nothing, Nothing, grid)
                 BasesSmoothed += 1
                 Return _smoothedImage
             End Function
+
+            ''' <summary>Die Basis dieses Rahmens, ganz auf der Karte gerechnet; dieselbe, solange sich
+            ''' vor den Tonzonen nichts aendert. Gehoert der Ablage. <paramref name="build"/> wirft,
+            ''' wenn die Karte es nicht kann.</summary>
+            Public Function CardBaseFor(cardBase As DisplayCardBase, build As Func(Of SKImage)) As SKImage
+                If _smoothedImage IsNot Nothing AndAlso cardBase.SameAs(_smoothedCardBase) Then Return _smoothedImage
+                ForgetSmoothedBase()
+                _smoothedImage = build()
+                _smoothedCardBase = cardBase
+                BasesSmoothed += 1
+                Return _smoothedImage
+            End Function
+
+            Private Sub ForgetSmoothedBase()
+                Retire(_smoothedImage)
+                _smoothedImage = Nothing
+                _smoothedGrid = Nothing
+                _smoothedCardBase = Nothing
+            End Sub
 
             ''' <summary>Die Rauschmaske der Schaerfe zum Ausgangsbild auf der Karte und dieser Schwelle.
             ''' Gehoert der Ablage; wechselt das Ausgangsbild, faellt sie mit ihm (BaseImageFor).</summary>
@@ -479,7 +503,7 @@ Namespace Services
             Public Sub ReleaseAll()
                 If _baseTexture IsNot Nothing Then _retired.Add(_baseTexture)
                 If _lastImage IsNot Nothing AndAlso Not Object.ReferenceEquals(_lastImage, _baseTexture) Then _retired.Add(_lastImage)
-                Retire(_smoothedImage)
+                ForgetSmoothedBase()
                 Retire(_noiseMaskImage)
                 ' Zweimal: der erste Aufruf nimmt nur weg, was seit dem vorigen Rahmen ungenutzt blieb.
                 NoiseFields.DropUnused()
@@ -488,8 +512,6 @@ Namespace Services
                 _baseKey = Nothing
                 _lastImage = Nothing
                 _lastFrame = Nothing
-                _smoothedGrid = Nothing
-                _smoothedImage = Nothing
                 _noiseMaskImage = Nothing
                 ReleaseRetired()
             End Sub
@@ -1013,17 +1035,18 @@ Namespace Services
                 Else
                     frame.Guide = BuildGuideImage(Nothing, chain)
                 End If
-                ' Die oertliche Basis wie in TryRunPointOpChainOnGpu: aus dem Zwischenspeicher, sonst
-                ' erst auf der Karte geglaettet, und nur wo die nicht kann, auf dem Prozessor.
-                If ChainNeedsLocalBase(chain) Then
+                ' Die oertliche Basis zuerst ganz auf der Karte (DisplayCardBase), wo das geht. Sonst wie
+                ' in TryRunPointOpChainOnGpu: aus dem Zwischenspeicher, sonst erst auf der Karte
+                ' geglaettet, und nur wo die nicht kann, auf dem Prozessor.
+                If ChainNeedsLocalBase(chain) AndAlso smoothOnGpu Then frame.CardBase = DisplayCardBaseFor(base, chain, _localToneReferenceEdge)
+                If frame.CardBase IsNot Nothing Then
+                    frame.LocalBase = LayerLocalBaseStubFor(frame.CardBase.Plan)
+                ElseIf ChainNeedsLocalBase(chain) Then
                     Dim edge = _localToneReferenceEdge
                     ' Die Farbmittel je Feld haengen nur am Ausgangsbild und bleiben im Zug liegen;
                     ' je Schritt laufen nur die Stufen der Kette ueber das kleine Raster.
                     ' Aendert der Zug keine Stufe vor den Tonzonen, bleibt auch das Raster.
-                    Dim means = base.ToneCellMeans()
-                    Dim grid = PerformanceTraceService.Measure("Pixel: Punktkette, oertliche Basis",
-                        Function() base.ToneState.GridFor(chain, edge,
-                            Function() If(means Is Nothing, BuildLocalToneGridFor(bitmap, chain, edge), LocalToneGridFromMeans(means, chain, edge))))
+                    Dim grid = DisplayGridFor(base, chain, edge)
                     If grid IsNot Nothing Then
                         Dim localBase = LocalToneBaseFromGrid(grid, allowSmoothing:=False)
                         If localBase Is Nothing AndAlso smoothOnGpu AndAlso LocalBaseFitsGpu(grid) Then
@@ -1039,12 +1062,28 @@ Namespace Services
                         frame.LocalBase = localBase
                     End If
                 End If
-                If frame.GpuGrid Is Nothing Then frame.LocalBaseImage = BuildLocalBaseImage(frame.LocalBase)
+                If frame.CardBase IsNot Nothing Then
+                    ' Der Platzhalter: der Shader der Felder braucht an dieser Stelle ein Kind.
+                    frame.LocalBaseImage = BuildLocalBaseImage(Nothing)
+                ElseIf frame.GpuGrid Is Nothing Then
+                    frame.LocalBaseImage = BuildLocalBaseImage(frame.LocalBase)
+                End If
             Catch
                 frame.Dispose()
                 Throw
             End Try
             Return WithDisplayHaze(frame, adj, haze, hazeKey, smoothOnGpu, reason)
+        End Function
+
+        ''' <summary>Das Raster der oertlichen Basis zum Ausgangsbild und dieser Kette, vom Prozessor.
+        ''' Die Farbmittel je Feld haengen nur am Ausgangsbild und bleiben im Zug liegen; je Schritt
+        ''' laufen nur die Stufen der Kette ueber das kleine Raster. Aendert der Zug keine Stufe vor
+        ''' den Tonzonen, bleibt auch das Raster.</summary>
+        Private Shared Function DisplayGridFor(base As DisplayBase, chain As PointOpChain, edge As Double) As LocalToneGrid
+            Dim means = base.ToneCellMeans()
+            Return PerformanceTraceService.Measure("Pixel: Punktkette, oertliche Basis",
+                Function() base.ToneState.GridFor(chain, edge,
+                    Function() If(means Is Nothing, BuildLocalToneGridFor(base.Bitmap, chain, edge), LocalToneGridFromMeans(means, chain, edge))))
         End Function
 
         ''' <summary>Hochladen eines kleinen Bilds; ohne Kontext (Pruefmodus) das Bild selbst.</summary>
@@ -1067,12 +1106,25 @@ Namespace Services
             Dim baseImage = residency.BaseImageFor(gr, frame.Base)
             Dim current = baseImage
             If frame.Chain IsNot Nothing Then
+                Dim table = DisplayTexture(gr, frame.Table, residency)
+                Dim dither = DisplayTexture(gr, frame.Dither, residency)
+                Dim cubeA = DisplayTexture(gr, frame.CubeA, residency)
+                Dim cubeB = DisplayTexture(gr, frame.CubeB, residency)
+                Dim guide = DisplayTexture(gr, frame.Guide, residency)
                 Dim smoothed As SKImage = Nothing
                 Dim localBase = frame.LocalBase
-                If frame.GpuGrid IsNot Nothing Then
-                    smoothed = residency.SmoothedBaseFor(gr, frame.GpuGrid)
+                Dim grid = frame.GpuGrid
+                If frame.CardBase IsNot Nothing Then
+                    smoothed = CardBaseOrNothing(gr, frame, residency, baseImage, table, dither, cubeA, cubeB, guide)
+                    ' Kann die Karte es nicht, das Raster vom Prozessor wie sonst auch.
+                    If smoothed Is Nothing Then grid = DisplayGridFor(frame.Base, frame.Chain, frame.CardBase.ReferenceEdge)
+                End If
+                If smoothed IsNot Nothing Then
+                    ' Die Basis steht.
+                ElseIf grid IsNot Nothing Then
+                    smoothed = residency.SmoothedBaseFor(gr, grid)
                     If smoothed Is Nothing Then
-                        localBase = SmoothLocalToneGrid(frame.GpuGrid)
+                        localBase = SmoothLocalToneGrid(grid)
                         Dim fallbackImage = BuildLocalBaseImage(localBase)
                         residency.Retire(fallbackImage)
                         smoothed = DisplayTexture(gr, fallbackImage, residency)
@@ -1080,11 +1132,6 @@ Namespace Services
                 Else
                     smoothed = DisplayTexture(gr, frame.LocalBaseImage, residency)
                 End If
-                Dim table = DisplayTexture(gr, frame.Table, residency)
-                Dim dither = DisplayTexture(gr, frame.Dither, residency)
-                Dim cubeA = DisplayTexture(gr, frame.CubeA, residency)
-                Dim cubeB = DisplayTexture(gr, frame.CubeB, residency)
-                Dim guide = DisplayTexture(gr, frame.Guide, residency)
                 Dim surface = NewStageSurface(gr, frame.Width, frame.Height)
                 If surface Is Nothing Then Throw New InvalidOperationException("Zielflaeche der Kartenanzeige nicht anlegbar.")
                 residency.Retire(surface)

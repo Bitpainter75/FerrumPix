@@ -2320,7 +2320,7 @@ Namespace ViewModels
                     If denoiseRequest IsNot Nothing Then
                         Dim runFrames = New MergeFrameStore()
                         _runFrames = runFrames
-                        ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
+                        ProgressText = If(focusStack, LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen"), LocalizationService.T("Entrauschen: Stärke an der Reihe messen"))
                         ' HDR misst die Automatik am ohne Modell gemischten Ausschnitt, der Fokusstapel an der Bezugsaufnahme.
                         Dim measuringSince = Diagnostics.Stopwatch.GetTimestamp()
                         Dim plan = Await Task.Run(Function() If(focusStack, MergeDenoise.PlanFor(reference, denoiseRequest),
@@ -2333,8 +2333,12 @@ Namespace ViewModels
                         ElseIf plan.ModelMissing Then
                             denoiseHint = EditorViewModel.MissingModelHint
                         ElseIf plan.Skipped Then
-                            denoiseHint = LocalizationService.T("Entrauschen ausgelassen: die Bezugsaufnahme ist sauber genug.")
+                            denoiseHint = If(focusStack, LocalizationService.T("Entrauschen ausgelassen: die Bezugsaufnahme ist sauber genug."), LocalizationService.T("Entrauschen ausgelassen: die Reihe ist sauber genug."))
                         End If
+                    End If
+                    If Not preview Then
+                        knownHdr = MergeKnownAlignments.ForFullRun(knownHdr, _runDenoiseStrength.HasValue, offsets)
+                        knownStack = MergeKnownAlignments.ForFullRun(knownStack, _runDenoiseStrength.HasValue, offsets, paths, reference)
                     End If
                     trace?.SetNote("Entrauschen", If(_runDenoiseStrength.HasValue, "an, " & denoiseNote, If(denoiseRequest Is Nothing, "aus", "ausgelassen")))
                     trace?.SetNote("Geister entfernen", If(removeGhosts, "an, " & ghostLevel.ToString(), "aus"))
@@ -2381,6 +2385,7 @@ Namespace ViewModels
                         ' Das Bild selbst ist geschrieben; im Speicher bleiben nur die Angaben.
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
+                        MergeKnownAlignments.MarkFound(outcome.Result?.Frames, _runDenoiseStrength.HasValue AndAlso Not _runDenoiseFailed)
                         _lastStack = outcome
                         trace?.SetOutcome(If(outcome.Success, "fertig", If(outcome.Cancelled, "abgebrochen", "gescheitert")))
                         runFailure = RunFailureText(outcome.NotEnoughMemory, outcome.FrameProblem, outcome.FailedCheck, focusStack)
@@ -2408,6 +2413,7 @@ Namespace ViewModels
                         outcome.DisplaySource = Nothing
                         If outcome.Result IsNot Nothing Then outcome.Result.Image = Nothing
                         cancel.Token.ThrowIfCancellationRequested()
+                        MergeKnownAlignments.MarkFound(outcome.Result?.Frames, _runDenoiseStrength.HasValue AndAlso Not _runDenoiseFailed)
                         _lastHdr = outcome
                         runFailure = RunFailureText(outcome.NotEnoughMemory, outcome.FrameProblem, outcome.FailedCheck, focusStack)
                         success = outcome.Success
@@ -2415,7 +2421,7 @@ Namespace ViewModels
                         start = outcome.StartRecipe
                         width = outcome.ResultWidth
                         height = outcome.ResultHeight
-                        If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
+                        If success Then note = WithSentence(HdrResultNotes(outcome.Result),
                                                             SkippedSourcesNote(outcome.SkippedResultLayers, outcome.UnreadableResultLayers))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
@@ -4970,7 +4976,8 @@ Namespace ViewModels
 
         ''' <summary>Merkt die Ausrichtungen eines vollen Laufs. Was schon bekannt ist, bleibt; neu
         ''' gerechnete kommen dazu, damit spaeter auch eine wieder aufgenommene Aufnahme passt. Ein
-        ''' anderer Bereich fuer die Ausrichtung verwirft die alten.</summary>
+        ''' anderer Bereich fuer die Ausrichtung verwirft die alten. Auch gescheiterte stehen hier: die
+        ''' Vorschau zeigt sie so, der naechste volle Lauf sucht sie neu (MergeKnownAlignments).</summary>
         Private Sub RememberFullAlignments(reference As String, width As Integer, height As Integer, region As MergeAlignmentRegion)
             Dim kind = _kind
             If kind <> _fullKind OrElse Not String.Equals(reference, _fullReference, StringComparison.Ordinal) OrElse Not _fullRegion.SameAs(region) Then
@@ -4990,7 +4997,8 @@ Namespace ViewModels
                 For Each report In If(_lastStack?.Result?.Frames, New List(Of FocusStackFrameReport)())
                     If String.Equals(report.Path, reference, StringComparison.Ordinal) Then Continue For
                     _fullStack(FocusStackService.PairKey(report.PreviousPath, report.Path)) =
-                        New FocusStackPair With {.Transform = report.PairTransform, .Model = report.Model,
+                        New FocusStackPair With {.Path = report.Path, .FoundDenoised = report.FoundDenoised,
+                                                 .Transform = report.PairTransform, .Model = report.Model,
                                                  .Field = report.Field, .FieldTransform = report.Transform}
                 Next
             End If
@@ -5270,6 +5278,17 @@ Namespace ViewModels
                                             Math.Floor(commonAreaFraction.Value * 100).ToString(CultureInfo.CurrentCulture)))
             End If
             Return String.Join(" ", sentences)
+        End Function
+
+        ''' <summary>Wie <see cref="ResultNotes"/>, bei HDR mit den Namen der unsicheren Aufnahmen und dem Hinweis auf
+        ''' die Lichter: meist ist es die dunkelste, und nur sie zeigt die hellsten Stellen.</summary>
+        Friend Shared Function HdrResultNotes(result As HdrMergeResult) As String
+            If result Is Nothing Then Return ""
+            Dim uncertain = result.Frames.Where(Function(f) f.AlignmentFailed AndAlso Not String.IsNullOrEmpty(f.Path)).
+                                          Select(Function(f) Path.GetFileName(f.Path)).ToList()
+            If uncertain.Count = 0 Then Return ResultNotes(result.FailedAlignments, result.CommonAreaFraction)
+            Return WithSentence(String.Format(LocalizationService.T("Ausrichtung unsicher bei {0}: Kanten können doppelt erscheinen, und in den Lichtern kann Zeichnung fehlen."), String.Join(", ", uncertain)),
+                                ResultNotes(0, result.CommonAreaFraction))
         End Function
 
         ''' <summary>Bricht einen laufenden Auftrag ab; es bleibt keine Datei zurueck.</summary>
@@ -6315,7 +6334,7 @@ Namespace ViewModels
             Dim text = String.Format(LocalizationService.T("HDR gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
             Dim result = outcome.Result
             If result Is Nothing Then Return text
-            Return WithSentence(text, ResultNotes(result.FailedAlignments, result.CommonAreaFraction))
+            Return WithSentence(text, HdrResultNotes(result))
         End Function
 
         ''' <summary>Die Meldung nach dem Speichern eines Fokusstapels, mit denselben Hinweisen wie bei HDR.</summary>

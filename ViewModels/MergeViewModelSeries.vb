@@ -143,7 +143,7 @@ Namespace ViewModels
                 Dim denoiseNote = ""
                 Dim denoiseHint = ""
                 If denoise IsNot Nothing AndAlso Not images Then
-                    report(LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen"), 0)
+                    report(If(focusStack, LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen"), LocalizationService.T("Entrauschen: Stärke an der Reihe messen")), 0)
                     Dim measuringSince = Diagnostics.Stopwatch.GetTimestamp()
                     Dim plan = If(focusStack, MergeDenoise.PlanFor(reference, denoise),
                                   MergeDenoise.PlanForHdr(ordered, reference, denoise, cancel, cropToCommon, store))
@@ -202,6 +202,7 @@ Namespace ViewModels
                     height = run.ResultHeight
                     common = run.Result?.CommonRect
                     If run.Result IsNot Nothing Then run.Result.Image = Nothing
+                    MergeKnownAlignments.MarkFound(run.Result?.Frames, strength.HasValue AndAlso Not denoiseFailed)
                     checkpoint.LastStack = run
                 Else
                     Dim options As New HdrMergeOptions With {.GhostLevel = ghostLevel, .DenoiseNote = denoiseNote, .DenoiseComplete = Function() Not denoiseFailed,
@@ -217,6 +218,7 @@ Namespace ViewModels
                     height = run.ResultHeight
                     common = run.Result?.CommonRect
                     If run.Result IsNot Nothing Then run.Result.Image = Nothing
+                    MergeKnownAlignments.MarkFound(run.Result?.Frames, strength.HasValue AndAlso Not denoiseFailed)
                     checkpoint.LastHdr = run
                 End If
                 If cancelled OrElse cancel.IsCancellationRequested Then

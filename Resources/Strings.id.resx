@@ -15837,4 +15837,13 @@
   <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
     <value>prosesor di sini lebih cepat daripada kartu grafis</value>
   </data>
+  <data name="Ausrichtung_unsicher_bei_0_Kanten_k_nnen_doppelt_88928104" xml:space="preserve">
+    <value>Penyelarasan tidak pasti pada {0}: tepi bisa tampak ganda dan detail di area terang bisa hilang.</value>
+  </data>
+  <data name="Entrauschen_St_rke_an_der_Reihe_messen_53920435" xml:space="preserve">
+    <value>Pengurangan derau: mengukur kekuatan pada rangkaian</value>
+  </data>
+  <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
+    <value>Pengurangan derau dilewati: rangkaian sudah cukup bersih.</value>
+  </data>
 </root>

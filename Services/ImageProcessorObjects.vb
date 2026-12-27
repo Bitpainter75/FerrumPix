@@ -395,6 +395,7 @@ Namespace Services
                     If deepTarget IsNot Nothing Then
                         Try
                             Using deepCanvas = New SKCanvas(deepTarget)
+                                If DeepBlendOnAllCores Then NoteRasterTarget(deepCanvas, deepTarget)
                                 DrawLayerBitmap(deepCanvas, groupLayer, layerX - targetX, layerY - targetY, paint)
                             End Using
                         Catch ex As Exception
@@ -1322,13 +1323,18 @@ Namespace Services
         ''' (nachgeschlagen im Paket). Je Lauf gezeichnet, wurde die bildgrosse Ebene also so oft
         ''' kopiert, wie es Laeufe gibt, bei einem grossen Text ueber hundertmal. Das Bild entsteht
         ''' deshalb einmal und teilt sich die Bildpunkte mit der Ebene (FromPixels kopiert nicht);
-        ''' die Ebene lebt laenger als dieser Aufruf.</summary>
+        ''' die Ebene lebt laenger als dieser Aufruf.
+        '''
+        ''' DIE EIGENEN METHODEN RECHNET ZUERST <see cref="PsdBlendLoop"/>, Byte fuer Byte gleich und viel
+        ''' schneller. Hier weiter geht es mit den eingebauten Methoden und mit allem, was die Schleife
+        ''' ablehnt.</summary>
         Private Shared Sub DrawLayerBitmap(canvas As SKCanvas, layer As SKBitmap, dx As Integer, dy As Integer, paint As SKPaint)
             If paint.Blender Is Nothing OrElse
                (layer.ColorType <> SKColorType.Bgra8888 AndAlso layer.ColorType <> SKColorType.Rgba8888) Then
                 canvas.DrawBitmap(layer, dx, dy, paint)
                 Return
             End If
+            If TryDrawLayerWithBlendLoop(canvas, layer, dx, dy, paint) Then Return
             Dim w = layer.Width, h = layer.Height
             Dim tilesX = (w + BlenderTileSize - 1) \ BlenderTileSize
             Dim tilesY = (h + BlenderTileSize - 1) \ BlenderTileSize
@@ -1363,6 +1369,40 @@ Namespace Services
                 Next
             End Using
         End Sub
+
+        ''' <summary>Mischt eine Ebene mit einer Methode aus PsdBlendModes ueber die schnelle Schleife.
+        ''' Liefert False, wenn das hier nicht geht; gezeichnet ist dann noch nichts.</summary>
+        Private Shared Function TryDrawLayerWithBlendLoop(canvas As SKCanvas, layer As SKBitmap, dx As Integer, dy As Integer,
+                                                          paint As SKPaint) As Boolean
+            Dim methodName = PsdBlendModes.NameOfBlender(paint.Blender)
+            If methodName Is Nothing Then Return False
+            If paint.ColorFilter IsNot Nothing OrElse paint.ImageFilter IsNot Nothing OrElse paint.MaskFilter IsNot Nothing Then Return False
+            Dim targetBitmap As SKBitmap = Nothing
+            Dim offsetX = 0, offsetY = 0
+            If Not TryResolveRasterTarget(canvas, dx, dy, targetBitmap, offsetX, offsetY) Then Return False
+            Using target = targetBitmap.PeekPixels(), source = layer.PeekPixels()
+                If target Is Nothing OrElse source Is Nothing Then Return False
+                ' Was vorher gezeichnet wurde, muss in den Bildpunkten stehen, bevor die Schleife sie liest.
+                canvas.Flush()
+                Return PsdBlendLoop.TryBlend(target, source, methodName, paint.ColorF.Alpha, offsetX, offsetY, canvas.DeviceClipBounds)
+            End Using
+        End Function
+
+        ''' <summary>Findet die Bitmap, in die <paramref name="canvas"/> zeichnet, und die Lage der Ebene
+        ''' darin. Liefert False, wenn sie nicht gemeldet ist, die Lage keine ganzzahlige Verschiebung
+        ''' oder der Ausschnitt kein Rechteck; dann muss die Zeichenflaeche selbst zeichnen.</summary>
+        Private Shared Function TryResolveRasterTarget(canvas As SKCanvas, dx As Integer, dy As Integer, ByRef targetBitmap As SKBitmap,
+                                                       ByRef offsetX As Integer, ByRef offsetY As Integer) As Boolean
+            If Not canvas.IsClipRect Then Return False
+            Dim matrix = canvas.TotalMatrix
+            If matrix.ScaleX <> 1.0F OrElse matrix.ScaleY <> 1.0F OrElse matrix.SkewX <> 0.0F OrElse matrix.SkewY <> 0.0F OrElse
+               matrix.Persp0 <> 0.0F OrElse matrix.Persp1 <> 0.0F OrElse matrix.Persp2 <> 1.0F Then Return False
+            If matrix.TransX <> CSng(Math.Round(matrix.TransX)) OrElse matrix.TransY <> CSng(Math.Round(matrix.TransY)) Then Return False
+            offsetX = CInt(matrix.TransX) + dx
+            offsetY = CInt(matrix.TransY) + dy
+            Return RasterTargets.TryGetValue(canvas, targetBitmap) AndAlso targetBitmap IsNot Nothing AndAlso
+                   targetBitmap.Handle <> IntPtr.Zero
+        End Function
 
         ''' <summary>Zeichnet die Laeufe belegter Kacheln EINER Kachelreihe.</summary>
         Private Shared Sub DrawTileRow(canvas As SKCanvas, image As SKImage, occupied As Boolean(), tilesX As Integer, ty As Integer,
@@ -1424,17 +1464,10 @@ Namespace Services
                 If isOccupied Then count += 1
             Next
             If count < ParallelBlendMinimumTiles Then Return False
-            If Not canvas.IsClipRect Then Return False
-            Dim matrix = canvas.TotalMatrix
-            If matrix.ScaleX <> 1.0F OrElse matrix.ScaleY <> 1.0F OrElse matrix.SkewX <> 0.0F OrElse matrix.SkewY <> 0.0F OrElse
-               matrix.Persp0 <> 0.0F OrElse matrix.Persp1 <> 0.0F OrElse matrix.Persp2 <> 1.0F Then Return False
-            If matrix.TransX <> CSng(Math.Round(matrix.TransX)) OrElse matrix.TransY <> CSng(Math.Round(matrix.TransY)) Then Return False
-            Dim offsetX = CInt(matrix.TransX) + dx
-            Dim offsetY = CInt(matrix.TransY) + dy
-            Dim clip = canvas.DeviceClipBounds
             Dim targetBitmap As SKBitmap = Nothing
-            If Not RasterTargets.TryGetValue(canvas, targetBitmap) OrElse targetBitmap Is Nothing OrElse
-               targetBitmap.Handle = IntPtr.Zero Then Return False
+            Dim offsetX = 0, offsetY = 0
+            If Not TryResolveRasterTarget(canvas, dx, dy, targetBitmap, offsetX, offsetY) Then Return False
+            Dim clip = canvas.DeviceClipBounds
             Using target = targetBitmap.PeekPixels()
                 If target Is Nothing OrElse target.GetPixels() = IntPtr.Zero Then Return False
                 Dim info = target.Info
