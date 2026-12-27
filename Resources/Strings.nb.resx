@@ -15842,4 +15842,10 @@
   <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
     <value>Støyfjerning hoppet over: serien er ren nok.</value>
   </data>
+  <data name="Vorschaubilder_auf_Ordnern_anzeigen_79b46848" xml:space="preserve">
+    <value>Vis miniatyrbilder på mapper</value>
+  </data>
+  <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
+    <value>Viser et miniatyrbilde fra den enkelte mappen på mappeflisene i stedet for bare mappeikonet.</value>
+  </data>
 </root>

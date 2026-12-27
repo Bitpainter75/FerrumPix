@@ -15846,4 +15846,10 @@
   <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
     <value>Gürültü giderme atlandı: seri yeterince temiz.</value>
   </data>
+  <data name="Vorschaubilder_auf_Ordnern_anzeigen_79b46848" xml:space="preserve">
+    <value>Klasörlerde küçük resim göster</value>
+  </data>
+  <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
+    <value>Klasör kutucuklarında yalnızca klasör simgesi yerine o klasörden bir küçük resim gösterir.</value>
+  </data>
 </root>

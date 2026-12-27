@@ -162,6 +162,7 @@ Namespace Models
         End Sub
 
         Private Function LacksStoredThumbnail() As Boolean
+            If IsFolder Then Return False
             If _immichAssetId IsNot Nothing Then Return Not ImmichService.HasCachedThumbnail(_immichAssetId, _immichUpdatedAt)
             If _nextcloudFileId IsNot Nothing Then Return Not NextcloudService.HasCachedThumbnail(_nextcloudFileId, _nextcloudETag)
             ' Ohne Laufwerk entsteht nichts.
@@ -1972,6 +1973,7 @@ Namespace Models
                 _realizedTileCount += 1
             End SyncLock
             If IsImage Then QueueThumbnail(ViewportThumbnailPriority)
+            If IsFolder Then RequestFolderCover()
         End Sub
 
         ''' <summary>Eine Kachel zeigt dieses Element nicht mehr. Das Bild bleibt im Speicher und
@@ -1979,6 +1981,7 @@ Namespace Models
         Public Sub MarkTileCleared()
             SyncLock _thumbnailQueueLock
                 If _realizedTileCount > 0 Then _realizedTileCount -= 1
+                If IsFolder AndAlso _realizedTileCount = 0 Then CancelFolderCoverLocked()
             End SyncLock
         End Sub
 
@@ -2751,7 +2754,6 @@ Namespace Models
 
         Public ReadOnly Property Thumbnail As Bitmap
             Get
-                If IsFolder Then Return Nothing
                 Return _thumbnail
             End Get
         End Property
@@ -2947,10 +2949,9 @@ Namespace Models
                 ' unbemerkt bliebe und dieser Worker sein veraltetes Bild trotzdem einhaengt.
                 Dim generation As Integer = 0
                 SyncLock _thumbnailQueueLock
-                    If _viewportQueue.Count > 0 Then
-                        ' LIFO: most recently requested viewport item first
-                        item = _viewportQueue(_viewportQueue.Count - 1)
-                        _viewportQueue.RemoveAt(_viewportQueue.Count - 1)
+                    ' LIFO: most recently requested viewport item first, Ordner nach den Bildern
+                    item = TakeViewportItemLocked()
+                    If item IsNot Nothing Then
                         item._inViewportQueue = False
                         item._isThumbnailLoading = True
                     ElseIf _backgroundQueue.Count > 0 AndAlso _runningBackgroundWorkers < MaxConcurrentBackgroundJobs AndAlso
@@ -2983,6 +2984,7 @@ Namespace Models
                 SyncLock _thumbnailQueueLock
                     item._isThumbnailLoading = False
                     _loadingItems.Remove(item)
+                    If item.IsFolder Then _isLoadingFolderCover = False
                     If isBackgroundItem Then _runningBackgroundWorkers -= 1
                 End SyncLock
             End While
@@ -3146,6 +3148,10 @@ Namespace Models
 
         Private Async Function LoadThumbnailAsync(generation As Integer) As Task
             If Volatile.Read(_thumbState) = 2 Then Return
+            If IsFolder Then
+                Await LoadFolderCoverAsync(generation)
+                Return
+            End If
             Dim token = _thumbnailCancellationToken
             If token.IsCancellationRequested Then
                 SetThumbStateAfterLoad(0, generation)
@@ -3501,8 +3507,11 @@ Namespace Models
         ''' Und ClearThumbnail allein reicht auch nicht: es leert nur, niemand laedt danach nach -
         ''' die Kachel bliebe leer, bis sie zufaellig erneut ins Sichtfenster geriete.</summary>
         Public Sub ReloadThumbnail()
-            If IsFolder Then Return
             ClearThumbnail()
+            If IsFolder Then
+                RequestFolderCover()
+                Return
+            End If
             QueueThumbnail(ViewportThumbnailPriority)
         End Sub
 
@@ -3583,6 +3592,7 @@ Namespace Models
             _needsSharpThumbnail = False
             _thumbState = 0
             _localThumbnailLoadFailures = 0
+            If IsFolder Then ForgetFolderCoverLocked()
             ' Meldet einen etwa noch laufenden Ladevorgang ab: dessen Commit prallt danach ab
             ' und disposed sein Bitmap selbst. _isThumbnailLoading = False allein reicht nicht -
             ' es beendet den Worker nicht, es macht das Element nur wieder anforderbar.

@@ -165,6 +165,7 @@ Namespace Services
                 E("gallery.hidden", "GallerySection", LocalizationService.T("Versteckte Ordner anzeigen"), "ShowHiddenFolders"),
                 E("gallery.unreachable", "GallerySection", LocalizationService.T("Ordner auf nicht erreichbaren Laufwerken aus dem Katalog anzeigen"), "GalleryShowCatalogOnlyFolders"),
                 E("gallery.folders", "GallerySection", LocalizationService.T("Ordner in der Galerie anzeigen"), "GalleryShowFolders"),
+                E("gallery.folder_thumbnails", "GallerySection", LocalizationService.T("Vorschaubilder auf Ordnern anzeigen"), "GalleryShowFolderThumbnails"),
                 E("gallery.parent", "GallerySection", LocalizationService.T("Übergeordnete Ordner anzeigen"), "GalleryShowParentFolder"),
                 E("gallery.subfolders", "GallerySection", LocalizationService.T("Bilder aus Unterordnern zeigen"), "GalleryIncludeSubfolders"),
                 E("gallery.footer", "GallerySection", LocalizationService.T("Fußzeile in der Galerie"), "GalleryShowFooter"),

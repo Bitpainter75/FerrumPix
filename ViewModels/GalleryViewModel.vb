@@ -2716,6 +2716,8 @@ Namespace ViewModels
             _sortAscending = settings.GallerySortAscending
             _groupDateStep = AppSettingsService.NormalizeGalleryGroupDateStep(settings.GalleryGroupDateStep)
             _showFolders = settings.GalleryShowFolders
+            _showFolderThumbnails = settings.GalleryShowFolderThumbnails
+            ImageItem.FolderCoversEnabled = _showFolderThumbnails
             _showParentFolder = settings.GalleryShowParentFolder
             _filterFavorite = settings.GalleryFilterFavorite
             _filterRatings.UnionWith(settings.GalleryFilterRatings)
@@ -11525,6 +11527,7 @@ Namespace ViewModels
 
             If metaRefresh.Count > 0 Then QueueBackgroundMetaRefresh(metaRefresh, thumbnailToken)
             If thumbnails.Count > 0 Then ImageItem.QueueBackgroundThumbnails(thumbnails)
+            RecheckFolderCovers()
         End Function
 
         ''' <summary>Die Liste, mit der der Betrachter aus dieser Ansicht geoeffnet wird (Bilder und
@@ -11754,6 +11757,7 @@ Namespace ViewModels
                 item.RefreshFileInfo()
                 item.ClearThumbnail()
             Next
+            RefreshFolderCoversFor(changed)
 
             If Not _isVirtualFolder AndAlso Not String.IsNullOrEmpty(_currentFolder) Then SyncFolderItems()
         End Sub
@@ -13009,6 +13013,7 @@ Namespace ViewModels
                 item.PickState = state
             Next
             LibraryService.Instance.SetPickStateForMany(items.Select(Function(i) i.ItemPath), state, syncToXmp:=True)
+            RefreshFolderCoversFor(items.Select(Function(i) i.FilePath))
             If _filterRejected <> "Show" Then
                 FilterAfterMark(items)
             ElseIf _openMarkStep Is Nothing Then
@@ -18808,6 +18813,7 @@ Namespace ViewModels
             For Each item In Items.Where(Function(i) i IsNot Nothing AndAlso PathIdentity.AreSame(i.FilePath, path))
                 item.ReloadThumbnail()
             Next
+            RefreshFolderCoversFor({path})
             ' Der Vermerk "bearbeitet" kann sich mit dem Speichern geaendert haben. Nachgezogen wird er
             ' an ALLEN Eintraegen der Datei, auch an denen, die der Filter gerade ausblendet, und bei
             ' aktivem Filter laeuft er danach neu: sonst bliebe das Bild im falschen Filter stehen
@@ -18836,6 +18842,7 @@ Namespace ViewModels
                 For Each item In Items.Where(Function(i) i IsNot Nothing AndAlso changedPaths.Contains(i.FilePath))
                     item.ReloadThumbnail()
                 Next
+                RefreshFolderCoversFor(changedPaths)
                 Dim editedChanged = False
                 For Each item In _allItems.Where(Function(i) i IsNot Nothing AndAlso changedPaths.Contains(i.FilePath))
                     Dim before = item.IsEdited
@@ -19468,6 +19475,7 @@ Namespace ViewModels
         Private Sub SaveFileBrowserSettings()
             AppSettingsService.Update(Sub(s)
                                           s.GalleryShowFolders = _showFolders
+                                          s.GalleryShowFolderThumbnails = _showFolderThumbnails
                                           s.GalleryShowParentFolder = _showParentFolder
                                           s.GalleryStacks = _stacksEnabled
                                           s.GalleryFilterRejected = _filterRejected

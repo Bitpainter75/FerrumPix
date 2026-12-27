@@ -15846,4 +15846,10 @@
   <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
     <value>노이즈 제거를 건너뛰었습니다: 시리즈가 충분히 깨끗합니다.</value>
   </data>
+  <data name="Vorschaubilder_auf_Ordnern_anzeigen_79b46848" xml:space="preserve">
+    <value>폴더에 미리보기 이미지 표시</value>
+  </data>
+  <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
+    <value>폴더 타일에 폴더 아이콘만 표시하는 대신 해당 폴더에 있는 사진의 미리보기 이미지를 표시합니다.</value>
+  </data>
 </root>

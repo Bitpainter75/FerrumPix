@@ -352,6 +352,7 @@ Namespace ViewModels
                         change.Item.PickState = state
                     Next
                     library.SetPickStateForMany(changes.Select(Function(c) c.ItemPath), state, syncToXmp:=True)
+                    RefreshFolderCoversFor(changes.Select(Function(c) c.ItemPath))
             End Select
         End Sub
     End Class

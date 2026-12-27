@@ -15802,4 +15802,10 @@
   <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
     <value>Reducción de ruido omitida: la serie está suficientemente limpia.</value>
   </data>
+  <data name="Vorschaubilder_auf_Ordnern_anzeigen_79b46848" xml:space="preserve">
+    <value>Mostrar miniaturas en las carpetas</value>
+  </data>
+  <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
+    <value>Muestra en los mosaicos de carpeta una miniatura del contenido de cada carpeta en lugar de solo el icono.</value>
+  </data>
 </root>

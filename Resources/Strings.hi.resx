@@ -15846,4 +15846,10 @@
   <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
     <value>शोर हटाना छोड़ा गया: श्रृंखला पर्याप्त साफ़ है।</value>
   </data>
+  <data name="Vorschaubilder_auf_Ordnern_anzeigen_79b46848" xml:space="preserve">
+    <value>फ़ोल्डरों पर थंबनेल दिखाएँ</value>
+  </data>
+  <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
+    <value>फ़ोल्डर टाइल पर केवल फ़ोल्डर आइकन की जगह उस फ़ोल्डर की एक तस्वीर का थंबनेल दिखाता है।</value>
+  </data>
 </root>
