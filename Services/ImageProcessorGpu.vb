@@ -1001,42 +1001,20 @@ Namespace Services
             Dim w = grid.Width, h = grid.Height
             Dim made As New List(Of IDisposable)()
             Try
-                ' Ein Feld des Rasters hinauf, als grob plus Rest.
-                Dim upload = Function(values As Single()) As SKImage
-                                 Dim encoded = EncodeHalfPairs(values)
-                                 Dim image As SKImage
-                                 Using bitmap = New SKBitmap(New SKImageInfo(w, h, SKColorType.RgbaF16, SKAlphaType.Premul))
-                                     Marshal.Copy(encoded, 0, bitmap.GetPixels(), encoded.Length)
-                                     image = SKImage.FromBitmap(bitmap)
-                                 End Using
-                                 made.Add(image)
-                                 If gr Is Nothing Then Return image
-                                 Dim texture = image.ToTextureImage(gr)
-                                 If texture IsNot Nothing Then made.Add(texture)
-                                 Return texture
-                             End Function
-                Dim grayImage = upload(grid.Gray)
-                If grayImage Is Nothing Then Return Nothing
                 ' Die Farbe der Umgebung (gehobene Tiefen) und dahinter die Farbe des Restores der
                 ' Tonstufe, wenn sie eigene Felder hat; teilt sie die der gehobenen Tiefen, liest der
                 ' Shader deren Bloecke (LocalToneBase.RestoreBlock).
-                Dim channels As New List(Of Single())()
-                If grid.ColorR IsNot Nothing Then channels.AddRange({grid.ColorR, grid.ColorG, grid.ColorB})
-                If grid.RestoreR IsNot Nothing AndAlso Not grid.RestoreSharesColor Then channels.AddRange({grid.RestoreR, grid.RestoreG, grid.RestoreB})
-                Dim channelImages As New List(Of SKImage)()
-                For Each channel In channels
-                    Dim channelImage = upload(channel)
-                    If channelImage Is Nothing Then Return Nothing
-                    channelImages.Add(channelImage)
-                Next
+                Dim fields As New List(Of Single()) From {grid.Gray}
+                If grid.ColorR IsNot Nothing Then fields.AddRange({grid.ColorR, grid.ColorG, grid.ColorB})
+                If grid.RestoreR IsNot Nothing AndAlso Not grid.RestoreSharesColor Then fields.AddRange({grid.RestoreR, grid.RestoreG, grid.RestoreB})
+                Dim channelCount = fields.Count - 1
                 ' Die Fuehrungsebene der Mitteltoene entsteht auf dem Prozessor aus demselben Raster
                 ' (AttachMidtonesGuide) und geht ungeglaettet als letzter Block mit hinauf.
-                Dim guideImage As SKImage = Nothing
-                If grid.Midtones IsNot Nothing Then
-                    guideImage = upload(grid.Midtones.Plane)
-                    If guideImage Is Nothing Then Return Nothing
-                End If
-                Return SmoothLocalBaseImages(gr, w, h, grid.Radius, grid.SmoothRadius, grayImage, channelImages, guideImage)
+                If grid.Midtones IsNot Nothing Then fields.Add(grid.Midtones.Plane)
+                Dim images = UploadHalfPairs(gr, fields, w, h, made)
+                If images Is Nothing Then Return Nothing
+                Return SmoothLocalBaseImages(gr, w, h, grid.Radius, grid.SmoothRadius, images(0), images.GetRange(1, channelCount),
+                                             If(grid.Midtones IsNot Nothing, images(images.Count - 1), Nothing))
             Finally
                 For Each item In made
                     item.Dispose()
@@ -1166,24 +1144,94 @@ Namespace Services
             Return If(gr Is Nothing, SKSurface.Create(info), SKSurface.Create(gr, False, info))
         End Function
 
-        ''' <summary>Werte als grob plus Rest in halber Gleitkomma (Rot und Gruen), Alpha 1, auf die
-        ''' naechste halbe Gleitkommazahl gerundet wie EncodeLocalBase (siehe encodeValue).</summary>
-        Private Shared Function EncodeHalfPairs(values As Single()) As Short()
-            Dim data(values.Length * 4 - 1) As Short
+        ''' <summary>Fuer den Pruefstand: die Felder immer mit vier Kanaelen hinaufgeben, wie auf einer
+        ''' Karte ohne das schmale Format.</summary>
+        Friend Shared LocalBaseWideUploadOnly As Boolean
+
+        ''' <summary>Felder des Rasters als grob plus Rest in halber Gleitkomma (Rot und Gruen): auf der
+        ''' Karte Texturen, ohne Kontext (Pruefmodus) Bilder im Speicher, in der Reihenfolge der Felder.
+        ''' Sie kommen in <paramref name="made"/> und gehoeren dem Aufrufer. Nothing, wenn eine nicht
+        ''' anlegbar ist.
+        '''
+        ''' Hinauf geht nur, was der Shader liest: zwei Kanaele. Kann die Karte dieses Format nicht,
+        ''' gehen vier hinauf, mit denselben Werten; Skia wandelte sonst still in 8 Bit je Kanal, das
+        ''' faengt auch der Blick auf die fertige Textur ab. Gewandelt wird in gemieteten Puffern, die
+        ''' bis zur Rueckgabe nur dieser Aufruf hat (Renderfaden und Bilddienst rechnen gleichzeitig),
+        ''' und Skia liest direkt daraus. Zurueck gehen sie erst, wenn ToTextureImage zurueckgekehrt ist:
+        ''' mit einem Kontext legt es die Textur sofort an und uebergibt dem Treiber die Bildpunkte
+        ''' dabei; danach liest die Karte nicht mehr aus diesem Speicher.</summary>
+        Private Shared Function UploadHalfPairs(gr As GRContext, fields As IReadOnlyList(Of Single()), w As Integer, h As Integer,
+                                                made As List(Of IDisposable)) As List(Of SKImage)
+            If gr IsNot Nothing AndAlso Not LocalBaseWideUploadOnly AndAlso gr.GetMaxSurfaceSampleCount(SKColorType.RgF16) > 0 Then
+                Dim narrow = UploadHalfPairsAs(gr, fields, New SKImageInfo(w, h, SKColorType.RgF16, SKAlphaType.Opaque), 2, made)
+                If narrow IsNot Nothing Then Return narrow
+            End If
+            Return UploadHalfPairsAs(gr, fields, New SKImageInfo(w, h, SKColorType.RgbaF16, SKAlphaType.Premul), 4, made)
+        End Function
+
+        ''' <summary>Alle Felder in einem Format; Nothing, wenn die Karte es nicht annimmt.</summary>
+        Private Shared Function UploadHalfPairsAs(gr As GRContext, fields As IReadOnlyList(Of Single()), info As SKImageInfo,
+                                                  channels As Integer, made As List(Of IDisposable)) As List(Of SKImage)
+            Dim buffers = New Short(fields.Count - 1)() {}
+            Try
+                For i = 0 To fields.Count - 1
+                    buffers(i) = PlanePool(Of Short).Rent(info.Width * info.Height * channels)
+                Next
+                EncodeHalfPairs(fields, buffers, info.Width, info.Height, channels)
+                Dim images As New List(Of SKImage)()
+                For Each buffer In buffers
+                    Dim image As SKImage
+                    Dim pinned = GCHandle.Alloc(buffer, GCHandleType.Pinned)
+                    Try
+                        If gr Is Nothing Then
+                            image = SKImage.FromPixelCopy(info, pinned.AddrOfPinnedObject(), info.RowBytes)
+                        Else
+                            Using raster = SKImage.FromPixels(info, pinned.AddrOfPinnedObject(), info.RowBytes)
+                                image = raster?.ToTextureImage(gr)
+                            End Using
+                        End If
+                    Finally
+                        pinned.Free()
+                    End Try
+                    If image Is Nothing Then Return Nothing
+                    made.Add(image)
+                    If image.ColorType <> info.ColorType Then Return Nothing
+                    images.Add(image)
+                Next
+                Return images
+            Finally
+                For Each buffer In buffers
+                    PlanePool(Of Short).Return(buffer)
+                Next
+            End Try
+        End Function
+
+        ''' <summary>Werte als grob plus Rest in halber Gleitkomma (Rot und Gruen), auf die naechste halbe
+        ''' Gleitkommazahl gerundet wie EncodeLocalBase (siehe encodeValue). Mit vier Kanaelen kommen
+        ''' Blau 0 und Alpha 1 dazu. Die Puffer sind gemietet und nicht leer, also wird jeder Kanal
+        ''' geschrieben. Alle Felder in einem Durchgang: je Feld einer kostete durch das Anlaufen der
+        ''' Faeden gemessen rund die Haelfte mehr.</summary>
+        Private Shared Sub EncodeHalfPairs(fields As IReadOnlyList(Of Single()), buffers As Short()(), w As Integer, h As Integer,
+                                           channels As Integer)
             Dim one = BitConverter.HalfToInt16Bits(CType(1.0F, Half))
-            Parallel.For(0, values.Length \ 4096 + 1,
-                Sub(chunk)
-                    Dim last = Math.Min(values.Length, (chunk + 1) * 4096) - 1
-                    For i = chunk * 4096 To last
+            Parallel.For(0, fields.Count * h,
+                Sub(fieldRow)
+                    Dim values = fields(fieldRow \ h)
+                    Dim data = buffers(fieldRow \ h)
+                    Dim first = (fieldRow Mod h) * w
+                    For i = first To first + w - 1
                         Dim v = values(i)
                         Dim hi = CType(v, Half)
-                        data(i * 4) = BitConverter.HalfToInt16Bits(hi)
-                        data(i * 4 + 1) = BitConverter.HalfToInt16Bits(CType(v - CSng(hi), Half))
-                        data(i * 4 + 3) = one
+                        Dim o = i * channels
+                        data(o) = BitConverter.HalfToInt16Bits(hi)
+                        data(o + 1) = BitConverter.HalfToInt16Bits(CType(v - CSng(hi), Half))
+                        If channels = 4 Then
+                            data(o + 2) = 0
+                            data(o + 3) = one
+                        End If
                     Next
                 End Sub)
-            Return data
-        End Function
+        End Sub
 
         ''' <summary>Lesen und Schreiben eines Werts als grob plus Rest. Grob wird auf eine Zahl
         ''' gerundet, die halbe Gleitkomma genau traegt (11 Bit Mantisse), damit der Rest auch dann
