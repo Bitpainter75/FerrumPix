@@ -9186,6 +9186,13 @@ Namespace Views
             e.Handled = True
         End Sub
 
+        ''' <summary>Das Kartensymbol in der Fusszeile fuehrt zum Schalter der Grafikkarte.</summary>
+        Public Sub OnGpuIndicatorClick(sender As Object, e As RoutedEventArgs)
+            Dim mainVm = TryCast(TopLevel.GetTopLevel(Me)?.DataContext, MainWindowViewModel)
+            mainVm?.OpenSettingsAt(EditorViewModel.GpuIndicatorSetting)
+            e.Handled = True
+        End Sub
+
         ''' <summary>EIN DRUCK NEBEN EIN EINGABEFELD NIMMT IHM DIE TASTATUR, AUCH MIT DEM STIFT.
         ''' Die runden Regler und die Bildflaeche nehmen selbst keinen Fokus an. Bei der Maus holt
         ''' Avalonia ihn schon beim Druecken zur naechsten Ansicht, die ihn annimmt (hier der

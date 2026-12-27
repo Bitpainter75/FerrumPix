@@ -43,6 +43,7 @@ Namespace ViewModels
             End If
             _gpuDragDisplayActive = True
             _gpuDragFramesShown = 0
+            GpuDragDisplay.BeginDrag()
         End Sub
 
         ''' <summary>Darf die Karte jetzt zeichnen? Alles, was die Szene nach dem Blit noch
@@ -61,6 +62,7 @@ Namespace ViewModels
         ''' letzte bleibt stehen, bis die Szene des Nachzugs gelandet ist.</summary>
         Private Sub EndGpuDragDisplay()
             _gpuDragDisplayActive = False
+            GpuDragDisplay.EndDrag()
         End Sub
 
         ''' <summary>Eine neue Szene ist in der Anzeige: ab jetzt zeigt das Fenster wieder sie.
@@ -82,6 +84,7 @@ Namespace ViewModels
         Private Sub StopGpuDragDisplay(reason As String)
             If Not _gpuDragDisplayActive Then Return
             _gpuDragDisplayActive = False
+            GpuDragDisplay.EndDrag()
             DiagnosticLogService.LogAlways("GpuDragDisplay", "Zug auf dem bisherigen Weg: " & reason)
             _previewPending = True
             ' Lief der Zug auf der Vorschau selbst, rechnet er ab jetzt wieder klein.
@@ -89,10 +92,12 @@ Namespace ViewModels
         End Sub
 
         Private Sub OnGpuDragDisplayFailed(sender As Object, e As EventArgs)
-            ' Der Rahmen ist nicht auf der Karte entstanden; in der Anzeige steht die alte Szene.
-            If GpuDragDisplay.IsShowing(_sceneDisplay) Then GpuDragDisplay.Clear()
+            ' Der Rahmen ist nicht auf der Karte entstanden; in der Anzeige steht die alte Szene. War die
+            ' Karte nur langsam, stimmt er und bleibt bis zur naechsten Szene, sonst spraenge das Bild
+            ' mitten im Zug kurz auf den Stand davor.
+            If Not GpuDragDisplay.DragEndedSlow AndAlso GpuDragDisplay.IsShowing(_sceneDisplay) Then GpuDragDisplay.Clear()
             Dim wasActive = _gpuDragDisplayActive
-            StopGpuDragDisplay("Rahmen auf der Karte gescheitert: " & GpuDragDisplay.OffReason)
+            StopGpuDragDisplay("Rahmen auf der Karte gescheitert: " & GpuDragDisplay.LastFailure)
             If wasActive OrElse _sliderDragActive Then
                 MarkPreviewPending()
                 RestartPreviewTimer(1.0)

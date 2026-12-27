@@ -1260,6 +1260,10 @@ Namespace Services
         ''' <see cref="GpuImageProcessing"/> zu ueberschreiben.</summary>
         Public Property GpuImageCrashCount As Integer = 0
 
+        ''' <summary>Unter welcher Programmfassung und welchem Treiber <see cref="GpuImageCrashCount"/>
+        ''' gezaehlt wurde (<c>GpuCrashStamp</c>). Unter einer anderen gilt der Zaehler nicht.</summary>
+        Public Property GpuImageCrashStamp As String = ""
+
         ''' <summary>Den Reglerzug an Licht und Farbe direkt auf der Grafikkarte des Fensters zeigen
         ''' (Controls.GpuDragDisplay). Unabhaengig von <see cref="GpuImageProcessing"/>: es rechnet
         ''' nur die Anzeige waehrend des Zugs, nie das gespeicherte Bild. Ab Werk an; wirksam nur

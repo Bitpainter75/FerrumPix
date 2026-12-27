@@ -15812,4 +15812,25 @@
   <data name="Ohne_Vergr_erung_speichern_9d610922" xml:space="preserve"><value>拡大せずに保存しますか？</value></data>
   <data name="Ohne_Vergr_erung_speichern_76d65fc5" xml:space="preserve"><value>拡大せずに保存</value></data>
   <data name="Das_gespeicherte_Hochskalieren_ist_fehlgeschlage_38333418" xml:space="preserve"><value>保存されていた拡大に失敗しました。保存すると、拡大されていない画像が元の画像を置き換えます。</value></data>
+  <data name="Eine_neue_Fassung_von_FerrumPix_oder_ein_neuer_G_d06290a0" xml:space="preserve">
+    <value>FerrumPix の新しいバージョンまたは新しいグラフィックドライバーでも、この停止は解除されます。</value>
+  </data>
+  <data name="Die_Bildbearbeitung_rechnet_auf_dem_Prozessor_0_b29d8d81" xml:space="preserve">
+    <value>画像編集はプロセッサで計算されています: {0}。</value>
+  </data>
+  <data name="Die_Bildbearbeitung_nutzt_die_Grafikkarte_0_e98d84f7" xml:space="preserve">
+    <value>画像編集はグラフィックカードを使用しています: {0}</value>
+  </data>
+  <data name="Klick_ffnet_die_Einstellung_dazu_91a41f61" xml:space="preserve">
+    <value>クリックすると該当する設定を開きます</value>
+  </data>
+  <data name="die_Grafikkarte_ist_nach_einem_Absturz_oder_H_ng_2e684c2a" xml:space="preserve">
+    <value>クラッシュまたは応答停止の後、グラフィックカードは停止されています</value>
+  </data>
+  <data name="die_Grafikkarte_ist_in_den_Einstellungen_ausgesc_15179d51" xml:space="preserve">
+    <value>グラフィックカードは設定でオフになっています</value>
+  </data>
+  <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
+    <value>この環境ではプロセッサの方がグラフィックカードより高速です</value>
+  </data>
 </root>

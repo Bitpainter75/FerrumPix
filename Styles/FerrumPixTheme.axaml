@@ -819,6 +819,10 @@
     <Style Selector="Button.icon-btn.active icons|SvgIcon">
         <Setter Property="IconBrush" Value="{DynamicResource FP.Accent}"/>
     </Style>
+    <!-- Kartensymbol in der Fusszeile des Editors, solange der Prozessor rechnet. -->
+    <Style Selector="Button.icon-btn.card-off icons|SvgIcon">
+        <Setter Property="IconBrush" Value="{DynamicResource FP.Text.Muted}"/>
+    </Style>
     <!-- Behalten und Verwerfen: eingeschaltet zeigt nur das Symbol eine Farbe, ohne Rahmen, und
          zwar nicht den Akzent, sondern Gruen und Rot wie die gleichnamigen Farbetiketten. -->
     <Style Selector="Button.icon-btn.pick-btn.active">

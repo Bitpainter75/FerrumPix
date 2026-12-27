@@ -23,10 +23,12 @@ Namespace Controls
     ''' Zoom und Vergleichslinie, wie sie sind; nur das Zeichnen nimmt einen anderen Weg.</para>
     '''
     ''' <para>RUECKFALL: ohne Kontext des Fensters (Software-Rendering, manche Flatpak- und
-    ''' VM-Umgebungen), bei durchgefallener Selbstpruefung, bei einem Fehler im Rahmen und nach
-    ''' drei langsamen Rahmen in Folge zeichnet die Huelle wieder die Bitmap und meldet das dem
-    ''' Editor (<see cref="Failed"/>), der den Zug auf dem bisherigen Weg weiterrechnet. Die ersten
-    ''' drei Faelle schalten den Weg fuer die Sitzung aus.</para></summary>
+    ''' VM-Umgebungen), bei durchgefallener Selbstpruefung und bei einem Fehler im Rahmen zeichnet
+    ''' die Huelle wieder die Bitmap und meldet das dem Editor (<see cref="Failed"/>), der den Zug auf
+    ''' dem bisherigen Weg weiterrechnet; der Weg ist dann fuer die Sitzung aus. Drei langsame Rahmen
+    ''' in Folge beenden dagegen nur den laufenden Zug, denn meist rechnet gerade etwas anderes. Erst
+    ''' drei solche Zuege hintereinander schalten den Weg fuer die Sitzung aus
+    ''' (<see cref="NoteFrameTime"/>).</para></summary>
     Public NotInheritable Class GpuDragDisplay
 
         Private Sub New()
@@ -38,6 +40,14 @@ Namespace Controls
         Private Shared _checkedContext As GRContext
         Private Shared _checkPassed As Boolean
         Private Shared _slowFrames As Integer
+        ''' <summary>Der laufende Zug: seine Rahmen, und ob er schon wegen langsamer Rahmen endete.
+        ''' Wie <see cref="_slowDrags"/> nur unter DisplayRenderLock.</summary>
+        Private Shared _dragRunning As Boolean
+        Private Shared _dragFrames As Integer
+        Private Shared _dragEndedSlow As Boolean
+        ''' <summary>Zuege hintereinander, die wegen langsamer Rahmen endeten.</summary>
+        Private Shared _slowDrags As Integer
+        Private Shared _lastFailure As String = ""
         Private Shared _framesDrawn As Integer
         Private Shared _markerArmed As Boolean
         Private Shared _failurePosted As Integer
@@ -67,6 +77,22 @@ Namespace Controls
             End Get
         End Property
 
+        ''' <summary>Der Grund des letzten Rueckfalls, auch wenn er nur einen Zug betraf.</summary>
+        Friend Shared ReadOnly Property LastFailure As String
+            Get
+                Return If(Volatile.Read(_lastFailure), "")
+            End Get
+        End Property
+
+        ''' <summary>Endete der Zug nur, weil die Karte zu langsam war? Sein letzter Rahmen stimmt dann.</summary>
+        Friend Shared ReadOnly Property DragEndedSlow As Boolean
+            Get
+                SyncLock ImageProcessor.DisplayRenderLock
+                    Return _dragEndedSlow
+                End SyncLock
+            End Get
+        End Property
+
         ''' <summary>True, wenn Sitzungen wiederholt mitten in den ersten Bildern der Kartenanzeige
         ''' endeten und der Weg deshalb aus bleibt.</summary>
         Public Shared Property SwitchedOffAfterCrash As Boolean
@@ -91,8 +117,9 @@ Namespace Controls
         Private Shared _exitHooked As Boolean
 
         ''' <summary>Beim Start: nennt die liegengebliebene Marke genug gescheiterte Versuche, bleibt der
-        ''' Weg aus und die Marke liegen, bis der Schalter einmal aus und wieder an geht. Darunter
-        ''' gibt es einen weiteren Versuch, der sie ueberschreibt.</summary>
+        ''' Weg aus und die Marke liegen, bis der Schalter einmal aus und wieder an geht oder eine neue
+        ''' Programmfassung oder ein neuer Treiber kommt. Darunter gibt es einen weiteren Versuch, der sie
+        ''' ueberschreibt.</summary>
         Public Shared Sub StartFromSettings()
             Try
                 _failedAttempts = ReadFailedAttempts()
@@ -105,15 +132,17 @@ Namespace Controls
             End Try
         End Sub
 
-        ''' <summary>Die Marke traegt Zeit, Prozess und die Nummer des Versuchs, je eine Zeile. Eine
-        ''' aeltere traegt nur die Zeit und zaehlt als ein Versuch. Der laufende Versuch eines zweiten
-        ''' FerrumPix ist nicht gescheitert.</summary>
+        ''' <summary>Die Marke traegt Zeit, Prozess, die Nummer des Versuchs und den Stempel
+        ''' (<see cref="GpuCrashStamp"/>), je eine Zeile. Mit anderem oder ohne Stempel zaehlt sie nicht:
+        ''' sie stammt aus einer anderen Programmfassung oder von einem anderen Treiber. Der laufende
+        ''' Versuch eines zweiten FerrumPix ist nicht gescheitert.</summary>
         Private Shared Function ReadFailedAttempts() As Integer
             If Not IO.File.Exists(AppFolders.GpuDragDisplayMarkerPath) Then Return 0
             Dim lines = IO.File.ReadAllLines(AppFolders.GpuDragDisplayMarkerPath)
             Dim pid = 0, attempts = 0
-            If lines.Length > 1 Then Integer.TryParse(lines(1), pid)
-            If lines.Length <= 2 OrElse Not Integer.TryParse(lines(2), attempts) Then attempts = 1
+            If lines.Length <= 3 OrElse Not GpuCrashStamp.Matches(lines(3)) Then Return 0
+            Integer.TryParse(lines(1), pid)
+            If Not Integer.TryParse(lines(2), attempts) Then attempts = 1
             If NativeStartGuard.IsOtherRunningInstance(pid) Then attempts -= 1
             Return Math.Max(0, attempts)
         End Function
@@ -129,7 +158,11 @@ Namespace Controls
             Volatile.Write(_offReason, "")
             _checkedContext = Nothing
             _checkPassed = False
-            _slowFrames = 0
+            SyncLock ImageProcessor.DisplayRenderLock
+                _slowFrames = 0
+                _slowDrags = 0
+                _dragEndedSlow = False
+            End SyncLock
             _framesDrawn = 0
             _markerArmed = False
         End Sub
@@ -304,14 +337,61 @@ Namespace Controls
         End Function
 
         Private Shared Sub ReportFailure(reason As String, switchOffForSession As Boolean)
+            Volatile.Write(_lastFailure, reason)
             If switchOffForSession Then SwitchOff(reason) Else DiagnosticLogService.LogAlways("GpuDragDisplay", "Rueckfall: " & reason)
             If Interlocked.Exchange(_failurePosted, 1) = 1 Then Return
             Avalonia.Threading.Dispatcher.UIThread.Post(Sub() RaiseEvent Failed(Nothing, EventArgs.Empty))
         End Sub
 
-        ''' <summary>Zeitwache: so viele Rahmen in Folge ueber der Grenze schalten den Weg ab.</summary>
-        Private Const SlowFrameLimit As Integer = 3
-        Private Const SlowFrameMilliseconds As Double = 25.0
+        ''' <summary>Zeitwache: so viele Rahmen in Folge ueber der Grenze beenden den Zug auf der Karte.</summary>
+        Friend Const SlowFrameLimit As Integer = 3
+        Friend Const SlowFrameMilliseconds As Double = 25.0
+        ''' <summary>So viele Zuege hintereinander, die so endeten, schalten den Weg fuer die Sitzung ab.</summary>
+        Friend Const SlowDragLimit As Integer = 3
+
+        ''' <summary>Was die Zeitwache nach einem Rahmen verlangt.</summary>
+        Friend Enum SlowFrameVerdict
+            Fine
+            EndDrag
+            EndSession
+        End Enum
+
+        ''' <summary>Ein Zug beginnt auf der Karte. Nur auf dem Anzeigefaden.</summary>
+        Friend Shared Sub BeginDrag()
+            SyncLock ImageProcessor.DisplayRenderLock
+                _dragRunning = True
+                _dragFrames = 0
+                _dragEndedSlow = False
+                _slowFrames = 0
+            End SyncLock
+        End Sub
+
+        ''' <summary>Der Zug auf der Karte ist zu Ende, gleich warum. War er lang genug fuer ein Urteil
+        ''' und nicht zu langsam, zaehlen die langsamen davor nicht mehr. Nur auf dem Anzeigefaden.</summary>
+        Friend Shared Sub EndDrag()
+            SyncLock ImageProcessor.DisplayRenderLock
+                If Not _dragRunning Then Return
+                _dragRunning = False
+                If Not _dragEndedSlow AndAlso _dragFrames >= SlowFrameLimit Then _slowDrags = 0
+            End SyncLock
+        End Sub
+
+        ''' <summary>Die Zeitwache: zaehlt langsame Rahmen in Folge und langsame Zuege hintereinander.
+        ''' Ausserhalb eines Zugs (der letzte Rahmen steht noch und wird neu gezeichnet) und nach dem
+        ''' Urteil ueber diesen Zug zaehlt nichts mehr.</summary>
+        Friend Shared Function NoteFrameTime(milliseconds As Double) As SlowFrameVerdict
+            SyncLock ImageProcessor.DisplayRenderLock
+                If Not _dragRunning OrElse _dragEndedSlow Then Return SlowFrameVerdict.Fine
+                _dragFrames += 1
+                _slowFrames = If(milliseconds > SlowFrameMilliseconds, _slowFrames + 1, 0)
+                If _slowFrames < SlowFrameLimit Then Return SlowFrameVerdict.Fine
+                _dragEndedSlow = True
+                _slowFrames = 0
+                _slowDrags += 1
+                Return If(_slowDrags >= SlowDragLimit, SlowFrameVerdict.EndSession, SlowFrameVerdict.EndDrag)
+            End SyncLock
+        End Function
+
         ''' <summary>Nach so vielen Rahmen ohne Absturz geht die Marke weg.</summary>
         Private Const FramesUntilMarkerCleared As Integer = 30
 
@@ -328,7 +408,7 @@ Namespace Controls
             End If
             Try
                 IO.Directory.CreateDirectory(IO.Path.GetDirectoryName(AppFolders.GpuDragDisplayMarkerPath))
-                IO.File.WriteAllText(AppFolders.GpuDragDisplayMarkerPath, String.Join(vbLf, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Environment.ProcessId, _failedAttempts + 1))
+                IO.File.WriteAllText(AppFolders.GpuDragDisplayMarkerPath, String.Join(vbLf, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Environment.ProcessId, _failedAttempts + 1, GpuCrashStamp.Current))
             Catch
                 ' Ohne Marke fehlt nur der Schutz beim naechsten Start.
             End Try
@@ -412,10 +492,12 @@ Namespace Controls
                         End Using
                         Dim elapsed = clock.Elapsed.TotalMilliseconds
                         PerformanceTraceService.Record("Kartenanzeige: Zeichnen", elapsed)
-                        _slowFrames = If(elapsed > SlowFrameMilliseconds, _slowFrames + 1, 0)
-                        If _slowFrames >= SlowFrameLimit Then
-                            ReportFailure($"{SlowFrameLimit} Rahmen in Folge ueber {SlowFrameMilliseconds} ms", True)
-                        End If
+                        Select Case NoteFrameTime(elapsed)
+                            Case SlowFrameVerdict.EndDrag
+                                ReportFailure($"{SlowFrameLimit} Rahmen in Folge ueber {SlowFrameMilliseconds} ms, nur dieser Zug", False)
+                            Case SlowFrameVerdict.EndSession
+                                ReportFailure($"{SlowDragLimit} Zuege hintereinander mit {SlowFrameLimit} Rahmen in Folge ueber {SlowFrameMilliseconds} ms", True)
+                        End Select
                         _framesDrawn += 1
                         Interlocked.Increment(_framesRenderedTotal)
                         If _framesDrawn = FramesUntilMarkerCleared Then DisarmMarker()

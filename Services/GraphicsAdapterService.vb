@@ -115,7 +115,7 @@ Namespace Services
             If Not OperatingSystem.IsWindows() OrElse RuntimeInformation.ProcessArchitecture = Architecture.Arm64 Then Return builder
             Try
                 Dim settings = AppSettingsService.Load()
-                If Not settings.GpuImageProcessing OrElse settings.GpuImageCrashCount >= GpuImageService.CrashLimit Then Return builder
+                If Not settings.GpuImageProcessing OrElse GpuImageService.IsLockedAfterCrash(settings) Then Return builder
                 If NativeStartGuard.HasCrashMarker(NativeStartGuard.WindowCard) Then Return builder
                 Dim adapters = ReadDxgiAdapters()
                 Dim picked = PickWindowsAdapter(adapters, If(settings.GpuAccelerationDevice, "").Trim(), HasWindowsPreference())

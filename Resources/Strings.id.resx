@@ -15816,4 +15816,25 @@
   <data name="Ohne_Vergr_erung_speichern_9d610922" xml:space="preserve"><value>Simpan tanpa diperbesar?</value></data>
   <data name="Ohne_Vergr_erung_speichern_76d65fc5" xml:space="preserve"><value>Simpan tanpa diperbesar</value></data>
   <data name="Das_gespeicherte_Hochskalieren_ist_fehlgeschlage_38333418" xml:space="preserve"><value>Pembesaran yang tersimpan gagal. Saat disimpan, gambar yang tidak diperbesar akan menggantikan aslinya.</value></data>
+  <data name="Eine_neue_Fassung_von_FerrumPix_oder_ein_neuer_G_d06290a0" xml:space="preserve">
+    <value>Versi baru FerrumPix atau driver grafis baru juga mencabut pemblokiran ini.</value>
+  </data>
+  <data name="Die_Bildbearbeitung_rechnet_auf_dem_Prozessor_0_b29d8d81" xml:space="preserve">
+    <value>Penyuntingan gambar dihitung oleh prosesor: {0}.</value>
+  </data>
+  <data name="Die_Bildbearbeitung_nutzt_die_Grafikkarte_0_e98d84f7" xml:space="preserve">
+    <value>Penyuntingan gambar memakai kartu grafis: {0}</value>
+  </data>
+  <data name="Klick_ffnet_die_Einstellung_dazu_91a41f61" xml:space="preserve">
+    <value>Klik untuk membuka pengaturannya</value>
+  </data>
+  <data name="die_Grafikkarte_ist_nach_einem_Absturz_oder_H_ng_2e684c2a" xml:space="preserve">
+    <value>kartu grafis diblokir setelah macet atau berhenti mendadak</value>
+  </data>
+  <data name="die_Grafikkarte_ist_in_den_Einstellungen_ausgesc_15179d51" xml:space="preserve">
+    <value>kartu grafis dinonaktifkan di pengaturan</value>
+  </data>
+  <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
+    <value>prosesor di sini lebih cepat daripada kartu grafis</value>
+  </data>
 </root>

@@ -15816,4 +15816,25 @@
   <data name="Ohne_Vergr_erung_speichern_9d610922" xml:space="preserve"><value>확대하지 않고 저장할까요?</value></data>
   <data name="Ohne_Vergr_erung_speichern_76d65fc5" xml:space="preserve"><value>확대하지 않고 저장</value></data>
   <data name="Das_gespeicherte_Hochskalieren_ist_fehlgeschlage_38333418" xml:space="preserve"><value>저장된 확대에 실패했습니다. 저장하면 확대되지 않은 이미지가 원본을 대체합니다.</value></data>
+  <data name="Eine_neue_Fassung_von_FerrumPix_oder_ein_neuer_G_d06290a0" xml:space="preserve">
+    <value>FerrumPix의 새 버전이나 새 그래픽 드라이버를 설치해도 차단이 해제됩니다.</value>
+  </data>
+  <data name="Die_Bildbearbeitung_rechnet_auf_dem_Prozessor_0_b29d8d81" xml:space="preserve">
+    <value>이미지 편집을 프로세서에서 계산합니다: {0}.</value>
+  </data>
+  <data name="Die_Bildbearbeitung_nutzt_die_Grafikkarte_0_e98d84f7" xml:space="preserve">
+    <value>이미지 편집에 그래픽 카드를 사용합니다: {0}</value>
+  </data>
+  <data name="Klick_ffnet_die_Einstellung_dazu_91a41f61" xml:space="preserve">
+    <value>클릭하면 해당 설정이 열립니다</value>
+  </data>
+  <data name="die_Grafikkarte_ist_nach_einem_Absturz_oder_H_ng_2e684c2a" xml:space="preserve">
+    <value>충돌 또는 멈춤 후 그래픽 카드가 차단되었습니다</value>
+  </data>
+  <data name="die_Grafikkarte_ist_in_den_Einstellungen_ausgesc_15179d51" xml:space="preserve">
+    <value>설정에서 그래픽 카드가 꺼져 있습니다</value>
+  </data>
+  <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
+    <value>여기서는 프로세서가 그래픽 카드보다 빠릅니다</value>
+  </data>
 </root>

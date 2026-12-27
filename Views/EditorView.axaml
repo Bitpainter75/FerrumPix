@@ -2663,6 +2663,28 @@
                             <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/mouse-scroll.svg"
                                            Width="18" Height="18"/>
                         </ToggleButton>
+                        <!-- RECHNET DIE GRAFIKKARTE? Mit Karte sieht das Symbol aus wie seine Nachbarn, auf
+                             dem Prozessor ist es ausgegraut, und der Tooltip nennt den Grund
+                             (EditorViewModelGpuIndicator.vb). Der Tooltip hat einen eigenen Textblock: ein
+                             gebundener blosser Text verloere beim Uebersetzen seine Bindung
+                             (LocalizationService.ApplyToTip). -->
+                        <Button x:Name="FooterGpuIndicator"
+                                Classes="icon-btn" Classes.card-off="{Binding IsGpuIndicatorOff}"
+                                Width="{DynamicResource FP.Footer.Control}" Height="{DynamicResource FP.Footer.Control}"
+                                Margin="-5,0,0,0"
+                                IsVisible="{Binding IsGpuIndicatorVisible}"
+                                Click="OnGpuIndicatorClick">
+                            <ToolTip.Tip>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="no-translate" Text="{Binding GpuIndicatorTooltip}" TextWrapping="Wrap" />
+                                    <TextBlock Text="Klick öffnet die Einstellung dazu"
+                                               Foreground="{DynamicResource FP.Text.Secondary}"
+                                               FontSize="{DynamicResource FP.Font.Small}" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/graphics-card.svg"
+                                           Width="18" Height="18"/>
+                        </Button>
                         <!-- Dateiname und Farbetikett stehen jetzt als Fenstertitel oben in der Mitte. -->
                         <!-- KEIN StatusText hier: die Fußzeile ist die linke Spalte eines *,Auto,*-Rasters
                              und wächst mit dem Text, bis sie die mittig zentrierten Zoom-Bedienelemente

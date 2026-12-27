@@ -375,6 +375,20 @@ Namespace Views
                 Avalonia.Threading.DispatcherPriority.Loaded)
         End Sub
 
+        ''' <summary>Von aussen gewuenscht (Kartensymbol im Editor): zu einer Einstellung springen. Mit
+        ''' Hintergrundvorrang, denn das Betreten der Seite rollt danach noch an den Anfang
+        ''' (OnModeEntered).</summary>
+        Private Sub OnEntryRequested(sender As Object, e As EventArgs)
+            Avalonia.Threading.Dispatcher.UIThread.Post(
+                Sub()
+                    Dim id = _accessVm?.TakeRequestedEntry()
+                    If String.IsNullOrEmpty(id) Then Return
+                    Dim entry = SettingsCatalog.Entries().FirstOrDefault(Function(item) String.Equals(item.Id, id, StringComparison.Ordinal))
+                    If entry IsNot Nothing Then JumpToEntry(entry)
+                End Sub,
+                Avalonia.Threading.DispatcherPriority.Background)
+        End Sub
+
         ''' <summary>Laesst eine angesprungene Zeile kurz aufleuchten (Stil in SettingsView.axaml).</summary>
         Private Shared Sub HighlightRow(row As Control)
             If row Is Nothing Then Return

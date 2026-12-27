@@ -123,13 +123,15 @@ Namespace ViewModels
                     _previewSizeEventsHooked = True
                     AddHandler GpuImageService.AvailabilityChanged, AddressOf OnCardStateChanged
                     AddHandler ImageProcessor.GpuCheckChanged, AddressOf OnCardStateChanged
+                    AddHandler LocalizationService.LanguageChanged, AddressOf OnLanguageChangedRefreshGpuIndicator
                 End If
             End SyncLock
+            ' Was sich vor der Anmeldung geaendert hat, meldet niemand nach.
+            RefreshGpuIndicator()
         End Sub
 
-        ''' <summary>Schalter, Zustand oder Selbstpruefung der Karte haben sich geaendert; kommt auf
-        ''' einem beliebigen Faden. Jeder Editor prueft auf dem Anzeigefaden seine Vorschau.</summary>
-        Private Shared Sub OnCardStateChanged(sender As Object, e As EventArgs)
+        ''' <summary>Die angemeldeten Editoren, die es noch gibt.</summary>
+        Private Shared Function RegisteredPreviewSizeEditors() As List(Of EditorViewModel)
             Dim editors As New List(Of EditorViewModel)()
             SyncLock _previewSizeEditors
                 For i = _previewSizeEditors.Count - 1 To 0 Step -1
@@ -141,9 +143,19 @@ Namespace ViewModels
                     End If
                 Next
             End SyncLock
-            For Each editor In editors
+            Return editors
+        End Function
+
+        ''' <summary>Schalter, Zustand oder Selbstpruefung der Karte haben sich geaendert; kommt auf
+        ''' einem beliebigen Faden. Jeder Editor prueft auf dem Anzeigefaden seine Vorschau und zeigt den
+        ''' Stand in der Fusszeile (EditorViewModelGpuIndicator.vb).</summary>
+        Private Shared Sub OnCardStateChanged(sender As Object, e As EventArgs)
+            For Each editor In RegisteredPreviewSizeEditors()
                 Dim target = editor
-                Dispatcher.UIThread.Post(Sub() target.RequestPreviewSizeReconcile())
+                Dispatcher.UIThread.Post(Sub()
+                                             target.RefreshGpuIndicator()
+                                             target.RequestPreviewSizeReconcile()
+                                         End Sub)
             Next
         End Sub
 

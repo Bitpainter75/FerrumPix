@@ -4422,7 +4422,8 @@ Namespace ViewModels
             Get
                 If Not _gpuDragDisplay Then Return ""
                 If Controls.GpuDragDisplay.SwitchedOffAfterCrash Then
-                    Return LocalizationService.T("FerrumPix wurde beim letzten Mal während der Anzeige auf der Grafikkarte beendet. Der Weg bleibt aus, bis der Schalter einmal aus- und wieder eingeschaltet wird.")
+                    Return LocalizationService.T("FerrumPix wurde beim letzten Mal während der Anzeige auf der Grafikkarte beendet. Der Weg bleibt aus, bis der Schalter einmal aus- und wieder eingeschaltet wird.") & " " &
+                           LocalizationService.T("Eine neue Fassung von FerrumPix oder ein neuer Grafiktreiber hebt die Sperre ebenfalls auf.")
                 End If
                 If Controls.GpuDragDisplay.SwitchedOff Then
                     Return LocalizationService.T("In dieser Sitzung zeigt der Reglerzug wieder über den Prozessor, weil die Grafikkarte des Fensters fehlt, die Selbstprüfung nicht bestanden hat oder zu langsam war.")
@@ -4474,12 +4475,32 @@ Namespace ViewModels
             End Get
         End Property
 
+        Private _requestedEntryId As String = ""
+
+        ''' <summary>Die Seite soll eine bestimmte Einstellung zeigen (<see cref="TakeRequestedEntry"/>).
+        ''' Gibt es die Ansicht noch nicht, holt sie sich den Wunsch, sobald sie entsteht.</summary>
+        Friend Event EntryRequested As EventHandler
+
+        ''' <param name="entryId">Kennung aus dem Verzeichnis der Einstellungen (SettingsCatalog).</param>
+        Friend Sub RequestEntry(entryId As String)
+            _requestedEntryId = If(entryId, "")
+            If _requestedEntryId.Length > 0 Then RaiseEvent EntryRequested(Me, EventArgs.Empty)
+        End Sub
+
+        ''' <summary>Der offene Wunsch, genau einmal; leer ohne.</summary>
+        Friend Function TakeRequestedEntry() As String
+            Dim entryId = _requestedEntryId
+            _requestedEntryId = ""
+            Return entryId
+        End Function
+
         ''' <summary>Was ueber die Karte fuer die Bildbearbeitung bekannt ist.</summary>
         Public ReadOnly Property GpuImageProcessingStatusText As String
             Get
                 If _gpuImageCheckBusy Then Return LocalizationService.T("Die Grafikkarte wird geprüft")
                 If GpuImageService.SwitchedOffAfterCrash AndAlso _gpuImageProcessing Then
-                    Return LocalizationService.T("FerrumPix wurde wiederholt mitten in der Arbeit der Grafikkarte beendet. Die Bildbearbeitung rechnet auf dem Prozessor, bis der Schalter einmal aus- und wieder eingeschaltet wird.")
+                    Return LocalizationService.T("FerrumPix wurde wiederholt mitten in der Arbeit der Grafikkarte beendet. Die Bildbearbeitung rechnet auf dem Prozessor, bis der Schalter einmal aus- und wieder eingeschaltet wird.") & " " &
+                           LocalizationService.T("Eine neue Fassung von FerrumPix oder ein neuer Grafiktreiber hebt die Sperre ebenfalls auf.")
                 End If
                 Dim check = ImageProcessor.LastGpuCheck
                 Select Case check.State
@@ -4508,7 +4529,7 @@ Namespace ViewModels
         ''' <summary>Der Grund, warum die Karte nicht nutzbar ist, als uebersetzter Kurztext. Der
         ''' ausfuehrliche Grund (GpuImageService.FailureReason) ist deutsch und steht in der
         ''' Fehlerdatei; in der Oberflaeche stand er frueher woertlich, mitten im uebersetzten Satz.</summary>
-        Private Shared Function GpuFailureText(failure As GpuImageService.GpuFailure) As String
+        Friend Shared Function GpuFailureText(failure As GpuImageService.GpuFailure) As String
             Select Case failure
                 Case GpuImageService.GpuFailure.NoPlatformGraphics
                     Return LocalizationService.T("die Oberfläche zeichnet ohne Grafikbeschleunigung")

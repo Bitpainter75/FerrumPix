@@ -15772,4 +15772,25 @@
   <data name="Ohne_Vergr_erung_speichern_9d610922" xml:space="preserve"><value>Salvare senza ingrandimento?</value></data>
   <data name="Ohne_Vergr_erung_speichern_76d65fc5" xml:space="preserve"><value>Salva senza ingrandimento</value></data>
   <data name="Das_gespeicherte_Hochskalieren_ist_fehlgeschlage_38333418" xml:space="preserve"><value>L'ingrandimento salvato non è riuscito. Salvando, l'immagine non ingrandita sostituisce l'originale.</value></data>
+  <data name="Eine_neue_Fassung_von_FerrumPix_oder_ein_neuer_G_d06290a0" xml:space="preserve">
+    <value>Anche una nuova versione di FerrumPix o un nuovo driver grafico rimuove il blocco.</value>
+  </data>
+  <data name="Die_Bildbearbeitung_rechnet_auf_dem_Prozessor_0_b29d8d81" xml:space="preserve">
+    <value>L'elaborazione delle immagini usa il processore: {0}.</value>
+  </data>
+  <data name="Die_Bildbearbeitung_nutzt_die_Grafikkarte_0_e98d84f7" xml:space="preserve">
+    <value>L'elaborazione delle immagini usa la scheda grafica: {0}</value>
+  </data>
+  <data name="Klick_ffnet_die_Einstellung_dazu_91a41f61" xml:space="preserve">
+    <value>Un clic apre l'impostazione corrispondente</value>
+  </data>
+  <data name="die_Grafikkarte_ist_nach_einem_Absturz_oder_H_ng_2e684c2a" xml:space="preserve">
+    <value>la scheda grafica è bloccata dopo un arresto anomalo o un blocco</value>
+  </data>
+  <data name="die_Grafikkarte_ist_in_den_Einstellungen_ausgesc_15179d51" xml:space="preserve">
+    <value>la scheda grafica è disattivata nelle impostazioni</value>
+  </data>
+  <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
+    <value>qui il processore è più veloce della scheda grafica</value>
+  </data>
 </root>

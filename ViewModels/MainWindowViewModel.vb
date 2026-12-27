@@ -1220,7 +1220,14 @@ Namespace ViewModels
         ''' wird wieder ausgeblendet.</summary>
         Public Event EditorViewNotNeeded As EventHandler
 
-        Public Async Sub OpenSettings() Implements IEditorHost.OpenSettings
+        Public Sub OpenSettings() Implements IEditorHost.OpenSettings
+            OpenSettingsAt("")
+        End Sub
+
+        ''' <summary>Oeffnet die Einstellungen an einer bestimmten Zeile (Kennung aus SettingsCatalog);
+        ''' leer oeffnet sie wie gewohnt. Bleibt der Nutzer bei der Rueckfrage im Editor, verfaellt der
+        ''' Wunsch.</summary>
+        Public Async Sub OpenSettingsAt(entryId As String)
             Try
                 If CurrentMode = AppMode.Editor Then
                     If Not Await ConfirmEditorLeaveAsync("die Einstellungen öffnest") Then Return
@@ -1242,6 +1249,7 @@ Namespace ViewModels
                 ' Keine Abfrage nach einer neueren Fassung: die lief beim Start (siehe
                 ' SettingsViewModel.BeginUpdateCheck), die Einstellungen zeigen deren Ergebnis.
                 CurrentMode = AppMode.Settings
+                Settings?.RequestEntry(entryId)
             Catch ex As Exception
                 ' Absicherung: eine Ausnahme in einem Async Sub landet sonst beim Dispatcher
                 ' und beendet den Prozess.

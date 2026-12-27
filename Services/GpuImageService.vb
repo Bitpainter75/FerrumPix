@@ -206,7 +206,7 @@ Namespace Services
         End Property
 
         ''' <summary>True, wenn die Karte aus bleibt, weil Sitzungen wiederholt mitten in ihrer Arbeit
-        ''' endeten. Die Einstellungen sagen das, bis der Schalter aus und wieder an geht.</summary>
+        ''' endeten. Die Einstellungen und das Kartensymbol im Editor sagen das.</summary>
         Public Shared Property SwitchedOffAfterCrash As Boolean
 
         ''' <summary>So viele Abbrueche mitten in der Arbeit der Karte schalten sie ab. EINER genuegt
@@ -216,21 +216,42 @@ Namespace Services
         Private Const JobsUntilCrashCountCleared As Long = 100
         Private Shared _crashCountPending As Integer
 
+        ''' <summary>Die gezaehlten Abbrueche, soweit sie fuer diese Programmfassung und diesen Treiber
+        ''' gelten. Ein Zaehler von frueher bleibt stehen, bis der naechste Abbruch ihn ersetzt.</summary>
+        Private Shared Function CountedCrashes(settings As AppSettings) As Integer
+            If settings.GpuImageCrashCount <= 0 OrElse Not GpuCrashStamp.Matches(settings.GpuImageCrashStamp) Then Return 0
+            Return settings.GpuImageCrashCount
+        End Function
+
+        ''' <summary>Bleibt die Karte nach Abbruechen aus? Auch fuer die Wahl der Karte vor dem Start der
+        ''' Oberflaeche, die vor <see cref="StartFromSettings"/> laeuft.</summary>
+        Friend Shared Function IsLockedAfterCrash(settings As AppSettings) As Boolean
+            Return CountedCrashes(settings) >= CrashLimit
+        End Function
+
         ''' <summary>Beim Start der Anwendung: liegt die Marke eines beendeten Prozesses noch, endete er
         ''' mitten in der Arbeit der Karte. Gezaehlt wird in den Einstellungen; ab
-        ''' <see cref="CrashLimit"/> bleibt die Karte aus. Eine haengende Karte zaehlt sofort voll. DER
-        ''' SCHALTER SELBST BLEIBT, WIE DER NUTZER IHN GESTELLT HAT.</summary>
+        ''' <see cref="CrashLimit"/> bleibt die Karte aus, bis der Schalter aus und wieder an geht oder
+        ''' eine neue Programmfassung oder ein neuer Treiber kommt (<see cref="GpuCrashStamp"/>). Eine
+        ''' haengende Karte zaehlt sofort voll. DER SCHALTER SELBST BLEIBT, WIE DER NUTZER IHN GESTELLT
+        ''' HAT.</summary>
         Public Shared Sub StartFromSettings()
             Dim leftover = TakeLeftoverMarker()
             Dim settings = AppSettingsService.Load()
-            Dim crashes = Math.Max(0, settings.GpuImageCrashCount)
+            Dim crashes = CountedCrashes(settings)
+            If settings.GpuImageProcessing AndAlso crashes = 0 AndAlso settings.GpuImageCrashCount >= CrashLimit Then
+                DiagnosticLogService.LogAlways("GpuImage", "Neue Programmfassung oder neuer Treiber: die Karte bekommt nach frueheren Abbruechen einen neuen Versuch")
+            End If
             If leftover IsNot Nothing AndAlso settings.GpuImageProcessing Then
                 crashes = If(leftover.Contains(HangMark, StringComparison.Ordinal), CrashLimit, Math.Min(CrashLimit, crashes + 1))
                 Dim counted = crashes
-                AppSettingsService.Update(Sub(s) s.GpuImageCrashCount = counted)
+                AppSettingsService.Update(Sub(s)
+                                              s.GpuImageCrashCount = counted
+                                              s.GpuImageCrashStamp = GpuCrashStamp.Current
+                                          End Sub)
                 DiagnosticLogService.LogException("GpuImage", New GpuUnavailableException(
                     $"Eine Sitzung endete mitten in der Arbeit der Grafikkarte ({leftover.Trim()}), Zaehler {crashes} von {CrashLimit}. " &
-                    If(crashes >= CrashLimit, "Die Bildbearbeitung rechnet auf dem Prozessor, bis der Schalter aus und wieder an geht.",
+                    If(crashes >= CrashLimit, "Die Bildbearbeitung rechnet auf dem Prozessor, bis der Schalter aus und wieder an geht oder eine neue Fassung oder ein neuer Treiber kommt.",
                        "Die Karte bekommt einen weiteren Versuch.")))
             End If
             Volatile.Write(_crashCountPending, crashes)
@@ -240,7 +261,8 @@ Namespace Services
 
         ''' <summary>Raeumt die Marken beendeter Prozesse weg und gibt den Text einer davon zurueck, eine
         ''' haengende Karte zuerst; Nothing ohne. Mehrere zaehlen als ein Abbruch, denn ein Stromausfall
-        ''' beendet alle Prozesse zugleich.</summary>
+        ''' beendet alle Prozesse zugleich. Marken einer anderen Programmfassung oder eines anderen
+        ''' Treibers werden nur weggeraeumt.</summary>
         Private Shared Function TakeLeftoverMarker() As String
             Dim leftover As String = Nothing
             Try
@@ -255,6 +277,10 @@ Namespace Services
                         ' Ein zweites FerrumPix rechnet gerade: kein Absturz, und die Marke gehoert ihm.
                         If NativeStartGuard.IsOtherRunningInstance(MarkerProcessId(text)) Then Continue For
                         IO.File.Delete(marker)
+                        If Not GpuCrashStamp.Matches(MarkerStamp(text)) Then
+                            DiagnosticLogService.LogAlways("GpuImage", $"Abbruch unter anderer Programmfassung oder anderem Treiber zaehlt nicht: {text.Trim()}")
+                            Continue For
+                        End If
                         If leftover Is Nothing OrElse text.Contains(HangMark, StringComparison.Ordinal) Then leftover = text
                     Catch ex As IO.FileNotFoundException
                         ' Der andere Prozess hat seine Marke gerade selbst weggeraeumt.
@@ -274,12 +300,23 @@ Namespace Services
 
         Private Shared Sub ClearCrashCount()
             If Interlocked.Exchange(_crashCountPending, 0) = 0 AndAlso AppSettingsService.Load().GpuImageCrashCount = 0 Then Return
-            AppSettingsService.Update(Sub(s) s.GpuImageCrashCount = 0)
+            AppSettingsService.Update(Sub(s)
+                                          s.GpuImageCrashCount = 0
+                                          s.GpuImageCrashStamp = ""
+                                      End Sub)
         End Sub
 
         ''' <summary>Woran die Marke einer haengenden Karte zu erkennen ist.</summary>
         Private Const HangMark As String = "haengt"
         Private Const MarkerPidPrefix As String = "pid="
+        Private Const MarkerStampPrefix As String = "stamp="
+
+        ''' <summary>Der Stempel, unter dem die Marke entstand; leer in Marken frueherer Fassungen.</summary>
+        Private Shared Function MarkerStamp(marker As String) As String
+            Dim field = marker.Split(";"c).Select(Function(p) p.Trim()).
+                FirstOrDefault(Function(p) p.StartsWith(MarkerStampPrefix, StringComparison.Ordinal))
+            Return If(field Is Nothing, "", field.Substring(MarkerStampPrefix.Length))
+        End Function
 
         ''' <summary>Der Prozess, der die Marke geschrieben hat; 0, wenn sie keinen nennt.</summary>
         Private Shared Function MarkerProcessId(marker As String) As Integer
@@ -313,7 +350,7 @@ Namespace Services
             If Not OperatingSystem.IsLinux() Then Return
             Try
                 Dim settings = AppSettingsService.Load()
-                If Not settings.GpuImageProcessing OrElse settings.GpuImageCrashCount >= CrashLimit Then Return
+                If Not settings.GpuImageProcessing OrElse IsLockedAfterCrash(settings) Then Return
                 For Each name In {"DRI_PRIME", "__NV_PRIME_RENDER_OFFLOAD", "__GLX_VENDOR_LIBRARY_NAME"}
                     If Not String.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)) Then Return
                 Next
@@ -438,7 +475,7 @@ Namespace Services
             Volatile.Write(_markerUsed, True)
             Try
                 IO.Directory.CreateDirectory(IO.Path.GetDirectoryName(MarkerPath))
-                IO.File.WriteAllText(MarkerPath, $"{what}; {If(_renderer, "")}; {DateTime.Now:yyyy-MM-dd HH:mm:ss}; {MarkerPidPrefix}{Environment.ProcessId}")
+                IO.File.WriteAllText(MarkerPath, $"{what}; {If(_renderer, "")}; {DateTime.Now:yyyy-MM-dd HH:mm:ss}; {MarkerStampPrefix}{GpuCrashStamp.Current}; {MarkerPidPrefix}{Environment.ProcessId}")
             Catch
                 ' Ohne Marke fehlt nur der Schutz beim naechsten Start; die Arbeit selbst geht.
             End Try

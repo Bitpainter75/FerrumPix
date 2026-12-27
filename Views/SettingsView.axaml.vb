@@ -213,17 +213,20 @@ Namespace Views
 
         Private _accessVm As SettingsViewModel
 
-        ''' <summary>Haengt sich an "Speichern ist am Zugang gescheitert" und "auf Vorgaben
-        ''' zurueckgesetzt" des jeweiligen ViewModels.</summary>
+        ''' <summary>Haengt sich an "Speichern ist am Zugang gescheitert", "auf Vorgaben
+        ''' zurueckgesetzt" und "diese Einstellung zeigen" des jeweiligen ViewModels.</summary>
         Private Sub OnDataContextChangedAccess(sender As Object, e As EventArgs)
             If _accessVm IsNot Nothing Then
                 RemoveHandler _accessVm.AccessNeedsAttention, AddressOf OnAccessNeedsAttention
                 RemoveHandler _accessVm.DefaultsRestored, AddressOf OnDefaultsRestored
+                RemoveHandler _accessVm.EntryRequested, AddressOf OnEntryRequested
             End If
             _accessVm = TryCast(DataContext, SettingsViewModel)
             If _accessVm IsNot Nothing Then
                 AddHandler _accessVm.AccessNeedsAttention, AddressOf OnAccessNeedsAttention
                 AddHandler _accessVm.DefaultsRestored, AddressOf OnDefaultsRestored
+                AddHandler _accessVm.EntryRequested, AddressOf OnEntryRequested
+                OnEntryRequested(_accessVm, EventArgs.Empty)
             End If
         End Sub
 
