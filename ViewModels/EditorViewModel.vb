@@ -23936,7 +23936,7 @@ Namespace ViewModels
             MarkPreviewPending()
             _fullRenderPending = True
             StatusText = LocalizationService.T("Vorschau wird aktualisiert...")
-            RestartPreviewTimer(PreviewDebounceMs)
+            RestartPreviewTimer(PreviewDelayMs())
         End Sub
 
         Private Sub RefreshPreviewImmediately()
@@ -24022,7 +24022,7 @@ Namespace ViewModels
             MarkPreviewPending()
             _fullRenderPending = True
             StatusText = LocalizationService.T("Vorschau wird aktualisiert...")
-            RestartPreviewTimer(PreviewDebounceMs)
+            RestartPreviewTimer(PreviewDelayMs())
         End Sub
 
         Private Sub ScheduleAnnotationCompositePreviewUpdate(Optional delayMs As Double = PreviewDebounceMs)
@@ -24105,6 +24105,21 @@ Namespace ViewModels
             UpdatePreview()
         End Sub
 
+        ''' <summary>Wie lange eine Aenderung auf ihren Vorschaulauf wartet. Im Reglerzug gar nicht:
+        ''' laeuft kein Render, startet er sofort, laeuft einer, zieht die Kette nach
+        ''' (<see cref="RestartPreviewTimer"/>). Nur solange die verkleinerte Quelle des Zugs noch
+        ''' entsteht, bleibt es bei der Wartefrist; sonst rechnete der erste Lauf das volle
+        ''' Vorschaubild. Steht die Quelle vorher, startet sie ihn (BuildSliderPreviewSourceAsync).</summary>
+        Private Function PreviewDelayMs() As Double
+            If Not _sliderDragActive Then Return PreviewDebounceMs
+            If _sliderPreviewDragActive Then
+                SyncLock _previewSync
+                    If _sliderPreviewBuildRunning Then Return PreviewDebounceMs
+                End SyncLock
+            End If
+            Return 1.0
+        End Function
+
         Private Sub RestartPreviewTimer(delayMs As Double)
             ' WAEHREND EINES REGLERZUGS GIBT ES KEINEN FESTEN TAKT, sondern eine Kette: der naechste
             ' Render startet erst, wenn der vorige fertig ist (siehe das Ende von RenderPreview).
@@ -24119,7 +24134,8 @@ Namespace ViewModels
             ' Mit der Kette laeuft jeder Render durch und wird auch gezeigt. Die Bildrate ist dann
             ' genau das, was die Maschine hergibt, und keine einzige Rechnung ist umsonst.
             If _sliderDragActive Then
-                If _previewTimer.IsEnabled Then Return
+                ' Eine laengere Frist, die noch von vor dem Zug laeuft, weicht der kuerzeren.
+                If _previewTimer.IsEnabled AndAlso _previewTimer.Interval.TotalMilliseconds <= Math.Max(1.0, delayMs) Then Return
                 If Threading.Volatile.Read(_activePreviewRenders) > 0 Then Return
             End If
             _previewTimer.Stop()
