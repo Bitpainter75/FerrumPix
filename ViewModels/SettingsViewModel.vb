@@ -71,6 +71,7 @@ Namespace ViewModels
         Private _deleteSkipTrash As Boolean = False
         Private _deleteSkipConfirmation As Boolean = False
         Private _galleryShowFolders As Boolean = True
+        Private _galleryShowFolderThumbnails As Boolean = False
         Private _galleryShowParentFolder As Boolean = True
         Private _tileMarks As Dictionary(Of String, String) = TileMarks.Read(New AppSettings())
         Private _galleryStacks As Boolean = False
@@ -281,6 +282,7 @@ Namespace ViewModels
         Private _savedDeleteSkipTrash As Boolean = False
         Private _savedDeleteSkipConfirmation As Boolean = False
         Private _savedGalleryShowFolders As Boolean = True
+        Private _savedGalleryShowFolderThumbnails As Boolean = False
         Private _savedGalleryShowParentFolder As Boolean = True
         Private _savedTileMarks As Dictionary(Of String, String) = TileMarks.Read(New AppSettings())
         Private _savedGalleryStacks As Boolean = False
@@ -2466,6 +2468,20 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_galleryShowFolders, value)
                 If _mainVm?.Gallery IsNot Nothing Then
                     _mainVm.Gallery.ShowFolders = value
+                End If
+                SaveFileBrowserSettings()
+            End Set
+        End Property
+
+        Public Property GalleryShowFolderThumbnails As Boolean
+            Get
+                Return _galleryShowFolderThumbnails
+            End Get
+            Set(value As Boolean)
+                If _galleryShowFolderThumbnails = value Then Return
+                Me.RaiseAndSetIfChanged(_galleryShowFolderThumbnails, value)
+                If _mainVm?.Gallery IsNot Nothing Then
+                    _mainVm.Gallery.ShowFolderThumbnails = value
                 End If
                 SaveFileBrowserSettings()
             End Set
@@ -6096,6 +6112,7 @@ Namespace ViewModels
             _deleteSkipTrash = _appSettings.DeleteSkipTrash
             _deleteSkipConfirmation = _appSettings.DeleteSkipConfirmation
             _galleryShowFolders = _appSettings.GalleryShowFolders
+            _galleryShowFolderThumbnails = _appSettings.GalleryShowFolderThumbnails
             _galleryShowParentFolder = _appSettings.GalleryShowParentFolder
             _tileMarks = TileMarks.Read(_appSettings)
             _galleryStacks = _appSettings.GalleryStacks
@@ -6600,6 +6617,7 @@ Namespace ViewModels
             _savedDeleteSkipTrash = _deleteSkipTrash
             _savedDeleteSkipConfirmation = _deleteSkipConfirmation
             _savedGalleryShowFolders = _galleryShowFolders
+            _savedGalleryShowFolderThumbnails = _galleryShowFolderThumbnails
             _savedGalleryShowParentFolder = _galleryShowParentFolder
             _savedTileMarks = New Dictionary(Of String, String)(_tileMarks, StringComparer.Ordinal)
             _savedGalleryStacks = _galleryStacks
@@ -6857,6 +6875,7 @@ Namespace ViewModels
             DeleteSkipTrash = _savedDeleteSkipTrash
             DeleteSkipConfirmation = _savedDeleteSkipConfirmation
             GalleryShowFolders = _savedGalleryShowFolders
+            GalleryShowFolderThumbnails = _savedGalleryShowFolderThumbnails
             GalleryShowParentFolder = _savedGalleryShowParentFolder
             ApplyTileMarks(_savedTileMarks)
             GalleryStacks = _savedGalleryStacks
@@ -7041,6 +7060,7 @@ Namespace ViewModels
             DeleteSkipTrash = False
             DeleteSkipConfirmation = False
             GalleryShowFolders = True
+            GalleryShowFolderThumbnails = False
             GalleryShowParentFolder = True
             ApplyTileMarks(TileMarks.Read(New AppSettings()))
             GalleryStacks = False
@@ -7485,6 +7505,7 @@ Namespace ViewModels
                                           s.FollowLinkedFolders = _followLinkedFolders
                                           s.AllowFileOperationsOutsideHome = _allowFileOperationsOutsideHome
                                           s.GalleryShowFolders = _galleryShowFolders
+                                          s.GalleryShowFolderThumbnails = _galleryShowFolderThumbnails
                                           s.GalleryShowParentFolder = _galleryShowParentFolder
                                           TileMarks.Write(s, _tileMarks)
                                           s.GalleryStacks = _galleryStacks

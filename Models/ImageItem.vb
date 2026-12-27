@@ -2756,6 +2756,70 @@ Namespace Models
             End Get
         End Property
 
+        Private _folderThumbnail As Bitmap
+
+        ''' <summary>Vorschaubild eines Ordners (nur gesetzt, wenn die Einstellung
+        ''' "Vorschaubilder auf Ordnern anzeigen" aktiv ist).</summary>
+        Public ReadOnly Property FolderThumbnail As Bitmap
+            Get
+                If Not IsFolder Then Return Nothing
+                Return _folderThumbnail
+            End Get
+        End Property
+
+        Public ReadOnly Property HasFolderThumbnail As Boolean
+            Get
+                Return IsFolder AndAlso _folderThumbnail IsNot Nothing
+            End Get
+        End Property
+
+        ''' <summary>Zeigt das grosse Ordnersymbol in der Kachelmitte, solange kein
+        ''' Ordner-Vorschaubild gesetzt ist.</summary>
+        Public ReadOnly Property ShowFolderIcon As Boolean
+            Get
+                Return IsFolder AndAlso _folderThumbnail Is Nothing
+            End Get
+        End Property
+
+        ''' <summary>Setzt das Ordner-Vorschaubild und gibt ein etwaiges altes Bitmap nach der
+        ''' UI-Benachrichtigung frei.</summary>
+        Public Sub SetFolderThumbnail(bmp As Bitmap)
+            If Not IsFolder Then
+                bmp?.Dispose()
+                Return
+            End If
+            Dim previous As Bitmap = Nothing
+            SyncLock _thumbnailQueueLock
+                previous = _folderThumbnail
+                _folderThumbnail = bmp
+            End SyncLock
+            Dispatcher.UIThread.Post(Sub()
+                                         RaisePropertyChanged(NameOf(FolderThumbnail))
+                                         RaisePropertyChanged(NameOf(HasFolderThumbnail))
+                                         RaisePropertyChanged(NameOf(ShowFolderIcon))
+                                         If previous IsNot Nothing AndAlso Not Object.ReferenceEquals(previous, bmp) Then
+                                             previous.Dispose()
+                                         End If
+                                     End Sub, ThumbnailReadyPriority)
+        End Sub
+
+        ''' <summary>Entfernt ein gesetztes Ordner-Vorschaubild und gibt dessen Bitmap frei.</summary>
+        Public Sub ClearFolderThumbnail()
+            Dim previous As Bitmap = Nothing
+            SyncLock _thumbnailQueueLock
+                previous = _folderThumbnail
+                _folderThumbnail = Nothing
+            End SyncLock
+            If previous IsNot Nothing Then
+                Dispatcher.UIThread.Post(Sub()
+                                             RaisePropertyChanged(NameOf(FolderThumbnail))
+                                             RaisePropertyChanged(NameOf(HasFolderThumbnail))
+                                             RaisePropertyChanged(NameOf(ShowFolderIcon))
+                                             previous.Dispose()
+                                         End Sub, ThumbnailReadyPriority)
+            End If
+        End Sub
+
         ''' <summary>Breite geteilt durch Hoehe, oder 0, wenn es sich nicht sagen laesst.
         '''
         ''' <para>Gebraucht von der Fotowand, die jedem Bild seine echte Hoehe gibt. ZWEI Quellen,
@@ -3597,17 +3661,28 @@ Namespace Models
         ''' <summary>Gibt das Vorschaubild frei, weil das Element nicht mehr gezeigt wird.</summary>
         Public Sub ReleaseThumbnail()
             Dim bmp As Bitmap = Nothing
+            Dim folderBmp As Bitmap = Nothing
             SyncLock _thumbnailQueueLock
                 bmp = DetachThumbnailLocked()
+                folderBmp = _folderThumbnail
+                _folderThumbnail = Nothing
             End SyncLock
             ' Siehe TouchResident: Dispose erst nach der UI-Benachrichtigung, damit ein noch an
             ' dieses Bitmap gebundenes Image.Source nicht während eines Layoutdurchlaufs auf ein
             ' bereits disposed Bitmap zugreift.
-            If bmp IsNot Nothing Then
+            If bmp IsNot Nothing OrElse folderBmp IsNot Nothing Then
                 Dispatcher.UIThread.Post(Sub()
-                                              RaisePropertyChanged(NameOf(Thumbnail))
-                                              bmp.Dispose()
-                                          End Sub, ThumbnailReadyPriority)
+                                             If bmp IsNot Nothing Then
+                                                 RaisePropertyChanged(NameOf(Thumbnail))
+                                                 bmp.Dispose()
+                                             End If
+                                             If folderBmp IsNot Nothing Then
+                                                 RaisePropertyChanged(NameOf(FolderThumbnail))
+                                                 RaisePropertyChanged(NameOf(HasFolderThumbnail))
+                                                 RaisePropertyChanged(NameOf(ShowFolderIcon))
+                                                 folderBmp.Dispose()
+                                             End If
+                                         End Sub, ThumbnailReadyPriority)
             End If
         End Sub
     End Class

@@ -453,6 +453,8 @@ Namespace Services
         ''' "Day", "Month" oder "Year".</summary>
         Public Property GalleryGroupDateStep As String = AppSettingsService.DefaultGalleryGroupDateStep
         Public Property GalleryShowFolders As Boolean = True
+        ''' <summary>Zeigt auf Ordnerkacheln ein Vorschaubild aus dem Ordner statt nur des Ordnersymbols.</summary>
+        Public Property GalleryShowFolderThumbnails As Boolean = False
         Public Property GalleryShowParentFolder As Boolean = True
         ' Galerie-Kachel-Badges: True = immer sichtbar, False = erst beim Mouseover. Ab Werk alle erst
         ' beim Ueberfahren (Favorit und Metadaten seit 1.0.1-2, vorher immer), die Kacheln bleiben ruhig.
