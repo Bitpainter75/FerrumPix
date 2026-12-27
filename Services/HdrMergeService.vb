@@ -336,6 +336,14 @@ Namespace Services
         ''' <summary>So viel groesser muss der Rest zwei Bloecke daneben sein (Anteil). Gemessen: richtige Lagen ab
         ''' 0,048, Aufnahmen, die nicht zusammengehoeren, hoechstens 0,02.</summary>
         Private Const DarkAlignMargin As Double = 0.035
+        ''' <summary>Erst ab so vielen Punkten Unterschied an einer Ecke ersetzt der zweite Versuch eine sichere
+        ''' Verschiebung der groben Suche. Gemessen: vom Stativ hoechstens 1,0, bei einer Drehung um 0,1 Grad
+        ''' mindestens 2.</summary>
+        Private Const DarkAlignReplaces As Double = 1.5
+        ''' <summary>... und nur bei einer Aufnahme, die nach den Aufnahmedaten um diesen Faktor dunkler ist als die
+        ''' Bezugsaufnahme (eine Blende). An etwa gleich hellen, stark verrauschten Aufnahmen vom Stativ lag der
+        ''' zweite Versuch an den Ecken 4 bis 6 Punkte neben der richtigen Verschiebung.</summary>
+        Private Const DarkAlignMinimumFactor As Double = 2.0
         ''' <summary>Kantenlaenge der Felder der Geistermaske.</summary>
         Public Const GhostBlock As Integer = 16
         ''' <summary>So weit muss eine Abweichung mindestens gehen, damit ein Feld als bewegt gilt (Stufe
@@ -751,7 +759,9 @@ Namespace Services
         ''' <paramref name="toneMatched"/>: bei fertigen Bildern das Ausrichtungsbild nach der Kennlinie
         ''' (<see cref="ToneMatchedAlignmentImage"/>). Es wird zusaetzlich ausgerichtet und gilt, wenn es aufgeht
         ''' und den kleineren Rest hat (oder die Rechnung auf den Punkten scheitert).
-        ''' <paramref name="retryDark"/>: nach einem Fehlschlag ein zweiter Versuch (<see cref="AlignDark"/>).</summary>
+        ''' <paramref name="retryDark"/>: geht die Rechnung nicht auf, ein zweiter Versuch (<see cref="AlignDark"/>);
+        ''' gegen eine sichere Verschiebung nur ab <see cref="DarkAlignMinimumFactor"/> und erst ab
+        ''' <see cref="DarkAlignReplaces"/>.</summary>
         Private Shared Function AlignFrame(refAlignment As AlignmentImage, refPixels As Single(), pixels As Single(),
                                            width As Integer, height As Integer, startFactor As Double,
                                            report As HdrFrameReport, parallel As ParallelOptions,
@@ -771,11 +781,16 @@ Namespace Services
                 If matched.Converged AndAlso (Not aligned.Converged OrElse matched.ResidualSigma < aligned.ResidualSigma) Then aligned = matched
             End If
             If Not aligned.Converged Then
+                Dim asksAgain = retryDark AndAlso (Not report.ShiftTrusted OrElse startFactor >= DarkAlignMinimumFactor)
+                aligned = If(asksAgain, AlignDark(refPixels, pixels, width, height, parallel, region), Nothing)
                 ' Gescheitert heisst: auch die grobe Suche fand nichts Sicheres. Eine sehr dunkle
                 ' Aufnahme hat oft zu wenig nutzbare Punkte fuer die feine Rechnung; dort gilt die
-                ' Verschiebung der Suche wie vom Stativ, und das ist kein Fehlschlag.
-                If report.ShiftTrusted Then Return Nothing
-                aligned = If(retryDark, AlignDark(refPixels, pixels, width, height, parallel, region), Nothing)
+                ' Verschiebung der Suche wie vom Stativ, und das ist kein Fehlschlag. Eine Drehung kennt
+                ' die Suche aber nicht: findet der zweite Versuch eine deutlich andere Lage, gilt diese.
+                If report.ShiftTrusted Then
+                    Dim shifted = {1.0, 0.0, CDbl(report.ShiftX), 0.0, 1.0, CDbl(report.ShiftY), 0.0, 0.0, 1.0}
+                    If aligned Is Nothing OrElse Not (CornerDistance(aligned.Transform, shifted, width, height) > DarkAlignReplaces) Then Return Nothing
+                End If
                 If aligned Is Nothing Then
                     report.AlignmentFailed = True
                     Return Nothing
@@ -810,6 +825,17 @@ Namespace Services
             report.ResidualX = If(rest.Trusted, rest.X + rest.ResidualX, Double.NaN)
             report.ResidualY = If(rest.Trusted, rest.Y + rest.ResidualY, Double.NaN)
             Return (warped, covered)
+        End Function
+
+        ''' <summary>So weit liegen zwei Abbildungen (volle Punkte) an der schlechtesten Bildecke auseinander.</summary>
+        Private Shared Function CornerDistance(first As Double(), second As Double(), width As Integer, height As Integer) As Double
+            Dim furthest = 0.0
+            For Each corner In {(0.0, 0.0), (width - 1.0, 0.0), (0.0, height - 1.0), (width - 1.0, height - 1.0)}
+                Dim a = ImageAlignmentService.MapPoint(first, corner.Item1, corner.Item2)
+                Dim b = ImageAlignmentService.MapPoint(second, corner.Item1, corner.Item2)
+                furthest = Math.Max(furthest, Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)))
+            Next
+            Return furthest
         End Function
 
         ''' <summary>Zweiter Versuch fuer eine Aufnahme, deren Ausrichtung scheiterte, weil sie mit der
