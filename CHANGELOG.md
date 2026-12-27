@@ -56,4 +56,7 @@
 - **HDR and focus stacking try failed shots again.** A shot that could not be aligned stayed that way when you merged the
   series again, for example after turning on AI denoising or opening a saved result. It is now aligned anew. Shots you
   moved by hand stay where you put them.
+- **Preset strength keeps the colors of the preset.** Below or above 100, the strength slider could give RAW files a
+  strong wrong color cast when the preset sets a white balance, and presets with color grading could tint any picture in
+  the wrong color. Both now change evenly between the picture and the preset.
 

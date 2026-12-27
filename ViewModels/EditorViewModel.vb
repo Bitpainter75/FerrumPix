@@ -36441,6 +36441,14 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 ' Und die Fassung der Rauschschwelle, unten mit der Schwelle.
                 If p.Name = NameOf(ImageAdjustments.SharpenNoiseThresholdModel) Then Continue For
+                ' Und der Weissabgleich mit Kelvin-Zahl: 0 heisst dort "wie aufgenommen", unten als Paar.
+                If p.Name = NameOf(ImageAdjustments.WhiteBalanceKelvin) OrElse
+                   p.Name = NameOf(ImageAdjustments.WhiteBalanceKelvinTint) Then Continue For
+                ' Und die Farbtoene der Farbabstufung: ohne Saettigung sagen sie nichts, unten je Zone.
+                If p.Name = NameOf(ImageAdjustments.ColorGradeShadowHue) OrElse
+                   p.Name = NameOf(ImageAdjustments.ColorGradeMidtoneHue) OrElse
+                   p.Name = NameOf(ImageAdjustments.ColorGradeHighlightHue) OrElse
+                   p.Name = NameOf(ImageAdjustments.ColorGradeGlobalHue) Then Continue For
                 Dim a = p.GetValue(before)
                 Dim b = p.GetValue(after)
                 If Equals(a, b) Then Continue For
@@ -36458,6 +36466,15 @@ Namespace ViewModels
                     p.SetValue(result, If(k > 0.005, b, a))
                 End If
             Next
+            PresetAmountBlend.WhiteBalance(before, after, k, result)
+            result.ColorGradeShadowHue = PresetAmountBlend.GradeHue(before.ColorGradeShadowHue, before.ColorGradeShadowSaturation,
+                                                                after.ColorGradeShadowHue, after.ColorGradeShadowSaturation, k)
+            result.ColorGradeMidtoneHue = PresetAmountBlend.GradeHue(before.ColorGradeMidtoneHue, before.ColorGradeMidtoneSaturation,
+                                                                after.ColorGradeMidtoneHue, after.ColorGradeMidtoneSaturation, k)
+            result.ColorGradeHighlightHue = PresetAmountBlend.GradeHue(before.ColorGradeHighlightHue, before.ColorGradeHighlightSaturation,
+                                                                after.ColorGradeHighlightHue, after.ColorGradeHighlightSaturation, k)
+            result.ColorGradeGlobalHue = PresetAmountBlend.GradeHue(before.ColorGradeGlobalHue, before.ColorGradeGlobalSaturation,
+                                                                after.ColorGradeGlobalHue, after.ColorGradeGlobalSaturation, k)
             ' Gemischter Dunst rechnet in der Fassung des Presets, solange es Dunst hinzufuegt; sonst
             ' in der des Stands davor.
             result.HazeModel = If(result.Haze <= 0, 0, If(after.Haze > 0 AndAlso k > 0.005, after.HazeModel, before.HazeModel))
