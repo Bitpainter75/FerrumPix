@@ -617,7 +617,7 @@ Namespace Controls
                 If feature Is Nothing Then ReportFailure("keine Zeichenflaeche von Skia", True)
                 ' Rueckfall: die Bitmap, mit dem Farbfilter wie in ColorManagedBitmap.
                 If feature Is Nothing OrElse _filter Is Nothing Then
-                    context.DrawBitmap(_bitmap, _sourceRect, _destRect)
+                    DrawFallback(context)
                     Return
                 End If
                 Dim saved As Integer
@@ -628,11 +628,22 @@ Namespace Controls
                     End Using
                 End Using
                 Try
-                    context.DrawBitmap(_bitmap, _sourceRect, _destRect)
+                    DrawFallback(context)
                 Finally
                     Using lease = feature.Lease()
                         lease.SkCanvas.RestoreToCount(saved)
                     End Using
+                End Try
+            End Sub
+
+            ''' <summary>Der Anzeigefaden wartet nicht auf einen laufenden Rahmen: hat die Szene inzwischen
+            ''' eine andere Groesse, kann die alte Bitmap schon frei sein. Dann bleibt dieses eine Bild
+            ''' leer, die neue Bitmap ist bereits unterwegs.</summary>
+            Private Sub DrawFallback(context As ImmediateDrawingContext)
+                Try
+                    context.DrawBitmap(_bitmap, _sourceRect, _destRect)
+                Catch ex As ObjectDisposedException
+                    DiagnosticLogService.LogAlways("GpuDragDisplay", "Rueckfall ohne Bild: die Anzeige ist schon ersetzt")
                 End Try
             End Sub
 

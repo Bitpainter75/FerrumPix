@@ -2967,6 +2967,7 @@ half4 main(float2 p) {
             Private Sub Drop(name As String)
                 Dim image = _fields(name)
                 _fields.Remove(name)
+                _used.Remove(name)
                 If _retire Is Nothing Then image.Dispose() Else _retire(image)
             End Sub
 
