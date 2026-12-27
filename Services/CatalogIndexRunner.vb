@@ -299,29 +299,42 @@ Namespace Services
                 ' sobald EINER von beiden es verlangt.
                 Using linked = CancellationTokenSource.CreateLinkedTokenSource(token, stopSource.Token)
                     Dim runToken = linked.Token
-                    Dim filesSeen = Await Task.Run(Function() IndexLoop(roots, result, progress, runToken, force, timings), runToken).ConfigureAwait(False)
+                    Dim filesSeen = Await Task.Run(Function()
+                                                       Using WindowsPowerService.BeginBackgroundEcoQoS()
+                                                           Return IndexLoop(roots, result, progress, runToken, force, timings)
+                                                       End Using
+                                                   End Function, runToken).ConfigureAwait(False)
 
                     ' Die Ortsnamen NACH dem Lauf und in einem Rutsch: FillMissingPlaces liest die
                     ' offenen Koordinaten in einer Abfrage und schreibt sie in einer Transaktion
                     ' zurueck. Je Bild einzeln waeren das zwei Plattenzugriffe pro Foto.
                     If Not result.Cancelled Then
-                        result.PlacesResolved = Await Task.Run(Function() LibraryService.Instance.FillMissingPlaces(),
-                                                               runToken).ConfigureAwait(False)
+                        result.PlacesResolved = Await Task.Run(Function()
+                                                                   Using WindowsPowerService.BeginBackgroundEcoQoS()
+                                                                       Return LibraryService.Instance.FillMissingPlaces()
+                                                                   End Using
+                                                               End Function, runToken).ConfigureAwait(False)
 
                         ' Was ins Leere zeigt, wird GEZAEHLT und gesagt - nicht weggeraeumt (siehe
                         ' CatalogIndexResult.Orphaned). Nur nach einem vollstaendigen Durchlauf:
                         ' nach einem Abbruch fehlt die halbe Wahrheit, und eine Zahl, die zu hoch
                         ' ist, waere schlimmer als keine.
-                        result.Orphaned = Await Task.Run(Function() LibraryService.Instance.CountOrphanedRecordsUnder(roots, filesSeen, orphanPaths),
-                                                         runToken).ConfigureAwait(False)
+                        result.Orphaned = Await Task.Run(Function()
+                                                             Using WindowsPowerService.BeginBackgroundEcoQoS()
+                                                                 Return LibraryService.Instance.CountOrphanedRecordsUnder(roots, filesSeen, orphanPaths)
+                                                             End Using
+                                                         End Function, runToken).ConfigureAwait(False)
 
                         ' Zeilen aus Systemordnern ("@eaDir", "#snapshot") raeumt der Lauf SELBST
                         ' weg, ueber denselben Loeschweg wie "Datenbank bereinigen". Bewusste
                         ' Ausnahme von der Ansage-Regel oben: dort liegen nie echte Fotos, nur
                         ' Vorschauen und Schnappschuesse des Systems. Der Papierkorb bleibt beim
                         ' Bereinigen. Nur unter den Wurzeln dieses Laufs, die Dateien bleiben.
-                        result.SystemFolderRemoved = Await Task.Run(Function() LibraryService.Instance.RemoveSystemFolderRecordsUnder(roots),
-                                                                    runToken).ConfigureAwait(False)
+                        result.SystemFolderRemoved = Await Task.Run(Function()
+                                                                        Using WindowsPowerService.BeginBackgroundEcoQoS()
+                                                                            Return LibraryService.Instance.RemoveSystemFolderRecordsUnder(roots)
+                                                                        End Using
+                                                                    End Function, runToken).ConfigureAwait(False)
                     End If
                 End Using
             Catch ex As OperationCanceledException

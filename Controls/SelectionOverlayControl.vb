@@ -33,6 +33,7 @@ Namespace Controls
         Private ReadOnly _marchingTimer As DispatcherTimer
         Private _dashOffset As Double
         Private _isAttached As Boolean
+        Private _hostWindow As Window
 
         Public Shared ReadOnly ShapeModeProperty As StyledProperty(Of String) =
             AvaloniaProperty.Register(Of SelectionOverlayControl, String)(NameOf(ShapeMode), "Rectangle")
@@ -70,13 +71,38 @@ Namespace Controls
         Protected Overrides Sub OnAttachedToVisualTree(e As VisualTreeAttachmentEventArgs)
             MyBase.OnAttachedToVisualTree(e)
             _isAttached = True
+            AttachHostWindow(TryCast(TopLevel.GetTopLevel(Me), Window))
             UpdateTimerState()
         End Sub
 
         Protected Overrides Sub OnDetachedFromVisualTree(e As VisualTreeAttachmentEventArgs)
             _isAttached = False
+            AttachHostWindow(Nothing)
             _marchingTimer.Stop()
             MyBase.OnDetachedFromVisualTree(e)
+        End Sub
+
+        Private Sub AttachHostWindow(window As Window)
+            If _hostWindow Is window Then Return
+            If _hostWindow IsNot Nothing Then
+                RemoveHandler _hostWindow.Activated, AddressOf OnHostWindowStateChanged
+                RemoveHandler _hostWindow.Deactivated, AddressOf OnHostWindowStateChanged
+                RemoveHandler _hostWindow.PropertyChanged, AddressOf OnHostWindowPropertyChanged
+            End If
+            _hostWindow = window
+            If _hostWindow IsNot Nothing Then
+                AddHandler _hostWindow.Activated, AddressOf OnHostWindowStateChanged
+                AddHandler _hostWindow.Deactivated, AddressOf OnHostWindowStateChanged
+                AddHandler _hostWindow.PropertyChanged, AddressOf OnHostWindowPropertyChanged
+            End If
+        End Sub
+
+        Private Sub OnHostWindowStateChanged(sender As Object, e As EventArgs)
+            UpdateTimerState()
+        End Sub
+
+        Private Sub OnHostWindowPropertyChanged(sender As Object, e As AvaloniaPropertyChangedEventArgs)
+            If e.Property Is Window.WindowStateProperty Then UpdateTimerState()
         End Sub
 
         Protected Overrides Sub OnPropertyChanged(change As AvaloniaPropertyChangedEventArgs)
@@ -97,7 +123,10 @@ Namespace Controls
                                String.Equals(ShapeMode, "Rectangle", StringComparison.OrdinalIgnoreCase) OrElse
                                String.Equals(ShapeMode, "Ellipse", StringComparison.OrdinalIgnoreCase))
 
-            If _isAttached AndAlso IsVisible AndAlso hasGeometry Then
+            Dim hostActive = _hostWindow Is Nothing OrElse
+                             (_hostWindow.IsActive AndAlso _hostWindow.WindowState <> WindowState.Minimized)
+
+            If _isAttached AndAlso IsVisible AndAlso hasGeometry AndAlso hostActive Then
                 If Not _marchingTimer.IsEnabled Then _marchingTimer.Start()
             ElseIf _marchingTimer.IsEnabled Then
                 _marchingTimer.Stop()

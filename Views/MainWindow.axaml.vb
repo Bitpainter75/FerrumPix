@@ -1,4 +1,4 @@
-﻿Imports Avalonia
+Imports Avalonia
 Imports Avalonia.Controls
 Imports Avalonia.Controls.Chrome
 Imports Avalonia.Input
@@ -1149,7 +1149,10 @@ Namespace Views
         ''' Fensterverwalters), deshalb haengen die Ecken an der Eigenschaft selbst.</summary>
         Protected Overrides Sub OnPropertyChanged(change As AvaloniaPropertyChangedEventArgs)
             MyBase.OnPropertyChanged(change)
-            If change.Property Is WindowStateProperty Then UpdateFrameCorners()
+            If change.Property Is WindowStateProperty Then
+                UpdateFrameCorners()
+                Services.WindowsPowerService.SetProcessEcoQoS(WindowState = WindowState.Minimized)
+            End If
         End Sub
 
         ''' <summary>Fuellt das Fenster den Bildschirm, sind seine Ecken eckig: in den Rundungen schiene

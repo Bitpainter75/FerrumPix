@@ -86,14 +86,61 @@ Namespace Controls
             InvalidateVisual()
         End Sub
 
+        Private _isAttached As Boolean
+        Private _hostWindow As Window
+
         Protected Overrides Sub OnAttachedToVisualTree(e As VisualTreeAttachmentEventArgs)
             MyBase.OnAttachedToVisualTree(e)
-            _timer.Start()
+            _isAttached = True
+            AttachHostWindow(TryCast(TopLevel.GetTopLevel(Me), Window))
+            UpdateTimerState()
         End Sub
 
         Protected Overrides Sub OnDetachedFromVisualTree(e As VisualTreeAttachmentEventArgs)
+            _isAttached = False
+            AttachHostWindow(Nothing)
             _timer.Stop()
             MyBase.OnDetachedFromVisualTree(e)
+        End Sub
+
+        Protected Overrides Sub OnPropertyChanged(change As AvaloniaPropertyChangedEventArgs)
+            MyBase.OnPropertyChanged(change)
+            If change.Property Is IsVisibleProperty Then UpdateTimerState()
+        End Sub
+
+        Private Sub AttachHostWindow(window As Window)
+            If _hostWindow Is window Then Return
+            If _hostWindow IsNot Nothing Then
+                RemoveHandler _hostWindow.Activated, AddressOf OnHostWindowStateChanged
+                RemoveHandler _hostWindow.Deactivated, AddressOf OnHostWindowStateChanged
+                RemoveHandler _hostWindow.PropertyChanged, AddressOf OnHostWindowPropertyChanged
+            End If
+            _hostWindow = window
+            If _hostWindow IsNot Nothing Then
+                AddHandler _hostWindow.Activated, AddressOf OnHostWindowStateChanged
+                AddHandler _hostWindow.Deactivated, AddressOf OnHostWindowStateChanged
+                AddHandler _hostWindow.PropertyChanged, AddressOf OnHostWindowPropertyChanged
+            End If
+        End Sub
+
+        Private Sub OnHostWindowStateChanged(sender As Object, e As EventArgs)
+            UpdateTimerState()
+        End Sub
+
+        Private Sub OnHostWindowPropertyChanged(sender As Object, e As AvaloniaPropertyChangedEventArgs)
+            If e.Property Is Window.WindowStateProperty Then UpdateTimerState()
+        End Sub
+
+        Private Sub UpdateTimerState()
+            Dim hostActive = _hostWindow Is Nothing OrElse
+                             (_hostWindow.IsActive AndAlso _hostWindow.WindowState <> WindowState.Minimized)
+            If _isAttached AndAlso IsVisible AndAlso hostActive Then
+                If Not _timer.IsEnabled Then _timer.Start()
+            ElseIf _timer.IsEnabled Then
+                _timer.Stop()
+                _visible = True
+                InvalidateVisual()
+            End If
         End Sub
 
         Private Sub EditorChanged(sender As Object, e As AvaloniaPropertyChangedEventArgs)

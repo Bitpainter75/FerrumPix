@@ -94,14 +94,15 @@ Namespace Services
         ''' <summary>Der Platz der Karte, auf der Windows zeichnen und rechnen soll, in <paramref name="adapters"/>; -1,
         ''' wenn alles bleiben soll, wie Windows es vorgibt. Die Wahl aus den Einstellungen zuerst; ohne Wahl oder
         ''' ohne Treffer die leistungsstaerkste, ausser der Nutzer hat FerrumPix in den Grafikeinstellungen von
-        ''' Windows selbst eine Karte zugewiesen (<paramref name="windowsDecides"/>).</summary>
-        Friend Shared Function PickWindowsAdapter(adapters As IReadOnlyList(Of DxgiAdapter), chosenKey As String, windowsDecides As Boolean) As Integer
+        ''' Windows selbst eine Karte zugewiesen (<paramref name="windowsDecides"/>) oder das Geraet laeuft im
+        ''' Akkubetrieb / Energiesparmodus (<paramref name="preferPowerSaving"/>).</summary>
+        Friend Shared Function PickWindowsAdapter(adapters As IReadOnlyList(Of DxgiAdapter), chosenKey As String, windowsDecides As Boolean, Optional preferPowerSaving As Boolean = False) As Integer
             If adapters Is Nothing Then Return -1
             Dim real = Enumerable.Range(0, adapters.Count).Where(Function(i) Not adapters(i).IsSoftware).ToList()
             If real.Count < 2 Then Return -1
             Dim chosen = IndexOfKey(real.Select(Function(i) $"{adapters(i).VendorId:x4}:{adapters(i).DeviceId:x4}:").ToList(), chosenKey)
             If chosen >= 0 Then Return real(chosen)
-            If windowsDecides Then Return -1
+            If windowsDecides OrElse preferPowerSaving Then Return -1
             Dim ranked = real.Where(Function(i) adapters(i).PerformanceRank >= 0).OrderBy(Function(i) adapters(i).PerformanceRank).ToList()
             If ranked.Count > 0 Then Return ranked(0)
             ' Ohne die Reihenfolge (Windows vor 1803): die Karte mit dem meisten eigenen Speicher.
@@ -118,7 +119,7 @@ Namespace Services
                 If Not settings.GpuImageProcessing OrElse GpuImageService.IsLockedAfterCrash(settings) Then Return builder
                 If NativeStartGuard.HasCrashMarker(NativeStartGuard.WindowCard) Then Return builder
                 Dim adapters = ReadDxgiAdapters()
-                Dim picked = PickWindowsAdapter(adapters, If(settings.GpuAccelerationDevice, "").Trim(), HasWindowsPreference())
+                Dim picked = PickWindowsAdapter(adapters, If(settings.GpuAccelerationDevice, "").Trim(), HasWindowsPreference(), WindowsPowerService.IsOnBatteryOrSaver())
                 If picked < 0 Then Return builder
                 Dim target = adapters(picked)
                 DiagnosticLogService.LogAlways("GpuImage",
