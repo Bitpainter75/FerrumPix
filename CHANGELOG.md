@@ -41,4 +41,7 @@
 - **Clean exit when the system ends FerrumPix.** When FerrumPix was ended by the system, for example with `kill`,
   settings changed in the last moments and the last opened folder could be lost. They are now saved first.
   Unsaved edits to a picture are not saved this way.
+- **HDR from RAW files keeps the detail in bright windows.** Very dark shots taken by hand often could not be aligned,
+  and windows in a dark room then stayed white. FerrumPix now aligns many of these shots, and no longer misjudges their
+  brightness if it does not succeed. The message at the end names the shots concerned.
 

@@ -143,7 +143,7 @@ Namespace ViewModels
                 Dim denoiseNote = ""
                 Dim denoiseHint = ""
                 If denoise IsNot Nothing AndAlso Not images Then
-                    report(LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen"), 0)
+                    report(If(focusStack, LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen"), LocalizationService.T("Entrauschen: Stärke an der Reihe messen")), 0)
                     Dim measuringSince = Diagnostics.Stopwatch.GetTimestamp()
                     Dim plan = If(focusStack, MergeDenoise.PlanFor(reference, denoise),
                                   MergeDenoise.PlanForHdr(ordered, reference, denoise, cancel, cropToCommon, store))

@@ -2320,7 +2320,7 @@ Namespace ViewModels
                     If denoiseRequest IsNot Nothing Then
                         Dim runFrames = New MergeFrameStore()
                         _runFrames = runFrames
-                        ProgressText = LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen")
+                        ProgressText = If(focusStack, LocalizationService.T("Entrauschen: Stärke an der Bezugsaufnahme messen"), LocalizationService.T("Entrauschen: Stärke an der Reihe messen"))
                         ' HDR misst die Automatik am ohne Modell gemischten Ausschnitt, der Fokusstapel an der Bezugsaufnahme.
                         Dim measuringSince = Diagnostics.Stopwatch.GetTimestamp()
                         Dim plan = Await Task.Run(Function() If(focusStack, MergeDenoise.PlanFor(reference, denoiseRequest),
@@ -2333,7 +2333,7 @@ Namespace ViewModels
                         ElseIf plan.ModelMissing Then
                             denoiseHint = EditorViewModel.MissingModelHint
                         ElseIf plan.Skipped Then
-                            denoiseHint = LocalizationService.T("Entrauschen ausgelassen: die Bezugsaufnahme ist sauber genug.")
+                            denoiseHint = If(focusStack, LocalizationService.T("Entrauschen ausgelassen: die Bezugsaufnahme ist sauber genug."), LocalizationService.T("Entrauschen ausgelassen: die Reihe ist sauber genug."))
                         End If
                     End If
                     trace?.SetNote("Entrauschen", If(_runDenoiseStrength.HasValue, "an, " & denoiseNote, If(denoiseRequest Is Nothing, "aus", "ausgelassen")))
@@ -2415,7 +2415,7 @@ Namespace ViewModels
                         start = outcome.StartRecipe
                         width = outcome.ResultWidth
                         height = outcome.ResultHeight
-                        If success Then note = WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
+                        If success Then note = WithSentence(HdrResultNotes(outcome.Result),
                                                             SkippedSourcesNote(outcome.SkippedResultLayers, outcome.UnreadableResultLayers))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
@@ -5272,6 +5272,17 @@ Namespace ViewModels
             Return String.Join(" ", sentences)
         End Function
 
+        ''' <summary>Wie <see cref="ResultNotes"/>, bei HDR mit den Namen der unsicheren Aufnahmen und dem Hinweis auf
+        ''' die Lichter: meist ist es die dunkelste, und nur sie zeigt die hellsten Stellen.</summary>
+        Friend Shared Function HdrResultNotes(result As HdrMergeResult) As String
+            If result Is Nothing Then Return ""
+            Dim uncertain = result.Frames.Where(Function(f) f.AlignmentFailed AndAlso Not String.IsNullOrEmpty(f.Path)).
+                                          Select(Function(f) Path.GetFileName(f.Path)).ToList()
+            If uncertain.Count = 0 Then Return ResultNotes(result.FailedAlignments, result.CommonAreaFraction)
+            Return WithSentence(String.Format(LocalizationService.T("Ausrichtung unsicher bei {0}: Kanten können doppelt erscheinen, und in den Lichtern kann Zeichnung fehlen."), String.Join(", ", uncertain)),
+                                ResultNotes(0, result.CommonAreaFraction))
+        End Function
+
         ''' <summary>Bricht einen laufenden Auftrag ab; es bleibt keine Datei zurueck.</summary>
         Public Sub CancelRun()
             Try
@@ -6315,7 +6326,7 @@ Namespace ViewModels
             Dim text = String.Format(LocalizationService.T("HDR gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
             Dim result = outcome.Result
             If result Is Nothing Then Return text
-            Return WithSentence(text, ResultNotes(result.FailedAlignments, result.CommonAreaFraction))
+            Return WithSentence(text, HdrResultNotes(result))
         End Function
 
         ''' <summary>Die Meldung nach dem Speichern eines Fokusstapels, mit denselben Hinweisen wie bei HDR.</summary>

@@ -15793,4 +15793,13 @@
   <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
     <value>aquí el procesador es más rápido que la tarjeta gráfica</value>
   </data>
+  <data name="Ausrichtung_unsicher_bei_0_Kanten_k_nnen_doppelt_88928104" xml:space="preserve">
+    <value>Alineación insegura en {0}: los bordes pueden verse dobles y puede faltar detalle en las altas luces.</value>
+  </data>
+  <data name="Entrauschen_St_rke_an_der_Reihe_messen_53920435" xml:space="preserve">
+    <value>Reducción de ruido: midiendo la intensidad en la serie</value>
+  </data>
+  <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
+    <value>Reducción de ruido omitida: la serie está suficientemente limpia.</value>
+  </data>
 </root>

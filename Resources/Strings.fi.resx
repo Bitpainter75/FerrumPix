@@ -15833,4 +15833,13 @@
   <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
     <value>suoritin on tässä nopeampi kuin näytönohjain</value>
   </data>
+  <data name="Ausrichtung_unsicher_bei_0_Kanten_k_nnen_doppelt_88928104" xml:space="preserve">
+    <value>Epävarma kohdistus: {0}. Reunat voivat näkyä kahdentuneina, ja huippuvaloista voi puuttua yksityiskohtia.</value>
+  </data>
+  <data name="Entrauschen_St_rke_an_der_Reihe_messen_53920435" xml:space="preserve">
+    <value>Kohinanpoisto: voimakkuus mitataan sarjasta</value>
+  </data>
+  <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
+    <value>Kohinanpoisto ohitettu: sarja on tarpeeksi puhdas.</value>
+  </data>
 </root>

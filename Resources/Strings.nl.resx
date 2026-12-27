@@ -15833,4 +15833,13 @@
   <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
     <value>de processor is hier sneller dan de grafische kaart</value>
   </data>
+  <data name="Ausrichtung_unsicher_bei_0_Kanten_k_nnen_doppelt_88928104" xml:space="preserve">
+    <value>Uitlijning onzeker bij {0}: randen kunnen dubbel lijken en in de hoge lichten kan detail ontbreken.</value>
+  </data>
+  <data name="Entrauschen_St_rke_an_der_Reihe_messen_53920435" xml:space="preserve">
+    <value>Ontruisen: sterkte meten aan de reeks</value>
+  </data>
+  <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
+    <value>Ontruisen overgeslagen: de reeks is schoon genoeg.</value>
+  </data>
 </root>

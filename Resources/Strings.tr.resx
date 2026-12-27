@@ -15837,4 +15837,13 @@
   <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
     <value>burada işlemci ekran kartından daha hızlı</value>
   </data>
+  <data name="Ausrichtung_unsicher_bei_0_Kanten_k_nnen_doppelt_88928104" xml:space="preserve">
+    <value>{0} için hizalama belirsiz: kenarlar çift görünebilir ve parlak bölgelerde ayrıntı eksik olabilir.</value>
+  </data>
+  <data name="Entrauschen_St_rke_an_der_Reihe_messen_53920435" xml:space="preserve">
+    <value>Gürültü giderme: güç seride ölçülüyor</value>
+  </data>
+  <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
+    <value>Gürültü giderme atlandı: seri yeterince temiz.</value>
+  </data>
 </root>

@@ -15837,4 +15837,13 @@
   <data name="der_Prozessor_ist_hier_schneller_als_die_Grafikk_b5d79776" xml:space="preserve">
     <value>यहाँ प्रोसेसर ग्राफ़िक्स कार्ड से तेज़ है</value>
   </data>
+  <data name="Ausrichtung_unsicher_bei_0_Kanten_k_nnen_doppelt_88928104" xml:space="preserve">
+    <value>{0} का संरेखण अनिश्चित: किनारे दोहरे दिख सकते हैं और हाइलाइट में विवरण गायब हो सकता है।</value>
+  </data>
+  <data name="Entrauschen_St_rke_an_der_Reihe_messen_53920435" xml:space="preserve">
+    <value>शोर हटाना: श्रृंखला पर तीव्रता मापी जा रही है</value>
+  </data>
+  <data name="Entrauschen_ausgelassen_die_Reihe_ist_sauber_gen_e5bdc7ca" xml:space="preserve">
+    <value>शोर हटाना छोड़ा गया: श्रृंखला पर्याप्त साफ़ है।</value>
+  </data>
 </root>
