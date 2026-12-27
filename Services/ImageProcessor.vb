@@ -4367,9 +4367,13 @@ Namespace Services
                                            Function(d) ApplyStructureDeep(d, adj.[Structure] / 100.0F))
             End If
             If adj.Haze <> 0 Then
+                ' Der Name des Bilds an dieser Stelle, solange es nur am Rezept davor haengt: dann
+                ' bleiben Zellmittel, Dunstlicht und Karte im Zug liegen (ImageProcessorHazeState.vb).
+                Dim hazeInput = HazeInputKey(adj)
                 processed = RunDetailStage(session, processed, owned, "Pixel: Dunst",
-                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, adj.HazeModel), DehazeOnGpu(adj.Haze / 100.0F)),
-                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, adj.HazeModel),
+                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, adj.HazeModel, hazeInput),
+                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput)),
+                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, adj.HazeModel, hazeInput),
                                            Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, adj.HazeModel))
             End If
 
@@ -6349,6 +6353,7 @@ Namespace Services
             ' Schwelle und Maske vor der Kette leben so lange wie der Stand des Farbrauschens.
             ClearNoiseBeforeChainCache()
             ClearPreNoiseStates()
+            ClearHazeStates()
             ClearExtensionResults()
             _baseCacheBitmap?.Dispose()
             _baseCacheBitmap = Nothing

@@ -6,6 +6,7 @@
   Linux, the picture could freeze for about a second when the graphics card was in use. The preparation for this now
   runs in the background.
 - **Sliders react sooner.** The picture now follows from the first movement of a slider instead of after a short pause.
+- **Haze is faster while you drag.** This also applies to sharpness, grain and vignette when haze is already set.
 - **AI functions check the free memory of the graphics card first.** If other programs are using it, FerrumPix frees
   its own unused models, then works in smaller steps where the result stays the same, and only then switches to the
   processor. Once there is enough memory again, the card is used again without a restart.

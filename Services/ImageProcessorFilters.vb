@@ -2398,12 +2398,15 @@ Namespace Services
 
         ''' <summary>Dunst: positiv fuegt Dunst hinzu (<see cref="ApplyAddedHaze"/>), negativ entfernt
         ''' ihn (<see cref="ApplyDehaze"/>). Beide wirken oertlich. <paramref name="hazeModel"/> ist
-        ''' die Fassung des Rezepts (ImageAdjustments.HazeModel), nur das Hinzufuegen kennt sie.</summary>
-        Private Shared Function ApplyHaze(source As SKBitmap, amount As Single, hazeModel As Integer) As SKBitmap
+        ''' die Fassung des Rezepts (ImageAdjustments.HazeModel), nur das Hinzufuegen kennt sie.
+        ''' <paramref name="inputKey"/> nennt das Eingangsbild (HazeInputKey, ImageProcessorHazeState.vb),
+        ''' Nothing rechnet alles neu.</summary>
+        Private Shared Function ApplyHaze(source As SKBitmap, amount As Single, hazeModel As Integer,
+                                          Optional inputKey As String = Nothing) As SKBitmap
             Dim strength = Clamp(amount, -1, 1)
             If Math.Abs(strength) <= 0.001F Then Return source
-            If strength < 0 Then Return ApplyDehaze(source, -strength)
-            Return ApplyAddedHaze(source, strength, hazeModel)
+            If strength < 0 Then Return ApplyDehaze(source, -strength, inputKey)
+            Return ApplyAddedHaze(source, strength, hazeModel, inputKey)
         End Function
 
         ' ── Dunst hinzufuegen ──────────────────────────────────────────────────────────────────
@@ -2469,7 +2472,8 @@ Namespace Services
         Private Const AddedHazeMedianFraction As Double = 0.0017
         Private Const AddedHazeMedianPatchFraction As Double = 0.005
 
-        Private Shared Function ApplyAddedHaze(source As SKBitmap, amount As Single, hazeModel As Integer) As SKBitmap
+        Private Shared Function ApplyAddedHaze(source As SKBitmap, amount As Single, hazeModel As Integer,
+                                               inputKey As String) As SKBitmap
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(amount)))
             If strength <= 0.001 Then Return source
             Dim width = source.Width, height = source.Height
@@ -2485,13 +2489,21 @@ Namespace Services
                 dstBuf = PlanePool(Of Byte).Rent(sLen)
                 If stride <> width * 4 Then Array.Clear(dstBuf, 0, sLen)
 
-                Dim lw, lh As Integer
-                Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
-                Dim lowOwn As Double() = Nothing
-                HazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, lw, lh, lowR, lowG, lowB, lowOwn)
-                Dim veil As Double() = Nothing
-                Dim lightFactor As Double
-                Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, veil, lightFactor)
+                ' Alles bis zur Karte haengt nicht an der Staerke und bleibt fuer dasselbe Eingangsbild liegen.
+                Dim stateKey = HazeStateKey(inputKey, "+", hazeModel, onGpu:=False)
+                Dim state = TakeHazeState(Of AddedHazeState)(stateKey)
+                If state Is Nothing Then
+                    Dim cellsWide, cellsHigh As Integer
+                    Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
+                    Dim lowOwn As Double() = Nothing
+                    HazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn)
+                    state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, cellsWide, cellsHigh, hazeModel)
+                    RememberHazeState(stateKey, state)
+                End If
+                Dim lw = state.Width, lh = state.Height
+                Dim veil = state.Veil
+                Dim lightFactor = state.LightFactor
+                Dim map = state.Map
 
                 Dim powLut(255) As Double
                 For v = 0 To 255
@@ -2726,7 +2738,7 @@ Namespace Services
         ' Schwaeche des Verfahrens, und ohne diese Grenze fiele genau sie in die Tiefen.
         Private Const DehazeDarkeningFloor As Double = 0.6
 
-        Private Shared Function ApplyDehaze(source As SKBitmap, amount As Single) As SKBitmap
+        Private Shared Function ApplyDehaze(source As SKBitmap, amount As Single, inputKey As String) As SKBitmap
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(amount)))
             If strength <= 0.001 Then Return source
             Dim width = source.Width, height = source.Height
@@ -2743,14 +2755,22 @@ Namespace Services
                 If stride <> width * 4 Then Array.Clear(dstBuf, 0, sLen)
 
                 ' 1. Verkleinerte Kopie als Flaechenmittel, Werte 0 bis 1.
-                Dim lw, lh As Integer
-                Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
-                Dim lowOwn As Double() = Nothing
-                HazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, lw, lh, lowR, lowG, lowB, lowOwn)
+                '    Sie und alles, was nicht an der Staerke haengt, bleibt fuer dasselbe Eingangsbild liegen.
+                Dim stateKey = HazeStateKey(inputKey, "-", 0, onGpu:=False)
+                Dim state = TakeHazeState(Of DehazeState)(stateKey)
+                If state Is Nothing Then
+                    Dim cellsWide, cellsHigh As Integer
+                    Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
+                    Dim lowOwn As Double() = Nothing
+                    HazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn)
+                    state = BuildDehazeState(lowR, lowG, lowB, cellsWide, cellsHigh)
+                    RememberHazeState(stateKey, state)
+                End If
+                Dim lw = state.Width, lh = state.Height
                 Dim localBuf = srcBuf, localStride = stride
 
-                Dim atmR, atmG, atmB As Double
-                Dim transmission = DehazeTransmission(lowR, lowG, lowB, lw, lh, strength, atmR, atmG, atmB)
+                Dim atmR = state.AtmR, atmG = state.AtmG, atmB = state.AtmB
+                Dim transmission = DehazeTransmission(state, strength)
 
                 ' 6. Auf voller Aufloesung zurueckrechnen, t bilinear aus der Kopie.
                 Dim localDst = dstBuf
@@ -2795,32 +2815,51 @@ Namespace Services
         End Function
 
         ''' <summary>Schritte 2 bis 5 von ApplyDehaze auf der verkleinerten Kopie: dunkelster Kanal,
-        ''' Dunstlicht, Durchlaessigkeit, kantenerhaltend geglaettet. Eigene Funktion, weil der Weg
-        ''' ueber die Grafikkarte die Kopie dort mittelt und hier weiterrechnet.</summary>
+        ''' Dunstlicht, Durchlaessigkeit, kantenerhaltend geglaettet. In zwei Haelften: alles, was nicht
+        ''' an der Staerke haengt (<see cref="BuildDehazeState"/>), und die Durchlaessigkeit daraus.</summary>
         Friend Shared Function DehazeTransmission(lowR As Double(), lowG As Double(), lowB As Double(), lw As Integer, lh As Integer,
                                                   strength As Double, ByRef atmR As Double, ByRef atmG As Double,
                                                   ByRef atmB As Double) As Double()
-                Dim count = lw * lh
-                Dim patch = DehazeAtmosphere(lowR, lowG, lowB, lw, lh, atmR, atmG, atmB)
-                Dim atmRValue = atmR, atmGValue = atmG, atmBValue = atmB
+            Dim state = BuildDehazeState(lowR, lowG, lowB, lw, lh)
+            atmR = state.AtmR : atmG = state.AtmG : atmB = state.AtmB
+            Return DehazeTransmission(state, strength)
+        End Function
 
-                ' 4. Durchlaessigkeit aus dem dunkelsten Kanal relativ zum Dunstlicht.
-                Dim omega = DehazeMaxOmega * strength
-                Dim normalized(count - 1) As Double
-                For i = 0 To count - 1
-                    normalized(i) = Math.Min(lowR(i) / atmRValue, Math.Min(lowG(i) / atmGValue, lowB(i) / atmBValue))
-                Next
-                Dim darkNormalized = MinFilter(normalized, lw, lh, patch)
-                Dim raw(count - 1) As Double
-                Dim guide(count - 1) As Double
-                For i = 0 To count - 1
-                    raw(i) = 1.0 - omega * Math.Min(1.0, darkNormalized(i))
-                    guide(i) = (lowR(i) + lowG(i) + lowB(i)) / 3.0
-                Next
+        ''' <summary>Dunstlicht, dunkelster Kanal relativ dazu und die Haelfte des kantenerhaltenden
+        ''' Filters, die nur am Bild haengt. Der Weg ueber die Grafikkarte mittelt die Zellen dort und
+        ''' rechnet hier weiter.</summary>
+        Private Shared Function BuildDehazeState(lowR As Double(), lowG As Double(), lowB As Double(),
+                                                 lw As Integer, lh As Integer) As DehazeState
+            Dim count = lw * lh
+            Dim state As New DehazeState With {.Width = lw, .Height = lh}
+            Dim atmR, atmG, atmB As Double
+            Dim patch = DehazeAtmosphere(lowR, lowG, lowB, lw, lh, atmR, atmG, atmB)
+            state.AtmR = atmR : state.AtmG = atmG : state.AtmB = atmB
 
-                ' 5. Kantenerhaltend glaetten, am Grauwert gefuehrt.
-                Dim guideRadius = Math.Max(1, CInt(Math.Round(Math.Min(lw, lh) * DehazeGuideFraction)))
-                Return GuidedFilter(guide, raw, lw, lh, guideRadius, DehazeGuideEpsilon)
+            ' 4. Durchlaessigkeit aus dem dunkelsten Kanal relativ zum Dunstlicht.
+            Dim normalized(count - 1) As Double
+            For i = 0 To count - 1
+                normalized(i) = Math.Min(lowR(i) / atmR, Math.Min(lowG(i) / atmG, lowB(i) / atmB))
+            Next
+            state.DarkNormalized = MinFilter(normalized, lw, lh, patch)
+            Dim guide(count - 1) As Double
+            For i = 0 To count - 1
+                guide(i) = (lowR(i) + lowG(i) + lowB(i)) / 3.0
+            Next
+            state.Radius = Math.Max(1, CInt(Math.Round(Math.Min(lw, lh) * DehazeGuideFraction)))
+            state.Guide = New GuidedFilterGuide(guide, lw, lh, state.Radius)
+            Return state
+        End Function
+
+        ''' <summary>Die Durchlaessigkeit fuer eine Staerke; <paramref name="state"/> bleibt unveraendert.</summary>
+        Private Shared Function DehazeTransmission(state As DehazeState, strength As Double) As Double()
+            Dim omega = DehazeMaxOmega * strength
+            Dim raw(state.DarkNormalized.Length - 1) As Double
+            For i = 0 To raw.Length - 1
+                raw(i) = 1.0 - omega * Math.Min(1.0, state.DarkNormalized(i))
+            Next
+            ' 5. Kantenerhaltend glaetten, am Grauwert gefuehrt.
+            Return GuidedFilter(state.Guide, raw, state.Width, state.Height, state.Radius, DehazeGuideEpsilon)
         End Function
 
         ''' <summary>Schritte 2 und 3 von ApplyDehaze, auch fuer ApplyAddedHaze: der dunkelste Kanal,
@@ -2926,15 +2965,21 @@ Namespace Services
         ''' Fuehrungsbildes folgt das Ergebnis der Kante.</summary>
         Private Shared Function GuidedFilter(guide As Double(), input As Double(), width As Integer, height As Integer,
                                              radius As Integer, epsilon As Double) As Double()
+            Return GuidedFilter(New GuidedFilterGuide(guide, width, height, radius), input, width, height, radius, epsilon)
+        End Function
+
+        ''' <summary>Dasselbe mit einer fertig gemittelten Fuehrung.</summary>
+        Private Shared Function GuidedFilter(prepared As GuidedFilterGuide, input As Double(), width As Integer, height As Integer,
+                                             radius As Integer, epsilon As Double) As Double()
+            Dim guide = prepared.Values
             Dim n = guide.Length
-            Dim guideSquared(n - 1) As Double, guideInput(n - 1) As Double
+            Dim guideInput(n - 1) As Double
             For i = 0 To n - 1
-                guideSquared(i) = guide(i) * guide(i)
                 guideInput(i) = guide(i) * input(i)
             Next
-            Dim meanGuide = BoxMean(guide, width, height, radius)
+            Dim meanGuide = prepared.Mean
+            Dim meanGuideSquared = prepared.MeanSquared
             Dim meanInput = BoxMean(input, width, height, radius)
-            Dim meanGuideSquared = BoxMean(guideSquared, width, height, radius)
             Dim meanGuideInput = BoxMean(guideInput, width, height, radius)
             Dim slope(n - 1) As Double, offset(n - 1) As Double
             For i = 0 To n - 1

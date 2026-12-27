@@ -1770,9 +1770,10 @@ half4 main(float2 p) {
         ''' <summary>ApplyDehaze: die verkleinerte Kopie (Flaechenmittel) entsteht auf der Karte, die
         ''' Schaetzung von Dunstlicht und Durchlaessigkeit rechnet DehazeTransmission wie fuer den
         ''' Prozessor, zurueckgerechnet wird auf der Karte.</summary>
-        Private Shared Function DehazeOnGpu(amount As Single) As Func(Of GRContext, SKImage, SKSurface)
+        Private Shared Function DehazeOnGpu(amount As Single, Optional inputKey As String = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(-amount, 0, 1))))
             If strength <= 0.001 Then Return Nothing
+            Dim stateKey = HazeStateKey(inputKey, "-", 0, onGpu:=True)
             Return Function(gr, image)
                        Dim width = image.Width, height = image.Height
                        Dim scale = Math.Min(1.0, DehazeWorkMaxDimension / CDbl(Math.Max(width, height)))
@@ -1780,10 +1781,16 @@ half4 main(float2 p) {
                        Dim lh = Math.Max(1, CInt(Math.Round(height * scale)))
                        ' Die groesste Zelle; mehr als DehazeCellMax Punkte je Richtung kann der Shader nicht.
                        If (width + lw - 1) \ lw + 1 > DehazeCellMax OrElse (height + lh - 1) \ lh + 1 > DehazeCellMax Then Return Nothing
-                       Dim lowR = New Double(lw * lh - 1) {}, lowG = New Double(lw * lh - 1) {}, lowB = New Double(lw * lh - 1) {}
-                       If Not DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB) Then Return Nothing
-                       Dim atmR, atmG, atmB As Double
-                       Dim transmission = DehazeTransmission(lowR, lowG, lowB, lw, lh, strength, atmR, atmG, atmB)
+                       ' Liegt der Zwischenstand fuer dieses Eingangsbild vor, liest die Stufe nichts zurueck.
+                       Dim state = TakeHazeState(Of DehazeState)(stateKey)
+                       If state Is Nothing Then
+                           Dim lowR = New Double(lw * lh - 1) {}, lowG = New Double(lw * lh - 1) {}, lowB = New Double(lw * lh - 1) {}
+                           If Not DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB) Then Return Nothing
+                           state = BuildDehazeState(lowR, lowG, lowB, lw, lh)
+                           RememberHazeState(stateKey, state)
+                       End If
+                       Dim atmR = state.AtmR, atmG = state.AtmG, atmB = state.AtmB
+                       Dim transmission = DehazeTransmission(state, strength)
                        Dim t = New Single(transmission.Length - 1) {}
                        For i = 0 To t.Length - 1
                            t(i) = CSng(transmission(i))
@@ -3553,9 +3560,11 @@ half4 main(float2 p) {
         ''' hinzugefuegten Dunstes rechnet AddedHazeMap wie fuer den Prozessor, gemischt wird auf der
         ''' Karte. Die Farbe des Schleiers je nach Fassung (<paramref name="hazeModel"/>) kommt aus
         ''' AddedHazeMap und geht als Uniform "veil" an den Shader.</summary>
-        Private Shared Function HazeOnGpu(amount As Single, hazeModel As Integer) As Func(Of GRContext, SKImage, SKSurface)
+        Private Shared Function HazeOnGpu(amount As Single, hazeModel As Integer,
+                                          Optional inputKey As String = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(amount, -1, 1))))
             If strength <= 0.001 Then Return Nothing
+            Dim stateKey = HazeStateKey(inputKey, "+", hazeModel, onGpu:=True)
             Return Function(gr, image)
                        Dim width = image.Width, height = image.Height
                        Dim scale = Math.Min(1.0, DehazeWorkMaxDimension / CDbl(Math.Max(width, height)))
@@ -3563,12 +3572,18 @@ half4 main(float2 p) {
                        Dim lh = Math.Max(1, CInt(Math.Round(height * scale)))
                        If (width + lw - 1) \ lw + 1 > DehazeCellMax OrElse (height + lh - 1) \ lh + 1 > DehazeCellMax Then Return Nothing
                        Dim count = lw * lh
-                       Dim lowR = New Double(count - 1) {}, lowG = New Double(count - 1) {}, lowB = New Double(count - 1) {}
-                       Dim lowOwn = New Double(count - 1) {}
-                       If Not DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, lowOwn) Then Return Nothing
-                       Dim veil As Double() = Nothing
-                       Dim lightFactor As Double
-                       Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, veil, lightFactor)
+                       ' Liegt der Zwischenstand fuer dieses Eingangsbild vor, liest die Stufe nichts zurueck.
+                       Dim state = TakeHazeState(Of AddedHazeState)(stateKey)
+                       If state Is Nothing Then
+                           Dim lowR = New Double(count - 1) {}, lowG = New Double(count - 1) {}, lowB = New Double(count - 1) {}
+                           Dim lowOwn = New Double(count - 1) {}
+                           If Not DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, lowOwn) Then Return Nothing
+                           state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel)
+                           RememberHazeState(stateKey, state)
+                       End If
+                       Dim veil = state.Veil
+                       Dim lightFactor = state.LightFactor
+                       Dim map = state.Map
                        Dim m = New Single(count - 1) {}
                        For i = 0 To count - 1
                            m(i) = CSng(map(i))
