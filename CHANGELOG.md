@@ -37,6 +37,9 @@
 
 ### Fixes
 
+- **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
+  after changing the sort order or a filter could show the pictures of the folder you had just left.
+
 - **Edits that cannot be read are no longer lost or skipped silently.** If the *.fpxmp* file next to a picture is damaged,
   cannot be reached or comes from a newer version of FerrumPix, FerrumPix never deletes or overwrites it. Batch
   functions and exports, to a server too, leave the picture out and name it at the end, together with pictures whose

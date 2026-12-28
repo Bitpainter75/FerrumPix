@@ -10765,6 +10765,10 @@ Namespace ViewModels
             ' Ein hinterlegter Auswahlwunsch gehoert zur verlassenen Ansicht und darf in der
             ' naechsten nicht nachtraeglich zuschlagen.
             _pendingSelectionPaths = Nothing
+            ' Ein Lauf, der noch im Hintergrund sortiert (FilterAndSortInteractive), rechnet mit den
+            ' Bildern des verlassenen Ordners. Er ist damit ueberholt; sonst fuellte er die eben
+            ' geleerte Ansicht wieder mit ihnen.
+            _filterSortVersion += 1
             _allItems.Clear()
             Items.Clear()
             DisplayItems.Clear()
