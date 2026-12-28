@@ -112,6 +112,26 @@
 
   <releases>
 
+    <release version="1.0.7-1" date="2026-12-28">
+      <description>
+        <p>This update makes editing faster and adds a map for setting the location:</p>
+        <p xml:lang="de">Dieses Update beschleunigt das Bearbeiten und bringt eine Karte zum Setzen des Aufnahmeorts:</p>
+        <ul>
+          <li>Sliders react sooner, and dragging them is smoother with the graphics card on Linux. Blend modes and objects are drawn faster, and RAW files open faster in the editor.</li>
+          <li xml:lang="de">Regler reagieren schneller, und mit der Grafikkarte unter Linux folgt das Bild beim Ziehen flüssiger. Mischmodi und Objekte werden schneller gezeichnet, und RAW-Dateien öffnen sich schneller im Editor.</li>
+          <li>AI functions check the free memory of the graphics card first and free their working memory when they are done. Focus stacks with AI denoising take less time.</li>
+          <li xml:lang="de">KI-Funktionen prüfen zuerst den freien Speicher der Grafikkarte und geben ihren Arbeitsspeicher danach wieder frei. Fokusstapel mit KI-Entrauschen brauchen weniger Zeit.</li>
+          <li>Set the location of a picture with a pin on the map.</li>
+          <li xml:lang="de">Den Aufnahmeort eines Bildes setzt du mit einer Stecknadel auf der Karte.</li>
+          <li>Choose what appears on gallery tiles, and let folders show their first picture.</li>
+          <li xml:lang="de">Du bestimmst, was auf den Kacheln der Galerie erscheint, und Ordner können ihr erstes Bild zeigen.</li>
+          <li>HDR keeps far more detail in bright windows and lamps.</li>
+          <li xml:lang="de">HDR erhält in hellen Fenstern und Lampen deutlich mehr Zeichnung.</li>
+          <li>Fixes: ENTER no longer gets past a grayed-out button, 16 bits per channel work with all blend modes, the preset strength keeps the colors of the preset, and more.</li>
+          <li xml:lang="de">Behoben: ENTER umgeht keinen ausgegrauten Knopf mehr, 16 Bit pro Kanal gelten bei allen Mischmodi, die Preset-Stärke behält die Farben des Presets und mehr.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.6-1" date="2026-12-26">
       <description>
         <p>This update speeds up merging and makes many things more reliable:</p>
