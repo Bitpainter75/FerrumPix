@@ -114,7 +114,8 @@ Namespace ViewModels
                 If _isBusy Then Return LocalizationService.T("Wird geladen…")
                 Select Case _state
                     Case ExtensionCatalogService.InstallState.Installed : Return LocalizationService.T("Installiert")
-                    Case ExtensionCatalogService.InstallState.UpdateAvailable : Return LocalizationService.T("Aktualisieren")
+                    ' Derselbe Text wie bei den Modellen: "Aktualisieren" allein heisst englisch Refresh.
+                    Case ExtensionCatalogService.InstallState.UpdateAvailable : Return LocalizationService.T("Modell aktualisieren")
                     Case Else : Return LocalizationService.T("Herunterladen")
                 End Select
             End Get
