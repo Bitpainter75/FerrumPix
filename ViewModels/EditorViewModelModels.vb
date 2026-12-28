@@ -1988,18 +1988,19 @@ Namespace ViewModels
         ''' steigt auch beim Neuladen desselben Bildes und mit jeder neuen Vorschaugroesse, und die
         ''' Einbettung verfiele ohne Grund. Laesst sich der Inhalt nicht sicher benennen (kein
         ''' Arbeitsbild, Pixel-Ebene ausgeblendet, seit dem Rechnen geaendert), gilt der Schluessel nur
-        ''' fuer den jetzigen Stand. Eingefuegte Ebenen sieht das Modell mit, der Schluessel nennt sie
-        ''' aber nicht; mit ihnen gilt er deshalb nicht ueber ein Neuladen hinaus.</para></summary>
+        ''' fuer den jetzigen Stand.</para>
+        '''
+        ''' <para>Das Modell sieht das Bild, wie es auf der Buehne steht, samt eingefuegten Ebenen
+        ''' (<see cref="ImageProcessor.RenderDisplayImage"/>). Deshalb gehoert ihr Stapel dazu.</para></summary>
         Private Function SubjectImageKey(width As Integer, height As Integer, recipe As ImageAdjustments,
                                          content As WorkingImageService.ContentState) As String
             Dim version = _workingImage.ContentVersion
             Dim pixels = If(content IsNot Nothing AndAlso content.Version = version AndAlso Not _pixelLayerHidden,
                             content.Fingerprint, $"{version}:{_pixelLayerHidden}")
-            Dim layers = If(recipe.Annotations IsNot Nothing AndAlso recipe.Annotations.Count > 0,
-                            _workingImage.InitStamp.ToString(Globalization.CultureInfo.InvariantCulture), "")
             Dim settings = recipe.Clone()
             settings.WorkingImageVersion = 0
-            Return String.Join("|", width, height, pixels, layers, ImageProcessor.ComputeBaseKey(settings))
+            Return String.Join("|", width, height, pixels, ImageProcessor.ComputeObjectStackKey(settings),
+                               ImageProcessor.ComputeBaseKey(settings))
         End Function
 
         ''' <summary>Der Inhalt des Arbeitsbilds fuer <see cref="SubjectImageKey"/>. Je Stand einmal im
@@ -2233,9 +2234,11 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Wofuer eine gemerkte Motivmaske gilt: Bild, Groesse der Auswahl und der Stand der
-        ''' Basis ohne Objekte. Aendert sich einer davon, wird das Motiv neu gesucht.</summary>
+        ''' Basis ohne Objekte, samt ausgeblendetem Hintergrund und ausgeblendeter Pixel-Ebene. Aendert
+        ''' sich einer davon, wird das Motiv neu gesucht.</summary>
         Private Function SalientSubjectKey(width As Integer, height As Integer, recipe As ImageAdjustments) As String
-            Return String.Join("|", _currentImagePath, width, height, ImageProcessor.ComputeBaseKey(recipe))
+            Return String.Join("|", _currentImagePath, width, height, recipe.BackgroundHidden, _pixelLayerHidden,
+                               ImageProcessor.ComputeBaseKey(recipe))
         End Function
 
         ''' <summary>Die Maske umgekehrt, als neues Alpha8 derselben Groesse.</summary>

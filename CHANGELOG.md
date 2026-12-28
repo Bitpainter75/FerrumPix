@@ -54,6 +54,9 @@
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.
 
+- **Object selection notices changes to layers.** After you moved, changed, hid or deleted a layer, the *Object* tool kept
+  working with the picture from before.
+
 - **Clicking a gradient mask no longer counts as a change.** A click without dragging left an empty undo step and cleared
   redo. A step is now added only once the gradient really moves. The same in the workspace for HDR, focus stacking and
   panorama.

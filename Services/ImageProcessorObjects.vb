@@ -79,6 +79,56 @@ Namespace Services
             canvas.Restore()
         End Sub
 
+        ''' <summary>Alles, was <see cref="ApplyAnnotations"/> aus dem Rezept liest und
+        ''' <see cref="ComputeBaseKey"/> nicht nennt: die Ebenen samt Reihenfolge und Gruppen, die
+        ''' Korrekturen in ihrem Stapel und der ausgeblendete Hintergrund. Beide zusammen bestimmen das
+        ''' Bild aus <see cref="RenderDisplayImage"/>; die Masken der Ebenen stehen schon im
+        ''' Basisschluessel. Leer ohne Ebenen und mit sichtbarem Hintergrund.
+        '''
+        ''' <para>Ausgenommen ist nur, was unten auf einen festen Wert gesetzt wird: reine Verwaltung ohne
+        ''' Wirkung auf die Bildpunkte. Ein neues Feld steht damit von selbst im Schluessel.</para></summary>
+        Friend Shared Function ComputeObjectStackKey(adj As ImageAdjustments) As String
+            If adj Is Nothing Then Return ""
+            Dim background = If(adj.BackgroundHidden, "hidden", "")
+            If adj.Annotations Is Nothing OrElse adj.Annotations.Count = 0 Then Return background
+
+            Dim stack As New ImageAdjustments()
+            Dim files As New List(Of String)()
+            For Each annotation In adj.Annotations
+                If annotation Is Nothing Then Continue For
+                Dim entry = annotation.Clone()
+                entry.CustomName = ""
+                entry.SourceFileName = ""
+                entry.WatermarkPresetName = ""
+                entry.IsLocked = False
+                entry.LockAspect = True
+                entry.IsPaintLayer = False
+                entry.LockTransparentPixels = False
+                stack.Annotations.Add(entry)
+                ' Der Inhalt einer Bildebene liegt in ihrer Datei; der Pfad allein nennt ihn nicht.
+                If Not String.IsNullOrEmpty(entry.ImagePath) Then files.Add(If(FileStamp.Read(entry.ImagePath)?.ToString(), "?"))
+            Next
+            For Each group In If(adj.AnnotationGroups, New List(Of AnnotationGroup)())
+                If group Is Nothing Then Continue For
+                Dim entry = group.Clone()
+                entry.Name = ""
+                entry.IsLocked = False
+                entry.IsCollapsed = False
+                stack.AnnotationGroups.Add(entry)
+            Next
+            For Each layer In If(adj.MaskedAdjustmentLayers, New List(Of MaskedAdjustmentLayer)())
+                If layer Is Nothing OrElse String.IsNullOrEmpty(layer.StackAboveAnnotationId) Then Continue For
+                Dim entry = layer.Clone()
+                entry.Name = ""
+                entry.IsLocked = False
+                entry.FromPreset = False
+                stack.MaskedAdjustmentLayers.Add(entry)
+            Next
+            Dim material = FpxService.SerializeAdjustments(stack) & "|" & String.Join(";", files)
+            Dim hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(material))
+            Return background & ":" & Convert.ToHexString(hash)
+        End Function
+
         ''' <summary>Messpunkt um das Zeichnen aller Objekte: der Teil der Vorschau nach der
         ''' Pixelkette, der noch ganz auf dem Prozessor rechnet. Ohne ihn war nicht zu sagen, ob
         ''' sich die Grafikkarte auch fuer die Objekte lohnt.</summary>
