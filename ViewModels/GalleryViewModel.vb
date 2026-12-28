@@ -716,16 +716,14 @@ Namespace ViewModels
             Set(value As String)
                 value = AppSettingsService.NormalizeGallerySortMode(value)
                 If _sortMode = value Then Return
+                ' Vor der Meldung: die Ansicht fragt auf sie hin nach der Zeitleiste. Die Gruppen und
+                ' die Zeitleiste entstehen aus der Sortierung, aber erst mit dem Ergebnis des Laufs
+                ' (SectionsAwaitSort).
+                _sectionsAwaitSort = True
                 Me.RaiseAndSetIfChanged(_sortMode, value)
                 Me.RaisePropertyChanged(NameOf(SortLabel))
                 Me.RaisePropertyChanged(NameOf(IsGroupDateStepVisible))
                 RaiseSortStateChanged()
-                ' Die Gruppen entstehen aus der Sortierung; eine andere Sortierung heisst andere Gruppen,
-                ' auch wenn dieselben Bilder in derselben Reihenfolge stehen bleiben. Gebaut werden sie
-                ' erst mit dem Ergebnis des Laufs (FinishFilterAndSort): ein grosser Bestand sortiert im
-                ' Hintergrund, und die neuen Gruppen auf der alten Reihenfolge waeren bis dahin
-                ' zehntausende Kopfzeilen.
-                _groupsAwaitSort = True
                 FilterAndSortInteractive()
                 AppSettingsService.SaveGallerySort(_sortMode, _sortAscending)
             End Set
@@ -10772,6 +10770,8 @@ Namespace ViewModels
             _allItems.Clear()
             Items.Clear()
             DisplayItems.Clear()
+            ' Mit dem Lauf faellt auch weg, worauf Gruppen und Zeitleiste warteten.
+            ReleaseAwaitedSections()
             SetOfflineView(False)
             UpdateStorageInfo()
 
@@ -12523,12 +12523,16 @@ Namespace ViewModels
             _filterSortVersion += 1
             ' Messpunkt um den GANZEN Lauf: er hat viele Aufrufer (Schub aus den Unterordnern,
             ' Abgleich, Stapel), und eine Stockung dahinter hatte bisher keinen Namen.
-            PerformanceTraceService.Measure("Galerie: filtern und sortieren",
-                Sub()
-                    Dim filteredList = PerformanceTraceService.Measure("Galerie: sieben",
-                        Function() ApplySimilarView(ApplyStackFocus(ComputeFilteredList(_allItems))))
-                    FinishFilterAndSort(filteredList, SortItems(filteredList))
-                End Sub)
+            Try
+                PerformanceTraceService.Measure("Galerie: filtern und sortieren",
+                    Sub()
+                        Dim filteredList = PerformanceTraceService.Measure("Galerie: sieben",
+                            Function() ApplySimilarView(ApplyStackFocus(ComputeFilteredList(_allItems))))
+                        FinishFilterAndSort(filteredList, SortItems(filteredList))
+                    End Sub)
+            Finally
+                ReleaseAwaitedSections()
+            End Try
         End Sub
 
         ''' <summary>Ab so vielen Elementen rechnen Filter- und Sortierwechsel im Hintergrund
@@ -12541,10 +12545,69 @@ Namespace ViewModels
         ''' uebernimmt sein Ergebnis nur, wenn inzwischen kein anderer begonnen hat.</summary>
         Private _filterSortVersion As Long
 
-        ''' <summary>Die Sortierung ist umgestellt, die Liste aber noch die alte: der naechste
-        ''' abgeschlossene Lauf baut die Gruppen neu, auch wenn die Reihenfolge gleich bleibt und
-        ''' <see cref="Items"/> deshalb nichts meldet.</summary>
-        Private _groupsAwaitSort As Boolean
+        Private _sectionsAwaitSort As Boolean
+
+        ''' <summary>Die Sortierung ist umgestellt, die Liste aber noch die alte. Bis zum Ergebnis
+        ''' bleiben Gruppen und Zeitleiste stehen, gleich wer einen Neuaufbau anstoesst: ein grosser
+        ''' Bestand sortiert im Hintergrund, und nach dem neuen Merkmal auf der alten Reihenfolge
+        ''' gebaut waeren es zehntausende Abschnitte.</summary>
+        Public ReadOnly Property SectionsAwaitSort As Boolean
+            Get
+                Return _sectionsAwaitSort
+            End Get
+        End Property
+
+        ''' <summary>Beendet das Warten und holt den Neuaufbau nach. Gerufen, sobald die neue Liste
+        ''' steht, und ebenso, wenn der Lauf scheitert oder sein Ordner verlassen wird.</summary>
+        Private Sub ReleaseAwaitedSections()
+            If Not _sectionsAwaitSort Then Return
+            _sectionsAwaitSort = False
+            RebuildSections()
+        End Sub
+
+        Private _sectionsRevision As Integer
+
+        ''' <summary>Zaehlt hoch, sobald die Abschnitte der Liste neu gebaut gehoeren, ohne dass
+        ''' <see cref="Items"/> das meldet: die Reihenfolge ist gleich geblieben. Die Ansicht baut
+        ''' daraufhin die Zeitleiste neu.</summary>
+        Public ReadOnly Property SectionsRevision As Integer
+            Get
+                Return _sectionsRevision
+            End Get
+        End Property
+
+        Private Sub RebuildSections()
+            InvalidateGroupLayout()
+            _sectionsRevision += 1
+            Me.RaisePropertyChanged(NameOf(SectionsRevision))
+        End Sub
+
+        ''' <summary>Nach Ordner: die Dateien, die mit ihrem Stapel in einem anderen Block stehen als
+        ''' dem ihres eigenen Ordners, je mit dem Schluessel dieses Blocks. Sonst leer.</summary>
+        Private _borrowedFolders As New Dictionary(Of ImageItem, String)()
+
+        ''' <summary>Erneuert <see cref="_borrowedFolders"/> nach dem Bilden der Stapel. True, wenn
+        ''' sich etwas geaendert hat: eine andere fuehrende Aufnahme oder ein aufgeloester Stapel
+        ''' kann den Block wechseln, ohne dass sich an der Reihenfolge der Kacheln etwas tut.</summary>
+        Private Function RefreshBorrowedFolders() As Boolean
+            Dim current As New Dictionary(Of ImageItem, String)()
+            If _sortMode = "Folder" Then
+                For Each stack In _stacks
+                    Dim leadKey = FolderOrder.KeyOf(stack.LeadShot.Primary)
+                    For Each file In stack.AllFiles()
+                        If FolderOrder.KeyOf(file) <> leadKey Then current(file) = leadKey
+                    Next
+                Next
+            End If
+            Dim before = _borrowedFolders
+            _borrowedFolders = current
+            If before.Count <> current.Count Then Return True
+            For Each entry In current
+                Dim key As String = Nothing
+                If Not before.TryGetValue(entry.Key, key) OrElse key <> entry.Value Then Return True
+            Next
+            Return False
+        End Function
 
         ''' <summary>Wie <see cref="FilterAndSort"/>, fuer die Stellen, an denen der Nutzer Filter,
         ''' Sortierung oder Suchtext umstellt: bei einem grossen Bestand laufen Sieben und Sortieren
@@ -12590,7 +12653,11 @@ Namespace ViewModels
                     Dim result = run.Result
                     Dispatcher.UIThread.Post(Sub()
                                                  If version <> _filterSortVersion Then Return
-                                                 FinishFilterAndSort(result.Filtered, result.Sorted)
+                                                 Try
+                                                     FinishFilterAndSort(result.Filtered, result.Sorted)
+                                                 Finally
+                                                     ReleaseAwaitedSections()
+                                                 End Try
                                              End Sub)
                 End Sub, TaskScheduler.Default)
         End Sub
@@ -12751,9 +12818,11 @@ Namespace ViewModels
             ' Nur melden, was sich geaendert hat (ReplaceAllMinimal): eine Ruecksetzung laesst das
             ' Raster jede sichtbare Kachel zurueckgeben und neu holen.
             PerformanceTraceService.Measure("Galerie: Liste austauschen", Sub() Items.ReplaceAllMinimal(stacked))
-            If _groupsAwaitSort Then
-                _groupsAwaitSort = False
-                InvalidateGroupLayout()
+            Dim foldersMoved = RefreshBorrowedFolders()
+            If _sectionsAwaitSort Then
+                ReleaseAwaitedSections()
+            ElseIf foldersMoved Then
+                RebuildSections()
             End If
             PerformanceTraceService.Measure("Galerie: Dateitypen der Filterleiste", AddressOf RefreshFileTypeFilterOptions)
             PerformanceTraceService.Measure("Galerie: Aufnahmedaten der Filterleiste", AddressOf RefreshShotFilterOptions)
@@ -13704,6 +13773,8 @@ Namespace ViewModels
                 If GroupEntries.Count > 0 Then GroupEntries.Clear()
                 Return
             End If
+            ' Der Vermerk bleibt stehen, ReleaseAwaitedSections stoesst den Aufbau nach.
+            If _sectionsAwaitSort Then Return
             EnsureGroupEntries()
         End Sub
 

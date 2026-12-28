@@ -35,6 +35,9 @@
 - **Fine edge for objects in a frame.** With the new *Fine edge* switch, a frame drawn with the *Object* tool follows fur
   and uneven borders more closely. It needs the *Select subject* model, takes longer and uses more memory. Off by default.
 
+- **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
+  with its name and path. Search results from the whole catalog show at a glance where the pictures are.
+
 ### Fixes
 
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
@@ -46,9 +49,6 @@
   original is gone. Print and collage ask first, and the viewer says in the footer that it shows the picture without its
   edits. Shares and the mobile page show a note instead of the unedited picture. If you save into the picture file itself
   in the editor, the unreadable file is kept next to it as *.fpxmp.other*.
-
-- **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
-  with its name and path. Search results from the whole catalog show at a glance where the pictures are.
 
 - **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
   with an unedited thumbnail or without its edited mark.
