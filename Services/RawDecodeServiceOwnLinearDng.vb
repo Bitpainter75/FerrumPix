@@ -21,6 +21,8 @@ Namespace Services
             ''' <see cref="HasCameraBaseOffset"/>.</summary>
             Public CameraBaseOffset As Double
             Public HasCameraBaseOffset As Boolean
+            ''' <summary>Der Pegelabgleich der Bezugsaufnahme in Stufen (LinearDngImage.SourceLevelEv); 0 ohne.</summary>
+            Public SourceLevelEv As Double
             ''' <summary>Halbe Gleitkommazahlen laut Herkunftsfeld; dann liest der eigene Leser
             ''' (<see cref="TryReadOwnFloat"/>).</summary>
             Public IsHalfFloat As Boolean
@@ -53,6 +55,7 @@ Namespace Services
                 info.HasCameraBaseOffset = Double.IsFinite(offset)
                 info.IsHalfFloat = LinearDngWriterService.IsHalfFloat(directories)
                 info.CameraBaseOffset = If(info.HasCameraBaseOffset, offset, 0.0)
+                info.SourceLevelEv = LinearDngWriterService.SourceLevelEvOf(directories)
             Catch
                 info = New OwnLinearDngInfo()
             End Try

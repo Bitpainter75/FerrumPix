@@ -154,7 +154,8 @@ Namespace Services
                 .Width = w, .Height = h, .Pixels = pixels,
                 .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
                 .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
-                .MetadataSourcePath = image.MetadataSourcePath, .CameraBaseOffset = image.CameraBaseOffset, .CameraName = image.CameraName}
+                .CameraBaseOffset = image.CameraBaseOffset, .SourceLevelEv = image.SourceLevelEv,
+                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath}
         End Function
 
         ''' <summary>Ein Ausschnitt aus der Mitte eines Kamera-RGB samt seinen Angaben; das ganze Bild, wenn
@@ -172,7 +173,8 @@ Namespace Services
                 .Width = w, .Height = h, .Pixels = pixels,
                 .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
                 .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
-                .MetadataSourcePath = image.MetadataSourcePath, .CameraBaseOffset = image.CameraBaseOffset, .CameraName = image.CameraName}
+                .CameraBaseOffset = image.CameraBaseOffset, .SourceLevelEv = image.SourceLevelEv,
+                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath}
         End Function
 
         ''' <summary>Entrauscht eine gelesene Aufnahme mit der Staerke der Reihe. Zurueck der Vermerk

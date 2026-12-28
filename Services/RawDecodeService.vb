@@ -4925,7 +4925,7 @@ Namespace Services
         ''' dabei um rund 2 %. Ohne Geometrie-Angleich misst ein Vergleich vor allem
         ''' Fehlregistrierung (WID_7643: 27,2 statt 15,9). FerrumPix baut die Objektivkorrektur
         ''' bewusst NICHT nach - siehe RAW_UND_FARBE.md.</summary>
-        Private Const BaseExposureEv As Double = 0.5
+        Friend Const BaseExposureEv As Double = 0.5
         Private Const BlackSubtraction As Double = 0.003
 
         ''' <summary>Tontabellen je Grundbelichtung. Frueher gab es genau EINE, weil die
@@ -6229,8 +6229,17 @@ Namespace Services
         ''' Weisspunkt verfehlt (<see cref="CanonSmallRawLevelEv"/>), unabhaengig von der Einstellung zur
         ''' Kameratabelle: das behebt einen Pegel und gleicht keine Kamera an.</summary>
         Private Shared Function BaseExposureForDevelopment(path As String, chdkVersion As Integer) As Double
-            Dim levelEv = If(chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion, CanonSmallRawLevelEv(path), 0.0)
-            Return CameraBaseExposureForDevelopment(path, chdkVersion) + levelEv
+            Return CameraBaseExposureForDevelopment(path, chdkVersion) + SourceLevelEvFor(path, chdkVersion)
+        End Function
+
+        ''' <summary>Der Pegelabgleich einer Datei in Stufen: bei einer verkleinerten Canon-RAW aus ihrem
+        ''' Weisspunkt (ab der Fassung 1), bei einer eigenen linearen DNG der ihrer Bezugsaufnahme aus dem
+        ''' Herkunftsfeld. An der Fassung haengt er bei der DNG nicht: eine ohne die Angabe hat
+        ''' keinen und entwickelt mit 0, wie sie immer entwickelt hat.</summary>
+        Private Shared Function SourceLevelEvFor(path As String, chdkVersion As Integer) As Double
+            Dim own = OwnLinearDngInfoOf(path)
+            If own.IsOwn Then Return own.SourceLevelEv
+            Return If(chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion, CanonSmallRawLevelEv(path), 0.0)
         End Function
 
         ''' <summary>Der Anteil von <see cref="BaseExposureForDevelopment"/>, der an der Kamera haengt.
@@ -6568,8 +6577,10 @@ Namespace Services
                 End If
                 ' EINE EIGENE LINEARE DNG (LinearDngWriterService) traegt im Feld auch ihren Kopfraum.
                 ' Den rechnet der Decode ueber die Normierung (OwnLinearDngHeadroomStops); in den Regler
-                ' gehoert nur die Stufe der Bezugsaufnahme.
-                stops = DeclaredBaselineExposure(ifd0, LinearDngWriterService.HeadroomStopsOf(verzeichnisse))
+                ' gehoert nur die Stufe der Bezugsaufnahme. Ebenso den Anteil der Kamera, den das
+                ' Herkunftsfeld nennt: ihn rechnet die Grundbelichtung (BaseExposureForDevelopment).
+                stops = DeclaredBaselineExposure(ifd0, LinearDngWriterService.HeadroomStopsOf(verzeichnisse),
+                                                 LinearDngWriterService.BaselineCameraBaseOf(verzeichnisse))
             Catch
                 ' Eine unlesbare Datei sagt nichts - dann sagt sie eben nichts. Nie raten.
                 stops = 0.0
@@ -6591,13 +6602,24 @@ Namespace Services
         ''' ausgeglichen.</para>
         '''
         ''' <para><paramref name="headroomStops"/>: der Kopfraum einer eigenen linearen DNG, abgezogen vor
-        ''' der Begrenzung; bei jeder anderen Datei 0.</para></summary>
+        ''' der Begrenzung; bei jeder anderen Datei 0.</para>
+        '''
+        ''' <para><paramref name="cameraBase"/>: der Anteil der Kamera, den eine eigene lineare DNG im Feld
+        ''' mitfuehrt, ebenso abgezogen; 0 bei jeder anderen Datei und bei einer eigenen, deren Herkunftsfeld
+        ''' ihn nicht nennt. Gerundet auf die sechs Stellen der Datei: heraus kommt genau die Stufe, die
+        ''' ohne den Anteil im Feld stuende.</para></summary>
         Private Shared Function DeclaredBaselineExposure(ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
-                                                         Optional headroomStops As Integer = 0) As Double
+                                                         Optional headroomStops As Integer = 0,
+                                                         Optional cameraBase As Double = 0.0) As Double
             Dim value As Single
             If ifd0 Is Nothing OrElse
                Not MetadataExtractor.DirectoryExtensions.TryGetSingle(ifd0, BaselineExposureTag, value) OrElse
                Single.IsNaN(value) OrElse Single.IsInfinity(value) Then Return 0.0
+            If cameraBase <> 0.0 Then
+                Dim exact As Double
+                If Not MetadataExtractor.DirectoryExtensions.TryGetDouble(ifd0, BaselineExposureTag, exact) Then exact = value
+                value = CSng(Math.Round(exact - cameraBase, 6))
+            End If
             Return Math.Max(-BaselineExposureLimit, Math.Min(BaselineExposureLimit, CDbl(value) - Math.Max(0, headroomStops)))
         End Function
 

@@ -40,7 +40,8 @@ Namespace Services
         Public Property Make As String = ""
         Public Property Model As String = ""
         ''' <summary>Die Grundhelligkeit, die die Bezugsaufnahme selbst nennt, in Blendenstufen
-        ''' (RawDecodeService.BaselineExposureStops). Der Kopfraum kommt beim Schreiben dazu.</summary>
+        ''' (RawDecodeService.BaselineExposureStops). Kopfraum und Anteil der Kamera
+        ''' (<see cref="BaselineCameraBase"/>) kommen beim Schreiben dazu.</summary>
         Public Property BaselineExposure As Double
         ''' <summary>Die Datei, aus der Aufnahmedaten und Ort uebernommen werden, oder leer.</summary>
         Public Property MetadataSourcePath As String = ""
@@ -65,6 +66,11 @@ Namespace Services
         ''' Eintrag und kaeme anders hell heraus als ihre Quelle
         ''' (RawDecodeService.CameraBaseExposureForDevelopment).</summary>
         Public Property CameraBaseOffset As Double = Double.NaN
+        ''' <summary>Der Pegelabgleich der Bezugsaufnahme in Blendenstufen, den ihre Entwicklung zur
+        ''' Grundbelichtung rechnet und der nicht in den Bildpunkten steckt (verkleinerte Canon-RAW,
+        ''' RawDecodeService.CanonSmallRawLevelEv); 0 bei jeder anderen. Getrennt von
+        ''' <see cref="CameraBaseOffset"/>, weil er auch bei ausgeschalteter Kameratabelle gilt.</summary>
+        Public Property SourceLevelEv As Double
         ''' <summary>Die Kamera der Bezugsaufnahme als "Marke|Modell", wie LibRaw sie vereinheitlicht;
         ''' leer, wenn unbekannt. Unter diesem Namen stehen die Tabellen fuer Farbe und Tiefen. Aus
         ''' <see cref="Model"/> allein findet LibRaw ihn in einer DNG nicht immer: manche Kamera nennt sich in
@@ -73,6 +79,18 @@ Namespace Services
         Public Property CameraName As String = ""
         ''' <summary>Stichwoerter fuer dc:subject im XMP der Datei; leer ohne.</summary>
         Public Property Keywords As New List(Of String)()
+
+        ''' <summary>Die Grundbelichtung der Bezugsaufnahme, die BaselineExposure in der Datei mitfuehrt,
+        ''' damit andere Programme die DNG so hell zeigen wie ihre Quelle: wie mit eingeschalteter
+        ''' Kameratabelle, samt Pegelabgleich, auf die sechs Stellen der Datei gerundet. 0 ohne Angabe
+        ''' zur Kamera. Der eigene Leser zieht sie wieder ab (LinearDngWriterService.BaselineCameraBaseOf),
+        ''' er rechnet sie selbst.</summary>
+        Friend ReadOnly Property BaselineCameraBase As Double
+            Get
+                If Not Double.IsFinite(CameraBaseOffset) OrElse Not Double.IsFinite(SourceLevelEv) Then Return 0.0
+                Return Math.Round(RawDecodeService.BaseExposureEv + CameraBaseOffset + SourceLevelEv, 6)
+            End Get
+        End Property
 
         ''' <summary>Alle Angaben ohne die Bildpunkte, damit diese frei werden koennen.</summary>
         Friend Function WithoutPixels() As LinearDngImage
@@ -105,6 +123,11 @@ Namespace Services
     ''' <c>headroomStops</c> = H steht das Weiss der Bezugsaufnahme bei WhiteLevel / 2^H, und
     ''' BaselineExposure traegt H zusaetzlich, damit die Mitteltoene wie bei der Bezugsaufnahme
     ''' herauskommen. Werte ueber 2^H werden abgeschnitten.
+    '''
+    ''' DIE GRUNDBELICHTUNG DER KAMERA steckt ebenfalls in BaselineExposure
+    ''' (<see cref="LinearDngImage.BaselineCameraBase"/>), damit andere Programme die Datei so hell zeigen
+    ''' wie ihre Quelle. Das Herkunftsfeld nennt den Anteil, und der eigene Leser zieht ihn ab, weil er die
+    ''' Grundbelichtung selbst rechnet; ohne die Angabe zieht er nichts ab.
     '''
     ''' DIE WERTE IN DER DATEI, gemessen an LibRaws Lesern (M0 im Plan): 16 Bit Ganzzahl bleibt
     ''' unveraendert; Gleitkomma wandelt LibRaw beim Lesen in Ganzzahl (convertFloatToInt) und schneidet
@@ -598,6 +621,9 @@ Namespace Services
             Dim bits = If(sampleFormat = LinearDngSampleFormat.Float32, 32, 16)
             Dim make = If(image.Make, "").Trim()
             Dim model = If(image.Model, "").Trim()
+            ' Ein Wert je Kanal: mit nur einem verwerfen manche Programme das Feld und nehmen die Vorgabe,
+            ' bei Gleitkomma 1, und das Bild ist ganz ausgefressen.
+            Dim white = If(isFloat, CLng(FloatWhiteLevel), 65535L)
             Dim fields As New List(Of GeotagService.TiffField) From {
                 LongField(TagNewSubFileType, {0L}, littleEndian),
                 LongField(TagImageWidth, {CLng(image.Width)}, littleEndian),
@@ -613,11 +639,11 @@ Namespace Services
                 ByteField(TagXmp, System.Text.Encoding.UTF8.GetBytes(BuildXmp(image, sampleFormat, headroomStops))),
                 ByteField(TagDngVersion, {1, 4, 0, 0}),
                 ByteField(TagDngBackwardVersion, If(isFloat, New Byte() {1, 4, 0, 0}, New Byte() {1, 1, 0, 0})),
-                AsciiField(TagUniqueCameraModel, If((make & " " & model).Trim().Length = 0, "FerrumPix", (make & " " & model).Trim())),
-                LongField(TagWhiteLevel, {If(isFloat, CLng(FloatWhiteLevel), 65535L)}, littleEndian),
+                AsciiField(TagUniqueCameraModel, DngCameraModelName.For(image.CameraName, make, model)),
+                LongField(TagWhiteLevel, {white, white, white}, littleEndian),
                 SignedRationalField(TagColorMatrix1, image.ColorMatrix, littleEndian),
                 RationalField(TagAsShotNeutral, image.AsShotNeutral, littleEndian),
-                SignedRationalField(TagBaselineExposure, {image.BaselineExposure + headroomStops}, littleEndian),
+                SignedRationalField(TagBaselineExposure, {image.BaselineExposure + headroomStops + image.BaselineCameraBase}, littleEndian),
                 ShortField(TagCalibrationIlluminant1, {IlluminantD65}, littleEndian)
             }
             If tiled Then
@@ -667,6 +693,12 @@ Namespace Services
             If Not String.IsNullOrEmpty(image.Denoise) Then text.Append(" fplin:Denoise=""").Append(Escape(image.Denoise)).Append("""")
             If Double.IsFinite(image.CameraBaseOffset) Then
                 text.Append(" fplin:CameraBaseOffset=""").Append(image.CameraBaseOffset.ToString("R", inv)).Append("""")
+            End If
+            If Double.IsFinite(image.SourceLevelEv) AndAlso image.SourceLevelEv <> 0.0 Then
+                text.Append(" fplin:SourceLevelEv=""").Append(image.SourceLevelEv.ToString("R", inv)).Append("""")
+            End If
+            If image.BaselineCameraBase <> 0.0 Then
+                text.Append(" fplin:BaselineCameraBase=""").Append(image.BaselineCameraBase.ToString("R", inv)).Append("""")
             End If
             If Not String.IsNullOrEmpty(image.CameraName) Then text.Append(" fplin:CameraName=""").Append(Escape(image.CameraName)).Append("""")
             text.Append(" fplin:Recipe=""").Append(Escape(image.Recipe)).Append("""")
@@ -817,6 +849,38 @@ Namespace Services
                 Return Double.NaN
             End Try
             Return Double.NaN
+        End Function
+
+        ''' <summary>Der Pegelabgleich der Bezugsaufnahme in Stufen, wie das Herkunftsfeld ihn nennt
+        ''' (<see cref="LinearDngImage.SourceLevelEv"/>); 0 ohne.</summary>
+        Friend Shared Function SourceLevelEvOf(directories As IEnumerable(Of MetadataExtractor.Directory)) As Double
+            Return OwnStopsOf(directories, "SourceLevelEv")
+        End Function
+
+        ''' <summary>Der Anteil der Kamera, der in BaselineExposure steckt, wie das Herkunftsfeld ihn nennt
+        ''' (<see cref="LinearDngImage.BaselineCameraBase"/>); 0 ohne, dann fuehrt das Feld nur die Stufe
+        ''' der Aufnahme und den Kopfraum.</summary>
+        Friend Shared Function BaselineCameraBaseOf(directories As IEnumerable(Of MetadataExtractor.Directory)) As Double
+            Return OwnStopsOf(directories, "BaselineCameraBase")
+        End Function
+
+        ''' <summary>Eine Angabe des Herkunftsfelds in Blendenstufen; 0 bei jeder anderen Datei, ohne sie
+        ''' und bei einem Wert ausserhalb des Moeglichen.</summary>
+        Private Shared Function OwnStopsOf(directories As IEnumerable(Of MetadataExtractor.Directory), name As String) As Double
+            If directories Is Nothing Then Return 0.0
+            Try
+                For Each xmp In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim meta = xmp.XmpMeta
+                    If String.IsNullOrEmpty(meta?.GetProperty(OwnNamespace, "Version")?.Value) Then Continue For
+                    Dim value As Double
+                    If Double.TryParse(meta.GetProperty(OwnNamespace, name)?.Value, Globalization.NumberStyles.Float,
+                                       Globalization.CultureInfo.InvariantCulture, value) AndAlso Math.Abs(value) <= 10.0 Then Return value
+                    Return 0.0
+                Next
+            Catch
+                Return 0.0
+            End Try
+            Return 0.0
         End Function
 
         ''' <summary>Die Kamera der Bezugsaufnahme als "Marke|Modell", wie das Herkunftsfeld sie nennt

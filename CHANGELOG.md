@@ -50,6 +50,14 @@
 - **More programs can show FerrumPix DNG files.** Some simple image viewers refused to open focus stacks, HDR pictures,
   panoramas and linear DNGs saved with FerrumPix. New files now also contain a small picture these viewers can read.
 
+- **DNG files from FerrumPix look right in other raw developers.** HDR pictures and panoramas could appear completely
+  blown out there. They, focus stacks and linear DNGs could also be too dark or too bright and show different colors than
+  the original photos. This applies to newly saved files; merge existing HDR pictures and panoramas again if you want to
+  open them in another program. In FerrumPix, your existing files and their edits look the same as before.
+
+- **Linear DNGs from small Canon RAW files keep their brightness.** Files made from the camera's reduced sizes, mRAW and
+  sRAW, came out brighter or darker than the RAW file itself.
+
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.

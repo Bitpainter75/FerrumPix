@@ -88,6 +88,9 @@ Namespace Services
             ' beim Oeffnen; fehlte das Feld, bekaeme die DNG nach spaeterem Einschalten den Wert einer
             ' Kamera-DNG ohne Eintrag und kaeme bis 0,26 EV anders heraus als ihre Quelle.
             result.CameraBaseOffset = CameraBaseExposureForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion, assumeTable:=True) - BaseExposureEv
+            ' Der Pegelabgleich einer verkleinerten Canon-RAW steckt nicht in den Bildpunkten; ohne ihn
+            ' kaeme die DNG anders hell heraus als ihre Quelle.
+            result.SourceLevelEv = SourceLevelEvFor(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
             Dim facts = ReadFileMetadata(path)
             If Not String.IsNullOrWhiteSpace(facts?.NormalizedModel) Then
                 result.CameraName = facts.NormalizedMake.Trim() & "|" & facts.NormalizedModel.Trim()
