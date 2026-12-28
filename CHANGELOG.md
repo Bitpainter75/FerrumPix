@@ -21,6 +21,12 @@
 - **Object selection catches the whole object more often.** *How much to select* has a new default, *Automatic*, which
   chooses between *Middle* and *Whole* by itself. The three fixed steps are still there.
 
+### Fixes
+
+- **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
+  and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
+  again.
+
 ## 1.0.7
 
 ### Changes

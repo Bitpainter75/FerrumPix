@@ -4134,6 +4134,8 @@ Namespace ViewModels
             _selectedLayerRow = _layerRows.FirstOrDefault(Function(r) r.AdjustmentLayer IsNot Nothing AndAlso r.AdjustmentLayer.Id = _selectedMaskedAdjustmentLayerId)
             RaiseLayerPanelSelectionChanged()
             RaiseMultiSelectionChanged()
+            ' Die fuehrende Ebene kann gewechselt haben oder weggefallen sein, und mit ihr der Verlauf.
+            RaiseGradientPropertiesChanged()
         End Sub
 
         ''' <summary>Umschalt+Klick auf eine Korrekturebene: Bereich von der aktuellen bis zu dieser.</summary>
@@ -7082,6 +7084,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GradientRadiusRatio))
             Me.RaisePropertyChanged(NameOf(GradientInverted))
             Me.RaisePropertyChanged(NameOf(GradientTwoSided))
+            ' Ohne markierten Verlauf entscheidet der Modus, ob es Stauchung oder Beidseitig gibt.
+            Me.RaisePropertyChanged(NameOf(ShowRadialRatioControl))
             Me.RaisePropertyChanged(NameOf(ShowTwoSidedControl))
             Me.RaisePropertyChanged(NameOf(SelectionFeather))
         End Sub
@@ -29213,6 +29217,9 @@ Namespace ViewModels
             ' der wiederhergestellten Maske. Bei einer gemalten Maske ohne Bindung räumt derselbe
             ' Aufruf das Overlay korrekt ab.
             PublishMaskBrushOverlay(nurWennSichtbar:=True)
+            ' Der Schritt tauscht den ganzen Maskenbestand: Regler und Bestandteilliste des Verlaufs
+            ' lesen danach aus einer anderen Maske.
+            RaiseGradientPropertiesChanged()
             ForgetSubjectObjectsAfterHistoryStep()
             Me.RaisePropertyChanged(NameOf(CanUndo))
             Me.RaisePropertyChanged(NameOf(CanRedo))
@@ -29467,6 +29474,9 @@ Namespace ViewModels
             ' der wiederhergestellten Maske. Bei einer gemalten Maske ohne Bindung räumt derselbe
             ' Aufruf das Overlay korrekt ab.
             PublishMaskBrushOverlay(nurWennSichtbar:=True)
+            ' Der Schritt tauscht den ganzen Maskenbestand: Regler und Bestandteilliste des Verlaufs
+            ' lesen danach aus einer anderen Maske.
+            RaiseGradientPropertiesChanged()
             ForgetSubjectObjectsAfterHistoryStep()
             Me.RaisePropertyChanged(NameOf(CanUndo))
             Me.RaisePropertyChanged(NameOf(CanRedo))
@@ -30640,6 +30650,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(LutStrength))
             Me.RaisePropertyChanged(NameOf(HasLutApplied))
             RaiseCropPropertiesChanged()
+            ' Die Masken sind oben mit weggefallen, also auch der bediente Verlauf.
+            RaiseGradientPropertiesChanged()
             RaiseResetButtonStateChanged()
             ' Der Anker der GÜLTIGEN Datei, nachdem er oben mitgelöscht wurde. Hier und nicht nur
             ' im Öffnungsweg, damit auch ein „alles zurücksetzen" am offenen Bild den
