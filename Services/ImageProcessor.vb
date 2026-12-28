@@ -492,15 +492,18 @@ Namespace Services
         ''' <param name="withDeep">Fuer die Ausgabe in 16 Bit: das Ergebnis traegt sein tiefes Bild als
         ''' Begleiter (ImageProcessorDeep.vb), wenn die Quelle eine RAW ist und die Kette es bis ans
         ''' Ende mitrechnet. Der Aufrufer gibt es mit DropDeep frei, bevor er das Bild freigibt.</param>
+        ''' <param name="refuseUnreadable">Nothing liefern, wenn neben der Datei eine Bearbeitung liegt, die
+        ''' sich nicht lesen laesst. Fuer jeden Weg, der ein Bild AUSGIBT: ohne das kaeme es still
+        ''' unbearbeitet heraus. Eine Vorschau laesst es aus und zeigt die Quelle.</param>
         Friend Shared Function DecodeDevelopedForOutput(path As String, Optional developRaw As Boolean = True,
                                                         Optional applyPendingBaked As Boolean = False,
-                                                        Optional withDeep As Boolean = False) As SKBitmap
+                                                        Optional withDeep As Boolean = False,
+                                                        Optional refuseUnreadable As Boolean = False) As SKBitmap
             If FpxService.IsFpx(path) Then Return RenderFpxFullResolution(path)
 
             Dim rezept As ImageAdjustments = Nothing
-            If RawSidecarService.HasRecipeBeside(path) Then
-                rezept = RawSidecarService.TryRead(path)
-            End If
+            If RawSidecarService.ReadRecipeBeside(path, rezept) = RawSidecarService.SidecarReadResult.Unreadable AndAlso
+               refuseUnreadable Then Return Nothing
 
             ' Ohne Rezept die rohe Quelle, mit Rezept der Decode fuer die Kette (mit der Belichtung
             ' in der RAW-Stufe).

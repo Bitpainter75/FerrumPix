@@ -15540,6 +15540,9 @@ Namespace ViewModels
 
                 ' Dieselbe Frage wie vor dem Drucken, aus demselben Grund: was hier gerechnet wird,
                 ' laeuft ohne Rueckfrage durch, und Minuten je Bild will niemand ungefragt.
+                Dim unreadableAnswer = Await _mainVm.AskUnreadableRecipesAsync(paths)
+                If Not unreadableAnswer.HasValue Then Return
+                options.AllowUnreadableRecipes = unreadableAnswer.Value
                 options.ApplyPendingBakedOperations = Await _mainVm.AskApplyPendingBakedAsync(paths)
 
                 IsCollageDialogOpen = False
@@ -15547,6 +15550,7 @@ Namespace ViewModels
                 CollagePreviewImage = Nothing
                 StatusText = LocalizationService.T("Collage wird erstellt...")
                 Dim ok = Await Task.Run(Function() CollageService.SaveCollage(paths, options))
+                _mainVm.ReportUnreadableOutput(options.UnreadableSources)
                 StatusText = If(ok, $"Collage gespeichert: {IO.Path.GetFileName(target)}", "Collage konnte nicht erstellt werden")
                 ' 16 Bit gewaehlt, 8 geschrieben: das darf nicht nur im Protokoll stehen.
                 If ok AndAlso options.BitDepth = 16 AndAlso options.WrittenBitDepth <> 16 Then
@@ -15905,12 +15909,26 @@ Namespace ViewModels
         ''' (RewriteImagesInPlaceAsync mit bakesRecipe), sonst kaeme es beim naechsten Oeffnen doppelt.
         '''
         ''' .fpx bleibt aussen vor: dort rendert SaveImage das Buendel bereits aus Basisbild und
-        ''' Rezept - ein zweites Mal angewandt kaeme die Bearbeitung doppelt.</summary>
+        ''' Rezept - ein zweites Mal angewandt kaeme die Bearbeitung doppelt.
+        '''
+        ''' NOTHING HEISST: NICHT SCHREIBEN. Neben der Datei liegt eine Bearbeitung, die sich nicht
+        ''' lesen laesst. Der Stapel laesst das Bild dann aus und nennt es am Ende
+        ''' (<see cref="NoteBatchUnreadable"/>), statt es still ohne die Bearbeitung auszugeben.</summary>
         Private Shared Function BatchBaseAdjustments(sourcePath As String) As ImageAdjustments
-            If RawSidecarService.HasRecipeBeside(sourcePath) Then
-                Dim rezept = RawSidecarService.TryRead(BatchRecipeSource(sourcePath))
-                If rezept IsNot Nothing Then Return rezept
-            End If
+            Dim source = BatchRecipeSource(sourcePath)
+            Dim recipe As ImageAdjustments = Nothing
+            Select Case RawSidecarService.ReadRecipeBeside(source, recipe)
+                Case RawSidecarService.SidecarReadResult.Read
+                    Return recipe
+                Case RawSidecarService.SidecarReadResult.Unreadable
+                    NoteBatchUnreadable(source)
+                    Return Nothing
+            End Select
+            Return BatchStartAdjustments(sourcePath)
+        End Function
+
+        ''' <summary>Die Startwerte einer Quelle ohne Bearbeitung im Stapel.</summary>
+        Private Shared Function BatchStartAdjustments(sourcePath As String) As ImageAdjustments
             ' Eine RAW ohne Rezept kommt mit denselben Startwerten aus dem Stapel wie aus dem Editor -
             ' aber nur, wenn der Stapel sie auch ENTWICKELT. Die eingebettete Vorschau hat die Kamera
             ' schon entrauscht.
@@ -16358,6 +16376,7 @@ Namespace ViewModels
             ' Was nicht geschrieben wurde, wird am Ende genannt. Frueher fiel eine unlesbare .fpxmp
             ' still heraus, und die Schlusszahl war der einzige Hinweis.
             Dim unreadable As New List(Of String)()
+            Dim newerVersion As New List(Of String)()
             Dim failed As New List(Of String)()
             Try
                 _mainVm.BeginBusyOverlay(BatchProgressText())
@@ -16368,7 +16387,11 @@ Namespace ViewModels
                             Case RawSidecarService.ModifyRecipeResult.Written
                                 changedCount += 1
                             Case RawSidecarService.ModifyRecipeResult.Unreadable
-                                unreadable.Add(RawSidecarService.SidecarPathFor(source))
+                                If RawSidecarService.IsFromNewerVersion(source) Then
+                                    newerVersion.Add(RawSidecarService.SidecarPathFor(source))
+                                Else
+                                    unreadable.Add(RawSidecarService.SidecarPathFor(source))
+                                End If
                             Case Else
                                 failed.Add(RawSidecarService.SidecarPathFor(source))
                         End Select
@@ -16385,11 +16408,7 @@ Namespace ViewModels
             ' sie schliesst, und der Stapel muss nicht auf ihn warten, um seine Zahl zu melden.
             ' Die Zahl nennt alle, die Liste die ersten zehn: ein Stapel ueber einen ganzen Ordner
             ' gaebe sonst eine Meldung, die nicht mehr auf den Schirm passt.
-            If unreadable.Count > 0 Then
-                _mainVm.ReportFileWarning(String.Join(ControlChars.Lf,
-                    {String.Format(LocalizationService.T("{0} Datei(en) ausgelassen: die Begleitdatei ließ sich nicht lesen und bleibt unverändert."), unreadable.Count)}.
-                    Concat(unreadable.Take(10))))
-            End If
+            ReportUnreadableRecipes(unreadable.Take(10).ToList(), unreadable.Count, newerVersion.Take(10).ToList(), newerVersion.Count)
             If failed.Count > 0 Then
                 _mainVm.ReportFileWarning(String.Join(ControlChars.Lf,
                     {String.Format(LocalizationService.T("{0} Begleitdatei(en) ließen sich nicht schreiben."), failed.Count)}.
@@ -16521,6 +16540,7 @@ Namespace ViewModels
                              ' Auf dem .fpxmp-Rezept aufsetzen, falls es eines gibt - die
                              ' Groessenfelder gehoeren dem Stapel und ueberschreiben es dort.
                              Dim adj = BatchBaseAdjustments(source)
+                             If adj Is Nothing Then Return False
                              SetBatchResizeStep(adj, New ImageAdjustments With {
                                  .ResizeWidth = resize.Width,
                                  .ResizeHeight = resize.Height,
@@ -16563,7 +16583,7 @@ Namespace ViewModels
             Dim uploadedCount = 0
 
             If resize.Overwrite Then
-                Dim localTargets = localItems.Where(Function(i) File.Exists(i.FilePath)).Select(Function(i) i.FilePath).ToList()
+                Dim localTargets = PresentBatchItems(localItems).Select(Function(i) i.FilePath).ToList()
                 ' Der Schreiber setzt auf dem Rezept auf (BatchBaseAdjustments): danach steckt es in
                 ' den Bildpunkten und wird geraeumt.
                 changedCount = Await RewriteImagesInPlaceAsync(localTargets, writer, bakesRecipe:=True)
@@ -16781,6 +16801,7 @@ Namespace ViewModels
                              ' Rezept als Grundlage, der Look kommt oben drauf - und zwar nur mit
                              ' den Reglern, die er wirklich setzt (siehe MergeNonDefault...).
                              Dim adj = BatchBaseAdjustments(source)
+                             If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                              adj.MergeNonDefaultPixelAdjustmentsFrom(adjustmentsTemplate)
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
@@ -16826,13 +16847,14 @@ Namespace ViewModels
             Dim uploadedCount = 0
 
             If result.Overwrite Then
-                Dim localPaths = localItems.Where(Function(i) File.Exists(i.FilePath)).Select(Function(i) i.FilePath).ToList()
+                Dim presentItems = PresentBatchItems(localItems)
+                Dim localPaths = presentItems.Select(Function(i) i.FilePath).ToList()
                 ' Was seine Bearbeitung neben sich traegt oder tragen soll, bekommt sein Rezept
                 ' (RawSidecarService.WritesRecipe), alle anderen neue Bilddaten - in einem Lauf.
                 ' Mit dem Schluessel der Kachel: eine zusaetzliche Variante bekommt die Anpassungen
                 ' in IHR Rezept, nicht in das der Standardvariante.
-                Dim recipePaths = localItems.
-                    Where(Function(i) File.Exists(i.FilePath) AndAlso RawSidecarService.WritesRecipe(i.FilePath)).
+                Dim recipePaths = presentItems.
+                    Where(Function(i) RawSidecarService.WritesRecipe(i.FilePath)).
                     Select(Function(i) i.ItemPath).ToList()
                 Dim pixelPaths = localPaths.Where(Function(p) Not RawSidecarService.WritesRecipe(p)).ToList()
                 changedCount = Await RewriteImagesInPlaceAsync(pixelPaths, writer)
@@ -17046,7 +17068,12 @@ Namespace ViewModels
             Await Task.Run(Sub()
                                For Each source In paths
                                    If BatchWasCancelled() Then Exit For
-                                   Dim adj = BatchBaseAdjustments(source)
+                                   ' Nur eine Messung: eine nicht lesbare Bearbeitung vermerkt erst der Schreiber.
+                                   Dim adj As ImageAdjustments = Nothing
+                                   Select Case RawSidecarService.ReadRecipeBeside(source, adj)
+                                       Case RawSidecarService.SidecarReadResult.Unreadable : Continue For
+                                       Case RawSidecarService.SidecarReadResult.Missing : adj = BatchStartAdjustments(source)
+                                   End Select
                                    Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                                    If replacePixelAdjustments Then
                                        ApplyPastedPixelAdjustments(adj, template, entries)
@@ -17104,8 +17131,8 @@ Namespace ViewModels
                 Return
             End If
 
-            Dim targets = items.Where(AddressOf CanPasteAdjustments).
-                Where(Function(i) File.Exists(i.FilePath)).ToList()
+            Dim candidates = items.Where(AddressOf CanPasteAdjustments).ToList()
+            Dim targets = candidates.Where(Function(i) File.Exists(i.FilePath)).ToList()
             If targets.Count = 0 Then
                 StatusText = LocalizationService.T("Auf diese Bilder lassen sich keine Anpassungen einfügen.")
                 Return
@@ -17142,6 +17169,9 @@ Namespace ViewModels
             End If
 
             Dim cancel = BeginBatchRun(targets.Count)
+            For Each gone In candidates.Except(targets)
+                _batchMissing.Enqueue(gone.FilePath)
+            Next
             Try
                 StatusText = LocalizationService.T("Wende Anpassungen an...")
                 ' VOR dem Schreiben: ein JPG wird gleich ueberschrieben und waere danach schon umgekehrt.
@@ -17150,6 +17180,7 @@ Namespace ViewModels
                 Dim quality = AppSettingsService.Load().JpgSaveQuality
                 Dim writer = Function(source As String, target As String)
                                  Dim adj = BatchBaseAdjustments(source)
+                                 If adj Is Nothing Then Return False
                                  applyGeometry(adj, source)
                                  Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                                  ApplyPastedPixelAdjustments(adj, template, entries)
@@ -17623,6 +17654,7 @@ Namespace ViewModels
                              ' Das Wasserzeichen kommt ZUSAETZLICH auf die vorhandene Bearbeitung -
                              ' Objekte aus dem Rezept bleiben stehen.
                              Dim adj = BatchBaseAdjustments(source)
+                             If adj Is Nothing Then Return False
                              adj.Annotations.Add(annotation.Clone())
                              ' Fehlende Quelle: siehe ResizeImageItemsCoreAsync.
                              Dim outcome As New ImageProcessor.SaveOutcome()
@@ -17650,7 +17682,7 @@ Namespace ViewModels
             Dim uploadedCount = 0
 
             If result.Overwrite Then
-                Dim localTargets = localItems.Where(Function(i) File.Exists(i.FilePath)).Select(Function(i) i.FilePath).ToList()
+                Dim localTargets = PresentBatchItems(localItems).Select(Function(i) i.FilePath).ToList()
                 ' Wie beim Verkleinern: das Rezept geht mit in die Bildpunkte und wird geraeumt.
                 changedCount = Await RewriteImagesInPlaceAsync(localTargets, writer, bakesRecipe:=True)
                 uploadedCount = Await ProcessImmichBatchItemsAsync(immichItems, writer,
@@ -17813,6 +17845,9 @@ Namespace ViewModels
             _batchFilesTotal = Math.Max(0, total)
             _batchTilesDone = 0
             _batchTilesTotal = 0
+            _batchUnreadable.Clear()
+            _batchNewerVersion.Clear()
+            _batchMissing.Clear()
             _batchCancellation = _mainVm.BeginBusyOverlayCancellation()
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
@@ -17900,11 +17935,85 @@ Namespace ViewModels
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) nicht geändert, Hochskalieren fehlgeschlagen."), notUpscaled.Unchanged.Count)
                 _mainVm.ReportFileWarning(NotReplacedMessage(notUpscaled.Unchanged))
             End If
+            Dim unreadable = DrainBatchQueue(_batchUnreadable)
+            Dim newerVersion = DrainBatchQueue(_batchNewerVersion)
+            Dim missing = DrainBatchQueue(_batchMissing)
+            Dim leftOut = unreadable.Count + newerVersion.Count + missing.Count
+            If leftOut > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} Datei(en) ausgelassen."), leftOut)
+                ReportUnreadableRecipes(FirstFileNames(unreadable), unreadable.Count, FirstFileNames(newerVersion), newerVersion.Count)
+                If missing.Count > 0 Then
+                    _mainVm.ReportFileWarning(String.Join(ControlChars.Lf,
+                        {String.Format(LocalizationService.T("{0} Datei(en) ausgelassen: das Original ist nicht mehr da oder nicht erreichbar."), missing.Count)}.
+                        Concat(FirstFileNames(missing))))
+                End If
+            End If
             If BatchWasCancelled() Then
                 Return String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total) & note
             End If
             Return String.Format(template, done, total) & note
         End Function
+
+        ' Was der laufende Stapel ausliess (Datei oder Schluessel einer Variante): Bearbeitung da, aber
+        ' nicht lesbar; von einer neueren Fassung geschrieben; Original weg. Aus den Arbeitsfaeden
+        ' gefuellt, geleert in BeginBatchRun, gemeldet in BatchResultText.
+        Private Shared ReadOnly _batchUnreadable As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+        Private Shared ReadOnly _batchNewerVersion As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+        Private Shared ReadOnly _batchMissing As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+
+        Private Shared Sub NoteBatchUnreadable(source As String)
+            If RawSidecarService.IsFromNewerVersion(source) Then
+                _batchNewerVersion.Enqueue(source)
+            Else
+                _batchUnreadable.Enqueue(source)
+            End If
+        End Sub
+
+        ''' <summary>Hat der laufende Stapel diese Quelle schon als nicht lesbar vermerkt? Dann nennt
+        ''' ein Ziel sie nicht noch einmal als eigenen Fehlschlag.</summary>
+        Private Shared Function IsNotedUnreadable(source As String) As Boolean
+            Return _batchUnreadable.Contains(source) OrElse _batchNewerVersion.Contains(source)
+        End Function
+
+        Private Shared Function DrainBatchQueue(queue As System.Collections.Concurrent.ConcurrentQueue(Of String)) As List(Of String)
+            Dim result As New List(Of String)()
+            Dim source As String = Nothing
+            While queue.TryDequeue(source)
+                result.Add(source)
+            End While
+            Return result
+        End Function
+
+        ''' <summary>Die lokalen Elemente, deren Datei noch da ist. Die uebrigen nennt die
+        ''' Schlussmeldung.</summary>
+        Private Shared Function PresentBatchItems(items As IEnumerable(Of ImageItem)) As List(Of ImageItem)
+            Dim present As New List(Of ImageItem)()
+            For Each item In items
+                If File.Exists(item.FilePath) Then
+                    present.Add(item)
+                Else
+                    _batchMissing.Enqueue(item.FilePath)
+                End If
+            Next
+            Return present
+        End Function
+
+        ''' <summary>Nennt in der Warnung des Fensters, was wegen einer unlesbaren Begleitdatei
+        ''' ausgelassen wurde, getrennt nach neuerer Fassung und allem anderen: im ersten Fall hilft
+        ''' eine Aktualisierung, im zweiten nicht. Die Zahl nennt alle, die Liste die ersten.</summary>
+        Private Sub ReportUnreadableRecipes(names As List(Of String), count As Integer,
+                                            newerNames As List(Of String), newerCount As Integer)
+            If count > 0 Then
+                _mainVm.ReportFileWarning(String.Join(ControlChars.Lf,
+                    {String.Format(LocalizationService.T("{0} Datei(en) ausgelassen: die Begleitdatei ließ sich nicht lesen und bleibt unverändert."), count)}.
+                    Concat(names)))
+            End If
+            If newerCount > 0 Then
+                _mainVm.ReportFileWarning(String.Join(ControlChars.Lf,
+                    {String.Format(LocalizationService.T("{0} Datei(en) ausgelassen: die Begleitdatei stammt aus einer neueren Version von FerrumPix und bleibt unverändert."), newerCount)}.
+                    Concat(newerNames)))
+            End If
+        End Sub
 
         ''' <summary>Die Quellen EINES Stapels, deren Hochskalieren ausfiel. Der Schreiber meldet jedes
         ''' Bild mit seinem Ergebnis, auch aus mehreren Faeden.</summary>
@@ -18036,6 +18145,8 @@ Namespace ViewModels
                                 ExifService.Invalidate(source)
                                 ' Die EINE Stelle, an der ein Stapel ein mitgebackenes Rezept raeumt.
                                 If bakesRecipe Then RawSidecarService.TryRemoveRecipe(source)
+                            ElseIf Not File.Exists(source) Then
+                                _batchMissing.Enqueue(source)
                             End If
                         Finally
                             Try
@@ -18076,6 +18187,8 @@ Namespace ViewModels
                                 Dim target = MakeUniquePath(targetFor(source))
                                 KeywordFileWriter.MoveWithRecord(temp, target, Sub() File.Move(temp, target))
                                 changedCount += 1
+                            ElseIf Not File.Exists(source) Then
+                                _batchMissing.Enqueue(source)
                             End If
                         Finally
                             Try
@@ -18420,7 +18533,10 @@ Namespace ViewModels
                     If BatchWasCancelled() Then Exit For
                     If item Is Nothing OrElse Not item.IsImmichAsset Then Continue For
                     Dim source = Await EnsureLocalPathForBatchAsync(item)
-                    If String.IsNullOrEmpty(source) OrElse Not File.Exists(source) Then Continue For
+                    If String.IsNullOrEmpty(source) OrElse Not File.Exists(source) Then
+                        _batchMissing.Enqueue(item.FileName)
+                        Continue For
+                    End If
 
                     ' Ein Bild mit angehaengtem Film (MotionPhotoService.HasVideo) wird auch im
                     ' Aktualisieren-Modus nicht ersetzt: das Ergebnis traegt nur das neu kodierte
@@ -18495,7 +18611,10 @@ Namespace ViewModels
                     ' passiert hier nicht.
                     If item Is Nothing OrElse Not item.IsRemoteAsset Then Continue For
                     Dim source = Await EnsureLocalPathForBatchAsync(item)
-                    If String.IsNullOrEmpty(source) OrElse Not File.Exists(source) Then Continue For
+                    If String.IsNullOrEmpty(source) OrElse Not File.Exists(source) Then
+                        _batchMissing.Enqueue(item.FileName)
+                        Continue For
+                    End If
                     sources.Add(source)
                 Next
                 Dim pairs = Await ResolveBatchTargetsAsync(sources, targetFolder, outputExtension, nameSuffix, nameBuilder,
@@ -18544,7 +18663,11 @@ Namespace ViewModels
                 ' Fragen müssen vor den Hintergrundfaden - von dort ginge kein Dialog auf.
                 Dim candidates As New List(Of String)()
                 For Each item In If(items, Enumerable.Empty(Of ImageItem)())
-                    If item Is Nothing OrElse item.IsImmichAsset OrElse Not File.Exists(item.FilePath) Then Continue For
+                    If item Is Nothing OrElse item.IsImmichAsset Then Continue For
+                    If Not File.Exists(item.FilePath) Then
+                        If Not item.IsRemoteAsset Then _batchMissing.Enqueue(item.FilePath)
+                        Continue For
+                    End If
                     Dim sourceExt = IO.Path.GetExtension(item.FilePath)
                     Dim targetExt = outputExtension(item.FilePath)
                     If skipSameExtension AndAlso String.Equals(sourceExt, targetExt, StringComparison.OrdinalIgnoreCase) Then Continue For
@@ -18606,7 +18729,11 @@ Namespace ViewModels
                 _mainVm.BeginBusyOverlay(BatchProgressText())
                 For Each item In If(items, Enumerable.Empty(Of ImageItem)())
                     If BatchWasCancelled() Then Exit For
-                    If item Is Nothing OrElse item.IsImmichAsset OrElse Not File.Exists(item.FilePath) Then Continue For
+                    If item Is Nothing OrElse item.IsImmichAsset Then Continue For
+                    If Not File.Exists(item.FilePath) Then
+                        If Not item.IsRemoteAsset Then _batchMissing.Enqueue(item.FilePath)
+                        Continue For
+                    End If
                     Dim sourceExt = IO.Path.GetExtension(item.FilePath)
                     Dim targetExt = outputExtension(item.FilePath)
                     If skipSameExtension AndAlso String.Equals(sourceExt, targetExt, StringComparison.OrdinalIgnoreCase) Then Continue For
@@ -18672,7 +18799,7 @@ Namespace ViewModels
                     If item Is Nothing Then Continue For
                     Dim source = If(item.IsRemoteAsset, Await EnsureLocalPathForBatchAsync(item), item.FilePath)
                     If String.IsNullOrEmpty(source) OrElse Not File.Exists(source) Then
-                        failed.Add(item.FileName)
+                        _batchMissing.Enqueue(item.FileName)
                         ReportBatchFileDone()
                         Continue For
                     End If
@@ -18689,7 +18816,8 @@ Namespace ViewModels
                         Dim schreiber = If(item.IsRemoteAsset AndAlso remoteWriter IsNot Nothing, remoteWriter, writer)
                         Dim ok = Await Task.Run(Function() WriteForItemPath(sourceKey, outputPath, schreiber))
                         If Not ok OrElse Not File.Exists(outputPath) Then
-                            failed.Add(item.FileName)
+                            ' Eine nicht lesbare Bearbeitung nennt die Schlussmeldung mit ihrem Grund.
+                            If Not IsNotedUnreadable(sourceKey) Then failed.Add(item.FileName)
                             Continue For
                         End If
                         Dim uploaded = Await NextcloudService.UploadNewFileAsync(outputPath, NextcloudBatchFolderFor(item))
@@ -18994,6 +19122,7 @@ Namespace ViewModels
                              ' Groesse und Objekte gehoeren dem Export und werden gesetzt statt
                              ' zusammengefuehrt.
                              Dim adj = BatchBaseAdjustments(source)
+                             If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                              adj.MergeNonDefaultPixelAdjustmentsFrom(template)
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
@@ -19231,10 +19360,16 @@ Namespace ViewModels
             Dim writer = Function(source As String, target As String)
                              If isDngConversion Then Return DngConverterService.ConvertRawToDng(source, target, cancel)
                              If isLinearDng Then
-                                 ' Die Objektivwahl aus dem Rezept der Quelle (Teile, Staerken, Objektiv).
+                                 ' Die Objektivwahl aus dem Rezept der Quelle (Teile, Staerken, Objektiv). Mehr
+                                 ' geht von der Bearbeitung nicht in die Datei: eine nicht lesbare haelt
+                                 ' das Umwandeln deshalb nicht auf, es gilt die Vorgabe.
+                                 Dim lensSource As ImageAdjustments = Nothing
+                                 If RawSidecarService.ReadRecipeBeside(BatchRecipeSource(source), lensSource) <> RawSidecarService.SidecarReadResult.Read Then
+                                     lensSource = BatchStartAdjustments(source)
+                                 End If
                                  Dim options As New LinearDngConversionService.Options With {
                                      .LensCorrection = result.LensCorrection,
-                                     .LensChoice = ImageProcessor.LensChoiceFrom(BatchBaseAdjustments(source)),
+                                     .LensChoice = ImageProcessor.LensChoiceFrom(lensSource),
                                      .Denoise = result.Denoise}
                                  Return LinearDngConversionService.Convert(source, target, options, cancel)
                              End If
@@ -19247,6 +19382,7 @@ Namespace ViewModels
                                 ImageProcessor.TryTranscodeJpegToJxl(source, target, preserveMetadata, result.Copyright,
                                                                      result.MetadataParts) Then Return True
                              Dim adj = BatchBaseAdjustments(source)
+                             If adj Is Nothing Then Return False
                              ' Konvertieren schreibt immer neue Dateien: fehlt die Quelle beim Lesen
                              ' der Aufnahmedaten, entsteht die Datei ohne sie.
                              Dim outcome As New ImageProcessor.SaveOutcome()

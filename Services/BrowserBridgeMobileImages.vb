@@ -213,6 +213,49 @@ Namespace Services
             Await WriteMobileJsonAsync(context, 200, New Dictionary(Of String, Object) From {{"ok", True}, {"cancelled", removed}})
         End Function
 
+        ' --- Zurueckgehaltene Bilder ----------------------------------------------------------------
+        ' Neben dem Bild liegt eine Bearbeitung, die sich nicht lesen laesst (RawSidecarService.
+        ' ReadRecipeBeside). Dann gehen aus der mobilen Seite und aus Freigaben weder Kachel noch
+        ' Vorschau noch Original hinaus: niemand auf der anderen Seite saehe, dass die Bearbeitung
+        ' fehlt, und ein weggeschnittener oder verdeckter Teil waere zu sehen.
+
+        ''' <summary>Merkt aus der Schlange heraus, dass ein Bild zurueckgehalten wird.</summary>
+        Private NotInheritable Class WithheldFlag
+            Public Value As Boolean
+        End Class
+
+        ''' <summary>Rechnet und verwirft das Ergebnis, wenn dabei eine Begleitdatei nicht lesbar war.
+        ''' Gezaehlt wird beim Lesen (RawSidecarService.UnreadableReads), ein lesbares Bild kostet
+        ''' also keinen Zugriff mehr.</summary>
+        Private Shared Function UnlessUnreadable(flag As WithheldFlag, work As Func(Of Byte())) As Byte()
+            Dim before = RawSidecarService.UnreadableReads
+            Dim bytes = work()
+            If RawSidecarService.UnreadableReads = before Then Return bytes
+            flag.Value = True
+            Return Nothing
+        End Function
+
+        ''' <summary>Der Kopf X-FerrumPix-Withheld sagt der Seite, warum das Bild fehlt: "newer" (von
+        ''' einer neueren Fassung geschrieben) oder "unreadable".</summary>
+        Private Shared Sub MarkWithheld(context As HttpListenerContext, key As String)
+            Try
+                context.Response.Headers("X-FerrumPix-Withheld") = If(RawSidecarService.IsFromNewerVersion(key), "newer", "unreadable")
+            Catch ex As InvalidOperationException
+            End Try
+        End Sub
+
+        ''' <summary>Die Antwort fuer ein zurueckgehaltenes Bild: 422 ohne Inhalt.</summary>
+        Private Shared Sub WriteWithheld(context As HttpListenerContext, key As String)
+            MarkWithheld(context, key)
+            Try
+                context.Response.StatusCode = 422
+                context.Response.Headers("Cache-Control") = "no-store"
+                context.Response.Close()
+            Catch ex As Exception When TypeOf ex Is HttpListenerException OrElse TypeOf ex Is ObjectDisposedException OrElse
+                                       TypeOf ex Is InvalidOperationException
+            End Try
+        End Sub
+
         ' --- Kacheln -------------------------------------------------------------------------------
 
         ''' <summary>GET /api/m/thumb?id=&amp;s=&amp;r=. Die Kachel aus dem Vorschaubild-Speicher der
@@ -268,7 +311,10 @@ Namespace Services
             ' angelegt wird nur, wo es fuer diesen Stand noch gar keine gibt. Fuer eine Variante
             ' sucht und schreibt der Kachelspeicher unter ihrem Schluessel.
             Dim isExact As Boolean
+            Dim unreadableBefore = RawSidecarService.UnreadableReads
             Dim tile = If(restricted, "", ThumbnailCacheService.FindReusableCachedThumbnail(key, stamp, size, isExact))
+            ' Der Name entstand ohne die Bearbeitung und kann die Vorschau der Kamera meinen.
+            If RawSidecarService.UnreadableReads <> unreadableBefore Then tile = ""
             If tile.Length > 0 Then
                 Dim etag = """" & ShortStamp(IO.Path.GetFileName(tile)) & """"
                 If IsNotModified(context.Request, etag) Then
@@ -299,17 +345,21 @@ Namespace Services
             Dim jobKey = MobileJobKey(mobile, context.Request)
             Dim fromCache = False
             Dim started = False
+            Dim withheld As New WithheldFlag()
             Dim bytes = Await RunMobileJobAsync(jobKey,
                 Function()
                     started = True
-                    If restricted Then Return RenderMobilePreview(key, 480, reader)
-                    ThumbnailCacheService.EnsureCached(key, stamp, size)
-                    Dim written = ThumbnailCacheService.FindExactCachedThumbnail(key, stamp, size)
-                    If written.Length > 0 Then
-                        fromCache = True
-                        Return File.ReadAllBytes(written)
-                    End If
-                    Return RenderMobileTile(key, reader)
+                    Return UnlessUnreadable(withheld,
+                        Function()
+                            If restricted Then Return RenderMobilePreview(key, 480, reader)
+                            ThumbnailCacheService.EnsureCached(key, stamp, size)
+                            Dim written = ThumbnailCacheService.FindExactCachedThumbnail(key, stamp, size)
+                            If written.Length > 0 Then
+                                fromCache = True
+                                Return File.ReadAllBytes(written)
+                            End If
+                            Return RenderMobileTile(key, reader)
+                        End Function)
                 End Function)
             If bytes Is Nothing Then
                 ' Abgebrochen (409): die Seite fragt wieder, wenn die Kachel wieder sichtbar ist.
@@ -319,6 +369,9 @@ Namespace Services
                     WriteMobileThumbFailure(context, MobileThumbKind.Cancelled, watch)
                 ElseIf Not started Then
                     WriteMobileThumbFailure(context, MobileThumbKind.Busy, watch)
+                ElseIf withheld.Value Then
+                    MarkWithheld(context, key)
+                    WriteMobileThumbFailure(context, MobileThumbKind.EditUnreadable, watch)
                 Else
                     WriteMobileThumbFailure(context, MobileThumbKind.Unreadable, watch)
                 End If
@@ -369,7 +422,8 @@ Namespace Services
         End Function
 
         ''' <summary>Eine Kachel ohne Bild: Status und Kopf X-FerrumPix-Thumb sagen der Seite, was sie
-        ''' statt dessen zeigt ("missing" Datei fehlt, "unreadable" Format nicht lesbar) oder ob sie
+        ''' statt dessen zeigt ("missing" Datei fehlt, "unreadable" Format nicht lesbar,
+        ''' "edit-unreadable" Bearbeitung nicht lesbar) oder ob sie
         ''' spaeter wieder fragt ("cancelled", "busy").</summary>
         Private Shared Sub WriteMobileThumbFailure(context As HttpListenerContext, kind As MobileThumbKind, watch As System.Diagnostics.Stopwatch)
             MarkMobileThumb(context, kind, watch)
@@ -386,7 +440,7 @@ Namespace Services
         Private Shared Function MobileThumbStatus(kind As MobileThumbKind) As Integer
             Select Case kind
                 Case MobileThumbKind.Missing : Return 404
-                Case MobileThumbKind.Unreadable : Return 422
+                Case MobileThumbKind.Unreadable, MobileThumbKind.EditUnreadable : Return 422
                 Case MobileThumbKind.Cancelled : Return 409
                 Case MobileThumbKind.Busy : Return 503
                 Case Else : Return 200
@@ -416,10 +470,13 @@ Namespace Services
             Cancelled
             ''' <summary>"busy" (503): stand zu lange in der Schlange und wurde nie begonnen.</summary>
             Busy
+            ''' <summary>"edit-unreadable" (422): die Bearbeitung daneben laesst sich nicht lesen, das
+            ''' Bild wird zurueckgehalten.</summary>
+            EditUnreadable
         End Enum
 
-        Private Shared ReadOnly MobileThumbNames As String() = {"hit", "reuse", "built", "preview", "304", "missing", "unreadable", "cancelled", "busy"}
-        Private Shared ReadOnly MobileThumbCounts(8) As Integer
+        Private Shared ReadOnly MobileThumbNames As String() = {"hit", "reuse", "built", "preview", "304", "missing", "unreadable", "cancelled", "busy", "edit-unreadable"}
+        Private Shared ReadOnly MobileThumbCounts(9) As Integer
         Private Shared _mobileThumbTotal As Integer
         Private Shared _mobileThumbTicks As Long
         Private Shared ReadOnly MobileThumbLock As New Object()
@@ -439,10 +496,10 @@ Namespace Services
                 If _mobileThumbTotal >= 50 Then
                     line = String.Format(CultureInfo.InvariantCulture,
                         "kacheln={0} treffer={1} wiederverwendet={2} angelegt={3} vorschau={4} nicht_geaendert={5} " &
-                        "datei_fehlt={7} unlesbar={8} abgebrochen={9} belegt={10} mittel_ms={6:0.0}",
+                        "datei_fehlt={7} unlesbar={8} abgebrochen={9} belegt={10} bearbeitung_unlesbar={11} mittel_ms={6:0.0}",
                         _mobileThumbTotal, MobileThumbCounts(0), MobileThumbCounts(1), MobileThumbCounts(2), MobileThumbCounts(3), MobileThumbCounts(4),
                         _mobileThumbTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / _mobileThumbTotal,
-                        MobileThumbCounts(5), MobileThumbCounts(6), MobileThumbCounts(7), MobileThumbCounts(8))
+                        MobileThumbCounts(5), MobileThumbCounts(6), MobileThumbCounts(7), MobileThumbCounts(8), MobileThumbCounts(9))
                     Array.Clear(MobileThumbCounts)
                     _mobileThumbTotal = 0
                     _mobileThumbTicks = 0
@@ -486,6 +543,7 @@ Namespace Services
                 ' (die Adresse bleibt dieselbe, damit der Browser das Ergebnis spaeter aus seinem
                 ' Zwischenspeicher nimmt). Solche Arbeit kommt erst nach allem anderen dran.
                 Dim low = String.Equals(context.Request.Headers("X-FerrumPix-Priority"), "low", StringComparison.OrdinalIgnoreCase)
+                Dim withheld As New WithheldFlag()
                 held = Await RunMobileJobAsync(key,
                     Function()
                         ' Hat eine fruehere Arbeit der Schlange dasselbe Bild schon gerechnet (die
@@ -493,10 +551,14 @@ Namespace Services
                         ' Ergebnis: dieselbe Vorschau wird nie zweimal entwickelt.
                         Dim ready = TakeMobilePreview(cacheKey)
                         If ready IsNot Nothing Then Return ready
-                        Dim rendered = RenderMobilePreview(path, edge, reader)
+                        Dim rendered = UnlessUnreadable(withheld, Function() RenderMobilePreview(path, edge, reader))
                         If rendered IsNot Nothing Then KeepMobilePreview(cacheKey, rendered)
                         Return rendered
                     End Function, low)
+                If held Is Nothing AndAlso withheld.Value Then
+                    WriteWithheld(context, path)
+                    Return
+                End If
                 If held Is Nothing Then
                     context.Response.StatusCode = If(WasMobileJobCancelled(key), 409, 404)
                     context.Response.Close()
@@ -547,7 +609,8 @@ Namespace Services
         ''' <summary>Rechnet die Vorschau, durch die Schleuse der Anwendung. Ein bearbeitetes Bild
         ''' (.fpxmp mit Bearbeitung) geht durch die Kette wie die Kachel der Galerie; ein
         ''' unbearbeitetes kommt aus seiner Quelle. Eine RAW folgt den Regeln des Betrachters am
-        ''' Desktop (<see cref="RenderMobileRawPreview"/>). Ein Video zeigt sein Standbild.
+        ''' Desktop (<see cref="RenderMobileRawPreview"/>). Ein Video zeigt sein Standbild. Nothing auch,
+        ''' wenn neben dem Bild eine Bearbeitung liegt, die sich nicht lesen laesst.
         ''' <paramref name="canRead"/>: die Leseregel fuer Dateien, die das Rezept nennt
         ''' (RecipeReferences.Restrict, MobileContext.ReferenceReader); Nothing heisst keine Grenze.</summary>
         Friend Shared Function RenderMobilePreview(path As String, edge As Integer, Optional canRead As Func(Of String, Boolean) = Nothing) As Byte()
@@ -570,25 +633,25 @@ Namespace Services
                     End Using
                 End Using
             End If
+            Dim isRaw = RawPreviewService.IsSupportedRaw(path)
+            Dim adjustments As ImageAdjustments = Nothing
+            If Not FpxService.IsFpx(path) AndAlso
+               RawSidecarService.ReadRecipeBeside(If(isRaw, key, path), adjustments) = RawSidecarService.SidecarReadResult.Unreadable Then Return Nothing
             Dim bitmap As SKBitmap = Nothing
             Try
-                If RawPreviewService.IsSupportedRaw(path) Then
-                    bitmap = RenderMobileRawPreview(key, edge)
+                If isRaw Then
+                    bitmap = RenderMobileRawPreview(key, edge, adjustments)
                     If bitmap Is Nothing Then Return Nothing
                     Return EncodeMobileJpeg(bitmap, edge, 85)
                 End If
                 ' Jedes Rezept daneben geht durch die Kette in Vorschaugroesse, wie bei der Kachel der
                 ' Galerie (ThumbnailCacheService.RendersRecipeTile), auch eines ohne Vermerk
                 ' "bearbeitet": der volle Weg unten haette es ebenso angewandt, nur am ganzen Bild.
-                Dim hasRecipe = False
-                If Not FpxService.IsFpx(path) AndAlso RawSidecarService.HasRecipeBeside(path) Then
-                    Dim adjustments = RawSidecarService.TryRead(path)
-                    If adjustments IsNot Nothing Then
-                        hasRecipe = True
-                        ' Direkt als Bitmap: der Umweg ueber PNG-Kodieren und Skia-Lesen kostete
-                        ' bei einer Vorschau mehr als das Rechnen.
-                        bitmap = ImageProcessor.RenderPreviewBitmap(path, adjustments, edge)
-                    End If
+                Dim hasRecipe = adjustments IsNot Nothing
+                If hasRecipe Then
+                    ' Direkt als Bitmap: der Umweg ueber PNG-Kodieren und Skia-Lesen kostete
+                    ' bei einer Vorschau mehr als das Rechnen.
+                    bitmap = ImageProcessor.RenderPreviewBitmap(path, adjustments, edge)
                 End If
                 ' Ohne Rezept gleich im Decoder verkleinert (JPEG, WebP), sonst Nothing und weiter
                 ' unten der volle Weg. Drehung und Farbprofil wie dort.
@@ -630,18 +693,18 @@ Namespace Services
         ''' sonst, und wenn die Entwicklung ausfaellt, die eingebettete Vorschau der Kamera mit der
         ''' Drehung aus Container und Beistelldatei. Vorher ging eine RAW mit Beistelldatei, aber ohne
         ''' Bearbeitung, durch den vollen Decode in ganzer Aufloesung.</summary>
-        Private Shared Function RenderMobileRawPreview(key As String, edge As Integer) As SKBitmap
+        ''' <param name="recipe">Das schon gelesene Rezept; Nothing ohne Beistelldatei.</param>
+        Private Shared Function RenderMobileRawPreview(key As String, edge As Integer, recipe As ImageAdjustments) As SKBitmap
             Dim path = VariantKey.FileOf(key)
             Dim settings = AppSettingsService.Load()
-            Dim hasSidecar = RawSidecarService.Exists(path)
+            Dim hasSidecar = recipe IsNot Nothing
             ' Eine Variante wird immer entwickelt gezeigt, wie ihre Kachel: die Vorschau der Kamera
             ' saehe fuer alle Varianten gleich aus.
             Dim isVariant = VariantKey.IsVariant(key)
             If (isVariant AndAlso RawDecodeService.CanDevelop(path)) OrElse
                ViewModels.ViewerViewModel.ShouldDevelopRaw(False, RawDecodeService.CanDevelop(path), settings.DevelopRawInViewer,
                                                            hasSidecar, settings.DevelopRawInViewerWithoutRecipe) Then
-                Dim adjustments = If(hasSidecar, RawSidecarService.TryRead(key), Nothing)
-                If adjustments Is Nothing Then adjustments = ImageAdjustments.ForUneditedRaw(path)
+                Dim adjustments = If(recipe, ImageAdjustments.ForUneditedRaw(path))
                 Try
                     Dim developed = ImageProcessor.RenderPreviewBitmap(path, adjustments, edge, preferReducedRawDecode:=True)
                     If developed IsNot Nothing Then Return developed
@@ -849,6 +912,12 @@ Namespace Services
                 context.Response.Close()
                 Return
             End If
+            ' Liegt daneben eine Bearbeitung, die sich nicht lesen laesst, geht auch das Original nicht
+            ' hinaus (siehe "Zurueckgehaltene Bilder").
+            If Await Task.Run(Function() RawSidecarService.HasUnreadableRecipe(path)) Then
+                WriteWithheld(context, path)
+                Return
+            End If
             ' RAW, HEIC, TIFF, PSD und die uebrigen Formate ausser JPEG, PNG und WebP gehen aus der
             ' mobilen Seite nie als Datei hinaus, nur als JPEG mit Bearbeitung (IsPortableImageFormat).
             ' Videos und alles, was keine Bilddatei ist, bleiben, wie sie sind.
@@ -997,6 +1066,10 @@ Namespace Services
                 context.Response.Close()
                 Return
             End If
+            If Await Task.Run(Function() RawSidecarService.HasUnreadableRecipe(path)) Then
+                WriteWithheld(context, path)
+                Return
+            End If
             Dim clip = Await Task.Run(Function() MobileMotionClipOf(path))
             If clip.Path Is Nothing OrElse Not mobile.CanDownload(clip.Path) Then
                 context.Response.StatusCode = 404
@@ -1076,6 +1149,10 @@ Namespace Services
             ' Bearbeitung die Datei selbst, sonst gerechnet wie jedes Bild.
             Dim pair = Await Task.Run(Function() PairJpegFor(key, AddressOf mobile.CanDownload))
             If pair IsNot Nothing Then
+                If Await Task.Run(Function() RawSidecarService.HasUnreadableRecipe(pair)) Then
+                    WriteWithheld(context, pair)
+                    Return
+                End If
                 If Not Await Task.Run(Function() RawSidecarService.IsEditedFile(pair)) Then
                     Await SendFileRangeAsync(context, pair, MobileContentType(pair), ContentDisposition(IO.Path.GetFileName(pair)))
                     Return
@@ -1085,7 +1162,13 @@ Namespace Services
             End If
             ' Dateien, die das Rezept nennt, nur nach der Leseregel dieses Benutzers (RecipeReferences).
             Dim reader = mobile.ReferenceReader
-            Dim bytes = Await RunMobileJobAsync(MobileJobKey(mobile, context.Request), Function() RenderFullMobileJpeg(key, reader))
+            Dim withheld As New WithheldFlag()
+            Dim bytes = Await RunMobileJobAsync(MobileJobKey(mobile, context.Request),
+                                                Function() UnlessUnreadable(withheld, Function() RenderFullMobileJpeg(key, reader)))
+            If bytes Is Nothing AndAlso withheld.Value Then
+                WriteWithheld(context, key)
+                Return
+            End If
             If bytes Is Nothing Then
                 context.Response.StatusCode = 404
                 context.Response.Close()
@@ -1115,7 +1198,8 @@ Namespace Services
         ''' schreibt keine): eine Datei mit ihrem Rezept, eine Variante mit dem ihren. Durch die
         ''' Schleuse der Anwendung, Dateien des Rezepts nur nach <paramref name="canRead"/>
         ''' (RecipeReferences). Der eine Weg fuer das volle JPEG der mobilen Seite und fuer das
-        ''' Herunterladen aus einer Freigabe. Nothing, wenn sich nichts rechnen laesst.</summary>
+        ''' Herunterladen aus einer Freigabe. Nothing, wenn sich nichts rechnen oder die Bearbeitung
+        ''' daneben nicht lesen laesst.</summary>
         Friend Shared Function RenderFullMobileJpeg(key As String, canRead As Func(Of String, Boolean)) As Byte()
             Dim path = VariantKey.FileOf(key)
             Return DecodeGate.Run(
@@ -1130,7 +1214,7 @@ Namespace Services
                                 Return EncodeMobileJpeg(developedVariant, Integer.MaxValue, 92)
                             End Using
                         End If
-                        Using developed = ImageProcessor.DecodeDevelopedForOutput(path, developRaw:=True)
+                        Using developed = ImageProcessor.DecodeDevelopedForOutput(path, developRaw:=True, refuseUnreadable:=True)
                             Return EncodeMobileJpeg(developed, Integer.MaxValue, 92)
                         End Using
                     End Using
@@ -1168,6 +1252,18 @@ Namespace Services
                     Next
                 End If
                 paths = paths.Distinct(PathIdentity.Comparer).ToList()
+                ' Was zurueckgehalten wird, fehlt im ZIP, und die Seite sagt es.
+                Dim wanted = paths
+                Dim unreadable = Await Task.Run(Function() wanted.Where(Function(p) RawSidecarService.HasUnreadableRecipe(p)).ToList())
+                Dim leftOut = ""
+                If unreadable.Count > 0 Then
+                    paths = paths.Except(unreadable, PathIdentity.Comparer).ToList()
+                    leftOut = String.Format(LocalizationService.T("{0} Bild(er) fehlen, weil sich ihre Bearbeitung nicht lesen lässt."), unreadable.Count)
+                    If paths.Count = 0 Then
+                        Await WriteMobileJsonAsync(context, 422, MobileProblem(leftOut))
+                        Return
+                    End If
+                End If
                 If paths.Count = 0 Then
                     Await WriteMobileJsonAsync(context, 404, MobileProblem(LocalizationService.T("Das Bild konnte nicht geladen werden")))
                     Return
@@ -1183,7 +1279,7 @@ Namespace Services
                     MobileZipTickets(ticket) = New MobileZipTicket With {.Paths = paths, .SessionKey = mobile.SessionKey, .Created = DateTime.UtcNow}
                 End SyncLock
                 Await WriteMobileJsonAsync(context, 200, New Dictionary(Of String, Object) From {
-                    {"ok", True}, {"url", "/api/m/zip?t=" & ticket}, {"count", paths.Count}})
+                    {"ok", True}, {"url", "/api/m/zip?t=" & ticket}, {"count", paths.Count}, {"message", leftOut}})
                 Return
             End If
 
@@ -1236,10 +1332,12 @@ Namespace Services
         ''' (RAW, HEIC, TIFF, PSD, ...) und jede Variante als JPEG mit Bearbeitung in voller Groesse
         ''' (Name.jpg, ohne Beistelldateien): aus der mobilen Seite geht keine solche Datei als
         ''' Original hinaus (IsPortableImageFormat). Gerechnet wird erst beim Schreiben, eines zur
-        ''' Zeit durch die Schleuse; misslingt es, fehlt nur dieses Bild.</summary>
+        ''' Zeit durch die Schleuse; misslingt es, fehlt nur dieses Bild. Ein Bild, dessen Bearbeitung
+        ''' sich nicht lesen laesst, kommt gar nicht hinein.</summary>
         Friend Shared Function MobileZipEntries(keys As IList(Of String), canRead As Func(Of String, Boolean)) As List(Of ZipEntryPlan)
             Dim rendered = Function(key As String) VariantKey.IsVariant(key) OrElse
                                                    (MediaFileTypes.IsDisplayable(key) AndAlso Not MediaFileTypes.IsVideo(key) AndAlso Not IsPortableImageFormat(key))
+            keys = keys.Where(Function(k) Not RawSidecarService.HasUnreadableRecipe(k)).ToList()
             Dim result = PlanDownloadEntries(keys.Where(Function(k) Not rendered(k)).ToList(), includeSidecars:=False)
             Dim used As New HashSet(Of String)(result.Select(Function(e) e.EntryName), StringComparer.OrdinalIgnoreCase)
             For Each key In keys.Where(rendered).Distinct(PathIdentity.Comparer)

@@ -15874,4 +15874,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>ALT rajaviivaa vedettäessä siirtää lineaarisen liukuvärin molempia viivoja yhdessä, keskikohta pysyy paikallaan</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>{0} tiedosto(a) ohitettiin.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>{0} tiedosto(a) ohitettiin: alkuperäistä ei enää ole tai siihen ei saada yhteyttä.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>{0} tiedosto(a) ohitettiin: oheistiedosto on peräisin uudemmasta FerrumPix-versiosta ja pysyy ennallaan.</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>Tallennettuja muokkauksia ei voi lukea, kuvia: {0}. Kuvat tulostuvat ilman muokkauksiaan:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>Tallennetut muokkaukset ovat peräisin uudemmasta FerrumPix-versiosta, kuvia: {0}. Kuvat tulostuvat ilman muokkauksiaan:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>Jatka silti</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>Kohteen {0} tallennetut muokkaukset ovat peräisin uudemmasta FerrumPix-versiosta. Kuva avataan ilman niitä; muokkaukset sisältävä tiedosto säilyy, eikä sitä korvata.</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>Kuvan vieressä on muokkaus, jota ei voi lukea, ja lisäksi useita jo sivuun siirrettyjä. Mitään ei tallennettu, jotta yksikään ei katoa. Siirrä tai poista jokin tiedostoista {0} ja tallenna uudelleen.</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>Tallennettu. Kuvan vieressä olevaa aiempaa muokkausta ei voitu poistaa: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>Tallennettu. Lukukelvoton muokkaus on kuvan vieressä nimellä {0}.</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>Tämän kuvan muokkausta ei voi lukea. Kuvaa ei näytetä, jotta sitä ei jaeta muokkaamattomana.</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>Tätä kuvaa on muokattu uudemmalla FerrumPix-versiolla. Kuvaa ei näytetä, jotta sitä ei jaeta muokkaamattomana.</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>{0} kuva(a) puuttuu, koska niiden muokkausta ei voi lukea.</value>
+  </data>
 </root>

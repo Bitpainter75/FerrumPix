@@ -15832,4 +15832,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>拖动边界线时按住 ALT 会同时移动线性渐变的两条线，中间保持不动</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>已跳过 {0} 个文件。</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>已跳过 {0} 个文件：原文件已不存在或无法访问。</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>已跳过 {0} 个文件：附属文件来自更新版本的 FerrumPix，该文件保持不变。</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>无法读取 {0} 张图片已保存的编辑。它们将不带编辑输出：</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>{0} 张图片已保存的编辑来自更新版本的 FerrumPix。它们将不带编辑输出：</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>仍然继续</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>{0} 已保存的编辑来自更新版本的 FerrumPix。图片将不带该编辑打开；包含编辑的文件会保留，不会被覆盖。</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>图片旁边有无法读取的编辑，并且已有多个被搁置的编辑。为避免丢失，未保存任何内容。请移动或删除 {0} 中的一个文件，然后重新保存。</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>已保存。无法移除图片旁边原有的编辑：{0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>已保存。无法读取的编辑保留在图片旁边，名为 {0}。</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>无法读取此图片的编辑。为避免未经编辑就流出，不予显示。</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>此图片使用更新版本的 FerrumPix 编辑过。为避免未经编辑就流出，不予显示。</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>缺少 {0} 张图片，因为无法读取它们的编辑。</value>
+  </data>
 </root>

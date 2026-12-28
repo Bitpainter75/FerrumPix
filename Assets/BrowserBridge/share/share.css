@@ -40,6 +40,7 @@ main { padding: 2px calc(2px + var(--safe-right)) 2px calc(2px + var(--safe-left
 .tile img.loaded { opacity: 1; }
 .tile .badge { position: absolute; right: 4px; bottom: 4px; color: #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8)); }
 .tile .badge svg { width: 18px; height: 18px; }
+.tile .withheld { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; color: var(--muted); font-size: 12px; line-height: 1.3; text-align: center; }
 .note { padding: 48px 24px; text-align: center; color: var(--muted); }
 .brand { padding: 18px 16px calc(18px + var(--safe-bottom)); text-align: center; color: var(--muted); font-size: 12px; }
 

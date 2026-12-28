@@ -12,6 +12,12 @@ Namespace Services
         ''' Dieselbe Frage wie beim Drucken, mit derselben Vorgabe: nein, ausser der Nutzer sagt es.
         ''' Die Vorschau rechnet sie nie mit.</summary>
         Public Property ApplyPendingBakedOperations As Boolean = False
+        ''' <summary>Hat der Nutzer zugestimmt, Bilder mit nicht lesbarer Bearbeitung unbearbeitet
+        ''' einzusetzen? Ohne Zustimmung bleibt ihre Kachel leer und sie stehen in
+        ''' <see cref="UnreadableSources"/>. Die Vorschau zeigt sie immer.</summary>
+        Public Property AllowUnreadableRecipes As Boolean = False
+        ''' <summary>Nach dem Speichern: die Bilder, die deshalb fehlen.</summary>
+        Public ReadOnly Property UnreadableSources As New Concurrent.ConcurrentQueue(Of String)()
         Public Property OutputPath As String
         Public Property Width As Integer = 2400
         Public Property Columns As Integer = 3
@@ -320,13 +326,16 @@ Namespace Services
                         ' Die Vorschau (ohne RAW-Entwicklung) nimmt die verkleinerte Fassung aus
                         ' dem Zwischenspeicher, statt bei jedem Reglerschritt jede Datei zu lesen.
                         Dim applyPending = options.ApplyPendingBakedOperations
+                        Dim refuses = developRaw AndAlso Not options.AllowUnreadableRecipes
                         Using source = If(developRaw,
-                                          ImageProcessor.DecodeDevelopedForOutput(path, True, applyPending, withDeep:=deepSurface IsNot Nothing),
+                                          ImageProcessor.DecodeDevelopedForOutput(path, True, applyPending, withDeep:=deepSurface IsNot Nothing,
+                                                                                  refuseUnreadable:=refuses),
                                           PreviewImageCache.GetCopy(path, $"raw=False;pending={applyPending}", cacheGeneration,
                                               Function() ImageProcessor.DecodeDevelopedForOutput(path, False, applyPending))),
                               sourceDeepGuard = ImageProcessor.DeepGuard(source)
                             If source Is Nothing Then
                                 DiagnosticLogService.LogAlways("Collage", $"Nicht dekodierbar, Kachel bleibt leer: {path}")
+                                If refuses AndAlso RawSidecarService.HasUnreadableRecipe(path) Then options.UnreadableSources.Enqueue(path)
                                 Continue For
                             End If
                             Dim centerX = slot.X + slot.Width / 2.0F

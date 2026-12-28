@@ -114,12 +114,16 @@ Namespace Services
             If Known.TryGetValue(key, cached) AndAlso cached.Stamp = stamp Then Return cached.Files
 
             Dim adjustments As ImageAdjustments = Nothing
+            Dim unreadableBefore = RawSidecarService.UnreadableReads
             Try
                 adjustments = If(isFpx, FpxService.ReadRecipeOnly(file), RawSidecarService.TryRead(key))
             Catch ex As Exception When TypeOf ex IsNot OutOfMemoryException
                 DiagnosticLogService.LogException("RecipeReferences.Read", ex)
             End Try
             Dim files = Collect(adjustments, isFpx)
+            ' Ein Lesefehler wird nicht gemerkt: sonst gaelte das Rezept als eines ohne Verweise,
+            ' solange sich seine Datei nicht aendert.
+            If RawSidecarService.UnreadableReads <> unreadableBefore Then Return files
             If Known.Count >= MaxKnown Then Known.Clear()
             Known(key) = (stamp, files)
             Return files

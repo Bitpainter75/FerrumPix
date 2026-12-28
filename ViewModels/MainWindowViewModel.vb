@@ -6014,6 +6014,38 @@ Namespace ViewModels
                 LocalizationService.T("Mitrechnen"), LocalizationService.T("Ohne"))
         End Function
 
+        ''' <summary>Vor Druck und Collage fragen, wenn sich zu einem der Bilder die Bearbeitung nicht
+        ''' lesen laesst: es kaeme unbearbeitet heraus, und das sieht man dem Ergebnis nicht an.
+        ''' Nothing heisst abgebrochen, True: trotzdem ausgeben, False: es war nichts zu fragen.</summary>
+        Public Async Function AskUnreadableRecipesAsync(paths As IEnumerable(Of String)) As Task(Of Boolean?)
+            Dim distinctPaths = paths.Distinct(PathIdentity.Comparer).ToList()
+            Dim affected = Await Task.Run(Function() distinctPaths.Where(Function(p) RawSidecarService.HasUnreadableRecipe(p)).ToList())
+            If affected.Count = 0 Then Return False
+            Dim newerVersion = Await Task.Run(Function() affected.Where(Function(p) RawSidecarService.IsFromNewerVersion(p)).ToList())
+            Dim broken = affected.Except(newerVersion).ToList()
+            Dim parts As New List(Of String)()
+            If broken.Count > 0 Then
+                parts.Add(String.Format(LocalizationService.T("Bei {0} Bild(ern) lässt sich die gespeicherte Bearbeitung nicht lesen. Sie kommen ohne ihre Bearbeitung heraus:"), broken.Count))
+                parts.AddRange(broken.Take(10).Select(Function(p) IO.Path.GetFileName(p)))
+            End If
+            If newerVersion.Count > 0 Then
+                parts.Add(String.Format(LocalizationService.T("Bei {0} Bild(ern) stammt die gespeicherte Bearbeitung aus einer neueren Version von FerrumPix. Sie kommen ohne ihre Bearbeitung heraus:"), newerVersion.Count))
+                parts.AddRange(newerVersion.Take(10).Select(Function(p) IO.Path.GetFileName(p)))
+            End If
+            If Await ShowConfirmAsync(LocalizationService.T("Bearbeitung nicht lesbar"), String.Join(ControlChars.Lf, parts),
+                                      LocalizationService.T("Trotzdem fortfahren"), LocalizationService.T("Abbrechen")) Then Return True
+            Return Nothing
+        End Function
+
+        ''' <summary>Nennt die Bilder, die in einem Ausdruck oder einer Collage fehlen, weil sich ihre
+        ''' Bearbeitung erst nach der Rueckfrage nicht mehr lesen liess.</summary>
+        Friend Sub ReportUnreadableOutput(sources As IReadOnlyCollection(Of String))
+            If sources Is Nothing OrElse sources.Count = 0 Then Return
+            ReportFileWarning(String.Join(ControlChars.Lf,
+                {String.Format(LocalizationService.T("{0} Datei(en) ausgelassen: die Begleitdatei ließ sich nicht lesen und bleibt unverändert."), sources.Count)}.
+                Concat(sources.Take(10).Select(Function(p) IO.Path.GetFileName(p)))))
+        End Sub
+
         Public Async Function ShowConfirmAsync(titleText As String, messageText As String, Optional confirmText As String = "OK", Optional cancelText As String = "Abbrechen") As Task(Of Boolean) Implements IViewerHost.ShowConfirmAsync, IEditorHost.ShowConfirmAsync
             Dim result = Await ShowDialogAsync(AppDialogKind.Message, titleText, messageText, "",
                                                LocalizationService.T(confirmText), LocalizationService.T(cancelText))
@@ -8615,6 +8647,10 @@ Namespace ViewModels
                 ' Die Frage nach den gebackenen Vorgaengen kommt VOR dem Schliessen des Dialogs und
                 ' vor dem Rendern: danach laeuft der Auftrag durch, und ein Bild, das erst im
                 ' Drucker auffaellt, ist zu spaet. Gefragt wird nur, wenn wirklich etwas offen ist.
+                ' Davor, ob sich jede Bearbeitung lesen laesst; Abbrechen fuehrt in den Dialog zurueck.
+                Dim unreadableAnswer = Await AskUnreadableRecipesAsync(paths)
+                If Not unreadableAnswer.HasValue Then Return
+                options.AllowUnreadableRecipes = unreadableAnswer.Value
                 options.ApplyPendingBakedOperations = Await AskApplyPendingBakedAsync(paths)
 
                 IsPrintDialogOpen = False
@@ -8626,6 +8662,7 @@ Namespace ViewModels
                 Dim ok = Await PrintService.PrintAsync(paths, options)
                 DeletePrintTempFile(tempFile)
                 _printPaths = New List(Of String)()
+                ReportUnreadableOutput(options.UnreadableSources)
 
                 If Not ok Then
                     Await ShowMessageAsync(LocalizationService.T("Drucken fehlgeschlagen"),

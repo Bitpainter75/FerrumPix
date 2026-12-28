@@ -130,6 +130,9 @@ Namespace Services
             StrippedJpeg
             ''' <summary>Ein JPEG mit Bearbeitung in voller Groesse, ohne Metadaten.</summary>
             Rendered
+            ''' <summary>Nichts, weil sich die Bearbeitung daneben nicht lesen laesst. Anders als bei
+            ''' None bleibt der Rest der Freigabe herunterladbar.</summary>
+            Withheld
         End Enum
 
         ' --- Rechte ------------------------------------------------------------------------------
@@ -213,11 +216,12 @@ Namespace Services
         ''' (<see cref="IsPortableImageFormat"/>), eine RAW also nie als RAW. Ein unbearbeitetes
         ''' JPEG, PNG oder WebP unveraendert, wenn Ort, Personen und Kamera mitgehen, sonst ein JPEG
         ''' ohne Metadaten (PNG und WebP gerechnet). Ein Video nur mit allen Metadaten, sonst gar
-        ''' nicht.</summary>
+        ''' nicht. Ein Bild, dessen Bearbeitung sich nicht lesen laesst, in keiner Form.</summary>
         Friend Shared Function ShareDeliveryFor(record As ShareRecord, filePath As String) As ShareDelivery
             If Not CanDownloadFromShare(record, filePath) Then Return ShareDelivery.None
             Dim file = VariantKey.FileOf(filePath)
             If MediaFileTypes.IsVideo(file) Then Return ShareDelivery.AsIs
+            If RawSidecarService.HasUnreadableRecipe(filePath) Then Return ShareDelivery.Withheld
             ' Als Original gehen nur Formate, die jeder Empfaenger oeffnen kann; alles andere (RAW,
             ' DNG, HEIC, TIFF, PSD, JPEG XL, ...) kommt immer als JPEG an, auch mit allen Metadaten.
             If Not IsPortableImageFormat(file) OrElse IsRenderedForShare(filePath) Then Return ShareDelivery.Rendered
@@ -259,11 +263,13 @@ Namespace Services
         ''' mobile Seite, einzeln und im ZIP): nur bei einer UNBEARBEITETEN RAW (kein Vermerk
         ''' "bearbeitet", keine Variante) mit einem JPEG, PNG oder WebP gleichen Namens daneben, das
         ''' <paramref name="canUse"/> erlaubt. Sonst Nothing, und die RAW geht gerechnet unter dem
-        ''' Namen des Paares hinaus. So kommt je Paar genau EIN JPEG an, ohne Namensgleichheit.</summary>
+        ''' Namen des Paares hinaus. Nothing auch, wenn sich ihre Bearbeitung nicht lesen laesst. So kommt je Paar genau EIN JPEG an, ohne Namensgleichheit.</summary>
         Friend Shared Function PairJpegFor(key As String, canUse As Func(Of String, Boolean)) As String
             If String.IsNullOrEmpty(key) OrElse VariantKey.IsVariant(key) Then Return Nothing
             If Not RawPreviewService.IsCameraRaw(key) OrElse RawSidecarService.IsEditedFile(key) Then Return Nothing
-            Return MobilePartnersOf(key).FirstOrDefault(Function(p) IsPortableImageFormat(p) AndAlso canUse(p))
+            Dim partner = MobilePartnersOf(key).FirstOrDefault(Function(p) IsPortableImageFormat(p) AndAlso canUse(p))
+            If partner IsNot Nothing AndAlso RawSidecarService.HasUnreadableRecipe(key) Then Return Nothing
+            Return partner
         End Function
 
         ''' <summary>Der Name eines Bildes ohne Endung, bei einer Variante mit ihrem Namen in
@@ -662,6 +668,9 @@ Namespace Services
                 {"format", LocalizationService.T("Format")},
                 {"loading", LocalizationService.T("Wird geladen…")},
                 {"loadFailed", LocalizationService.T("Das Bild konnte nicht geladen werden")},
+                {"editUnreadable", LocalizationService.T("Bearbeitung nicht lesbar")},
+                {"withheldUnreadable", LocalizationService.T("Die Bearbeitung dieses Bildes lässt sich nicht lesen. Damit es nicht unbearbeitet hinausgeht, wird es nicht gezeigt.")},
+                {"withheldNewer", LocalizationService.T("Dieses Bild wurde mit einer neueren Version von FerrumPix bearbeitet. Damit es nicht unbearbeitet hinausgeht, wird es nicht gezeigt.")},
                 {"noPhotos", LocalizationService.T("Hier gibt es keine Fotos")},
                 {"video", LocalizationService.T("Video")},
                 {"playMotion", LocalizationService.T("Film zu diesem Bild abspielen")},
@@ -852,7 +861,10 @@ Namespace Services
             ' gerechnet wird ohne sie und ohne abzulegen.
             Dim reader = New MobileContext(record.OwnerUserId, "").ReferenceReader
             Dim restricted = Not RecipeReferences.AllReadable(filePath, reader)
+            Dim unreadableBefore = RawSidecarService.UnreadableReads
             Dim tile = If(restricted, "", ThumbnailCacheService.FindExactCachedThumbnail(filePath, stamp, size))
+            ' Der Name entstand ohne die Bearbeitung und kann die Vorschau der Kamera meinen.
+            If RawSidecarService.UnreadableReads <> unreadableBefore Then tile = ""
             If tile.Length > 0 Then
                 Dim cached As Byte() = Nothing
                 Try
@@ -865,14 +877,20 @@ Namespace Services
                 End If
             End If
             Dim key = ShareJobKey(record, context.Request)
+            Dim withheld As New WithheldFlag()
             Dim bytes = Await RunMobileJobAsync(key,
-                Function()
-                    If restricted Then Return RenderMobilePreview(filePath, 480, reader)
-                    ThumbnailCacheService.EnsureCached(filePath, stamp, size)
-                    Dim written = ThumbnailCacheService.FindExactCachedThumbnail(filePath, stamp, size)
-                    If written.Length > 0 Then Return File.ReadAllBytes(written)
-                    Return RenderMobilePreview(filePath, 480, reader)
-                End Function)
+                Function() UnlessUnreadable(withheld,
+                    Function()
+                        If restricted Then Return RenderMobilePreview(filePath, 480, reader)
+                        ThumbnailCacheService.EnsureCached(filePath, stamp, size)
+                        Dim written = ThumbnailCacheService.FindExactCachedThumbnail(filePath, stamp, size)
+                        If written.Length > 0 Then Return File.ReadAllBytes(written)
+                        Return RenderMobilePreview(filePath, 480, reader)
+                    End Function))
+            If bytes Is Nothing AndAlso withheld.Value Then
+                WriteWithheld(context, filePath)
+                Return
+            End If
             If bytes Is Nothing Then
                 context.Response.StatusCode = If(WasMobileJobCancelled(key), 409, 404)
                 context.Response.Close()
@@ -908,7 +926,12 @@ Namespace Services
             If held Is Nothing Then
                 Dim key = ShareJobKey(record, context.Request)
                 Dim filePath = entry.Path
-                held = Await RunMobileJobAsync(key, Function() RenderMobilePreview(filePath, edge, reader))
+                Dim withheld As New WithheldFlag()
+                held = Await RunMobileJobAsync(key, Function() UnlessUnreadable(withheld, Function() RenderMobilePreview(filePath, edge, reader)))
+                If held Is Nothing AndAlso withheld.Value Then
+                    WriteWithheld(context, filePath)
+                    Return
+                End If
                 If held Is Nothing Then
                     context.Response.StatusCode = If(WasMobileJobCancelled(key), 409, 404)
                     context.Response.Close()
@@ -996,6 +1019,8 @@ Namespace Services
                 Case ShareDelivery.None
                     context.Response.StatusCode = 403
                     context.Response.Close()
+                Case ShareDelivery.Withheld
+                    WriteWithheld(context, key)
                 Case ShareDelivery.AsIs
                     Await SendShareFileAsync(context, filePath, attachment)
                 Case ShareDelivery.StrippedJpeg
@@ -1080,6 +1105,10 @@ Namespace Services
             If Not ShareMotionAllowed(record, entry.Path) Then
                 context.Response.StatusCode = 403
                 context.Response.Close()
+                Return
+            End If
+            If Await Task.Run(Function() RawSidecarService.HasUnreadableRecipe(entry.Path)) Then
+                WriteWithheld(context, entry.Path)
                 Return
             End If
             Dim clip = Await Task.Run(Function() MobileMotionClipOf(entry.Path))
@@ -1179,7 +1208,8 @@ Namespace Services
         ''' Format ohne Metadaten, und ein JPEG, das sich nicht sauber zerlegen laesst) entsteht
         ''' ebenfalls erst beim Schreiben, eines zur Zeit durch die Schleuse (DecodeGate); seine
         ''' Groesse steht vorher nicht fest (StreamingZipWriter.UnknownSize), das Archiv geht dann
-        ''' ohne Laenge vorab hinaus. Misslingt die Rechnung, fehlt nur dieses Bild.</summary>
+        ''' ohne Laenge vorab hinaus. Misslingt die Rechnung, fehlt nur dieses Bild, ebenso eines,
+        ''' dessen Bearbeitung sich nicht lesen laesst.</summary>
         Friend Shared Function PlanShareZip(record As ShareRecord) As List(Of ZipEntryPlan)
             If Not record.AllowDownload Then Return Nothing
             Dim entries = ShareEntriesOf(record)
@@ -1194,6 +1224,7 @@ Namespace Services
                 Dim filePath = VariantKey.FileOf(key)
                 Dim delivery = ShareDeliveryFor(record, key)
                 If delivery = ShareDelivery.None Then Return Nothing
+                If delivery = ShareDelivery.Withheld Then Continue For
                 If Not MobileContext.ImageExists(key) Then Continue For
                 If delivery = ShareDelivery.AsIs Then
                     result.Add(StreamingZipWriter.PlanFile(filePath, UniqueEntryName(IO.Path.GetFileName(filePath), used), allowPacking:=False))

@@ -283,6 +283,7 @@
           const failure = new Error(String(response.status));
           failure.status = response.status;
           failure.kind = kind || '';
+          failure.withheld = response.headers.get('X-FerrumPix-Withheld') || '';
           throw failure;
         }
         const blob = await response.blob();
@@ -308,21 +309,30 @@
       }
     }
   }
+  // Bilder, die der Server zurueckhaelt, weil sich ihre Bearbeitung nicht lesen laesst: Kennung und
+  // der Satz dazu. Kommt das Bild spaeter doch, faellt der Eintrag weg.
+  const withheld = new Map();
+  function noteWithheld(item, reason) {
+    if (reason) withheld.set(item.i, reason === 'newer' ? T.withheldNewer : T.withheldUnreadable);
+  }
   const tileLoader = new Loader(4);
   const previewLoader = new Loader(2);
 
   // Eine Kachel ohne Bild zeigt ein Symbol statt einer grauen Flaeche: "missing" (die Datei gibt
   // es nicht mehr), "unreadable" (das Format liess sich nicht lesen), "video" (ein Film ohne
-  // Standbild). Leer nimmt das Symbol wieder weg.
+  // Standbild), "edit-unreadable" (die Bearbeitung liess sich nicht lesen). Leer nimmt das Symbol
+  // wieder weg.
+  const fallbackIcon = kind => icon(kind === 'edit-unreadable' ? 'unreadable' : kind);
+  const fallbackText = kind => kind === 'missing' ? T.missing : kind === 'video' ? T.video :
+    kind === 'edit-unreadable' ? T.editUnreadable : T.unreadable;
   function setFallback(tile, kind) {
     const old = tile.node.querySelector('.fallback');
     if (old) old.remove();
     tile.node.classList.toggle('failed', !!kind);
     if (!kind) return;
     const box = el('div', 'fallback');
-    box.appendChild(icon(kind));
-    const text = kind === 'missing' ? T.missing : kind === 'video' ? T.video : T.unreadable;
-    box.appendChild(el('span', null, text));
+    box.appendChild(fallbackIcon(kind));
+    box.appendChild(el('span', null, fallbackText(kind)));
     tile.node.appendChild(box);
   }
 
@@ -654,6 +664,7 @@
       }
       tile.job = tileLoader.load(thumbUrl(item), blob => {
         tile.job = null;
+        withheld.delete(item.i);
         if (tile.url) URL.revokeObjectURL(tile.url);
         tile.url = URL.createObjectURL(blob);
         tile.img.onload = () => tile.img.classList.add('loaded');
@@ -663,6 +674,7 @@
         tile.job = null;
         const status = error && error.status;
         if (status === 404 && error.kind === 'missing') { setFallback(tile, 'missing'); return; }
+        if (status === 422 && error.withheld) { noteWithheld(item, error.withheld); setFallback(tile, 'edit-unreadable'); return; }
         if (status === 422) { setFallback(tile, item.v ? 'video' : 'unreadable'); return; }
         // Abgebrochen, zu lange in der Schlange oder keine Verbindung: spaeter noch einmal, solange
         // die Kachel zu sehen ist. Nie endlos; danach das Symbol fuer ein nicht lesbares Bild.
@@ -1001,6 +1013,7 @@
       try {
         const answer = await postJson('/api/m/zip', { ids: grid.selectedIds() });
         download(answer.url);
+        if (answer.message) toast(answer.message);
       } catch (error) { toast(error.message || T.loadFailed); }
     });
     const share = iconButton('share', T.share, () => {
@@ -1141,18 +1154,21 @@
       body.appendChild(state);
       (async () => {
         const files = [];
+        let leftOut = 0;
         for (const item of chosen) {
           if ($('action-sheet').hidden) return;
           state.textContent = T.preparing + ' ' + (files.length + 1) + ' / ' + chosen.length;
           try {
             const response = await api(previewUrl(item));
+            if (response.headers.get('X-FerrumPix-Withheld')) leftOut++;
             if (!response.ok) continue;
             const name = (item.n || 'FerrumPix').replace(/\.[^.]+$/, '') + '.jpg';
             files.push(new File([await response.blob()], name, { type: 'image/jpeg' }));
           } catch (ignored) { }
         }
         if ($('action-sheet').hidden) return;
-        if (!files.length) { close(); toast(T.loadFailed); return; }
+        if (!files.length) { close(); toast(leftOut ? fmt(T.withheldCount, leftOut) : T.loadFailed); return; }
+        if (leftOut) toast(fmt(T.withheldCount, leftOut));
         state.textContent = fmt(T.selected, files.length);
         body.appendChild(sheetAction('share', T.share, async () => {
           close();
@@ -1351,11 +1367,12 @@
     img.onerror = () => {
       if (!img.isConnected || !img.classList.contains('placeholder')) return;
       fetch(thumbUrl(item), { credentials: 'same-origin' }).then(response => {
-        const kind = response.headers.get('X-FerrumPix-Thumb') === 'missing' ? 'missing' : (item.v ? 'video' : 'unreadable');
+        const sent = response.headers.get('X-FerrumPix-Thumb');
+        const kind = sent === 'missing' || sent === 'edit-unreadable' ? sent : (item.v ? 'video' : 'unreadable');
         if (!img.isConnected || response.ok) return;
         const box = el('div', 'slide-fallback');
-        box.appendChild(icon(kind));
-        box.appendChild(el('span', null, kind === 'missing' ? T.missing : kind === 'video' ? T.video : T.unreadable));
+        box.appendChild(fallbackIcon(kind));
+        box.appendChild(el('span', null, fallbackText(kind)));
         img.replaceWith(box);
       }).catch(() => { });
     };
@@ -1386,11 +1403,15 @@
     // nach allem anderen rechnet. Ein Bild, das aus dem Fenster faellt, bricht showIndex ab.
     const job = previewLoader.load(previewUrl(item), blob => {
       viewer.jobs.delete(item.i);
+      withheld.delete(item.i);
       const url = URL.createObjectURL(blob);
       viewer.blobs.set(item.i, { url, blob });
       for (const target of job.targets) showPreview(target, url);
-    }, () => {
+    }, error => {
       viewer.jobs.delete(item.i);
+      noteWithheld(item, error && error.withheld);
+      // Haelt der Server das Bild zurueck, sagt der Satz, warum (auch neben dem Symbol).
+      if (current && slide.dataset.id === item.i && withheld.has(item.i)) { toast(withheld.get(item.i)); return; }
       // Fehlt die Datei, sagt das schon das Symbol auf der Scheibe.
       if (img.isConnected && current) toast(T.loadFailed);
     }, current, !current);
@@ -1867,6 +1888,8 @@
   function showDownloadSheet() {
     const item = viewer.source && viewer.source.item(viewer.index);
     if (!item) return;
+    // Der Server gaebe nichts heraus; ein Verweis zum Herunterladen koennte das nicht sagen.
+    if (withheld.has(item.i)) { toast(withheld.get(item.i)); return; }
     showSheet((body, close) => {
       body.appendChild(el('div', 'sheet-title', T.download));
       // RAW, HEIC, TIFF und Verwandte gehen nur als JPEG hinaus (info.original falsch).
@@ -1970,7 +1993,7 @@
   async function shareCurrent() {
     const item = viewer.source && viewer.source.item(viewer.index);
     const ready = item && viewer.blobs.get(item.i);
-    if (!ready) { toast(T.loadFailed); return; }
+    if (!ready) { toast((item && withheld.get(item.i)) || T.loadFailed); return; }
     const name = ((viewer.info && viewer.info.name) || 'FerrumPix').replace(/\.[^.]+$/, '') + '.jpg';
     try {
       await navigator.share({ files: [new File([ready.blob], name, { type: 'image/jpeg' })] });

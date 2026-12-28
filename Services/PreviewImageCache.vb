@@ -80,12 +80,15 @@ Namespace Services
 
             ' Ausserhalb der Sperre dekodieren: das dauert, und eine zweite Vorschau soll derweil
             ' die schon gehaltenen Bilder bekommen.
+            Dim unreadableBefore = RawSidecarService.UnreadableReads
             Dim reduced As SKBitmap
             Using full = decode()
                 If full Is Nothing Then Return Nothing
                 reduced = Reduce(full)
             End Using
             If reduced Is Nothing Then Return Nothing
+            ' Die Bearbeitung liess sich gerade nicht lesen: zeigen, aber nicht behalten.
+            If RawSidecarService.UnreadableReads <> unreadableBefore Then Return reduced
 
             SyncLock _lock
                 ' Seit dem Start des Renders geleert (Dialog geschlossen): nicht mehr eintragen,

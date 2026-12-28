@@ -15878,4 +15878,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>ALT saat menyeret garis batas menggerakkan kedua garis gradien linear bersama-sama, bagian tengah tetap di tempat</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>{0} berkas dilewati.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>{0} berkas dilewati: berkas asli sudah tidak ada atau tidak dapat dijangkau.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>{0} berkas dilewati: berkas pendamping berasal dari versi FerrumPix yang lebih baru dan tetap tidak berubah.</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>Suntingan tersimpan dari {0} gambar tidak dapat dibaca. Gambar itu akan keluar tanpa suntingannya:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>Suntingan tersimpan dari {0} gambar berasal dari versi FerrumPix yang lebih baru. Gambar itu akan keluar tanpa suntingannya:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>Tetap lanjutkan</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>Suntingan tersimpan untuk {0} berasal dari versi FerrumPix yang lebih baru. Gambar dibuka tanpa suntingan itu; berkas berisi suntingan tetap disimpan dan tidak ditimpa.</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>Di samping gambar ada suntingan yang tidak dapat dibaca, dan beberapa lainnya yang sudah disisihkan. Agar tidak ada yang hilang, tidak ada yang disimpan. Pindahkan atau hapus salah satu berkas {0}, lalu simpan lagi.</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>Tersimpan. Suntingan sebelumnya di samping gambar tidak dapat dihapus: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>Tersimpan. Suntingan yang tidak terbaca ada di samping gambar sebagai {0}.</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>Suntingan gambar ini tidak dapat dibaca. Gambar tidak ditampilkan agar tidak keluar tanpa suntingan.</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>Gambar ini disunting dengan versi FerrumPix yang lebih baru. Gambar tidak ditampilkan agar tidak keluar tanpa suntingan.</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>{0} gambar tidak disertakan karena suntingannya tidak dapat dibaca.</value>
+  </data>
 </root>

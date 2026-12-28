@@ -90,6 +90,14 @@ Namespace Services
             Return IsRecipeFormat(path) AndAlso Exists(path)
         End Function
 
+        ''' <summary>Wie <see cref="HasRecipeBeside"/>, sagt aber auch dann Ja, wenn sich der Ordner nur
+        ''' gerade nicht befragen laesst. Fuer Wege, die ein Bild OHNE Rezept weitergeben wollen und
+        ''' danach nicht mehr nachsehen. Nicht fuer Kacheln: eine fehlende Datei kostet hier eine
+        ''' Ausnahme.</summary>
+        Public Shared Function MayHaveRecipeBeside(path As String) As Boolean
+            Return IsRecipeFormat(path) AndAlso ProbeSidecar(SidecarPathFor(path)) <> SidecarReadResult.Missing
+        End Function
+
         ''' <summary>Geht "Speichern" im Editor fuer diese Datei ins Rezept daneben statt in die Datei?
         ''' Ja fuer RAW und PSD, fuer jedes Rasterformat, das sich nicht ueber das Original schreiben
         ''' laesst (TIFF, HEIC/AVIF, JPEG XL, BMP, GIF), und fuer JPG, PNG und WebP mit der
@@ -128,13 +136,28 @@ Namespace Services
         ''' Katalogdaten in der .fpxmp tragen: dort steht ausser Rezept und Vermerken nichts darin,
         ''' die ganze Datei geht also weg, der Vermerk "bearbeitet" mit ihr. RAW und PSD werden nie
         ''' neu geschrieben und behalten ihre Begleitdatei immer (False). Fehlt sie, ist das kein
-        ''' Fehler (True).</summary>
-        Public Shared Function TryRemoveRecipe(path As String) As Boolean
+        ''' Fehler (True).
+        '''
+        ''' GELOESCHT WIRD NUR, WAS SICH LESEN LAESST. Eine unlesbare Datei steckt nicht in den
+        ''' Bildpunkten, niemand hat ihre Bearbeitung gesehen: sie wird unter dem ersten freien Namen aus
+        ''' <see cref="OtherVersionPaths"/> beiseitegelegt (<paramref name="setAsidePath"/>). Ist keiner
+        ''' frei, bleibt sie liegen (False). <paramref name="keepAside"/> legt sie auch dann beiseite,
+        ''' wenn sie jetzt lesbar ist: der Editor hat das Bild ohne sie geoeffnet.</summary>
+        Public Shared Function TryRemoveRecipe(path As String, Optional keepAside As Boolean = False,
+                                               Optional ByRef setAsidePath As String = Nothing) As Boolean
+            setAsidePath = Nothing
             If String.IsNullOrWhiteSpace(path) OrElse IsReadOnlyFormat(path) Then Return False
             Dim sidecar = SidecarPathFor(path)
             SyncLock _writeLock
                 Try
-                    If File.Exists(sidecar) Then File.Delete(sidecar)
+                    If ProbeSidecar(sidecar) <> SidecarReadResult.Missing Then
+                        If keepAside OrElse HasUnreadableRecipe(VariantKey.FileOf(path)) Then
+                            setAsidePath = SetAsideSidecar(path)
+                            If setAsidePath Is Nothing Then Return False
+                        Else
+                            File.Delete(sidecar)
+                        End If
+                    End If
                     ForgetDisplayFacts(sidecar)
                     Return True
                 Catch ex As Exception
@@ -142,6 +165,33 @@ Namespace Services
                     Return False
                 End Try
             End SyncLock
+        End Function
+
+        ''' <summary>Benennt die Begleitdatei auf den ersten freien Namen aus
+        ''' <see cref="OtherVersionPaths"/> um. Umbenennen statt abschreiben: das geht auch, wenn sie sich
+        ''' nicht lesen laesst. Eine vorhandene Datei wird nie ersetzt. Nothing, wenn kein Name frei ist
+        ''' oder das Umbenennen scheitert.</summary>
+        Private Shared Function SetAsideSidecar(path As String) As String
+            Dim sidecar = SidecarPathFor(path)
+            For Each candidate In OtherVersionPaths(path)
+                If ProbeSidecar(candidate) <> SidecarReadResult.Missing Then Continue For
+                Try
+                    File.Move(sidecar, candidate, overwrite:=False)
+                    DiagnosticLogService.LogAlways("Sidecar.SetAside", $"beiseitegelegt: {System.IO.Path.GetFileName(candidate)}")
+                    Return candidate
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Sidecar.SetAside", ex)
+                    ' Entstand der Name eben von aussen, wird der naechste versucht.
+                    If ProbeSidecar(candidate) = SidecarReadResult.Missing Then Return Nothing
+                End Try
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Ist noch ein Name frei, unter dem <see cref="TryRemoveRecipe"/> eine unlesbare
+        ''' Begleitdatei beiseitelegen kann? Zu fragen, BEVOR die Bildpunkte geschrieben werden.</summary>
+        Public Shared Function CanSetAsideRecipe(path As String) As Boolean
+            Return OtherVersionPaths(path).Any(Function(candidate) ProbeSidecar(candidate) = SidecarReadResult.Missing)
         End Function
 
         Public Const Extension As String = ".fpxmp"
@@ -680,26 +730,27 @@ Namespace Services
         End Function
 
         ''' <summary>Abschriften der fremden Attribute und Elemente der Wurzel in der vorhandenen
-        ''' Datei. Leer, wenn es keine gibt oder die Datei fehlt. Der Schreiber baut die Wurzel aus
+        ''' Datei. Leer, wenn es keine gibt oder die Datei fehlt (Nothing). Der Schreiber baut die Wurzel aus
         ''' dem, was er kennt, neu; ohne diese Teile verloere er, was eine neuere Fassung dort
         ''' abgelegt hat.</summary>
-        Private Shared Function ForeignRootParts(rawPath As String) As List(Of XObject)
+        Private Shared Function ForeignRootParts(root As XElement) As List(Of XObject)
             Dim parts As New List(Of XObject)()
-            Try
-                Dim sidecar = SidecarPathFor(rawPath)
-                If Not File.Exists(sidecar) Then Return parts
-                Dim root = XDocument.Load(sidecar).Root
-                If root Is Nothing OrElse root.Name <> Ns + "recipe" Then Return parts
-                For Each attribute In root.Attributes()
-                    If IsForeignRootPart(attribute) Then parts.Add(New XAttribute(attribute))
-                Next
-                For Each element In root.Elements()
-                    If IsForeignRootPart(element) Then parts.Add(New XElement(element))
-                Next
-            Catch ex As Exception
-                DiagnosticLogService.LogException("Sidecar.ForeignRootParts", ex)
-            End Try
+            If root Is Nothing Then Return parts
+            For Each attribute In root.Attributes()
+                If IsForeignRootPart(attribute) Then parts.Add(New XAttribute(attribute))
+            Next
+            For Each element In root.Elements()
+                If IsForeignRootPart(element) Then parts.Add(New XElement(element))
+            Next
             Return parts
+        End Function
+
+        ''' <summary>Ein Vermerk der Wurzel ("bearbeitet", entwickelte Kachel); Nothing ohne Datei oder
+        ''' ohne ihn.</summary>
+        Private Shared Function MarkFromRoot(root As XElement, attributeName As String) As Boolean?
+            Dim value = root?.Attribute(attributeName)?.Value
+            If value Is Nothing Then Return Nothing
+            Return String.Equals(value, "true", StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Die Formatnummer fuer eine fertig gebaute Wurzel: 2 ohne, 3 mit Varianten, und
@@ -1134,16 +1185,29 @@ Namespace Services
                 Try
                     ' Die geparkten Varianten kennt kein anderer Schreiber (Rezept, Sterne,
                     ' Stichwoerter): ohne Vorgabe bleibt der Block der vorhandenen Datei stehen.
-                    Dim keepVariants = If(variants, ReadVariantSet(rawPath))
+                    '
+                    ' ALLES, WAS STEHEN BLEIBT, KOMMT AUS EINEM LESEVORGANG. Scheitert er, wird nicht
+                    ' geschrieben: sonst fehlten der neuen Datei der Vermerk "bearbeitet", die Varianten
+                    ' oder der Titel, nur weil das Netzlaufwerk einen Moment nicht antwortete.
+                    Dim present As XElement = Nothing
+                    Dim presentPath = SidecarPathFor(rawPath)
+                    If ProbeSidecar(presentPath) <> SidecarReadResult.Missing Then
+                        present = XDocument.Load(presentPath).Root
+                        If present Is Nothing OrElse present.Name <> Ns + "recipe" Then Return False
+                    End If
+                    Dim keepVariants = variants
+                    If keepVariants Is Nothing AndAlso present IsNot Nothing AndAlso
+                       Not TryParseVariants(present, keepVariants) Then Return False
                     Dim variantsBlock = VariantsNode(keepVariants)
-                    Dim keepDescription = If(description, TryReadDescription(rawPath))
-                    Dim keepImported = If(imported, TryReadImported(rawPath))
+                    Dim carriesDescription = IsReadOnlyFormat(rawPath)
+                    Dim keepDescription = If(description, If(carriesDescription, DescriptionFromRoot(present), Nothing))
+                    Dim keepImported = If(imported, If(carriesDescription, ImportedFromRoot(present), Nothing))
                     Dim keepDevelopedThumbnail = If(developedThumbnail.HasValue, developedThumbnail.Value,
-                                                    ReadDevelopedThumbnail(rawPath))
+                                                    MarkFromRoot(present, DevelopedThumbnailAttribute).GetValueOrDefault())
                     ' Der Vermerk "bearbeitet" bleibt, wie er war, wenn der Schreiber ihn nicht nennt
                     ' (Katalog: Sterne, Etikett, Stichwoerter). Fehlte er in einer aelteren Datei,
                     ' fehlt er weiter: dann entscheidet beim Lesen der Vergleich (IsEditedFile).
-                    Dim keepEdited = If(edited.HasValue, edited, ReadEditedAttribute(rawPath))
+                    Dim keepEdited = If(edited.HasValue, edited, MarkFromRoot(present, EditedAttribute))
                     ' HIER wird entschieden, was der Vermerk ueber gebackene Vorgaenge BEDEUTET.
                     ' Neben dieser Datei liegt kein einziges Pixel: die Quelle bleibt unangetastet,
                     ' und beim naechsten Oeffnen wird sie neu entwickelt. Also sind Entrauschen,
@@ -1178,7 +1242,7 @@ Namespace Services
                             variantsBlock))
                     ' Was eine neuere Fassung an die Wurzel gehaengt hat, kennt hier niemand und baut
                     ' es deshalb auch nicht neu: es geht unveraendert mit (siehe ForeignRootParts).
-                    doc.Root.Add(ForeignRootParts(rawPath))
+                    doc.Root.Add(ForeignRootParts(present))
                     doc.Root.SetAttributeValue("version", FormatVersionFor(doc.Root))
 
                     target = SidecarPathFor(rawPath)
@@ -2562,22 +2626,39 @@ Namespace Services
             If String.IsNullOrWhiteSpace(rawPath) Then Return Nothing
             Dim sidecar = SidecarPathFor(rawPath)
             Dim stampTicks As Long
-            Try
-                If Not File.Exists(sidecar) Then Return Nothing
-                stampTicks = File.GetLastWriteTimeUtc(sidecar).Ticks
-            Catch
-                Return Nothing
-            End Try
-
             ' Jede Variante hat ihre eigenen Werte, alle haengen am Zeitstempel der einen Datei.
             Dim factsKey = VariantKey.Make(sidecar, VariantKey.IdOf(rawPath))
             Dim cached As CachedDisplayFacts = Nothing
-            If _displayFactsCache.TryGetValue(factsKey, cached) AndAlso cached.StampTicks = stampTicks Then Return cached
+            _displayFactsCache.TryGetValue(factsKey, cached)
+            Try
+                If Not File.Exists(sidecar) Then
+                    ' File.Exists sagt auch bei einem Zugriffsfehler False. War hier vorher eine
+                    ' Bearbeitung, wird deshalb nachgefragt: nur eine wirklich fehlende Datei zaehlt.
+                    If cached IsNot Nothing AndAlso ProbeSidecar(sidecar) = SidecarReadResult.Unreadable Then
+                        NoteUnreadableRead()
+                        Return cached
+                    End If
+                    Return Nothing
+                End If
+                stampTicks = File.GetLastWriteTimeUtc(sidecar).Ticks
+            Catch
+                NoteUnreadableRead()
+                Return cached
+            End Try
+            If cached IsNot Nothing AndAlso cached.StampTicks = stampTicks Then Return cached
 
             Dim developedThumbnail As Boolean
             Dim editedAttribute As Boolean? = Nothing
             Dim adjustments As ImageAdjustments = Nothing
-            ReadRecipeCore(rawPath, adjustments, developedThumbnail, editedAttribute)
+            Dim state = ReadRecipeCore(rawPath, adjustments, developedThumbnail, editedAttribute)
+            If state = SidecarReadResult.Missing Then Return Nothing
+            If state = SidecarReadResult.Unreadable Then
+                ' EIN FEHLSCHLAG WIRD NICHT GEMERKT: ein kurzer Aussetzer des Netzlaufwerks nahm der
+                ' Datei sonst Drehung und "bearbeitet", bis sie sich wieder aenderte. Bis zum naechsten
+                ' Mal gilt, was zuletzt lesbar war, sonst das Wenige, das die Datei hergab (die
+                ' Vermerke einer neueren Fassung).
+                Return If(cached, New CachedDisplayFacts(stampTicks, 0, developedThumbnail, editedAttribute))
+            End If
             Dim degrees As Integer = 0
             If adjustments IsNot Nothing Then
                 ' DIESELBE REGEL WIE IM EDITOR (EditorViewModel.AppliedTransformState): Drehung und
@@ -2630,12 +2711,6 @@ Namespace Services
         Private Const DevelopedThumbnailAttribute As String = "developedThumbnail"
         Private Const EditedAttribute As String = "edited"
 
-        ''' <summary>Der Vermerk "bearbeitet", wie er in der Begleitdatei steht; Nothing ohne Datei oder
-        ''' in einer aelteren Datei ohne Vermerk.</summary>
-        Private Shared Function ReadEditedAttribute(rawPath As String) As Boolean?
-            Return ReadDisplayFacts(rawPath)?.EditedAttribute
-        End Function
-
         ''' <summary>Die Startwerte einer Datei ohne Bearbeitung: bei einer RAW die des Editors
         ''' (ImageAdjustments.ForUneditedRaw, mit Grundbelichtung und Kamerakalibrierung), sonst ein
         ''' neutrales Rezept. <paramref name="chdkVersion"/>: die Fassung der CHDK-Entwicklung, deren
@@ -2674,7 +2749,8 @@ Namespace Services
             ' Vermerk darin.
             If Not facts.ComparedEdited.HasValue Then
                 Dim adjustments As ImageAdjustments = Nothing
-                ReadStoredRecipe(path, adjustments)
+                ' Ein Lesefehler sagt nichts darueber, ob die Datei bearbeitet ist, und wird nicht gemerkt.
+                If ReadStoredRecipe(path, adjustments) <> SidecarReadResult.Read Then Return False
                 facts.ComparedEdited = IsEditedByRule(path, adjustments, Nothing)
             End If
             Return facts.ComparedEdited.Value
@@ -3103,6 +3179,54 @@ Namespace Services
             Return state
         End Function
 
+        ''' <summary>DIE STELLE FUER JEDE AUSGABE, die ein Rezept einrechnet (Stapel, Export, Druck,
+        ''' Collage, Freigaben, mobile Seite): keine Bearbeitung (Missing), lesbar (Read) oder da, aber
+        ''' nicht lesbar (Unreadable). Im letzten Fall wird nichts ausgegeben, sonst ginge das Bild still
+        ''' ohne seine Bearbeitung hinaus. Kostet nicht mehr Zugriffe als HasRecipeBeside samt
+        ''' <see cref="TryRead"/>.</summary>
+        Public Shared Function ReadRecipeBeside(path As String, ByRef adjustments As ImageAdjustments) As SidecarReadResult
+            adjustments = Nothing
+            If Not IsRecipeFormat(path) Then Return SidecarReadResult.Missing
+            Return ReadRecipe(path, adjustments)
+        End Function
+
+        ''' <summary>Liegt neben dieser Datei eine Bearbeitung, die sich nicht lesen laesst?</summary>
+        Public Shared Function HasUnreadableRecipe(path As String) As Boolean
+            If Not IsRecipeFormat(path) Then Return False
+            Dim ignored As ImageAdjustments = Nothing
+            Return ReadStoredRecipe(path, ignored) = SidecarReadResult.Unreadable
+        End Function
+
+        ''' <summary>Ist die Begleitdatei unlesbar, weil eine neuere Fassung sie geschrieben hat? Nur
+        ''' fuer den Wortlaut einer Meldung, also erst zu fragen, wenn sie schon als unlesbar gilt.</summary>
+        Public Shared Function IsFromNewerVersion(path As String) As Boolean
+            Try
+                Dim root = XDocument.Load(SidecarPathFor(path)).Root
+                Dim version As Integer
+                Return root IsNot Nothing AndAlso root.Name = Ns + "recipe" AndAlso
+                       Integer.TryParse(root.Attribute("version")?.Value, Globalization.NumberStyles.Integer,
+                                        Globalization.CultureInfo.InvariantCulture, version) AndAlso version > FloorFormatVersion
+            Catch
+                Return False
+            End Try
+        End Function
+
+        <ThreadStatic> Private Shared _unreadableReads As Integer
+
+        ''' <summary>Wie oft auf DIESEM Faden eine Begleitdatei da, aber nicht lesbar war. Wer etwas
+        ''' speichert, das aus einem Rezept entsteht (Kachel, Vorschauspeicher), vergleicht den Stand
+        ''' vorher und nachher: so faellt ein Lesefehler tief darunter auf, ohne einen Dateizugriff mehr
+        ''' und ohne dass jede Stelle dazwischen ihn weiterreicht.</summary>
+        Public Shared ReadOnly Property UnreadableReads As Integer
+            Get
+                Return _unreadableReads
+            End Get
+        End Property
+
+        Private Shared Sub NoteUnreadableRead()
+            _unreadableReads = If(_unreadableReads = Integer.MaxValue, 0, _unreadableReads + 1)
+        End Sub
+
         ''' <summary>Das Rezept, wie es in der Datei steht, ohne die Regeln beim
         ''' Lesen (<see cref="ApplyRulesOnRead"/>). Fuer Schreiber, die das gelesene Rezept
         ''' zurueckschreiben, ohne dass der Nutzer es bearbeitet hat (Sterne, Stichwoerter,
@@ -3154,6 +3278,14 @@ Namespace Services
         End Function
 
         Private Shared Function ReadRecipeCore(rawPath As String, ByRef adjustments As ImageAdjustments,
+                                               ByRef developedThumbnail As Boolean,
+                                               ByRef edited As Boolean?) As SidecarReadResult
+            Dim state = ReadRecipeFile(rawPath, adjustments, developedThumbnail, edited)
+            If state = SidecarReadResult.Unreadable Then NoteUnreadableRead()
+            Return state
+        End Function
+
+        Private Shared Function ReadRecipeFile(rawPath As String, ByRef adjustments As ImageAdjustments,
                                                ByRef developedThumbnail As Boolean,
                                                ByRef edited As Boolean?) As SidecarReadResult
             adjustments = Nothing
@@ -3248,19 +3380,22 @@ Namespace Services
                 If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) Then Return Nothing
                 Dim sidecar = SidecarPathFor(rawPath)
                 If Not File.Exists(sidecar) Then Return Nothing
-                Dim root = XDocument.Load(sidecar).Root
-                If root Is Nothing OrElse root.Name <> Ns + "recipe" Then Return Nothing
-                Dim node = root.Element(Ns + "description")
-                If node Is Nothing Then Return Nothing
-                Dim result As New ImageDescription()
-                For Each field In ImageDescription.AllFields
-                    Dim element = node.Element(Ns + DescriptionElementName(field))
-                    If element IsNot Nothing Then result.SetValue(field, ImageDescriptionService.NormalizeValue(field, element.Value))
-                Next
-                Return result
+                Return DescriptionFromRoot(XDocument.Load(sidecar).Root)
             Catch
                 Return Nothing
             End Try
+        End Function
+
+        Private Shared Function DescriptionFromRoot(root As XElement) As ImageDescription
+            If root Is Nothing OrElse root.Name <> Ns + "recipe" Then Return Nothing
+            Dim node = root.Element(Ns + "description")
+            If node Is Nothing Then Return Nothing
+            Dim result As New ImageDescription()
+            For Each field In ImageDescription.AllFields
+                Dim element = node.Element(Ns + DescriptionElementName(field))
+                If element IsNot Nothing Then result.SetValue(field, ImageDescriptionService.NormalizeValue(field, element.Value))
+            Next
+            Return result
         End Function
 
         ''' <summary>Setzt die genannten Felder in der .fpxmp, die uebrigen bleiben; ein leerer Wert
@@ -3389,7 +3524,14 @@ Namespace Services
                 If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) Then Return Nothing
                 Dim sidecar = SidecarPathFor(rawPath)
                 If Not File.Exists(sidecar) Then Return Nothing
-                Dim root = XDocument.Load(sidecar).Root
+                Return ImportedFromRoot(XDocument.Load(sidecar).Root)
+            Catch
+                Return Nothing
+            End Try
+        End Function
+
+        Private Shared Function ImportedFromRoot(root As XElement) As ForeignCatalogService.ImportedMetadata
+            Try
                 If root Is Nothing OrElse root.Name <> Ns + "recipe" Then Return Nothing
                 Dim node = root.Element(Ns + "imported")
                 If node Is Nothing Then Return Nothing

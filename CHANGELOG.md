@@ -34,6 +34,16 @@
 
 ### Fixes
 
+- **Edits that cannot be read are no longer lost or skipped silently.** If the *.fpxmp* file next to a picture is damaged,
+  cannot be reached or comes from a newer version of FerrumPix, FerrumPix never deletes or overwrites it. Batch
+  functions and exports, to a server too, leave the picture out and name it at the end, together with pictures whose
+  original is gone. Print and collage ask first. Shares and the mobile page show a note instead of the unedited
+  picture. If you save into the picture file itself in the editor, the unreadable file is kept next to it as
+  *.fpxmp.other*.
+
+- **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
+  with an unedited thumbnail or without its edited mark.
+
 - **More programs can show FerrumPix DNG files.** Some simple image viewers refused to open focus stacks, HDR pictures,
   panoramas and linear DNGs saved with FerrumPix. New files now also contain a small picture these viewers can read.
 

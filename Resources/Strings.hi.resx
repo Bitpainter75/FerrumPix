@@ -15878,4 +15878,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>सीमा रेखा खींचते समय ALT रैखिक प्रवणता की दोनों रेखाओं को एक साथ हिलाता है, मध्य अपनी जगह रहता है</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>{0} फ़ाइल(ें) छोड़ी गईं।</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>{0} फ़ाइल(ें) छोड़ी गईं: मूल फ़ाइल अब मौजूद नहीं है या उस तक पहुँचा नहीं जा सकता।</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>{0} फ़ाइल(ें) छोड़ी गईं: सहायक फ़ाइल FerrumPix के नए संस्करण की है और अपरिवर्तित रहती है।</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>{0} चित्र(ों) का सहेजा गया संपादन पढ़ा नहीं जा सकता। वे अपने संपादन के बिना निकलेंगे:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>{0} चित्र(ों) का सहेजा गया संपादन FerrumPix के नए संस्करण का है। वे अपने संपादन के बिना निकलेंगे:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>फिर भी जारी रखें</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>{0} का सहेजा गया संपादन FerrumPix के नए संस्करण का है। चित्र उसके बिना खुलता है; संपादन वाली फ़ाइल सुरक्षित रहती है और अधिलेखित नहीं होती।</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>चित्र के पास एक ऐसा संपादन है जिसे पढ़ा नहीं जा सकता, और कई पहले से अलग रखे हुए हैं। कोई भी न खोए, इसलिए कुछ भी सहेजा नहीं गया। {0} फ़ाइलों में से एक को स्थानांतरित करें या हटाएँ और फिर से सहेजें।</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>सहेजा गया। चित्र के पास का पिछला संपादन हटाया नहीं जा सका: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>सहेजा गया। न पढ़ा जा सकने वाला संपादन चित्र के पास {0} नाम से रखा है।</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>इस चित्र का संपादन पढ़ा नहीं जा सकता। यह बिना संपादन के बाहर न जाए, इसलिए इसे नहीं दिखाया जाता।</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>यह चित्र FerrumPix के नए संस्करण से संपादित किया गया है। यह बिना संपादन के बाहर न जाए, इसलिए इसे नहीं दिखाया जाता।</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>{0} चित्र नहीं हैं, क्योंकि उनका संपादन पढ़ा नहीं जा सकता।</value>
+  </data>
 </root>

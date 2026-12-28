@@ -15874,4 +15874,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>ALT tijdens het slepen van een grenslijn verplaatst beide lijnen van een lineair verloop samen, het midden blijft staan</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>{0} bestand(en) overgeslagen.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>{0} bestand(en) overgeslagen: het origineel is er niet meer of is niet bereikbaar.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>{0} bestand(en) overgeslagen: het bijbehorende bestand komt uit een nieuwere versie van FerrumPix en blijft ongewijzigd.</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>De opgeslagen bewerking van {0} afbeelding(en) kan niet worden gelezen. Ze komen zonder hun bewerking naar buiten:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>De opgeslagen bewerking van {0} afbeelding(en) komt uit een nieuwere versie van FerrumPix. Ze komen zonder hun bewerking naar buiten:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>Toch doorgaan</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>De opgeslagen bewerking van {0} komt uit een nieuwere versie van FerrumPix. De afbeelding wordt zonder die bewerking geopend; het bestand met de bewerking blijft behouden en wordt niet overschreven.</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>Naast de afbeelding staat een bewerking die niet kan worden gelezen, en er zijn er al meerdere apart gezet. Er is niets opgeslagen, zodat er geen verloren gaat. Verplaats of verwijder een van de bestanden {0} en sla opnieuw op.</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>Opgeslagen. De vorige bewerking naast de afbeelding kon niet worden verwijderd: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>Opgeslagen. De onleesbare bewerking staat naast de afbeelding als {0}.</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>De bewerking van deze afbeelding kan niet worden gelezen. Ze wordt niet getoond, zodat ze niet onbewerkt naar buiten gaat.</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>Deze afbeelding is bewerkt met een nieuwere versie van FerrumPix. Ze wordt niet getoond, zodat ze niet onbewerkt naar buiten gaat.</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>{0} afbeelding(en) ontbreken omdat hun bewerking niet kan worden gelezen.</value>
+  </data>
 </root>

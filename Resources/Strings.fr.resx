@@ -15834,4 +15834,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>ALT en faisant glisser une ligne de limite déplace ensemble les deux lignes d’un dégradé linéaire, le milieu reste en place</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>{0} fichier(s) ignoré(s).</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>{0} fichier(s) ignoré(s) : l'original n'existe plus ou n'est pas accessible.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>{0} fichier(s) ignoré(s) : le fichier annexe provient d'une version plus récente de FerrumPix et reste inchangé.</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>Les retouches enregistrées de {0} image(s) sont illisibles. Ces images sortiront sans leurs retouches :</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>Les retouches enregistrées de {0} image(s) proviennent d'une version plus récente de FerrumPix. Ces images sortiront sans leurs retouches :</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>Continuer quand même</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>Les retouches enregistrées de {0} proviennent d'une version plus récente de FerrumPix. L'image s'ouvre sans elles ; le fichier qui les contient est conservé et ne sera pas écrasé.</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>À côté de l'image se trouvent des retouches illisibles, ainsi que plusieurs autres déjà mises de côté. Pour n'en perdre aucune, rien n'a été enregistré. Déplacez ou supprimez l'un des fichiers {0}, puis enregistrez de nouveau.</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>Enregistré. Les retouches précédentes à côté de l'image n'ont pas pu être supprimées : {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>Enregistré. Les retouches illisibles sont conservées à côté de l'image sous le nom {0}.</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>Les retouches de cette image sont illisibles. Elle n'est pas affichée, afin de ne pas être diffusée sans retouches.</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>Cette image a été retouchée avec une version plus récente de FerrumPix. Elle n'est pas affichée, afin de ne pas être diffusée sans retouches.</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>{0} image(s) manquent, car leurs retouches sont illisibles.</value>
+  </data>
 </root>

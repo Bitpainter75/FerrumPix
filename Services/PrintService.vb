@@ -18,6 +18,12 @@ Namespace Services
         ''' danach gefragt, bevor der Auftrag losgeht - es kostet Minuten je Bild. Die VORSCHAU
         ''' rechnet sie nie mit, sonst waere sie keine Vorschau mehr.</summary>
         Public Property ApplyPendingBakedOperations As Boolean = False
+        ''' <summary>Hat der Nutzer zugestimmt, Bilder mit nicht lesbarer Bearbeitung unbearbeitet zu
+        ''' drucken? Ohne Zustimmung bleibt ihre Zelle leer und sie stehen in
+        ''' <see cref="UnreadableSources"/>. Die Vorschau zeigt sie immer.</summary>
+        Public Property AllowUnreadableRecipes As Boolean = False
+        ''' <summary>Nach dem Drucken: die Bilder, die deshalb fehlen.</summary>
+        Public ReadOnly Property UnreadableSources As New Concurrent.ConcurrentQueue(Of String)()
         ''' "A4" | "A3" | "A5" | "Letter" | "Legal"
         Public Property PageSize As String = "A4"
         Public Property Landscape As Boolean = False
@@ -383,8 +389,9 @@ Namespace Services
                             ' im Dialog neu.
                             Dim drawnRect As SKRect
                             Dim applyPending = options.ApplyPendingBakedOperations
+                            Dim refuses = lastDeveloped IsNot Nothing AndAlso Not options.AllowUnreadableRecipes
                             Dim develop As Func(Of SKBitmap) =
-                                Function() ImageProcessor.DecodeDevelopedForOutput(imagePath, True, applyPending)
+                                Function() ImageProcessor.DecodeDevelopedForOutput(imagePath, True, applyPending, refuseUnreadable:=refuses)
                             Dim previewCopy As SKBitmap = Nothing
                             Try
                                 If lastDeveloped Is Nothing Then
@@ -396,6 +403,7 @@ Namespace Services
                                     ' Ohne diese Spur ist eine leer gebliebene Zelle im fertigen PDF
                                     ' nicht mehr zu erklären (so fiel .fpx lange nicht auf).
                                     DiagnosticLogService.LogAlways("Print", $"Nicht dekodierbar, Zelle bleibt leer: {imagePath}")
+                                    If refuses AndAlso RawSidecarService.HasUnreadableRecipe(imagePath) Then options.UnreadableSources.Enqueue(imagePath)
                                     Continue For
                                 End If
                                 drawnRect = BuildImageRect(imageCell, bitmap.Width, bitmap.Height, options.EffectiveFitMode())

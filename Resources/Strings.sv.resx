@@ -15874,4 +15874,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>ALT när du drar en gränslinje flyttar båda linjerna i en linjär övertoning tillsammans, mitten står kvar</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>{0} fil(er) hoppades över.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>{0} fil(er) hoppades över: originalet finns inte längre eller går inte att nå.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>{0} fil(er) hoppades över: följefilen kommer från en nyare version av FerrumPix och lämnas oförändrad.</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>Den sparade redigeringen av {0} bild(er) går inte att läsa. De kommer ut utan sin redigering:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>Den sparade redigeringen av {0} bild(er) kommer från en nyare version av FerrumPix. De kommer ut utan sin redigering:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>Fortsätt ändå</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>Den sparade redigeringen av {0} kommer från en nyare version av FerrumPix. Bilden öppnas utan den; filen med redigeringen finns kvar och skrivs inte över.</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>Bredvid bilden ligger en redigering som inte går att läsa och dessutom flera som redan lagts åt sidan. Inget sparades, så att ingen av dem går förlorad. Flytta eller ta bort en av filerna {0} och spara igen.</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>Sparat. Den tidigare redigeringen bredvid bilden kunde inte tas bort: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>Sparat. Den oläsliga redigeringen ligger bredvid bilden som {0}.</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>Redigeringen av den här bilden går inte att läsa. Den visas inte, så att den inte lämnas ut oredigerad.</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>Den här bilden har redigerats med en nyare version av FerrumPix. Den visas inte, så att den inte lämnas ut oredigerad.</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>{0} bild(er) saknas eftersom deras redigering inte går att läsa.</value>
+  </data>
 </root>

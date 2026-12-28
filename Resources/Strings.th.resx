@@ -15878,4 +15878,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>กด ALT ขณะลากเส้นขอบเขตจะเลื่อนเส้นทั้งสองของการไล่ระดับเชิงเส้นไปพร้อมกัน จุดกึ่งกลางอยู่ที่เดิม</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>ข้าม {0} ไฟล์</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>ข้าม {0} ไฟล์: ไม่มีไฟล์ต้นฉบับแล้วหรือเข้าถึงไม่ได้</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>ข้าม {0} ไฟล์: ไฟล์ประกอบมาจาก FerrumPix เวอร์ชันที่ใหม่กว่า และยังคงไม่เปลี่ยนแปลง</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>อ่านการปรับแต่งที่บันทึกไว้ของภาพ {0} ภาพไม่ได้ ภาพเหล่านี้จะออกมาโดยไม่มีการปรับแต่ง:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>การปรับแต่งที่บันทึกไว้ของภาพ {0} ภาพมาจาก FerrumPix เวอร์ชันที่ใหม่กว่า ภาพเหล่านี้จะออกมาโดยไม่มีการปรับแต่ง:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>ดำเนินการต่อ</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>การปรับแต่งที่บันทึกไว้ของ {0} มาจาก FerrumPix เวอร์ชันที่ใหม่กว่า ภาพจะเปิดโดยไม่มีการปรับแต่งนั้น ไฟล์การปรับแต่งยังคงอยู่และจะไม่ถูกเขียนทับ</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>ข้างภาพมีการปรับแต่งที่อ่านไม่ได้ และมีไฟล์ที่แยกเก็บไว้แล้วหลายไฟล์ เพื่อไม่ให้ไฟล์ใดสูญหาย จึงยังไม่ได้บันทึกอะไร โปรดย้ายหรือลบไฟล์ใดไฟล์หนึ่งใน {0} แล้วบันทึกอีกครั้ง</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>บันทึกแล้ว แต่ลบการปรับแต่งเดิมที่อยู่ข้างภาพไม่ได้: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>บันทึกแล้ว การปรับแต่งที่อ่านไม่ได้ถูกเก็บไว้ข้างภาพในชื่อ {0}</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>อ่านการปรับแต่งของภาพนี้ไม่ได้ จึงไม่แสดงภาพ เพื่อไม่ให้เผยแพร่ออกไปโดยไม่มีการปรับแต่ง</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>ภาพนี้ปรับแต่งด้วย FerrumPix เวอร์ชันที่ใหม่กว่า จึงไม่แสดงภาพ เพื่อไม่ให้เผยแพร่ออกไปโดยไม่มีการปรับแต่ง</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>ขาดไป {0} ภาพ เนื่องจากอ่านการปรับแต่งของภาพไม่ได้</value>
+  </data>
 </root>

@@ -15878,4 +15878,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>경계선을 끄는 동안 ALT를 누르면 선형 그레이디언트의 두 선이 함께 움직이고 가운데는 그대로 있습니다</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>파일 {0}개를 건너뛰었습니다.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>파일 {0}개를 건너뛰었습니다: 원본이 더 이상 없거나 접근할 수 없습니다.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>파일 {0}개를 건너뛰었습니다: 보조 파일이 더 새로운 FerrumPix 버전에서 만들어져 변경하지 않고 그대로 두었습니다.</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>이미지 {0}개의 저장된 편집 내용을 읽을 수 없습니다. 편집 없이 출력됩니다:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>이미지 {0}개의 저장된 편집 내용이 더 새로운 FerrumPix 버전에서 만들어졌습니다. 편집 없이 출력됩니다:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>그래도 계속</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>{0}의 저장된 편집 내용은 더 새로운 FerrumPix 버전에서 만들어졌습니다. 이미지는 편집 없이 열리며, 편집 내용이 담긴 파일은 그대로 보존되고 덮어쓰지 않습니다.</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>이미지 옆에 읽을 수 없는 편집 내용이 있고, 이미 따로 보관된 것도 여러 개 있습니다. 하나도 잃지 않도록 아무것도 저장하지 않았습니다. {0} 파일 중 하나를 옮기거나 삭제한 뒤 다시 저장하세요.</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>저장했습니다. 이미지 옆의 이전 편집 내용을 제거하지 못했습니다: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>저장했습니다. 읽을 수 없는 편집 내용은 이미지 옆에 {0}(으)로 보관되어 있습니다.</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>이 이미지의 편집 내용을 읽을 수 없습니다. 편집되지 않은 상태로 나가지 않도록 표시하지 않습니다.</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>이 이미지는 더 새로운 FerrumPix 버전에서 편집되었습니다. 편집되지 않은 상태로 나가지 않도록 표시하지 않습니다.</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>편집 내용을 읽을 수 없어 이미지 {0}개가 빠져 있습니다.</value>
+  </data>
 </root>

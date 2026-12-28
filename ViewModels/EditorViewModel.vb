@@ -22773,12 +22773,13 @@ Namespace ViewModels
                 newRenderSourcePathOverride = affinityPreview.BaseImagePath
                 newFpxTempDir = affinityPreview.TempDir
                 RememberAffinityOpenMode(path, AffinityOpenMode.PreviewOnly)
-            ElseIf RawSidecarService.HasRecipeBeside(path) Then
+            ElseIf RawSidecarService.MayHaveRecipeBeside(path) Then
                 ' Rezept-Begleitdatei (.fpxmp): die zuletzt gespeicherten Regler kommen wie beim
                 ' .fpx-Laden wieder an, bei RAW und PSD wie bei JPG, PNG, TIFF und den uebrigen
                 ' Rezeptformaten. Beim Blättern meldet eine unlesbare Datei sich in der
                 ' Statuszeile statt mit einem Fenster mitten in der Pfeiltaste.
                 Dim readState = RawSidecarService.ReadRecipe(ItemPathFor(path), fpxAdjustments)
+                NoteRecipeReadAtOpening(path, readState)
                 If readState = RawSidecarService.SidecarReadResult.Unreadable Then
                     fpxAdjustments = Nothing
                     StatusText = UnreadableSidecarNotice(path)
@@ -23027,9 +23028,26 @@ Namespace ViewModels
         ''' <summary>Der Hinweis, wenn die Begleitdatei eines Bildes vorhanden, aber nicht lesbar ist
         ''' (defekt, neuere Formatversion, Lesefehler auf dem Netzlaufwerk).</summary>
         Private Shared Function UnreadableSidecarNotice(imagePath As String) As String
+            If RawSidecarService.IsFromNewerVersion(imagePath) Then
+                Return String.Format(LocalizationService.T("Die gespeicherte Bearbeitung zu {0} stammt aus einer neueren Version von FerrumPix. Das Bild öffnet ohne sie; die Datei mit der Bearbeitung bleibt erhalten und wird nicht überschrieben."),
+                                     IO.Path.GetFileName(imagePath))
+            End If
             Return String.Format(LocalizationService.T("Die gespeicherte Bearbeitung zu {0} ließ sich nicht lesen. Das Bild öffnet ohne sie; die Datei mit der Bearbeitung bleibt erhalten und wird nicht überschrieben."),
                                  IO.Path.GetFileName(imagePath))
         End Function
+
+        ''' Bilder, die dieser Editor zuletzt OHNE ihre Bearbeitung geoeffnet hat, weil sie sich nicht
+        ''' lesen liess. Beim Speichern in die Bilddatei wird sie dann beiseitegelegt statt geloescht,
+        ''' auch wenn sie inzwischen wieder lesbar ist: in den Bildpunkten steckt sie nicht.
+        Private ReadOnly _openedWithoutTheirRecipe As New HashSet(Of String)(PathIdentity.Comparer)
+
+        Private Sub NoteRecipeReadAtOpening(imagePath As String, state As RawSidecarService.SidecarReadResult)
+            If state = RawSidecarService.SidecarReadResult.Unreadable Then
+                _openedWithoutTheirRecipe.Add(imagePath)
+            Else
+                _openedWithoutTheirRecipe.Remove(imagePath)
+            End If
+        End Sub
 
         ''' <summary>Öffnet eine Photoshop-Datei als Ebenenstapel und legt die gespeicherte
         ''' Bearbeitung darüber.
@@ -23354,7 +23372,7 @@ Namespace ViewModels
                 newRenderSourcePathOverride = affinityLoad.BaseImagePath
                 newFpxTempDir = affinityLoad.TempDir
                 RememberAffinityOpenMode(imagePath, affinityLoad.Mode, affinityLoad.MissingEffects)
-            ElseIf RawSidecarService.HasRecipeBeside(imagePath) Then
+            ElseIf RawSidecarService.MayHaveRecipeBeside(imagePath) Then
                 ' Bleibt nach dem Zweig darüber eine Datei mit Rezept daneben (RAW, aber auch JPG,
                 ' PNG, TIFF und die uebrigen Rezeptformate): die zuletzt gespeicherten Regler kommen
                 ' wie beim .fpx-Laden wieder an. Eine vorhandene, aber nicht lesbare Begleitdatei
@@ -23362,6 +23380,7 @@ Namespace ViewModels
                 ' und ohne Hinweis hielte man die Bearbeitung für verloren. Überschrieben wird sie
                 ' nicht, das Speichern lässt eine unlesbare Datei stehen und meldet den Fehler.
                 Dim readState = RawSidecarService.ReadRecipe(ItemPathFor(imagePath), fpxAdjustments)
+                NoteRecipeReadAtOpening(imagePath, readState)
                 If readState = RawSidecarService.SidecarReadResult.Unreadable Then
                     fpxAdjustments = Nothing
                     Await _mainVm.ShowMessageAsync(LocalizationService.T("Bearbeitung nicht lesbar"),
@@ -26875,6 +26894,23 @@ Namespace ViewModels
                 If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
             End If
 
+            ' Neben der Datei, deren Bildpunkte gleich neu entstehen, kann eine Bearbeitung liegen, die
+            ' dieser Editor nicht lesen konnte. Sie wird danach beiseitegelegt; geht das nicht, weil
+            ' alle Namen belegt sind, wird nichts geschrieben.
+            Dim replacesPixelsOfOpenFile = Not isFpxSave AndAlso Not isPsdSave AndAlso
+                                           Not (saveAsResult IsNot Nothing AndAlso saveAsResult.IsPdf) AndAlso
+                                           String.Equals(targetPath, _currentImagePath, PathIdentity.Comparison)
+            Dim keepRecipeAside = False
+            If replacesPixelsOfOpenFile AndAlso RawSidecarService.MayHaveRecipeBeside(targetPath) Then
+                keepRecipeAside = _openedWithoutTheirRecipe.Contains(targetPath) OrElse RawSidecarService.HasUnreadableRecipe(targetPath)
+                If keepRecipeAside AndAlso Not RawSidecarService.CanSetAsideRecipe(targetPath) Then
+                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"),
+                        String.Format(LocalizationService.T("Neben dem Bild liegt eine Bearbeitung, die sich nicht lesen lässt, und dazu schon mehrere beiseitegelegte. Damit keine verloren geht, wurde nichts gespeichert. Verschiebe oder lösche eine der Dateien {0} und speichere noch einmal."),
+                                      IO.Path.GetFileName(RawSidecarService.OtherVersionPaths(targetPath)(0)) & "*"))
+                    Return False
+                End If
+            End If
+
             Dim errorMessage As String = Nothing
             Try
                 StatusText = LocalizationService.T("Wird gespeichert…")
@@ -27176,12 +27212,19 @@ Namespace ViewModels
                     ' daneben lag (Speichern in die Datei bei einem JPG mit Rezept). Das Rezept muss
                     ' weg, sonst kaeme derselbe Zuschnitt beim Neuoeffnen gleich darunter ein zweites
                     ' Mal darauf. RAW und PSD werden nie neu geschrieben und kommen hier nicht an.
-                    If Not isFpxSave AndAlso Not isPsdSave AndAlso Not (saveAsResult IsNot Nothing AndAlso saveAsResult.IsPdf) AndAlso
-                       String.Equals(targetPath, _currentImagePath, PathIdentity.Comparison) AndAlso
-                       RawSidecarService.HasRecipeBeside(targetPath) Then
-                        If Not RawSidecarService.TryRemoveRecipe(targetPath) Then
+                    ' Eine Bearbeitung, die sich nicht lesen liess, steckt nicht in den Bildpunkten: sie
+                    ' wird beiseitegelegt, und die Statuszeile nennt den Namen.
+                    If replacesPixelsOfOpenFile AndAlso RawSidecarService.MayHaveRecipeBeside(targetPath) Then
+                        Dim setAsidePath As String = Nothing
+                        If Not RawSidecarService.TryRemoveRecipe(targetPath, keepRecipeAside, setAsidePath) Then
                             DiagnosticLogService.LogAlways("Editor.Save", $"recipeNotRemoved {IO.Path.GetFileName(targetPath)}")
+                            StatusText = String.Format(LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
+                                                       IO.Path.GetFileName(RawSidecarService.SidecarPathFor(targetPath)))
+                        ElseIf setAsidePath IsNot Nothing Then
+                            StatusText = String.Format(LocalizationService.T("Gespeichert. Die nicht lesbare Bearbeitung liegt daneben als {0}."),
+                                                       IO.Path.GetFileName(setAsidePath))
                         End If
+                        _openedWithoutTheirRecipe.Remove(targetPath)
                     End If
                     If saveAs AndAlso saveAsResult IsNot Nothing Then
                         ' Katalog-Metadaten zur neuen Datei übernehmen - das Original behält seine.
@@ -27754,6 +27797,7 @@ Namespace ViewModels
                 Return False
             End If
             _sidecarStamp = result.Stamp
+            _openedWithoutTheirRecipe.Remove(RenderSourcePath)
             _hasChanges = False
             _markDevelopedThumbnailOnSave = False
             Me.RaisePropertyChanged(NameOf(HasUnsavedChanges))

@@ -15874,4 +15874,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>ALT, mens du trækker en grænselinje, flytter begge linjer i et lineært forløb sammen, midten bliver stående</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>{0} fil(er) sprunget over.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>{0} fil(er) sprunget over: originalen findes ikke længere eller kan ikke nås.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>{0} fil(er) sprunget over: følgefilen stammer fra en nyere version af FerrumPix og forbliver uændret.</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>Den gemte redigering af {0} billede(r) kan ikke læses. De kommer ud uden deres redigering:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>Den gemte redigering af {0} billede(r) stammer fra en nyere version af FerrumPix. De kommer ud uden deres redigering:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>Fortsæt alligevel</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>Den gemte redigering til {0} stammer fra en nyere version af FerrumPix. Billedet åbnes uden den; filen med redigeringen bevares og overskrives ikke.</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>Ved siden af billedet ligger en redigering, der ikke kan læses, og desuden flere, der allerede er lagt til side. Intet blev gemt, så ingen af dem går tabt. Flyt eller slet en af filerne {0}, og gem igen.</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>Gemt. Den hidtidige redigering ved siden af kunne ikke fjernes: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>Gemt. Den ulæselige redigering ligger ved siden af som {0}.</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>Redigeringen af dette billede kan ikke læses. Det vises ikke, så det ikke gives videre uredigeret.</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>Dette billede er redigeret med en nyere version af FerrumPix. Det vises ikke, så det ikke gives videre uredigeret.</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>{0} billede(r) mangler, fordi deres redigering ikke kan læses.</value>
+  </data>
 </root>

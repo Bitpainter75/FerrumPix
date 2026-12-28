@@ -814,6 +814,7 @@ Namespace Services
             Dim folderId = ResolveCacheId(IO.Path.GetDirectoryName(filePath), Nothing)
             Dim folderCachePath = GetFolderCachePathById(folderId)
             Dim imageHash = ImageHashFor(filePath)
+            Dim unreadableBefore = RawSidecarService.UnreadableReads
             Dim cacheFileName = BuildCacheFileName(filePath, imageHash, lastWriteTime, fileSize, quality, width)
             Dim cachePath = IO.Path.Combine(folderCachePath, cacheFileName)
 
@@ -823,6 +824,7 @@ Namespace Services
                 ' gegen einen Decode.
                 If File.Exists(cachePath) Then Return ThumbnailCacheOutcome.AlreadyThere
                 If Not File.Exists(filePath) Then Return ThumbnailCacheOutcome.Skipped
+                If RawSidecarService.UnreadableReads <> unreadableBefore Then Return ThumbnailCacheOutcome.Failed
 
                 If Not TryBeginTileWrite(cachePath) Then Return ThumbnailCacheOutcome.Skipped
                 Dim written = False
@@ -1075,10 +1077,12 @@ Namespace Services
                 Dim folderId = ResolveCacheId(IO.Path.GetDirectoryName(filePath), Nothing)
                 Dim folderCachePath = GetFolderCachePathById(folderId)
                 Dim imageHash = ImageHashFor(filePath)
+                Dim unreadableBefore = RawSidecarService.UnreadableReads
                 Dim cacheFileName = BuildCacheFileName(filePath, imageHash, info.LastWriteTime, info.Length, quality, width)
                 Dim cachePath = IO.Path.Combine(folderCachePath, cacheFileName)
 
                 If Not IsDevelopedRawTile(cachePath, width) Then
+                    If RawSidecarService.UnreadableReads <> unreadableBefore Then Return Nothing
                     If Not TryBeginTileWrite(cachePath) Then Return Nothing
                     Dim written = False
                     Try
@@ -1136,13 +1140,14 @@ Namespace Services
             Dim folderId = ResolveCacheId(IO.Path.GetDirectoryName(filePath), cacheScopeId)
             Dim folderCachePath = GetFolderCachePathById(folderId)
             Dim imageHash = ImageHashFor(filePath)
+            Dim unreadableBefore = RawSidecarService.UnreadableReads
             Dim cacheFileName = BuildCacheFileName(filePath, imageHash, lastWriteTime, fileSize, quality, width)
             Dim cachePath = IO.Path.Combine(folderCachePath, cacheFileName)
 
             Try
                 ' Eine Kachel ausserhalb des Kachelspeichers wird nur angezeigt, nicht abgelegt
-                ' (DecodeDirect unten).
-                If TryBeginTileWrite(cachePath) Then
+                ' (DecodeDirect unten); ebenso eine, deren Bearbeitung sich gerade nicht lesen laesst.
+                If RawSidecarService.UnreadableReads = unreadableBefore AndAlso TryBeginTileWrite(cachePath) Then
                     Dim written = False
                     Try
                         Directory.CreateDirectory(folderCachePath)
@@ -1375,7 +1380,17 @@ Namespace Services
             ' Entwickelte RAW-Kachel (nur bei aktiver Option + vorhandener .fpxmp) oder gerechnete Kachel
             ' eines anderen Formats mit Rezept: bereits orientiert und mit Rezept-Geometrie - deshalb
             ' ein eigener Schreibweg OHNE erneute Drehung.
+            '
+            ' LAESST SICH DIE BEARBEITUNG NICHT LESEN, WIRD NICHTS GESPEICHERT. Der Name der Kachel haengt
+            ' an der Zeit der .fpxmp, nicht daran, ob sie lesbar war: ein Aussetzer des Netzlaufwerks
+            ' liesse das unbearbeitete Bild sonst dauerhaft als Kachel stehen. Angezeigt wird es
+            ' trotzdem (DecodeDirect), beim naechsten Mal wird neu gelesen.
+            Dim unreadableBefore = RawSidecarService.UnreadableReads
             Dim developed = TryRenderDevelopedRawSource(filePath, width)
+            If RawSidecarService.UnreadableReads <> unreadableBefore Then
+                developed?.Dispose()
+                Return False
+            End If
             If developed IsNot Nothing Then
                 Using developed
                     Return WriteDevelopedCacheFile(developed, cachePath, quality, width, isStillWanted)

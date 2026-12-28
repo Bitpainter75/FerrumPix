@@ -15834,4 +15834,43 @@
   <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
     <value>ALT durante il trascinamento di una linea di confine sposta insieme entrambe le linee di una sfumatura lineare, il centro resta fermo</value>
   </data>
+  <data name="0_Datei_en_ausgelassen_076334c0" xml:space="preserve">
+    <value>{0} file saltati.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_das_Original_ist_nicht_me_d4b30adb" xml:space="preserve">
+    <value>{0} file saltati: l'originale non c'è più o non è raggiungibile.</value>
+  </data>
+  <data name="0_Datei_en_ausgelassen_die_Begleitdatei_stammt_a_8f55e094" xml:space="preserve">
+    <value>{0} file saltati: il file associato proviene da una versione più recente di FerrumPix e resta invariato.</value>
+  </data>
+  <data name="Bei_0_Bild_ern_l_sst_sich_die_gespeicherte_Bearb_3e230847" xml:space="preserve">
+    <value>Impossibile leggere le modifiche salvate di {0} immagini. Usciranno senza le loro modifiche:</value>
+  </data>
+  <data name="Bei_0_Bild_ern_stammt_die_gespeicherte_Bearbeitu_fa69498f" xml:space="preserve">
+    <value>Le modifiche salvate di {0} immagini provengono da una versione più recente di FerrumPix. Usciranno senza le loro modifiche:</value>
+  </data>
+  <data name="Trotzdem_fortfahren_14e30270" xml:space="preserve">
+    <value>Continua comunque</value>
+  </data>
+  <data name="Die_gespeicherte_Bearbeitung_zu_0_stammt_aus_ein_f0028b16" xml:space="preserve">
+    <value>Le modifiche salvate di {0} provengono da una versione più recente di FerrumPix. L'immagine si apre senza di esse; il file con le modifiche viene conservato e non viene sovrascritto.</value>
+  </data>
+  <data name="Neben_dem_Bild_liegt_eine_Bearbeitung_die_sich_n_6926b863" xml:space="preserve">
+    <value>Accanto all'immagine ci sono modifiche che non si possono leggere e diverse altre già messe da parte. Per non perderne nessuna, non è stato salvato nulla. Sposta o elimina uno dei file {0} e salva di nuovo.</value>
+  </data>
+  <data name="Gespeichert_Die_bisherige_Bearbeitung_daneben_li_a484ea41" xml:space="preserve">
+    <value>Salvato. Impossibile rimuovere le modifiche precedenti accanto all'immagine: {0}</value>
+  </data>
+  <data name="Gespeichert_Die_nicht_lesbare_Bearbeitung_liegt__ccc84ee4" xml:space="preserve">
+    <value>Salvato. Le modifiche illeggibili restano accanto all'immagine come {0}.</value>
+  </data>
+  <data name="Die_Bearbeitung_dieses_Bildes_l_sst_sich_nicht_l_f72df022" xml:space="preserve">
+    <value>Impossibile leggere le modifiche di questa immagine. Non viene mostrata, per non diffonderla senza modifiche.</value>
+  </data>
+  <data name="Dieses_Bild_wurde_mit_einer_neueren_Version_von__bd4b1761" xml:space="preserve">
+    <value>Questa immagine è stata modificata con una versione più recente di FerrumPix. Non viene mostrata, per non diffonderla senza modifiche.</value>
+  </data>
+  <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
+    <value>Mancano {0} immagini perché le loro modifiche non si possono leggere.</value>
+  </data>
 </root>

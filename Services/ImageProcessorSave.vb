@@ -1349,7 +1349,7 @@ Namespace Services
             If Not preserveMetadata OrElse CopyrightService.NormalizeText(copyrightText).Length > 0 Then Return False
             If Not JxlEncodeService.CanTranscodeJpeg OrElse Not File.Exists(sourcePath) Then Return False
             If PathIdentity.AreSame(sourcePath, targetPath) Then Return False
-            If RawSidecarService.HasRecipeBeside(sourcePath) Then Return False
+            If RawSidecarService.MayHaveRecipeBeside(sourcePath) Then Return False
             ' Ein JPEG, dessen XMP einen angehaengten Film behauptet, wird nicht umgepackt: die
             ' Segmente gingen unveraendert mit, die neue Datei kuendigte also einen Film an, den sie
             ' so nicht traegt. Der gewoehnliche Weg kodiert neu und laesst die Felder weg.

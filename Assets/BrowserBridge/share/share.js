@@ -112,12 +112,19 @@
         job.started = true;
         this.active++;
         fetch(job.url, { credentials: 'same-origin', signal: job.ctrl.signal, headers: { 'X-FerrumPix-Request': job.id } })
-          .then(response => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.blob(); })
+          .then(response => {
+            if (response.ok) return response.blob();
+            const failure = new Error('HTTP ' + response.status);
+            // Der Server haelt das Bild zurueck, weil sich seine Bearbeitung nicht lesen laesst.
+            failure.withheld = response.headers.get('X-FerrumPix-Withheld') || '';
+            throw failure;
+          })
           .then(blob => { job.done = true; job.resolve(blob); }, error => { job.done = true; job.reject(error); })
           .finally(() => { this.active--; this.pump(); });
       }
     }
   }
+  const withheldText = reason => reason === 'newer' ? T.withheldNewer : T.withheldUnreadable;
   const tiles = new Loader(4);
   const previews = new Loader(2);
 
@@ -219,7 +226,12 @@
     job.promise.then(blob => {
       img.onload = () => { img.classList.add('loaded'); URL.revokeObjectURL(img.src); };
       img.src = URL.createObjectURL(blob);
-    }, () => { }).finally(() => tileJobs.delete(tile));
+    }, error => {
+      if (!error || !error.withheld || tile.querySelector('.withheld')) return;
+      const note = el('span', 'withheld', T.editUnreadable);
+      note.title = withheldText(error.withheld);
+      tile.appendChild(note);
+    }).finally(() => tileJobs.delete(tile));
   }
   function stopTile(tile) {
     const job = tileJobs.get(tile);
@@ -310,7 +322,9 @@
       img.src = URL.createObjectURL(blob);
     }, error => {
       if (viewer.job !== job || (error && error.name === 'AbortError')) return;
-      stage.replaceChildren(el('div', 'failed', T.loadFailed));
+      stage.replaceChildren(el('div', 'failed', error && error.withheld ? withheldText(error.withheld) : T.loadFailed));
+      // Zum Herunterladen gaebe es ebenso nichts.
+      if (error && error.withheld) { $('download').hidden = true; $('live').hidden = true; }
     });
   }
 
