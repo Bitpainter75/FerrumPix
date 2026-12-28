@@ -4872,9 +4872,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>Kant</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>Ett klick i bilden markerar det träffade objektet.</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>Hur tätt kanten sitter. Litet låter den löpa ut bredare, för hår, kvistar och päls. Stort skär tätt, för föremål med hårda kanter.</value>
   </data>
@@ -15857,4 +15854,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>Visar en miniatyrbild från respektive mapp på mapprutorna i stället för bara mappikonen.</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>Ett klick i bilden markerar det träffade objektet, en uppdragen ram markerar objektet i den.</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>Klicka på ett objekt i bilden eller dra en ram runt det, masken uppstår av sig själv.</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Väljer själv mellan Mellan och Helhet, beroende på vad som passar objektet bäst</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Ram förkastad, markeringen har ändrats under tiden</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>Inget objekt hittades i ramen</value></data>
 </root>

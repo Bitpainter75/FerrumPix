@@ -175,6 +175,15 @@ Namespace Views
         Private _selectionClickOutsideActiveSelection As Boolean = False
         Private _selectionGestureStart As Avalonia.Point
         Private _selectionGestureMoved As Boolean = False
+        ' Objektauswahl: derselbe Druck kann ein Klick auf das Objekt oder der Anfang eines Rahmens
+        ' darum sein. Entschieden wird beim Loslassen, an derselben Gestenschwelle wie bei den
+        ' Auswahlformen. Der Ansatzpunkt steht in Prozent des Bildes, damit ein Zoom oder
+        ' Verschieben waehrend des Zugs ihn an seiner Stelle laesst.
+        Private _isSubjectDragging As Boolean = False
+        Private _subjectDragStartPercent As Avalonia.Point
+        Private _subjectDragAdds As Boolean = True
+        Private _subjectDragIsMask As Boolean = False
+        Private _subjectDragStartedOutside As Boolean = False
         Private _isLassoDrawing As Boolean = False
         Private ReadOnly _lassoPoints As New List(Of Avalonia.Point)()
         Private _lassoMinimumPointDistance As Double = 1.25
@@ -3252,10 +3261,10 @@ Namespace Views
                 ' VERLAUF: erst schauen, ob ein Griff des markierten Verlaufs gemeint ist - sonst
                 ' zieht jeder Klick einen neuen auf und der bestehende waere nur ueber die Regler
                 ' erreichbar.
-                ' OBJEKTAUSWAHL: ein Klick, und das Modell liefert die Maske des getroffenen
-                ' Objekts. Vor dem Verlaufszweig, weil dieser jeden Klick als neuen Verlauf nimmt.
-                ' Mit Alt wird die Stelle wieder weggenommen - dieselbe Geste wie ueberall sonst
-                ' fuer "das gehoert NICHT dazu".
+                ' OBJEKTAUSWAHL: ein Klick oder ein Rahmen, und das Modell liefert die Maske des
+                ' getroffenen Objekts. Vor dem Verlaufszweig, weil dieser jeden Klick als neuen
+                ' Verlauf nimmt. Mit Alt wird das Objekt wieder weggenommen - dieselbe Geste wie
+                ' ueberall sonst fuer "das gehoert NICHT dazu".
                 ' Im Verschieben-Modus wird nichts gezeichnet - der Klick geht an den Objektweg
                 ' weiter unten.
                 If vm.CurrentTool = EditorTool.Mask AndAlso vm.IsMaskMoveMode Then
@@ -3270,10 +3279,7 @@ Namespace Views
                         Return
                     End If
                 ElseIf vm.CurrentTool = EditorTool.Mask AndAlso vm.IsMaskObjectMode Then
-                    Dim mPct = (pos.X - imageRect.Left) / imageRect.Width * 100.0
-                    Dim nPct = (pos.Y - imageRect.Top) / imageRect.Height * 100.0
-                    Dim dazu = Not e.KeyModifiers.HasFlag(KeyModifiers.Alt)
-                    Dim laeuft = vm.SetSelectionSubjectMask(mPct, nPct, dazu)
+                    BeginSubjectDrag(e, canvas, imageRect, isMask:=True)
                     e.Handled = True
                     Return
                 ElseIf vm.CurrentTool = EditorTool.Mask AndAlso vm.IsMaskColorRangeMode Then
@@ -3394,8 +3400,8 @@ Namespace Views
                     ' verschiebt die AUSWAHL, und ohne Auswahl gibt es nichts zu verschieben.
                     ' Die Buehne bewegt man mit der rechten Maustaste, der Leertaste oder dem Knopf.
                 End If
-                ' Die Modi, in denen EIN KLICK die Auswahl bildet und nichts aufgezogen wird. Die
-                ' Objektauswahl gehoert dazu: ohne sie begann ein Klick in eine bestehende Auswahl
+                ' Die Modi, in denen EIN KLICK die Auswahl bildet. Die Objektauswahl gehoert dazu,
+                ' auch wenn sie daneben einen Rahmen kennt: ohne sie begann ein Klick in eine bestehende Auswahl
                 ' bei "Neu" ein Verschieben statt das angeklickte Objekt zu waehlen, und ein Klick
                 ' daneben stand beim Loslassen als Abwaehlen an, waehrend das Modell noch rechnete.
                 Dim rangeClickMode = vm.SelectionMode = "MagicWand" OrElse vm.SelectionMode = "ColorRange" OrElse
@@ -3456,11 +3462,8 @@ Namespace Views
                         Dim ignored = vm.SetSelectionColorRangeMask(xPct, yPct, isMask:=False)
                     Case "Subject"
                         ' Dasselbe Werkzeug wie im Maskenpanel, nur ist das Ergebnis hier eine
-                        ' AUSWAHL. Alt nimmt eine Stelle wieder weg - dieselbe Geste wie dort.
-                        Dim xPct = (pos.X - imageRect.Left) / imageRect.Width * 100.0
-                        Dim yPct = (pos.Y - imageRect.Top) / imageRect.Height * 100.0
-                        Dim dazu = Not e.KeyModifiers.HasFlag(KeyModifiers.Alt)
-                        Dim ignored = vm.SetSelectionSubjectMask(xPct, yPct, dazu, isMask:=False)
+                        ' AUSWAHL. Alt nimmt ein Objekt wieder weg - dieselbe Geste wie dort.
+                        BeginSubjectDrag(e, canvas, imageRect, isMask:=False)
                     Case "LuminanceRange"
                         ' Die Auswahl entsteht beim Wechsel in den Modus und wird von den Reglern aktualisiert.
                     Case "Lasso"
@@ -4254,6 +4257,11 @@ Namespace Views
                 If canvas Is Nothing OrElse vm Is Nothing Then Return
                 Dim imageRect = GetDisplayedImageRect(canvas, vm)
                 If imageRect.Width <= 0 OrElse imageRect.Height <= 0 Then Return
+                If _isSubjectDragging Then
+                    UpdateSubjectDrag(e.GetPosition(canvas), imageRect)
+                    e.Handled = True
+                    Return
+                End If
                 _selectionEnd = ConstrainSelectionDragToSquare(e.GetPosition(canvas), e.KeyModifiers, vm)
                 TrackSelectionGestureMovement(_selectionEnd)
                 UpdateSelectionOverlayFromDrag()
@@ -4370,7 +4378,9 @@ Namespace Views
             If _isCropDragging Then
                 CommitCropDrag()
             End If
-            If _isSelectionDragging Then
+            If _isSubjectDragging Then
+                CommitSubjectDrag(e)
+            ElseIf _isSelectionDragging Then
                 If clearSelectionFromOutsideClick Then
                     TryCast(DataContext, EditorViewModel)?.ClearSelection()
                     HideSelectionDragOverlay()
@@ -4455,6 +4465,7 @@ Namespace Views
             _isPanDragging = False
             _isCropDragging = False
             _isSelectionDragging = False
+            _isSubjectDragging = False
             _isSelectionMoveDragging = False
             _selectionMoveCarriesContent = False
             _selectionContentMoveOwned = False
@@ -6058,8 +6069,11 @@ Namespace Views
             Dim top = Math.Min(_selectionStart.Y, _selectionEnd.Y)
             Dim width = Math.Abs(_selectionEnd.X - _selectionStart.X)
             Dim height = Math.Abs(_selectionEnd.Y - _selectionStart.Y)
-            Dim shapeMode = If(vm IsNot Nothing AndAlso vm.SelectionMode = "Ellipse", "Ellipse", "Rectangle")
+            ' Der Rahmen der Objektauswahl ist immer ein Rechteck; im Masken-Werkzeug kann als
+            ' Auswahlform noch die Ellipse eingestellt sein.
+            Dim shapeMode = If(vm IsNot Nothing AndAlso Not _isSubjectDragging AndAlso vm.SelectionMode = "Ellipse", "Ellipse", "Rectangle")
             Dim combineMode = If(vm Is Nothing, "New", vm.SelectionCombineMode)
+            If _isSubjectDragging AndAlso Not _subjectDragAdds Then combineMode = "Subtract"
             If Not String.Equals(overlay.ShapeMode, shapeMode, StringComparison.Ordinal) Then overlay.ShapeMode = shapeMode
             If Not String.Equals(overlay.CombineMode, combineMode, StringComparison.Ordinal) Then overlay.CombineMode = combineMode
             If overlay.Points IsNot Nothing Then overlay.Points = Nothing
@@ -6688,6 +6702,7 @@ Namespace Views
                 End If
             End If
             _isSelectionDragging = False
+            _isSubjectDragging = False
             _isLassoDrawing = False
             _isSelectionMoveDragging = False
             _selectionMoveCarriesContent = False
@@ -6698,6 +6713,79 @@ Namespace Views
             _lassoPoints.Clear()
             HideSelectionDragOverlay()
             UpdateSelectionOverlayVisibility()
+        End Sub
+
+        ''' <summary>Druck in der Objektauswahl: merkt die Stelle, ohne schon etwas auszuwaehlen. Ob
+        ''' daraus ein Klick oder ein Rahmen wird, entscheidet <see cref="CommitSubjectDrag"/>. ALT
+        ''' zaehlt beim Druck.</summary>
+        Private Sub BeginSubjectDrag(e As PointerPressedEventArgs, canvas As Canvas, imageRect As Avalonia.Rect, isMask As Boolean)
+            Dim rawPos = e.GetPosition(canvas)
+            StartSubjectDrag(rawPos, imageRect, Not e.KeyModifiers.HasFlag(KeyModifiers.Alt), isMask)
+            e.Pointer.Capture(canvas)
+        End Sub
+
+        Private Sub StartSubjectDrag(rawPos As Avalonia.Point, imageRect As Avalonia.Rect, adds As Boolean, isMask As Boolean)
+            Dim pos = ClampPointToRect(rawPos, imageRect)
+            _subjectDragStartPercent = PointToImagePercent(pos, imageRect)
+            _subjectDragAdds = adds
+            _subjectDragIsMask = isMask
+            _subjectDragStartedOutside = Not imageRect.Contains(rawPos)
+            _selectionStart = pos
+            _selectionEnd = pos
+            _selectionGestureStart = rawPos
+            _selectionGestureMoved = False
+            _selectionClickOutsideActiveSelection = False
+            _selectionDragReplacesExisting = False
+            _isSubjectDragging = True
+            _isSelectionDragging = True
+        End Sub
+
+        Private Shared Function PointToImagePercent(pos As Avalonia.Point, imageRect As Avalonia.Rect) As Avalonia.Point
+            Return New Avalonia.Point((pos.X - imageRect.Left) / imageRect.Width * 100.0,
+                                      (pos.Y - imageRect.Top) / imageRect.Height * 100.0)
+        End Function
+
+        ''' <summary>Fuehrt den Rahmen der Objektauswahl nach. Er endet am Bildrand; sichtbar wird er
+        ''' erst ab der Gestenschwelle, ein Klick laesst nichts aufblitzen.</summary>
+        Private Sub UpdateSubjectDrag(rawPos As Avalonia.Point, imageRect As Avalonia.Rect)
+            _selectionStart = New Avalonia.Point(imageRect.Left + imageRect.Width * _subjectDragStartPercent.X / 100.0,
+                                                 imageRect.Top + imageRect.Height * _subjectDragStartPercent.Y / 100.0)
+            _selectionEnd = ClampPointToRect(rawPos, imageRect)
+            TrackSelectionGestureMovement(rawPos)
+            If _selectionGestureMoved Then UpdateSelectionOverlayFromDrag()
+        End Sub
+
+        ''' <summary>Loslassen in der Objektauswahl: ohne Weg der Klick auf die Druckstelle, mit Weg der
+        ''' Rahmen. Hat sich Werkzeug oder Modus unterdessen geaendert, geschieht nichts.</summary>
+        Private Sub CommitSubjectDrag(e As PointerEventArgs)
+            Dim canvas = Me.FindControl(Of Canvas)("PreviewCanvas")
+            Dim vm = TryCast(DataContext, EditorViewModel)
+            HideSelectionDragOverlay()
+            If canvas Is Nothing OrElse vm Is Nothing Then Return
+            Dim imageRect = GetDisplayedImageRect(canvas, vm)
+            If imageRect.Width <= 0 OrElse imageRect.Height <= 0 Then Return
+            FinishSubjectDrag(vm, e.GetPosition(canvas), imageRect)
+        End Sub
+
+        Private Sub FinishSubjectDrag(vm As EditorViewModel, rawPos As Avalonia.Point, imageRect As Avalonia.Rect)
+            Dim stillActive = If(_subjectDragIsMask,
+                                 vm.CurrentTool = EditorTool.Mask AndAlso vm.IsMaskObjectMode,
+                                 vm.CurrentTool = EditorTool.Selection AndAlso vm.IsSubjectSelectionMode)
+            If Not stillActive Then Return
+            TrackSelectionGestureMovement(rawPos)
+            Dim startPercent = _subjectDragStartPercent
+            If Not _selectionGestureMoved Then
+                ' Ein Klick NEBEN das Bild hebt im Masken-Werkzeug die Markierung auf (siehe
+                ' _maskOutsideClickStart) und waehlt nicht zugleich das Objekt am Bildrand.
+                If _subjectDragIsMask AndAlso _subjectDragStartedOutside Then Return
+                Dim clickRun = vm.SetSelectionSubjectMask(startPercent.X, startPercent.Y, _subjectDragAdds, _subjectDragIsMask)
+                Return
+            End If
+            Dim endPercent = PointToImagePercent(ClampPointToRect(rawPos, imageRect), imageRect)
+            ' Ganz neben dem Bild gezogen: der auf das Bild begrenzte Rahmen hat keine Flaeche.
+            If startPercent.X = endPercent.X OrElse startPercent.Y = endPercent.Y Then Return
+            Dim boxRun = vm.SetSelectionSubjectBox(startPercent.X, startPercent.Y, endPercent.X, endPercent.Y,
+                                                   _subjectDragAdds, _subjectDragIsMask)
         End Sub
 
         Private Sub CommitSelectionDrag()

@@ -1404,12 +1404,12 @@ Namespace ViewModels
         ' Maske ohne die Oberflaeche rechnet, und zwei Orte fuer dieselbe Zahl laufen auseinander.
         Private _subjectEdgePixels As Double = SubjectMaskService.DefaultEdgePixels
         Private _subjectExtentPixels As Double = SubjectMaskService.DefaultExtentPixels
-        ' Die MITTLERE Koernung als Vorgabe: die grobste faellt bei einem freistehenden Motiv
-        ' gern auf das ganze Bild zusammen, die feinste greift nur einen Teil heraus. Die mittlere
-        ' ist das, was man mit "dieses Objekt" meistens meint.
-        Private _motivKoernung As Integer = 1
+        ' AUTOMATISCH als Vorgabe: das Modell bewertet seine Vorschlaege selbst, und die bessere
+        ' Note von Mittel und Grob trifft das ganze Objekt deutlich haeufiger als eine feste Stufe.
+        ' Fest Mittel liess oft Teile weg, fest Grob nahm oft Umgebung mit.
+        Private _motivKoernung As Integer = SubjectMaskService.AutomaticGrain
 
-        ''' <summary>Welche Koernung gewaehlt ist: 0 fein, 1 mittel, 2 grob. Ein Klick ist
+        ''' <summary>Welche Koernung gewaehlt ist: 0 fein, 1 mittel, 2 grob, 3 automatisch. Ein Klick ist
         ''' mehrdeutig - meint man die Jacke, die Person oder die Gruppe? Das Modell beantwortet
         ''' alle drei auf einmal, und die Wahl kostet keinen neuen Klick und keine Modellabfrage.</summary>
         Public Property SubjectMaskGrain As Integer
@@ -1417,15 +1417,21 @@ Namespace ViewModels
                 Return _motivKoernung
             End Get
             Set(value As Integer)
-                Dim v = Math.Max(0, Math.Min(2, value))
+                Dim v = Math.Max(0, Math.Min(SubjectMaskService.AutomaticGrain, value))
                 If _motivKoernung = v Then Return
                 _motivKoernung = v
                 For Each n In {NameOf(SubjectMaskGrain), NameOf(IsGrainFine),
-                               NameOf(IsGrainMedium), NameOf(IsGrainCoarse)}
+                               NameOf(IsGrainMedium), NameOf(IsGrainCoarse), NameOf(IsGrainAutomatic)}
                     Me.RaisePropertyChanged(n)
                 Next
                 Dim ignoriert = RedrawSubjectMask()
             End Set
+        End Property
+
+        Public ReadOnly Property IsGrainAutomatic As Boolean
+            Get
+                Return _motivKoernung = SubjectMaskService.AutomaticGrain
+            End Get
         End Property
 
         Public ReadOnly Property IsGrainFine As Boolean
@@ -1492,6 +1498,8 @@ Namespace ViewModels
         ''' wartende Klicks ohne Modelldateien pruefen lassen. In der Anwendung immer leer.</summary>
         Friend Property SubjectEncodeForTests As Func(Of SKBitmap, SubjectMaskService.Einbettung)
         Friend Property SubjectMaskForTests As Func(Of IList(Of SubjectMaskService.Point), SKBitmap)
+        ''' <summary>Nur fuer den Pruefstand: ersetzt den Dekodierer beim Rahmen.</summary>
+        Friend Property SubjectBoxMaskForTests As Func(Of SubjectMaskService.Box, SKBitmap)
 
         Private Sub BumpSelectionGeneration()
             _selectionGeneration += 1
@@ -1607,6 +1615,7 @@ Namespace ViewModels
             If einbettung Is Nothing OrElse objekte Is Nothing OrElse objekte.Count = 0 Then Return SubjectRebuildOutcome.NothingFound
             Dim edge = _subjectEdgePixels, umfang = _subjectExtentPixels, koernung = _motivKoernung
             Dim maskSource = SubjectMaskForTests
+            Dim boxMaskSource = SubjectBoxMaskForTests
             Dim fullSize = GetAnnotationDisplayPixelSize()
             Dim fullW = fullSize.Width, fullH = fullSize.Height
             ' Mit genau einer markierten Ebene zaehlt nur, was auf ihr liegt: das Modell sieht die
@@ -1645,9 +1654,16 @@ Namespace ViewModels
                         Continue For
                     End If
                     Dim points = objekte(i).Points.ToList()
+                    Dim box = objekte(i).Box
                     Dim mask = Await Task.Run(Function()
-                                                  Dim subjectMask = If(maskSource IsNot Nothing, maskSource(points),
+                                                  Dim subjectMask As SKBitmap
+                                                  If box.HasValue Then
+                                                      subjectMask = If(boxMaskSource IsNot Nothing, boxMaskSource(box.Value),
+                                                                       SubjectMaskService.MaskForBox(einbettung, box.Value, edge, umfang, koernung))
+                                                  Else
+                                                      subjectMask = If(maskSource IsNot Nothing, maskSource(points),
                                                                        SubjectMaskService.MaskFor(einbettung, points, edge, umfang, koernung))
+                                                  End If
                                                   If subjectMask Is Nothing OrElse confinePlan Is Nothing Then Return subjectMask
                                                   Dim ignored As SKRectI
                                                   If Not ImageProcessor.ConfineMaskToCoverage(subjectMask, confinePlan.Rect, confine, ignored) Then
@@ -1775,10 +1791,34 @@ Namespace ViewModels
         ''' <paramref name="dazu"/> False heisst "gehoert ausdruecklich nicht dazu" - damit schneidet
         ''' man eine zu gross geratene Maske zurecht, ohne von vorn anzufangen. Die Punkte sammeln
         ''' sich, bis der Modus verlassen oder die Auswahl geleert wird.</summary>
-        Public Async Function SetSelectionSubjectMask(xPercent As Double, yPercent As Double,
-                                                     dazu As Boolean,
-                                                     Optional isMask As Boolean = True) As Task
+        Public Function SetSelectionSubjectMask(xPercent As Double, yPercent As Double,
+                                                dazu As Boolean,
+                                                Optional isMask As Boolean = True) As Task
+            Return SelectSubjectAsync(xPercent, yPercent, xPercent, yPercent, False, dazu, isMask)
+        End Function
+
+        ''' <summary>Ein Rahmen um das Objekt: die Maske dessen, was er umschliesst. Die beiden Ecken
+        ''' in Prozent des angezeigten Bildes, in beliebiger Reihenfolge; was ueber den Bildrand
+        ''' hinausragt, faellt weg. Sonst alles wie beim Klick (<see cref="SetSelectionSubjectMask"/>).</summary>
+        Public Function SetSelectionSubjectBox(x1Percent As Double, y1Percent As Double,
+                                               x2Percent As Double, y2Percent As Double,
+                                               dazu As Boolean,
+                                               Optional isMask As Boolean = True) As Task
+            Return SelectSubjectAsync(x1Percent, y1Percent, x2Percent, y2Percent, True, dazu, isMask)
+        End Function
+
+        ''' <summary>Der gemeinsame Weg fuer Klick und Rahmen. Beim Klick zaehlt nur die erste
+        ''' Stelle.</summary>
+        Private Async Function SelectSubjectAsync(x1Percent As Double, y1Percent As Double,
+                                                  x2Percent As Double, y2Percent As Double,
+                                                  isBox As Boolean, dazu As Boolean, isMask As Boolean) As Task
             Dim encodeSource = SubjectEncodeForTests
+            Dim discardedText = If(isBox,
+                                   LocalizationService.T("Rahmen verworfen, die Auswahl wurde inzwischen geändert"),
+                                   LocalizationService.T("Klick verworfen, die Auswahl wurde inzwischen geändert"))
+            Dim nothingFoundText = If(isBox,
+                                      LocalizationService.T("Im Rahmen wurde kein Objekt gefunden"),
+                                      LocalizationService.T("An dieser Stelle wurde kein Objekt gefunden"))
             If Not SubjectMaskService.Available AndAlso (encodeSource Is Nothing OrElse SubjectMaskForTests Is Nothing) Then Return
             If String.IsNullOrWhiteSpace(_currentImagePath) Then Return
 
@@ -1788,7 +1828,7 @@ Namespace ViewModels
             Await _motivTor.WaitAsync()
             Try
                 If Not IsSubjectRequestCurrent(requestGeneration) Then
-                    StatusText = LocalizationService.T("Klick verworfen, die Auswahl wurde inzwischen geändert")
+                    StatusText = discardedText
                     Return
                 End If
                 Dim size = GetAnnotationDisplayPixelSize()
@@ -1847,23 +1887,31 @@ Namespace ViewModels
                 Dim modus = SubjectClickCombineMode(_selectionCombineMode, dazu, draft.Count > 0)
                 If modus.Length = 0 Then
                     ' Abziehen oder schneiden ohne etwas, woran man das tun koennte, ergibt nichts.
-                    StatusText = LocalizationService.T("An dieser Stelle wurde kein Objekt gefunden")
+                    StatusText = nothingFoundText
                     Return
                 End If
                 If String.Equals(modus, "New", StringComparison.Ordinal) Then draft.Clear()
 
                 Dim newSubject As New SubjectSelectionObject With {.CombineMode = modus}
-                newSubject.Points.Add(New SubjectMaskService.Point(
-                    bw * xPercent / 100.0, bh * yPercent / 100.0, True))
+                If isBox Then
+                    Dim clampPercent = Function(value As Double) Math.Max(0.0, Math.Min(100.0, value))
+                    Dim box = New SubjectMaskService.Box(
+                        bw * clampPercent(x1Percent) / 100.0, bh * clampPercent(y1Percent) / 100.0,
+                        bw * clampPercent(x2Percent) / 100.0, bh * clampPercent(y2Percent) / 100.0)
+                    newSubject.Box = box
+                Else
+                    newSubject.Points.Add(New SubjectMaskService.Point(
+                        bw * x1Percent / 100.0, bh * y1Percent / 100.0, True))
+                    RememberSamplePoint(x1Percent, y1Percent)
+                End If
                 draft.Add(newSubject)
-                RememberSamplePoint(xPercent, yPercent)
 
                 ' Der Rueckgaengig-Punkt entsteht IM Neuaufbau, und nur wenn wirklich etwas
                 ' gefunden wurde - ein Klick ins Leere soll keinen Schritt hinterlassen.
                 Dim outcome = Await RebuildSubjectSelectionAsync(isMask, draft, requestGeneration,
                                                                  LocalizationService.T("Motiv ausgewählt"))
                 If outcome = SubjectRebuildOutcome.Stale Then
-                    StatusText = LocalizationService.T("Klick verworfen, die Auswahl wurde inzwischen geändert")
+                    StatusText = discardedText
                     Return
                 End If
                 _subjectAsMask = isMask
@@ -1873,7 +1921,7 @@ Namespace ViewModels
                     ' An dieser Stelle war nichts. Der Gegenstand kommt wieder weg, der Stand davor
                     ' steht ohnehin schon - er hat zur Auswahl nichts beigetragen.
                     _motivObjekte.Remove(newSubject)
-                    StatusText = LocalizationService.T("An dieser Stelle wurde kein Objekt gefunden")
+                    StatusText = nothingFoundText
                 End If
             Finally
                 _motivTor.Release()

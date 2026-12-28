@@ -4874,9 +4874,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>Borde</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>Un clic en la imagen selecciona el objeto tocado.</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>Qué tan ajustado queda el borde. Pequeño lo deja desvanecerse más - para pelo, ramas y pelaje. Grande corta ajustado - para objetos de borde duro.</value>
   </data>
@@ -15817,4 +15814,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>Muestra en los mosaicos de carpeta una miniatura del contenido de cada carpeta en lugar de solo el icono.</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>Un clic en la imagen selecciona el objeto tocado; un marco trazado, el objeto que contiene.</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>Haz clic en un objeto de la imagen o traza un marco a su alrededor, la máscara aparece sola.</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Elige por sí mismo entre Medio y Entero, según lo que mejor se ajuste al objeto</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Marco descartado, la selección ha cambiado entretanto</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>No se encontró ningún objeto dentro del marco</value></data>
 </root>

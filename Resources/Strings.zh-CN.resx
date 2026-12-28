@@ -4890,9 +4890,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>边缘</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>在图像中单击即可选中所点到的对象。</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>边缘的收紧程度。数值小时边缘更松散，适合头发、枝条和毛发；数值大时贴边更紧，适合轮廓分明的对象。</value>
   </data>
@@ -15815,4 +15812,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>在文件夹图块上显示该文件夹中图片的缩略图，而不只是文件夹图标。</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>在图像中单击即可选中所点到的对象，拖出框则选中框内的对象。</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>在图像中单击对象或在其周围拖出一个框，蒙版会自动出现。</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>自动在“中层”和“整体”之间选择更适合该对象的一项</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>已放弃此框，选区在此期间已被更改</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>框内未找到对象</value></data>
 </root>

@@ -12340,7 +12340,8 @@ Namespace ViewModels
         Private _motivEinbettung As SubjectMaskService.Einbettung
         Private _motivSchluessel As String = ""
         Private ReadOnly _motivTor As New SemaphoreSlim(1, 1)
-        ''' <summary>EIN angeklickter Gegenstand: die Punkte, die ihn bestimmen, und wie er mit dem
+        ''' <summary>EIN angeklickter oder umrahmter Gegenstand: die Punkte ODER der Rahmen, die ihn
+        ''' bestimmen (nie beides), und wie er mit dem
         ''' bisherigen Stand verrechnet wird.
         '''
         ''' <para>WARUM JE GEGENSTAND UND NICHT EINE PUNKTLISTE. Vorher lagen alle Klicks in EINER
@@ -12352,6 +12353,7 @@ Namespace ViewModels
         ''' sagt, was mit ihm geschieht.</para></summary>
         Private NotInheritable Class SubjectSelectionObject
             Public ReadOnly Points As New List(Of SubjectMaskService.Point)()
+            Public Box As SubjectMaskService.Box? = Nothing
             ' "New", "Add", "Subtract", "Intersect" oder der Schritt "Invert" (ohne Punkte), den
             ' das Umkehren einer Auswahl aus der Objektauswahl eintraegt.
             Public CombineMode As String = "New"
@@ -12627,7 +12629,7 @@ Namespace ViewModels
         Public ReadOnly Property SubjectMaskHint As String
             Get
                 If Not SubjectMaskService.Available Then Return MissingModelHint
-                Return LocalizationService.T("Objekt im Bild anklicken, die Maske entsteht von selbst.")
+                Return LocalizationService.T("Objekt im Bild anklicken oder mit einem Rahmen umschließen, die Maske entsteht von selbst.")
             End Get
         End Property
 

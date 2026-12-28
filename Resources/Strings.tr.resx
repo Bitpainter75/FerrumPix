@@ -4872,9 +4872,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>Kenar</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>Fotoğrafa bir tıklama, vurduğunuz nesneyi seçer.</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>Kenarın ne kadar yakın oturduğu. Küçük olması onu daha geniş yaymasını sağlar - saç, dal ve tüy için. Büyük olması yakından keser - keskin kenarlı nesneler için.</value>
   </data>
@@ -15861,4 +15858,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>Klasör kutucuklarında yalnızca klasör simgesi yerine o klasörden bir küçük resim gösterir.</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>Fotoğrafa bir tıklama vurduğunuz nesneyi, sürükleyerek çizilen bir çerçeve içindeki nesneyi seçer.</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>Fotoğrafta bir nesneye tıklayın veya çevresine bir çerçeve çizin, maske kendiliğinden belirir.</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Orta ile Bütün arasında nesneye daha iyi uyanı kendisi seçer</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Çerçeve yok sayıldı, seçim bu arada değiştirildi</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>Çerçevenin içinde nesne bulunamadı</value></data>
 </root>

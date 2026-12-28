@@ -4872,9 +4872,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>ขอบ</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>คลิกหนึ่งครั้งในภาพเพื่อเลือกวัตถุที่คุณคลิกโดน</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>ขอบเกาะแนบแค่ไหน ค่าน้อยจะปล่อยให้ลามออกกว้างกว่า เหมาะกับเส้นผม กิ่งไม้ และขน ค่ามากจะตัดชิด เหมาะกับวัตถุที่มีขอบคม</value>
   </data>
@@ -15861,4 +15858,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>แสดงภาพขนาดย่อจากในแต่ละโฟลเดอร์บนไทล์โฟลเดอร์ แทนที่จะมีเพียงไอคอนโฟลเดอร์</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>คลิกหนึ่งครั้งในภาพเพื่อเลือกวัตถุที่คุณคลิกโดน หรือลากกรอบเพื่อเลือกวัตถุที่อยู่ข้างใน</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>คลิกที่วัตถุในภาพหรือลากกรอบล้อมรอบ มาสก์จะปรากฏขึ้นเอง</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>เลือกเองระหว่าง กลาง กับ ทั้งหมด ตามที่เหมาะกับวัตถุมากกว่า</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>ยกเลิกกรอบแล้ว การเลือกถูกเปลี่ยนไปในระหว่างนั้น</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>ไม่พบวัตถุภายในกรอบ</value></data>
 </root>

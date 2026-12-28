@@ -4873,9 +4873,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>Bordo</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>Um clique na imagem seleciona o objeto atingido.</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>Quão justo fica o bordo. Pequeno deixa-o esbater-se mais - para cabelo, ramos e pelo. Grande corta justo - para objetos de bordo duro.</value>
   </data>
@@ -15816,4 +15813,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>Mostra nos blocos de pasta uma miniatura do conteúdo de cada pasta em vez de apenas o ícone.</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>Um clique na imagem seleciona o objeto atingido; uma moldura traçada, o objeto dentro dela.</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>Clique num objeto na imagem ou trace uma moldura à volta dele, a máscara aparece sozinha.</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Escolhe sozinho entre Médio e Inteiro, conforme o que melhor se ajusta ao objeto</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Moldura descartada, a seleção foi alterada entretanto</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>Nenhum objeto encontrado dentro da moldura</value></data>
 </root>

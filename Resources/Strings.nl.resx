@@ -4872,9 +4872,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>Rand</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>Eén klik in de afbeelding selecteert het geraakte object.</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>Hoe strak de rand zit. Klein laat hem breder uitlopen, voor haren, takjes en vacht. Groot snijdt strak, voor harde voorwerpen.</value>
   </data>
@@ -15857,4 +15854,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>Toont op maptegels een miniatuur uit de betreffende map in plaats van alleen het mappictogram.</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>Eén klik in de afbeelding selecteert het geraakte object, een getrokken kader het object daarin.</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>Klik op een object in de afbeelding of trek er een kader omheen, het masker ontstaat vanzelf.</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Kiest zelf tussen Middel en Geheel, wat het beste bij het object past</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Kader genegeerd, de selectie is intussen gewijzigd</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>In het kader is geen object gevonden</value></data>
 </root>

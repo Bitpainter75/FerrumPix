@@ -6,6 +6,11 @@
   setting when you close FerrumPix.
 - **Select subject is faster and needs far less memory.** This needs the updated model: press "Refresh" next to it in
   the settings, under Models. Until then the previous one keeps working.
+- **Select an object with a frame.** With the *Object* tool, for selections and for masks, you can now drag a frame
+  around an object instead of clicking it. This works best when a click misses parts of it. A click works as before,
+  adding and subtracting too.
+- **Object selection catches the whole object more often.** *How much to select* has a new default, *Automatic*, which
+  chooses between *Middle* and *Whole* by itself. The three fixed steps are still there.
 
 ## 1.0.7
 

@@ -4872,9 +4872,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>Reuna</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>Napsautus kuvassa valitsee osutun objektin.</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>Kuinka tiukasti reuna asettuu. Pieni antaa sen häivyttyä leveämmin, hiuksille, oksille ja turkille. Suuri leikkaa tiukasti, teräväreunaisille esineille.</value>
   </data>
@@ -15857,4 +15854,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>Näyttää kansioruuduissa pikkukuvan kansion sisällöstä pelkän kansiokuvakkeen sijaan.</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>Napsautus kuvassa valitsee osutun objektin, vedetty kehys sen sisällä olevan objektin.</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>Napsauta objektia kuvassa tai vedä kehys sen ympärille, maski syntyy itsestään.</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Valitsee itse vaihtoehdoista Keskitaso ja Kokonaisuus sen, joka sopii objektiin paremmin</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Kehys hylättiin, valinta on sillä välin muuttunut</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>Kehyksestä ei löytynyt objektia</value></data>
 </root>

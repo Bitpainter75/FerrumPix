@@ -7,7 +7,8 @@ Imports SkiaSharp
 
 Namespace Services
 
-    ''' <summary>Maske per Klick: ein Punkt im Bild, heraus kommt die Maske des getroffenen Objekts.
+    ''' <summary>Maske per Klick oder Rahmen: ein Punkt im Bild oder ein Rechteck um das Objekt, heraus
+    ''' kommt die Maske des getroffenen Objekts.
     '''
     ''' Das Modell arbeitet in ZWEI Schritten, und das ist der Grund fuer den ganzen Aufbau hier:
     '''
@@ -15,8 +16,8 @@ Namespace Services
     ''' Sekunden auf einer CPU, und er haengt NUR am Bild - nicht am Klick. Deshalb wird er einmal je
     ''' Bild gerechnet und gemerkt.
     '''
-    ''' Der DEKODIERER nimmt diese Einbettung plus die geklickten Punkte und liefert die Maske. Das
-    ''' ist der billige Teil, Millisekunden. Nur er laeuft bei jedem Klick.
+    ''' Der DEKODIERER nimmt diese Einbettung plus die geklickten Punkte oder den Rahmen und liefert
+    ''' die Maske. Das ist der billige Teil, Millisekunden. Nur er laeuft bei jedem Klick und Zug.
     '''
     ''' Ohne diese Trennung waere die Funktion unbenutzbar: jeder Klick kostete Sekunden. Mit ihr
     ''' kostet das erste Anklicken eines Bildes einmal Zeit und danach fuehlt es sich an wie der
@@ -131,6 +132,25 @@ Namespace Services
             End Sub
         End Structure
 
+        ''' <summary>Ein aufgezogener Rahmen um ein Objekt, in Bildpunkten. Die Ecken duerfen in
+        ''' beliebiger Reihenfolge kommen.</summary>
+        Public Structure Box
+            Public LeftPixel As Double
+            Public TopPixel As Double
+            Public RightPixel As Double
+            Public BottomPixel As Double
+            Public Sub New(x1 As Double, y1 As Double, x2 As Double, y2 As Double)
+                LeftPixel = Math.Min(x1, x2)
+                TopPixel = Math.Min(y1, y2)
+                RightPixel = Math.Max(x1, x2)
+                BottomPixel = Math.Max(y1, y2)
+            End Sub
+        End Structure
+
+        ''' <summary>Koernung "Automatisch": Mittel oder Grob, je nachdem, was das Modell selbst besser
+        ''' bewertet. Die drei festen Stufen sind 0 bis 2 (siehe <see cref="MaskFor"/>).</summary>
+        Public Const AutomaticGrain As Integer = 3
+
         ''' <summary>Groesste einstellbare Breite des weichen Uebergangs, in Bildpunkten der
         ''' Maske.</summary>
         Public Const MaxEdgePixels As Double = 20.0
@@ -166,7 +186,8 @@ Namespace Services
         ''' Millionen Punkten, bei 25 dann 12,1, bei 40 schon 19,8 und ab 60 das GANZE Bild. Zwei
         ''' Drittel des Reglerwegs waren also entweder nichts oder alles.</param>
         ''' <param name="grain">Welche der drei Koernungen: 0 = fein (ein Teil), 1 = mittel (ein
-        ''' Unterobjekt), 2 = grob (das ganze Objekt). Ein Klick ist mehrdeutig - meint man die
+        ''' Unterobjekt), 2 = grob (das ganze Objekt), <see cref="AutomaticGrain"/> = Mittel oder
+        ''' Grob nach der Bewertung des Modells. Ein Klick ist mehrdeutig - meint man die
         ''' Jacke, die Person oder die Gruppe? Das Modell beantwortet alle drei auf einmal, und der
         ''' Nutzer waehlt aus, statt neu zu klicken.</param>
         Public Shared Function MaskFor(einbettung As Einbettung, points As IList(Of Point),
@@ -175,8 +196,6 @@ Namespace Services
                                          Optional grain As Integer = 2) As SKBitmap
             If einbettung Is Nothing OrElse einbettung.Values Is Nothing Then Return Nothing
             If points Is Nothing OrElse points.Count = 0 Then Return Nothing
-            Dim session = AiModelService.SessionFor(DecoderFile)
-            If session Is Nothing Then Return Nothing
 
             ' Das Modell erwartet die Punkte im MODELL-Massstab, nicht in Bildpixeln.
             Dim n = points.Count
@@ -193,6 +212,50 @@ Namespace Services
             coords(0, n, 1) = 0.0F
             labels(0, n) = -1.0F
 
+            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, points)
+        End Function
+
+        ''' <summary>Maske zu EINEM Rahmen, sonst wie <see cref="MaskFor"/>. Rahmen und Punkte kommen nie
+        ''' im selben Lauf vor.
+        '''
+        ''' <para>Es gibt keinen Klick, an dem die Flaeche haengen koennte: alles, was das Modell dem
+        ''' Rahmen zuordnet, bleibt stehen, auch getrennte Teile desselben Objekts.</para></summary>
+        Public Shared Function MaskForBox(einbettung As Einbettung, box As Box,
+                                          Optional edgePixels As Double = DefaultEdgePixels,
+                                          Optional extentPixels As Double = DefaultExtentPixels,
+                                          Optional grain As Integer = AutomaticGrain) As SKBitmap
+            If einbettung Is Nothing OrElse einbettung.Values Is Nothing Then Return Nothing
+            If box.RightPixel <= box.LeftPixel OrElse box.BottomPixel <= box.TopPixel Then Return Nothing
+
+            Dim coords As DenseTensor(Of Single) = Nothing, labels As DenseTensor(Of Single) = Nothing
+            BoxPrompt(box, einbettung.Massstab, coords, labels)
+            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, Nothing)
+        End Function
+
+        ''' <summary>Der Rahmen, wie das Modell ihn erwartet: die Ecke oben links mit der Marke 2, die Ecke
+        ''' unten rechts mit der Marke 3, beide im MODELL-Massstab. OHNE den Abschlusspunkt, der zu den
+        ''' Punkten gehoert.</summary>
+        Friend Shared Sub BoxPrompt(box As Box, scale As Double,
+                                    ByRef coords As DenseTensor(Of Single), ByRef labels As DenseTensor(Of Single))
+            coords = New DenseTensor(Of Single)(New Integer() {1, 2, 2})
+            labels = New DenseTensor(Of Single)(New Integer() {1, 2})
+            coords(0, 0, 0) = CSng(box.LeftPixel * scale)
+            coords(0, 0, 1) = CSng(box.TopPixel * scale)
+            coords(0, 1, 0) = CSng(box.RightPixel * scale)
+            coords(0, 1, 1) = CSng(box.BottomPixel * scale)
+            labels(0, 0) = 2.0F
+            labels(0, 1) = 3.0F
+        End Sub
+
+        ''' <summary>Der gemeinsame Lauf des Dekodierers fuer Punkte und Rahmen.</summary>
+        ''' <param name="points">Die geklickten Punkte, an denen die Flaeche haengt, Nothing beim
+        ''' Rahmen.</param>
+        Private Shared Function Decode(einbettung As Einbettung, coords As DenseTensor(Of Single),
+                                       labels As DenseTensor(Of Single), edgePixels As Double,
+                                       extentPixels As Double, grain As Integer,
+                                       points As IList(Of Point)) As SKBitmap
+            Dim session = AiModelService.SessionFor(DecoderFile)
+            If session Is Nothing Then Return Nothing
             Try
                 Dim input = New List(Of NamedOnnxValue) From {
                     NamedOnnxValue.CreateFromTensor("image_embeddings", einbettung.Values),
@@ -209,12 +272,34 @@ Namespace Services
                 ' Nullen gelten: eine leere Maske kann echt sein.
                 Using result = CheckedModelRun.RunChecked(session, input, 1, zerosAreUnusable:=False, outputName:="masks")
                     Dim masks = DirectCast(result.First(Function(r) r.Name = "masks").Value, DenseTensor(Of Single))
-                    Return AsAlphaImage(masks, einbettung, edgePixels, extentPixels, grain, points)
+                    Dim scoreOutput = result.FirstOrDefault(Function(r) r.Name = "iou_predictions")
+                    Dim scores = If(scoreOutput Is Nothing, Nothing, TryCast(scoreOutput.Value, DenseTensor(Of Single)))
+                    Return AsAlphaImage(masks, einbettung, edgePixels, extentPixels, grain,
+                                        If(scores Is Nothing, Nothing, scores.Buffer.ToArray()), points)
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("MotivMaske", "Dekodierer: " & ex.Message)
                 Return Nothing
             End Try
+        End Function
+
+        ''' <summary>Welcher Kanal der Modellausgabe zur gewaehlten Koernung gehoert.
+        '''
+        ''' <para>Das Modell mit drei Koernungen liefert vier Kanaele: der erste ist seine
+        ''' Einzelantwort, danach kommen fein, mittel, grob. Ein aelteres Modell liefert nur einen.
+        ''' Beides muss gehen, sonst waere ein Modelltausch ein Absturz.</para>
+        '''
+        ''' <para>"Automatisch" vergleicht NUR Mittel und Grob. Fein war in der Messung fuer das ganze
+        ''' Objekt nie der beste Vorschlag, bekommt vom Modell aber oft die hoechste Note. Bei Gleichstand
+        ''' und ohne brauchbare Bewertung gilt Mittel.</para></summary>
+        ''' <param name="scores">Die Bewertung des Modells je Kanal, Nothing wenn es keine liefert.</param>
+        Friend Shared Function ChannelForGrain(channels As Integer, grain As Integer, scores As Single()) As Integer
+            If channels < 4 Then Return Math.Max(0, channels - 1)
+            If grain <> AutomaticGrain Then Return 1 + Math.Max(0, Math.Min(2, grain))
+            Const medium As Integer = 2, coarse As Integer = 3
+            If scores Is Nothing OrElse scores.Length <= coarse OrElse
+               Not Single.IsFinite(scores(medium)) OrElse Not Single.IsFinite(scores(coarse)) Then Return medium
+            Return If(scores(coarse) > scores(medium), coarse, medium)
         End Function
 
         ''' <summary>Die Modellausgabe in ein Alpha8-Bild in Quellgroesse.
@@ -226,19 +311,16 @@ Namespace Services
         ''' nachbessern.</summary>
         Private Shared Function AsAlphaImage(masks As DenseTensor(Of Single), einbettung As Einbettung,
                                              edgePixels As Double, extentPixels As Double,
-                                             grain As Integer, points As IList(Of Point)) As SKBitmap
+                                             grain As Integer, scores As Single(),
+                                             points As IList(Of Point)) As SKBitmap
             ' Als Feld statt als Span - siehe unten, VB kann einen Span nicht indizieren.
             Dim d = masks.Dimensions.ToArray()
             If d.Length < 2 Then Return Nothing
             Dim mh = d(d.Length - 2), mw = d(d.Length - 1)
             If mh <= 0 OrElse mw <= 0 Then Return Nothing
 
-            ' Wie viele Masken liegen vor? Das Modell mit drei Koernungen liefert vier Kanaele: der
-            ' erste ist seine Einzelantwort, danach kommen fein, mittel, grob. Ein aelteres Modell
-            ' liefert nur einen. Beides muss gehen, sonst waere ein Modelltausch ein Absturz.
             Dim kanaele = If(d.Length >= 3, d(d.Length - 3), 1)
-            Dim gewaehlt = If(kanaele >= 4, 1 + Math.Max(0, Math.Min(2, grain)), kanaele - 1)
-            gewaehlt = Math.Max(0, Math.Min(kanaele - 1, gewaehlt))
+            Dim gewaehlt = ChannelForGrain(kanaele, grain, scores)
 
             ' Nur der Teil, in dem wirklich Bild lag - der Rest der 1024er Flaeche ist Auffuellung.
             Dim gb = Math.Max(1, CInt(Math.Round(einbettung.SourceWidth * einbettung.Massstab)))
@@ -362,7 +444,8 @@ Namespace Services
             ' Deshalb bleibt stehen, was mit einem angeklickten Punkt zusammenhaengt. Das ist auch
             ' die Erwartung an das Werkzeug: geklickt wird ein Gegenstand, nicht Streusel ueber dem
             ' ganzen Bild. Findet sich kein Anker - etwa weil der Klick knapp daneben liegt -,
-            ' bleibt alles stehen; lieber zu viel als gar nichts.
+            ' bleibt alles stehen; lieber zu viel als gar nichts. Ein Rahmen hat keinen Klickpunkt,
+            ' dort entfaellt der Schritt.
             If points IsNot Nothing AndAlso points.Count > 0 Then
                 Dim keep(inside.Length - 1) As Byte
                 Dim stack As New Stack(Of Integer)()

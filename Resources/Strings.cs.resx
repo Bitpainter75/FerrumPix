@@ -4872,9 +4872,6 @@
   <data name="Kante_9e4d22cf" xml:space="preserve">
     <value>Okraj</value>
   </data>
-  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_8e939938" xml:space="preserve">
-    <value>Kliknutí do obrázku vybere zasažený objekt.</value>
-  </data>
   <data name="Wie_knapp_die_Kante_sitzt_Klein_l_sst_sie_breite_408f5c10" xml:space="preserve">
     <value>Jak těsně okraj sedí. Málo jej nechá šířeji vybíhat, pro vlasy, větvičky a srst. Hodně řeže těsně, pro předměty s ostrými hranami.</value>
   </data>
@@ -15857,4 +15854,9 @@
   <data name="Zeigt_auf_Ordnerkacheln_ein_Vorschaubild_aus_dem_49b3b084" xml:space="preserve">
     <value>Na dlaždicích složek zobrazí náhled obrázku z dané složky místo pouhé ikony složky.</value>
   </data>
+  <data name="Ein_Klick_ins_Bild_w_hlt_das_getroffene_Objekt_e_4eda63f9" xml:space="preserve"><value>Kliknutí do obrázku vybere zasažený objekt, tažením nakreslený rámeček vybere objekt uvnitř.</value></data>
+  <data name="Objekt_im_Bild_anklicken_oder_mit_einem_Rahmen_u_63c39ff9" xml:space="preserve"><value>Klikněte na objekt v obrázku nebo kolem něj natáhněte rámeček, maska vznikne sama.</value></data>
+  <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Sám volí mezi Středně a Celek podle toho, co objektu lépe odpovídá</value></data>
+  <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Rámeček zahozen, výběr se mezitím změnil</value></data>
+  <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>V rámečku nebyl nalezen žádný objekt</value></data>
 </root>
