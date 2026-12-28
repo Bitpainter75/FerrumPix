@@ -76,6 +76,7 @@ Namespace Services
             ImageProcessor.ApplyAutoAdjustmentsTo(editor, dngPath, region)
             Dim autoExposure = editor.Exposure
             Dim ownHighlights = adj.Highlights
+            Dim chromaVersion = If(ImageAdjustments.HighlightsChromaVersionOfImage(adj), ImageAdjustments.CurrentHighlightsChromaVersion)
             Dim shadowsLift = If(adj.ShadowsLevel = 0.0F, editor.ShadowsLevel, adj.ShadowsLevel)
             SetExposure(adj, autoExposure)
             ' LibRaw laeuft fuer alle Stellungen nur einmal.
@@ -89,7 +90,7 @@ Namespace Services
                                  Dim known As Double
                                  If costs.TryGetValue((offset, highlights), known) Then Return known
                                  SetExposure(adj, autoExposure + offset)
-                                 adj.Highlights = highlights
+                                 SetHighlights(adj, highlights, chromaVersion)
                                  Dim cost = Double.MaxValue
                                  Using rendered = Render(adj, dngPath)
                                      If rendered IsNot Nothing Then
@@ -127,7 +128,7 @@ Namespace Services
                     If improved Then Exit For
                 Next
                 SetExposure(adj, autoExposure + bestOffset)
-                adj.Highlights = steps(bestStep)
+                SetHighlights(adj, steps(bestStep), chromaVersion)
             End Using
         End Sub
 
@@ -141,6 +142,13 @@ Namespace Services
             ElseIf Not matteredBefore Then
                 adj.ExposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
             End If
+        End Sub
+
+        ''' <summary>Setzt die Lichter samt der Fassung ihrer Buntheit; gespeichert wird sie nur, wo sie
+        ''' wirkt.</summary>
+        Private Shared Sub SetHighlights(adj As ImageAdjustments, value As Single, chromaVersion As Integer)
+            adj.Highlights = value
+            adj.HighlightsChromaVersion = If(adj.HighlightsChromaMatters(), chromaVersion, 0)
         End Sub
 
         Private Shared Function Render(adj As ImageAdjustments, dngPath As String) As SKBitmap

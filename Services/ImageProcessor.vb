@@ -6988,7 +6988,24 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                                               l.EffectsKey(),
                                               String.Join(",", pixelValues))
                        End Function)
-            Return String.Join(";", masks) & "|" & String.Join(";", layers)
+            Dim layerKeys = String.Join(";", layers)
+            ' Die Ebenen rechnen mit den Fassungen des Bildes, und die kann aus einer Ebene im
+            ' Objektstapel stammen (ImageAdjustments.AdoptImageRecipeVersions), die oben fehlt.
+            If layerKeys.Length > 0 Then layerKeys &= "|" & LayerRecipeVersionsKey(adj)
+            Return String.Join(";", masks) & "|" & layerKeys
+        End Function
+
+        ''' <summary>Die Fassungen, mit denen die Maskenebenen dieses Rezepts rechnen.</summary>
+        Private Shared Function LayerRecipeVersionsKey(adj As ImageAdjustments) As String
+            Return String.Join(",", New Integer?() {
+                ImageAdjustments.ToneRuleVersionOfImage(adj), ImageAdjustments.ContrastPivotVersionOfImage(adj),
+                ImageAdjustments.HighlightsShapeVersionOfImage(adj), ImageAdjustments.HighlightsChromaVersionOfImage(adj),
+                ImageAdjustments.ShadowsGainVersionOfImage(adj), ImageAdjustments.MidtonesVersionOfImage(adj),
+                ImageAdjustments.WhitesShapeVersionOfImage(adj), ImageAdjustments.BlacksShapeVersionOfImage(adj),
+                ImageAdjustments.ExposureShapeVersionOfImage(adj), ImageAdjustments.ToneRestoreVersionOfImage(adj),
+                ImageAdjustments.MixerVersionOfImage(adj), ImageAdjustments.ColorNoiseModelOfImage(adj),
+                ImageAdjustments.HazeModelOfImage(adj), ImageAdjustments.GrainModelOfImage(adj),
+                ImageAdjustments.SharpenDeconvolutionModelOfImage(adj)})
         End Function
 
         ''' <summary>Stabiler Fingerabdruck der Auswahlmaske für den Basis-Cache-Schlüssel.

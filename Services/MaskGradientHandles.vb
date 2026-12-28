@@ -679,7 +679,8 @@ Namespace Services
                     outer = Math.Max(outer, Math.Max(1.0, axisLength * smallest))
                     inner = Math.Min(inner, outer * (1.0 - smallest))
                 Case MaskGradientHandles.InnerEndHandle, MaskGradientHandles.InnerStartHandle
-                    inner += If(_handle = MaskGradientHandles.InnerEndHandle, way, -way)
+                    ' Liegen beide inneren Linien auf der Mitte, zieht sie jede Richtung heraus.
+                    inner += If(_share >= 1.0, Math.Abs(way), If(_handle = MaskGradientHandles.InnerEndHandle, way, -way))
                     inner = Math.Max(0.0, Math.Min(outer * (1.0 - smallest), inner))
                 Case Else
                     Return False

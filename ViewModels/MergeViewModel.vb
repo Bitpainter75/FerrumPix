@@ -3699,6 +3699,8 @@ Namespace ViewModels
             Set(value As Boolean)
                 _gradientTwoSided = value
                 ChangeActiveGradient(NameOf(GradientTwoSided), Function(c) MaskGradientHandles.SetTwoSided(c, value))
+                ' Ein Schalter ist kein Reglerzug: jedes Umlegen ist ein eigener Schritt.
+                _sliderUndoKey = ""
                 ' Der Umbau verteilt den Uebergang neu, ohne dass sich die Lage aendert.
                 RaiseGradientSettingsChanged()
             End Set
@@ -4191,11 +4193,15 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' Der Schalter "Beidseitig" beim Beginn der Form: waehrend des Ziehens kann die Aufnahme wechseln.
+        Private _shapeTwoSided As Boolean
+
         ''' <summary>Beginn einer Form (Verlauf, Radialverlauf, Rechteck, Lasso) an der Bildstelle.</summary>
         Public Function BeginMaskShape(u As Double, v As Double) As Boolean
             If Not IsMaskShapeActive OrElse _selectedRow Is Nothing OrElse _isRunning Then Return False
             HoldPreviewForDrag()
             _shapeRow = _selectedRow
+            _shapeTwoSided = GradientTwoSided
             _shapeStart = (u, v)
             _shapeEnd = (u, v)
             _shapePoints.Clear()
@@ -4258,7 +4264,7 @@ Namespace ViewModels
             Select Case _stageTool
                 Case MergeStageTool.MaskLinear
                     If Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
-                    Return MergeMaskSources.GradientComponent("Linear", a.X, a.Y, b.X, b.Y, _maskCombineMode, twoSided:=GradientTwoSided)
+                    Return MergeMaskSources.GradientComponent("Linear", a.X, a.Y, b.X, b.Y, _maskCombineMode, twoSided:=_shapeTwoSided)
                 Case MergeStageTool.MaskRadial
                     If Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
                     Return MergeMaskSources.GradientComponent("Radial", a.X, a.Y, b.X, b.Y, _maskCombineMode)

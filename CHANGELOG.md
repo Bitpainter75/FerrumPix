@@ -55,6 +55,9 @@
   the original photos. This applies to newly saved files; merge existing HDR pictures and panoramas again if you want to
   open them in another program. In FerrumPix, your existing files and their edits look the same as before.
 
+- **Older edits keep their look when you change the strength of a filter.** The *Strength* slider of a built-in look
+  could also change how highlights and other tones are calculated in an edit from an earlier version.
+
 - **Linear DNGs from small Canon RAW files keep their brightness.** Files made from the camera's reduced sizes, mRAW and
   sRAW, came out brighter or darker than the RAW file itself.
 

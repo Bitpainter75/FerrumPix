@@ -101,7 +101,6 @@ Namespace Services
                 entry.SourceFileName = ""
                 entry.WatermarkPresetName = ""
                 entry.IsLocked = False
-                entry.LockAspect = True
                 entry.IsPaintLayer = False
                 entry.LockTransparentPixels = False
                 stack.Annotations.Add(entry)

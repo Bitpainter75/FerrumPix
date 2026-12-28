@@ -2572,11 +2572,14 @@ Namespace ViewModels
 
         ''' <paramref name="grainModel"/>: die Fassung des Korns, siehe ImageAdjustments.CreateBuiltInLook.
         ''' Ein neu aufgelegter Look bekommt die aktuelle; der Stärkeregler gibt die stehende weiter.
+        ''' <paramref name="keepToneVersions"/>: ebenso für die Fassungen der Ton- und Farbregler.
         Private Sub ApplyBuiltInLook(id As String, Optional strengthPercent As Double = 50,
-                                     Optional grainModel As Integer = ImageAdjustments.CurrentGrainModel)
+                                     Optional grainModel As Integer = ImageAdjustments.CurrentGrainModel,
+                                     Optional keepToneVersions As Boolean = False)
             Dim normalizedStrength = Math.Max(0, Math.Min(100, strengthPercent))
             Dim look = ImageAdjustments.CreateBuiltInLook(id, normalizedStrength, grainModel)
             If look Is Nothing Then Return
+            If keepToneVersions Then KeepSessionToneVersions(look)
             ' Der Filterplatz wird unten direkt gesetzt. Über ApplyLookAdjustments liefe er durch
             ' die Eigenschaft, deren Stärke-Setter den Look erneut anwenden würde.
             Dim neutral As New ImageAdjustments()
@@ -2603,6 +2606,21 @@ Namespace ViewModels
             RaiseResetButtonStateChanged()
             SchedulePreviewForCurrentTarget()
             _builtInLookApplied = BuildAdjustmentsFromFields()
+        End Sub
+
+        ''' Setzt im Look die Fassungen, mit denen die Sitzung schon rechnet, überall wo sie in ihm wirken.
+        Private Sub KeepSessionToneVersions(look As ImageAdjustments)
+            If look.ToneRuleMatters() Then look.ToneRuleVersion = _toneRuleVersion
+            If look.ContrastPivotMatters() Then look.ContrastPivotVersion = _contrastPivotVersion
+            If look.HighlightsShapeMatters() Then look.HighlightsShapeVersion = _highlightsShapeVersion
+            If look.HighlightsChromaMatters() Then look.HighlightsChromaVersion = _highlightsChromaVersion
+            If look.ShadowsGainMatters() Then look.ShadowsGainVersion = _shadowsGainVersion
+            If look.MidtonesMatters() Then look.MidtonesVersion = _midtonesVersion
+            If look.WhitesShapeMatters() Then look.WhitesShapeVersion = _whitesShapeVersion
+            If look.BlacksShapeMatters() Then look.BlacksShapeVersion = _blacksShapeVersion
+            If look.ExposureShapeMatters() Then look.ExposureShapeVersion = _exposureShapeVersion
+            If look.ToneRestoreMatters() Then look.ToneRestoreVersion = _toneRestoreVersion
+            If look.MixerMatters() Then look.MixerVersion = _mixerVersion
         End Sub
 
         ''' Die Regler, wie der zuletzt aufgelegte eingebaute Look sie hinterlassen hat. Daran erkennt
@@ -2646,6 +2664,11 @@ Namespace ViewModels
                 For Each name In LookPropertyNames
                     If untouched(name) Then CopyProperties(target, start, {name})
                 Next
+                ' Bleiben von Hand verstellte Lichter stehen, bleiben es auch ihre Fassungen.
+                If Not untouched(NameOf(ImageAdjustments.Highlights)) Then
+                    target.HighlightsShapeVersion = current.HighlightsShapeVersion
+                    target.HighlightsChromaVersion = current.HighlightsChromaVersion
+                End If
                 ' Der Weißabgleich als Ganzes: ein Teil davon zurück, ein anderer nicht, ergäbe einen
                 ' Stand, den es nie gab.
                 Dim whiteBalance = {"Temperature", "Tint", "WhiteBalanceKelvin", "WhiteBalanceKelvinTint"}
@@ -11079,7 +11102,8 @@ Namespace ViewModels
                     ' Bearbeitung behielte sonst bei jedem Schritt das Korn der alten Rechnung nicht,
                     ' sondern spränge auf die neue samt deren Werten.
                     ApplyBuiltInLook(_filterPreset, normalized,
-                                     If(_grain > 0, _grainModel, ImageAdjustments.CurrentGrainModel))
+                                     If(_grain > 0, _grainModel, ImageAdjustments.CurrentGrainModel),
+                                     keepToneVersions:=True)
                     Return
                 End If
                 SetUndoableDouble(_filterStrength, normalized, NameOf(FilterStrength))
@@ -22112,6 +22136,8 @@ Namespace ViewModels
                                            ' Stand gilt unter dem neuen Namen weiter.
                                            If PathIdentity.AreSame(_sourceFileStampPath, renamedFrom) Then _sourceFileStampPath = newPath
                                            If PathIdentity.AreSame(_subjectImagePath, renamedFrom) Then _subjectImagePath = newPath
+                                           ' Die nicht gelesene Bearbeitung ist mit umgezogen.
+                                           If _openedWithoutTheirRecipe.Remove(renamedFrom) Then _openedWithoutTheirRecipe.Add(newPath)
                                            CurrentImagePath = newPath
                                        End Sub)
         End Sub

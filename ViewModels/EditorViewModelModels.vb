@@ -1490,6 +1490,7 @@ Namespace ViewModels
         Private Async Function RedrawSubjectMask() As Task
             If _motivObjekte.Count = 0 Then Return
             Dim requestGeneration = _selectionGeneration
+            Dim releaseCount = _subjectReleaseCount
             Await _motivTor.WaitAsync()
             Try
                 Dim content As WorkingImageService.ContentState = Nothing
@@ -1497,6 +1498,8 @@ Namespace ViewModels
                 ' Hat sich die Auswahl waehrend des Wartens von anderer Seite geaendert, gilt der
                 ' Reglerzug ihr nicht mehr.
                 If _motivObjekte.Count = 0 OrElse Not IsSubjectRequestCurrent(requestGeneration) Then Return
+                ' Seit dem Reglerzug freigegeben: hier nicht wieder anlegen.
+                If releaseCount <> _subjectReleaseCount Then Return
                 If _motivEinbettung Is Nothing Then
                     Dim size = GetAnnotationDisplayPixelSize()
                     Dim recipe = GetCurrentAdjustments()
@@ -1888,6 +1891,9 @@ Namespace ViewModels
             ' Der Stand der Auswahl beim KLICK, nicht erst beim Drankommen: ein Klick, der hinter
             ' einem anderen wartet, gilt der Auswahl, die er gesehen hat.
             Dim requestGeneration = _selectionGeneration
+            Dim releaseCount = _subjectReleaseCount
+            ' Auch die Kante gilt so, wie sie beim Ziehen des Rahmens stand.
+            Dim wantsFineEdge = _fineObjectEdge AndAlso (CanUseFineObjectEdge OrElse SubjectFineCoverForTests IsNot Nothing)
             Await _motivTor.WaitAsync()
             Try
                 Dim content = Await ReadWorkingContentAsync()
@@ -1895,6 +1901,8 @@ Namespace ViewModels
                     ShowStandingNotice(discardedText)
                     Return
                 End If
+                ' Editor verlassen oder anderes Bild, waehrend der Auftrag wartete: nichts neu einlesen.
+                If releaseCount <> _subjectReleaseCount Then Return
                 Dim size = GetAnnotationDisplayPixelSize()
                 Dim bw = size.Width, bh = size.Height
                 If bw <= 0 OrElse bh <= 0 Then Return
@@ -1938,7 +1946,7 @@ Namespace ViewModels
                         bw * clampPercent(x1Percent) / 100.0, bh * clampPercent(y1Percent) / 100.0,
                         bw * clampPercent(x2Percent) / 100.0, bh * clampPercent(y2Percent) / 100.0)
                     newSubject.Box = box
-                    newSubject.WantsFineEdge = _fineObjectEdge AndAlso (CanUseFineObjectEdge OrElse SubjectFineCoverForTests IsNot Nothing)
+                    newSubject.WantsFineEdge = wantsFineEdge
                     Dim source = _motivEinbettung
                     If newSubject.WantsFineEdge AndAlso source.Guide Is Nothing AndAlso source.SourceWidth > 0 AndAlso
                        Not SubjectEdgeGuide.SuitsSize(source.SourceWidth, source.SourceHeight) Then
