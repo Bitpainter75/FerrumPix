@@ -189,7 +189,14 @@ Namespace Services
                     adj.ExposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
                 End If
                 adj.Contrast = CSng(r.Contrast)
+                Dim highlightsMatteredBefore = adj.HighlightsChromaMatters()
                 adj.Highlights = CSng(r.Highlights)
+                ' Lichter neu gesenkt: eine neue Einstellung, also mit der aktuellen Fassung ihrer Buntheit.
+                If Not adj.HighlightsChromaMatters() Then
+                    adj.HighlightsChromaVersion = 0
+                ElseIf Not highlightsMatteredBefore Then
+                    adj.HighlightsChromaVersion = ImageAdjustments.CurrentHighlightsChromaVersion
+                End If
                 adj.ShadowsLevel = CSng(r.ShadowsLevel)
                 Dim whitesMatteredBefore = adj.WhitesShapeMatters()
                 adj.Whites = CSng(r.Whites)

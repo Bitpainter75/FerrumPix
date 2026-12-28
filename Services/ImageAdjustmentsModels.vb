@@ -751,6 +751,8 @@ Namespace Services
             look.ContrastPivotVersion = If(look.ContrastPivotMatters(), CurrentContrastPivotVersion, 0)
             ' Ebenso die Fassung der Lichter nach den Nachbarn.
             look.HighlightsShapeVersion = If(look.HighlightsShapeMatters(), CurrentHighlightsShapeVersion, 0)
+            ' Ebenso die Fassung der Buntheit abgesenkter Lichter.
+            look.HighlightsChromaVersion = If(look.HighlightsChromaMatters(), CurrentHighlightsChromaVersion, 0)
             ' Ebenso die Fassung der gehobenen Tiefen.
             look.ShadowsGainVersion = If(look.ShadowsGainMatters(), CurrentShadowsGainVersion, 0)
             ' Ebenso die Fassung der Mitteltoene.
@@ -985,6 +987,40 @@ Namespace Services
         Public Shared Function HighlightsShapeVersionOnOpen(loaded As ImageAdjustments) As Integer
             If loaded IsNot Nothing AndAlso loaded.HighlightsShapeMatters() Then Return loaded.HighlightsShapeVersion
             Return CurrentHighlightsShapeVersion
+        End Function
+
+        ''' <summary>Fassung der Buntheit abgesenkter Lichter. 0 gilt fuer jedes Rezept ohne das Feld:
+        ''' ein heller Punkt behaelt beim Abdunkeln den Abstand seiner Kanaele oder gewinnt etwas Farbe
+        ''' (ImageProcessor.HighlightLiftChromaExcess). Warme helle Toene, die weit abgesenkt werden,
+        ''' standen damit zu bunt. 1 (<see cref="CurrentHighlightsChromaVersion"/>): warme Farben gehen
+        ''' ab 12 L Abdunkeln weich zu der Buntheit ueber, die eine Verstaerkung im Linearlicht haette,
+        ''' voll ab 34 L; ueber L 65 laeuft das bis L 90 aus. Blaue Toene, helles Weiss und geringes
+        ''' Abdunkeln rechnen wie in der Fassung 0. Die Werte stehen als Konstanten an der Rechnung.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
+        ''' Fassung wirkt nur mit Lichtern unter 0 (<see cref="HighlightsChromaMatters"/>) und wird nur
+        ''' dann gespeichert. Ein eigenes Feld, weil jene die Tonkurve der Lichter betrifft und mit
+        ''' jedem Lichter-Wert wirkt; beide aendern sich unabhaengig voneinander. Nicht zu verwechseln
+        ''' mit <see cref="HighlightColorVersion"/>, der Farbe heller Flaechen in der Entwicklung.
+        '''
+        ''' EIN PIXELREGLER, wandert also mit den Lichtern (Eintrag Lichter, AdjustmentEntries), und
+        ''' zaehlt allein nie als Bearbeitung.</summary>
+        Public Property HighlightsChromaVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="HighlightsChromaVersion"/>).</summary>
+        Public Const CurrentHighlightsChromaVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung der Buntheit abgesenkter Lichter in diesem Rezept? Nur mit
+        ''' Lichtern unter 0.</summary>
+        Public Function HighlightsChromaMatters() As Boolean
+            Return Highlights < 0.0F
+        End Function
+
+        ''' <summary>Die Fassung der Buntheit abgesenkter Lichter fuer ein Rezept, das der Editor
+        ''' oeffnet: wirkt sie darin, seine; sonst die aktuelle. Dieselbe Regel wie
+        ''' <see cref="ToneRuleVersionOnOpen"/>.</summary>
+        Public Shared Function HighlightsChromaVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.HighlightsChromaMatters() Then Return loaded.HighlightsChromaVersion
+            Return CurrentHighlightsChromaVersion
         End Function
 
         ''' <summary>Fassung der gehobenen Tiefen in grossen dunklen Flaechen. 0 ist der Weg bis 0.9.96
@@ -2970,6 +3006,7 @@ Namespace Services
                 If p.Name = NameOf(ToneRuleVersion) Then Continue For
                 If p.Name = NameOf(ContrastPivotVersion) Then Continue For
                 If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
+                If p.Name = NameOf(HighlightsChromaVersion) Then Continue For
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
                 If p.Name = NameOf(MidtonesVersion) Then Continue For
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
@@ -2995,6 +3032,9 @@ Namespace Services
             ' Ebenso die Lichter mit der Fassung ihrer Nachbarn.
             If look.Highlights <> neutral.Highlights Then HighlightsShapeVersion = HighlightsShapeVersionOnOpen(look)
             If Not HighlightsShapeMatters() Then HighlightsShapeVersion = 0
+            ' Und mit der Fassung ihrer Buntheit.
+            If look.Highlights <> neutral.Highlights Then HighlightsChromaVersion = HighlightsChromaVersionOnOpen(look)
+            If Not HighlightsChromaMatters() Then HighlightsChromaVersion = 0
             ' Ebenso die Tiefen mit ihrer Fassung.
             If look.ShadowsLevel <> neutral.ShadowsLevel Then ShadowsGainVersion = ShadowsGainVersionOnOpen(look)
             If Not ShadowsGainMatters() Then ShadowsGainVersion = 0
@@ -3069,8 +3109,8 @@ Namespace Services
         ''' neu angelegt, aus einem XMP-Preset, geladen, kopiert oder im Stapel.
         '''
         ''' Betroffen sind die Fassungen, die mit einem Regler wandern und in der Kette einer Ebene
-        ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, gehobene Tiefen, Mitteltoene, Weiss,
-        ''' Restore der Tonstufe, Farbrauschminderung, Dunst, Korn,
+        ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, Buntheit abgesenkter Lichter,
+        ''' gehobene Tiefen, Mitteltoene, Weiss, Restore der Tonstufe, Farbrauschminderung, Dunst, Korn,
         ''' Zurueckrechnen und die Rauschschwelle der Schaerfe. Den Drehpunkt des Kontrasts
         ''' (<see cref="ContrastPivotInSource"/>) reicht der Aufrufer dazu herein; die Tonfassung
         ''' wirkt in einer Ebene nicht, weil sie keine Belichtung in der RAW-Stufe hat, und folgt nur
@@ -3093,6 +3133,7 @@ Namespace Services
             ToneRuleVersion = If(ToneRuleMatters(), If(ToneRuleVersionOfImage(image), CurrentToneRuleVersion), 0)
             ContrastPivotVersion = If(ContrastPivotMatters(), If(ContrastPivotVersionOfImage(image), CurrentContrastPivotVersion), 0)
             HighlightsShapeVersion = If(HighlightsShapeMatters(), If(HighlightsShapeVersionOfImage(image), CurrentHighlightsShapeVersion), 0)
+            HighlightsChromaVersion = If(HighlightsChromaMatters(), If(HighlightsChromaVersionOfImage(image), CurrentHighlightsChromaVersion), 0)
             ShadowsGainVersion = If(ShadowsGainMatters(), If(ShadowsGainVersionOfImage(image), CurrentShadowsGainVersion), 0)
             MidtonesVersion = If(MidtonesMatters(), If(MidtonesVersionOfImage(image), CurrentMidtonesVersion), 0)
             WhitesShapeVersion = If(WhitesShapeMatters(), If(WhitesShapeVersionOfImage(image), CurrentWhitesShapeVersion), 0)
@@ -3152,6 +3193,11 @@ Namespace Services
         ''' <summary>Fassung der Lichter nach den Nachbarn von Bild und Maskenebenen.</summary>
         Public Shared Function HighlightsShapeVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.HighlightsShapeMatters(), Function(a) a.HighlightsShapeVersion)
+        End Function
+
+        ''' <summary>Fassung der Buntheit abgesenkter Lichter von Bild und Maskenebenen.</summary>
+        Public Shared Function HighlightsChromaVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.HighlightsChromaMatters(), Function(a) a.HighlightsChromaVersion)
         End Function
 
         ''' <summary>Fassung der gehobenen Tiefen von Bild und Maskenebenen.</summary>
@@ -3539,6 +3585,8 @@ Namespace Services
                 If p.Name = NameOf(ContrastPivotVersion) Then Continue For
                 ' Ebenso die Fassung der Lichter nach den Nachbarn; mit ihr zaehlen die Lichter.
                 If p.Name = NameOf(HighlightsShapeVersion) Then Continue For
+                ' Ebenso die Fassung ihrer Buntheit.
+                If p.Name = NameOf(HighlightsChromaVersion) Then Continue For
                 ' Ebenso die Fassung der gehobenen Tiefen; mit ihr zaehlen die Tiefen.
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
                 ' Ebenso die Fassung der Mitteltoene; mit ihr zaehlen die Mitteltoene.
@@ -3632,6 +3680,9 @@ Namespace Services
             ' Die Fassung der Lichter nach den Nachbarn wirkt nur mit Lichtern.
             If Not own.HighlightsShapeMatters() Then own.HighlightsShapeVersion = 0
             If Not reference.HighlightsShapeMatters() Then reference.HighlightsShapeVersion = 0
+            ' Die Fassung der Buntheit abgesenkter Lichter wirkt nur mit Lichtern unter 0.
+            If Not own.HighlightsChromaMatters() Then own.HighlightsChromaVersion = 0
+            If Not reference.HighlightsChromaMatters() Then reference.HighlightsChromaVersion = 0
             ' Die Fassung der gehobenen Tiefen wirkt nur mit gehobenen Tiefen.
             If Not own.ShadowsGainMatters() Then own.ShadowsGainVersion = 0
             If Not reference.ShadowsGainMatters() Then reference.ShadowsGainVersion = 0
@@ -3793,6 +3844,7 @@ Namespace Services
                 .ToneRuleVersion = ToneRuleVersion,
                 .ContrastPivotVersion = ContrastPivotVersion,
                 .HighlightsShapeVersion = HighlightsShapeVersion,
+                .HighlightsChromaVersion = HighlightsChromaVersion,
                 .ShadowsGainVersion = ShadowsGainVersion,
                 .Midtones = Midtones,
                 .MidtonesVersion = MidtonesVersion,

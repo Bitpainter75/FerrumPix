@@ -296,6 +296,9 @@ Namespace ViewModels
         ''' nach derselben Regel: beim Oeffnen und Zuruecksetzen die aktuelle, eine geladene
         ''' Bearbeitung mit Lichtern bringt ihre mit; ins Rezept nur mit Lichtern.
         Private _highlightsShapeVersion As Integer = ImageAdjustments.CurrentHighlightsShapeVersion
+        ''' Fassung der Buntheit abgesenkter Lichter der Sitzung (ImageAdjustments.HighlightsChromaVersion),
+        ''' nach derselben Regel; ins Rezept nur mit Lichtern unter 0.
+        Private _highlightsChromaVersion As Integer = ImageAdjustments.CurrentHighlightsChromaVersion
         ''' Fassung der gehobenen Tiefen der Sitzung (ImageAdjustments.ShadowsGainVersion), nach
         ''' derselben Regel; ins Rezept nur mit gehobenen Tiefen.
         Private _shadowsGainVersion As Integer = ImageAdjustments.CurrentShadowsGainVersion
@@ -28089,6 +28092,7 @@ Namespace ViewModels
                 .Highlights = CSng(_highlights),
                 .ToneRuleVersion = If(_exposure > 0 AndAlso _highlights < 0, _toneRuleVersion, 0),
                 .HighlightsShapeVersion = If(CSng(_highlights) <> 0.0F, _highlightsShapeVersion, 0),
+                .HighlightsChromaVersion = If(CSng(_highlights) < 0.0F, _highlightsChromaVersion, 0),
                 .ShadowsLevel = CSng(_shadowsLevel),
                 .ShadowsGainVersion = If(CSng(_shadowsLevel) > 0.0F, _shadowsGainVersion, 0),
                 .Midtones = _midtones,
@@ -29783,6 +29787,9 @@ Namespace ViewModels
             ' Ebenso die Fassung der Lichter nach den Nachbarn.
             Dim loadedHighlightsShape = ImageAdjustments.HighlightsShapeVersionOfImage(adj)
             If loadedHighlightsShape.HasValue Then _highlightsShapeVersion = loadedHighlightsShape.Value
+            ' Ebenso die Fassung der Buntheit abgesenkter Lichter.
+            Dim loadedHighlightsChroma = ImageAdjustments.HighlightsChromaVersionOfImage(adj)
+            If loadedHighlightsChroma.HasValue Then _highlightsChromaVersion = loadedHighlightsChroma.Value
             ' Ebenso die Fassung der gehobenen Tiefen.
             Dim loadedShadowsGain = ImageAdjustments.ShadowsGainVersionOfImage(adj)
             If loadedShadowsGain.HasValue Then _shadowsGainVersion = loadedShadowsGain.Value
@@ -30589,6 +30596,7 @@ Namespace ViewModels
             _toneRuleVersion = ImageAdjustments.CurrentToneRuleVersion
             _contrastPivotVersion = ImageAdjustments.CurrentContrastPivotVersion
             _highlightsShapeVersion = ImageAdjustments.CurrentHighlightsShapeVersion
+            _highlightsChromaVersion = ImageAdjustments.CurrentHighlightsChromaVersion
             _shadowsGainVersion = ImageAdjustments.CurrentShadowsGainVersion
             _midtonesVersion = ImageAdjustments.CurrentMidtonesVersion
             _whitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
@@ -36602,6 +36610,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.ContrastPivotVersion) Then Continue For
                 ' Und die Fassung der Lichter nach den Nachbarn, unten nach den Lichtern.
                 If p.Name = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
+                ' Und die Fassung ihrer Buntheit, ebenfalls unten nach den Lichtern.
+                If p.Name = NameOf(ImageAdjustments.HighlightsChromaVersion) Then Continue For
                 ' Und die Fassung der gehobenen Tiefen, unten nach den Tiefen.
                 If p.Name = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
                 ' Und die Fassung der Mitteltoene, unten nach den Mitteltoenen.
@@ -36696,6 +36706,14 @@ Namespace ViewModels
                 result.HighlightsShapeVersion = after.HighlightsShapeVersion
             Else
                 result.HighlightsShapeVersion = ImageAdjustments.HighlightsShapeVersionOnOpen(before)
+            End If
+            ' Die Fassung der Buntheit abgesenkter Lichter nach derselben Regel.
+            If Not result.HighlightsChromaMatters() Then
+                result.HighlightsChromaVersion = 0
+            ElseIf after.HighlightsChromaMatters() AndAlso k > 0.005 Then
+                result.HighlightsChromaVersion = after.HighlightsChromaVersion
+            Else
+                result.HighlightsChromaVersion = ImageAdjustments.HighlightsChromaVersionOnOpen(before)
             End If
             ' Die Fassung der gehobenen Tiefen nach derselben Regel.
             If Not result.ShadowsGainMatters() Then
@@ -36974,6 +36992,8 @@ Namespace ViewModels
             If look.Contrast <> 0 Then _contrastPivotVersion = ImageAdjustments.ContrastPivotVersionOnOpen(look)
             ' Ebenso die Fassung der Lichter nach den Nachbarn, wenn der Look die Lichter setzt.
             If look.Highlights <> 0 Then _highlightsShapeVersion = ImageAdjustments.HighlightsShapeVersionOnOpen(look)
+            ' Und die Fassung ihrer Buntheit.
+            If look.Highlights <> 0 Then _highlightsChromaVersion = ImageAdjustments.HighlightsChromaVersionOnOpen(look)
             ' Ebenso die Fassung der gehobenen Tiefen, wenn der Look die Tiefen setzt.
             If look.ShadowsLevel <> 0 Then _shadowsGainVersion = ImageAdjustments.ShadowsGainVersionOnOpen(look)
             ' Ebenso die Fassung der Mitteltoene, wenn der Look sie setzt.

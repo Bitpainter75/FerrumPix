@@ -1755,6 +1755,7 @@ half4 main(float2 p) {
             u("useLocalDetail") = If(chain.LocalDetailGain IsNot Nothing, 1.0F, 0.0F)
             u("useLocalColor") = If(chain.LocalColorGain IsNot Nothing, 1.0F, 0.0F)
             u("useLocalHighlight") = If(localBase IsNot Nothing AndAlso chain.LocalHighlightShift IsNot Nothing, 1.0F, 0.0F)
+            u("highlightChromaByGain") = If(chain.LocalHighlightChromaVersion >= 1, 1.0F, 0.0F)
             u("useShadowGain") = If(localBase IsNot Nothing AndAlso chain.LocalShadowGain IsNot Nothing, 1.0F, 0.0F)
             ' Die Werte der Fassung, mit denen die Tabellen gebaut sind; ohne Tabellen ungenutzt.
             Dim gainParameters = If(chain.LocalShadowGainParameters, ShadowsGainParameters.Version1)
@@ -2112,6 +2113,7 @@ uniform shader guide;
 uniform float useGuide;
 uniform float premulIn;
 uniform float useLocal; uniform float useLocalDetail; uniform float useLocalColor; uniform float useLocalHighlight;
+uniform float highlightChromaByGain;
 uniform float useShadowGain; uniform float shadowGainDetail; uniform float shadowGainChroma; uniform float shadowGainFine;
 uniform float shadowGainSurround;
 uniform float useMidtones; uniform float midStops; uniform float midCenter; uniform float midPeak; uniform float midReach;
@@ -2179,8 +2181,9 @@ float lstarOf(float v) {
     float y = tab(0.0, clamp(v, 0.0, 1.0));
     return y > 0.008856 ? 116.0 * pow(y, 1.0 / 3.0) - 16.0 : 903.3 * y;
 }
-// HighlightLiftChromaExcess: Buntheit je Bildpunkt aus dem Hub der Lichter, Faktor minus 1.
-float hlChromaExcess(float gray, float shift, float detailShift) {
+// HighlightLiftChromaExcess: Buntheit je Bildpunkt aus dem Hub der Lichter, Faktor minus 1. Mit
+// highlightChromaByGain (Fassung 1) gehen warme Farben mit dem Abdunkeln zur Verstaerkung ueber.
+float hlChromaExcess(float gray, float shift, float detailShift, float warmth) {
     if (shift >= 0.0) return 0.0;
     float l = lstarOf(gray);
     float down = l - lstarOf(gray + shift + detailShift);
@@ -2188,7 +2191,13 @@ float hlChromaExcess(float gray, float shift, float detailShift) {
     float bright = down > 4.0 ? min(1.07, exp(0.009 * (down - 4.0))) : 1.0;
     float w = clamp((l - 50.0) / 20.0, 0.0, 1.0);
     w = w * w * (3.0 - 2.0 * w);
-    return dark + (bright - dark) * w - 1.0;
+    float excess = dark + (bright - dark) * w - 1.0;
+    if (highlightChromaByGain < 0.5) return excess;
+    float asGain = (clamp(gray + shift + detailShift, 0.0, 1.0) - gray) / (gray + 0.055);
+    float t = clamp((down - 12.0) / 22.0, 0.0, 1.0);
+    t = t * t * (3.0 - 2.0 * t);
+    float share = t * clamp((90.0 - l) / 25.0, 0.0, 1.0) * warmth;
+    return excess + share * (asGain - excess);
 }
 // GainZoneValue: ein Kanal unter der Verstaerkung der gehobenen Tiefen (Fassung 1). Die Tabellen
 // ueber Zwischenwerte, nie als Argument eines zweiten Aufrufs (siehe FALLE oben).
@@ -2778,7 +2787,13 @@ float4 toneStage(float3 c, float2 p, float surround) {
             float detailShift = useLocalDetail > 0.5 ? tab(16.0, smoothAt) * (gray - smoothValue) : 0.0;
             float colorExcess = useLocalColor > 0.5 ? tab(17.0, smoothAt) : 0.0;
             float at = clamp(baseValue, 0.0, 1.0);
-            if (useLocalHighlight > 0.5) colorExcess += hlChromaExcess(gray, tab(25.0, at), detailShift);
+            if (useLocalHighlight > 0.5) {
+                // HighlightChromaWarmth.
+                float hlHi = max(rr, max(gg, bb));
+                float hlLo = min(rr, min(gg, bb));
+                float warmth = hlHi - hlLo < 0.000001 ? 1.0 : 1.0 - clamp((bb - min(rr, gg)) / (hlHi - hlLo), 0.0, 1.0);
+                colorExcess += hlChromaExcess(gray, tab(25.0, at), detailShift, warmth);
+            }
             // Mitteltoene (MidtonesGainAt, MidtonesHighlightShift): die Lage der groben Ebene nach dem echten Weg der Tiefen (ein
             // Grau durch die Tonzonen samt Verstaerkung der gehobenen Tiefen, ohne die Lichter), daran
             // die Glocke; die Lichter lesen danach die Basis mal der Verstaerkung.

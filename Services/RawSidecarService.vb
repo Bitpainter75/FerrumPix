@@ -270,6 +270,10 @@ Namespace Services
         ''' Stern, und die Lichter waehlten ihre Kurve danach wieder mit den harten Stufen. Gespeichert
         ''' wird es nur mit Lichtern; jede andere Bearbeitung bleibt fuer aeltere Fassungen lesbar.
         '''
+        ''' HighlightsChromaVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
+        ''' Stern, und warme helle Toene saehen nach dem Absenken der Lichter wieder bunter aus.
+        ''' Gespeichert wird es nur mit Lichtern unter 0.
+        '''
         ''' ShadowsGainVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern,
         ''' und gehobene Tiefen verschoeben grosse dunkle Flaechen danach wieder grau. Gespeichert wird
         ''' es nur mit gehobenen Tiefen.
@@ -323,7 +327,7 @@ Namespace Services
         ''' WhiteBalanceBakedGains: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und ein eigener Weissabgleich an Sonys Groessen M und S kaeme danach ohne die
         ''' Helligkeit von Weissabgleich Modell 5. Es steht nur in Rezepten solcher Dateien.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains"}
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "HighlightsChromaVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 

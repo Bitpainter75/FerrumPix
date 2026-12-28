@@ -109,6 +109,9 @@ Namespace Services
             ''' (HighlightLiftChromaExcess): ob ein abgedunkelter Punkt Farbe verliert oder gewinnt,
             ''' entscheidet seine eigene Helligkeit, nicht die der Umgebung. Nothing ohne.</summary>
             Public LocalHighlightShift As Single()
+            ''' <summary>Fassung der Buntheit abgesenkter Lichter (ImageAdjustments.HighlightsChromaVersion),
+            ''' mit der HighlightLiftChromaExcess rechnet; ohne LocalHighlightShift ohne Wirkung.</summary>
+            Public LocalHighlightChromaVersion As Integer
 
             ''' <summary>Gehobene Tiefen als Verstaerkung im Linearlicht (ImageAdjustments.
             ''' ShadowsGainVersion ab 1): je Basiswert der Faktor und sein Gewicht gegen die
@@ -578,6 +581,7 @@ Namespace Services
                             chain.LocalDetailGain = BuildLocalDetailTable(adj, True)
                             chain.LocalColorGain = AddLiftChroma(BuildLocalDetailTable(adj, False), adj, reference)
                             chain.LocalHighlightShift = BuildLocalHighlightShift(adj, reference)
+                            chain.LocalHighlightChromaVersion = adj.HighlightsChromaVersion
                             BuildShadowsGainTables(adj, chain)
                             BuildMidtonesTables(adj, chain, reference)
                             ' Die Tabelle am Bildpunkt ist die gemeinsame monotone Tabelle aller fuenf
@@ -4249,6 +4253,16 @@ Namespace Services
         Private Const HighlightChromaBrightMax As Double = 1.07
         Private Const HighlightChromaBlendFromL As Double = 50.0
         Private Const HighlightChromaBlendToL As Double = 70.0
+        ''' Die Fassung 1 der Lichter (ImageAdjustments.HighlightsChromaVersion): Abdunkeln in L, ab dem
+        ''' warme Farben zur Buntheit einer Verstaerkung uebergehen und ab dem sie dort sind; Helligkeit
+        ''' des Punkts, bis zu der das voll gilt und bei der es ausgelaufen ist; der Versatz der
+        ''' Gammakurve, mit dem ein Hub im Gammawert zur Verstaerkung im Linearlicht wird. Gemessen mit
+        ''' Diagnostics/Lichterfarbe. Festgeschrieben: andere Werte sind eine neue Fassung.
+        Private Const HighlightChromaGainFromDrop As Double = 12.0
+        Private Const HighlightChromaGainFullDrop As Double = 34.0
+        Private Const HighlightChromaGainFullToL As Double = 65.0
+        Private Const HighlightChromaGainEndL As Double = 90.0
+        Private Const HighlightChromaGainGammaOffset As Double = 0.055
         ''' Nur fuer die Reglereichung (Messschalter REGLER_TIEFEN_BUNTHEIT=0 und
         ''' REGLER_LICHTER_BUNTHEIT=0), in der Anwendung immer an.
         Private Shared ShadowLiftChromaEnabled As Boolean = True
@@ -4290,9 +4304,14 @@ Namespace Services
         ''' <summary>Buntheit je Bildpunkt aus dem Hub der Lichter, als Faktor minus 1 (wie
         ''' LocalColorGain): <paramref name="gray"/> ist der Grauwert des Punkts, <paramref
         ''' name="shift"/> der Hub der Lichter an seiner Basis. Unter L 50 das dunkle Gesetz (Farbe
-        ''' geht), ueber L 70 das helle (Farbe kommt), dazwischen weich uebergeblendet. Derselbe
-        ''' Rechenweg steht im Shader (hlChromaExcess).</summary>
-        Friend Shared Function HighlightLiftChromaExcess(gray As Single, shift As Single, detailShift As Single) As Single
+        ''' geht), ueber L 70 das helle (Farbe kommt), dazwischen weich uebergeblendet. Ab
+        ''' <paramref name="version"/> 1 (ImageAdjustments.HighlightsChromaVersion) gehen warme Farben
+        ''' (<paramref name="warmth"/>, HighlightChromaWarmth) mit dem Abdunkeln weich zu der Buntheit
+        ''' ueber, die dieselbe Absenkung als Verstaerkung im Linearlicht liesse: im Gammawert schrumpft
+        ''' der Abstand der Kanaele dann im Verhaeltnis (Grau danach + 0,055) zu (Grau davor + 0,055).
+        ''' Derselbe Rechenweg steht im Shader (hlChromaExcess).</summary>
+        Friend Shared Function HighlightLiftChromaExcess(gray As Single, shift As Single, detailShift As Single,
+                                                         Optional version As Integer = 0, Optional warmth As Single = 0.0F) As Single
             If shift >= 0.0F Then Return 0.0F
             ' Das tatsaechliche Abdunkeln des Punkts: Hub an der Basis plus Strukturglied. Bei
             ' Lichter -36 kam ein Gutteil davon aus dem Strukturglied, mit dem Hub allein blieb
@@ -4306,7 +4325,22 @@ Namespace Services
                             Math.Min(HighlightChromaBrightMax, Math.Exp(HighlightChromaBrightPerL * (down - HighlightChromaBrightFrom))), 1.0)
             Dim w = Math.Min(1.0, Math.Max(0.0, (l - HighlightChromaBlendFromL) / (HighlightChromaBlendToL - HighlightChromaBlendFromL)))
             w = w * w * (3.0 - 2.0 * w)
-            Return CSng(dark + (bright - dark) * w - 1.0)
+            Dim excess = dark + (bright - dark) * w - 1.0
+            If version < 1 Then Return CSng(excess)
+            Dim asGain As Double = (Clamp(gray + shift + detailShift, 0.0F, 1.0F) - gray) / (gray + HighlightChromaGainGammaOffset)
+            Dim t = Math.Min(1.0, Math.Max(0.0, (down - HighlightChromaGainFromDrop) / (HighlightChromaGainFullDrop - HighlightChromaGainFromDrop)))
+            t = t * t * (3.0 - 2.0 * t)
+            Dim share = t * Math.Min(1.0, Math.Max(0.0, (HighlightChromaGainEndL - l) / (HighlightChromaGainEndL - HighlightChromaGainFullToL))) * warmth
+            Return CSng(excess + share * (asGain - excess))
+        End Function
+
+        ''' <summary>Wie warm eine Farbe ist, fuer die Fassung 1 von HighlightLiftChromaExcess: 1, wo
+        ''' Blau der kleinste Kanal ist, stetig bis 0, wo Blau der groesste ist; Grau zaehlt als warm
+        ''' (dort ist kein Abstand, der sich aendern koennte).</summary>
+        Friend Shared Function HighlightChromaWarmth(r As Single, g As Single, b As Single) As Single
+            Dim hi = Math.Max(r, Math.Max(g, b)), lo = Math.Min(r, Math.Min(g, b))
+            If hi - lo < 0.000001F Then Return 1.0F
+            Return 1.0F - Clamp((b - Math.Min(r, g)) / (hi - lo), 0.0F, 1.0F)
         End Function
 
         ''' <summary>Das Strukturglied als Tabelle ueber dem geglaetteten Grauwert: Faktor minus 1,
@@ -5028,6 +5062,7 @@ Namespace Services
                              negR, negG, negB, localZones, localDetail, localColor, rawShadow, toneChroma,
                              wbRampIn, wbRampOut, master, localHighlight, shadowGain, shadowGainWeight As Single()
             Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto, toneBeforeByExtremes As Boolean
+            Private ReadOnly highlightChromaVersion As Integer
             Private ReadOnly localBase As LocalToneBase
             Private ReadOnly shadowGainParameters As ShadowsGainParameters
             Private ReadOnly rawJoint As RawStageJoint
@@ -5068,6 +5103,7 @@ Namespace Services
                 localDetail = chain.LocalDetailGain
                 localColor = chain.LocalColorGain
                 localHighlight = chain.LocalHighlightShift
+                highlightChromaVersion = chain.LocalHighlightChromaVersion
                 shadowGain = chain.LocalShadowGain
                 shadowGainWeight = chain.LocalShadowGainWeight
                 shadowGainParameters = chain.LocalShadowGainParameters
@@ -5254,7 +5290,9 @@ Namespace Services
                                              0.0F)
                         Dim colorExcess = If(localColor IsNot Nothing, SampleTable(localColor, smoothAt), 0.0F)
                         If localHighlight IsNot Nothing Then
-                            colorExcess += HighlightLiftChromaExcess(gray, SampleTable(localHighlight, Clamp(baseValue, 0.0F, 1.0F)), detailShift)
+                            colorExcess += HighlightLiftChromaExcess(gray, SampleTable(localHighlight, Clamp(baseValue, 0.0F, 1.0F)), detailShift,
+                                                                     highlightChromaVersion,
+                                                                     If(highlightChromaVersion >= 1, HighlightChromaWarmth(rr, gg, bb), 0.0F))
                         End If
                         ' Mitteltoene: Verstaerkung und Zusatzhub der Lichter; ohne sie 1 und 0. Die
                         ' Verstaerkung nur einmal je Bildpunkt (midGainAt), der Zusatzhub haengt an

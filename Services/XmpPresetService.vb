@@ -720,6 +720,10 @@ Namespace Services
             If TryGetXmpDouble(values, "Highlights2012", highlightsValue) OrElse Not adj.HighlightsShapeMatters() Then
                 adj.HighlightsShapeVersion = If(adj.HighlightsShapeMatters(), ImageAdjustments.CurrentHighlightsShapeVersion, 0)
             End If
+            ' Ebenso die Fassung der Buntheit abgesenkter Lichter (ImageAdjustments.HighlightsChromaVersion).
+            If TryGetXmpDouble(values, "Highlights2012", highlightsValue) OrElse Not adj.HighlightsChromaMatters() Then
+                adj.HighlightsChromaVersion = If(adj.HighlightsChromaMatters(), ImageAdjustments.CurrentHighlightsChromaVersion, 0)
+            End If
             ' Ebenso die Fassung der gehobenen Tiefen (ImageAdjustments.ShadowsGainVersion).
             Dim shadowsValue As Double
             If TryGetXmpDouble(values, "Shadows2012", shadowsValue) OrElse Not adj.ShadowsGainMatters() Then
@@ -1383,6 +1387,9 @@ Namespace Services
             a.Exposure = ClampExposurePoints(read("LocalExposure2012") * 4.0)
             a.Contrast = Clamp100(read("LocalContrast2012") * 100.0)
             a.Highlights = Clamp100(LocalSliderCurve(read("LocalHighlights2012")))
+            ' Eine neue Ebene: gesenkte Lichter bekommen die aktuelle Fassung ihrer Buntheit; senkt das
+            ' Bild sie auch, gilt beim Rechnen dessen Fassung (ImageAdjustments.AdoptImageRecipeVersions).
+            a.HighlightsChromaVersion = If(a.HighlightsChromaMatters(), ImageAdjustments.CurrentHighlightsChromaVersion, 0)
             a.ShadowsLevel = Clamp100(LocalSliderCurve(read("LocalShadows2012")))
             a.Whites = Clamp100(read("LocalWhites2012") * 100.0)
             a.Blacks = Clamp100(read("LocalBlacks2012") * 100.0)

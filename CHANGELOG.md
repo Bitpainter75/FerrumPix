@@ -58,6 +58,10 @@
 - **Linear DNGs from small Canon RAW files keep their brightness.** Files made from the camera's reduced sizes, mRAW and
   sRAW, came out brighter or darker than the RAW file itself.
 
+- **Warm bright tones keep a natural color when you lower the highlights.** Lamplight, sunsets and skin in dark pictures
+  could turn too colorful when *Highlights* darkened them a lot. This applies to new edits; existing edits look the same
+  as before.
+
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.

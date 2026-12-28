@@ -77,7 +77,7 @@ Namespace Services
             list.Add(E("exposure", "light", "Belichtung", "Exposure", "ExposureShapeVersion"))
             list.Add(E("brightness", "light", "Helligkeit", "Brightness"))
             list.Add(E("contrast", "light", "Kontrast", "Contrast", "ContrastPivotVersion"))
-            list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion"))
+            list.Add(E("highlights", "light", "Lichter", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion", "HighlightsChromaVersion"))
             ' Die Mitteltoene stehen wie im Panel zwischen Lichtern und Tiefen.
             list.Add(E("midtones", "light", "Mitteltöne", "Midtones", "MidtonesVersion"))
             list.Add(E("shadows", "light", "Tiefen", "ShadowsLevel", "ShadowsGainVersion"))
@@ -367,6 +367,8 @@ Namespace Services
             Dim contrastChosen = False
             Dim shapeMatteredBefore = target.HighlightsShapeMatters()
             Dim shapeVersionBefore = target.HighlightsShapeVersion
+            Dim chromaMatteredBefore = target.HighlightsChromaMatters()
+            Dim chromaVersionBefore = target.HighlightsChromaVersion
             Dim shadowsChosen = False
             Dim gainMatteredBefore = target.ShadowsGainMatters()
             Dim gainVersionBefore = target.ShadowsGainVersion
@@ -445,6 +447,17 @@ Namespace Services
                 target.HighlightsShapeVersion = ImageAdjustments.CurrentHighlightsShapeVersion
             Else
                 target.HighlightsShapeVersion = shapeVersionBefore
+            End If
+            ' Die Fassung der Buntheit abgesenkter Lichter (ImageAdjustments.HighlightsChromaVersion)
+            ' ebenso, mit den Lichtern der Quelle.
+            If Not target.HighlightsChromaMatters() Then
+                target.HighlightsChromaVersion = 0
+            ElseIf highlightsChosen AndAlso source.HighlightsChromaMatters() Then
+                target.HighlightsChromaVersion = source.HighlightsChromaVersion
+            ElseIf Not chromaMatteredBefore Then
+                target.HighlightsChromaVersion = ImageAdjustments.CurrentHighlightsChromaVersion
+            Else
+                target.HighlightsChromaVersion = chromaVersionBefore
             End If
             ' Die Fassung der gehobenen Tiefen (ImageAdjustments.ShadowsGainVersion) ebenso, mit den
             ' Tiefen der Quelle.
@@ -554,6 +567,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ContrastPivotVersion) Then Continue For
                     ' Und die Fassung der Lichter nach den Nachbarn beim Eintrag Lichter.
                     If field = NameOf(ImageAdjustments.HighlightsShapeVersion) Then Continue For
+                    ' Und die Fassung ihrer Buntheit.
+                    If field = NameOf(ImageAdjustments.HighlightsChromaVersion) Then Continue For
                     ' Und die Fassung der gehobenen Tiefen beim Eintrag Tiefen.
                     If field = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
                     ' Und die Fassung der Mitteltoene beim Eintrag Mitteltoene.
