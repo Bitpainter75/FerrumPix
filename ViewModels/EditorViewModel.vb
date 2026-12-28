@@ -27352,7 +27352,7 @@ Namespace ViewModels
                         If Not RawSidecarService.TryRemoveRecipe(targetPath, keepRecipeAside, setAsidePath, bakedFrom) Then
                             DiagnosticLogService.LogAlways("Editor.Save", $"recipeNotRemoved {IO.Path.GetFileName(targetPath)}")
                             StatusText = String.Format(LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
-                                                       IO.Path.GetFileName(RawSidecarService.SidecarPathFor(targetPath)))
+                                                       IO.Path.GetFileName(If(setAsidePath, RawSidecarService.SidecarPathFor(targetPath))))
                         ElseIf setAsidePath IsNot Nothing AndAlso keepRecipeAside Then
                             StatusText = String.Format(LocalizationService.T("Gespeichert. Die nicht lesbare Bearbeitung liegt daneben als {0}."),
                                                        IO.Path.GetFileName(setAsidePath))

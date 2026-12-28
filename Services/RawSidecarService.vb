@@ -147,7 +147,15 @@ Namespace Services
         ''' <paramref name="bakedFrom"/> ist der Stand, aus dem das eingerechnete Rezept kam
         ''' (<see cref="ReadStamp"/> vor dem Lesen). Steht inzwischen ein anderes Rezept in der Datei,
         ''' steckt es nicht in den Bildpunkten und wird ebenso beiseitegelegt. Ohne ihn (Nothing) wird
-        ''' nicht verglichen.</summary>
+        ''' nicht verglichen.
+        '''
+        ''' ERST UMBENENNEN, DANN VERGLEICHEN: die Sperre gilt nur auf diesem Rechner. Ein zweiter auf
+        ''' derselben Freigabe kann bis zuletzt ein neues Rezept hinlegen; verglichen und geloescht wird
+        ''' deshalb die umbenannte Datei, die er nicht mehr trifft. Endet das Programm dazwischen, liegt
+        ''' sie unter einem der Namen aus <see cref="OtherVersionPaths"/> und wandert mit dem Bild.
+        '''
+        ''' False mit <paramref name="setAsidePath"/>: das Rezept wirkt nicht mehr, liess sich unter
+        ''' diesem Namen aber nicht loeschen.</summary>
         Public Shared Function TryRemoveRecipe(path As String, Optional keepAside As Boolean = False,
                                                Optional ByRef setAsidePath As String = Nothing,
                                                Optional bakedFrom As SidecarStamp = Nothing) As Boolean
@@ -156,8 +164,6 @@ Namespace Services
             Dim sidecar = SidecarPathFor(path)
             SyncLock _writeLock
                 Try
-                    ' Auch gegen andere Prozesse gesperrt: sonst entstuende das fremde Rezept zwischen
-                    ' Vergleich und Loeschen.
                     Using crossLock = LockAcrossProcesses(path)
                         If crossLock Is Nothing Then Return False
                         If ProbeSidecar(sidecar) <> SidecarReadResult.Missing Then
@@ -166,7 +172,26 @@ Namespace Services
                                 setAsidePath = SetAsideSidecar(path)
                                 If setAsidePath Is Nothing Then Return False
                             Else
-                                File.Delete(sidecar)
+                                Dim moved = SetAsideSidecar(path, mayUseReserve:=True)
+                                If moved Is Nothing Then Return False
+                                ForgetDisplayFacts(sidecar)
+                                Dim found = CaptureStampOf(moved, path)
+                                If found.Exists AndAlso (String.Equals(found.RecipeKey, UnknownRecipe, StringComparison.Ordinal) OrElse
+                                                         RecipeDiffers(found, bakedFrom)) Then
+                                    setAsidePath = moved
+                                Else
+                                    Try
+                                        File.Delete(moved)
+                                    Catch
+                                        setAsidePath = moved
+                                        Throw
+                                    End Try
+                                End If
+                                ' Kam waehrenddessen ein neues Rezept, gehoert es zum alten Bild.
+                                If ProbeSidecar(sidecar) <> SidecarReadResult.Missing Then
+                                    setAsidePath = SetAsideSidecar(path)
+                                    If setAsidePath Is Nothing Then Return False
+                                End If
                             End If
                         End If
                         ForgetDisplayFacts(sidecar)
@@ -185,8 +210,12 @@ Namespace Services
         ''' einem Umbenennen gilt er unter dem neuen Namen weiter.</summary>
         Public Shared Function RecipeChangedSince(path As String, stamp As SidecarStamp) As Boolean
             If stamp Is Nothing OrElse String.IsNullOrWhiteSpace(path) Then Return False
-            Dim disk = CaptureStamp(path)
-            If Not disk.Exists OrElse disk.RecipeKey Is Nothing OrElse stamp.SameContentAs(disk) Then Return False
+            Return RecipeDiffers(CaptureStamp(path), stamp)
+        End Function
+
+        ''' <summary>Der Vergleich hinter <see cref="RecipeChangedSince"/>.</summary>
+        Private Shared Function RecipeDiffers(disk As SidecarStamp, stamp As SidecarStamp) As Boolean
+            If stamp Is Nothing OrElse Not disk.Exists OrElse disk.RecipeKey Is Nothing OrElse stamp.SameContentAs(disk) Then Return False
             Return String.Equals(disk.RecipeKey, UnknownRecipe, StringComparison.Ordinal) OrElse
                    Not String.Equals(disk.RecipeKey, stamp.RecipeKey, StringComparison.Ordinal)
         End Function
@@ -226,10 +255,11 @@ Namespace Services
         ''' <summary>Benennt die Begleitdatei auf den ersten freien Namen aus
         ''' <see cref="OtherVersionPaths"/> um. Umbenennen statt abschreiben: das geht auch, wenn sie sich
         ''' nicht lesen laesst. Eine vorhandene Datei wird nie ersetzt. Nothing, wenn kein Name frei ist
-        ''' oder das Umbenennen scheitert.</summary>
-        Private Shared Function SetAsideSidecar(path As String) As String
+        ''' oder das Umbenennen scheitert. <paramref name="mayUseReserve"/>: auch der letzte Name, der
+        ''' dem Raeumen des eigenen Rezepts vorbehalten ist.</summary>
+        Private Shared Function SetAsideSidecar(path As String, Optional mayUseReserve As Boolean = False) As String
             Dim sidecar = SidecarPathFor(path)
-            For Each candidate In OtherVersionPaths(path)
+            For Each candidate In OtherVersionPaths(path).Take(If(mayUseReserve, MaxOtherVersions + 1, MaxOtherVersions))
                 If ProbeSidecar(candidate) <> SidecarReadResult.Missing Then Continue For
                 Try
                     File.Move(sidecar, candidate, overwrite:=False)
@@ -247,7 +277,7 @@ Namespace Services
         ''' <summary>Ist noch ein Name frei, unter dem <see cref="TryRemoveRecipe"/> eine unlesbare
         ''' Begleitdatei beiseitelegen kann? Zu fragen, BEVOR die Bildpunkte geschrieben werden.</summary>
         Public Shared Function CanSetAsideRecipe(path As String) As Boolean
-            Return OtherVersionPaths(path).Any(Function(candidate) ProbeSidecar(candidate) = SidecarReadResult.Missing)
+            Return OtherVersionPaths(path).Take(MaxOtherVersions).Any(Function(candidate) ProbeSidecar(candidate) = SidecarReadResult.Missing)
         End Function
 
         Public Const Extension As String = ".fpxmp"
@@ -554,11 +584,12 @@ Namespace Services
         End Function
 
         ''' <summary>Die Pfade der aufgehobenen fremden Fassungen dieser Datei, ob vorhanden oder
-        ''' nicht: "foto.cr2.fpxmp.other", dann ".other2" bis ".other4".</summary>
+        ''' nicht: "foto.cr2.fpxmp.other", dann ".other2" bis ".other4". Dahinter der Ersatzname
+        ''' ".other5": ueber ihn raeumt <see cref="TryRemoveRecipe"/>, wenn die vier belegt sind.</summary>
         Public Shared Function OtherVersionPaths(rawPath As String) As List(Of String)
             Dim sidecar = SidecarPathFor(rawPath)
             Dim result As New List(Of String)()
-            For index = 1 To MaxOtherVersions
+            For index = 1 To MaxOtherVersions + 1
                 result.Add(sidecar & OtherVersionSuffix & If(index = 1, "", index.ToString(Globalization.CultureInfo.InvariantCulture)))
             Next
             Return result
@@ -679,7 +710,11 @@ Namespace Services
         ''' Inhalt. Ohne <paramref name="parse"/> nur Dasein und Hash, fuer den Vergleich vor dem
         ''' Umbenennen.</summary>
         Private Shared Function CaptureStamp(rawPath As String, Optional parse As Boolean = True) As SidecarStamp
-            Dim sidecar = SidecarPathFor(rawPath)
+            Return CaptureStampOf(SidecarPathFor(rawPath), rawPath, parse)
+        End Function
+
+        ''' <summary>Wie <see cref="CaptureStamp"/>, aus einer Begleitdatei unter anderem Namen.</summary>
+        Private Shared Function CaptureStampOf(sidecar As String, rawPath As String, Optional parse As Boolean = True) As SidecarStamp
             Select Case ProbeSidecar(sidecar)
                 Case SidecarReadResult.Missing
                     Return New SidecarStamp(rawPath, False, Nothing, Nothing, Nothing, Nothing)
@@ -972,7 +1007,7 @@ Namespace Services
         Private Shared Function PreserveOtherVersion(sidecar As String, bytes As Byte()) As String
             If bytes Is Nothing Then Return Nothing
             Dim imagePath = sidecar.Substring(0, sidecar.Length - Extension.Length)
-            For Each candidate In OtherVersionPaths(imagePath)
+            For Each candidate In OtherVersionPaths(imagePath).Take(MaxOtherVersions)
                 Dim temp As String = Nothing
                 Try
                     If CompanionExists(candidate) Then

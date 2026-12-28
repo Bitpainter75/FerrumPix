@@ -16857,7 +16857,8 @@ Namespace ViewModels
                     Where(Function(i) RawSidecarService.WritesRecipe(i.FilePath)).
                     Select(Function(i) i.ItemPath).ToList()
                 Dim pixelPaths = localPaths.Where(Function(p) Not RawSidecarService.WritesRecipe(p)).ToList()
-                changedCount = Await RewriteImagesInPlaceAsync(pixelPaths, writer)
+                ' Ein Rezept, das seit der Auswahl oben entstand, rechnet der Schreiber ein.
+                changedCount = Await RewriteImagesInPlaceAsync(pixelPaths, writer, bakesRecipe:=True)
                 changedCount += Await WriteRecipesInPlaceAsync(recipePaths, adjustmentsTemplate, isAutoEnhance,
                                                                denoise:=result.Denoise)
                 ' In Immich gibt es kein Überschreiben an Ort und Stelle - dort entsteht wie bei den
@@ -17204,7 +17205,8 @@ Namespace ViewModels
                     Dim names = pixelPaths.ToDictionary(Function(p) p, Function(p) _mainVm.ExpandTargetNamePattern(pattern, p, 1), PathIdentity.Comparer)
                     changedCount += Await WriteImageCopiesAsync(pixelPaths, writer, Function(source) PasteCopyPath(source, names(source)))
                 Else
-                    changedCount += Await RewriteImagesInPlaceAsync(pixelPaths, writer)
+                    ' Ein Rezept, das seit der Auswahl oben entstand, rechnet der Schreiber ein.
+                    changedCount += Await RewriteImagesInPlaceAsync(pixelPaths, writer, bakesRecipe:=True)
                 End If
                 StatusText = BatchResultText(LocalizationService.T("{0} von {1} Datei(en) angepasst"), changedCount, targets.Count)
                 ' Wie die uebrigen Stapelmeldungen in die Warnung des Fensters: die Zahl nennt alle,
@@ -17982,7 +17984,7 @@ Namespace ViewModels
         Private Shared Sub RemoveBakedRecipe(source As String, bakedFrom As RawSidecarService.SidecarStamp)
             Dim setAsidePath As String = Nothing
             If Not RawSidecarService.TryRemoveRecipe(source, False, setAsidePath, bakedFrom) Then
-                NoteRecipeNotRemoved(source)
+                NoteRecipeNotRemoved(source, setAsidePath)
             ElseIf setAsidePath IsNot Nothing Then
                 _batchRecipeNotices.Enqueue(String.Format(
                     LocalizationService.T("Bearbeitung gespeichert. Die inzwischen anderswo geänderte Fassung liegt daneben als {0}."),
@@ -17990,10 +17992,10 @@ Namespace ViewModels
             End If
         End Sub
 
-        Private Shared Sub NoteRecipeNotRemoved(imagePath As String)
+        Private Shared Sub NoteRecipeNotRemoved(imagePath As String, Optional leftoverPath As String = Nothing)
             _batchRecipeNotices.Enqueue(String.Format(
                 LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
-                IO.Path.GetFileName(RawSidecarService.SidecarPathFor(imagePath))))
+                IO.Path.GetFileName(If(leftoverPath, RawSidecarService.SidecarPathFor(imagePath)))))
         End Sub
 
         ''' <summary>Schreibt ein Bild des Stapels nach <paramref name="target"/>. Lag dort schon eine
