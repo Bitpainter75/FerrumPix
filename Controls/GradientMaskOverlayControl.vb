@@ -1,24 +1,33 @@
 Imports Avalonia
 Imports Avalonia.Controls
+Imports Avalonia.Input
 Imports Avalonia.Media
+Imports FerrumPix.Services
 
 Namespace Controls
 
-    ''' <summary>Griffe und Achse einer Verlaufsmaske.
+    ''' <summary>Linien und Griffe einer Verlaufsmaske.
     '''
     ''' Die DECKUNG selbst zeigt das rote Masken-Overlay (dasselbe Bild wie beim Masken-Pinsel) -
-    ''' dieses Steuerelement zeichnet nur, was man ANFASSEN kann. Deshalb bewusst zurückhaltend:
-    ''' eine durchgehende Achse zwischen zwei runden Griffen, dazu eine dünne Begrenzung des
-    ''' Übergangsbereichs. Keine gestrichelten Linienbündel - die Deckung ist schon farbig zu sehen,
-    ''' und doppelte Information macht das Bild nur unruhig.</summary>
+    ''' dieses Steuerelement zeichnet nur, was man ANFASSEN kann. Der lineare Verlauf hat drei
+    ''' durchgehende Linien quer durchs Bild: seine beiden Grenzen und duenner die Mitte. Der radiale
+    ''' hat seine beiden Ellipsen und runde Griffe.</summary>
     Public Class GradientMaskOverlayControl
         Inherits Control
 
         Private Const HandleRadius As Double = 7.0
 
+        Private Shared ReadOnly MoveCursor As New Cursor(StandardCursorType.SizeAll)
+        Private Shared ReadOnly RotateCursor As New Cursor(StandardCursorType.Hand)
+        ''' <summary>Ziehrichtung einer Grenzlinie in Schritten von 45 Grad ab waagerecht.</summary>
+        Private Shared ReadOnly ResizeCursors As Cursor() = {
+            New Cursor(StandardCursorType.SizeWestEast), New Cursor(StandardCursorType.TopLeftCorner),
+            New Cursor(StandardCursorType.SizeNorthSouth), New Cursor(StandardCursorType.TopRightCorner)}
+
         ''' <summary>Achse in EIGENEN Koordinaten (Pixel): Start X/Y, Ende X/Y, dann Stauchung,
-        ''' Übergang in Prozent, 1 = radial, 1 = umgekehrt. Genau der Aufbau, den
-        ''' EditorViewModel.GradientGeometry liefert - nur von Prozent auf Pixel gerechnet.</summary>
+        ''' Übergang in Prozent, 1 = radial, 1 = umgekehrt, beim linearen dazu die drei Linien. Genau
+        ''' der Aufbau, den EditorViewModel.GradientGeometry liefert - nur von Prozent auf Pixel
+        ''' gerechnet (MaskGradientHandles.ToPixels).</summary>
         Public Shared ReadOnly GeometryValuesProperty As StyledProperty(Of Double()) =
             AvaloniaProperty.Register(Of GradientMaskOverlayControl, Double())(NameOf(GeometryValues), Nothing)
 
@@ -26,9 +35,53 @@ Namespace Controls
             AvaloniaProperty.Register(Of GradientMaskOverlayControl, IBrush)(NameOf(StrokeBrush),
                 New SolidColorBrush(Color.FromRgb(240, 138, 26)))
 
+        ''' <summary>Der hervorgehobene Griff eines linearen Verlaufs (MaskGradientHandles).</summary>
+        Public Shared ReadOnly HoveredHandleProperty As StyledProperty(Of Integer) =
+            AvaloniaProperty.Register(Of GradientMaskOverlayControl, Integer)(NameOf(HoveredHandle), MaskGradientHandles.NoHandle)
+
         Shared Sub New()
-            AffectsRender(Of GradientMaskOverlayControl)(GeometryValuesProperty, StrokeBrushProperty)
+            AffectsRender(Of GradientMaskOverlayControl)(GeometryValuesProperty, StrokeBrushProperty, HoveredHandleProperty)
         End Sub
+
+        Public Property HoveredHandle As Integer
+            Get
+                Return GetValue(HoveredHandleProperty)
+            End Get
+            Set(value As Integer)
+                SetValue(HoveredHandleProperty, value)
+            End Set
+        End Property
+
+        ''' <summary>Hebt die Linie unter dem Zeiger hervor und liefert den Mauszeiger dazu. Gilt nur
+        ''' fuer den linearen Verlauf; sonst Nothing. <paramref name="point"/> in Pixeln dieses
+        ''' Steuerelements, <paramref name="slopPixels"/> wie beim Anfassen. Im Zug
+        ''' (<paramref name="dragging"/>) bleibt der gefasste Griff hervorgehoben.</summary>
+        Public Function UpdateHover(point As Point, slopPixels As Double, dragging As Boolean) As Cursor
+            Dim geo = GeometryValues
+            If Not IsVisible OrElse Not MaskGradientHandles.HasLinearLines(geo) Then
+                HoveredHandle = MaskGradientHandles.NoHandle
+                Return Nothing
+            End If
+            If Not dragging Then
+                HoveredHandle = If(New Rect(0, 0, Width, Height).Contains(point),
+                                   MaskGradientHandles.HitTest(geo, point.X, point.Y, slopPixels, slopPixels),
+                                   MaskGradientHandles.NoHandle)
+            End If
+            Select Case HoveredHandle
+                Case MaskGradientHandles.StartHandle, MaskGradientHandles.EndHandle
+                    Dim index = If(HoveredHandle = MaskGradientHandles.StartHandle, MaskGradientHandles.StartLineIndex, MaskGradientHandles.EndLineIndex)
+                    ' Gezogen wird quer zur Linie.
+                    Dim across = Math.Atan2(geo(index + 3) - geo(index + 1), geo(index + 2) - geo(index)) + Math.PI / 2.0
+                    Dim stepIndex = CInt(Math.Round(across / (Math.PI / 4.0)))
+                    Return ResizeCursors(((stepIndex Mod 4) + 4) Mod 4)
+                Case MaskGradientHandles.RotateHandle
+                    Return RotateCursor
+                Case MaskGradientHandles.MoveHandle
+                    Return MoveCursor
+                Case Else
+                    Return Nothing
+            End Select
+        End Function
 
         Public Property GeometryValues As Double()
             Get
@@ -55,7 +108,10 @@ Namespace Controls
             Dim b = New Point(g(2), g(3))
             Dim ratio = g(4)
             Dim uebergang = Math.Max(0.0, Math.Min(100.0, g(5))) / 100.0
-            Dim istRadial = g(6) > 0.5
+            If g(6) <= 0.5 Then
+                DrawLinearLines(context, g)
+                Return
+            End If
 
             ' Zwei Stifte übereinander: ein dunkler, breiter darunter, damit die Achse auch auf
             ' hellem Himmel sichtbar bleibt (dieselbe Überlegung wie bei den Laufameisen).
@@ -68,39 +124,59 @@ Namespace Controls
             If laenge < 0.5 Then Return
             Dim ex = dx / laenge, ey = dy / laenge
 
-            If istRadial Then
-                ' Aussenkante der Ellipse und die innere Grenze des Übergangs.
-                Dim r2 = Math.Max(0.05, ratio) * laenge
-                Dim inner = Math.Max(0.0, 1.0 - uebergang)
-                DrawEllipseOutline(context, schatten, a, laenge, r2, ex, ey)
-                DrawEllipseOutline(context, line, a, laenge, r2, ex, ey)
-                If inner > 0.02 Then DrawEllipseOutline(context, gentle, a, laenge * inner, r2 * inner, ex, ey)
-            Else
-                context.DrawLine(schatten, a, b)
-                context.DrawLine(line, a, b)
-                ' Grenzen des Übergangs: zwei kurze Querstriche senkrecht zur Achse. Sie machen
-                ' sichtbar, was der Regler "Übergang" tut, ohne die ganze Bildbreite zu queren.
-                Dim half = laenge * uebergang / 2.0
-                Dim center = New Point((a.X + b.X) / 2.0, (a.Y + b.Y) / 2.0)
-                Dim quer = 26.0
-                For Each s In New Double() {-half, half}
-                    Dim p = New Point(center.X + ex * s, center.Y + ey * s)
-                    Dim p1 = New Point(p.X - ey * quer, p.Y + ex * quer)
-                    Dim p2 = New Point(p.X + ey * quer, p.Y - ex * quer)
-                    context.DrawLine(gentle, p1, p2)
-                Next
-            End If
+            ' Aussenkante der Ellipse und die innere Grenze des Übergangs.
+            Dim r2 = Math.Max(0.05, ratio) * laenge
+            Dim inner = Math.Max(0.0, 1.0 - uebergang)
+            DrawEllipseOutline(context, schatten, a, laenge, r2, ex, ey)
+            DrawEllipseOutline(context, line, a, laenge, r2, ex, ey)
+            If inner > 0.02 Then DrawEllipseOutline(context, gentle, a, laenge * inner, r2 * inner, ex, ey)
 
             DrawHandle(context, a, False)
             DrawHandle(context, b, True)
-            ' Beim radialen Verlauf zusaetzlich ein Griff QUER zur Achse: dort endet die zweite
-            ' Halbachse, und daran laesst sich die Stauchung ziehen. Ohne ihn waere sie das einzige
-            ' Mass der Ellipse, das nur der Regler kann.
-            If istRadial Then
-                Dim r2 = Math.Max(0.05, ratio) * laenge
-                DrawHandle(context, New Point(a.X - ey * r2, a.Y + ex * r2), True)
-            End If
+            ' Dazu ein Griff QUER zur Achse: dort endet die zweite Halbachse, und daran laesst sich die
+            ' Stauchung ziehen. Ohne ihn waere sie das einzige Mass der Ellipse, das nur der Regler kann.
+            DrawHandle(context, New Point(a.X - ey * r2, a.Y + ex * r2), True)
         End Sub
+
+        ''' <summary>Die drei Linien des linearen Verlaufs, jede ueber die ganze Bildflaeche und mit
+        ''' dunklem Saum, damit sie auch auf hellem Himmel zu sehen sind. Die Grenze am Ende ist
+        ''' kraeftiger als die am Anfang, die Mitte duenner.</summary>
+        Private Sub DrawLinearLines(context As DrawingContext, g As Double())
+            If Not MaskGradientHandles.HasLinearLines(g) Then Return
+            DrawFullLine(context, g, MaskGradientHandles.MiddleLineIndex, 1.0, HoveredHandle = MaskGradientHandles.RotateHandle)
+            DrawFullLine(context, g, MaskGradientHandles.StartLineIndex, 1.6, HoveredHandle = MaskGradientHandles.StartHandle)
+            DrawFullLine(context, g, MaskGradientHandles.EndLineIndex, 2.8, HoveredHandle = MaskGradientHandles.EndHandle)
+        End Sub
+
+        Private Sub DrawFullLine(context As DrawingContext, g As Double(), index As Integer, thickness As Double, highlighted As Boolean)
+            Dim first, last As Point
+            If Not ClipLineToArea(g(index), g(index + 1), g(index + 2), g(index + 3), Bounds.Width, Bounds.Height, first, last) Then Return
+            If highlighted Then thickness += 1.6
+            context.DrawLine(New Pen(New SolidColorBrush(Color.FromArgb(140, 0, 0, 0)), thickness + 2.0), first, last)
+            context.DrawLine(New Pen(StrokeBrush, thickness), first, last)
+        End Sub
+
+        ''' <summary>Der Abschnitt der Geraden durch zwei Punkte, der auf die Flaeche faellt. False, wenn
+        ''' sie daran vorbeilaeuft.</summary>
+        Friend Shared Function ClipLineToArea(x1 As Double, y1 As Double, x2 As Double, y2 As Double,
+                                              width As Double, height As Double, ByRef first As Point, ByRef last As Point) As Boolean
+            Dim dx = x2 - x1, dy = y2 - y1
+            If dx * dx + dy * dy < 0.000000001 Then Return False
+            Dim low = Double.NegativeInfinity, high = Double.PositiveInfinity
+            For Each side In {(Origin:=x1, Direction:=dx, Limit:=width), (Origin:=y1, Direction:=dy, Limit:=height)}
+                If Math.Abs(side.Direction) < 0.000000001 Then
+                    If side.Origin < 0.0 OrElse side.Origin > side.Limit Then Return False
+                    Continue For
+                End If
+                Dim t1 = -side.Origin / side.Direction, t2 = (side.Limit - side.Origin) / side.Direction
+                low = Math.Max(low, Math.Min(t1, t2))
+                high = Math.Min(high, Math.Max(t1, t2))
+            Next
+            If high <= low Then Return False
+            first = New Point(x1 + dx * low, y1 + dy * low)
+            last = New Point(x1 + dx * high, y1 + dy * high)
+            Return True
+        End Function
 
         Private Shared Sub DrawEllipseOutline(context As DrawingContext, pen As Pen, center As Point,
                                           r1 As Double, r2 As Double, ex As Double, ey As Double)

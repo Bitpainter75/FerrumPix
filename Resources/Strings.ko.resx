@@ -4440,8 +4440,8 @@
   <data name="Wirkung_umkehren_37f97f10" xml:space="preserve">
     <value>효과 반전</value>
   </data>
-  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Die_G_9cee402f" xml:space="preserve">
-    <value>이미지 위를 끌어 그레이디언트를 펼치세요. 손잡이는 그 뒤에도 잡을 수 있습니다.</value>
+  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Danac_bdea71e3" xml:space="preserve">
+    <value>이미지 위를 끌어 그레이디언트를 펼치세요. 그 뒤에는 선과 손잡이로 바꿀 수 있습니다.</value>
   </data>
   <data name="Maske_frei_ins_Bild_malen_Hinzuf_gen_und_Abziehe_cbd0dead" xml:space="preserve">
     <value>이미지 위에 마스크를 자유롭게 칠합니다. 아래 모드로 더하고 뺍니다</value>
@@ -4605,8 +4605,8 @@
   <data name="Pinsel_Maske_frei_ins_Bild_malen_Hinzuf_gen_und__2195d79c" xml:space="preserve">
     <value>브러시: 사진 위에 마스크를 자유롭게 그립니다. 아래 스위치로 더하고 뺍니다</value>
   </data>
-  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__d50f14a4" xml:space="preserve">
-    <value>선형: 사진 위를 끄세요. 마스크가 시작점에서 끝점으로 사라집니다. SHIFT는 방향을 고정합니다</value>
+  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__efb702fd" xml:space="preserve">
+    <value>선형: 사진 위를 끄세요. 마스크가 시작점에서 끝점으로 사라집니다. SHIFT는 방향을 고정합니다. 그런 다음 바깥쪽 선을 끌면 전환 폭이 바뀌고, 가운데 선은 회전하며, 그 사이 영역은 이동합니다</value>
   </data>
   <data name="Radialer_Verlauf_von_der_Mitte_nach_aussen_ziehe_f885ecaf" xml:space="preserve">
     <value>방사형: 가운데에서 바깥으로 끄세요. 반전을 켜면 마스크가 안쪽 대신 바깥쪽에 작용합니다</value>

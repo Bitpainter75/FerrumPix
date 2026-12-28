@@ -35,7 +35,7 @@
                 <Button Classes="ghost" Padding="8,6"
                         Command="{Binding SetMaskModeCommand}" CommandParameter="Linear"
                         Classes.active="{Binding IsMaskLinearMode}"
-                        ToolTip.Tip="Linearer Verlauf: im Bild ziehen, die Maske läuft vom Startpunkt zum Endpunkt aus. SHIFT rastet die Richtung">
+                        ToolTip.Tip="Linearer Verlauf: im Bild ziehen, die Maske läuft vom Startpunkt zum Endpunkt aus. SHIFT rastet die Richtung. Danach ändert ein Zug an einer äußeren Linie den Übergang, an der Mittellinie dreht er, dazwischen verschiebt er">
                     <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/gradient.svg" Width="18" Height="18" />
                 </Button>
                 <Button Classes="ghost" Padding="8,6"

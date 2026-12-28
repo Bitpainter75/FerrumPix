@@ -3475,6 +3475,8 @@ Namespace ViewModels
         Private _gradientHandle As Integer = MaskGradientHandles.NoHandle
         Private _gradientRefX, _gradientRefY As Double
         Private _gradientSlopX, _gradientSlopY As Double
+        ''' <summary>Der laufende Zug an einem linearen Verlauf; Nothing beim radialen.</summary>
+        Private _linearGradientDrag As LinearGradientDrag
         Private _gradientMoveStart, _gradientMoveEnd As (X As Double, Y As Double)
         Private _gradientMoveBrush As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)
 
@@ -3602,7 +3604,7 @@ Namespace ViewModels
 
         ''' <summary>Der bediente Bestandteil der gewaehlten Aufnahme, wenn er ein Verlauf ist und ein
         ''' Maskenwerkzeug aktiv ist: Start X/Y, Ende X/Y in Prozent des Bildes, Stauchung, Uebergang,
-        ''' 1 = radial, 1 = umgekehrt; der Aufbau von EditorViewModel.GradientGeometry (die Arbeitsflaeche
+        ''' 1 = radial, 1 = umgekehrt, beim linearen dazu seine drei Linien; der Aufbau von EditorViewModel.GradientGeometry (die Arbeitsflaeche
         ''' hat weder Drehung noch Zuschnitt, Anzeige und Quelle sind dasselbe). Nothing sonst.</summary>
         Public ReadOnly Property GradientGeometry As Double()
             Get
@@ -3612,9 +3614,12 @@ Namespace ViewModels
                 Dim row = _selectedRow
                 Dim c = ComponentCopyAt(row?.Shape, ActiveComponentIndexOf(row))
                 If c Is Nothing OrElse Not c.IsGradient Then Return Nothing
-                Return New Double() {c.GradientStartXPercent, c.GradientStartYPercent, c.GradientEndXPercent, c.GradientEndYPercent,
-                                     c.GradientRadiusRatio, c.GradientFeatherPercent,
-                                     If(c.IsRadialGradient, 1.0, 0.0), If(c.Inverted, 1.0, 0.0)}
+                Dim geo = New Double() {c.GradientStartXPercent, c.GradientStartYPercent, c.GradientEndXPercent, c.GradientEndYPercent,
+                                        c.GradientRadiusRatio, c.GradientFeatherPercent,
+                                        If(c.IsRadialGradient, 1.0, 0.0), If(c.Inverted, 1.0, 0.0)}
+                If c.IsRadialGradient Then Return geo
+                Return MaskGradientHandles.LinearGeometry(geo, c, row.Shape.SourceWidthPixels, row.Shape.SourceHeightPixels,
+                                                          Function(x, y) New SkiaSharp.SKPoint(CSng(x), CSng(y)))
             End Get
         End Property
 
@@ -3769,6 +3774,9 @@ Namespace ViewModels
             _gradientMoveEnd = (geo(2), geo(3))
             Dim c = ComponentCopyAt(_selectedRow.Shape, ActiveComponentIndexOf(_selectedRow))
             _gradientMoveBrush = (c.BrushLeft, c.BrushTop, c.BrushRight, c.BrushBottom)
+            _linearGradientDrag = If(c.IsRadialGradient, Nothing,
+                                     New LinearGradientDrag(c, _selectedRow.Shape.SourceWidthPixels, _selectedRow.Shape.SourceHeightPixels,
+                                                            handle, xPercent, yPercent))
             Return True
         End Function
 
@@ -3778,8 +3786,9 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Zieht den angefassten Griff; die Maske zeigt das Ergebnis sofort.</summary>
-        Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double)
+        ''' <summary>Zieht den angefassten Griff; die Maske zeigt das Ergebnis sofort. Mit
+        ''' <paramref name="snap"/> rastet die Drehung eines linearen Verlaufs wie im Editor.</summary>
+        Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double, Optional snap As Boolean = False)
             ' Die Griffe zeigt nur die gewaehlte Aufnahme; nach einem Wechsel ruht der Zug.
             If _gradientHandle < 0 OrElse _selectedRow IsNot _gradientRow Then Return
             Dim row = _gradientRow
@@ -3787,39 +3796,41 @@ Namespace ViewModels
             Dim component = ComponentCopyAt(row?.Shape, index)
             Dim geo = GradientGeometry
             If component Is Nothing OrElse geo Is Nothing Then Return
-            Select Case _gradientHandle
-                Case MaskGradientHandles.SqueezeHandleIndex
-                    Dim squeeze = MaskGradientHandles.SqueezeFromPointer(geo, xPercent, yPercent, _gradientSlopX, _gradientSlopY)
-                    If squeeze < 0.0 Then Return
-                    component.GradientRadiusRatio = squeeze
-                Case MaskGradientHandles.TransitionHandle
-                    Dim transition = If(component.IsRadialGradient,
-                                        MaskGradientHandles.RadialTransitionFromPointer(geo, xPercent, yPercent, _gradientSlopX, _gradientSlopY),
-                                        MaskGradientHandles.LinearTransitionFromPointer(geo, xPercent, yPercent))
-                    If transition < 0.0 Then Return
-                    component.GradientFeatherPercent = transition
-                Case MaskGradientHandles.MoveHandle
-                    Dim dx = xPercent - _gradientRefX, dy = yPercent - _gradientRefY
-                    component.GradientStartXPercent = _gradientMoveStart.X + dx
-                    component.GradientStartYPercent = _gradientMoveStart.Y + dy
-                    component.GradientEndXPercent = _gradientMoveEnd.X + dx
-                    component.GradientEndYPercent = _gradientMoveEnd.Y + dy
-                    ' Die Pinselkorrektur wandert mit, um denselben Versatz in Punkten des Rasters (wie im Editor).
-                    If component.HasBrushCorrection Then
-                        Dim dxCells = CInt(Math.Round(dx / 100.0 * row.Shape.SourceWidthPixels))
-                        Dim dyCells = CInt(Math.Round(dy / 100.0 * row.Shape.SourceHeightPixels))
-                        component.BrushLeft = _gradientMoveBrush.Left + dxCells
-                        component.BrushTop = _gradientMoveBrush.Top + dyCells
-                        component.BrushRight = _gradientMoveBrush.Right + dxCells
-                        component.BrushBottom = _gradientMoveBrush.Bottom + dyCells
-                    End If
-                Case MaskGradientHandles.StartHandle
-                    component.GradientStartXPercent = xPercent
-                    component.GradientStartYPercent = yPercent
-                Case Else
-                    component.GradientEndXPercent = xPercent
-                    component.GradientEndYPercent = yPercent
-            End Select
+            If _linearGradientDrag IsNot Nothing Then
+                If Not _linearGradientDrag.Apply(component, xPercent, yPercent, snap) Then Return
+            Else
+                Select Case _gradientHandle
+                    Case MaskGradientHandles.SqueezeHandleIndex
+                        Dim squeeze = MaskGradientHandles.SqueezeFromPointer(geo, xPercent, yPercent, _gradientSlopX, _gradientSlopY)
+                        If squeeze < 0.0 Then Return
+                        component.GradientRadiusRatio = squeeze
+                    Case MaskGradientHandles.TransitionHandle
+                        Dim transition = MaskGradientHandles.RadialTransitionFromPointer(geo, xPercent, yPercent, _gradientSlopX, _gradientSlopY)
+                        If transition < 0.0 Then Return
+                        component.GradientFeatherPercent = transition
+                    Case MaskGradientHandles.MoveHandle
+                        Dim dx = xPercent - _gradientRefX, dy = yPercent - _gradientRefY
+                        component.GradientStartXPercent = _gradientMoveStart.X + dx
+                        component.GradientStartYPercent = _gradientMoveStart.Y + dy
+                        component.GradientEndXPercent = _gradientMoveEnd.X + dx
+                        component.GradientEndYPercent = _gradientMoveEnd.Y + dy
+                        ' Die Pinselkorrektur wandert mit, um denselben Versatz in Punkten des Rasters (wie im Editor).
+                        If component.HasBrushCorrection Then
+                            Dim dxCells = CInt(Math.Round(dx / 100.0 * row.Shape.SourceWidthPixels))
+                            Dim dyCells = CInt(Math.Round(dy / 100.0 * row.Shape.SourceHeightPixels))
+                            component.BrushLeft = _gradientMoveBrush.Left + dxCells
+                            component.BrushTop = _gradientMoveBrush.Top + dyCells
+                            component.BrushRight = _gradientMoveBrush.Right + dxCells
+                            component.BrushBottom = _gradientMoveBrush.Bottom + dyCells
+                        End If
+                    Case MaskGradientHandles.StartHandle
+                        component.GradientStartXPercent = xPercent
+                        component.GradientStartYPercent = yPercent
+                    Case Else
+                        component.GradientEndXPercent = xPercent
+                        component.GradientEndYPercent = yPercent
+                End Select
+            End If
             CommitComponent(row.Shape, index, component)
             RebuildMask(row)
             UpdateMaskOverlay()
@@ -3830,6 +3841,7 @@ Namespace ViewModels
         Public Sub EndGradientHandleDrag()
             If _gradientHandle < 0 Then Return
             _gradientHandle = MaskGradientHandles.NoHandle
+            _linearGradientDrag = Nothing
             Dim row = _gradientRow
             _gradientRow = Nothing
             _masksEditedSinceCheckpoint = True
@@ -5962,6 +5974,7 @@ Namespace ViewModels
             _shapeRow = Nothing
             Me.RaisePropertyChanged(NameOf(LassoPath))
             _gradientHandle = MaskGradientHandles.NoHandle
+            _linearGradientDrag = Nothing
             _gradientRow = Nothing
             _masksEditedSinceCheckpoint = False
             _sliderUndoKey = ""

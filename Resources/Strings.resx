@@ -4443,8 +4443,8 @@
   <data name="Wirkung_umkehren_37f97f10" xml:space="preserve">
     <value>Invert effect</value>
   </data>
-  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Die_G_9cee402f" xml:space="preserve">
-    <value>Drag on the image to span the gradient. The handles stay grabbable afterwards.</value>
+  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Danac_bdea71e3" xml:space="preserve">
+    <value>Drag on the image to span the gradient. Afterwards you can change it by its lines and handles.</value>
   </data>
   <data name="Maske_frei_ins_Bild_malen_Hinzuf_gen_und_Abziehe_cbd0dead" xml:space="preserve">
     <value>Paint the mask freely onto the image - add and subtract via the mode below</value>
@@ -4608,8 +4608,8 @@
   <data name="Pinsel_Maske_frei_ins_Bild_malen_Hinzuf_gen_und__2195d79c" xml:space="preserve">
     <value>Brush: paint the mask freely onto the picture — add and subtract with the switch below</value>
   </data>
-  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__d50f14a4" xml:space="preserve">
-    <value>Graduated: drag across the picture, the mask fades from the start point to the end point. SHIFT locks the direction</value>
+  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__efb702fd" xml:space="preserve">
+    <value>Graduated: drag across the picture, the mask fades from the start point to the end point. SHIFT locks the direction. Afterwards, dragging an outer line changes the transition, the middle line rotates, and the area in between moves it</value>
   </data>
   <data name="Radialer_Verlauf_von_der_Mitte_nach_aussen_ziehe_f885ecaf" xml:space="preserve">
     <value>Radial: drag outwards from the centre. With “Invert” the mask acts outside instead of inside</value>

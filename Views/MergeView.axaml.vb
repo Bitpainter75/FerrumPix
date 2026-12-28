@@ -158,9 +158,7 @@ Namespace Views
                     Continue For
                 End If
                 Dim r = rect.Value
-                overlay.GeometryValues = New Double() {geo(0) / 100.0 * r.Width, geo(1) / 100.0 * r.Height,
-                                                       geo(2) / 100.0 * r.Width, geo(3) / 100.0 * r.Height,
-                                                       geo(4), geo(5), geo(6), geo(7)}
+                overlay.GeometryValues = MaskGradientHandles.ToPixels(geo, r.Width, r.Height)
                 Canvas.SetLeft(overlay, r.Left)
                 Canvas.SetTop(overlay, r.Top)
                 overlay.Width = r.Width
@@ -585,8 +583,9 @@ Namespace Views
                 Dim crop = ActiveFrameScreenRect(viewport)
                 Dim mode = If(crop.HasValue, CropFrameDrag.HitTest(crop.Value, e.GetPosition(viewport)), CropDragMode.None)
                 viewport.Cursor = If(mode = CropDragMode.None, Nothing, New Cursor(StandardCursorType.SizeAll))
-            ElseIf viewport.Cursor IsNot Nothing Then
-                viewport.Cursor = Nothing
+            Else
+                Dim gradientCursor = UpdateGradientHover(viewport, e)
+                If viewport.Cursor IsNot gradientCursor Then viewport.Cursor = gradientCursor
             End If
             If _paintViewport Is viewport Then
                 _model.PaintMaskAlong(ImagePointsAlong(viewport, e))
@@ -599,7 +598,8 @@ Namespace Views
             End If
             If _handleViewport Is viewport Then
                 Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
-                If point.HasValue Then _model.UpdateGradientHandleDrag(point.Value.X * 100.0, point.Value.Y * 100.0)
+                If point.HasValue Then _model.UpdateGradientHandleDrag(point.Value.X * 100.0, point.Value.Y * 100.0,
+                                                                              e.KeyModifiers.HasFlag(KeyModifiers.Shift))
             End If
             UpdateBrushMark(viewport, e)
             If _dragViewport Is viewport Then
@@ -683,7 +683,25 @@ Namespace Views
             mark.IsVisible = True
         End Sub
 
+        ''' <summary>Hebt die Linie des linearen Verlaufs unter dem Zeiger hervor und liefert den
+        ''' Mauszeiger dazu, wie im Editor; Nothing, wenn dort nichts zu fassen ist.</summary>
+        Private Function UpdateGradientHover(viewport As Control, e As PointerEventArgs) As Cursor
+            Dim overlay = Me.FindControl(Of GradientMaskOverlayControl)("MergeGradientOverlay")
+            If overlay Is Nothing Then Return Nothing
+            Dim rect = DisplayedRect(viewport)
+            Dim dragging = _handleViewport Is viewport
+            Dim otherDrag = _dragViewport IsNot Nothing OrElse _shapeViewport IsNot Nothing OrElse _splitterViewport IsNot Nothing
+            If Not rect.HasValue OrElse otherDrag OrElse (Not dragging AndAlso e.KeyModifiers.HasFlag(KeyModifiers.Alt)) Then
+                overlay.HoveredHandle = MaskGradientHandles.NoHandle
+                Return Nothing
+            End If
+            Dim p = e.GetPosition(viewport)
+            Return overlay.UpdateHover(New Point(p.X - rect.Value.Left, p.Y - rect.Value.Top), GradientSlopPixels, dragging)
+        End Function
+
         Private Sub HideCursorMark()
+            Dim gradientOverlay = Me.FindControl(Of GradientMaskOverlayControl)("MergeGradientOverlay")
+            If gradientOverlay IsNot Nothing AndAlso _handleViewport Is Nothing Then gradientOverlay.HoveredHandle = MaskGradientHandles.NoHandle
             For Each markName In {"MergeCursorMark", "MergeBrushMark"}
                 Dim mark = Me.FindControl(Of Avalonia.Controls.Shapes.Ellipse)(markName)
                 If mark IsNot Nothing Then mark.IsVisible = False

@@ -4442,8 +4442,8 @@
   <data name="Wirkung_umkehren_37f97f10" xml:space="preserve">
     <value>Inverser l’effet</value>
   </data>
-  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Die_G_9cee402f" xml:space="preserve">
-    <value>Faites glisser sur l’image pour tracer le dégradé. Les poignées restent saisissables ensuite.</value>
+  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Danac_bdea71e3" xml:space="preserve">
+    <value>Faites glisser sur l’image pour tracer le dégradé. Vous pouvez ensuite le modifier par ses lignes et ses poignées.</value>
   </data>
   <data name="Maske_frei_ins_Bild_malen_Hinzuf_gen_und_Abziehe_cbd0dead" xml:space="preserve">
     <value>Peindre le masque librement sur l’image - ajouter et soustraire via le mode ci-dessous</value>
@@ -4607,8 +4607,8 @@
   <data name="Pinsel_Maske_frei_ins_Bild_malen_Hinzuf_gen_und__2195d79c" xml:space="preserve">
     <value>Pinceau : peindre le masque librement sur l’image — ajouter et soustraire avec le sélecteur ci-dessous</value>
   </data>
-  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__d50f14a4" xml:space="preserve">
-    <value>Dégradé linéaire : faites glisser sur l’image, le masque s’estompe du point de départ au point d’arrivée. MAJ verrouille la direction</value>
+  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__efb702fd" xml:space="preserve">
+    <value>Dégradé linéaire : faites glisser sur l’image, le masque s’estompe du point de départ au point d’arrivée. MAJ verrouille la direction. Ensuite, faire glisser une ligne extérieure modifie la transition, la ligne médiane fait pivoter et la zone intermédiaire déplace</value>
   </data>
   <data name="Radialer_Verlauf_von_der_Mitte_nach_aussen_ziehe_f885ecaf" xml:space="preserve">
     <value>Dégradé radial : faites glisser du centre vers l’extérieur. Avec « Inverser », le masque agit à l’extérieur</value>

@@ -7,7 +7,7 @@
          ViewModels bieten dieselben Eigenschaften an: HasSelectedGradientMask, GradientFeatherPercent,
          ShowRadialRatioControl, GradientRadiusRatio, GradientAngleDegrees, GradientInverted. -->
     <StackPanel Spacing="8">
-        <TextBlock Text="Im Bild ziehen, um den Verlauf aufzuspannen. Die Griffe bleiben danach greifbar."
+        <TextBlock Text="Im Bild ziehen, um den Verlauf aufzuspannen. Danach lässt er sich an seinen Linien und Griffen ändern."
                    Foreground="{DynamicResource FP.Text.Secondary}"
                    FontSize="{DynamicResource FP.Font.Small}"
                    TextWrapping="Wrap"

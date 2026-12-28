@@ -2006,6 +2006,13 @@ Namespace ViewModels
         ''' <summary>Rechnet einen Punkt der ANZEIGE (Prozent) in Quellraum-Prozent um. Nothing, wenn
         ''' der Punkt neben dem Bildinhalt liegt (Canvas-Rand, leere Begradigungs-Ecke).</summary>
         Private Function DisplayPercentToSourcePercent(xPercent As Double, yPercent As Double) As SKPoint?
+            Return DisplayToSourcePoint(xPercent, yPercent, allowOutside:=False)
+        End Function
+
+        ''' <summary>Dieselbe Abbildung; <paramref name="allowOutside"/> rechnet einen Punkt neben dem
+        ''' Bild weiter, statt ihn abzulehnen (der Zug an einem linearen Verlauf braucht das am
+        ''' Rand).</summary>
+        Private Function DisplayToSourcePoint(xPercent As Double, yPercent As Double, allowOutside As Boolean) As SKPoint?
             Dim baseWidth = GetBaseWidth(), baseHeight = GetBaseHeight()
             If baseWidth <= 0 OrElse baseHeight <= 0 Then Return Nothing
             Dim displaySize = GetAnnotationDisplayPixelSize()
@@ -2014,8 +2021,27 @@ Namespace ViewModels
             Dim source As SKPoint
             If Not ImageProcessor.TryGeometryOutputToSourcePoint(
                 displaySize.Width * xPercent / 100.0, displaySize.Height * yPercent / 100.0,
-                baseWidth, baseHeight, adj, source) Then Return Nothing
+                baseWidth, baseHeight, adj, source, allowOutside) Then Return Nothing
             Return New SKPoint(CSng(source.X / baseWidth * 100.0), CSng(source.Y / baseHeight * 100.0))
+        End Function
+
+        ''' <summary>Die Abbildung von Quellprozent auf Anzeigeprozent OHNE Beschnitt, fuer die Linien
+        ''' eines linearen Verlaufs: sie laufen quer durchs Bild, ihre Stuetzpunkte duerfen daneben
+        ''' liegen. Die Geometrie wird einmal zusammengestellt und gilt fuer alle Punkte.</summary>
+        Private Function UnclippedSourceToDisplay() As Func(Of Double, Double, SKPoint?)
+            Dim baseWidth = GetBaseWidth(), baseHeight = GetBaseHeight()
+            Dim displaySize = GetAnnotationDisplayPixelSize()
+            If baseWidth <= 0 OrElse baseHeight <= 0 OrElse displaySize.Width <= 0 OrElse displaySize.Height <= 0 Then
+                Return Function(x, y) CType(Nothing, SKPoint?)
+            End If
+            Dim adj = BuildAppliedGeometryAdjustments()
+            Return Function(xPercent, yPercent)
+                       Dim target As SKPoint
+                       If Not ImageProcessor.TrySourcePointToGeometryOutputUnclipped(
+                           baseWidth * xPercent / 100.0, baseHeight * yPercent / 100.0,
+                           baseWidth, baseHeight, adj, target) Then Return CType(Nothing, SKPoint?)
+                       Return New SKPoint(CSng(target.X / displaySize.Width * 100.0), CSng(target.Y / displaySize.Height * 100.0))
+                   End Function
         End Function
 
         ''' <summary>Wie DisplayPercentToSourcePercent, aber oeffentlich - fuer die Hilfslinien der
@@ -3052,11 +3078,23 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Die Achse des markierten Verlaufs in ANZEIGE-Prozent - alles, was das Overlay für
-        ''' seine Griffe braucht. Nothing, wenn gerade kein Verlauf markiert ist.</summary>
+        ''' seine Griffe braucht, beim linearen dazu seine drei Linien. Nothing, wenn gerade kein
+        ''' Verlauf markiert ist.</summary>
         Public ReadOnly Property GradientGeometry As Double()
             Get
                 Dim c = ActiveMaskComponent()
                 If c Is Nothing OrElse Not c.IsGradient Then Return Nothing
+                If Not c.IsRadialGradient Then
+                    ' Die Achsenpunkte duerfen neben dem Bild liegen: nach einem Zug an einer Linie oder
+                    ' einer Drehung ist das normal, und die Linien bleiben trotzdem zu sehen.
+                    Dim project = UnclippedSourceToDisplay()
+                    Dim axisStart = project(c.GradientStartXPercent, c.GradientStartYPercent)
+                    Dim axisEnd = project(c.GradientEndXPercent, c.GradientEndYPercent)
+                    If Not axisStart.HasValue OrElse Not axisEnd.HasValue Then Return Nothing
+                    Dim axis = New Double() {axisStart.Value.X, axisStart.Value.Y, axisEnd.Value.X, axisEnd.Value.Y,
+                                             c.GradientRadiusRatio, c.GradientFeatherPercent, 0.0, If(c.Inverted, 1.0, 0.0)}
+                    Return MaskGradientHandles.LinearGeometry(axis, c, GetBaseWidth(), GetBaseHeight(), project)
+                End If
                 Dim a = SourcePercentToDisplayPercent(c.GradientStartXPercent, c.GradientStartYPercent)
                 Dim b = SourcePercentToDisplayPercent(c.GradientEndXPercent, c.GradientEndYPercent)
                 If Not a.HasValue OrElse Not b.HasValue Then Return Nothing
@@ -3310,8 +3348,16 @@ Namespace ViewModels
         Private Function BuildGradientComponentCoverage(component As MaskComponent,
                                                         ow As Integer, oh As Integer) As Byte()
             If component Is Nothing OrElse Not component.IsGradient Then Return Nothing
-            Dim a = SourcePercentToDisplayPercent(component.GradientStartXPercent, component.GradientStartYPercent)
-            Dim b = SourcePercentToDisplayPercent(component.GradientEndXPercent, component.GradientEndYPercent)
+            Dim a As SKPoint?, b As SKPoint?
+            If component.IsRadialGradient Then
+                a = SourcePercentToDisplayPercent(component.GradientStartXPercent, component.GradientStartYPercent)
+                b = SourcePercentToDisplayPercent(component.GradientEndXPercent, component.GradientEndYPercent)
+            Else
+                ' Wie die Linien (GradientGeometry): die Achse darf ueber das Bild hinausreichen.
+                Dim project = UnclippedSourceToDisplay()
+                a = project(component.GradientStartXPercent, component.GradientStartYPercent)
+                b = project(component.GradientEndXPercent, component.GradientEndYPercent)
+            End If
             If Not a.HasValue OrElse Not b.HasValue Then Return Nothing
             Dim p0 = New SKPoint(CSng(a.Value.X / 100.0 * ow), CSng(a.Value.Y / 100.0 * oh))
             Dim p1 = New SKPoint(CSng(b.Value.X / 100.0 * ow), CSng(b.Value.Y / 100.0 * oh))
@@ -3492,14 +3538,16 @@ Namespace ViewModels
         End Function
 
         ' --- Griffe eines bestehenden Verlaufs -------------------------------------------
-        ' 0 = Startpunkt, 1 = Endpunkt, 2 = ganzer Verlauf verschieben. Ohne Griffe müsste man
-        ' jeden Verlauf neu ziehen, statt ihn zu korrigieren - das ist der eigentliche Gewinn
-        ' gegenüber einer eingebrannten Maske.
+        ' Die Nummern stehen in MaskGradientHandles. Ohne Griffe müsste man jeden Verlauf neu ziehen,
+        ' statt ihn zu korrigieren - das ist der eigentliche Gewinn gegenüber einer eingebrannten
+        ' Maske.
         Private _gradientHandle As Integer = -1
         Private _gradientMoveRefX As Double
         Private _gradientMoveRefY As Double
         Private _gradientMoveStart As SKPoint
         Private _gradientMoveEnd As SKPoint
+        ''' <summary>Der laufende Zug an einem linearen Verlauf; Nothing beim radialen.</summary>
+        Private _linearGradientDrag As LinearGradientDrag = Nothing
 
         ''' <summary>Prüft, ob der Druckpunkt (Anzeige-Prozent) einen Griff des markierten Verlaufs
         ''' trifft, und beginnt dann dessen Zug. False = kein Griff, der Aufrufer zieht einen neuen
@@ -3520,6 +3568,14 @@ Namespace ViewModels
             ' Arbeitsflaeche zum Zusammenfuegen fasst ihre Verlaeufe damit an).
             Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent)
             If handle < 0 Then Return False
+            Dim linearDrag As LinearGradientDrag = Nothing
+            If Not component.IsRadialGradient Then
+                Dim grab = DisplayToSourcePoint(xPercent, yPercent, allowOutside:=True)
+                If Not grab.HasValue Then Return False
+                linearDrag = New LinearGradientDrag(component, mask.SourceWidthPixels, mask.SourceHeightPixels,
+                                                    handle, grab.Value.X, grab.Value.Y)
+            End If
+            _linearGradientDrag = linearDrag
             RevealSelectionOverlay()
             PushUndo(LocalizationService.T("Verlauf geändert"))
             _gradientDragMaskId = mask.Id
@@ -3554,7 +3610,16 @@ Namespace ViewModels
             ' man am zweiten Verlauf und der erste bewegte sich.
             Dim component = ActiveMaskComponent()
             If component Is Nothing Then Return
-            If _gradientHandle = 4 Then
+            If _linearGradientDrag IsNot Nothing Then
+                Dim pointer = DisplayToSourcePoint(xPercent, yPercent, allowOutside:=True)
+                If Not pointer.HasValue OrElse
+                   Not _linearGradientDrag.Apply(component, pointer.Value.X, pointer.Value.Y, rasten) Then Return
+                ' Der Zug an einer Grenzlinie aendert den Uebergang; der naechste Verlauf beginnt damit,
+                ' wie nach dem Regler.
+                If _gradientHandle = MaskGradientHandles.StartHandle OrElse _gradientHandle = MaskGradientHandles.EndHandle Then
+                    _gradientFeatherPercent = component.GradientFeatherPercent
+                End If
+            ElseIf _gradientHandle = 4 Then
                 ' Stauchung: der Abstand des Zeigers QUER zur Achse ist die zweite Halbachse.
                 Dim geoS = GradientGeometry
                 If geoS Is Nothing Then Return
@@ -3564,22 +3629,12 @@ Namespace ViewModels
                 component.GradientRadiusRatio = squeeze
                 _gradientRadiusRatio = squeeze
                 Me.RaisePropertyChanged(NameOf(GradientRadiusRatio))
-            ElseIf _gradientHandle = 3 AndAlso component.IsRadialGradient Then
+            ElseIf _gradientHandle = 3 Then
                 ' Innere Ellipse: der normierte Radius des Zeigers IST die innere Grenze
                 ' (MaskGradientHandles.RadialTransitionFromPointer).
                 Dim geoR = GradientGeometry
                 If geoR Is Nothing Then Return
                 Dim transition = MaskGradientHandles.RadialTransitionFromPointer(geoR, xPercent, yPercent, _gradientSlopX, _gradientSlopY)
-                If transition < 0.0 Then Return
-                component.GradientFeatherPercent = transition
-                _gradientFeatherPercent = component.GradientFeatherPercent
-                Me.RaisePropertyChanged(NameOf(GradientFeatherPercent))
-            ElseIf _gradientHandle = 3 Then
-                ' Uebergangsstrich: der Abstand des Zeigers von der Achsenmitte ENTLANG der Achse
-                ' bestimmt die Breite (MaskGradientHandles.LinearTransitionFromPointer).
-                Dim geo = GradientGeometry
-                If geo Is Nothing Then Return
-                Dim transition = MaskGradientHandles.LinearTransitionFromPointer(geo, xPercent, yPercent)
                 If transition < 0.0 Then Return
                 component.GradientFeatherPercent = transition
                 _gradientFeatherPercent = component.GradientFeatherPercent
@@ -3642,6 +3697,7 @@ Namespace ViewModels
             End If
             _gradientDragActive = False
             _gradientHandle = -1
+            _linearGradientDrag = Nothing
             _gradientDragMaskId = ""
             NameHistoryStep(LocalizationService.T("Verlauf geändert"))
             SchedulePreviewUpdate()

@@ -3289,19 +3289,12 @@ Namespace Views
                     e.Handled = True
                     Return
                 End If
-                If vm.CurrentTool = EditorTool.Mask AndAlso Not vm.IsMaskBrushMode AndAlso
-                   Not vm.IsMaskMoveMode AndAlso Not vm.IsMaskObjectMode AndAlso Not vm.IsMaskDepthMode AndAlso
-                   Not vm.IsMaskLuminanceRangeMode Then
+                If TakesGradientDrag(vm) Then
                     Dim gxPct = (pos.X - imageRect.Left) / imageRect.Width * 100.0
                     Dim gyPct = (pos.Y - imageRect.Top) / imageRect.Height * 100.0
-                    ' Greifradius der Verlaufs-Anfasser in Bildschirmpixeln. 12 war messbar zu knapp -
-                    ' die Uebergangsstriche sind duenne Linien, und der Zeiger muss sie nicht treffen,
-                    ' sondern nur meinen. Groesser als etwa 20 wuerde die Anfasser bei kurzen Verlaeufen
-                    ' ineinander laufen (Start und Ende liegen dann nahe beieinander).
-                    Const gradientSlopPixels As Double = 18.0
                     If Not vm.TryBeginGradientHandleDrag(gxPct, gyPct,
-                                                         gradientSlopPixels / imageRect.Width * 100.0,
-                                                         gradientSlopPixels / imageRect.Height * 100.0) Then
+                                                         GradientSlopPixels / imageRect.Width * 100.0,
+                                                         GradientSlopPixels / imageRect.Height * 100.0) Then
                         ' Mindestweg eines neuen Verlaufs, ebenfalls in Bildschirmpunkten: darunter war
                         ' es ein Klick.
                         Const minimumDragPixels As Double = 4.0
@@ -3813,6 +3806,11 @@ Namespace Views
                                                cursorVm, guideHoverIsVertical)
             End If
 
+            Dim gradientCursor As Cursor = Nothing
+            If cursorCanvas IsNot Nothing AndAlso cursorVm IsNot Nothing Then
+                gradientCursor = UpdateGradientHover(cursorCanvas, cursorVm, e)
+            End If
+
             ' Die Ecken der Resize-Griffe und der Rotier-Griff ragen per negativem Margin über die
             ' Bounds des TextOverlay-Borders hinaus (siehe Kommentar in OnSliderPointerPressed) -
             ' Zeigerpositionen dort landen direkt auf diesem Canvas statt auf dem Border, weshalb
@@ -3853,6 +3851,8 @@ Namespace Views
                 cursorCanvas.Cursor = If(_guideDragIsVertical, GuideCursorVertical, GuideCursorHorizontal)
             ElseIf guideHoverIndex >= 0 AndAlso cursorCanvas IsNot Nothing Then
                 cursorCanvas.Cursor = If(guideHoverIsVertical, GuideCursorVertical, GuideCursorHorizontal)
+            ElseIf gradientCursor IsNot Nothing Then
+                cursorCanvas.Cursor = gradientCursor
             ElseIf Not _isPanDragging AndAlso Not _isCropDragging AndAlso Not _isBrushDrawing AndAlso
                Not _isRetouching AndAlso Not _isTextDragging AndAlso Not _isDraggingSlider AndAlso Not _isSelectionDragging AndAlso Not _isSelectionMoveDragging AndAlso Not _isLassoDrawing AndAlso
                cursorCanvas IsNot Nothing AndAlso cursorVm IsNot Nothing AndAlso
@@ -5549,6 +5549,8 @@ Namespace Views
         Private Sub OnPreviewCanvasPointerExited(sender As Object, e As PointerEventArgs)
             _lastCanvasPointer = Nothing
             HidePickColorBadge()
+            Dim gradientOverlay = Me.FindControl(Of GradientMaskOverlayControl)("GradientMaskOverlay")
+            If gradientOverlay IsNot Nothing AndAlso Not _isGradientDragging Then gradientOverlay.HoveredHandle = MaskGradientHandles.NoHandle
             Dim vm = TryCast(DataContext, EditorViewModel)
             If vm IsNot Nothing Then vm.MousePositionText = ""
             ' Das Gummiband gehoert zum Zeiger. Bleibt es stehen, zeigt es auf eine Stelle, an der
@@ -6181,7 +6183,34 @@ Namespace Views
             End If
         End Sub
 
-        ''' <summary>Legt Achse und Griffe des markierten Verlaufs über das Bild. Die Geometrie kommt
+        ''' <summary>Greifradius der Verlaufs-Anfasser in Bildschirmpixeln. 12 war messbar zu knapp: die
+        ''' Linien sind duenn, und der Zeiger muss sie nicht treffen, sondern nur meinen. Liegen sie
+        ''' dichter beieinander, teilt der Treffertest den Platz auf (MaskGradientHandles).</summary>
+        Private Const GradientSlopPixels As Double = 18.0
+
+        ''' <summary>Fasst ein Zug im Bild gerade einen Verlauf an oder zieht er einen neuen auf?</summary>
+        Private Shared Function TakesGradientDrag(vm As EditorViewModel) As Boolean
+            Return vm.CurrentTool = EditorTool.Mask AndAlso Not vm.IsMaskBrushMode AndAlso
+                   Not vm.IsMaskMoveMode AndAlso Not vm.IsMaskObjectMode AndAlso Not vm.IsMaskDepthMode AndAlso
+                   Not vm.IsMaskLuminanceRangeMode
+        End Function
+
+        ''' <summary>Hebt die Linie des linearen Verlaufs unter dem Zeiger hervor und liefert den
+        ''' Mauszeiger dazu; Nothing, wenn dort nichts zu fassen ist.</summary>
+        Private Function UpdateGradientHover(canvas As Canvas, vm As EditorViewModel, e As PointerEventArgs) As Cursor
+            Dim overlay = Me.FindControl(Of GradientMaskOverlayControl)("GradientMaskOverlay")
+            If overlay Is Nothing Then Return Nothing
+            If Not _isGradientDragging AndAlso (_isPanMode OrElse _isPanDragging OrElse _isGuideDragging OrElse
+               vm.IsPickingColorFromImage OrElse vm.IsMaskColorRangeMode OrElse Not TakesGradientDrag(vm)) Then
+                overlay.HoveredHandle = MaskGradientHandles.NoHandle
+                Return Nothing
+            End If
+            Dim imageRect = GetDisplayedImageRect(canvas, vm)
+            Dim p = e.GetPosition(canvas)
+            Return overlay.UpdateHover(New Avalonia.Point(p.X - imageRect.Left, p.Y - imageRect.Top), GradientSlopPixels, _isGradientDragging)
+        End Function
+
+        ''' <summary>Legt Linien und Griffe des markierten Verlaufs über das Bild. Die Geometrie kommt
         ''' in Anzeige-Prozent aus dem ViewModel und wird hier auf den dargestellten Bildbereich
         ''' umgerechnet - damit sitzt sie bei jedem Zoom- und Panstand richtig.</summary>
         Private Sub PositionGradientOverlay(ix As Double, iy As Double, iw As Double, ih As Double)
@@ -6195,9 +6224,7 @@ Namespace Views
                 overlay.GeometryValues = Nothing
                 Return
             End If
-            overlay.GeometryValues = New Double() {geo(0) / 100.0 * iw, geo(1) / 100.0 * ih,
-                                                   geo(2) / 100.0 * iw, geo(3) / 100.0 * ih,
-                                                   geo(4), geo(5), geo(6), geo(7)}
+            overlay.GeometryValues = MaskGradientHandles.ToPixels(geo, iw, ih)
             Avalonia.Controls.Canvas.SetLeft(overlay, ix)
             Avalonia.Controls.Canvas.SetTop(overlay, iy)
             overlay.Width = iw

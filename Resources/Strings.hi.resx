@@ -4440,8 +4440,8 @@
   <data name="Wirkung_umkehren_37f97f10" xml:space="preserve">
     <value>प्रभाव उलटें</value>
   </data>
-  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Die_G_9cee402f" xml:space="preserve">
-    <value>प्रवणता फैलाने के लिए छवि पर खींचें। हैंडल उसके बाद भी पकड़ में रहते हैं।</value>
+  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Danac_bdea71e3" xml:space="preserve">
+    <value>प्रवणता फैलाने के लिए छवि पर खींचें। इसके बाद उसे उसकी रेखाओं और हैंडल से बदला जा सकता है।</value>
   </data>
   <data name="Maske_frei_ins_Bild_malen_Hinzuf_gen_und_Abziehe_cbd0dead" xml:space="preserve">
     <value>छवि पर स्वतंत्र रूप से मास्क रँगें - नीचे दिए मोड से जोड़ें और घटाएँ</value>
@@ -4605,8 +4605,8 @@
   <data name="Pinsel_Maske_frei_ins_Bild_malen_Hinzuf_gen_und__2195d79c" xml:space="preserve">
     <value>ब्रश: तस्वीर पर स्वतंत्र रूप से मास्क रँगें, नीचे दिए स्विच से जोड़ें और घटाएँ</value>
   </data>
-  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__d50f14a4" xml:space="preserve">
-    <value>श्रेणीबद्ध: तस्वीर पर खींचें, मास्क आरंभ बिंदु से अंत बिंदु तक फीका पड़ता है। SHIFT दिशा को थामे रखता है</value>
+  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__efb702fd" xml:space="preserve">
+    <value>श्रेणीबद्ध: तस्वीर पर खींचें, मास्क आरंभ बिंदु से अंत बिंदु तक फीका पड़ता है। SHIFT दिशा को थामे रखता है। इसके बाद बाहरी रेखा खींचने से संक्रमण बदलता है, बीच की रेखा घुमाती है और बीच का क्षेत्र खिसकाता है</value>
   </data>
   <data name="Radialer_Verlauf_von_der_Mitte_nach_aussen_ziehe_f885ecaf" xml:space="preserve">
     <value>त्रिज्य: केंद्र से बाहर की ओर खींचें। उलटें चालू होने पर मास्क भीतर के बजाय बाहर काम करता है</value>

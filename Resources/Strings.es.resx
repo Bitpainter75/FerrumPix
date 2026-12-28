@@ -4442,8 +4442,8 @@
   <data name="Wirkung_umkehren_37f97f10" xml:space="preserve">
     <value>Invertir el efecto</value>
   </data>
-  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Die_G_9cee402f" xml:space="preserve">
-    <value>Arrastra sobre la imagen para trazar el degradado. Los tiradores siguen disponibles después.</value>
+  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Danac_bdea71e3" xml:space="preserve">
+    <value>Arrastra sobre la imagen para trazar el degradado. Después se puede cambiar con sus líneas y tiradores.</value>
   </data>
   <data name="Maske_frei_ins_Bild_malen_Hinzuf_gen_und_Abziehe_cbd0dead" xml:space="preserve">
     <value>Pinta la máscara libremente sobre la imagen: añadir y restar desde el modo de abajo</value>
@@ -4607,8 +4607,8 @@
   <data name="Pinsel_Maske_frei_ins_Bild_malen_Hinzuf_gen_und__2195d79c" xml:space="preserve">
     <value>Pincel: pinta la máscara libremente sobre la imagen: añadir y restar con el selector de abajo</value>
   </data>
-  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__d50f14a4" xml:space="preserve">
-    <value>Degradado lineal: arrastra sobre la imagen, la máscara se desvanece del punto inicial al final. MAYÚS fija la dirección</value>
+  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__efb702fd" xml:space="preserve">
+    <value>Degradado lineal: arrastra sobre la imagen, la máscara se desvanece del punto inicial al final. MAYÚS fija la dirección. Después, arrastrar una línea exterior cambia la transición, la línea central gira y la zona intermedia desplaza</value>
   </data>
   <data name="Radialer_Verlauf_von_der_Mitte_nach_aussen_ziehe_f885ecaf" xml:space="preserve">
     <value>Degradado radial: arrastra desde el centro hacia fuera. Con «Invertir» la máscara actúa fuera en vez de dentro</value>

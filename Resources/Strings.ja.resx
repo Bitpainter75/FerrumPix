@@ -4440,8 +4440,8 @@
   <data name="Wirkung_umkehren_37f97f10" xml:space="preserve">
     <value>効果を反転</value>
   </data>
-  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Die_G_9cee402f" xml:space="preserve">
-    <value>画像上でドラッグしてグラデーションを引きます。ハンドルはあとからでもつかめます。</value>
+  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Danac_bdea71e3" xml:space="preserve">
+    <value>画像上でドラッグしてグラデーションを引きます。その後は線とハンドルで変更できます。</value>
   </data>
   <data name="Maske_frei_ins_Bild_malen_Hinzuf_gen_und_Abziehe_cbd0dead" xml:space="preserve">
     <value>マスクを画像に自由に描きます。追加と削除は下のモードで切り替えます</value>
@@ -4605,8 +4605,8 @@
   <data name="Pinsel_Maske_frei_ins_Bild_malen_Hinzuf_gen_und__2195d79c" xml:space="preserve">
     <value>ブラシ: マスクを画像に自由に描きます。追加と削除は下のモードで切り替えます</value>
   </data>
-  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__d50f14a4" xml:space="preserve">
-    <value>線形グラデーション: 画像上でドラッグすると、始点から終点に向かってマスクが薄れていきます。SHIFT で方向が固定されます</value>
+  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__efb702fd" xml:space="preserve">
+    <value>線形グラデーション: 画像上でドラッグすると、始点から終点に向かってマスクが薄れていきます。SHIFT で方向が固定されます。その後は、外側の線をドラッグすると移行幅が変わり、中央の線で回転、その間の領域で移動します</value>
   </data>
   <data name="Radialer_Verlauf_von_der_Mitte_nach_aussen_ziehe_f885ecaf" xml:space="preserve">
     <value>円形グラデーション: 中心から外へドラッグします。「反転」を使うと、内側ではなく外側にマスクが効きます</value>

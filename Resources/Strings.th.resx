@@ -4440,8 +4440,8 @@
   <data name="Wirkung_umkehren_37f97f10" xml:space="preserve">
     <value>กลับด้านเอฟเฟกต์</value>
   </data>
-  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Die_G_9cee402f" xml:space="preserve">
-    <value>ลากบนภาพเพื่อกางการไล่ระดับ จุดจับยังจับได้อยู่หลังจากนั้น</value>
+  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Danac_bdea71e3" xml:space="preserve">
+    <value>ลากบนภาพเพื่อกางการไล่ระดับ จากนั้นปรับได้ด้วยเส้นและจุดจับ</value>
   </data>
   <data name="Maske_frei_ins_Bild_malen_Hinzuf_gen_und_Abziehe_cbd0dead" xml:space="preserve">
     <value>ระบายมาสก์อย่างอิสระลงบนภาพ เพิ่มและลบผ่านโหมดด้านล่าง</value>
@@ -4605,8 +4605,8 @@
   <data name="Pinsel_Maske_frei_ins_Bild_malen_Hinzuf_gen_und__2195d79c" xml:space="preserve">
     <value>แปรง: ระบายมาสก์อย่างอิสระลงบนภาพ เพิ่มและลบด้วยสวิตช์ด้านล่าง</value>
   </data>
-  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__d50f14a4" xml:space="preserve">
-    <value>แบบไล่ระดับ: ลากผ่านภาพ มาสก์จะจางจากจุดเริ่มไปยังจุดจบ SHIFT ล็อกทิศทาง</value>
+  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__efb702fd" xml:space="preserve">
+    <value>แบบไล่ระดับ: ลากผ่านภาพ มาสก์จะจางจากจุดเริ่มไปยังจุดจบ SHIFT ล็อกทิศทาง จากนั้นลากเส้นด้านนอกเพื่อเปลี่ยนช่วงการไล่ระดับ เส้นกลางเพื่อหมุน และพื้นที่ระหว่างเส้นเพื่อย้าย</value>
   </data>
   <data name="Radialer_Verlauf_von_der_Mitte_nach_aussen_ziehe_f885ecaf" xml:space="preserve">
     <value>แบบรัศมี: ลากออกจากจุดกึ่งกลาง เมื่อเปิดกลับด้าน มาสก์จะทำงานด้านนอกแทนด้านใน</value>

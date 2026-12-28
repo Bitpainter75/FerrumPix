@@ -4440,8 +4440,8 @@
   <data name="Wirkung_umkehren_37f97f10" xml:space="preserve">
     <value>Käännä vaikutus</value>
   </data>
-  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Die_G_9cee402f" xml:space="preserve">
-    <value>Vedä kuvassa asettaaksesi liukuvärin. Kahvoihin voi tarttua vielä sen jälkeenkin.</value>
+  <data name="Im_Bild_ziehen_um_den_Verlauf_aufzuspannen_Danac_bdea71e3" xml:space="preserve">
+    <value>Vedä kuvassa asettaaksesi liukuvärin. Sen jälkeen sitä voi muuttaa sen viivoista ja kahvoista.</value>
   </data>
   <data name="Maske_frei_ins_Bild_malen_Hinzuf_gen_und_Abziehe_cbd0dead" xml:space="preserve">
     <value>Maalaa maski vapaasti kuvaan; lisääminen ja vähentäminen alla olevan tilan kautta</value>
@@ -4605,8 +4605,8 @@
   <data name="Pinsel_Maske_frei_ins_Bild_malen_Hinzuf_gen_und__2195d79c" xml:space="preserve">
     <value>Sivellin: maalaa maski vapaasti kuvaan; lisääminen ja vähentäminen alla olevan tilan kautta</value>
   </data>
-  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__d50f14a4" xml:space="preserve">
-    <value>Lineaarinen liukuväri: vedä kuvassa, maski häivyttyy alkupisteestä loppupisteeseen. SHIFT lukitsee suunnan</value>
+  <data name="Linearer_Verlauf_im_Bild_ziehen_die_Maske_l_uft__efb702fd" xml:space="preserve">
+    <value>Lineaarinen liukuväri: vedä kuvassa, maski häivyttyy alkupisteestä loppupisteeseen. SHIFT lukitsee suunnan. Sen jälkeen ulomman viivan vetäminen muuttaa siirtymää, keskiviiva kiertää ja niiden välinen alue siirtää</value>
   </data>
   <data name="Radialer_Verlauf_von_der_Mitte_nach_aussen_ziehe_f885ecaf" xml:space="preserve">
     <value>Säteittäinen liukuväri: vedä keskeltä ulospäin. Valinnalla ”Käännä” maski vaikuttaa ulkopuolella sisäpuolen sijaan</value>
