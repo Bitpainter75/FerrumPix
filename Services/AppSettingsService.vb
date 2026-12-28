@@ -1407,6 +1407,8 @@ Namespace Services
         ''' Empfindlichkeit von "Flecken anzeigen" beim Reparaturpinsel und beim Stempel, 0 bis 100.
         ''' Der Schalter selbst wird nicht gemerkt.
         Public Property EditorDustSensitivity As Double = 50
+        ''' "An Kanten halten" beim Auswahl- und beim Maskenpinsel des Editors, ein Schalter fuer beide.
+        Public Property EditorBrushFollowsContent As Boolean = False
         ''' Eigene Gestenbelegung für Trackpads; standardmäßig aus, damit Mauswege unverändert bleiben.
         Public Property TrackpadMode As Boolean = False
         ''' Die Knoepfe in den Fusszeilen von Betrachter und Editor: das Mausrad hat ueber dem Bild keine

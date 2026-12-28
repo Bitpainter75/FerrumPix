@@ -1696,15 +1696,15 @@ Namespace ViewModels
         ' GERECHNET WIRD BEIM LOSLASSEN, nicht waehrend des Zuges: die Vorschau unter dem Zeiger
         ' zeigt den ganzen Strich, das Ergebnis danach nur den Teil, der zum Inhalt gehoert.
 
-        Private _maskBrushFollowsContent As Boolean = False
+        Private _maskBrushFollowsContent As Boolean = AppSettingsService.Load().EditorBrushFollowsContent
         Private _maskBrushContentTolerance As Double = 20
         Private _brushGuideImage As SKBitmap
         Private _brushGuideKey As String = ""
         Private ReadOnly _brushGuideGate As New SemaphoreSlim(1, 1)
 
         ''' <summary>Der Auswahl- und Maskenpinsel haelt an Kanten: er deckt nur, was der Farbe
-        ''' unter der Pinselmitte aehnelt. Eine Einstellung des Werkzeugs wie
-        ''' <see cref="MaskBrushOpacity"/>, nicht gespeichert und nicht im Rueckgaengig-Verlauf.</summary>
+        ''' unter der Pinselmitte aehnelt. Ein Schalter fuer beide Pinsel, gemerkt in den
+        ''' Einstellungen (EditorBrushFollowsContent) und nicht im Rueckgaengig-Verlauf.</summary>
         Public Property MaskBrushFollowsContent As Boolean
             Get
                 Return _maskBrushFollowsContent
@@ -1712,6 +1712,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _maskBrushFollowsContent = value Then Return
                 Me.RaiseAndSetIfChanged(_maskBrushFollowsContent, value)
+                AppSettingsService.Update(Sub(s) s.EditorBrushFollowsContent = value)
                 If Not value Then ReleaseBrushGuideImage()
             End Set
         End Property

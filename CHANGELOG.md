@@ -1,3 +1,10 @@
+## Unreleased
+
+### Changes
+
+- **"Stop at edges" is remembered.** The switch of the selection brush and the mask brush in the editor now keeps its
+  setting when you close FerrumPix.
+
 ## 1.0.7
 
 ### Changes
