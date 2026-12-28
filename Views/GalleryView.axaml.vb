@@ -1094,8 +1094,10 @@ Namespace Views
             End If
 
             If e.PropertyName = NameOf(GalleryViewModel.SortMode) OrElse
-               e.PropertyName = NameOf(GalleryViewModel.SortAscending) Then
-                ' Sortierung bestimmt die Achse der Zeitleiste (Jahre/Buchstaben/keine).
+               e.PropertyName = NameOf(GalleryViewModel.SortAscending) OrElse
+               e.PropertyName = NameOf(GalleryViewModel.SectionsRevision) Then
+                ' Sortierung bestimmt die Achse der Zeitleiste (Jahre/Buchstaben/keine). Laeuft sie
+                ' noch, kommt der Neuaufbau mit SectionsRevision.
                 RebuildTimelineSegments()
                 Return
             End If
@@ -1176,6 +1178,7 @@ Namespace Views
                 scrubber.IsVisible = False
                 Return
             End If
+            If vm.SectionsAwaitSort Then Return
             Dim segments = vm.BuildTimelineSegments()
             scrubber.SetData(segments, vm.Items.Count)
             ' Sichtbar, sobald die Sortierung eine Achse hergibt - die fruehere 60-Bilder-Schwelle
@@ -1322,6 +1325,10 @@ Namespace Views
                 ' Vorschaubild geholt werden soll.
                 Dim scrollViewer = TileScrollViewer()
                 If scrollViewer Is Nothing OrElse scrollViewer.Bounds.Height <= 0 Then Return
+                ' Noch keine Eintraege, solange eine Sortierung laeuft (SectionsAwaitSort): in der
+                ' leeren Ansicht waeren oberer und unterer Rand zugleich erreicht, und angefordert
+                ' wuerde der ganze Bestand. Mit den Eintraegen kommt der naechste Durchgang.
+                If vm.GroupEntries.Count = 0 Then Return
 
                 Dim contentOffset = Math.Max(0.0, scrollViewer.Offset.Y - 12.0)
                 Dim viewHeight = scrollViewer.Bounds.Height
