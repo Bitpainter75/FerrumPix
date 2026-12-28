@@ -762,6 +762,7 @@ Namespace ViewModels
                     Case "Type" : modeLabel = LocalizationService.T("Typ")
                     Case "Rating" : modeLabel = LocalizationService.T("Bewertung")
                     Case "Favorite" : modeLabel = LocalizationService.T("Favorit")
+                    Case "Folder" : modeLabel = LocalizationService.T("Ordner")
                     Case Else : modeLabel = LocalizationService.T("Name")
                 End Select
 
@@ -853,6 +854,12 @@ Namespace ViewModels
             End Get
         End Property
 
+        Public ReadOnly Property IsSortFolder As Boolean
+            Get
+                Return String.Equals(_sortMode, "Folder", StringComparison.OrdinalIgnoreCase)
+            End Get
+        End Property
+
         Public ReadOnly Property IsSortAscending As Boolean
             Get
                 Return _sortAscending
@@ -881,6 +888,7 @@ Namespace ViewModels
                 NameOf(IsSortType),
                 NameOf(IsSortRating),
                 NameOf(IsSortFavorite),
+                NameOf(IsSortFolder),
                 NameOf(IsSortAscending),
                 NameOf(IsSortDescending)
             }
@@ -12211,6 +12219,11 @@ Namespace ViewModels
                     mark.Key = "cam:" & camera.ToUpperInvariant()
                     mark.Detail = If(camera.Length > 0, camera, LocalizationService.T("Ohne Kameraangabe"))
                     mark.Label = If(camera.Length > 14, camera.Substring(0, 12) & "..", camera)
+                Case "Folder"
+                    Dim folderName = FolderOrder.TitleOf(item)
+                    mark.Key = "dir:" & FolderOrder.KeyOf(item)
+                    mark.Label = If(folderName.Length > 14, folderName.Substring(0, 12) & "..", folderName)
+                    mark.Detail = folderName
                 Case "Type"
                     Dim ext = If(item.ExtensionLower, "").TrimStart("."c).ToUpperInvariant()
                     mark.Key = "type:" & ext
@@ -13595,6 +13608,14 @@ Namespace ViewModels
                                     contentItems.OrderBy(Function(i) i.IsFavorite).ThenBy(Function(i) i.FileName, names),
                                     contentItems.OrderByDescending(Function(i) i.IsFavorite).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
+                Case "Folder"
+                    ' Die Richtung kehrt die Folge der Ordner um; im Ordner stehen die Bilder nach Namen.
+                    Dim content = contentItems.ToList()
+                    Dim ranks = FolderOrder.RanksFor(content, names)
+                    Dim sorted = If(_sortAscending,
+                                    content.OrderBy(Function(i) ranks(i)).ThenBy(Function(i) i.FileName, names),
+                                    content.OrderByDescending(Function(i) ranks(i)).ThenBy(Function(i) i.FileName, names))
+                    Return parent.Concat(folders).Concat(sorted)
                 Case Else
                     Dim sorted = If(_sortAscending,
                                     contentItems.OrderBy(Function(i) i.FileName, names),
@@ -13675,6 +13696,11 @@ Namespace ViewModels
                 Case "FileModifiedAt", "FileCreatedAt", "ExifDateTaken", "ExifDateModified",
                      "Name", "Camera", "Type", "Iso", "Rating", "Favorite"
                     Return True
+                Case "Folder"
+                    ' Bilder eines Servers liegen in keinem Ordner. Stehen nur solche da, bleibt es
+                    ' beim durchgehenden Raster.
+                    Return Items IsNot Nothing AndAlso
+                           Items.Any(Function(i) i IsNot Nothing AndAlso Not i.IsFolder AndAlso Not i.IsRemoteAsset)
                 Case Else
                     Return False
             End Select
@@ -13708,6 +13734,8 @@ Namespace ViewModels
                     Return "rating:" & item.Rating.ToString(Globalization.CultureInfo.InvariantCulture)
                 Case "Favorite"
                     Return If(item.IsFavorite, "fav:1", "fav:0")
+                Case "Folder"
+                    Return "dir:" & FolderOrder.KeyOf(item)
                 Case Else
                     Return "all"
             End Select
@@ -13755,6 +13783,8 @@ Namespace ViewModels
                     Return String.Format(Globalization.CultureInfo.CurrentUICulture, LocalizationService.T("{0} Sterne"), item.Rating)
                 Case "Favorite"
                     Return If(item.IsFavorite, LocalizationService.T("Favoriten"), LocalizationService.T("Kein Favorit"))
+                Case "Folder"
+                    Return FolderOrder.TitleOf(item)
                 Case Else
                     Return ""
             End Select
@@ -13867,8 +13897,16 @@ Namespace ViewModels
                     If Items(i).IsSelectableEntry Then countable += 1
                 Next
 
-                entries.Add(ImageItem.CreateGroupHeader(GroupTitleFor(Items(groupStart)),
-                                                        GroupCountText(Items(groupStart).IsFolder, countable)))
+                Dim firstItem = Items(groupStart)
+                Dim pathText = ""
+                Dim fullPath = ""
+                If _sortMode = "Folder" AndAlso Not firstItem.IsFolder AndAlso Not IsSimilarView Then
+                    ' Mit einbezogenen Unterordnern zaehlt der Pfad ab dem geoeffneten Ordner.
+                    pathText = FolderOrder.DisplayPathOf(firstItem, If(StacksAcrossFolders, _currentFolder, ""))
+                    fullPath = FolderOrder.FolderOf(firstItem)
+                End If
+                entries.Add(ImageItem.CreateGroupHeader(GroupTitleFor(firstItem),
+                                                        GroupCountText(firstItem.IsFolder, countable), pathText, fullPath))
                 _groupLayoutItemIndex.Add(-1)
                 For i = groupStart To groupEnd
                     entryOfItem(i) = entries.Count

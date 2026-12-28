@@ -44,6 +44,9 @@
   edits. Shares and the mobile page show a note instead of the unedited picture. If you save into the picture file itself
   in the editor, the unreadable file is kept next to it as *.fpxmp.other*.
 
+- **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
+  with its name and path. Search results from the whole catalog show at a glance where the pictures are.
+
 - **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
   with an unedited thumbnail or without its edited mark.
 

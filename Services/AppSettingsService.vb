@@ -3339,7 +3339,7 @@ Namespace Services
             Select Case If(value, "").Trim()
                 Case "Size", "Type", "Rating", "Favorite",
                      "Width", "Height", "FileCreatedAt", "FileModifiedAt", "ExifDateTaken", "ExifDateModified",
-                     "Camera", "Iso", "Aperture"
+                     "Camera", "Iso", "Aperture", "Folder"
                     Return value.Trim()
                 Case "Date" ' Alte Sortiereinstellung aus Versionen vor 0.4.0 - Bestandsnutzer nicht stillschweigend auf "Name" zurückfallen lassen.
                     Return "FileModifiedAt"
