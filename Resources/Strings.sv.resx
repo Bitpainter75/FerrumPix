@@ -15937,4 +15937,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>Bredvid {0} ligger en annan redigering och dessutom flera som redan lagts åt sidan. Filen skrevs inte över, så att ingen av dem går förlorad. Flytta eller ta bort en av filerna {1} och spara igen.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Eget</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Lägg till bildförhållande</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Byt plats på bredd och höjd</value>
+  </data>
 </root>

@@ -166,11 +166,7 @@ Namespace ViewModels
                         Return _cropPixelWidth / CDbl(_cropPixelHeight)
                 End Select
                 ' Die Hochformate stehen wie im Editor einzeln in der Leiste ("3:4" neben "4:3").
-                Dim parts = _cropAspectPreset.Split(":"c)
-                Dim width, height As Integer
-                If parts.Length <> 2 OrElse Not Integer.TryParse(parts(0), width) OrElse Not Integer.TryParse(parts(1), height) OrElse
-                   width <= 0 OrElse height <= 0 Then Return 0
-                Return width / CDbl(height)
+                Return CropAspectRatios.RatioOf(_cropAspectPreset)
             End Get
         End Property
 

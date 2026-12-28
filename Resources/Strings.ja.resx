@@ -15937,4 +15937,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>{0} の横に別の編集内容があり、すでに退避したものも複数あります。失われないように、ファイルは上書きしませんでした。{1} のファイルのいずれかを移動または削除して、もう一度保存してください。</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>縦横比を追加</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>幅と高さを入れ替える</value>
+  </data>
 </root>

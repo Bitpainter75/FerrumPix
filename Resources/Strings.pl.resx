@@ -15937,4 +15937,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>Obok {0} znajduje się inna edycja, a także kilka już odłożonych. Aby żadna nie przepadła, plik nie został nadpisany. Przenieś lub usuń jeden z plików {1} i zapisz ponownie.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Własne</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Dodaj proporcje</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Zamień szerokość i wysokość</value>
+  </data>
 </root>

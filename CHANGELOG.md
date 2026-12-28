@@ -35,6 +35,10 @@
 - **Fine edge for objects in a frame.** With the new *Fine edge* switch, a frame drawn with the *Object* tool follows fur
   and uneven borders more closely. It needs the *Select subject* model, takes longer and uses more memory. Off by default.
 
+- **Your own aspect ratios for cropping.** Below the fixed buttons you can now enter any ratio, such as 16:10 or 65:24.
+  Each one becomes a button of its own, in the editor and in the viewer, and is still there after a restart. Right-click
+  a button to remove it.
+
 ### Fixes
 
 - **Edits that cannot be read are no longer lost or skipped silently.** If the *.fpxmp* file next to a picture is damaged,

@@ -15937,4 +15937,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>Vedle {0} leží jiné úpravy a k tomu už několik odložených. Aby se žádné neztratily, soubor nebyl přepsán. Přesuňte nebo smažte jeden ze souborů {1} a uložte znovu.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Vlastní</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Přidat poměr stran</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Prohodit šířku a výšku</value>
+  </data>
 </root>

@@ -15896,4 +15896,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>Ao lado de {0} há outra edição e várias já separadas. Para que nenhuma se perca, o arquivo não foi substituído. Mova ou exclua um dos arquivos {1} e salve novamente.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Personalizada</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Adicionar proporção</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Trocar largura e altura</value>
+  </data>
 </root>

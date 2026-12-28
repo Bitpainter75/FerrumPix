@@ -15941,4 +15941,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>{0} yanında başka bir düzenleme ve daha önce kenara konmuş birkaç düzenleme var. Hiçbiri kaybolmasın diye dosyanın üzerine yazılmadı. {1} dosyalarından birini taşıyın veya silin ve yeniden kaydedin.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Özel</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>En boy oranı ekle</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Genişlik ve yüksekliği değiştir</value>
+  </data>
 </root>

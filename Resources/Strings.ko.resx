@@ -15941,4 +15941,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>{0} 옆에 다른 편집 내용이 있고, 이미 따로 보관된 것도 여러 개 있습니다. 하나도 잃지 않도록 파일을 덮어쓰지 않았습니다. {1} 파일 중 하나를 옮기거나 삭제한 뒤 다시 저장하세요.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>사용자 지정</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>화면비 추가</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>너비와 높이 바꾸기</value>
+  </data>
 </root>

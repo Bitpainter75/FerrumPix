@@ -15941,4 +15941,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>{0} के पास एक अन्य संपादन है, और कई पहले से अलग रखे हुए हैं। कोई भी न खोए, इसलिए फ़ाइल को अधिलेखित नहीं किया गया। {1} फ़ाइलों में से एक को स्थानांतरित करें या हटाएँ और फिर से सहेजें।</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>कस्टम</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>पहलू अनुपात जोड़ें</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>चौड़ाई और ऊँचाई की अदला-बदली करें</value>
+  </data>
 </root>

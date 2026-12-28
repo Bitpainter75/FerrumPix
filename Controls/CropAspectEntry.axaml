@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:icons="clr-namespace:FerrumPix.Controls"
+             x:Class="FerrumPix.Controls.CropAspectEntry">
+    <!-- Ein eigenes Seitenverhaeltnis eintippen, unter der Knopfreihe im Editor und im Betrachter.
+         Die Felder nehmen Komma und Punkt; der Knopf ist erst mit zwei gueltigen Zahlen frei.
+         group-action: ohne diese Klasse blendet das Thema Symbolknoepfe in Werkzeuggruppen aus. -->
+    <Grid Name="EntryGrid" ColumnDefinitions="Auto,56,Auto,56,Auto,Auto" VerticalAlignment="Center">
+        <TextBlock Text="Eigenes" Foreground="{DynamicResource FP.Text.Secondary}" Margin="0,0,8,0"
+                   VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
+                   TextTrimming="CharacterEllipsis" />
+        <TextBox Grid.Column="1" Name="WidthField" MaxLength="9" MinWidth="0" Padding="6,4"
+                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                 FontSize="{DynamicResource FP.Font.Small}" ToolTip.Tip="Breite" />
+        <TextBlock Grid.Column="2" Text=":" Classes="no-translate" Margin="5,0" VerticalAlignment="Center"
+                   Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Small}" />
+        <TextBox Grid.Column="3" Name="HeightField" MaxLength="9" MinWidth="0" Padding="6,4"
+                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                 FontSize="{DynamicResource FP.Font.Small}" ToolTip.Tip="Höhe" />
+        <Button Grid.Column="4" Name="SwapButton" Classes="icon-btn group-action" Width="28" Height="28" Padding="0" Margin="4,0,0,0"
+                ToolTip.Tip="Breite und Höhe tauschen">
+            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrows-left-right.svg"
+                           Width="16" Height="16" />
+        </Button>
+        <Button Grid.Column="5" Name="AddButton" Classes="icon-btn group-action" Width="28" Height="28" Padding="0" IsEnabled="False"
+                ToolTip.Tip="Seitenverhältnis hinzufügen">
+            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/plus.svg"
+                           Width="16" Height="16" />
+        </Button>
+    </Grid>
+</UserControl>

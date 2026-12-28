@@ -15937,4 +15937,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>Naast {0} staat een andere bewerking, en er zijn er al meerdere apart gezet. Het bestand is niet overschreven, zodat er geen verloren gaat. Verplaats of verwijder een van de bestanden {1} en sla opnieuw op.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Eigen</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Beeldverhouding toevoegen</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Breedte en hoogte omwisselen</value>
+  </data>
 </root>

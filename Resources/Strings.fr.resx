@@ -15897,4 +15897,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>À côté de {0} se trouvent d'autres retouches, ainsi que plusieurs déjà mises de côté. Pour n'en perdre aucune, le fichier n'a pas été remplacé. Déplacez ou supprimez l'un des fichiers {1}, puis enregistrez de nouveau.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Personnalisé</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Ajouter un rapport hauteur/largeur</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Inverser la largeur et la hauteur</value>
+  </data>
 </root>

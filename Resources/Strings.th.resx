@@ -15941,4 +15941,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>ข้าง {0} มีการปรับแต่งอื่น และมีไฟล์ที่แยกเก็บไว้แล้วหลายไฟล์ เพื่อไม่ให้ไฟล์ใดสูญหาย จึงไม่ได้เขียนทับไฟล์ โปรดย้ายหรือลบไฟล์ใดไฟล์หนึ่งใน {1} แล้วบันทึกอีกครั้ง</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>กำหนดเอง</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>เพิ่มอัตราส่วนภาพ</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>สลับความกว้างและความสูง</value>
+  </data>
 </root>

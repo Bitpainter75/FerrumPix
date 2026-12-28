@@ -15915,4 +15915,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>Neben {0} liegt eine andere Bearbeitung, und dazu schon mehrere beiseitegelegte. Damit keine verloren geht, wurde die Datei nicht überschrieben. Verschiebe oder lösche eine der Dateien {1} und speichere noch einmal.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Eigenes</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Seitenverhältnis hinzufügen</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Breite und Höhe tauschen</value>
+  </data>
 </root>

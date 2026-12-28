@@ -15895,4 +15895,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>{0} 旁边有其他编辑，并且已有多个被搁置的编辑。为避免丢失，文件未被覆盖。请移动或删除 {1} 中的一个文件，然后重新保存。</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>添加宽高比</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>交换宽度和高度</value>
+  </data>
 </root>

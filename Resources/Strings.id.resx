@@ -15941,4 +15941,13 @@
   <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
     <value>Di samping {0} ada suntingan lain, dan beberapa lainnya yang sudah disisihkan. Agar tidak ada yang hilang, berkas tidak ditimpa. Pindahkan atau hapus salah satu berkas {1}, lalu simpan lagi.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Khusus</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Tambah rasio aspek</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Tukar lebar dan tinggi</value>
+  </data>
 </root>
