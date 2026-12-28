@@ -30,6 +30,9 @@
 
 ### Fixes
 
+- **More programs can show FerrumPix DNG files.** Some simple image viewers refused to open focus stacks, HDR pictures,
+  panoramas and linear DNGs saved with FerrumPix. New files now also contain a small picture these viewers can read.
+
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.

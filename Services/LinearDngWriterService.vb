@@ -4,6 +4,7 @@ Imports System.IO
 Imports System.Linq
 Imports System.Threading
 Imports System.Threading.Tasks
+Imports SkiaSharp
 
 Namespace Services
 
@@ -82,11 +83,16 @@ Namespace Services
         End Function
     End Class
 
-    ''' <summary>Die eingebettete Vorschau einer linearen DNG: ein JPEG in sRGB und seine Masse.</summary>
+    ''' <summary>Die eingebettete Vorschau einer linearen DNG: ein JPEG in sRGB und seine Masse, dazu
+    ''' dasselbe Bild klein und ungepackt fuer Leser, die nur das erste Verzeichnis kennen.</summary>
     Public NotInheritable Class LinearDngPreview
         Public Property Jpeg As Byte()
         Public Property Width As Integer
         Public Property Height As Integer
+        ''' <summary>Das kleine Bild: je Punkt Rot, Gruen, Blau zu 8 Bit in sRGB, zeilenweise.</summary>
+        Public Property Thumbnail As Byte()
+        Public Property ThumbnailWidth As Integer
+        Public Property ThumbnailHeight As Integer
     End Class
 
     ''' <summary>
@@ -117,10 +123,14 @@ Namespace Services
     ''' abgeschnitten wird. Gemessen statt fest 4 Blenden: Tiefen der RAW-Wandlung genauer, nichts
     ''' abgeschnitten (Plan ZUSAMMENFUEGEN.md). Gleitkomma und ein fester Kopfraum bleiben waehlbar.
     '''
-    ''' DER AUFBAU ist eine TIFF-Datei wie die DNG einer Kamera: IFD0 traegt die eingebettete Vorschau
-    ''' (JPEG in sRGB, NewSubFileType 1, <see cref="WriteWithPreview"/>) und die Angaben der ganzen
-    ''' Datei, das Vollbild (NewSubFileType 0) steht als Unterverzeichnis dahinter; ohne Vorschau ist
-    ''' das Vollbild IFD0. Dazu das Aufnahmeverzeichnis und der Ort. Gebaut wird sie hier selbst mit
+    ''' DER AUFBAU ist eine TIFF-Datei, wie die DNG-Wandler sie schreiben: IFD0 traegt ein kleines
+    ''' ungepacktes RGB-Bild (<see cref="ThumbnailLongSide"/>, NewSubFileType 1) und die Angaben der
+    ''' ganzen Datei; als Unterverzeichnisse stehen dahinter zuerst das Vollbild (NewSubFileType 0), dann
+    ''' die eingebettete Vorschau (JPEG in sRGB, NewSubFileType 1, <see cref="WriteWithPreview"/>). Das
+    ''' ungepackte Bild vorn, weil einfache Bildbetrachter nur IFD0 lesen und ein JPEG in YCbCr dort
+    ''' ablehnen. Das Vollbild bleibt das erste Unterverzeichnis: danach suchen
+    ''' <see cref="TiffPreviewService"/> und fremde Leser. Ohne Vorschau ist das Vollbild IFD0. Dazu das
+    ''' Aufnahmeverzeichnis und der Ort. Gebaut wird sie hier selbst mit
     ''' <see cref="GeotagService.BuildIfd"/>, nicht ueber LibTiff.NET: dessen DNG-Felder muessten ueber
     ''' einen Tag-Erweiterer angemeldet werden, und der gilt fuer den ganzen Prozess, also auch fuer
     ''' jeden TIFF-Leser der Anwendung. Geschrieben wird atomar (<see cref="ImageProcessor.WriteFileAtomic"/>);
@@ -234,6 +244,10 @@ Namespace Services
 
         Private Const PreviewJpegQuality As Integer = 90
 
+        ''' <summary>Laengere Seite des ungepackten Bildes in IFD0, das Mass der DNG-Wandler. Kostet
+        ''' hoechstens 192 KB.</summary>
+        Public Const ThumbnailLongSide As Integer = 256
+
         ''' <summary>Schreibt <paramref name="image"/> wie <see cref="Write(String, LinearDngImage, CancellationToken, LinearDngPreview)"/>
         ''' mit einer eingebetteten Vorschau, die so aussieht, wie FerrumPix die Datei beim Oeffnen
         ''' entwickelt: mit <paramref name="startRecipe"/>, ohne eines mit den Startwerten einer RAW.
@@ -286,8 +300,31 @@ Namespace Services
                 If bitmap Is Nothing OrElse bitmap.Width <= 0 OrElse bitmap.Height <= 0 Then Return Nothing
                 Using data = JpegEncoder.Encode(bitmap, PreviewJpegQuality)
                     If data Is Nothing Then Return Nothing
-                    Return New LinearDngPreview With {.Jpeg = data.ToArray(), .Width = bitmap.Width, .Height = bitmap.Height}
+                    Dim result As New LinearDngPreview With {.Jpeg = data.ToArray(), .Width = bitmap.Width, .Height = bitmap.Height}
+                    Return If(AddThumbnail(result, bitmap), result, Nothing)
                 End Using
+            End Using
+        End Function
+
+        ''' <summary>Legt das kleine ungepackte Bild (<see cref="ThumbnailLongSide"/>) zur Vorschau.</summary>
+        Private Shared Function AddThumbnail(preview As LinearDngPreview, bitmap As SKBitmap) As Boolean
+            Dim scale = Math.Min(1.0, ThumbnailLongSide / CDbl(Math.Max(bitmap.Width, bitmap.Height)))
+            Dim width = Math.Max(1, CInt(Math.Round(bitmap.Width * scale)))
+            Dim height = Math.Max(1, CInt(Math.Round(bitmap.Height * scale)))
+            Using small = ImageProcessor.ResizeFast(bitmap, New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque),
+                                                    New SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear))
+                If small Is Nothing Then Return False
+                Dim colors = small.Pixels
+                Dim rgb(width * height * 3 - 1) As Byte
+                For i = 0 To colors.Length - 1
+                    rgb(i * 3) = colors(i).Red
+                    rgb(i * 3 + 1) = colors(i).Green
+                    rgb(i * 3 + 2) = colors(i).Blue
+                Next
+                preview.Thumbnail = rgb
+                preview.ThumbnailWidth = width
+                preview.ThumbnailHeight = height
+                Return True
             End Using
         End Function
 
@@ -301,8 +338,8 @@ Namespace Services
 
         ''' <summary>Schreibt <paramref name="image"/> als lineare DNG nach <paramref name="targetPath"/>.
         ''' False bei ungueltigem Bild, Fehler oder Abbruch; dann liegt am Ziel, was vorher dort lag, und
-        ''' keine halbe Datei. Mit <paramref name="preview"/> ist IFD0 die Vorschau und das Vollbild
-        ''' ein Unterverzeichnis (siehe <see cref="WriteWithPreview"/>); ohne steht das Vollbild in IFD0.
+        ''' keine halbe Datei. Mit <paramref name="preview"/> traegt IFD0 deren kleines Bild, Vollbild und
+        ''' Vorschau sind Unterverzeichnisse (siehe <see cref="WriteWithPreview"/>); ohne steht das Vollbild in IFD0.
         ''' Mit <paramref name="throwWithoutMemory"/> kommt fehlender Speicher als Ausnahme heraus.</summary>
         Public Shared Function Write(targetPath As String, image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
                                      headroomStops As Integer,
@@ -356,11 +393,17 @@ Namespace Services
             ' Kopf "II", 42, Verweis auf IFD0 (wird am Ende eingetragen).
             stream.Write(New Byte() {&H49, &H49, 42, 0, 0, 0, 0, 0}, 0, 8)
             Dim hasPreview = preview IsNot Nothing AndAlso preview.Jpeg IsNot Nothing AndAlso preview.Jpeg.Length > 0 AndAlso
-                             preview.Width > 0 AndAlso preview.Height > 0
+                             preview.Width > 0 AndAlso preview.Height > 0 AndAlso
+                             preview.ThumbnailWidth > 0 AndAlso preview.ThumbnailHeight > 0 AndAlso preview.Thumbnail IsNot Nothing AndAlso
+                             preview.Thumbnail.Length = preview.ThumbnailWidth * preview.ThumbnailHeight * 3
             Dim previewOffset = 0L
+            Dim thumbnailOffset = 0L
             If hasPreview Then
                 previewOffset = stream.Position
                 stream.Write(preview.Jpeg, 0, preview.Jpeg.Length)
+                If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
+                thumbnailOffset = stream.Position
+                stream.Write(preview.Thumbnail, 0, preview.Thumbnail.Length)
                 If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
             End If
 
@@ -411,13 +454,13 @@ Namespace Services
 
             ' IFD0 zweimal bauen: erst mit Platzhaltern fuer die Verweise auf Aufnahme- und
             ' Ortsverzeichnis, um ihre Lage zu kennen; die Laenge haengt an den Verweisen nicht.
-            ' MIT VORSCHAU wie eine DNG der Kamera: IFD0 ist die Vorschau (NewSubFileType 1, JPEG) und
-            ' traegt alles, was fuer die ganze Datei gilt (Kamera, Farbe, XMP, Aufnahmedaten), das
-            ' Vollbild steht als Unterverzeichnis (SubIFDs) mit nur seinen eigenen Feldern dahinter.
+            ' MIT VORSCHAU: IFD0 ist das kleine ungepackte Bild und traegt alles, was fuer die ganze
+            ' Datei gilt (Kamera, Farbe, XMP, Aufnahmedaten); Vollbild und Vorschau stehen als
+            ' Unterverzeichnisse (SubIFDs) mit nur ihren eigenen Feldern dahinter.
             Dim ifd0Offset = stream.Position
             Dim placeholder = BuildMainFields(image, sampleFormat, headroomStops, rowsPerStrip, offsets, counts,
                                               metadata, exifFields.Count > 0, hasGps, 0, 0, littleEndian)
-            If hasPreview Then placeholder = SplitForPreview(placeholder, preview, previewOffset, 0, littleEndian).Root
+            If hasPreview Then placeholder = SplitForPreview(placeholder, preview, thumbnailOffset, 0, 0, littleEndian).Root
             Dim ifd0Length = GeotagService.BuildIfd(placeholder, CInt(ifd0Offset), littleEndian).Length
             Dim position = Even(ifd0Offset + ifd0Length)
             Dim exifBlock As Byte() = Nothing
@@ -438,10 +481,13 @@ Namespace Services
             Dim mainFields = BuildMainFields(image, sampleFormat, headroomStops, rowsPerStrip, offsets, counts,
                                              metadata, exifBlock IsNot Nothing, gpsBlock IsNot Nothing,
                                              exifOffset, gpsOffset, littleEndian)
+            Dim previewBlock As Byte() = Nothing
             Dim rawBlock As Byte() = Nothing
             If hasPreview Then
-                Dim rawOffset = position
-                Dim split = SplitForPreview(mainFields, preview, previewOffset, rawOffset, littleEndian)
+                Dim previewIfdOffset = position
+                previewBlock = GeotagService.BuildIfd(PreviewFields(preview, previewOffset, littleEndian), CInt(previewIfdOffset), littleEndian)
+                Dim rawOffset = Even(previewIfdOffset + previewBlock.Length)
+                Dim split = SplitForPreview(mainFields, preview, thumbnailOffset, rawOffset, previewIfdOffset, littleEndian)
                 mainFields = split.Root
                 rawBlock = GeotagService.BuildIfd(split.Raw, CInt(rawOffset), littleEndian)
             End If
@@ -454,6 +500,10 @@ Namespace Services
             End If
             If gpsBlock IsNot Nothing Then
                 stream.Write(gpsBlock, 0, gpsBlock.Length)
+                If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
+            End If
+            If previewBlock IsNot Nothing Then
+                stream.Write(previewBlock, 0, previewBlock.Length)
                 If stream.Position Mod 2 <> 0 Then stream.WriteByte(0)
             End If
             If rawBlock IsNot Nothing Then stream.Write(rawBlock, 0, rawBlock.Length)
@@ -469,7 +519,7 @@ Namespace Services
             Return If(value Mod 2 = 0, value, value + 1)
         End Function
 
-        ''' <summary>Die Felder, die nur das Vollbild beschreiben; mit Vorschau stehen sie im
+        ''' <summary>Die Felder, die nur das Vollbild beschreiben; mit Vorschau stehen sie in seinem
         ''' Unterverzeichnis, alles andere in IFD0.</summary>
         Private Shared ReadOnly RawImageTags As New HashSet(Of Integer) From {
             TagNewSubFileType, TagImageWidth, TagImageLength, TagBitsPerSample, TagCompression, TagPhotometric,
@@ -478,22 +528,22 @@ Namespace Services
 
         Private Const TagSubIfds As Integer = 330
         Private Const TagPreviewColorSpace As Integer = 50970
-        ''' <summary>Compression 7 (JPEG) und PhotometricInterpretation 6 (YCbCr), wie die Vorschau
-        ''' einer Kamera-DNG.</summary>
+        ''' <summary>Compression 7 (JPEG) und PhotometricInterpretation 6 (YCbCr) der Vorschau.</summary>
         Private Const JpegCompression As Integer = 7
         Private Const YCbCrInterpretation As Integer = 6
         ''' <summary>PreviewColorSpace sRGB.</summary>
         Private Const PreviewColorSpaceSrgb As Integer = 2
+        ''' <summary>PhotometricInterpretation 2 (RGB), ungepackt: das kleine Bild in IFD0.</summary>
+        Private Const RgbInterpretation As Integer = 2
+        Private Const NoCompression As Integer = 1
+        Private Const TagYCbCrSubSampling As Integer = 530
 
-        ''' <summary>Teilt die Felder der Datei: IFD0 bekommt alles ausser den Feldern des Vollbilds und
-        ''' dazu die der Vorschau samt Verweis auf das Unterverzeichnis; das Unterverzeichnis bekommt die
-        ''' Felder des Vollbilds. Beide nach Nummer aufsteigend.</summary>
-        Private Shared Function SplitForPreview(fields As List(Of GeotagService.TiffField), preview As LinearDngPreview,
-                                                previewOffset As Long, rawIfdOffset As Long,
-                                                littleEndian As Boolean) As (Root As List(Of GeotagService.TiffField), Raw As List(Of GeotagService.TiffField))
-            Dim raw = fields.Where(Function(f) RawImageTags.Contains(f.Tag)).OrderBy(Function(f) f.Tag).ToList()
-            Dim root = fields.Where(Function(f) Not RawImageTags.Contains(f.Tag)).ToList()
-            root.AddRange({
+        ''' <summary>Die Felder der Vorschau als eigenes Unterverzeichnis. Die Ausrichtung steht nur in
+        ''' IFD0, sie gilt fuer die ganze Datei. Die Farbaufloesung ist die von <see cref="JpegEncoder"/>
+        ''' (4:4:4); ohne das Feld gilt nach TIFF 4:2:0.</summary>
+        Private Shared Function PreviewFields(preview As LinearDngPreview, previewOffset As Long,
+                                              littleEndian As Boolean) As List(Of GeotagService.TiffField)
+            Return New List(Of GeotagService.TiffField) From {
                 LongField(TagNewSubFileType, {1L}, littleEndian),
                 LongField(TagImageWidth, {CLng(preview.Width)}, littleEndian),
                 LongField(TagImageLength, {CLng(preview.Height)}, littleEndian),
@@ -505,7 +555,31 @@ Namespace Services
                 LongField(TagRowsPerStrip, {CLng(preview.Height)}, littleEndian),
                 LongField(TagStripByteCounts, {CLng(preview.Jpeg.Length)}, littleEndian),
                 ShortField(TagPlanarConfig, {1}, littleEndian),
-                LongField(TagSubIfds, {rawIfdOffset}, littleEndian),
+                ShortField(TagYCbCrSubSampling, {1, 1}, littleEndian),
+                LongField(TagPreviewColorSpace, {CLng(PreviewColorSpaceSrgb)}, littleEndian)}
+        End Function
+
+        ''' <summary>Teilt die Felder der Datei: IFD0 bekommt alles ausser den Feldern des Vollbilds und
+        ''' dazu die des kleinen Bildes samt den Verweisen auf die Unterverzeichnisse, das Vollbild zuerst;
+        ''' dessen Unterverzeichnis bekommt die Felder des Vollbilds. Beide nach Nummer aufsteigend.</summary>
+        Private Shared Function SplitForPreview(fields As List(Of GeotagService.TiffField), preview As LinearDngPreview,
+                                                thumbnailOffset As Long, rawIfdOffset As Long, previewIfdOffset As Long,
+                                                littleEndian As Boolean) As (Root As List(Of GeotagService.TiffField), Raw As List(Of GeotagService.TiffField))
+            Dim raw = fields.Where(Function(f) RawImageTags.Contains(f.Tag)).OrderBy(Function(f) f.Tag).ToList()
+            Dim root = fields.Where(Function(f) Not RawImageTags.Contains(f.Tag)).ToList()
+            root.AddRange({
+                LongField(TagNewSubFileType, {1L}, littleEndian),
+                LongField(TagImageWidth, {CLng(preview.ThumbnailWidth)}, littleEndian),
+                LongField(TagImageLength, {CLng(preview.ThumbnailHeight)}, littleEndian),
+                ShortField(TagBitsPerSample, {8, 8, 8}, littleEndian),
+                ShortField(TagCompression, {NoCompression}, littleEndian),
+                ShortField(TagPhotometric, {RgbInterpretation}, littleEndian),
+                LongField(TagStripOffsets, {thumbnailOffset}, littleEndian),
+                ShortField(TagSamplesPerPixel, {3}, littleEndian),
+                LongField(TagRowsPerStrip, {CLng(preview.ThumbnailHeight)}, littleEndian),
+                LongField(TagStripByteCounts, {CLng(preview.Thumbnail.Length)}, littleEndian),
+                ShortField(TagPlanarConfig, {1}, littleEndian),
+                LongField(TagSubIfds, {rawIfdOffset, previewIfdOffset}, littleEndian),
                 LongField(TagPreviewColorSpace, {CLng(PreviewColorSpaceSrgb)}, littleEndian)})
             Return (root.OrderBy(Function(f) f.Tag).ToList(), raw)
         End Function
