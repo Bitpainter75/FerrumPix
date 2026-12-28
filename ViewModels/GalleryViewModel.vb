@@ -721,8 +721,11 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsGroupDateStepVisible))
                 RaiseSortStateChanged()
                 ' Die Gruppen entstehen aus der Sortierung; eine andere Sortierung heisst andere Gruppen,
-                ' auch wenn dieselben Bilder in derselben Reihenfolge stehen bleiben.
-                InvalidateGroupLayout()
+                ' auch wenn dieselben Bilder in derselben Reihenfolge stehen bleiben. Gebaut werden sie
+                ' erst mit dem Ergebnis des Laufs (FinishFilterAndSort): ein grosser Bestand sortiert im
+                ' Hintergrund, und die neuen Gruppen auf der alten Reihenfolge waeren bis dahin
+                ' zehntausende Kopfzeilen.
+                _groupsAwaitSort = True
                 FilterAndSortInteractive()
                 AppSettingsService.SaveGallerySort(_sortMode, _sortAscending)
             End Set
@@ -762,6 +765,7 @@ Namespace ViewModels
                     Case "Type" : modeLabel = LocalizationService.T("Typ")
                     Case "Rating" : modeLabel = LocalizationService.T("Bewertung")
                     Case "Favorite" : modeLabel = LocalizationService.T("Favorit")
+                    Case "Folder" : modeLabel = LocalizationService.T("Ordner")
                     Case Else : modeLabel = LocalizationService.T("Name")
                 End Select
 
@@ -853,6 +857,12 @@ Namespace ViewModels
             End Get
         End Property
 
+        Public ReadOnly Property IsSortFolder As Boolean
+            Get
+                Return String.Equals(_sortMode, "Folder", StringComparison.OrdinalIgnoreCase)
+            End Get
+        End Property
+
         Public ReadOnly Property IsSortAscending As Boolean
             Get
                 Return _sortAscending
@@ -881,6 +891,7 @@ Namespace ViewModels
                 NameOf(IsSortType),
                 NameOf(IsSortRating),
                 NameOf(IsSortFavorite),
+                NameOf(IsSortFolder),
                 NameOf(IsSortAscending),
                 NameOf(IsSortDescending)
             }
@@ -10754,6 +10765,10 @@ Namespace ViewModels
             ' Ein hinterlegter Auswahlwunsch gehoert zur verlassenen Ansicht und darf in der
             ' naechsten nicht nachtraeglich zuschlagen.
             _pendingSelectionPaths = Nothing
+            ' Ein Lauf, der noch im Hintergrund sortiert (FilterAndSortInteractive), rechnet mit den
+            ' Bildern des verlassenen Ordners. Er ist damit ueberholt; sonst fuellte er die eben
+            ' geleerte Ansicht wieder mit ihnen.
+            _filterSortVersion += 1
             _allItems.Clear()
             Items.Clear()
             DisplayItems.Clear()
@@ -12211,6 +12226,12 @@ Namespace ViewModels
                     mark.Key = "cam:" & camera.ToUpperInvariant()
                     mark.Detail = If(camera.Length > 0, camera, LocalizationService.T("Ohne Kameraangabe"))
                     mark.Label = If(camera.Length > 14, camera.Substring(0, 12) & "..", camera)
+                Case "Folder"
+                    Dim shownFor = FolderGroupItem(item)
+                    Dim folderName = FolderOrder.TitleOf(shownFor)
+                    mark.Key = "dir:" & FolderOrder.KeyOf(shownFor)
+                    mark.Label = If(folderName.Length > 14, folderName.Substring(0, 12) & "..", folderName)
+                    mark.Detail = folderName
                 Case "Type"
                     Dim ext = If(item.ExtensionLower, "").TrimStart("."c).ToUpperInvariant()
                     mark.Key = "type:" & ext
@@ -12520,6 +12541,11 @@ Namespace ViewModels
         ''' uebernimmt sein Ergebnis nur, wenn inzwischen kein anderer begonnen hat.</summary>
         Private _filterSortVersion As Long
 
+        ''' <summary>Die Sortierung ist umgestellt, die Liste aber noch die alte: der naechste
+        ''' abgeschlossene Lauf baut die Gruppen neu, auch wenn die Reihenfolge gleich bleibt und
+        ''' <see cref="Items"/> deshalb nichts meldet.</summary>
+        Private _groupsAwaitSort As Boolean
+
         ''' <summary>Wie <see cref="FilterAndSort"/>, fuer die Stellen, an denen der Nutzer Filter,
         ''' Sortierung oder Suchtext umstellt: bei einem grossen Bestand laufen Sieben und Sortieren
         ''' im Hintergrund auf einer Momentaufnahme, und das Fenster bleibt bedienbar.
@@ -12725,6 +12751,10 @@ Namespace ViewModels
             ' Nur melden, was sich geaendert hat (ReplaceAllMinimal): eine Ruecksetzung laesst das
             ' Raster jede sichtbare Kachel zurueckgeben und neu holen.
             PerformanceTraceService.Measure("Galerie: Liste austauschen", Sub() Items.ReplaceAllMinimal(stacked))
+            If _groupsAwaitSort Then
+                _groupsAwaitSort = False
+                InvalidateGroupLayout()
+            End If
             PerformanceTraceService.Measure("Galerie: Dateitypen der Filterleiste", AddressOf RefreshFileTypeFilterOptions)
             PerformanceTraceService.Measure("Galerie: Aufnahmedaten der Filterleiste", AddressOf RefreshShotFilterOptions)
             If DisplayItems.Count = 0 Then
@@ -13085,7 +13115,10 @@ Namespace ViewModels
                     result.Add(item)
                     Continue For
                 End If
-                ' Der Stapel steht dort, wo sein erstes Mitglied in der Sortierung steht.
+                ' Nach Ordner steht der Stapel an der Stelle seiner fuehrenden Aufnahme: liegen seine
+                ' Dateien in mehreren Ordnern, gehoert er in den Block ihres Ordners (FolderGroupItem).
+                If _sortMode = "Folder" AndAlso item IsNot stack.LeadShot.Primary Then Continue For
+                ' Sonst dort, wo sein erstes Mitglied in der Sortierung steht.
                 If Not placed.Add(stack) Then Continue For
                 If focused Then
                     ' In der Serienansicht in der Zeitfolge: so wird eine Serie durchgesehen.
@@ -13595,6 +13628,14 @@ Namespace ViewModels
                                     contentItems.OrderBy(Function(i) i.IsFavorite).ThenBy(Function(i) i.FileName, names),
                                     contentItems.OrderByDescending(Function(i) i.IsFavorite).ThenBy(Function(i) i.FileName, names))
                     Return parent.Concat(folders).Concat(sorted)
+                Case "Folder"
+                    ' Die Richtung kehrt die Folge der Ordner um; im Ordner stehen die Bilder nach Namen.
+                    Dim content = contentItems.ToList()
+                    Dim ranks = FolderOrder.RanksFor(content, names)
+                    Dim sorted = If(_sortAscending,
+                                    content.OrderBy(Function(i) ranks(i)).ThenBy(Function(i) i.FileName, names),
+                                    content.OrderByDescending(Function(i) ranks(i)).ThenBy(Function(i) i.FileName, names))
+                    Return parent.Concat(folders).Concat(sorted)
                 Case Else
                     Dim sorted = If(_sortAscending,
                                     contentItems.OrderBy(Function(i) i.FileName, names),
@@ -13675,9 +13716,22 @@ Namespace ViewModels
                 Case "FileModifiedAt", "FileCreatedAt", "ExifDateTaken", "ExifDateModified",
                      "Name", "Camera", "Type", "Iso", "Rating", "Favorite"
                     Return True
+                Case "Folder"
+                    ' Bilder eines Servers liegen in keinem Ordner. Stehen nur solche da, bleibt es
+                    ' beim durchgehenden Raster.
+                    Return Items IsNot Nothing AndAlso
+                           Items.Any(Function(i) i IsNot Nothing AndAlso Not i.IsFolder AndAlso Not i.IsRemoteAsset)
                 Case Else
                     Return False
             End Select
+        End Function
+
+        ''' <summary>Das Bild, dessen Ordner fuer den Block eines Eintrags zaehlt: bei einem Stapel die
+        ''' fuehrende Aufnahme. Ein aufgeklappter Stapel ueber mehrere Ordner steht beisammen und
+        ''' braeche seinen Block sonst fast je Bild. Nur fuer die Anzeige: beim Sortieren steht am
+        ''' Element noch der Stapel des vorigen Laufs.</summary>
+        Private Shared Function FolderGroupItem(item As ImageItem) As ImageItem
+            Return If(item.Stack?.LeadShot?.Primary, item)
         End Function
 
         ''' <summary>Der Gruppenschluessel eines Eintrags. Ordner bilden immer eine eigene erste Gruppe:
@@ -13708,6 +13762,8 @@ Namespace ViewModels
                     Return "rating:" & item.Rating.ToString(Globalization.CultureInfo.InvariantCulture)
                 Case "Favorite"
                     Return If(item.IsFavorite, "fav:1", "fav:0")
+                Case "Folder"
+                    Return "dir:" & FolderOrder.KeyOf(FolderGroupItem(item))
                 Case Else
                     Return "all"
             End Select
@@ -13755,6 +13811,8 @@ Namespace ViewModels
                     Return String.Format(Globalization.CultureInfo.CurrentUICulture, LocalizationService.T("{0} Sterne"), item.Rating)
                 Case "Favorite"
                     Return If(item.IsFavorite, LocalizationService.T("Favoriten"), LocalizationService.T("Kein Favorit"))
+                Case "Folder"
+                    Return FolderOrder.TitleOf(FolderGroupItem(item))
                 Case Else
                     Return ""
             End Select
@@ -13867,8 +13925,16 @@ Namespace ViewModels
                     If Items(i).IsSelectableEntry Then countable += 1
                 Next
 
-                entries.Add(ImageItem.CreateGroupHeader(GroupTitleFor(Items(groupStart)),
-                                                        GroupCountText(Items(groupStart).IsFolder, countable)))
+                Dim firstItem = Items(groupStart)
+                Dim pathText = ""
+                Dim fullPath = ""
+                If _sortMode = "Folder" AndAlso Not firstItem.IsFolder AndAlso Not IsSimilarView Then
+                    ' Mit einbezogenen Unterordnern zaehlt der Pfad ab dem geoeffneten Ordner.
+                    pathText = FolderOrder.DisplayPathOf(FolderGroupItem(firstItem), If(StacksAcrossFolders, _currentFolder, ""))
+                    fullPath = FolderOrder.FolderOf(FolderGroupItem(firstItem))
+                End If
+                entries.Add(ImageItem.CreateGroupHeader(GroupTitleFor(firstItem),
+                                                        GroupCountText(firstItem.IsFolder, countable), pathText, fullPath))
                 _groupLayoutItemIndex.Add(-1)
                 For i = groupStart To groupEnd
                     entryOfItem(i) = entries.Count

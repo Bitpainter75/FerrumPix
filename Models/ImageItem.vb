@@ -311,6 +311,12 @@ Namespace Models
         ''' <summary>Zweite Zeile der Gruppenkopfzeile, etwa "24 Bilder".</summary>
         Public Property GroupCountText As String
 
+        ''' <summary>Der Pfad neben der Beschriftung, nur bei der Sortierung nach Ordner; sonst leer.</summary>
+        Public Property GroupPathText As String
+
+        ''' <summary>Der ganze Pfad des Ordners als Tooltip der Kopfzeile. Nothing heisst kein Tooltip.</summary>
+        Public Property GroupToolTip As PlainToolTip
+
         Public ReadOnly Property IsSelectableEntry As Boolean
             Get
                 Return Not IsParentFolderEntry AndAlso Not IsGroupHeader
@@ -2520,11 +2526,14 @@ Namespace Models
 
         ''' <summary>Kopfzeile einer Gruppe fuer die Gruppenansicht. Bewusst OHNE Dateipfad: der
         ''' Eintrag darf nie in einen Weg geraten, der eine Datei erwartet.</summary>
-        Public Shared Function CreateGroupHeader(title As String, countText As String) As ImageItem
+        Public Shared Function CreateGroupHeader(title As String, countText As String,
+                                                 Optional pathText As String = "", Optional toolTip As String = "") As ImageItem
             Dim item As New ImageItem()
             item.IsGroupHeader = True
             item.GroupTitle = If(title, "")
             item.GroupCountText = If(countText, "")
+            item.GroupPathText = If(pathText, "")
+            item.GroupToolTip = If(String.IsNullOrEmpty(toolTip), Nothing, New PlainToolTip(toolTip))
             item.FileName = If(title, "")
             Return item
         End Function

@@ -39,7 +39,13 @@
   Each one becomes a button of its own, in the editor and in the viewer, and is still there after a restart. Right-click
   a button to remove it.
 
+- **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
+  with its name and path. Search results from the whole catalog show at a glance where the pictures are.
+
 ### Fixes
+
+- **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
+  after changing the sort order or a filter could show the pictures of the folder you had just left.
 
 - **Edits that cannot be read are no longer lost or skipped silently.** If the *.fpxmp* file next to a picture is damaged,
   cannot be reached or comes from a newer version of FerrumPix, FerrumPix never deletes or overwrites it. Batch
