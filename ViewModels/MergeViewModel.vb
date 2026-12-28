@@ -3816,8 +3816,10 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Zieht den angefassten Griff; die Maske zeigt das Ergebnis sofort. Mit
-        ''' <paramref name="snap"/> rastet die Drehung eines linearen Verlaufs wie im Editor.</summary>
-        Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double, Optional snap As Boolean = False)
+        ''' <paramref name="snap"/> rastet die Drehung eines linearen Verlaufs, mit
+        ''' <paramref name="bothBorders"/> wandern beide Grenzlinien gegengleich, wie im Editor.</summary>
+        Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double, Optional snap As Boolean = False,
+                                            Optional bothBorders As Boolean = False)
             ' Die Griffe zeigt nur die gewaehlte Aufnahme; nach einem Wechsel ruht der Zug.
             If _gradientHandle < 0 OrElse _selectedRow IsNot _gradientRow Then Return
             Dim row = _gradientRow
@@ -3826,7 +3828,7 @@ Namespace ViewModels
             Dim geo = GradientGeometry
             If component Is Nothing OrElse geo Is Nothing Then Return
             If _linearGradientDrag IsNot Nothing Then
-                If Not _linearGradientDrag.Apply(component, xPercent, yPercent, snap) Then Return
+                If Not _linearGradientDrag.Apply(component, xPercent, yPercent, snap, bothBorders) Then Return
             Else
                 Select Case _gradientHandle
                     Case MaskGradientHandles.SqueezeHandleIndex

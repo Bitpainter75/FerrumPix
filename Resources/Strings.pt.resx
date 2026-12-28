@@ -4471,8 +4471,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>Suaviza a borda da máscara ao longo do número de píxeis indicado (0 = borda dura)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>Quanto o gradiente esvanece entre efeito pleno e nulo. Pequeno = borda dura, grande = suave em todo o percurso</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>Quanto o gradiente esvanece entre efeito pleno e nulo. Pequeno = borda dura, grande = suave em todo o percurso. ALT ao arrastar uma linha de limite move juntas as duas linhas de um gradiente linear, o centro fica no lugar</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>Relação entre os dois semieixos: 1,00 é um círculo; abaixo disso a elipse achata</value>
@@ -15826,5 +15826,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>Efeito total no centro, que desvanece igualmente para os dois lados. Ao arrastar, o ponto inicial é o centro</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (ao arrastar uma linha de limite)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>ALT ao arrastar uma linha de limite move juntas as duas linhas de um gradiente linear, o centro fica no lugar</value>
   </data>
 </root>

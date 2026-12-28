@@ -9,8 +9,9 @@
   brush center crosses one. Where the subject changes color abruptly, start a new stroke there.
 - **The linear gradient mask has lines across the whole picture.** Drag one of the two dashed lines anywhere along
   its length to move that edge of the gradient, the dotted middle line or one of its two round points to rotate it
-  (SHIFT locks the angle), and the area in between to move it. The *Angle* slider now rotates around the middle as well. The same in the workspace for HDR,
-  focus stacking and panorama.
+  (SHIFT locks the angle), and the area in between to move it. Press ALT while dragging a dashed line to move both
+  together. The *Angle* slider now rotates around the middle as well. The same in the workspace for HDR, focus stacking
+  and panorama.
 - **Linear gradients that fade to both sides.** Turn on *Both sides* for a strip with the full effect in the middle, for
   example along a horizon or a path. It also works on gradients you already have.
 - **Select subject is faster and needs far less memory.** This needs the updated model: press "Update" next to it in

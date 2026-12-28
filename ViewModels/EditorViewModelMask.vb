@@ -3653,8 +3653,10 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Zieht den angefassten Griff. Ohne Griff (frisch aufgezogener Verlauf) wandert der
-        ''' Endpunkt - das ist derselbe Weg wie beim Aufziehen.</summary>
-        Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double, rasten As Boolean)
+        ''' Endpunkt - das ist derselbe Weg wie beim Aufziehen. Mit <paramref name="bothBorders"/>
+        ''' (ALT) zieht eine Grenzlinie die andere gegengleich mit.</summary>
+        Public Sub UpdateGradientHandleDrag(xPercent As Double, yPercent As Double, rasten As Boolean,
+                                            Optional bothBorders As Boolean = False)
             If Not _gradientDragActive Then Return
             If _gradientHandle < 0 Then
                 UpdateGradientMaskDrag(xPercent, yPercent, rasten)
@@ -3669,7 +3671,7 @@ Namespace ViewModels
             If _linearGradientDrag IsNot Nothing Then
                 Dim pointer = DisplayToSourcePoint(xPercent, yPercent, allowOutside:=True)
                 If Not pointer.HasValue OrElse
-                   Not _linearGradientDrag.Apply(component, pointer.Value.X, pointer.Value.Y, rasten) Then Return
+                   Not _linearGradientDrag.Apply(component, pointer.Value.X, pointer.Value.Y, rasten, bothBorders) Then Return
                 ' Der Zug an einer Grenzlinie aendert den Uebergang; der naechste Verlauf beginnt damit,
                 ' wie nach dem Regler.
                 If _gradientHandle <> MaskGradientHandles.MoveHandle AndAlso _gradientHandle <> MaskGradientHandles.RotateHandle Then

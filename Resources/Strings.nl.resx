@@ -4470,8 +4470,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>Laat de maskerrand over het opgegeven aantal beeldpixels zacht uitlopen (0 = harde rand)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>Hoe ver het verloop tussen volledige en geen werking uitloopt. Klein = harde rand, groot = zacht over het hele traject</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>Hoe ver het verloop tussen volledige en geen werking uitloopt. Klein = harde rand, groot = zacht over het hele traject. ALT tijdens het slepen van een grenslijn verplaatst beide lijnen van een lineair verloop samen, het midden blijft staan</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>Verhouding van de twee halve assen: 1,00 is een cirkel, daaronder wordt de ellips vlak</value>
@@ -15867,5 +15867,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>Volledig effect in het midden, dat naar beide kanten even ver uitloopt. Bij het slepen is het beginpunt het midden</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (tijdens het slepen van een grenslijn)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>ALT tijdens het slepen van een grenslijn verplaatst beide lijnen van een lineair verloop samen, het midden blijft staan</value>
   </data>
 </root>

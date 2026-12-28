@@ -16,7 +16,7 @@
         <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
             <TextBlock Text="Übergang" Foreground="{DynamicResource FP.Text.Secondary}"
                        VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}"
-                       ToolTip.Tip="Wie weit der Verlauf zwischen voller und keiner Wirkung ausläuft. Klein = harte Kante, gross = sanft über die ganze Strecke" />
+                       ToolTip.Tip="Wie weit der Verlauf zwischen voller und keiner Wirkung ausläuft. Klein = harte Kante, gross = sanft über die ganze Strecke. ALT beim Ziehen einer Grenzlinie bewegt beide Linien eines linearen Verlaufs gemeinsam, die Mitte bleibt stehen" />
             <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100"
                                DefaultValue="50"
                                Value="{Binding GradientFeatherPercent}" Margin="0,0" />

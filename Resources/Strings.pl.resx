@@ -4470,8 +4470,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>Wtapia krawędź maski na podanej liczbie pikseli obrazu (0 = twarda krawędź)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>Jak daleko gradient przechodzi od pełnego działania do zerowego. Mało = twarda krawędź, dużo = łagodnie na całej długości</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>Jak daleko gradient przechodzi od pełnego działania do zerowego. Mało = twarda krawędź, dużo = łagodnie na całej długości. ALT przy przeciąganiu linii granicznej przesuwa razem obie linie gradientu liniowego, środek zostaje na miejscu</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>Stosunek obu półosi: 1,00 to koło, poniżej elipsa staje się płaska</value>
@@ -15867,5 +15867,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>Pełny efekt pośrodku, zanikający równie daleko w obie strony. Podczas przeciągania punkt początkowy jest środkiem</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (przy przeciąganiu linii granicznej)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>ALT przy przeciąganiu linii granicznej przesuwa razem obie linie gradientu liniowego, środek zostaje na miejscu</value>
   </data>
 </root>

@@ -4472,8 +4472,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>Adoucit le bord du masque sur le nombre de pixels indiqué (0 = bord net)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>Sur quelle distance le dégradé passe de l’effet plein à nul. Petit = bord net, grand = doux sur tout le trajet</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>Sur quelle distance le dégradé passe de l’effet plein à nul. Petit = bord net, grand = doux sur tout le trajet. ALT en faisant glisser une ligne de limite déplace ensemble les deux lignes d’un dégradé linéaire, le milieu reste en place</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>Rapport des deux demi-axes : 1,00 correspond à un cercle, en dessous l’ellipse s’aplatit</value>
@@ -15827,5 +15827,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>Effet complet au centre, qui s’estompe à égale distance des deux côtés. Lors du tracé, le point de départ est le centre</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (en faisant glisser une ligne de limite)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>ALT en faisant glisser une ligne de limite déplace ensemble les deux lignes d’un dégradé linéaire, le milieu reste en place</value>
   </data>
 </root>

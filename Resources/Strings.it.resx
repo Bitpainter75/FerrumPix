@@ -4472,8 +4472,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>Sfuma il bordo della maschera sul numero di pixel indicato (0 = bordo netto)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>Quanto la sfumatura passa da effetto pieno a nullo. Piccolo = bordo netto, grande = morbido su tutto il percorso</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>Quanto la sfumatura passa da effetto pieno a nullo. Piccolo = bordo netto, grande = morbido su tutto il percorso. ALT durante il trascinamento di una linea di confine sposta insieme entrambe le linee di una sfumatura lineare, il centro resta fermo</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>Rapporto tra i due semiassi: 1,00 è un cerchio, sotto l’ellisse si appiattisce</value>
@@ -15827,5 +15827,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>Effetto pieno al centro, che sfuma in egual misura su entrambi i lati. Durante il trascinamento il punto iniziale è il centro</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (durante il trascinamento di una linea di confine)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>ALT durante il trascinamento di una linea di confine sposta insieme entrambe le linee di una sfumatura lineare, il centro resta fermo</value>
   </data>
 </root>

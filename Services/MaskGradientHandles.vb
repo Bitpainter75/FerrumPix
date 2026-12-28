@@ -540,10 +540,12 @@ Namespace Services
 
         Private ReadOnly _handle As Integer
         Private ReadOnly _width As Integer, _height As Integer
-        Private ReadOnly _startX As Double, _startY As Double, _endX As Double, _endY As Double
-        Private ReadOnly _share As Double
+        Private _startX As Double, _startY As Double, _endX As Double, _endY As Double
+        Private _share As Double
         Private ReadOnly _twoSided As Boolean
-        Private ReadOnly _grabX As Double, _grabY As Double
+        Private _grabX As Double, _grabY As Double
+        Private _lastX As Double, _lastY As Double
+        Private _bothBorders As Boolean
         Private ReadOnly _brushLeft As Integer, _brushTop As Integer, _brushRight As Integer, _brushBottom As Integer
 
         ''' <summary><paramref name="grabXPercent"/> und <paramref name="grabYPercent"/>: der Druckpunkt
@@ -553,27 +555,45 @@ Namespace Services
             _handle = handle
             _width = sourceWidth
             _height = sourceHeight
-            _startX = component.GradientStartXPercent / 100.0 * sourceWidth
-            _startY = component.GradientStartYPercent / 100.0 * sourceHeight
-            _endX = component.GradientEndXPercent / 100.0 * sourceWidth
-            _endY = component.GradientEndYPercent / 100.0 * sourceHeight
-            _share = MaskGradientHandles.TransitionShare(component.GradientFeatherPercent)
             _twoSided = component.GradientTwoSided
-            _grabX = grabXPercent / 100.0 * sourceWidth
-            _grabY = grabYPercent / 100.0 * sourceHeight
+            _lastX = grabXPercent / 100.0 * sourceWidth
+            _lastY = grabYPercent / 100.0 * sourceHeight
+            StartFrom(component)
             _brushLeft = component.BrushLeft
             _brushTop = component.BrushTop
             _brushRight = component.BrushRight
             _brushBottom = component.BrushBottom
         End Sub
 
-        ''' <summary>Setzt den Verlauf auf den Zeiger (Prozent der Quelle). False, wenn sich daraus nichts
-        ''' ergibt; der Bestandteil bleibt dann unberuehrt.</summary>
-        Public Function Apply(component As MaskComponent, xPercent As Double, yPercent As Double, snap As Boolean) As Boolean
+        ''' <summary>Von hier an zaehlt der Zug: der Stand des Verlaufs und die letzte Zeigerstelle.</summary>
+        Private Sub StartFrom(component As MaskComponent)
+            _startX = component.GradientStartXPercent / 100.0 * _width
+            _startY = component.GradientStartYPercent / 100.0 * _height
+            _endX = component.GradientEndXPercent / 100.0 * _width
+            _endY = component.GradientEndYPercent / 100.0 * _height
+            _share = MaskGradientHandles.TransitionShare(component.GradientFeatherPercent)
+            _grabX = _lastX
+            _grabY = _lastY
+        End Sub
+
+        ''' <summary>Setzt den Verlauf auf den Zeiger (Prozent der Quelle). Mit
+        ''' <paramref name="bothBorders"/> (ALT) wandern beim einseitigen Verlauf beide Grenzlinien
+        ''' gegengleich, die Mitte bleibt. Es darf sich mitten im Zug aendern: der zaehlt dann vom
+        ''' erreichten Stand aus weiter, sonst spraenge die andere Linie. False, wenn sich nichts ergibt;
+        ''' der Bestandteil bleibt dann unberuehrt.</summary>
+        Public Function Apply(component As MaskComponent, xPercent As Double, yPercent As Double, snap As Boolean,
+                              Optional bothBorders As Boolean = False) As Boolean
+            If component Is Nothing Then Return False
+            If bothBorders <> _bothBorders Then
+                _bothBorders = bothBorders
+                If Not _twoSided AndAlso (_handle = MaskGradientHandles.StartHandle OrElse _handle = MaskGradientHandles.EndHandle) Then StartFrom(component)
+            End If
+            _lastX = xPercent / 100.0 * _width
+            _lastY = yPercent / 100.0 * _height
             Dim dx = _endX - _startX, dy = _endY - _startY
             Dim axisLength = Math.Sqrt(dx * dx + dy * dy)
-            If component Is Nothing OrElse _width <= 0 OrElse _height <= 0 OrElse axisLength < 0.001 Then Return False
-            Dim x = xPercent / 100.0 * _width, y = yPercent / 100.0 * _height
+            If _width <= 0 OrElse _height <= 0 OrElse axisLength < 0.001 Then Return False
+            Dim x = _lastX, y = _lastY
             Dim ex = dx / axisLength, ey = dy / axisLength
             Dim mx = If(_twoSided, _startX, (_startX + _endX) / 2.0), my = If(_twoSided, _startY, (_startY + _endY) / 2.0)
             If _twoSided AndAlso _handle <> MaskGradientHandles.RotateHandle AndAlso _handle <> MaskGradientHandles.MoveHandle Then
@@ -587,7 +607,10 @@ Namespace Services
                     Dim way = (x - _grabX) * ex + (y - _grabY) * ey
                     Dim near = -axisLength * _share / 2.0, far = axisLength * _share / 2.0
                     Dim minimum = axisLength * MaskGradientHandles.MinTransitionShare
-                    If _handle = MaskGradientHandles.StartHandle Then
+                    If _bothBorders Then
+                        far = Math.Max(far + If(_handle = MaskGradientHandles.EndHandle, way, -way), minimum / 2.0)
+                        near = -far
+                    ElseIf _handle = MaskGradientHandles.StartHandle Then
                         near = Math.Min(near + way, far - minimum)
                     Else
                         far = Math.Max(far + way, near + minimum)

@@ -537,6 +537,10 @@
                                 <TextBlock Grid.Column="1" Text="STRG hält die Richtung des ersten kleinen Zuges; ALT malt horizontal, SHIFT vertikal. Gilt für Malen, Radierer, Masken- und Auswahlpinsel sowie Reparatur und Verwischen; beim Stempel nur STRG (ALT setzt dort die Quelle)." FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </Grid>
                             <Grid ColumnDefinitions="230,*" ColumnSpacing="12">
+                                <TextBlock Text="ALT (beim Ziehen einer Grenzlinie)" Tag="MacOption" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Column="1" Text="ALT beim Ziehen einer Grenzlinie bewegt beide Linien eines linearen Verlaufs gemeinsam, die Mitte bleibt stehen" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="230,*" ColumnSpacing="12">
                                 <TextBlock Text="Pfeiltasten" Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                 <TextBlock Grid.Column="1" Text="Objekt verschieben (SHIFT: größere Schritte)" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </Grid>

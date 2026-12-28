@@ -4470,8 +4470,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>मास्क के किनारे को दी गई छवि पिक्सेल संख्या तक फीका करता है (0 = कठोर किनारा)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>प्रवणता पूरे असर और बिना असर के बीच कितनी दूर तक फीकी पड़ती है। छोटा = कठोर किनारा, बड़ा = पूरे विस्तार में कोमल</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>प्रवणता पूरे असर और बिना असर के बीच कितनी दूर तक फीकी पड़ती है। छोटा = कठोर किनारा, बड़ा = पूरे विस्तार में कोमल। सीमा रेखा खींचते समय ALT रैखिक प्रवणता की दोनों रेखाओं को एक साथ हिलाता है, मध्य अपनी जगह रहता है</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>दोनों अर्धअक्षों का अनुपात: 1.00 एक वृत्त है, उससे कम पर दीर्घवृत्त चपटा होता जाता है</value>
@@ -15871,5 +15871,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>बीच में पूरा प्रभाव, दोनों ओर समान दूरी तक फीका पड़ता है। खींचते समय आरंभ बिंदु ही मध्य होता है</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (सीमा रेखा खींचते समय)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>सीमा रेखा खींचते समय ALT रैखिक प्रवणता की दोनों रेखाओं को एक साथ हिलाता है, मध्य अपनी जगह रहता है</value>
   </data>
 </root>

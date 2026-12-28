@@ -4470,8 +4470,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>Toner maskens kant ud over det angivne antal billedpixel (0 = hård kant)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>Hvor langt forløbet går mellem fuld og ingen virkning. Lille = hård kant, stor = blødt over hele strækningen</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>Hvor langt forløbet går mellem fuld og ingen virkning. Lille = hård kant, stor = blødt over hele strækningen. ALT, mens du trækker en grænselinje, flytter begge linjer i et lineært forløb sammen, midten bliver stående</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>Forholdet mellem de to halvakser: 1,00 er en cirkel, derunder bliver ellipsen flad</value>
@@ -15867,5 +15867,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>Fuld virkning i midten, som toner lige langt ud til begge sider. Når du trækker, er startpunktet midten</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (når du trækker en grænselinje)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>ALT, mens du trækker en grænselinje, flytter begge linjer i et lineært forløb sammen, midten bliver stående</value>
   </data>
 </root>

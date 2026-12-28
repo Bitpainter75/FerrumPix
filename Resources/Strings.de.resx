@@ -4472,8 +4472,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>Lässt den Maskenrand über die angegebene Anzahl Bildpixel weich auslaufen (0 = harte Kante)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>Wie weit der Verlauf zwischen voller und keiner Wirkung ausläuft. Klein = harte Kante, gross = sanft über die ganze Strecke</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>Wie weit der Verlauf zwischen voller und keiner Wirkung ausläuft. Klein = harte Kante, gross = sanft über die ganze Strecke. ALT beim Ziehen einer Grenzlinie bewegt beide Linien eines linearen Verlaufs gemeinsam, die Mitte bleibt stehen</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>Verhältnis der beiden Halbachsen: 1,00 ist ein Kreis, darunter wird die Ellipse flach</value>
@@ -15845,5 +15845,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>Volle Wirkung in der Mitte, nach beiden Seiten gleich weit auslaufend. Beim Aufziehen ist der Startpunkt die Mitte</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (beim Ziehen einer Grenzlinie)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>ALT beim Ziehen einer Grenzlinie bewegt beide Linien eines linearen Verlaufs gemeinsam, die Mitte bleibt stehen</value>
   </data>
 </root>

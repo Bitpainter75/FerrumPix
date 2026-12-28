@@ -4212,7 +4212,8 @@ Namespace Views
                 Dim gPos = ClampPointToRect(e.GetPosition(canvas), imageRect)
                 vm.UpdateGradientHandleDrag((gPos.X - imageRect.Left) / imageRect.Width * 100.0,
                                             (gPos.Y - imageRect.Top) / imageRect.Height * 100.0,
-                                            e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                                            e.KeyModifiers.HasFlag(KeyModifiers.Shift),
+                                            bothBorders:=e.KeyModifiers.HasFlag(KeyModifiers.Alt))
                 e.Handled = True
                 Return
             End If

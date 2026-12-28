@@ -602,7 +602,8 @@ Namespace Views
             If _handleViewport Is viewport Then
                 Dim point = ImagePointAt(viewport, e.GetPosition(viewport))
                 If point.HasValue Then _model.UpdateGradientHandleDrag(point.Value.X * 100.0, point.Value.Y * 100.0,
-                                                                              e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                                                                              e.KeyModifiers.HasFlag(KeyModifiers.Shift),
+                                                                              bothBorders:=e.KeyModifiers.HasFlag(KeyModifiers.Alt))
             End If
             UpdateBrushMark(viewport, e)
             If _dragViewport Is viewport Then

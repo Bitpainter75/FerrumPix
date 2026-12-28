@@ -4472,8 +4472,8 @@
   <data name="L_sst_den_Maskenrand_ber_die_angegebene_Anzahl_B_54f093a8" xml:space="preserve">
     <value>Suaviza el borde de la máscara a lo largo del número de píxeles indicado (0 = borde duro)</value>
   </data>
-  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__ed5c5e3b" xml:space="preserve">
-    <value>Cuánto se desvanece el degradado entre efecto pleno y nulo. Pequeño = borde duro, grande = suave en todo el recorrido</value>
+  <data name="Wie_weit_der_Verlauf_zwischen_voller_und_keiner__a0167c00" xml:space="preserve">
+    <value>Cuánto se desvanece el degradado entre efecto pleno y nulo. Pequeño = borde duro, grande = suave en todo el recorrido. ALT al arrastrar una línea límite mueve a la vez las dos líneas de un degradado lineal, el centro se queda en su sitio</value>
   </data>
   <data name="Verh_ltnis_der_beiden_Halbachsen_1_00_ist_ein_Kr_b5f6ec44" xml:space="preserve">
     <value>Relación entre los dos semiejes: 1,00 es un círculo; por debajo la elipse se aplana</value>
@@ -15827,5 +15827,11 @@
   </data>
   <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
     <value>Efecto completo en el centro, que se desvanece por igual hacia ambos lados. Al trazarlo, el punto inicial es el centro</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_2af053a5" xml:space="preserve">
+    <value>ALT (al arrastrar una línea límite)</value>
+  </data>
+  <data name="ALT_beim_Ziehen_einer_Grenzlinie_bewegt_beide_Li_125eafa3" xml:space="preserve">
+    <value>ALT al arrastrar una línea límite mueve a la vez las dos líneas de un degradado lineal, el centro se queda en su sitio</value>
   </data>
 </root>
