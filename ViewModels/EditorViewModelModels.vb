@@ -1616,6 +1616,8 @@ Namespace ViewModels
             Dim edge = _subjectEdgePixels, umfang = _subjectExtentPixels, koernung = _motivKoernung
             Dim maskSource = SubjectMaskForTests
             Dim boxMaskSource = SubjectBoxMaskForTests
+            ' Gilt der Auftrag unterwegs nicht mehr, hoert die Kantenrechnung auf.
+            Dim isStale As Func(Of Boolean) = Function() Not IsSubjectRequestCurrent(requestGeneration)
             Dim fullSize = GetAnnotationDisplayPixelSize()
             Dim fullW = fullSize.Width, fullH = fullSize.Height
             ' Mit genau einer markierten Ebene zaehlt nur, was auf ihr liegt: das Modell sieht die
@@ -1653,16 +1655,25 @@ Namespace ViewModels
                         hatStand = True
                         Continue For
                     End If
-                    Dim points = objekte(i).Points.ToList()
-                    Dim box = objekte(i).Box
+                    Dim subject = objekte(i)
+                    Dim points = subject.Points.ToList()
+                    Dim box = subject.Box
                     Dim mask = Await Task.Run(Function()
-                                                  Dim subjectMask As SKBitmap
-                                                  If box.HasValue Then
+                                                  Dim subjectMask As SKBitmap = Nothing
+                                                  If maskSource Is Nothing AndAlso boxMaskSource Is Nothing Then
+                                                      subjectMask = subject.RememberedMask(einbettung, edge, umfang, koernung)
+                                                  End If
+                                                  If subjectMask IsNot Nothing Then
+                                                      ' Schon gerechnet: beim naechsten Gegenstand muss kein frueherer noch einmal laufen.
+                                                  ElseIf box.HasValue Then
                                                       subjectMask = If(boxMaskSource IsNot Nothing, boxMaskSource(box.Value),
-                                                                       SubjectMaskService.MaskForBox(einbettung, box.Value, edge, umfang, koernung))
+                                                                       SubjectMaskService.MaskForBox(einbettung, box.Value, edge, umfang, koernung, isStale))
                                                   Else
                                                       subjectMask = If(maskSource IsNot Nothing, maskSource(points),
-                                                                       SubjectMaskService.MaskFor(einbettung, points, edge, umfang, koernung))
+                                                                       SubjectMaskService.MaskFor(einbettung, points, edge, umfang, koernung, isStale))
+                                                  End If
+                                                  If maskSource Is Nothing AndAlso boxMaskSource Is Nothing Then
+                                                      subject.Remember(subjectMask, einbettung, edge, umfang, koernung)
                                                   End If
                                                   If subjectMask Is Nothing OrElse confinePlan Is Nothing Then Return subjectMask
                                                   Dim ignored As SKRectI
@@ -1747,11 +1758,8 @@ Namespace ViewModels
                     Return outcome
                 End If
 
-                ' KEIN AUTOMATISCHES ANLEGEN AN DIE KANTEN. Ein Fuehrungsfilter im Saum um die
-                ' Grenze lief hier eine Fassung lang von selbst; er holte keine Haare und Zweige,
-                ' verschob aber die Grenze und machte sie unruhiger (Messung in
-                ' Plaene/KI_MASKEN_HIMMEL_MOTIV_HAAR.md). Fuer feine Kanten bleibt der Knopf
-                ' "Kante verfeinern".
+                ' Die Kante ist hier schon an das Bild angelegt, je Gegenstand und vor dem Verrechnen
+                ' (SubjectMaskEdges). Einzelne Haare holt das nicht, dafuer bleibt "Kante verfeinern".
                 ApplySelectionCandidate(combined, combinedRect, "MagicWand", Nothing, Nothing,
                                         isMask:=isMask, forceNew:=True)
                 MarkSubjectSelectionApplied()
@@ -1853,7 +1861,7 @@ Namespace ViewModels
                                 Using fertig = ImageProcessor.RenderDisplayImage(sourcePath, rezept, workingImage)
                                     If fertig Is Nothing Then Return Nothing
                                     If encodeSource IsNot Nothing Then Return encodeSource(fertig)
-                                    Return SubjectMaskService.Kodiere(fertig)
+                                    Return SubjectMaskService.Kodiere(fertig, alignEdges:=True)
                                 End Using
                             End Function)
                     Finally

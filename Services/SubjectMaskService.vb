@@ -62,11 +62,16 @@ Namespace Services
             Public Property Massstab As Double
             Public Property SourceWidth As Integer
             Public Property SourceHeight As Integer
+            ''' <summary>Das Bild selbst, an dem die Kante der Maske ausgerichtet wird. Nothing: die Maske bleibt,
+            ''' wie das Modell sie liefert.</summary>
+            Friend Property Guide As SubjectEdgeGuide
         End Class
 
         ''' <summary>Bild einmal durch den Kodierer. Teuer - das Ergebnis gehoert gemerkt.
         ''' Nothing, wenn die Funktion nicht verfuegbar ist oder das Modell nicht laeuft.</summary>
-        Public Shared Function Kodiere(image As SKBitmap) As Einbettung
+        ''' <param name="alignEdges">Das Bild mitmerken, damit jede Maske daraus ihre Kante an ihm ausrichtet
+        ''' (<see cref="SubjectMaskEdges"/>). Kostet drei Bytes je Bildpunkt, solange die Einbettung lebt.</param>
+        Public Shared Function Kodiere(image As SKBitmap, Optional alignEdges As Boolean = False) As Einbettung
             If image Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return Nothing
             ' Nur ob es das Modell gibt: eine Sitzung in der Hand hielte den Speicher der Karte fest, den
             ' RunWithProcessorFallback unten vielleicht erst freigeben muss.
@@ -98,7 +103,7 @@ Namespace Services
             Try
                 Dim input = New List(Of NamedOnnxValue) From {
                     NamedOnnxValue.CreateFromTensor("image", tensor)}
-                Return AiModelService.RunWithProcessorFallback(EncoderFile,
+                Dim encoded = AiModelService.RunWithProcessorFallback(EncoderFile,
                     Function(loaded) As Einbettung
                         ' Geprueft VOR dem Merken: eine unbrauchbare Einbettung verdirbt sonst jeden
                         ' Klick in diesem Bild. Lauter Nullen kommen als Einbettung nicht vor, auch nicht
@@ -112,6 +117,8 @@ Namespace Services
                                                         .SourceWidth = image.Width, .SourceHeight = image.Height}
                         End Using
                     End Function)
+                If alignEdges AndAlso encoded IsNot Nothing Then encoded.Guide = SubjectEdgeGuide.FromImage(image)
+                Return encoded
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("MotivMaske", "Kodierer: " & ex.Message)
                 Return Nothing
@@ -190,10 +197,12 @@ Namespace Services
         ''' Grob nach der Bewertung des Modells. Ein Klick ist mehrdeutig - meint man die
         ''' Jacke, die Person oder die Gruppe? Das Modell beantwortet alle drei auf einmal, und der
         ''' Nutzer waehlt aus, statt neu zu klicken.</param>
+        ''' <param name="cancelled">Wird waehrend der Kantenrechnung gefragt; bei True kommt Nothing.</param>
         Public Shared Function MaskFor(einbettung As Einbettung, points As IList(Of Point),
                                          Optional edgePixels As Double = DefaultEdgePixels,
                                          Optional extentPixels As Double = DefaultExtentPixels,
-                                         Optional grain As Integer = 2) As SKBitmap
+                                         Optional grain As Integer = 2,
+                                         Optional cancelled As Func(Of Boolean) = Nothing) As SKBitmap
             If einbettung Is Nothing OrElse einbettung.Values Is Nothing Then Return Nothing
             If points Is Nothing OrElse points.Count = 0 Then Return Nothing
 
@@ -212,7 +221,7 @@ Namespace Services
             coords(0, n, 1) = 0.0F
             labels(0, n) = -1.0F
 
-            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, points)
+            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, points, cancelled)
         End Function
 
         ''' <summary>Maske zu EINEM Rahmen, sonst wie <see cref="MaskFor"/>. Rahmen und Punkte kommen nie
@@ -223,13 +232,14 @@ Namespace Services
         Public Shared Function MaskForBox(einbettung As Einbettung, box As Box,
                                           Optional edgePixels As Double = DefaultEdgePixels,
                                           Optional extentPixels As Double = DefaultExtentPixels,
-                                          Optional grain As Integer = AutomaticGrain) As SKBitmap
+                                          Optional grain As Integer = AutomaticGrain,
+                                          Optional cancelled As Func(Of Boolean) = Nothing) As SKBitmap
             If einbettung Is Nothing OrElse einbettung.Values Is Nothing Then Return Nothing
             If box.RightPixel <= box.LeftPixel OrElse box.BottomPixel <= box.TopPixel Then Return Nothing
 
             Dim coords As DenseTensor(Of Single) = Nothing, labels As DenseTensor(Of Single) = Nothing
             BoxPrompt(box, einbettung.Massstab, coords, labels)
-            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, Nothing)
+            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, Nothing, cancelled)
         End Function
 
         ''' <summary>Der Rahmen, wie das Modell ihn erwartet: die Ecke oben links mit der Marke 2, die Ecke
@@ -253,7 +263,7 @@ Namespace Services
         Private Shared Function Decode(einbettung As Einbettung, coords As DenseTensor(Of Single),
                                        labels As DenseTensor(Of Single), edgePixels As Double,
                                        extentPixels As Double, grain As Integer,
-                                       points As IList(Of Point)) As SKBitmap
+                                       points As IList(Of Point), cancelled As Func(Of Boolean)) As SKBitmap
             Dim session = AiModelService.SessionFor(DecoderFile)
             If session Is Nothing Then Return Nothing
             Try
@@ -274,9 +284,13 @@ Namespace Services
                     Dim masks = DirectCast(result.First(Function(r) r.Name = "masks").Value, DenseTensor(Of Single))
                     Dim scoreOutput = result.FirstOrDefault(Function(r) r.Name = "iou_predictions")
                     Dim scores = If(scoreOutput Is Nothing, Nothing, TryCast(scoreOutput.Value, DenseTensor(Of Single)))
-                    Return AsAlphaImage(masks, einbettung, edgePixels, extentPixels, grain,
-                                        If(scores Is Nothing, Nothing, scores.Buffer.ToArray()), points)
+                    Dim fieldOutput = result.FirstOrDefault(Function(r) r.Name = "low_res_masks")
+                    Dim fields = If(fieldOutput Is Nothing, Nothing, TryCast(fieldOutput.Value, DenseTensor(Of Single)))
+                    Return AsAlphaImage(masks, fields, einbettung, edgePixels, extentPixels, grain,
+                                        If(scores Is Nothing, Nothing, scores.Buffer.ToArray()), points, cancelled)
                 End Using
+            Catch ex As OperationCanceledException
+                Return Nothing
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("MotivMaske", "Dekodierer: " & ex.Message)
                 Return Nothing
@@ -309,10 +323,14 @@ Namespace Services
         ''' weicher Verlauf um die Schwelle herum - eine harte Kante saehe an Haaren und Zweigen
         ''' ausgeschnitten aus, und die Maske laesst sich hinterher ohnehin mit dem Pinsel
         ''' nachbessern.</summary>
-        Private Shared Function AsAlphaImage(masks As DenseTensor(Of Single), einbettung As Einbettung,
+        ''' <param name="fields">Dieselben Rohwerte auf dem Raster, auf dem das Modell wirklich rechnet; daran
+        ''' haengt die Ausrichtung am Bild. Nothing: sie entfaellt.</param>
+        Private Shared Function AsAlphaImage(masks As DenseTensor(Of Single), fields As DenseTensor(Of Single),
+                                             einbettung As Einbettung,
                                              edgePixels As Double, extentPixels As Double,
                                              grain As Integer, scores As Single(),
-                                             points As IList(Of Point)) As SKBitmap
+                                             points As IList(Of Point),
+                                             cancelled As Func(Of Boolean)) As SKBitmap
             ' Als Feld statt als Span - siehe unten, VB kann einen Span nicht indizieren.
             Dim d = masks.Dimensions.ToArray()
             If d.Length < 2 Then Return Nothing
@@ -367,6 +385,25 @@ Namespace Services
             Dim FeatherPixels = CSng(Math.Max(0.0, Math.Min(MaxEdgePixels, edgePixels)))
             Dim GrowPixels As Single = CSng(Math.Max(-MaxExtentPixels, Math.Min(MaxExtentPixels, extentPixels)))
 
+            ' Mit dem Bild in der Hand wird die Kante daran ausgerichtet. Das rechnet immer von den
+            ' Vorgaben aus; was der Nutzer an Kante und Umfang davon abweichend eingestellt hat, kommt
+            ' danach auf die fertige Kante.
+            Dim edges As SubjectMaskEdges = Nothing
+            If einbettung.Guide IsNot Nothing AndAlso fields IsNot Nothing AndAlso
+               einbettung.Guide.Width = einbettung.SourceWidth AndAlso einbettung.Guide.Height = einbettung.SourceHeight Then
+                Dim fd = fields.Dimensions.ToArray()
+                Const layer As Integer = MaskGridEdge * MaskGridEdge
+                If fd(fd.Length - 1) = MaskGridEdge AndAlso fd(fd.Length - 2) = MaskGridEdge AndAlso fields.Length >= CLng(kanaele) * layer Then
+                    Dim values = fields.Buffer.ToArray()
+                    edges = SubjectMaskEdges.Prepare(einbettung.Guide, values, values.Length - kanaele * layer + gewaehlt * layer, points, cancelled)
+                End If
+            End If
+            Dim wantedFeather = FeatherPixels, wantedGrow = GrowPixels
+            If edges IsNot Nothing Then
+                FeatherPixels = CSng(DefaultEdgePixels)
+                GrowPixels = CSng(DefaultExtentPixels)
+            End If
+
             ' ZUERST vergroessern, DANN die Kennlinie - nicht umgekehrt.
             '
             ' Das Modell antwortet auf einem groben Raster: bei einem Bild von 1900 Punkten Breite
@@ -413,7 +450,8 @@ Namespace Services
                 weightB(x) = tx
                 weightA(x) = 1.0F - tx
             Next
-            ImageProcessor.ForEachRow(targetB, zielH,
+            If edges IsNot Nothing Then edges.FillInside(inside)
+            If edges Is Nothing Then ImageProcessor.ForEachRow(targetB, zielH,
                 Sub(y)
                 Dim fy = (y + 0.5) * sy - 0.5
                 Dim y0 = CInt(Math.Floor(fy))
@@ -535,7 +573,24 @@ Namespace Services
                 GrowPixels += 1.0F
             End If
 
-            ' SCHRITT 2: der Abstand zur Grenze, in Bildpunkten.
+            ' SCHRITT 2 und 3: der Abstand zur Grenze, darauf Umfang und Kante, beide in Bildpunkten.
+            FillByDistance(inside, targetB, zielH, GrowPixels, FeatherPixels, buffer)
+            If edges IsNot Nothing Then
+                inside = Nothing
+                core = Nothing
+                insideForCore = Nothing
+                edges.Apply(buffer)
+                AdjustRefined(buffer, targetB, zielH, wantedGrow - CSng(DefaultExtentPixels), wantedFeather)
+            End If
+            Runtime.InteropServices.Marshal.Copy(buffer, 0, large.GetPixels(), buffer.Length)
+            Return large
+        End Function
+
+        ''' <summary>Aus innen und aussen die Deckung: <paramref name="growPixels"/> weiter aussen (oder innen), mit
+        ''' einem weichen Verlauf nach aussen.</summary>
+        Private Shared Sub FillByDistance(inside As Byte(), targetB As Integer, zielH As Integer, growPixels As Single,
+                                          featherPixels As Single, buffer As Byte())
+            ' Der Abstand zur Grenze, in Bildpunkten.
             '
             ' Zwei Durchlaeufe ueber das Bild, einer vorwaerts, einer rueckwaerts, mit den Gewichten
             ' 1 fuer den geraden und Wurzel zwei fuer den schraegen Nachbarn. Das ist die uebliche
@@ -545,18 +600,17 @@ Namespace Services
             Dim dist(targetB * zielH - 1) As Single
             ' Die Grenze selbst: jeder Punkt, der einen Nachbarn der anderen Art hat, liegt auf ihr;
             ' alle anderen beginnen bei der Reichweite.
-            Dim insideForBorder = inside
             Dim borderFirst(zielH - 1) As Integer, borderLast(zielH - 1) As Integer
             ImageProcessor.ForEachRow(targetB, zielH,
                 Sub(y)
                 Dim row = y * targetB
                 Dim first = -1, last = -1
                 For x = 0 To targetB - 1
-                    Dim self = insideForBorder(row + x)
-                    Dim onBorder = (x > 0 AndAlso insideForBorder(row + x - 1) <> self) OrElse
-                                   (x < targetB - 1 AndAlso insideForBorder(row + x + 1) <> self) OrElse
-                                   (y > 0 AndAlso insideForBorder(row - targetB + x) <> self) OrElse
-                                   (y < zielH - 1 AndAlso insideForBorder(row + targetB + x) <> self)
+                    Dim self = inside(row + x)
+                    Dim onBorder = (x > 0 AndAlso inside(row + x - 1) <> self) OrElse
+                                   (x < targetB - 1 AndAlso inside(row + x + 1) <> self) OrElse
+                                   (y > 0 AndAlso inside(row - targetB + x) <> self) OrElse
+                                   (y < zielH - 1 AndAlso inside(row + targetB + x) <> self)
                     dist(row + x) = If(onBorder, 0.0F, reach)
                     If onBorder Then
                         If first < 0 Then first = x
@@ -619,28 +673,26 @@ Namespace Services
                 Next
             Next
 
-            ' SCHRITT 3: Umfang und Kante, beide in Bildpunkten.
+            ' Umfang und Kante, beide in Bildpunkten.
             '
             ' Der Verlauf laeuft NUR NACH AUSSEN: innen bleibt volle Deckung, nach aussen faellt sie
             ' ueber die eingestellte Breite auf null. Frueher sass die Kurve mittig auf der Grenze
             ' und fraß dieselbe Strecke nach innen weg - wer eine weiche Kante wollte, verlor dafuer
             ' Motiv.
-            Dim insideForCurve = inside
-            Dim grow = GrowPixels
             ImageProcessor.ForEachRow(targetB, zielH,
                 Sub(y)
                 For i = y * targetB To y * targetB + targetB - 1
                 ' Vorzeichen aus der Zugehoerigkeit, Betrag aus der Abstandsrechnung. Der halbe
                 ' Punkt Versatz ruecke die Null auf die Kante zwischen den Bildpunkten statt auf den
                 ' Bildpunkt selbst.
-                Dim signed = If(insideForCurve(i) <> 0, dist(i) + 0.5F, -(dist(i) + 0.5F)) + grow
+                Dim signed = If(inside(i) <> 0, dist(i) + 0.5F, -(dist(i) + 0.5F)) + growPixels
                 Dim sValue As Single
                 If signed >= 0.0F Then
                     sValue = 1.0F
-                ElseIf FeatherPixels <= 0.0F Then
+                ElseIf featherPixels <= 0.0F Then
                     sValue = 0.0F
                 Else
-                    Dim t = 1.0F + signed / FeatherPixels
+                    Dim t = 1.0F + signed / featherPixels
                     If t <= 0.0F Then
                         sValue = 0.0F
                     Else
@@ -652,9 +704,37 @@ Namespace Services
                 buffer(i) = CByte(Math.Max(0, Math.Min(255, CInt(Math.Round(sValue * 255.0F)))))
                 Next
                 End Sub)
-            Runtime.InteropServices.Marshal.Copy(buffer, 0, large.GetPixels(), buffer.Length)
-            Return large
-        End Function
+        End Sub
+
+        ''' <summary>Kante und Umfang des Nutzers auf eine am Bild ausgerichtete Maske. Bei den Vorgaben bleibt
+        ''' sie, wie sie ist; jede Abweichung wirkt von dort aus, ohne Sprung.</summary>
+        ''' <param name="extra">Umfang, der ueber die Vorgabe hinausgeht, negativ darunter.</param>
+        Private Shared Sub AdjustRefined(buffer As Byte(), width As Integer, height As Integer, extra As Single, featherPixels As Single)
+            Const Standard As Single = CSng(DefaultEdgePixels)
+            If featherPixels < Standard Then
+                ' Schmaler als die Vorgabe: die Rampe um die Mitte herum steiler, bei null hart.
+                Dim table(255) As Byte
+                For i = 0 To 255
+                    Dim v = i / 255.0F - 0.5F
+                    v = If(featherPixels <= 0.0F, If(i >= 128, 1.0F, 0.0F), Math.Max(0.0F, Math.Min(1.0F, v * Standard / featherPixels + 0.5F)))
+                    table(i) = CByte(Math.Round(v * 255.0F))
+                Next
+                For i = 0 To buffer.Length - 1
+                    buffer(i) = table(buffer(i))
+                Next
+            End If
+            If extra = 0.0F AndAlso featherPixels <= Standard Then Return
+            Dim inside(buffer.Length - 1) As Byte
+            For i = 0 To buffer.Length - 1
+                If buffer(i) >= 128 Then inside(i) = 1
+            Next
+            Dim moved(buffer.Length - 1) As Byte
+            ' Der Verlauf der Vorgabe sitzt mittig auf der Grenze, alles darueber hinaus laeuft nach aussen.
+            FillByDistance(inside, width, height, extra - Math.Min(featherPixels, Standard) / 2.0F, featherPixels, moved)
+            For i = 0 To buffer.Length - 1
+                buffer(i) = If(extra < 0.0F, If(featherPixels > Standard, moved(i), Math.Min(buffer(i), moved(i))), Math.Max(buffer(i), moved(i)))
+            Next
+        End Sub
 
     End Class
 

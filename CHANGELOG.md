@@ -27,6 +27,10 @@
   
 - **Object selection catches the whole object more often.** *How much to select* has a new default, *Automatic*, which
   chooses between *Middle* and *Whole* by itself. The three fixed steps are still there.
+  
+- **Objects get cleaner edges.** Selections and masks made with the *Object* tool now follow the edges in the picture,
+  with fewer steps, bumps and holes, and spill less onto the background. Fine strands of hair can still be missing;
+  *Refine edge* remains available for those.
 
 ### Fixes
 

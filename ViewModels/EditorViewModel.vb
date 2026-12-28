@@ -12364,6 +12364,44 @@ Namespace ViewModels
             ' "New", "Add", "Subtract", "Intersect" oder der Schritt "Invert" (ohne Punkte), den
             ' das Umkehren einer Auswahl aus der Objektauswahl eintraegt.
             Public CombineMode As String = "New"
+
+            ' Die Maske dieses Gegenstands. Ohne sie rechnete jeder weitere Klick alle frueheren
+            ' Gegenstaende noch einmal. In einem Stueck getauscht, zwei Auftraege koennen sich ueberholen.
+            Private _remembered As RememberedSubjectMask
+
+            ''' <summary>Die gemerkte Maske in Bildgroesse, Nothing wenn sie nicht zu diesen Werten gehoert.</summary>
+            Public Function RememberedMask(embedding As SubjectMaskService.Einbettung, edge As Double, extent As Double, grain As Integer) As SKBitmap
+                Dim kept = _remembered
+                If kept Is Nothing OrElse Not Object.ReferenceEquals(kept.Embedding, embedding) OrElse
+                   Not kept.Settings.Equals((edge, extent, grain)) Then Return Nothing
+                Dim mask = New SKBitmap(New SKImageInfo(embedding.SourceWidth, embedding.SourceHeight, SKColorType.Alpha8, SKAlphaType.Premul))
+                mask.Erase(SKColors.Transparent)
+                Dim rect = kept.Rect
+                For y = 0 To rect.Height - 1
+                    Marshal.Copy(kept.Pixels, y * rect.Width, IntPtr.Add(mask.GetPixels(), (rect.Top + y) * mask.RowBytes + rect.Left), rect.Width)
+                Next
+                Return mask
+            End Function
+
+            Public Sub Remember(mask As SKBitmap, embedding As SubjectMaskService.Einbettung, edge As Double, extent As Double, grain As Integer)
+                If mask Is Nothing Then Return
+                Dim rect = MaskRect(mask)
+                If rect.Width <= 0 OrElse rect.Height <= 0 Then Return
+                Dim pixels(rect.Width * rect.Height - 1) As Byte
+                For y = 0 To rect.Height - 1
+                    Marshal.Copy(IntPtr.Add(mask.GetPixels(), (rect.Top + y) * mask.RowBytes + rect.Left), pixels, y * rect.Width, rect.Width)
+                Next
+                _remembered = New RememberedSubjectMask With {.Pixels = pixels, .Rect = rect, .Embedding = embedding,
+                                                              .Settings = (edge, extent, grain)}
+            End Sub
+        End Class
+
+        ''' <summary>Eine fertige Objektmaske, nur ihr umschliessendes Rechteck, und wofuer sie gilt.</summary>
+        Private NotInheritable Class RememberedSubjectMask
+            Public Pixels As Byte()
+            Public Rect As SKRectI
+            Public Embedding As SubjectMaskService.Einbettung
+            Public Settings As (Edge As Double, Extent As Double, Grain As Integer)
         End Class
 
         Private ReadOnly _motivObjekte As New List(Of SubjectSelectionObject)()
