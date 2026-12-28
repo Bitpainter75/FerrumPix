@@ -15862,4 +15862,10 @@
   <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Valitsee itse vaihtoehdoista Keskitaso ja Kokonaisuus sen, joka sopii objektiin paremmin</value></data>
   <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Kehys hylättiin, valinta on sillä välin muuttunut</value></data>
   <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>Kehyksestä ei löytynyt objektia</value></data>
+  <data name="Beidseitig_2bebe90a" xml:space="preserve">
+    <value>Molemmin puolin</value>
+  </data>
+  <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
+    <value>Täysi vaikutus keskellä, häivyttyy yhtä kauas molemmille puolille. Vedettäessä alkupiste on keskikohta</value>
+  </data>
 </root>

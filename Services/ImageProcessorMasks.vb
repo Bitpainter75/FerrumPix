@@ -214,6 +214,7 @@ Namespace Services
                 ' der Kehrwert des Achsenquadrats fuer die Projektion je Pixel.
                 Dim gx0, gy0, gAchseX, gAchseY, gInvLen2 As Double
                 Dim gRadius, gEx, gEy, gRatio, gInner As Double
+                Dim gTwoSided = maskData.IsLinearGradient AndAlso maskData.GradientTwoSided
                 If maskData.IsGradient Then
                     gx0 = maskData.GradientStartXPercent / 100.0 * sourceWidth
                     gy0 = maskData.GradientStartYPercent / 100.0 * sourceHeight
@@ -346,7 +347,14 @@ Namespace Services
                             Dim t = ((sx + maskData.Left - gx0) * gAchseX + (sySource - gy0) * gAchseY) * gInvLen2
                             ' Weichheit um die Mitte: t=0,5 bleibt der Wendepunkt, gInnen ist die
                             ' Breite des Uebergangs (siehe oben).
-                            t = 0.5 + (t - 0.5) / gInner
+                            If gTwoSided Then
+                                ' Beidseitig: der Startpunkt ist die Mitte des Streifens, t der Abstand
+                                ' davon. Das Auslaufen endet auf beiden Seiten bei 1 und beginnt um
+                                ' die Breite des Uebergangs weiter innen.
+                                t = 1.0 + (Math.Abs(t) - 1.0) / gInner
+                            Else
+                                t = 0.5 + (t - 0.5) / gInner
+                            End If
                             If t <= 0.0 Then
                                 alpha = 255
                             ElseIf t >= 1.0 Then

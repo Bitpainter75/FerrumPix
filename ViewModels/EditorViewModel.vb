@@ -7076,10 +7076,13 @@ Namespace ViewModels
             _gradientFeatherPercent = 50.0
             _gradientRadiusRatio = 1.0
             _gradientInverted = False
+            _gradientTwoSided = False
             If _editingLayerMaskId = "" Then _selectionFeather = 0
             Me.RaisePropertyChanged(NameOf(GradientFeatherPercent))
             Me.RaisePropertyChanged(NameOf(GradientRadiusRatio))
             Me.RaisePropertyChanged(NameOf(GradientInverted))
+            Me.RaisePropertyChanged(NameOf(GradientTwoSided))
+            Me.RaisePropertyChanged(NameOf(ShowTwoSidedControl))
             Me.RaisePropertyChanged(NameOf(SelectionFeather))
         End Sub
 
@@ -24696,7 +24699,7 @@ Namespace ViewModels
                 $"[{i}] {If(String.IsNullOrEmpty(k.Kind), "gemalt", k.Kind)} " &
                 $"raster={If(k.HasPixelData, "ja", "-")} " &
                 $"rect={k.Left},{k.Top},{k.Right},{k.Bottom} " &
-                $"verlauf={k.GradientStartXPercent:F2}/{k.GradientStartYPercent:F2}->{k.GradientEndXPercent:F2}/{k.GradientEndYPercent:F2}"))
+                $"verlauf={k.GradientStartXPercent:F2}/{k.GradientStartYPercent:F2}->{k.GradientEndXPercent:F2}/{k.GradientEndYPercent:F2}{If(k.GradientTwoSided, " beidseitig", "")}"))
             Return $"Maske {m.Id.Substring(0, Math.Min(8, m.Id.Length))} {c.Count} Bestandteil(e): {parts}"
         End Function
 

@@ -15866,4 +15866,10 @@
   <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Orta ile Bütün arasında nesneye daha iyi uyanı kendisi seçer</value></data>
   <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Çerçeve yok sayıldı, seçim bu arada değiştirildi</value></data>
   <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>Çerçevenin içinde nesne bulunamadı</value></data>
+  <data name="Beidseitig_2bebe90a" xml:space="preserve">
+    <value>İki yana</value>
+  </data>
+  <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
+    <value>Ortada tam etki, iki yana eşit uzaklıkta söner. Sürüklerken başlangıç noktası ortadır</value>
+  </data>
 </root>

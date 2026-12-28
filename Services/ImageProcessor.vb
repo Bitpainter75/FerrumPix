@@ -6938,7 +6938,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
         Private Shared Function MaskComponentFingerprint(c As MaskComponent) As String
             Return String.Join(":", c.Mode, c.IsVisible, c.Left, c.Top, c.Right, c.Bottom, c.FeatherPixels,
                                c.Inverted, StoredPixelsFingerprint(c.StoredRaster, c.StoredPng),
-                               c.Kind, KeyPart(c.GradientStartXPercent), KeyPart(c.GradientStartYPercent),
+                               If(c.GradientTwoSided, c.Kind & "TwoSided", c.Kind), KeyPart(c.GradientStartXPercent), KeyPart(c.GradientStartYPercent),
                                KeyPart(c.GradientEndXPercent), KeyPart(c.GradientEndYPercent),
                                KeyPart(c.GradientRadiusRatio), KeyPart(c.GradientFeatherPercent),
                                c.BrushLeft, c.BrushTop, c.BrushRight, c.BrushBottom,

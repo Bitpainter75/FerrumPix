@@ -3684,6 +3684,32 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Der Schalter fuer den naechsten linearen Verlauf, wenn keiner bedient wird.</summary>
+        Private _gradientTwoSided As Boolean
+
+        ''' <summary>Der lineare Verlauf laeuft nach beiden Seiten aus, wie im Editor.</summary>
+        Public Property GradientTwoSided As Boolean
+            Get
+                Dim c = ActiveGradient()
+                Return If(c IsNot Nothing AndAlso c.IsLinearGradient, c.GradientTwoSided, _gradientTwoSided)
+            End Get
+            Set(value As Boolean)
+                _gradientTwoSided = value
+                ChangeActiveGradient(NameOf(GradientTwoSided), Function(c) MaskGradientHandles.SetTwoSided(c, value))
+                ' Der Umbau verteilt den Uebergang neu, ohne dass sich die Lage aendert.
+                RaiseGradientSettingsChanged()
+            End Set
+        End Property
+
+        ''' <summary>Den Schalter gibt es nur fuer den linearen Verlauf.</summary>
+        Public ReadOnly Property ShowTwoSidedControl As Boolean
+            Get
+                Dim c = ActiveGradient()
+                If c IsNot Nothing Then Return c.IsLinearGradient
+                Return _stageTool = MergeStageTool.MaskLinear
+            End Get
+        End Property
+
         Public Property GradientInverted As Boolean
             Get
                 Dim c = ActiveGradient()
@@ -3747,6 +3773,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GradientFeatherPercent))
             Me.RaisePropertyChanged(NameOf(GradientRadiusRatio))
             Me.RaisePropertyChanged(NameOf(GradientInverted))
+            Me.RaisePropertyChanged(NameOf(GradientTwoSided))
+            Me.RaisePropertyChanged(NameOf(ShowTwoSidedControl))
             Me.RaisePropertyChanged(NameOf(GradientAngleDegrees))
             Me.RaisePropertyChanged(NameOf(GradientGeometry))
             Me.RaisePropertyChanged(NameOf(ShowMaskEdgeRefine))
@@ -4205,7 +4233,7 @@ Namespace ViewModels
             Select Case _stageTool
                 Case MergeStageTool.MaskLinear
                     If Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
-                    Return MergeMaskSources.GradientComponent("Linear", a.X, a.Y, b.X, b.Y, _maskCombineMode)
+                    Return MergeMaskSources.GradientComponent("Linear", a.X, a.Y, b.X, b.Y, _maskCombineMode, twoSided:=GradientTwoSided)
                 Case MergeStageTool.MaskRadial
                     If Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) < 0.002 Then Return Nothing
                     Return MergeMaskSources.GradientComponent("Radial", a.X, a.Y, b.X, b.Y, _maskCombineMode)

@@ -5,7 +5,8 @@
     <!-- Die Regler des bedienten Verlaufs (Uebergang, Stauchung, Winkel, Umkehren), gemeinsam fuer das
          Maskenpanel des Editors und die Masken je Aufnahme der Arbeitsflaeche zum Zusammenfuegen. Beide
          ViewModels bieten dieselben Eigenschaften an: HasSelectedGradientMask, GradientFeatherPercent,
-         ShowRadialRatioControl, GradientRadiusRatio, GradientAngleDegrees, GradientInverted. -->
+         ShowRadialRatioControl, GradientRadiusRatio, GradientAngleDegrees, GradientInverted,
+         ShowTwoSidedControl, GradientTwoSided. -->
     <StackPanel Spacing="8">
         <TextBlock Text="Im Bild ziehen, um den Verlauf aufzuspannen. Danach lässt er sich an seinen Linien und Griffen ändern."
                    Foreground="{DynamicResource FP.Text.Secondary}"
@@ -49,6 +50,11 @@
                                      Minimum="0" Maximum="360" Increment="1"
                                      FormatString="F0" />
         </Grid>
+        <CheckBox Content="Beidseitig"
+                  IsChecked="{Binding GradientTwoSided}"
+                  IsVisible="{Binding ShowTwoSidedControl}"
+                  FontSize="{DynamicResource FP.Font.Small}"
+                  ToolTip.Tip="Volle Wirkung in der Mitte, nach beiden Seiten gleich weit auslaufend. Beim Aufziehen ist der Startpunkt die Mitte" />
         <CheckBox Content="Wirkung umkehren"
                   IsChecked="{Binding GradientInverted}"
                   FontSize="{DynamicResource FP.Font.Small}"

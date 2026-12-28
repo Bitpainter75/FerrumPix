@@ -68,8 +68,10 @@ Namespace Controls
                                    MaskGradientHandles.NoHandle)
             End If
             Select Case HoveredHandle
-                Case MaskGradientHandles.StartHandle, MaskGradientHandles.EndHandle
-                    Dim index = If(HoveredHandle = MaskGradientHandles.StartHandle, MaskGradientHandles.StartLineIndex, MaskGradientHandles.EndLineIndex)
+                Case MaskGradientHandles.StartHandle, MaskGradientHandles.EndHandle,
+                     MaskGradientHandles.InnerStartHandle, MaskGradientHandles.InnerEndHandle
+                    Dim index = LineIndexOf(HoveredHandle)
+                    If index + 3 >= geo.Length Then Return Nothing
                     ' Gezogen wird quer zur Linie.
                     Dim across = Math.Atan2(geo(index + 3) - geo(index + 1), geo(index + 2) - geo(index)) + Math.PI / 2.0
                     Dim stepIndex = CInt(Math.Round(across / (Math.PI / 4.0)))
@@ -80,6 +82,15 @@ Namespace Controls
                     Return MoveCursor
                 Case Else
                     Return Nothing
+            End Select
+        End Function
+
+        Private Shared Function LineIndexOf(handle As Integer) As Integer
+            Select Case handle
+                Case MaskGradientHandles.StartHandle : Return MaskGradientHandles.StartLineIndex
+                Case MaskGradientHandles.InnerStartHandle : Return MaskGradientHandles.InnerStartLineIndex
+                Case MaskGradientHandles.InnerEndHandle : Return MaskGradientHandles.InnerEndLineIndex
+                Case Else : Return MaskGradientHandles.EndLineIndex
             End Select
         End Function
 
@@ -140,10 +151,20 @@ Namespace Controls
 
         ''' <summary>Die drei Linien des linearen Verlaufs, jede ueber die ganze Bildflaeche und mit
         ''' dunklem Saum, damit sie auch auf hellem Himmel zu sehen sind. Die Grenze am Ende ist
-        ''' kraeftiger als die am Anfang, die Mitte duenner.</summary>
+        ''' kraeftiger als die am Anfang, die Mitte duenner. Beidseitig sind es fuenf: kraeftig die inneren,
+        ''' duenner die aeusseren; ein Paar wandert gemeinsam und wird gemeinsam hervorgehoben.</summary>
         Private Sub DrawLinearLines(context As DrawingContext, g As Double())
             If Not MaskGradientHandles.HasLinearLines(g) Then Return
             DrawFullLine(context, g, MaskGradientHandles.MiddleLineIndex, 1.0, HoveredHandle = MaskGradientHandles.RotateHandle)
+            If MaskGradientHandles.IsTwoSided(g) Then
+                Dim outer = HoveredHandle = MaskGradientHandles.StartHandle OrElse HoveredHandle = MaskGradientHandles.EndHandle
+                Dim inner = HoveredHandle = MaskGradientHandles.InnerStartHandle OrElse HoveredHandle = MaskGradientHandles.InnerEndHandle
+                DrawFullLine(context, g, MaskGradientHandles.StartLineIndex, 1.6, outer)
+                DrawFullLine(context, g, MaskGradientHandles.EndLineIndex, 1.6, outer)
+                DrawFullLine(context, g, MaskGradientHandles.InnerStartLineIndex, 2.8, inner)
+                DrawFullLine(context, g, MaskGradientHandles.InnerEndLineIndex, 2.8, inner)
+                Return
+            End If
             DrawFullLine(context, g, MaskGradientHandles.StartLineIndex, 1.6, HoveredHandle = MaskGradientHandles.StartHandle)
             DrawFullLine(context, g, MaskGradientHandles.EndLineIndex, 2.8, HoveredHandle = MaskGradientHandles.EndHandle)
         End Sub

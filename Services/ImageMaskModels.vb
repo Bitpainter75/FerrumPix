@@ -252,6 +252,13 @@ Namespace Services
         ''' das nicht - dort IST der Abstand der beiden Punkte die Weichheit.</summary>
         Public Property GradientFeatherPercent As Double = 50.0
 
+        ''' <summary>NUR LINEAR: der Verlauf laeuft nach BEIDEN Seiten aus. Start = Mitte des Streifens
+        ''' mit voller Deckung, Ende = die Grenze auf der einen Seite; die andere liegt gespiegelt. Der
+        ''' Uebergang sagt, wie weit innen das Auslaufen beginnt (100 = ab der Mitte). Geschrieben wird
+        ''' das Feld nur, wenn es gesetzt ist; ein einseitiger Verlauf bleibt in der Datei, wie er war.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property GradientTwoSided As Boolean
+
         ''' <summary>PINSEL-KORREKTUR eines Verlaufs: zwei Alpha8-Raster im QUELLRAUM, die nach dem
         ''' gerechneten Verlauf verrechnet werden (<c>Deckung = Verlauf + Hinzu - Weg</c>, geklemmt).
         ''' Damit laesst sich ein Verlauf mit dem Maskenpinsel nachbessern - Dach aus dem
@@ -369,6 +376,7 @@ Namespace Services
                 .GradientStartXPercent = GradientStartXPercent, .GradientStartYPercent = GradientStartYPercent,
                 .GradientEndXPercent = GradientEndXPercent, .GradientEndYPercent = GradientEndYPercent,
                 .GradientRadiusRatio = GradientRadiusRatio, .GradientFeatherPercent = GradientFeatherPercent,
+                .GradientTwoSided = GradientTwoSided,
                 .BrushLeft = BrushLeft, .BrushTop = BrushTop, .BrushRight = BrushRight, .BrushBottom = BrushBottom}
             ' NICHT ueber .PngBase64 im Erzeuger oben: das packte die Maske bei JEDER Zerlegung.
             c.CopyPixelDataFrom(Me)
@@ -385,6 +393,7 @@ Namespace Services
             GradientStartXPercent = c.GradientStartXPercent : GradientStartYPercent = c.GradientStartYPercent
             GradientEndXPercent = c.GradientEndXPercent : GradientEndYPercent = c.GradientEndYPercent
             GradientRadiusRatio = c.GradientRadiusRatio : GradientFeatherPercent = c.GradientFeatherPercent
+            GradientTwoSided = c.GradientTwoSided
             BrushLeft = c.BrushLeft : BrushTop = c.BrushTop : BrushRight = c.BrushRight : BrushBottom = c.BrushBottom
         End Sub
 
@@ -522,6 +531,7 @@ Namespace Services
                 .GradientStartXPercent = GradientStartXPercent, .GradientStartYPercent = GradientStartYPercent,
                 .GradientEndXPercent = GradientEndXPercent, .GradientEndYPercent = GradientEndYPercent,
                 .GradientRadiusRatio = GradientRadiusRatio, .GradientFeatherPercent = GradientFeatherPercent,
+                .GradientTwoSided = GradientTwoSided,
                 .BrushLeft = BrushLeft, .BrushTop = BrushTop, .BrushRight = BrushRight, .BrushBottom = BrushBottom,
                 .ExtraComponents = If(ExtraComponents Is Nothing,
                                       New System.Collections.Generic.List(Of MaskComponent)(),
@@ -665,6 +675,9 @@ Namespace Services
         Public Property GradientEndYPercent As Double
         Public Property GradientRadiusRatio As Double = 1.0
         Public Property GradientFeatherPercent As Double = 50.0
+        ''' <summary>Siehe <see cref="ImageMask.GradientTwoSided"/>.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property GradientTwoSided As Boolean
         Private ReadOnly _brushAdd As New AlphaPixels()
         Private ReadOnly _brushSubtract As New AlphaPixels()
 
@@ -769,6 +782,7 @@ Namespace Services
                 .GradientStartXPercent = GradientStartXPercent, .GradientStartYPercent = GradientStartYPercent,
                 .GradientEndXPercent = GradientEndXPercent, .GradientEndYPercent = GradientEndYPercent,
                 .GradientRadiusRatio = GradientRadiusRatio, .GradientFeatherPercent = GradientFeatherPercent,
+                .GradientTwoSided = GradientTwoSided,
                 .BrushLeft = BrushLeft, .BrushTop = BrushTop, .BrushRight = BrushRight, .BrushBottom = BrushBottom,
                 .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)}
             copy.CopyPixelDataFrom(Me)

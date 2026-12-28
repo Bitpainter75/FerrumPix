@@ -15862,4 +15862,10 @@
   <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Väljer själv mellan Mellan och Helhet, beroende på vad som passar objektet bäst</value></data>
   <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Ram förkastad, markeringen har ändrats under tiden</value></data>
   <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>Inget objekt hittades i ramen</value></data>
+  <data name="Beidseitig_2bebe90a" xml:space="preserve">
+    <value>Åt båda håll</value>
+  </data>
+  <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
+    <value>Full verkan i mitten som tonar ut lika långt åt båda håll. När du drar är startpunkten mitten</value>
+  </data>
 </root>

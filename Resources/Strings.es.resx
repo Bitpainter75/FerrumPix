@@ -15822,4 +15822,10 @@
   <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Elige por sí mismo entre Medio y Entero, según lo que mejor se ajuste al objeto</value></data>
   <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Marco descartado, la selección ha cambiado entretanto</value></data>
   <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>No se encontró ningún objeto dentro del marco</value></data>
+  <data name="Beidseitig_2bebe90a" xml:space="preserve">
+    <value>A ambos lados</value>
+  </data>
+  <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
+    <value>Efecto completo en el centro, que se desvanece por igual hacia ambos lados. Al trazarlo, el punto inicial es el centro</value>
+  </data>
 </root>

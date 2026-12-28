@@ -15862,4 +15862,10 @@
   <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>Vælger selv mellem Mellem og Helhed, alt efter hvad der passer bedst til objektet</value></data>
   <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>Ramme kasseret, markeringen er blevet ændret i mellemtiden</value></data>
   <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>Der blev ikke fundet noget objekt i rammen</value></data>
+  <data name="Beidseitig_2bebe90a" xml:space="preserve">
+    <value>Tosidet</value>
+  </data>
+  <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
+    <value>Fuld virkning i midten, som toner lige langt ud til begge sider. Når du trækker, er startpunktet midten</value>
+  </data>
 </root>

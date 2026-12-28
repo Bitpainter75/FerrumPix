@@ -15820,4 +15820,10 @@
   <data name="W_hlt_selbst_zwischen_Mittel_und_Ganzes_je_nachd_5bfbcb0d" xml:space="preserve"><value>自动在“中层”和“整体”之间选择更适合该对象的一项</value></data>
   <data name="Rahmen_verworfen_die_Auswahl_wurde_inzwischen_ge_288fa6f5" xml:space="preserve"><value>已放弃此框，选区在此期间已被更改</value></data>
   <data name="Im_Rahmen_wurde_kein_Objekt_gefunden_76bba3d1" xml:space="preserve"><value>框内未找到对象</value></data>
+  <data name="Beidseitig_2bebe90a" xml:space="preserve">
+    <value>双侧</value>
+  </data>
+  <data name="Volle_Wirkung_in_der_Mitte_nach_beiden_Seiten_gl_e010d21a" xml:space="preserve">
+    <value>中间效果最强，向两侧等距渐隐。拖动时起点即为中心</value>
+  </data>
 </root>

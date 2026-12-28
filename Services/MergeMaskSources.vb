@@ -31,8 +31,9 @@ Namespace Services
         ''' <summary>Linearer Verlauf von Anfang zu Ende (Anteile 0 bis 1), gerastert wie im Editor.</summary>
         Public Shared Function Linear(startX As Double, startY As Double, endX As Double, endY As Double,
                                       width As Integer, height As Integer,
-                                      Optional featherPercent As Double = DefaultGradientFeatherPercent) As Single()
-            Return Gradient("Linear", startX, startY, endX, endY, 1.0, featherPercent, width, height)
+                                      Optional featherPercent As Double = DefaultGradientFeatherPercent,
+                                      Optional twoSided As Boolean = False) As Single()
+            Return Gradient("Linear", startX, startY, endX, endY, 1.0, featherPercent, width, height, twoSided)
         End Function
 
         ''' <summary>Radialer Verlauf: Mitte am Anfang, Rand am Ende, gerastert wie im Editor.</summary>
@@ -43,9 +44,10 @@ Namespace Services
         End Function
 
         Private Shared Function Gradient(kind As String, startX As Double, startY As Double, endX As Double, endY As Double,
-                                         radiusRatio As Double, featherPercent As Double, width As Integer, height As Integer) As Single()
+                                         radiusRatio As Double, featherPercent As Double, width As Integer, height As Integer,
+                                         Optional twoSided As Boolean = False) As Single()
             Dim mask As New ImageMask With {.SourceWidthPixels = width, .SourceHeightPixels = height}
-            mask.AddComponent(GradientComponent(kind, startX, startY, endX, endY, "Add", radiusRatio, featherPercent))
+            mask.AddComponent(GradientComponent(kind, startX, startY, endX, endY, "Add", radiusRatio, featherPercent, twoSided))
             Using raster = ImageProcessor.BuildCombinedMaskRaster(mask, width, height)
                 Return ToValues(raster, width, height)
             End Using
@@ -56,12 +58,13 @@ Namespace Services
         Public Shared Function GradientComponent(kind As String, startX As Double, startY As Double, endX As Double, endY As Double,
                                                  mode As String,
                                                  Optional radiusRatio As Double = 1.0,
-                                                 Optional featherPercent As Double = DefaultGradientFeatherPercent) As MaskComponent
+                                                 Optional featherPercent As Double = DefaultGradientFeatherPercent,
+                                                 Optional twoSided As Boolean = False) As MaskComponent
             Return New MaskComponent With {
                 .Kind = kind, .Mode = If(mode, "Add"),
                 .GradientStartXPercent = startX * 100.0, .GradientStartYPercent = startY * 100.0,
                 .GradientEndXPercent = endX * 100.0, .GradientEndYPercent = endY * 100.0,
-                .GradientRadiusRatio = radiusRatio, .GradientFeatherPercent = featherPercent}
+                .GradientRadiusRatio = radiusRatio, .GradientFeatherPercent = featherPercent, .GradientTwoSided = twoSided}
         End Function
 
         ''' <summary>Gefuelltes Vieleck (Lasso) aus Punkten in Anteilen des Bildes.</summary>

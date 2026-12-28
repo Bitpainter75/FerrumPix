@@ -32,6 +32,9 @@ Namespace Services
         Public Const SqueezeHandleIndex As Integer = 4
         ''' <summary>Mittellinie des linearen Verlaufs: dreht ihn um seine Mitte.</summary>
         Public Const RotateHandle As Integer = 5
+        ''' <summary>Die inneren Linien eines beidseitigen Verlaufs.</summary>
+        Public Const InnerStartHandle As Integer = 6
+        Public Const InnerEndHandle As Integer = 7
 
         ''' <summary>Ab hier stehen in der Geometrie eines linearen Verlaufs seine drei Linien, je zwei
         ''' Punkte: Grenze am Anfang, Mittellinie, Grenze am Ende. Danach die Mitte.</summary>
@@ -40,6 +43,11 @@ Namespace Services
         Public Const EndLineIndex As Integer = 16
         Public Const CenterIndex As Integer = 20
         Public Const LinearGeometryLength As Integer = 22
+        ''' <summary>Ein BEIDSEITIGER Verlauf traegt dahinter die beiden inneren Linien, an denen das
+        ''' Auslaufen beginnt. Die Grenzen am Anfang und am Ende sind dann seine aeusseren Linien.</summary>
+        Public Const InnerStartLineIndex As Integer = 22
+        Public Const InnerEndLineIndex As Integer = 26
+        Public Const TwoSidedGeometryLength As Integer = 30
 
         ''' <summary>Kleinster Anteil des Uebergangs an der Achse; darunter rechnet auch der Kern nicht.</summary>
         Public Const MinTransitionShare As Double = 0.02
@@ -67,10 +75,15 @@ Namespace Services
             Dim half = TransitionShare(component.GradientFeatherPercent) / 2.0
             Dim reach = Math.Max(sourceWidth, sourceHeight) * 0.1
             Dim px = -dy / axisLength * reach, py = dx / axisLength * reach
-            Dim result(LinearGeometryLength - 1) As Double
+            Dim twoSided = component.GradientTwoSided
+            Dim result(If(twoSided, TwoSidedGeometryLength, LinearGeometryLength) - 1) As Double
             Array.Copy(geo, result, Math.Min(geo.Length, StartLineIndex))
+            ' Anteile der Achse in der Reihenfolge der Geometrie: Anfang, Mitte, Ende, innere Linien.
+            Dim inner = 1.0 - half * 2.0
+            Dim shares = If(twoSided, New Double() {-1.0, 0.0, 1.0, -inner, inner}, New Double() {0.5 - half, 0.5, 0.5 + half})
             Dim target = StartLineIndex
-            For Each share In New Double() {0.5 - half, 0.5, 0.5 + half}
+            For Each share In shares
+                If target = CenterIndex Then target = InnerStartLineIndex
                 For Each side In New Double() {-1.0, 1.0}
                     Dim p = project((ax + dx * share + px * side) / sourceWidth * 100.0,
                                     (ay + dy * share + py * side) / sourceHeight * 100.0)
@@ -80,7 +93,8 @@ Namespace Services
                     target += 2
                 Next
             Next
-            Dim middle = project((ax + bx) / 2.0 / sourceWidth * 100.0, (ay + by) / 2.0 / sourceHeight * 100.0)
+            Dim middleShare = If(twoSided, 0.0, 0.5)
+            Dim middle = project((ax + dx * middleShare) / sourceWidth * 100.0, (ay + dy * middleShare) / sourceHeight * 100.0)
             If Not middle.HasValue Then Return geo
             result(CenterIndex) = middle.Value.X
             result(CenterIndex + 1) = middle.Value.Y
@@ -90,6 +104,48 @@ Namespace Services
         ''' <summary>Traegt die Geometrie die drei Linien eines linearen Verlaufs?</summary>
         Public Shared Function HasLinearLines(geo As Double()) As Boolean
             Return geo IsNot Nothing AndAlso geo.Length >= LinearGeometryLength AndAlso geo(6) <= 0.5
+        End Function
+
+        ''' <summary>Laeuft der Verlauf dieser Geometrie nach beiden Seiten aus?</summary>
+        Public Shared Function IsTwoSided(geo As Double()) As Boolean
+            Return HasLinearLines(geo) AndAlso geo.Length >= TwoSidedGeometryLength
+        End Function
+
+        ''' <summary>Schaltet einen linearen Verlauf zwischen einseitig und beidseitig um. Auf der Seite,
+        ''' auf der er auslaeuft, bleibt dabei alles, wo es ist: Beginn und Ende des Auslaufens liegen
+        ''' vorher und nachher an derselben Stelle. Der Startpunkt wird zur Mitte des Streifens, dahinter
+        ''' entsteht das Spiegelbild; zurueck geht es genauso, der Startpunkt bleibt. Liegt er neben dem
+        ''' Bild, rueckt die Mitte auf den Bildrand, soweit der volle Bereich reicht, damit die
+        ''' Mittellinie zu fassen ist.</summary>
+        Public Shared Function SetTwoSided(component As MaskComponent, value As Boolean) As Boolean
+            If component Is Nothing OrElse Not component.IsLinearGradient OrElse component.GradientTwoSided = value Then Return False
+            component.GradientTwoSided = value
+            Dim ax = component.GradientStartXPercent, ay = component.GradientStartYPercent
+            Dim dx = component.GradientEndXPercent - ax, dy = component.GradientEndYPercent - ay
+            Dim share = TransitionShare(component.GradientFeatherPercent)
+            ' Beginn und Ende des Auslaufens als Anteile der bisherigen Achse, vom Startpunkt aus.
+            Dim first = If(value, (1.0 - share) / 2.0, 1.0 - share), last = If(value, (1.0 + share) / 2.0, 1.0)
+            Dim origin = 0.0
+            If value Then
+                Dim low = 0.0, high = 1.0
+                For Each side In {(Start:=ax, Direction:=dx), (Start:=ay, Direction:=dy)}
+                    If Math.Abs(side.Direction) < 0.000001 Then Continue For
+                    Dim t1 = -side.Start / side.Direction, t2 = (100.0 - side.Start) / side.Direction
+                    low = Math.Max(low, Math.Min(t1, t2))
+                    high = Math.Min(high, Math.Max(t1, t2))
+                Next
+                If low <= high Then origin = Math.Min(low, first)
+            End If
+            first -= origin
+            last -= origin
+            ' Einseitig liegt das Auslaufen in der Mitte der Achse, beidseitig endet es an ihrem Ende.
+            Dim length = If(value, last, first + last)
+            component.GradientStartXPercent = ax + dx * origin
+            component.GradientStartYPercent = ay + dy * origin
+            component.GradientEndXPercent = ax + dx * (origin + length)
+            component.GradientEndYPercent = ay + dy * (origin + length)
+            component.GradientFeatherPercent = Math.Max(MinTransitionShare, Math.Min(1.0, (last - first) / length)) * 100.0
+            Return True
         End Function
 
         ''' <summary>Rechnet die Geometrie von Prozent in Punkte des dargestellten Bildes.</summary>
@@ -144,6 +200,13 @@ Namespace Services
             Return (dx * (yPercent / slopYPercent - y1) - dy * (xPercent / slopXPercent - x1)) / length
         End Function
 
+        ' Masse des Treffertests in Vielfachen der Greiftoleranz: unter diesem Abstand liegen zwei Linien
+        ' zu dicht fuer eigene Flaeche dazwischen, so breit bleibt dann der Streifen um die Mittellinie,
+        ' und so nah am Drehpunkt wird verschoben statt gedreht.
+        Private Const NarrowDistance As Double = 2.0 / 3.0
+        Private Const NarrowReach As Double = NarrowDistance / 3.0
+        Private Const PivotReach As Double = 1.5
+
         ''' <summary>Treffertest des linearen Verlaufs ueber die GANZE Laenge seiner drei Linien.
         '''
         ''' Ausserhalb des Verlaufs zaehlt die naehere Grenzlinie mit der vollen Greiftoleranz. Innen
@@ -154,9 +217,7 @@ Namespace Services
         Private Shared Function HitTestLinear(geo As Double(), xPercent As Double, yPercent As Double,
                                               slopXPercent As Double, slopYPercent As Double) As Integer
             If Not HasLinearLines(geo) OrElse slopXPercent <= 0.0 OrElse slopYPercent <= 0.0 Then Return NoHandle
-            Const narrowHalf As Double = 2.0 / 3.0
-            Const narrowReach As Double = narrowHalf / 3.0
-            Const pivotReach As Double = 1.5
+            If IsTwoSided(geo) Then Return HitTestTwoSided(geo, xPercent, yPercent, slopXPercent, slopYPercent)
             Dim toStart = SignedLineDistance(geo, StartLineIndex, xPercent, yPercent, slopXPercent, slopYPercent)
             Dim toMiddle = Math.Abs(SignedLineDistance(geo, MiddleLineIndex, xPercent, yPercent, slopXPercent, slopYPercent))
             Dim toEnd = SignedLineDistance(geo, EndLineIndex, xPercent, yPercent, slopXPercent, slopYPercent)
@@ -165,9 +226,9 @@ Namespace Services
             toStart = Math.Abs(toStart)
             toEnd = Math.Abs(toEnd)
             Dim cx = (xPercent - geo(CenterIndex)) / slopXPercent, cy = (yPercent - geo(CenterIndex + 1)) / slopYPercent
-            Dim onMiddle = If(cx * cx + cy * cy <= pivotReach * pivotReach, MoveHandle, RotateHandle)
-            If half < narrowHalf Then
-                If inside OrElse toMiddle <= narrowReach Then Return onMiddle
+            Dim onMiddle = If(cx * cx + cy * cy <= PivotReach * PivotReach, MoveHandle, RotateHandle)
+            If half < NarrowDistance Then
+                If inside OrElse toMiddle <= NarrowReach Then Return onMiddle
             ElseIf inside Then
                 Dim reach = Math.Min(1.0, half / 3.0)
                 If toEnd <= reach Then Return EndHandle
@@ -177,6 +238,38 @@ Namespace Services
             End If
             If Math.Min(toStart, toEnd) > 1.0 Then Return NoHandle
             Return If(toEnd <= toStart, EndHandle, StartHandle)
+        End Function
+
+        ''' <summary>Treffertest des beidseitigen Verlaufs, dieselben Regeln fuer fuenf Linien. Faellt eine
+        ''' innere Linie auf die Mittellinie (Uebergang nahe 100 Prozent), gehoert der schmale Streifen
+        ''' auf der Linie dem Drehen, und direkt daneben fasst man die innere Linie, um sie
+        ''' herauszuziehen.</summary>
+        Private Shared Function HitTestTwoSided(geo As Double(), xPercent As Double, yPercent As Double,
+                                                slopXPercent As Double, slopYPercent As Double) As Integer
+            Dim position = SignedLineDistance(geo, MiddleLineIndex, xPercent, yPercent, slopXPercent, slopYPercent)
+            Dim endSide = SignedLineDistance(geo, MiddleLineIndex, geo(EndLineIndex), geo(EndLineIndex + 1), slopXPercent, slopYPercent)
+            Dim towardsEnd = position * endSide >= 0.0
+            Dim outerHandle = If(towardsEnd, EndHandle, StartHandle), innerHandle = If(towardsEnd, InnerEndHandle, InnerStartHandle)
+            Dim outer = Math.Abs(position - SignedLineDistance(geo, If(towardsEnd, EndLineIndex, StartLineIndex),
+                                                               xPercent, yPercent, slopXPercent, slopYPercent))
+            Dim inner = Math.Abs(position - SignedLineDistance(geo, If(towardsEnd, InnerEndLineIndex, InnerStartLineIndex),
+                                                               xPercent, yPercent, slopXPercent, slopYPercent))
+            Dim distance = Math.Abs(position)
+            Dim cx = (xPercent - geo(CenterIndex)) / slopXPercent, cy = (yPercent - geo(CenterIndex + 1)) / slopYPercent
+            Dim onMiddle = If(cx * cx + cy * cy <= PivotReach * PivotReach, MoveHandle, RotateHandle)
+            Dim narrowInside = inner < NarrowDistance
+            Dim middleReach = If(narrowInside, Math.Max(inner, NarrowReach), Math.Min(1.0, inner / 3.0))
+            If distance <= middleReach Then Return onMiddle
+            If distance > outer Then Return If(distance - outer <= 1.0, outerHandle, NoHandle)
+            If distance < inner Then Return If(inner - distance <= Math.Min(1.0, inner / 3.0), innerHandle, MoveHandle)
+            ' Zwischen innerer und aeusserer Linie.
+            Dim begin = If(narrowInside, middleReach, inner)
+            Dim space = outer - begin
+            If space < NarrowDistance Then Return If(outer - distance <= distance - begin, outerHandle, innerHandle)
+            Dim reach = Math.Min(1.0, space / 3.0)
+            If distance - begin <= reach Then Return innerHandle
+            If outer - distance <= reach Then Return outerHandle
+            Return MoveHandle
         End Function
 
         ''' <summary>Liegt der Punkt in der aeusseren Ellipse des radialen Verlaufs?</summary>
@@ -290,8 +383,10 @@ Namespace Services
             Return Math.Round(degrees)
         End Function
 
-        ''' <summary>Dreht die Verlaufsachse um ihren Startpunkt auf den Winkel (Grad, in Pixeln der
-        ''' Quelle); die Laenge bleibt. False ohne Verlauf oder Achse.</summary>
+        ''' <summary>Dreht den Verlauf um seine Mitte auf den Winkel (Grad, in Pixeln der Quelle); die
+        ''' Laenge bleibt. Die Mitte ist beim einseitigen linearen Verlauf die der Achse, wie an der
+        ''' Mittellinie; beim beidseitigen und beim radialen ist es der Startpunkt. False ohne Verlauf
+        ''' oder Achse.</summary>
         Public Shared Function RotateAxis(component As MaskComponent, degrees As Double, sourceWidth As Integer, sourceHeight As Integer) As Boolean
             If component Is Nothing OrElse Not component.IsGradient Then Return False
             If sourceWidth <= 0 OrElse sourceHeight <= 0 Then Return False
@@ -300,8 +395,14 @@ Namespace Services
             Dim axisLength = Math.Sqrt(dx * dx + dy * dy)
             If axisLength < 0.0001 Then Return False
             Dim radians = degrees * Math.PI / 180.0
-            component.GradientEndXPercent = component.GradientStartXPercent + Math.Cos(radians) * axisLength / sourceWidth * 100.0
-            component.GradientEndYPercent = component.GradientStartYPercent + Math.Sin(radians) * axisLength / sourceHeight * 100.0
+            Dim newX = Math.Cos(radians) * axisLength / sourceWidth * 100.0
+            Dim newY = Math.Sin(radians) * axisLength / sourceHeight * 100.0
+            If component.IsLinearGradient AndAlso Not component.GradientTwoSided Then
+                component.GradientStartXPercent = (component.GradientStartXPercent + component.GradientEndXPercent - newX) / 2.0
+                component.GradientStartYPercent = (component.GradientStartYPercent + component.GradientEndYPercent - newY) / 2.0
+            End If
+            component.GradientEndXPercent = component.GradientStartXPercent + newX
+            component.GradientEndYPercent = component.GradientStartYPercent + newY
             Return True
         End Function
 
@@ -349,6 +450,7 @@ Namespace Services
         Private ReadOnly _width As Integer, _height As Integer
         Private ReadOnly _startX As Double, _startY As Double, _endX As Double, _endY As Double
         Private ReadOnly _share As Double
+        Private ReadOnly _twoSided As Boolean
         Private ReadOnly _grabX As Double, _grabY As Double
         Private ReadOnly _brushLeft As Integer, _brushTop As Integer, _brushRight As Integer, _brushBottom As Integer
 
@@ -364,6 +466,7 @@ Namespace Services
             _endX = component.GradientEndXPercent / 100.0 * sourceWidth
             _endY = component.GradientEndYPercent / 100.0 * sourceHeight
             _share = MaskGradientHandles.TransitionShare(component.GradientFeatherPercent)
+            _twoSided = component.GradientTwoSided
             _grabX = grabXPercent / 100.0 * sourceWidth
             _grabY = grabYPercent / 100.0 * sourceHeight
             _brushLeft = component.BrushLeft
@@ -380,7 +483,10 @@ Namespace Services
             If component Is Nothing OrElse _width <= 0 OrElse _height <= 0 OrElse axisLength < 0.001 Then Return False
             Dim x = xPercent / 100.0 * _width, y = yPercent / 100.0 * _height
             Dim ex = dx / axisLength, ey = dy / axisLength
-            Dim mx = (_startX + _endX) / 2.0, my = (_startY + _endY) / 2.0
+            Dim mx = If(_twoSided, _startX, (_startX + _endX) / 2.0), my = If(_twoSided, _startY, (_startY + _endY) / 2.0)
+            If _twoSided AndAlso _handle <> MaskGradientHandles.RotateHandle AndAlso _handle <> MaskGradientHandles.MoveHandle Then
+                Return ApplyTwoSidedLine(component, (x - _grabX) * ex + (y - _grabY) * ey, ex, ey, axisLength)
+            End If
             Select Case _handle
                 Case MaskGradientHandles.StartHandle, MaskGradientHandles.EndHandle
                     ' Die gefasste Grenze wandert entlang der Achse, die andere bleibt stehen. Solange
@@ -422,12 +528,38 @@ Namespace Services
             Return True
         End Function
 
+        ''' <summary>Zug an einer Linie des beidseitigen Verlaufs; ihr Gegenstueck wandert gespiegelt mit,
+        ''' die Mitte bleibt. Die aeusseren Linien lassen die inneren stehen und schieben sie erst vor
+        ''' sich her, wenn sie auf sie treffen.</summary>
+        Private Function ApplyTwoSidedLine(component As MaskComponent, way As Double, ex As Double, ey As Double,
+                                           axisLength As Double) As Boolean
+            Dim outer = axisLength, inner = axisLength * (1.0 - _share)
+            Const smallest As Double = MaskGradientHandles.MinTransitionShare
+            Select Case _handle
+                Case MaskGradientHandles.EndHandle, MaskGradientHandles.StartHandle
+                    outer += If(_handle = MaskGradientHandles.EndHandle, way, -way)
+                    outer = Math.Max(outer, Math.Max(1.0, axisLength * smallest))
+                    inner = Math.Min(inner, outer * (1.0 - smallest))
+                Case MaskGradientHandles.InnerEndHandle, MaskGradientHandles.InnerStartHandle
+                    inner += If(_handle = MaskGradientHandles.InnerEndHandle, way, -way)
+                    inner = Math.Max(0.0, Math.Min(outer * (1.0 - smallest), inner))
+                Case Else
+                    Return False
+            End Select
+            SetAxis(component, _startX, _startY, ex, ey, outer)
+            component.GradientFeatherPercent = Math.Max(smallest, Math.Min(1.0, (outer - inner) / outer)) * 100.0
+            Return True
+        End Function
+
+        ''' <summary>Legt die Achse um die Mitte: einseitig nach beiden Seiten halb, beidseitig von der
+        ''' Mitte aus ganz.</summary>
         Private Sub SetAxis(component As MaskComponent, centerX As Double, centerY As Double,
                             ex As Double, ey As Double, axisLength As Double)
-            component.GradientStartXPercent = (centerX - ex * axisLength / 2.0) / _width * 100.0
-            component.GradientStartYPercent = (centerY - ey * axisLength / 2.0) / _height * 100.0
-            component.GradientEndXPercent = (centerX + ex * axisLength / 2.0) / _width * 100.0
-            component.GradientEndYPercent = (centerY + ey * axisLength / 2.0) / _height * 100.0
+            Dim before = If(_twoSided, 0.0, axisLength / 2.0), after = axisLength - before
+            component.GradientStartXPercent = (centerX - ex * before) / _width * 100.0
+            component.GradientStartYPercent = (centerY - ey * before) / _height * 100.0
+            component.GradientEndXPercent = (centerX + ex * after) / _width * 100.0
+            component.GradientEndYPercent = (centerY + ey * after) / _height * 100.0
         End Sub
 
     End Class

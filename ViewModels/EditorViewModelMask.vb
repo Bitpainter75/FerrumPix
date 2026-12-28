@@ -2116,6 +2116,8 @@ Namespace ViewModels
             _gradientPreviousWorkingMaskId = _workingMaskId
             _gradientPreviousComponentIndex = _activeMaskComponentIndex
             _gradientDragClearedSelection = False
+            ' Der Schalter gilt so, wie er gerade zu sehen ist (auch der eines markierten Verlaufs).
+            _gradientTwoSided = GradientTwoSided
             RevealSelectionOverlay()
 
             ' HINZUFÜGEN, ABZIEHEN oder SCHNEIDEN heisst: dieser Verlauf gehoert IN die Maske, an der
@@ -2148,6 +2150,7 @@ Namespace ViewModels
                 .GradientEndYPercent = start.Value.Y,
                 .GradientRadiusRatio = 1.0,
                 .GradientFeatherPercent = _gradientFeatherPercent,
+                .GradientTwoSided = IsMaskLinearMode AndAlso _gradientTwoSided,
                 .Inverted = _gradientInverted
             }
             _imageMasks.Add(mask)
@@ -2215,6 +2218,7 @@ Namespace ViewModels
                 .GradientEndYPercent = start.Y,
                 .GradientRadiusRatio = 1.0,
                 .GradientFeatherPercent = _gradientFeatherPercent,
+                .GradientTwoSided = IsMaskLinearMode AndAlso _gradientTwoSided,
                 .Inverted = _gradientInverted}
             target.AddComponent(component)
             ' Der neue Bestandteil ist der letzte, und der letzte ist der aktive.
@@ -2486,6 +2490,7 @@ Namespace ViewModels
 
         Private _gradientFeatherPercent As Double = 50.0
         Private _gradientInverted As Boolean = False
+        Private _gradientTwoSided As Boolean = False
         Private _gradientRadiusRatio As Double = 1.0
 
         ' ── Der BESTANDTEIL, an dem gerade gearbeitet wird ───────────────────────
@@ -3018,9 +3023,42 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Der lineare Verlauf läuft nach beiden Seiten aus. An einem vorhandenen umschaltbar;
+        ''' die Seite, auf der er ausläuft, bleibt dabei stehen (MaskGradientHandles.SetTwoSided).</summary>
+        Public Property GradientTwoSided As Boolean
+            Get
+                Dim c = ActiveMaskComponent()
+                Return If(c IsNot Nothing AndAlso c.IsLinearGradient, c.GradientTwoSided, _gradientTwoSided)
+            End Get
+            Set(value As Boolean)
+                _gradientTwoSided = value
+                Dim c = ActiveMaskComponent()
+                If c IsNot Nothing AndAlso c.IsLinearGradient AndAlso c.GradientTwoSided <> value Then
+                    PushUndo(LocalizationService.T("Verlauf geändert"))
+                    MaskGradientHandles.SetTwoSided(c, value)
+                    CommitActiveMaskComponent(c)
+                    ' Der Umbau verteilt den Übergang neu, ohne dass sich die Lage ändert.
+                    _gradientFeatherPercent = c.GradientFeatherPercent
+                    PublishGradientOverlay(CurrentMaskForComponents())
+                    SchedulePreviewUpdate()
+                    RaiseGradientPropertiesChanged()
+                End If
+                Me.RaisePropertyChanged(NameOf(GradientTwoSided))
+            End Set
+        End Property
+
+        ''' <summary>Den Schalter gibt es nur für den linearen Verlauf.</summary>
+        Public ReadOnly Property ShowTwoSidedControl As Boolean
+            Get
+                Dim c = ActiveMaskComponent()
+                If c IsNot Nothing AndAlso c.IsGradient Then Return c.IsLinearGradient
+                Return IsMaskLinearMode
+            End Get
+        End Property
+
         ''' <summary>Winkel der Verlaufsachse in Grad, gerechnet in PIXELN (nicht in Prozent, sonst
         ''' verzerrt das Seitenverhältnis die Anzeige). Schreibbar: der Verlauf dreht sich dann um
-        ''' seinen Startpunkt, die Länge bleibt.
+        ''' seine Mitte, die Länge bleibt.
         ''' Bezug ist die Maske des AKTIVEN Bestandteils, nicht SelectedGradientMask: die verlangt
         ''' einen Verlauf als ERSTEN Bestandteil, und bei einem Verlauf an einer gemalten Ebenenmaske
         ''' zeigte das Feld deshalb 0 und der Setter tat nichts.</summary>
@@ -3053,6 +3091,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GradientFeatherPercent))
             Me.RaisePropertyChanged(NameOf(GradientRadiusRatio))
             Me.RaisePropertyChanged(NameOf(GradientInverted))
+            Me.RaisePropertyChanged(NameOf(GradientTwoSided))
+            Me.RaisePropertyChanged(NameOf(ShowTwoSidedControl))
             Me.RaisePropertyChanged(NameOf(GradientAngleDegrees))
             Me.RaisePropertyChanged(NameOf(GradientGeometry))
             RaiseMaskComponentsChanged()
@@ -3375,6 +3415,7 @@ Namespace ViewModels
                 colors(i) = New SKColor(255, 255, 255, CByte(Math.Round((1.0 - s) * 255.0)))
             Next
             If component.Inverted Then Array.Reverse(colors)
+            Dim twoSided = component.IsLinearGradient AndAlso component.GradientTwoSided
 
             Using surface = New SKBitmap(ow, oh, SKColorType.Bgra8888, SKAlphaType.Premul)
                 Using canvas = New SKCanvas(surface)
@@ -3392,6 +3433,20 @@ Namespace ViewModels
                             Dim m = SKMatrix.CreateScale(1.0F, CSng(Math.Max(0.05, component.GradientRadiusRatio)), p0.X, p0.Y)
                             m = m.PostConcat(SKMatrix.CreateRotationDegrees(angle, p0.X, p0.Y))
                             paint.Shader = SKShader.CreateRadialGradient(p0, radius, colors, pos, SKShaderTileMode.Clamp, m)
+                        ElseIf twoSided Then
+                            ' Die Rampe von der Mitte zum Ende und davor ihr Spiegelbild, auf der
+                            ' verdoppelten Achse.
+                            Dim width = CSng(MaskGradientHandles.TransitionShare(component.GradientFeatherPercent))
+                            Dim count = steps.Length
+                            Dim bothPos(count * 2 - 1) As Single, bothColors(count * 2 - 1) As SKColor
+                            For i = 0 To count - 1
+                                Dim outward = (1.0F - width + width * steps(i)) / 2.0F
+                                bothPos(count + i) = 0.5F + outward
+                                bothPos(count - 1 - i) = 0.5F - outward
+                                bothColors(count + i) = colors(i)
+                                bothColors(count - 1 - i) = colors(i)
+                            Next
+                            paint.Shader = SKShader.CreateLinearGradient(New SKPoint(p0.X - dx, p0.Y - dy), p1, bothColors, bothPos, SKShaderTileMode.Clamp)
                         Else
                             Dim width = CSng(Math.Max(0.02, Math.Min(1.0, component.GradientFeatherPercent / 100.0)))
                             Dim pos(steps.Length - 1) As Single
@@ -3616,7 +3671,7 @@ Namespace ViewModels
                    Not _linearGradientDrag.Apply(component, pointer.Value.X, pointer.Value.Y, rasten) Then Return
                 ' Der Zug an einer Grenzlinie aendert den Uebergang; der naechste Verlauf beginnt damit,
                 ' wie nach dem Regler.
-                If _gradientHandle = MaskGradientHandles.StartHandle OrElse _gradientHandle = MaskGradientHandles.EndHandle Then
+                If _gradientHandle <> MaskGradientHandles.MoveHandle AndAlso _gradientHandle <> MaskGradientHandles.RotateHandle Then
                     _gradientFeatherPercent = component.GradientFeatherPercent
                 End If
             ElseIf _gradientHandle = 4 Then
