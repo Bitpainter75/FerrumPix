@@ -8429,10 +8429,11 @@ Namespace ViewModels
                 End Get
             End Property
 
-            ''' <summary>Beschriftung des Knopfes: Herunterladen, Aktualisieren oder nichts.</summary>
+            ''' <summary>Beschriftung des Knopfes: Herunterladen, Aktualisieren oder nichts. Eigener Schluessel,
+            ''' weil "Aktualisieren" allein das Neuladen von Ordnern meint (englisch Refresh).</summary>
             Public ReadOnly Property ButtonText As String
                 Get
-                    If IsUpdatable Then Return LocalizationService.T("Aktualisieren")
+                    If IsUpdatable Then Return LocalizationService.T("Modell aktualisieren")
                     Return LocalizationService.T("Herunterladen")
                 End Get
             End Property

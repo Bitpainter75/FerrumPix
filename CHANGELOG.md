@@ -10,7 +10,7 @@
 - **The linear gradient mask has lines across the whole picture.** Drag one of the two outer lines anywhere along its
   length to move that edge of the gradient, the middle line to rotate it (SHIFT locks the angle), and the area in
   between to move it. The same in the workspace for HDR, focus stacking and panorama.
-- **Select subject is faster and needs far less memory.** This needs the updated model: press "Refresh" next to it in
+- **Select subject is faster and needs far less memory.** This needs the updated model: press "Update" next to it in
   the settings, under Models. Until then the previous one keeps working.
 - **Select an object with a frame.** With the *Object* tool, for selections and for masks, you can now drag a frame
   around an object instead of clicking it. This works best when a click misses parts of it. A click works as before,
