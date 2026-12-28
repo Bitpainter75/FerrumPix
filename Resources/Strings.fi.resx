@@ -15934,4 +15934,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Objekti valittu, mutta ilman tarkkaa reunaa, koska kuva on siihen liian pieni tai liian suuri.</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>Tiedoston {0} vieressä on toinen muokkaus ja lisäksi useita jo sivuun siirrettyjä. Tiedostoa ei korvattu, jotta yksikään ei katoa. Siirrä tai poista jokin tiedostoista {1} ja tallenna uudelleen.</value>
+  </data>
 </root>

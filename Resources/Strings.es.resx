@@ -15894,4 +15894,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Objeto seleccionado, pero sin el borde fino, porque la imagen es demasiado pequeña o demasiado grande para ello.</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>Junto a {0} hay otra edición y, además, varias ya apartadas. Para que no se pierda ninguna, no se ha sobrescrito el archivo. Mueve o elimina uno de los archivos {1} y vuelve a guardar.</value>
+  </data>
 </root>

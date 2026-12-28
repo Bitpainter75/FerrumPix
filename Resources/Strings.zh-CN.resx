@@ -15892,4 +15892,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>已选择对象，但没有精细边缘，因为图像对此来说太小或太大。</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>{0} 旁边有其他编辑，并且已有多个被搁置的编辑。为避免丢失，文件未被覆盖。请移动或删除 {1} 中的一个文件，然后重新保存。</value>
+  </data>
 </root>

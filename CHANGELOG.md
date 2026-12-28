@@ -44,6 +44,16 @@
   edits. Shares and the mobile page show a note instead of the unedited picture. If you save into the picture file itself
   in the editor, the unreadable file is kept next to it as *.fpxmp.other*.
 
+- **Edits made elsewhere are kept when a picture file is written.** If another computer or program changed the edits of a
+  picture while you were working on it, saving into the picture file or overwriting it in a batch deleted those changes.
+  They are now kept next to it as *.fpxmp.other*.
+
+- **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
+  edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
+
+- **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
+  the filter group, the slider kept its value, but the picture could still change.
+
 - **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
   with an unedited thumbnail or without its edited mark.
 

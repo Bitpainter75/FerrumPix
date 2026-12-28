@@ -6959,8 +6959,9 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             ' Objektdurchlauf. Stünden sie hier, würde jede Änderung an ihnen den Basis-Cache
             ' wegwerfen - und der Zug, der sie für die Live-Darstellung kurz weglässt, würde ihn
             ' gleich zweimal neu aufbauen.
-            Dim layers = If(adj.MaskedAdjustmentLayers, New List(Of MaskedAdjustmentLayer)()).
-                Where(Function(l) l IsNot Nothing AndAlso String.IsNullOrEmpty(l.StackAboveAnnotationId)).
+            Dim backgroundLayers = If(adj.MaskedAdjustmentLayers, New List(Of MaskedAdjustmentLayer)()).
+                Where(Function(l) l IsNot Nothing AndAlso String.IsNullOrEmpty(l.StackAboveAnnotationId)).ToList()
+            Dim layers = backgroundLayers.
                 Select(Function(l)
                            Dim values = If(l.Adjustments, New ImageAdjustments())
                            Dim pixelValues = ImageAdjustments.PixelAdjustmentProperties().
@@ -6991,21 +6992,35 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             Dim layerKeys = String.Join(";", layers)
             ' Die Ebenen rechnen mit den Fassungen des Bildes, und die kann aus einer Ebene im
             ' Objektstapel stammen (ImageAdjustments.AdoptImageRecipeVersions), die oben fehlt.
-            If layerKeys.Length > 0 Then layerKeys &= "|" & LayerRecipeVersionsKey(adj)
+            If backgroundLayers.Count > 0 Then layerKeys &= "|" & LayerRecipeVersionsKey(adj, backgroundLayers)
             Return String.Join(";", masks) & "|" & layerKeys
         End Function
 
-        ''' <summary>Die Fassungen, mit denen die Maskenebenen dieses Rezepts rechnen.</summary>
-        Private Shared Function LayerRecipeVersionsKey(adj As ImageAdjustments) As String
+        ''' <summary>Die Fassungen, mit denen die Maskenebenen des Hintergrunds rechnen. Eine Fassung,
+        ''' deren Regler in keiner von ihnen wirkt, bleibt leer: sonst baute jede Aenderung an einem
+        ''' Regler, der nur in einer Ebene im Objektstapel steht, die Basis umsonst neu. Bedingungen wie
+        ''' in ImageAdjustments.AdoptImageRecipeVersions.</summary>
+        Private Shared Function LayerRecipeVersionsKey(adj As ImageAdjustments, backgroundLayers As List(Of MaskedAdjustmentLayer)) As String
+            Dim used = Function(acts As Func(Of ImageAdjustments, Boolean), versionOfImage As Func(Of ImageAdjustments, Integer?)) As Integer?
+                           If Not backgroundLayers.Any(Function(l) l.Adjustments IsNot Nothing AndAlso acts(l.Adjustments)) Then Return Nothing
+                           Return versionOfImage(adj)
+                       End Function
             Return String.Join(",", New Integer?() {
-                ImageAdjustments.ToneRuleVersionOfImage(adj), ImageAdjustments.ContrastPivotVersionOfImage(adj),
-                ImageAdjustments.HighlightsShapeVersionOfImage(adj), ImageAdjustments.HighlightsChromaVersionOfImage(adj),
-                ImageAdjustments.ShadowsGainVersionOfImage(adj), ImageAdjustments.MidtonesVersionOfImage(adj),
-                ImageAdjustments.WhitesShapeVersionOfImage(adj), ImageAdjustments.BlacksShapeVersionOfImage(adj),
-                ImageAdjustments.ExposureShapeVersionOfImage(adj), ImageAdjustments.ToneRestoreVersionOfImage(adj),
-                ImageAdjustments.MixerVersionOfImage(adj), ImageAdjustments.ColorNoiseModelOfImage(adj),
-                ImageAdjustments.HazeModelOfImage(adj), ImageAdjustments.GrainModelOfImage(adj),
-                ImageAdjustments.SharpenDeconvolutionModelOfImage(adj)})
+                used(Function(a) a.ToneRuleMatters(), AddressOf ImageAdjustments.ToneRuleVersionOfImage),
+                used(Function(a) a.ContrastPivotMatters(), AddressOf ImageAdjustments.ContrastPivotVersionOfImage),
+                used(Function(a) a.HighlightsShapeMatters(), AddressOf ImageAdjustments.HighlightsShapeVersionOfImage),
+                used(Function(a) a.HighlightsChromaMatters(), AddressOf ImageAdjustments.HighlightsChromaVersionOfImage),
+                used(Function(a) a.ShadowsGainMatters(), AddressOf ImageAdjustments.ShadowsGainVersionOfImage),
+                used(Function(a) a.MidtonesMatters(), AddressOf ImageAdjustments.MidtonesVersionOfImage),
+                used(Function(a) a.WhitesShapeMatters(), AddressOf ImageAdjustments.WhitesShapeVersionOfImage),
+                used(Function(a) a.BlacksShapeMatters(), AddressOf ImageAdjustments.BlacksShapeVersionOfImage),
+                used(Function(a) a.ExposureShapeMatters(), AddressOf ImageAdjustments.ExposureShapeVersionOfImage),
+                used(Function(a) a.ToneRestoreMatters(), AddressOf ImageAdjustments.ToneRestoreVersionOfImage),
+                used(Function(a) a.MixerMatters(), AddressOf ImageAdjustments.MixerVersionOfImage),
+                used(Function(a) a.ColorNoiseReduction > 0, AddressOf ImageAdjustments.ColorNoiseModelOfImage),
+                used(Function(a) a.Haze > 0, AddressOf ImageAdjustments.HazeModelOfImage),
+                used(Function(a) a.Grain > 0, AddressOf ImageAdjustments.GrainModelOfImage),
+                used(Function(a) a.SharpenMethod = SharpenMethod.Deconvolution, AddressOf ImageAdjustments.SharpenDeconvolutionModelOfImage)})
         End Function
 
         ''' <summary>Stabiler Fingerabdruck der Auswahlmaske für den Basis-Cache-Schlüssel.

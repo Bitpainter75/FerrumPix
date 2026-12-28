@@ -2623,6 +2623,11 @@ Namespace ViewModels
             If look.MixerMatters() Then look.MixerVersion = _mixerVersion
         End Sub
 
+        ''' Sagt dieses Feld, in welcher Fassung ein Regler rechnet, und nicht, wie er steht?
+        Private Shared Function IsRecipeVersionField(name As String) As Boolean
+            Return name.EndsWith("Version", StringComparison.Ordinal) OrElse name.EndsWith("Model", StringComparison.Ordinal)
+        End Function
+
         ''' Die Regler, wie der zuletzt aufgelegte eingebaute Look sie hinterlassen hat. Daran erkennt
         ''' der Zurücksetzer der Filtergruppe, welche Felder seither unberührt sind.
         Private _builtInLookApplied As ImageAdjustments
@@ -2661,14 +2666,15 @@ Namespace ViewModels
                                     Dim p = type.GetProperty(name)
                                     Return p IsNot Nothing AndAlso SameRecipeValue(p.GetValue(current), p.GetValue(applied))
                                 End Function
-                For Each name In LookPropertyNames
+                ' Die Fassungen nicht einzeln: ein von Hand verstellter Regler behielte sonst seinen
+                ' Wert und bekaeme eine andere Rechnung.
+                For Each name In LookPropertyNames.Where(Function(n) Not IsRecipeVersionField(n))
                     If untouched(name) Then CopyProperties(target, start, {name})
                 Next
-                ' Bleiben von Hand verstellte Lichter stehen, bleiben es auch ihre Fassungen.
-                If Not untouched(NameOf(ImageAdjustments.Highlights)) Then
-                    target.HighlightsShapeVersion = current.HighlightsShapeVersion
-                    target.HighlightsChromaVersion = current.HighlightsChromaVersion
-                End If
+                ' Dunst, Korn und Farbrauschen behalten ihre Fassung schon aus dem jetzigen Stand; die
+                ' der Ton- und Farbregler kommt aus der Sitzung, auch wo ein Regler erst auf dem
+                ' Startwert wieder wirkt.
+                KeepSessionToneVersions(target)
                 ' Der Weißabgleich als Ganzes: ein Teil davon zurück, ein anderer nicht, ergäbe einen
                 ' Stand, den es nie gab.
                 Dim whiteBalance = {"Temperature", "Tint", "WhiteBalanceKelvin", "WhiteBalanceKelvinTint"}
@@ -23152,6 +23158,9 @@ Namespace ViewModels
         Private Sub NoteRecipeReadAtOpening(imagePath As String, state As RawSidecarService.SidecarReadResult)
             If state = RawSidecarService.SidecarReadResult.Unreadable Then
                 _openedWithoutTheirRecipe.Add(imagePath)
+                ' Der Stand kann noch gelungen sein und das Lesen gleich danach nicht. Der Editor zeigt
+                ' dieses Rezept nicht: beim Speichern gilt es als fremd und wird aufgehoben.
+                _sidecarStamp = RawSidecarService.UnknownStamp(ItemPathFor(imagePath))
             Else
                 _openedWithoutTheirRecipe.Remove(imagePath)
             End If
@@ -23196,8 +23205,9 @@ Namespace ViewModels
             ' ersetzt ihn nicht; ohne Ebenen in der Datei bleibt sie allein übrig, genau wie bei
             ' einer RAW.
             Dim sidecar As ImageAdjustments = Nothing
-            If RawSidecarService.Exists(psdSource) AndAlso
-               RawSidecarService.ReadRecipe(ItemPathFor(psdSource), sidecar) = RawSidecarService.SidecarReadResult.Unreadable Then
+            Dim readState = RawSidecarService.ReadRecipe(ItemPathFor(psdSource), sidecar)
+            NoteRecipeReadAtOpening(psdSource, readState)
+            If readState = RawSidecarService.SidecarReadResult.Unreadable Then
                 ' Wie bei der RAW: gemeldet statt still übergangen, beim Blättern in der Statuszeile.
                 sidecar = Nothing
                 If mayAskAboutText Then
@@ -27010,12 +27020,26 @@ Namespace ViewModels
                                            Not (saveAsResult IsNot Nothing AndAlso saveAsResult.IsPdf) AndAlso
                                            String.Equals(targetPath, _currentImagePath, PathIdentity.Comparison)
             Dim keepRecipeAside = False
-            If replacesPixelsOfOpenFile AndAlso RawSidecarService.MayHaveRecipeBeside(targetPath) Then
+            ' Womit die Bildpunkte gleich gerechnet werden: ein Rezept, das ein anderer seither daneben
+            ' geschrieben hat, steckt nicht darin.
+            Dim bakedFrom = If(_sidecarStamp, RawSidecarService.UnknownStamp(targetPath))
+            ' Ersetzt "Speichern unter" ein anderes vorhandenes Bild, gehoert dessen Bearbeitung nicht
+            ' zu den neuen Bildpunkten und kommt danach beiseite.
+            Dim replacesOtherFile = Not saveToImmich AndAlso Not saveToNextcloud AndAlso
+                                    Not String.Equals(targetPath, _currentImagePath, PathIdentity.Comparison) AndAlso
+                                    IO.File.Exists(targetPath)
+            If (replacesPixelsOfOpenFile OrElse replacesOtherFile) AndAlso RawSidecarService.MayHaveRecipeBeside(targetPath) Then
                 keepRecipeAside = _openedWithoutTheirRecipe.Contains(targetPath) OrElse RawSidecarService.HasUnreadableRecipe(targetPath)
                 If keepRecipeAside AndAlso Not RawSidecarService.CanSetAsideRecipe(targetPath) Then
                     Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"),
                         String.Format(LocalizationService.T("Neben dem Bild liegt eine Bearbeitung, die sich nicht lesen lässt, und dazu schon mehrere beiseitegelegte. Damit keine verloren geht, wurde nichts gespeichert. Verschiebe oder lösche eine der Dateien {0} und speichere noch einmal."),
                                       IO.Path.GetFileName(RawSidecarService.OtherVersionPaths(targetPath)(0)) & "*"))
+                    Return False
+                End If
+                Dim holdsOtherRecipe = If(replacesOtherFile, RawSidecarService.HasRecipeToSetAside(targetPath),
+                                          RawSidecarService.RecipeChangedSince(targetPath, bakedFrom))
+                If holdsOtherRecipe AndAlso Not RawSidecarService.CanSetAsideRecipe(targetPath) Then
+                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"), GalleryViewModel.NoFreeAsideNameMessage(targetPath))
                     Return False
                 End If
             End If
@@ -27325,15 +27349,25 @@ Namespace ViewModels
                     ' wird beiseitegelegt, und die Statuszeile nennt den Namen.
                     If replacesPixelsOfOpenFile AndAlso RawSidecarService.MayHaveRecipeBeside(targetPath) Then
                         Dim setAsidePath As String = Nothing
-                        If Not RawSidecarService.TryRemoveRecipe(targetPath, keepRecipeAside, setAsidePath) Then
+                        If Not RawSidecarService.TryRemoveRecipe(targetPath, keepRecipeAside, setAsidePath, bakedFrom) Then
                             DiagnosticLogService.LogAlways("Editor.Save", $"recipeNotRemoved {IO.Path.GetFileName(targetPath)}")
                             StatusText = String.Format(LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
                                                        IO.Path.GetFileName(RawSidecarService.SidecarPathFor(targetPath)))
-                        ElseIf setAsidePath IsNot Nothing Then
+                        ElseIf setAsidePath IsNot Nothing AndAlso keepRecipeAside Then
                             StatusText = String.Format(LocalizationService.T("Gespeichert. Die nicht lesbare Bearbeitung liegt daneben als {0}."),
+                                                       IO.Path.GetFileName(setAsidePath))
+                        ElseIf setAsidePath IsNot Nothing Then
+                            StatusText = String.Format(LocalizationService.T("Bearbeitung gespeichert. Die inzwischen anderswo geänderte Fassung liegt daneben als {0}."),
                                                        IO.Path.GetFileName(setAsidePath))
                         End If
                         _openedWithoutTheirRecipe.Remove(targetPath)
+                    End If
+                    ' Vor dem Uebernehmen der Katalogdaten unten, das fuer eine PSD eine neue
+                    ' Begleitdatei anlegt.
+                    If replacesOtherFile AndAlso Not RawSidecarService.TrySetAsideReplacedRecipe(targetPath) Then
+                        DiagnosticLogService.LogAlways("Editor.Save", $"replacedRecipeNotSetAside {IO.Path.GetFileName(targetPath)}")
+                        StatusText = String.Format(LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
+                                                   IO.Path.GetFileName(RawSidecarService.SidecarPathFor(targetPath)))
                     End If
                     If saveAs AndAlso saveAsResult IsNot Nothing Then
                         ' Katalog-Metadaten zur neuen Datei übernehmen - das Original behält seine.
@@ -27813,6 +27847,9 @@ Namespace ViewModels
             ' kaeme nie auf den Server.
             If Not String.IsNullOrEmpty(_sourceDisplayFileName) Then Return
             If saved Is Nothing OrElse Not saved.RawModelDenoise Then
+                ' Liegt eine aufgehobene Fassung daneben, kann das Ergebnis zu ihr gehoeren: dann
+                ' bleibt es stehen.
+                If RawSidecarService.OtherVersionPaths(path).Any(Function(other) IO.File.Exists(other)) Then Return
                 If Not ModelDenoiseFileService.Delete(path) Then
                     StatusText = LocalizationService.T("Die Datei mit dem entrauschten Ergebnis konnte nicht gelöscht werden.")
                 End If
@@ -27929,7 +27966,9 @@ Namespace ViewModels
                     StatusText = LocalizationService.T("Bearbeitung in Begleitdatei gespeichert")
             End Select
             ' Nach der Meldung: scheitert die .fpdnz, soll das in der Statuszeile stehen bleiben.
-            SaveModelDenoiseFile(RenderSourcePath, sidecarAdjustments)
+            ' Blieb die Fassung von aussen, ist das eigene Rezept nicht das gespeicherte, und die
+            ' .fpdnz gehoert zu jener.
+            If result.Outcome <> RawSidecarService.SidecarWriteOutcome.Adopted Then SaveModelDenoiseFile(RenderSourcePath, sidecarAdjustments)
             Return True
         End Function
 

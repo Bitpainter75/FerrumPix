@@ -196,22 +196,16 @@ Namespace Services
                 adj.HighlightsChromaVersion = If(adj.HighlightsChromaMatters(),
                                                  If(chromaVersionBefore, ImageAdjustments.CurrentHighlightsChromaVersion), 0)
                 adj.ShadowsLevel = CSng(r.ShadowsLevel)
-                Dim whitesMatteredBefore = adj.WhitesShapeMatters()
+                ' Weiss und Schwarz ebenso: neu gesetzt mit der Fassung, mit der die Automatik geloest
+                ' hat, es sei denn, eine Maskenebene traegt schon eine.
+                Dim whitesVersionBefore = ImageAdjustments.WhitesShapeVersionOfImage(adj)
                 adj.Whites = CSng(r.Whites)
-                ' Weiss neu gesetzt: dann mit der Fassung, mit der die Automatik geloest hat.
-                If Not adj.WhitesShapeMatters() Then
-                    adj.WhitesShapeVersion = 0
-                ElseIf Not whitesMatteredBefore Then
-                    adj.WhitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
-                End If
-                Dim blacksMatteredBefore = adj.BlacksShapeMatters()
+                adj.WhitesShapeVersion = If(adj.WhitesShapeMatters(),
+                                            If(whitesVersionBefore, ImageAdjustments.CurrentWhitesShapeVersion), 0)
+                Dim blacksVersionBefore = ImageAdjustments.BlacksShapeVersionOfImage(adj)
                 adj.Blacks = CSng(r.Blacks)
-                ' Schwarz ebenso mit der Fassung, mit der die Automatik geloest hat.
-                If Not adj.BlacksShapeMatters() Then
-                    adj.BlacksShapeVersion = 0
-                ElseIf Not blacksMatteredBefore Then
-                    adj.BlacksShapeVersion = ImageAdjustments.CurrentBlacksShapeVersion
-                End If
+                adj.BlacksShapeVersion = If(adj.BlacksShapeMatters(),
+                                            If(blacksVersionBefore, ImageAdjustments.CurrentBlacksShapeVersion), 0)
                 adj.Vibrance = CSng(r.Vibrance)
                 adj.Temperature = CSng(r.Temperature)
                 adj.Tint = CSng(r.Tint)

@@ -15894,4 +15894,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Oggetto selezionato, ma senza bordo fine, perché l'immagine è troppo piccola o troppo grande.</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>Accanto a {0} ci sono altre modifiche e diverse già messe da parte. Per non perderne nessuna, il file non è stato sovrascritto. Sposta o elimina uno dei file {1} e salva di nuovo.</value>
+  </data>
 </root>

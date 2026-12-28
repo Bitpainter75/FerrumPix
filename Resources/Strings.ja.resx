@@ -15934,4 +15934,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>オブジェクトを選択しましたが、画像が小さすぎるか大きすぎるため、精細な縁は適用されていません。</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>{0} の横に別の編集内容があり、すでに退避したものも複数あります。失われないように、ファイルは上書きしませんでした。{1} のファイルのいずれかを移動または削除して、もう一度保存してください。</value>
+  </data>
 </root>

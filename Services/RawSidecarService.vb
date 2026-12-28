@@ -142,26 +142,82 @@ Namespace Services
         ''' Bildpunkten, niemand hat ihre Bearbeitung gesehen: sie wird unter dem ersten freien Namen aus
         ''' <see cref="OtherVersionPaths"/> beiseitegelegt (<paramref name="setAsidePath"/>). Ist keiner
         ''' frei, bleibt sie liegen (False). <paramref name="keepAside"/> legt sie auch dann beiseite,
-        ''' wenn sie jetzt lesbar ist: der Editor hat das Bild ohne sie geoeffnet.</summary>
+        ''' wenn sie jetzt lesbar ist: der Editor hat das Bild ohne sie geoeffnet.
+        '''
+        ''' <paramref name="bakedFrom"/> ist der Stand, aus dem das eingerechnete Rezept kam
+        ''' (<see cref="ReadStamp"/> vor dem Lesen). Steht inzwischen ein anderes Rezept in der Datei,
+        ''' steckt es nicht in den Bildpunkten und wird ebenso beiseitegelegt. Ohne ihn (Nothing) wird
+        ''' nicht verglichen.</summary>
         Public Shared Function TryRemoveRecipe(path As String, Optional keepAside As Boolean = False,
-                                               Optional ByRef setAsidePath As String = Nothing) As Boolean
+                                               Optional ByRef setAsidePath As String = Nothing,
+                                               Optional bakedFrom As SidecarStamp = Nothing) As Boolean
             setAsidePath = Nothing
             If String.IsNullOrWhiteSpace(path) OrElse IsReadOnlyFormat(path) Then Return False
             Dim sidecar = SidecarPathFor(path)
             SyncLock _writeLock
                 Try
-                    If ProbeSidecar(sidecar) <> SidecarReadResult.Missing Then
-                        If keepAside OrElse HasUnreadableRecipe(VariantKey.FileOf(path)) Then
-                            setAsidePath = SetAsideSidecar(path)
-                            If setAsidePath Is Nothing Then Return False
-                        Else
-                            File.Delete(sidecar)
+                    ' Auch gegen andere Prozesse gesperrt: sonst entstuende das fremde Rezept zwischen
+                    ' Vergleich und Loeschen.
+                    Using crossLock = LockAcrossProcesses(path)
+                        If crossLock Is Nothing Then Return False
+                        If ProbeSidecar(sidecar) <> SidecarReadResult.Missing Then
+                            If keepAside OrElse HasUnreadableRecipe(VariantKey.FileOf(path)) OrElse
+                               RecipeChangedSince(path, bakedFrom) Then
+                                setAsidePath = SetAsideSidecar(path)
+                                If setAsidePath Is Nothing Then Return False
+                            Else
+                                File.Delete(sidecar)
+                            End If
                         End If
-                    End If
-                    ForgetDisplayFacts(sidecar)
-                    Return True
+                        ForgetDisplayFacts(sidecar)
+                        Return True
+                    End Using
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Sidecar.RemoveRecipe", ex)
+                    Return False
+                End Try
+            End SyncLock
+        End Function
+
+        ''' <summary>Traegt die Begleitdatei jetzt ein anderes Rezept als im Stand
+        ''' <paramref name="stamp"/>? Ein anderer Vermerk allein zaehlt nicht. False ohne Stand und ohne
+        ''' Rezept auf der Platte. Verglichen wird der Inhalt, nicht der Schluessel des Standes: nach
+        ''' einem Umbenennen gilt er unter dem neuen Namen weiter.</summary>
+        Public Shared Function RecipeChangedSince(path As String, stamp As SidecarStamp) As Boolean
+            If stamp Is Nothing OrElse String.IsNullOrWhiteSpace(path) Then Return False
+            Dim disk = CaptureStamp(path)
+            If Not disk.Exists OrElse disk.RecipeKey Is Nothing OrElse stamp.SameContentAs(disk) Then Return False
+            Return String.Equals(disk.RecipeKey, UnknownRecipe, StringComparison.Ordinal) OrElse
+                   Not String.Equals(disk.RecipeKey, stamp.RecipeKey, StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Liegt neben dieser Datei eine Bearbeitung, die beiseite muss, wenn ein ANDERES Bild
+        ''' die Datei ersetzt? Jedes Rezept, auch ein nicht lesbares, und jede Variante; nicht eine
+        ''' Begleitdatei, die nur Katalogdaten traegt.</summary>
+        Public Shared Function HasRecipeToSetAside(path As String) As Boolean
+            If Not IsRecipeFormat(path) Then Return False
+            Dim file = VariantKey.FileOf(path)
+            Dim disk = CaptureStamp(file)
+            Return disk.Exists AndAlso (disk.RecipeKey IsNot Nothing OrElse ReadVariants(file).Count > 0)
+        End Function
+
+        ''' <summary>Legt die Bearbeitung einer Datei beiseite, deren Bild gerade durch ein anderes
+        ''' ersetzt wurde (Speichern unter, Export ueber eine vorhandene Datei): sie gehoert zum alten
+        ''' Bild und laege sonst auf den neuen Bildpunkten. Geloescht wird nie etwas. True, wenn danach
+        ''' keine fremde Bearbeitung mehr daneben liegt. Vorher fragen: <see cref="CanSetAsideRecipe"/>.</summary>
+        Public Shared Function TrySetAsideReplacedRecipe(path As String) As Boolean
+            SyncLock _writeLock
+                Try
+                    If Not MayHaveRecipeBeside(path) Then Return True
+                    Using crossLock = LockAcrossProcesses(path)
+                        If crossLock Is Nothing Then Return False
+                        If Not HasRecipeToSetAside(path) Then Return True
+                        If SetAsideSidecar(path) Is Nothing Then Return False
+                        ForgetDisplayFacts(SidecarPathFor(path))
+                        Return True
+                    End Using
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Sidecar.SetAsideReplaced", ex)
                     Return False
                 End Try
             End SyncLock

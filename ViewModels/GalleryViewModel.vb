@@ -17848,6 +17848,7 @@ Namespace ViewModels
             _batchUnreadable.Clear()
             _batchNewerVersion.Clear()
             _batchMissing.Clear()
+            _batchRecipeNotices.Clear()
             _batchCancellation = _mainVm.BeginBusyOverlayCancellation()
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
@@ -17948,6 +17949,8 @@ Namespace ViewModels
                         Concat(FirstFileNames(missing))))
                 End If
             End If
+            Dim recipeNotices = DrainBatchQueue(_batchRecipeNotices)
+            If recipeNotices.Count > 0 Then _mainVm.ReportFileWarning(String.Join(ControlChars.Lf, recipeNotices.Take(10)))
             If BatchWasCancelled() Then
                 Return String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total) & note
             End If
@@ -17960,6 +17963,62 @@ Namespace ViewModels
         Private Shared ReadOnly _batchUnreadable As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
         Private Shared ReadOnly _batchNewerVersion As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
         Private Shared ReadOnly _batchMissing As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+
+        ' Fertige Saetze zu Begleitdateien, die der Lauf beiseitelegte, nicht entfernen konnte oder
+        ' derentwegen er ein Bild ausliess. Gefuellt und gemeldet wie oben.
+        Private Shared ReadOnly _batchRecipeNotices As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+
+        ''' <summary>Der Satz, wenn eine Datei nicht ersetzt wurde, weil fuer die Bearbeitung daneben kein
+        ''' Name zum Beiseitelegen mehr frei ist (RawSidecarService.CanSetAsideRecipe).</summary>
+        Friend Shared Function NoFreeAsideNameMessage(targetPath As String) As String
+            Return String.Format(LocalizationService.T("Neben {0} liegt eine andere Bearbeitung, und dazu schon mehrere beiseitegelegte. Damit keine verloren geht, wurde die Datei nicht überschrieben. Verschiebe oder lösche eine der Dateien {1} und speichere noch einmal."),
+                                 IO.Path.GetFileName(targetPath),
+                                 IO.Path.GetFileName(RawSidecarService.OtherVersionPaths(targetPath)(0)) & "*")
+        End Function
+
+        ''' <summary>Raeumt das Rezept einer Datei, deren Bildpunkte der Stapel gerade MIT ihm neu
+        ''' geschrieben hat. Hat ein anderer es seit <paramref name="bakedFrom"/> geaendert, kommt seine
+        ''' Fassung beiseite; das und ein Fehlschlag stehen in der Schlussmeldung.</summary>
+        Private Shared Sub RemoveBakedRecipe(source As String, bakedFrom As RawSidecarService.SidecarStamp)
+            Dim setAsidePath As String = Nothing
+            If Not RawSidecarService.TryRemoveRecipe(source, False, setAsidePath, bakedFrom) Then
+                NoteRecipeNotRemoved(source)
+            ElseIf setAsidePath IsNot Nothing Then
+                _batchRecipeNotices.Enqueue(String.Format(
+                    LocalizationService.T("Bearbeitung gespeichert. Die inzwischen anderswo geänderte Fassung liegt daneben als {0}."),
+                    IO.Path.GetFileName(setAsidePath)))
+            End If
+        End Sub
+
+        Private Shared Sub NoteRecipeNotRemoved(imagePath As String)
+            _batchRecipeNotices.Enqueue(String.Format(
+                LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
+                IO.Path.GetFileName(RawSidecarService.SidecarPathFor(imagePath))))
+        End Sub
+
+        ''' <summary>Schreibt ein Bild des Stapels nach <paramref name="target"/>. Lag dort schon eine
+        ''' andere Datei, kommt deren Bearbeitung nach dem Ersetzen beiseite: sie laege sonst auf den
+        ''' neuen Bildpunkten. Faellt das Ziel auf die eigene Quelle, steckt deren Rezept jetzt in den
+        ''' Bildpunkten und wird geraeumt wie beim Ueberschreiben an Ort und Stelle. False, wenn nichts
+        ''' geschrieben wurde.</summary>
+        Private Shared Function WriteOverBatchTarget(sourcePath As String, target As String, write As Func(Of Boolean)) As Boolean
+            If Not File.Exists(target) OrElse Not RawSidecarService.IsRecipeFormat(target) Then Return write() AndAlso File.Exists(target)
+            If PathIdentity.AreSame(VariantKey.FileOf(sourcePath), target) Then
+                ' RAW und PSD schreibt kein Stapel ueber sich selbst.
+                If RawSidecarService.IsReadOnlyFormat(target) Then Return write() AndAlso File.Exists(target)
+                Dim bakedFrom = RawSidecarService.ReadStamp(target)
+                If Not write() OrElse Not File.Exists(target) Then Return False
+                RemoveBakedRecipe(target, bakedFrom)
+                Return True
+            End If
+            If RawSidecarService.HasRecipeToSetAside(target) AndAlso Not RawSidecarService.CanSetAsideRecipe(target) Then
+                _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(target))
+                Return False
+            End If
+            If Not write() OrElse Not File.Exists(target) Then Return False
+            If Not RawSidecarService.TrySetAsideReplacedRecipe(target) Then NoteRecipeNotRemoved(target)
+            Return True
+        End Function
 
         Private Shared Sub NoteBatchUnreadable(source As String)
             If RawSidecarService.IsFromNewerVersion(source) Then
@@ -18134,9 +18193,19 @@ Namespace ViewModels
                             ' waere das Ergebnis aber eine Datei, die von aussen geloescht oder
                             ' umbenannt wurde und nun ohne EXIF neu entstuende: dann lieber nichts.
                             Dim written As Boolean
+                            ' VOR dem Lesen des Rezepts durch den Schreiber (RawSidecarService.ReadStamp).
+                            Dim bakedFrom = If(bakesRecipe, RawSidecarService.ReadStamp(source), Nothing)
                             Using ImageProcessor.ReplacingSource()
                                 written = writer(source, temp)
                             End Using
+                            ' Ein fremdes Rezept, das inzwischen daneben liegt und keinen freien Namen mehr
+                            ' faende: dann bleibt das Original.
+                            If written AndAlso RawSidecarService.RecipeChangedSince(source, bakedFrom) AndAlso
+                               Not RawSidecarService.CanSetAsideRecipe(source) Then
+                                _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(source))
+                                ReportBatchFileDone()
+                                Continue For
+                            End If
                             If written AndAlso File.Exists(source) Then
                                 ' Wartet, wenn gerade jemand die Datei liest (Kachel, Aufnahmedaten).
                                 ImageProcessor.CopyOverOriginal(temp, source)
@@ -18144,7 +18213,7 @@ Namespace ViewModels
                                 rewritten?.Add(source)
                                 ExifService.Invalidate(source)
                                 ' Die EINE Stelle, an der ein Stapel ein mitgebackenes Rezept raeumt.
-                                If bakesRecipe Then RawSidecarService.TryRemoveRecipe(source)
+                                If bakesRecipe Then RemoveBakedRecipe(source, bakedFrom)
                             ElseIf Not File.Exists(source) Then
                                 _batchMissing.Enqueue(source)
                             End If
@@ -18626,8 +18695,8 @@ Namespace ViewModels
                     If BatchWasCancelled() Then Exit For
                     Dim sourcePath = pair.Key
                     Dim target = pair.Value
-                    Dim ok = Await Task.Run(Function() writer(sourcePath, target))
-                    If ok AndAlso File.Exists(target) Then savedCount += 1
+                    Dim ok = Await Task.Run(Function() WriteOverBatchTarget(sourcePath, target, Function() writer(sourcePath, target)))
+                    If ok Then savedCount += 1
                     ReportBatchFileDone()
                 Next
             Catch ex As Exception
@@ -18691,7 +18760,7 @@ Namespace ViewModels
                         If BatchWasCancelled() Then Exit For
                         Dim sourcePath = pair.Key
                         Dim target = pair.Value
-                        If WriteForItemPath(sourcePath, target, writer) AndAlso File.Exists(target) Then
+                        If WriteOverBatchTarget(sourcePath, target, Function() WriteForItemPath(sourcePath, target, writer)) Then
                             savedCount += 1
                             ' Katalog-Metadaten (Bewertung/Favorit/Etikett/Stichworte) wandern zur
                             ' Kopie mit - das Original behält seine.

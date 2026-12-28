@@ -15934,4 +15934,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Objekt vybrán, ale bez jemného okraje, protože obrázek je na to příliš malý nebo příliš velký.</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>Vedle {0} leží jiné úpravy a k tomu už několik odložených. Aby se žádné neztratily, soubor nebyl přepsán. Přesuňte nebo smažte jeden ze souborů {1} a uložte znovu.</value>
+  </data>
 </root>

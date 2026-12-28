@@ -15934,4 +15934,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Objektet markerat, men utan fin kant, eftersom bilden är för liten eller för stor för det.</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>Bredvid {0} ligger en annan redigering och dessutom flera som redan lagts åt sidan. Filen skrevs inte över, så att ingen av dem går förlorad. Flytta eller ta bort en av filerna {1} och spara igen.</value>
+  </data>
 </root>

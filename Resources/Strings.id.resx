@@ -15938,4 +15938,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Objek dipilih, tetapi tanpa tepi halus, karena gambar terlalu kecil atau terlalu besar untuk itu.</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>Di samping {0} ada suntingan lain, dan beberapa lainnya yang sudah disisihkan. Agar tidak ada yang hilang, berkas tidak ditimpa. Pindahkan atau hapus salah satu berkas {1}, lalu simpan lagi.</value>
+  </data>
 </root>

@@ -15934,4 +15934,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Объект выбран, но без точного края, потому что изображение для этого слишком маленькое или слишком большое.</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>Рядом с {0} лежит другая обработка и уже несколько отложенных. Чтобы ничего не потерять, файл не был перезаписан. Переместите или удалите один из файлов {1} и сохраните ещё раз.</value>
+  </data>
 </root>

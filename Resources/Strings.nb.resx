@@ -15934,4 +15934,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Objektet er merket, men uten fin kant, fordi bildet er for lite eller for stort til det.</value>
   </data>
+  <data name="Neben_0_liegt_eine_andere_Bearbeitung_und_dazu_s_fb5cf892" xml:space="preserve">
+    <value>Ved siden av {0} ligger en annen redigering, og i tillegg flere som allerede er lagt til side. Filen ble ikke overskrevet, slik at ingen av dem går tapt. Flytt eller slett en av filene {1}, og lagre på nytt.</value>
+  </data>
 </root>
