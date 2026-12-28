@@ -15892,4 +15892,10 @@
   <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
     <value>{0} image(s) are missing because their edits cannot be read.</value>
   </data>
+  <data name="Ohne_Bearbeitung_angezeigt_nicht_lesbar_8cb394f9" xml:space="preserve">
+    <value>Shown without edits (cannot be read)</value>
+  </data>
+  <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
+    <value>Shown without edits (from a newer version)</value>
+  </data>
 </root>

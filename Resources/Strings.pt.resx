@@ -15872,4 +15872,10 @@
   <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
     <value>Faltam {0} imagem(ns) porque não é possível ler a edição delas.</value>
   </data>
+  <data name="Ohne_Bearbeitung_angezeigt_nicht_lesbar_8cb394f9" xml:space="preserve">
+    <value>Exibida sem a edição (ilegível)</value>
+  </data>
+  <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
+    <value>Exibida sem a edição (de uma versão mais recente)</value>
+  </data>
 </root>

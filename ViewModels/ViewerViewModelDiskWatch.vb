@@ -222,11 +222,14 @@ Namespace ViewModels
                     Select Case kind
                         Case WatcherChangeTypes.Changed
                             NoteDiskFileChanged(fullPath)
+                            NoteDiskSidecarChanged(fullPath)
                         Case WatcherChangeTypes.Created
                             NoteDiskFileChanged(fullPath)
+                            NoteDiskSidecarChanged(fullPath)
                             NoteDiskListChanged()
                         Case WatcherChangeTypes.Deleted
                             RemoveEntriesOfFile(fullPath)
+                            NoteDiskSidecarChanged(fullPath)
                             NoteDiskListChanged()
                     End Select
                 End Sub)
@@ -243,6 +246,8 @@ Namespace ViewModels
                     ' Ein Programm, das eine Zwischendatei auf den Namen des gezeigten Bildes umbenennt,
                     ' hat es damit ueberschrieben.
                     NoteDiskFileChanged(newPath)
+                    NoteDiskSidecarChanged(oldPath)
+                    NoteDiskSidecarChanged(newPath)
                     NoteDiskListChanged()
                 End Sub)
         End Sub

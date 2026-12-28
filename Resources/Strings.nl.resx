@@ -15913,4 +15913,10 @@
   <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
     <value>{0} afbeelding(en) ontbreken omdat hun bewerking niet kan worden gelezen.</value>
   </data>
+  <data name="Ohne_Bearbeitung_angezeigt_nicht_lesbar_8cb394f9" xml:space="preserve">
+    <value>Getoond zonder bewerking (onleesbaar)</value>
+  </data>
+  <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
+    <value>Getoond zonder bewerking (uit een nieuwere versie)</value>
+  </data>
 </root>

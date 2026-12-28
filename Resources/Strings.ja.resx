@@ -15913,4 +15913,10 @@
   <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
     <value>編集内容を読み込めないため、{0} 枚の画像が含まれていません。</value>
   </data>
+  <data name="Ohne_Bearbeitung_angezeigt_nicht_lesbar_8cb394f9" xml:space="preserve">
+    <value>編集なしで表示中 (読み込めません)</value>
+  </data>
+  <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
+    <value>編集なしで表示中 (新しいバージョンのもの)</value>
+  </data>
 </root>

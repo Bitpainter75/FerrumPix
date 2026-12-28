@@ -15871,4 +15871,10 @@
   <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
     <value>缺少 {0} 张图片，因为无法读取它们的编辑。</value>
   </data>
+  <data name="Ohne_Bearbeitung_angezeigt_nicht_lesbar_8cb394f9" xml:space="preserve">
+    <value>未带编辑显示（无法读取）</value>
+  </data>
+  <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
+    <value>未带编辑显示（来自更新版本）</value>
+  </data>
 </root>

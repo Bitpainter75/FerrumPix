@@ -876,6 +876,13 @@
                                        Text="{Binding FocusPointNotice}" Margin="0,0,20,0"
                                        IsVisible="{Binding FocusPointNotice, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
                                        Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>
+                            <!-- Neben dem Bild liegt eine Bearbeitung, die sich nicht lesen laesst: es
+                                 steht ohne sie da (ViewerViewModelRecipeNotice.vb). -->
+                            <TextBlock Classes="no-translate"
+                                       Text="{Binding RecipeNotice}" Margin="0,0,20,0"
+                                       ToolTip.Tip="{Binding RecipeNoticeTip}"
+                                       IsVisible="{Binding RecipeNotice, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                                       Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding MousePositionText}" Margin="0,0,20,0"
                                        IsVisible="{Binding MousePositionText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
                                        Foreground="{DynamicResource FP.Text.Muted}" FontSize="{DynamicResource FP.Font.Body}" VerticalAlignment="Center"/>

@@ -15891,4 +15891,10 @@
   <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
     <value>{0} Bild(er) fehlen, weil sich ihre Bearbeitung nicht lesen lässt.</value>
   </data>
+  <data name="Ohne_Bearbeitung_angezeigt_nicht_lesbar_8cb394f9" xml:space="preserve">
+    <value>Ohne Bearbeitung angezeigt (nicht lesbar)</value>
+  </data>
+  <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
+    <value>Ohne Bearbeitung angezeigt (aus neuerer Version)</value>
+  </data>
 </root>

@@ -521,6 +521,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(ShowBitmapLoading))
                 Me.RaisePropertyChanged(NameOf(ShowTransitionImage))
                 Me.RaisePropertyChanged(NameOf(CanCrop))
+                RaiseRecipeNotice()
                 If Not Object.ReferenceEquals(previous, value) Then
                     ' Die Akzentfarbe des Titels haengt am gezeigten Bild (IsRawDeveloped).
                     Me.RaisePropertyChanged(NameOf(IsRawDeveloped))
@@ -1042,6 +1043,7 @@ Namespace ViewModels
             End Get
             Private Set(value As String)
                 Me.RaiseAndSetIfChanged(_focusPointNotice, If(value, ""))
+                RaiseRecipeNotice()
             End Set
         End Property
 
@@ -2858,6 +2860,7 @@ Namespace ViewModels
                 SyncComparePaneState()
                 RaiseFolderCompareState()
                 RaiseFullscreenImageChanged()
+                RaiseRecipeNotice()
             End Set
         End Property
 
@@ -4126,7 +4129,8 @@ Namespace ViewModels
                 Dim prefetched = TakeSlideshowPrefetch(path, reduced)
                 If prefetched IsNot Nothing Then
                     Dim early = Await prefetched
-                    If early.Bitmap IsNot Nothing AndAlso early.WriteTime = writeTime Then
+                    ' Ohne seine Bearbeitung vorentwickelt (nicht lesbar): neu, vielleicht geht es jetzt.
+                    If early.Bitmap IsNot Nothing AndAlso early.WriteTime = writeTime AndAlso Not LacksUnreadableRecipe(early.Bitmap) Then
                         bmp = early.Bitmap
                         rawDeveloped = early.RawDeveloped
                     Else
@@ -4139,7 +4143,9 @@ Namespace ViewModels
                 shownKey = Nothing
                 If _neighborPrefetch IsNot Nothing AndAlso bmp Is Nothing AndAlso Not VariantKey.IsVariant(ItemPathFor(path)) Then
                     Dim taken = Await _neighborPrefetch.TakeAsync(path, reduced)
-                    If taken.Bitmap IsNot Nothing Then
+                    If LacksUnreadableRecipe(taken.Bitmap) Then
+                        taken.Bitmap.Dispose()
+                    ElseIf taken.Bitmap IsNot Nothing Then
                         bmp = taken.Bitmap
                         rawDeveloped = taken.RawDeveloped
                         shownKey = Task.FromResult(taken.Key)
@@ -4200,7 +4206,7 @@ Namespace ViewModels
                Not NeighborPrefetchWarmsEditor(reduced) Then WarmRawCacheAfterDwellAsync(path, token)
             If _isSlideshowPlaying AndAlso bmp IsNot Nothing Then StartSlideshowPrefetch()
             ' Die Nachbarbilder vorentwickeln, jetzt, wo dieses Bild steht.
-            _shownPrefetchKey = If(rawDeveloped, shownKey, Nothing)
+            _shownPrefetchKey = If(rawDeveloped AndAlso Not LacksUnreadableRecipe(bmp), shownKey, Nothing)
             _shownPrefetchReduced = reduced
             ScheduleNeighborPrefetch(path, reduced, bmp)
         End Sub
@@ -4632,6 +4638,14 @@ Namespace ViewModels
         Friend Shared Function DecodeViewerBitmapWithState(path As String, Optional alwaysDevelop As Boolean = False,
                                                            Optional reducedRawDecode As Boolean = False,
                                                            Optional recipeKey As String = Nothing) As (Bitmap As Bitmap, RawDeveloped As Boolean)
+            Dim readsBefore = RawSidecarService.UnreadableReads
+            Dim decoded = DecodeViewerBitmapCore(path, alwaysDevelop, reducedRawDecode, recipeKey)
+            MarkIfRecipeUnreadable(decoded.Bitmap, If(String.IsNullOrEmpty(recipeKey), path, recipeKey), readsBefore)
+            Return decoded
+        End Function
+
+        Private Shared Function DecodeViewerBitmapCore(path As String, alwaysDevelop As Boolean, reducedRawDecode As Boolean,
+                                                       recipeKey As String) As (Bitmap As Bitmap, RawDeveloped As Boolean)
             ' Der Pfad darf selbst der Schluessel einer zusaetzlichen Variante sein (die Flaechen
             ' des Vergleichs reichen ihre Eintraege herein): dann ist er die Quelle des Rezepts,
             ' gelesen wird die Datei dahinter, und entwickelt wird immer.

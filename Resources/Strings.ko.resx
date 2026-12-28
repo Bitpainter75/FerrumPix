@@ -15917,4 +15917,10 @@
   <data name="0_Bild_er_fehlen_weil_sich_ihre_Bearbeitung_nich_97b7af73" xml:space="preserve">
     <value>편집 내용을 읽을 수 없어 이미지 {0}개가 빠져 있습니다.</value>
   </data>
+  <data name="Ohne_Bearbeitung_angezeigt_nicht_lesbar_8cb394f9" xml:space="preserve">
+    <value>편집 없이 표시됨 (읽을 수 없음)</value>
+  </data>
+  <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
+    <value>편집 없이 표시됨 (더 새로운 버전)</value>
+  </data>
 </root>
