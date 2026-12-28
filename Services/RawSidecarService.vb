@@ -153,6 +153,8 @@ Namespace Services
         ''' derselben Freigabe kann bis zuletzt ein neues Rezept hinlegen; verglichen und geloescht wird
         ''' deshalb die umbenannte Datei, die er nicht mehr trifft. Endet das Programm dazwischen, liegt
         ''' sie unter einem der Namen aus <see cref="OtherVersionPaths"/> und wandert mit dem Bild.
+        ''' Sind alle Namen belegt, wird an Ort und Stelle verglichen und geloescht: liegen bleiben
+        ''' darf das eigene Rezept nicht, es wirkte sonst ein zweites Mal.
         '''
         ''' False mit <paramref name="setAsidePath"/>: das Rezept wirkt nicht mehr, liess sich unter
         ''' diesem Namen aber nicht loeschen.</summary>
@@ -173,11 +175,14 @@ Namespace Services
                                 If setAsidePath Is Nothing Then Return False
                             Else
                                 Dim moved = SetAsideSidecar(path, mayUseReserve:=True)
-                                If moved Is Nothing Then Return False
                                 ForgetDisplayFacts(sidecar)
-                                Dim found = CaptureStampOf(moved, path)
-                                If found.Exists AndAlso (String.Equals(found.RecipeKey, UnknownRecipe, StringComparison.Ordinal) OrElse
-                                                         RecipeDiffers(found, bakedFrom)) Then
+                                Dim found = CaptureStampOf(If(moved, sidecar), path)
+                                Dim foreign = found.Exists AndAlso (String.Equals(found.RecipeKey, UnknownRecipe, StringComparison.Ordinal) OrElse
+                                                                    RecipeDiffers(found, bakedFrom))
+                                If moved Is Nothing Then
+                                    If foreign Then Return False
+                                    File.Delete(sidecar)
+                                ElseIf foreign Then
                                     setAsidePath = moved
                                 Else
                                     Try
