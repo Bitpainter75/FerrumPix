@@ -3138,9 +3138,12 @@ Namespace ViewModels
                 Dim a = SourcePercentToDisplayPercent(c.GradientStartXPercent, c.GradientStartYPercent)
                 Dim b = SourcePercentToDisplayPercent(c.GradientEndXPercent, c.GradientEndYPercent)
                 If Not a.HasValue OrElse Not b.HasValue Then Return Nothing
-                Return New Double() {a.Value.X, a.Value.Y, b.Value.X, b.Value.Y,
-                                     c.GradientRadiusRatio, c.GradientFeatherPercent,
-                                     If(c.IsRadialGradient, 1.0, 0.0), If(c.Inverted, 1.0, 0.0)}
+                Dim radial = New Double() {a.Value.X, a.Value.Y, b.Value.X, b.Value.Y,
+                                           c.GradientRadiusRatio, c.GradientFeatherPercent,
+                                           If(c.IsRadialGradient, 1.0, 0.0), If(c.Inverted, 1.0, 0.0)}
+                Dim displaySize = GetAnnotationDisplayPixelSize()
+                Return MaskGradientHandles.RadialGeometry(radial, c, GetBaseWidth(), GetBaseHeight(),
+                                                          displaySize.Width, displaySize.Height, UnclippedSourceToDisplay())
             End Get
         End Property
 
@@ -3389,12 +3392,13 @@ Namespace ViewModels
                                                         ow As Integer, oh As Integer) As Byte()
             If component Is Nothing OrElse Not component.IsGradient Then Return Nothing
             Dim a As SKPoint?, b As SKPoint?
+            ' Die Achse darf ueber das Bild hinausreichen, etwa nach einem Zuschnitt.
+            Dim project = UnclippedSourceToDisplay()
             If component.IsRadialGradient Then
                 a = SourcePercentToDisplayPercent(component.GradientStartXPercent, component.GradientStartYPercent)
                 b = SourcePercentToDisplayPercent(component.GradientEndXPercent, component.GradientEndYPercent)
-            Else
-                ' Wie die Linien (GradientGeometry): die Achse darf ueber das Bild hinausreichen.
-                Dim project = UnclippedSourceToDisplay()
+            End If
+            If Not a.HasValue OrElse Not b.HasValue Then
                 a = project(component.GradientStartXPercent, component.GradientStartYPercent)
                 b = project(component.GradientEndXPercent, component.GradientEndYPercent)
             End If
@@ -3404,6 +3408,23 @@ Namespace ViewModels
             Dim dx = p1.X - p0.X, dy = p1.Y - p0.Y
             Dim radius = CSng(Math.Sqrt(dx * dx + dy * dy))
             If radius < 0.5 Then Return Nothing
+
+            ' Der Verlauf steht in den Punkten der QUELLE. Zeigt die Anzeige ihn schief (ungleichmaessig
+            ' skaliert, perspektivisch verzogen), wird er im Einheitskreis angelegt und mit seinem Rahmen
+            ' abgebildet; aus Start- und Endpunkt allein kaeme eine andere Form heraus als die der Maske.
+            Dim frame = MaskGradientHandles.Frame(component, GetBaseWidth(), GetBaseHeight(), project)
+            Dim displaySize = GetAnnotationDisplayPixelSize()
+            Dim placement = SKMatrix.Identity
+            Dim skewed = frame IsNot Nothing AndAlso
+                         Not MaskGradientHandles.IsFrameUpright(frame, component, displaySize.Width, displaySize.Height)
+            If skewed Then
+                placement = MaskGradientHandles.FrameMatrix(frame, ow / 100.0, oh / 100.0)
+                p0 = New SKPoint(0, 0)
+                p1 = New SKPoint(1, 0)
+                dx = 1
+                dy = 0
+                radius = 1
+            End If
 
             ' Smoothstep in fünf Stützstellen nachbilden - eine reine Zweipunkt-Rampe zeigt an ihren
             ' Enden dieselben Kanten, die der Renderer bewusst vermeidet.
@@ -3432,6 +3453,8 @@ Namespace ViewModels
                             Dim angle = CSng(Math.Atan2(dy, dx) * 180.0 / Math.PI)
                             Dim m = SKMatrix.CreateScale(1.0F, CSng(Math.Max(0.05, component.GradientRadiusRatio)), p0.X, p0.Y)
                             m = m.PostConcat(SKMatrix.CreateRotationDegrees(angle, p0.X, p0.Y))
+                            ' Der schiefe Rahmen traegt Richtung und Stauchung schon in sich.
+                            If skewed Then m = placement
                             paint.Shader = SKShader.CreateRadialGradient(p0, radius, colors, pos, SKShaderTileMode.Clamp, m)
                         ElseIf twoSided Then
                             ' Die Rampe von der Mitte zum Ende und davor ihr Spiegelbild, auf der
@@ -3446,14 +3469,14 @@ Namespace ViewModels
                                 bothColors(count + i) = colors(i)
                                 bothColors(count - 1 - i) = colors(i)
                             Next
-                            paint.Shader = SKShader.CreateLinearGradient(New SKPoint(p0.X - dx, p0.Y - dy), p1, bothColors, bothPos, SKShaderTileMode.Clamp)
+                            paint.Shader = SKShader.CreateLinearGradient(New SKPoint(p0.X - dx, p0.Y - dy), p1, bothColors, bothPos, SKShaderTileMode.Clamp, placement)
                         Else
                             Dim width = CSng(Math.Max(0.02, Math.Min(1.0, component.GradientFeatherPercent / 100.0)))
                             Dim pos(steps.Length - 1) As Single
                             For i = 0 To steps.Length - 1
                                 pos(i) = 0.5F + (steps(i) - 0.5F) * width
                             Next
-                            paint.Shader = SKShader.CreateLinearGradient(p0, p1, colors, pos, SKShaderTileMode.Clamp)
+                            paint.Shader = SKShader.CreateLinearGradient(p0, p1, colors, pos, SKShaderTileMode.Clamp, placement)
                         End If
                         canvas.DrawRect(New SKRect(0, 0, ow, oh), paint)
                         paint.Shader?.Dispose()

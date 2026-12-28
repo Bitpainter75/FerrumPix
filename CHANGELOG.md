@@ -69,6 +69,9 @@
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.
 
+- **The red preview of a gradient matches the mask on stretched pictures.** After resizing a picture to a different aspect
+  ratio or correcting its perspective, the preview of linear and radial gradients showed a different shape than the mask.
+
 - **Object selection notices changes to layers.** After you moved, changed, hid or deleted a layer, the *Object* tool kept
   working with the picture from before.
 

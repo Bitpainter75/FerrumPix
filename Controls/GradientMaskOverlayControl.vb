@@ -25,7 +25,8 @@ Namespace Controls
             New Cursor(StandardCursorType.SizeNorthSouth), New Cursor(StandardCursorType.TopRightCorner)}
 
         ''' <summary>Achse in EIGENEN Koordinaten (Pixel): Start X/Y, Ende X/Y, dann Stauchung,
-        ''' Übergang in Prozent, 1 = radial, 1 = umgekehrt, beim linearen dazu die drei Linien. Genau
+        ''' Übergang in Prozent, 1 = radial, 1 = umgekehrt, beim linearen dazu die drei Linien,
+        ''' beim radialen in einem ungleichmaessig skalierten Bild die schiefen Halbachsen. Genau
         ''' der Aufbau, den EditorViewModel.GradientGeometry liefert - nur von Prozent auf Pixel
         ''' gerechnet (MaskGradientHandles.ToPixels).</summary>
         Public Shared ReadOnly GeometryValuesProperty As StyledProperty(Of Double()) =
@@ -163,6 +164,16 @@ Namespace Controls
             ' Aussenkante der Ellipse und die innere Grenze des Übergangs.
             Dim r2 = Math.Max(0.05, ratio) * laenge
             Dim inner = Math.Max(0.0, 1.0 - uebergang)
+            If MaskGradientHandles.HasSkewedAxes(g) Then
+                Dim axes = MaskGradientHandles.SkewedMatrix(g)
+                DrawSkewedEllipse(context, schatten, axes, 1.0)
+                DrawSkewedEllipse(context, line, axes, 1.0)
+                If inner > 0.02 Then DrawSkewedEllipse(context, gentle, axes, inner)
+                DrawHandle(context, a, False)
+                DrawHandle(context, b, True)
+                DrawHandle(context, New Point(g(MaskGradientHandles.SideIndex), g(MaskGradientHandles.SideIndex + 1)), True)
+                Return
+            End If
             DrawEllipseOutline(context, schatten, a, laenge, r2, ex, ey)
             DrawEllipseOutline(context, line, a, laenge, r2, ex, ey)
             If inner > 0.02 Then DrawEllipseOutline(context, gentle, a, laenge * inner, r2 * inner, ex, ey)
@@ -257,6 +268,22 @@ Namespace Controls
                     Dim w = i / 72.0 * 2.0 * Math.PI
                     Dim lx = Math.Cos(w) * r1, ly = Math.Sin(w) * r2
                     Dim p = New Point(center.X + lx * ex - ly * ey, center.Y + lx * ey + ly * ex)
+                    If i = 0 Then ctx.BeginFigure(p, False) Else ctx.LineTo(p)
+                Next
+                ctx.EndFigure(True)
+            End Using
+            context.DrawGeometry(Nothing, pen, geo)
+        End Sub
+
+        ''' <summary>Der Umriss einer schiefen Ellipse: der Kreis mit <paramref name="radius"/> durch die
+        ''' Abbildung der beiden Halbachsen.</summary>
+        Private Shared Sub DrawSkewedEllipse(context As DrawingContext, pen As Pen, axes As SkiaSharp.SKMatrix, radius As Double)
+            Dim geo As New StreamGeometry()
+            Using ctx = geo.Open()
+                For i = 0 To 72
+                    Dim w = i / 72.0 * 2.0 * Math.PI
+                    Dim mapped = axes.MapPoint(New SkiaSharp.SKPoint(CSng(Math.Cos(w) * radius), CSng(Math.Sin(w) * radius)))
+                    Dim p = New Point(mapped.X, mapped.Y)
                     If i = 0 Then ctx.BeginFigure(p, False) Else ctx.LineTo(p)
                 Next
                 ctx.EndFigure(True)

@@ -9,7 +9,9 @@ Namespace Services
     '''
     ''' Die Geometrie ist das Feld, das <c>EditorViewModel.GradientGeometry</c> liefert, in
     ''' Anzeige-Prozent: Start X/Y, Ende X/Y, Stauchung, Uebergang in Prozent, 1 = radial,
-    ''' 1 = umgekehrt. Ein LINEARER Verlauf traegt dahinter seine drei Linien (<see cref="LinearGeometry"/>).
+    ''' 1 = umgekehrt. Ein LINEARER Verlauf traegt dahinter seine drei Linien (<see cref="LinearGeometry"/>),
+    ''' ein RADIALER in einem ungleichmaessig skalierten Bild seine schiefen Halbachsen
+    ''' (<see cref="RadialGeometry"/>).
     ''' Die Greiftoleranz (je Achse in Prozent) ist zugleich der Massstab der
     ''' Ellipsenrechnung; Treffertest und Ziehen muessen denselben benutzen, sonst springt der Wert
     ''' beim Anfassen.</summary>
@@ -48,6 +50,99 @@ Namespace Services
         Public Const InnerStartLineIndex As Integer = 22
         Public Const InnerEndLineIndex As Integer = 26
         Public Const TwoSidedGeometryLength As Integer = 30
+
+        ''' <summary>In der Geometrie eines radialen Verlaufs mit schiefen Halbachsen: das Ende der zweiten
+        ''' Halbachse, dahinter die vierte Ecke des Rahmens (<see cref="Frame"/>).</summary>
+        Public Const SideIndex As Integer = 8
+        Public Const CornerIndex As Integer = 10
+        Public Const SkewedRadialGeometryLength As Integer = 12
+
+        ''' <summary>Der Rahmen eines Verlaufs in Anzeigeprozent: Startpunkt, Endpunkt, vierte Ecke, Ende der
+        ''' zweiten Halbachse. Die zweite Halbachse steht in PUNKTEN DER QUELLE senkrecht auf der Achse,
+        ''' beim linearen Verlauf so lang wie sie, beim radialen um die Stauchung kuerzer oder laenger.
+        ''' Ein ungleichmaessig skaliertes oder perspektivisch verzogenes Bild macht daraus ein schiefes
+        ''' Viereck. Nothing ohne Achse oder Abbildung.</summary>
+        Public Shared Function Frame(component As MaskComponent, sourceWidth As Integer, sourceHeight As Integer,
+                                     project As Func(Of Double, Double, SKPoint?)) As SKPoint()
+            If component Is Nothing OrElse sourceWidth <= 0 OrElse sourceHeight <= 0 Then Return Nothing
+            Dim ax = component.GradientStartXPercent, ay = component.GradientStartYPercent
+            Dim bx = component.GradientEndXPercent, by = component.GradientEndYPercent
+            Dim dx = (bx - ax) / 100.0 * sourceWidth, dy = (by - ay) / 100.0 * sourceHeight
+            If dx * dx + dy * dy < 0.000001 Then Return Nothing
+            Dim ratio = If(component.IsRadialGradient, Math.Max(MinRadiusRatio, component.GradientRadiusRatio), 1.0)
+            Dim sideX = -dy * ratio / sourceWidth * 100.0, sideY = dx * ratio / sourceHeight * 100.0
+            Dim first = project(ax, ay), last = project(bx, by)
+            Dim corner = project(bx + sideX, by + sideY), side = project(ax + sideX, ay + sideY)
+            If Not (first.HasValue AndAlso last.HasValue AndAlso corner.HasValue AndAlso side.HasValue) Then Return Nothing
+            Return New SKPoint() {first.Value, last.Value, corner.Value, side.Value}
+        End Function
+
+        ''' <summary>Steht die zweite Halbachse des Rahmens auch in der Anzeige senkrecht und im richtigen
+        ''' Verhaeltnis auf der Achse? Dann genuegen Start- und Endpunkt, um den Verlauf zu zeichnen.
+        ''' <paramref name="width"/> und <paramref name="height"/>: Masse der Anzeige in Punkten.</summary>
+        Public Shared Function IsFrameUpright(frame As SKPoint(), component As MaskComponent, width As Double, height As Double) As Boolean
+            Const tolerance As Double = 0.0005
+            Dim ux = (frame(1).X - frame(0).X) * width, uy = (frame(1).Y - frame(0).Y) * height
+            Dim vx = (frame(3).X - frame(0).X) * width, vy = (frame(3).Y - frame(0).Y) * height
+            Dim cx = (frame(2).X - frame(1).X) * width, cy = (frame(2).Y - frame(1).Y) * height
+            Dim ratio = If(component.IsRadialGradient, Math.Max(MinRadiusRatio, component.GradientRadiusRatio), 1.0)
+            ' Ein gespiegeltes Bild dreht die Seite um, auf der die zweite Halbachse steht.
+            Dim side = If(ux * vy - uy * vx < 0.0, -ratio, ratio)
+            Dim allowed = tolerance * Math.Sqrt(ux * ux + uy * uy) * Math.Max(1.0, ratio)
+            Return Math.Abs(vx + uy * side) <= allowed AndAlso Math.Abs(vy - ux * side) <= allowed AndAlso
+                   Math.Abs(cx - vx) <= allowed AndAlso Math.Abs(cy - vy) <= allowed
+        End Function
+
+        ''' <summary>Die Abbildung vom Einheitskreis des Verlaufs (Achse = 1/0, zweite Halbachse = 0/1) auf
+        ''' seinen Rahmen, mit <paramref name="scaleX"/> und <paramref name="scaleY"/> skaliert.</summary>
+        Public Shared Function FrameMatrix(frame As SKPoint(), scaleX As Double, scaleY As Double) As SKMatrix
+            Dim p = frame.Select(Function(f) New SKPoint(CSng(f.X * scaleX), CSng(f.Y * scaleY))).ToArray()
+            ' Ein Parallelogramm bis auf Rundung ist eins; sonst entstuende daraus eine kleine Perspektive.
+            Dim straight = New SKPoint(p(1).X + p(3).X - p(0).X, p(1).Y + p(3).Y - p(0).Y)
+            Dim size = Math.Max(SKPoint.Distance(p(0), p(1)), SKPoint.Distance(p(0), p(3)))
+            If SKPoint.Distance(straight, p(2)) <= size * 0.0005 Then
+                Return New SKMatrix(p(1).X - p(0).X, p(3).X - p(0).X, p(0).X, p(1).Y - p(0).Y, p(3).Y - p(0).Y, p(0).Y, 0, 0, 1)
+            End If
+            Return ImageGeometryMapper.EinheitsquadratAufViereck(p(0), p(1), p(2), p(3))
+        End Function
+
+        ''' <summary>Ergaenzt die Geometrie eines radialen Verlaufs um seine schiefen Halbachsen, wenn die
+        ''' Anzeige die Ellipse schert. Sonst unveraendert.</summary>
+        Public Shared Function RadialGeometry(geo As Double(), component As MaskComponent,
+                                              sourceWidth As Integer, sourceHeight As Integer,
+                                              displayWidth As Integer, displayHeight As Integer,
+                                              project As Func(Of Double, Double, SKPoint?)) As Double()
+            If geo Is Nothing Then Return geo
+            Dim points = Frame(component, sourceWidth, sourceHeight, project)
+            If points Is Nothing OrElse IsFrameUpright(points, component, displayWidth, displayHeight) Then Return geo
+            Dim result(SkewedRadialGeometryLength - 1) As Double
+            Array.Copy(geo, result, Math.Min(geo.Length, SideIndex))
+            result(SideIndex) = points(3).X
+            result(SideIndex + 1) = points(3).Y
+            result(CornerIndex) = points(2).X
+            result(CornerIndex + 1) = points(2).Y
+            Return result
+        End Function
+
+        ''' <summary>Traegt die Geometrie die schiefen Halbachsen eines radialen Verlaufs?</summary>
+        Public Shared Function HasSkewedAxes(geo As Double()) As Boolean
+            Return geo IsNot Nothing AndAlso geo.Length >= SkewedRadialGeometryLength AndAlso geo(6) > 0.5
+        End Function
+
+        ''' <summary>Die Abbildung vom Einheitskreis auf die schiefe Ellipse der Geometrie, in deren Einheiten.</summary>
+        Public Shared Function SkewedMatrix(geo As Double()) As SKMatrix
+            Return FrameMatrix(New SKPoint() {New SKPoint(CSng(geo(0)), CSng(geo(1))), New SKPoint(CSng(geo(2)), CSng(geo(3))),
+                                              New SKPoint(CSng(geo(CornerIndex)), CSng(geo(CornerIndex + 1))),
+                                              New SKPoint(CSng(geo(SideIndex)), CSng(geo(SideIndex + 1)))}, 1.0, 1.0)
+        End Function
+
+        ''' <summary>Der Punkt in Vielfachen der beiden schiefen Halbachsen. Nothing, wenn die Ellipse
+        ''' entartet ist.</summary>
+        Private Shared Function ToSkewedAxes(geo As Double(), xPercent As Double, yPercent As Double) As SKPoint?
+            Dim inverse As SKMatrix
+            If Not SkewedMatrix(geo).TryInvert(inverse) Then Return Nothing
+            Return inverse.MapPoint(New SKPoint(CSng(xPercent), CSng(yPercent)))
+        End Function
 
         ''' <summary>Kleinster Anteil des Uebergangs an der Achse; darunter rechnet auch der Kern nicht.</summary>
         Public Const MinTransitionShare As Double = 0.02
@@ -389,6 +484,11 @@ Namespace Services
             Dim axisLength = Math.Sqrt(dx * dx + dy * dy)
             If axisLength < 0.0001 Then Return -1.0
             scaledAxisLength = axisLength
+            If HasSkewedAxes(geo) Then
+                Dim position = ToSkewedAxes(geo, xPercent, yPercent)
+                If Not position.HasValue Then Return -1.0
+                Return Math.Sqrt(CDbl(position.Value.X) * position.Value.X + CDbl(position.Value.Y) * position.Value.Y)
+            End If
             Dim ex = dx / axisLength, ey = dy / axisLength
             Dim vx = px - ax, vy = py - ay
             Dim u = vx * ex + vy * ey
@@ -408,6 +508,7 @@ Namespace Services
         Public Shared Function SqueezeHandle(geo As Double(), slopXPercent As Double, slopYPercent As Double) As Double()
             If geo Is Nothing OrElse geo.Length < 7 OrElse geo(6) <= 0.5 Then Return Nothing
             If slopXPercent <= 0.0 OrElse slopYPercent <= 0.0 Then Return Nothing
+            If HasSkewedAxes(geo) Then Return New Double() {geo(SideIndex), geo(SideIndex + 1)}
             Dim ax = geo(0) / slopXPercent, ay = geo(1) / slopYPercent
             Dim bx = geo(2) / slopXPercent, by = geo(3) / slopYPercent
             Dim dx = bx - ax, dy = by - ay
@@ -436,6 +537,12 @@ Namespace Services
                                                   slopXPercent As Double, slopYPercent As Double) As Double
             If geo Is Nothing OrElse geo.Length < 7 Then Return -1.0
             If slopXPercent <= 0.0 OrElse slopYPercent <= 0.0 Then Return -1.0
+            If HasSkewedAxes(geo) Then
+                ' Die zweite Halbachse traegt die Stauchung schon in sich.
+                Dim position = ToSkewedAxes(geo, xPercent, yPercent)
+                If Not position.HasValue Then Return -1.0
+                Return Math.Max(MinRadiusRatio, Math.Min(MaxRadiusRatio, Math.Abs(position.Value.Y) * Math.Max(MinRadiusRatio, geo(4))))
+            End If
             Dim ax = geo(0) / slopXPercent, ay = geo(1) / slopYPercent
             Dim bx = geo(2) / slopXPercent, by = geo(3) / slopYPercent
             Dim dx = bx - ax, dy = by - ay
@@ -510,6 +617,14 @@ Namespace Services
             Dim axisLength As Double
             Dim r = NormalizedEllipseRadius(geo, xPercent, yPercent, slopXPercent, slopYPercent, axisLength)
             If r < 0.0 Then Return False
+            If HasSkewedAxes(geo) Then
+                ' Die Halbachsen sind verschieden lang: der Abstand zaehlt in der Richtung des Zeigers.
+                Dim position = ToSkewedAxes(geo, xPercent, yPercent)
+                If r < 0.0001 OrElse Not position.HasValue Then Return False
+                Dim onEllipse = SkewedMatrix(geo).MapPoint(New SKPoint(CSng(position.Value.X * inner / r), CSng(position.Value.Y * inner / r)))
+                Dim nx = (xPercent - onEllipse.X) / slopXPercent, ny = (yPercent - onEllipse.Y) / slopYPercent
+                Return nx * nx + ny * ny <= 1.0
+            End If
             Return Math.Abs(r - inner) * axisLength <= 1.0
         End Function
 
