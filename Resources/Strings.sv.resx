@@ -15931,4 +15931,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>Objektet markerat, men utan fin kant, eftersom modellen inte kördes klart. Om minnet inte räcker hjälper det att stänga andra program.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>Objektet markerat, men utan fin kant, eftersom bilden är för liten eller för stor för det.</value>
+  </data>
 </root>

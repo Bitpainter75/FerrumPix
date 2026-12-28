@@ -15931,4 +15931,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>Objekt vybrán, ale bez jemného okraje, protože model nedoběhl. Pokud nestačí paměť, pomůže zavřít jiné programy.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>Objekt vybrán, ale bez jemného okraje, protože obrázek je na to příliš malý nebo příliš velký.</value>
+  </data>
 </root>

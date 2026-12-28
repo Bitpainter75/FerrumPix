@@ -15931,4 +15931,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>Obiekt wybrany, ale bez dokładnej krawędzi, ponieważ model nie zakończył pracy. Jeśli brakuje pamięci, pomaga zamknięcie innych programów.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>Obiekt wybrany, ale bez dokładnej krawędzi, ponieważ obraz jest na to za mały lub za duży.</value>
+  </data>
 </root>

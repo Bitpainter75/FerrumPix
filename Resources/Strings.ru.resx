@@ -15931,4 +15931,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>Объект выбран, но без точного края, потому что модель не завершила работу. Если не хватает памяти, поможет закрыть другие программы.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>Объект выбран, но без точного края, потому что изображение для этого слишком маленькое или слишком большое.</value>
+  </data>
 </root>

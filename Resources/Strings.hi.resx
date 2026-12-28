@@ -15935,4 +15935,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>वस्तु चुनी गई, लेकिन बारीक किनारे के बिना, क्योंकि मॉडल पूरा नहीं चल पाया। मेमोरी कम हो तो दूसरे प्रोग्राम बंद करने से मदद मिलती है।</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>वस्तु चुनी गई, लेकिन बारीक किनारे के बिना, क्योंकि इसके लिए चित्र बहुत छोटा या बहुत बड़ा है।</value>
+  </data>
 </root>

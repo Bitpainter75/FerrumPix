@@ -15935,4 +15935,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>Objek dipilih, tetapi tanpa tepi halus, karena model tidak selesai berjalan. Jika memori kurang, menutup program lain dapat membantu.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>Objek dipilih, tetapi tanpa tepi halus, karena gambar terlalu kecil atau terlalu besar untuk itu.</value>
+  </data>
 </root>

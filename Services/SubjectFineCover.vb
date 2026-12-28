@@ -32,8 +32,19 @@ Namespace Services
         ''' der Auftrag nicht mehr gilt.</summary>
         Public Shared Function FromFrame(embedding As SubjectMaskService.Einbettung, box As SubjectMaskService.Box,
                                          Optional cancelled As Func(Of Boolean) = Nothing) As SubjectFineCover
+            If Not SalientSubjectService.CurrentVersionAvailable Then Return Nothing
+            Return FromFrameWith(AddressOf SalientSubjectService.CoverGrid, embedding, box, cancelled)
+        End Function
+
+        ''' <summary>Der Lauf des Modells: das verkleinerte Bild hinein, Deckung und Groesse ihres Rasters heraus.</summary>
+        Friend Delegate Function GridRun(image As SKBitmap, ByRef gridW As Integer, ByRef gridH As Integer) As Single()
+
+        ''' <summary>Wie <see cref="FromFrame"/>, mit dem Modell als Parameter: so laesst sich der Ausschnitt ohne
+        ''' Modelldatei pruefen.</summary>
+        Friend Shared Function FromFrameWith(run As GridRun, embedding As SubjectMaskService.Einbettung, box As SubjectMaskService.Box,
+                                             Optional cancelled As Func(Of Boolean) = Nothing) As SubjectFineCover
             Dim guide = embedding?.Guide
-            If guide Is Nothing OrElse Not SalientSubjectService.CurrentVersionAvailable Then Return Nothing
+            If guide Is Nothing Then Return Nothing
             Dim frame = Clip(box.LeftPixel, box.TopPixel, box.RightPixel, box.BottomPixel, guide)
             If frame.Width <= 0 OrElse frame.Height <= 0 Then Return Nothing
             Dim air = Margin * Math.Max(box.RightPixel - box.LeftPixel, box.BottomPixel - box.TopPixel)
@@ -42,7 +53,7 @@ Namespace Services
                 Using small = Shrink(guide, crop)
                     If small Is Nothing OrElse (cancelled IsNot Nothing AndAlso cancelled()) Then Return Nothing
                     Dim gridW = 0, gridH = 0
-                    Dim values = SalientSubjectService.CoverGrid(small, gridW, gridH)
+                    Dim values = run(small, gridW, gridH)
                     If values Is Nothing Then Return Nothing
                     Return New SubjectFineCover(values, gridW, gridH, crop, frame)
                 End Using

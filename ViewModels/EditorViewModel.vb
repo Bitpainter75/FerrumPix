@@ -5486,7 +5486,10 @@ Namespace ViewModels
         ''' Zwischenzeit ausgefallen ist.</summary>
         Friend Sub SetViewActive(active As Boolean)
             InfoPanel.IsOwnerViewActive = active
-            If Not active Then Return
+            If Not active Then
+                ReleaseSubjectEmbedding()
+                Return
+            End If
             ' Auch ohne Bild: die Fusszeile zeigt den Stand der Karte schon im leeren Editor.
             RegisterForPreviewSizeChanges()
             EnsureScopeUpToDate()
@@ -6045,8 +6048,10 @@ Namespace ViewModels
                 ' Das Messbild der Bereichsmaske gehoert zum vorigen Bild; sein Schluessel traefe zwar
                 ' nicht mehr, aber es hielte bis zur naechsten Maske seinen Speicher.
                 ReleaseRangeSampleImage()
-                ' Ebenso die Bilder der Modellmasken: Fuehrung der Objektauswahl und Motivmaske.
+                ' Ebenso die gemerkte Motivmaske und die Einbettung der Objektauswahl. Diese bleibt, wenn
+                ' dasselbe Bild nur neu geladen oder umbenannt wird.
                 ReleaseModelMaskImages()
+                If Not PathIdentity.AreSame(_subjectImagePath, _currentImagePath) Then ForgetSubjectEmbedding()
                 Me.RaisePropertyChanged(NameOf(CurrentFileName))
                 RaiseVariantState()
                 _mainVm?.RefreshWindowTitle()
@@ -12346,6 +12351,11 @@ Namespace ViewModels
 
         Private _motivEinbettung As SubjectMaskService.Einbettung
         Private _motivSchluessel As String = ""
+        ''' <summary>Die Datei, zu der Einbettung und Gegenstaende gehoeren.</summary>
+        Private _subjectImagePath As String = ""
+        ''' <summary>Zaehlt jede Freigabe der Einbettung. Eine Kodierung, waehrend der er sich aendert, legt
+        ''' ihr Ergebnis nicht mehr ab.</summary>
+        Private _subjectReleaseCount As Long
         Private ReadOnly _motivTor As New SemaphoreSlim(1, 1)
         ''' <summary>EIN angeklickter oder umrahmter Gegenstand: die Punkte ODER der Rahmen, die ihn
         ''' bestimmen (nie beides), und wie er mit dem
@@ -12370,6 +12380,9 @@ Namespace ViewModels
             Public WantsFineEdge As Boolean
             ''' <summary>Gewuenscht, aber das Modell lief nicht.</summary>
             Public FineEdgeFailed As Boolean
+            ''' <summary>Gewuenscht, aber die Bildgroesse laesst sie nicht zu (<see cref="SubjectEdgeGuide.SuitsSize"/>);
+            ''' das Modell laeuft dann gar nicht erst.</summary>
+            Public FineEdgeUnsuitedSize As Boolean
             Private _fineCover As SubjectFineCover
             Private _fineEmbedding As SubjectMaskService.Einbettung
 
@@ -12414,6 +12427,14 @@ Namespace ViewModels
                 Next
                 _remembered = New RememberedSubjectMask With {.Pixels = pixels, .Rect = rect, .Embedding = embedding,
                                                               .Settings = (edge, extent, grain)}
+            End Sub
+
+            ''' <summary>Vergisst alles Gerechnete, denn es haelt die Einbettung fest. Punkte, Rahmen und Modus bleiben,
+            ''' aus ihnen entsteht die Maske an einer neuen Einbettung wieder.</summary>
+            Public Sub ReleaseResults()
+                _fineCover = Nothing
+                _fineEmbedding = Nothing
+                _remembered = Nothing
             End Sub
         End Class
 
@@ -12638,12 +12659,21 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Setzt die gemerkte Einbettung zurueck. Beim Bildwechsel und bei jeder
-        ''' Aenderung, die das Anzeigebild veraendert.</summary>
+        ''' <summary>Vergisst Einbettung und Gegenstaende: ein anderes Bild steht da. Aendert sich nur das
+        ''' Rezept, entscheidet beim naechsten Klick der Schluessel.</summary>
         Public Sub ForgetSubjectEmbedding()
-            _motivEinbettung = Nothing
+            ReleaseSubjectEmbedding()
             _motivSchluessel = ""
+            _subjectImagePath = ""
             _motivObjekte.Clear()
+        End Sub
+
+        ''' <summary>Gibt den Speicher der Objektauswahl frei (das gelesene Bild, bei 24 MP rund 100 MB), behaelt
+        ''' aber die Gegenstaende. Kehrt man zum selben Bild zurueck, wird es einmal neu kodiert.</summary>
+        Private Sub ReleaseSubjectEmbedding()
+            _subjectReleaseCount += 1
+            _motivEinbettung = Nothing
+            DropResultsWithoutSubjectEmbedding()
             ReleaseModelMaskImages()
         End Sub
 
@@ -22052,6 +22082,7 @@ Namespace ViewModels
                                            ' Umbenennen aendert weder Inhalt noch Zeit: der gemerkte
                                            ' Stand gilt unter dem neuen Namen weiter.
                                            If PathIdentity.AreSame(_sourceFileStampPath, renamedFrom) Then _sourceFileStampPath = newPath
+                                           If PathIdentity.AreSame(_subjectImagePath, renamedFrom) Then _subjectImagePath = newPath
                                            CurrentImagePath = newPath
                                        End Sub)
         End Sub

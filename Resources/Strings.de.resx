@@ -15909,4 +15909,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>Objekt ausgewählt, aber ohne feine Kante, weil das Modell nicht durchgelaufen ist. Reicht der Arbeitsspeicher nicht, hilft es, andere Programme zu schließen.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>Objekt ausgewählt, aber ohne feine Kante, weil das Bild dafür zu klein oder zu groß ist.</value>
+  </data>
 </root>

@@ -1484,17 +1484,26 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Die Maske aus den bereits gesammelten Klicks neu zeichnen. Ohne das Modell
-        ''' erneut zu fragen: die Einbettung und die Punkte stehen, nur die Umrechnung aendert sich.</summary>
+        ''' erneut zu fragen: die Einbettung und die Punkte stehen, nur die Umrechnung aendert sich.
+        ''' Einmal neu kodiert wird nur, wenn das Verlassen des Editors die Einbettung freigegeben hat
+        ''' und noch dasselbe Bild dasteht.</summary>
         Private Async Function RedrawSubjectMask() As Task
-            If _motivEinbettung Is Nothing OrElse _motivObjekte.Count = 0 Then Return
+            If _motivObjekte.Count = 0 Then Return
             Dim requestGeneration = _selectionGeneration
             Await _motivTor.WaitAsync()
             Try
                 ' Hat sich die Auswahl waehrend des Wartens von anderer Seite geaendert, gilt der
                 ' Reglerzug ihr nicht mehr.
                 If _motivObjekte.Count = 0 OrElse Not IsSubjectRequestCurrent(requestGeneration) Then Return
+                If _motivEinbettung Is Nothing Then
+                    Dim size = GetAnnotationDisplayPixelSize()
+                    Dim recipe = GetCurrentAdjustments()
+                    Dim key = SubjectImageKey(size.Width, size.Height, recipe)
+                    If Not IsSubjectImage(key) OrElse Not Await EncodeSubjectImageAsync(key, recipe) Then Return
+                End If
                 Await RebuildSubjectSelectionAsync(_subjectAsMask, _motivObjekte.ToList(), requestGeneration)
             Finally
+                DropResultsWithoutSubjectEmbedding()
                 _motivTor.Release()
             End Try
         End Function
@@ -1888,36 +1897,11 @@ Namespace ViewModels
                 If bw <= 0 OrElse bh <= 0 Then Return
 
                 Dim rezept = GetCurrentAdjustments()
-                Dim key = String.Join("|", _currentImagePath, bw, bh,
-                                             ImageProcessor.ComputeBaseKey(rezept))
-                If _motivEinbettung Is Nothing OrElse Not String.Equals(_motivSchluessel, key, StringComparison.Ordinal) Then
-                    _motivObjekte.Clear()
-                    _subjectRunning = True
-                    Me.RaisePropertyChanged(NameOf(IsSubjectMaskRunning))
-                    RefreshBusyState()
-                    StatusText = LocalizationService.T("Bild wird für die Objektauswahl gelesen…")
-                SetBusyReason(LocalizationService.T("Bild wird gelesen"))
-                    Dim sourcePath = RenderSourcePath
-                    Dim workingImage = CloneWorkingFullForRender()
-                    Try
-                        _motivEinbettung = Await Task.Run(
-                            Function()
-                                Using fertig = ImageProcessor.RenderDisplayImage(sourcePath, rezept, workingImage)
-                                    If fertig Is Nothing Then Return Nothing
-                                    If encodeSource IsNot Nothing Then Return encodeSource(fertig)
-                                    Return SubjectMaskService.Kodiere(fertig, alignEdges:=True)
-                                End Using
-                            End Function)
-                    Finally
-                        _subjectRunning = False
-                        Me.RaisePropertyChanged(NameOf(IsSubjectMaskRunning))
-                    RefreshBusyState()
-                    End Try
-                    If _motivEinbettung Is Nothing Then
-                        StatusText = LocalizationService.T("Objektauswahl nicht möglich")
-                        Return
-                    End If
-                    _motivSchluessel = key
+                Dim key = SubjectImageKey(bw, bh, rezept)
+                Dim isSameImage = IsSubjectImage(key)
+                If Not isSameImage Then _motivObjekte.Clear()
+                If Not isSameImage OrElse _motivEinbettung Is Nothing Then
+                    If Not Await EncodeSubjectImageAsync(key, rezept) Then Return
                 End If
 
                 ' JEDER KLICK IST EIN EIGENER GEGENSTAND, und der Modus sagt, was mit ihm geschieht -
@@ -1952,6 +1936,12 @@ Namespace ViewModels
                         bw * clampPercent(x2Percent) / 100.0, bh * clampPercent(y2Percent) / 100.0)
                     newSubject.Box = box
                     newSubject.WantsFineEdge = _fineObjectEdge AndAlso (CanUseFineObjectEdge OrElse SubjectFineCoverForTests IsNot Nothing)
+                    Dim source = _motivEinbettung
+                    If newSubject.WantsFineEdge AndAlso source.Guide Is Nothing AndAlso source.SourceWidth > 0 AndAlso
+                       Not SubjectEdgeGuide.SuitsSize(source.SourceWidth, source.SourceHeight) Then
+                        newSubject.WantsFineEdge = False
+                        newSubject.FineEdgeUnsuitedSize = True
+                    End If
                 Else
                     newSubject.Points.Add(New SubjectMaskService.Point(
                         bw * x1Percent / 100.0, bh * y1Percent / 100.0, True))
@@ -1969,9 +1959,13 @@ Namespace ViewModels
                 End If
                 _subjectAsMask = isMask
                 If outcome = SubjectRebuildOutcome.Applied Then
-                    StatusText = If(newSubject.FineEdgeFailed,
-                                    LocalizationService.T("Objekt ausgewählt, aber ohne feine Kante, weil das Modell nicht durchgelaufen ist. Reicht der Arbeitsspeicher nicht, hilft es, andere Programme zu schließen."),
-                                    LocalizationService.T("Objekt ausgewählt"))
+                    If newSubject.FineEdgeUnsuitedSize Then
+                        StatusText = LocalizationService.T("Objekt ausgewählt, aber ohne feine Kante, weil das Bild dafür zu klein oder zu groß ist.")
+                    ElseIf newSubject.FineEdgeFailed Then
+                        StatusText = LocalizationService.T("Objekt ausgewählt, aber ohne feine Kante, weil das Modell nicht durchgelaufen ist. Reicht der Arbeitsspeicher nicht, hilft es, andere Programme zu schließen.")
+                    Else
+                        StatusText = LocalizationService.T("Objekt ausgewählt")
+                    End If
                 Else
                     ' An dieser Stelle war nichts. Der Gegenstand kommt wieder weg, der Stand davor
                     ' steht ohnehin schon - er hat zur Auswahl nichts beigetragen.
@@ -1979,9 +1973,75 @@ Namespace ViewModels
                     StatusText = nothingFoundText
                 End If
             Finally
+                DropResultsWithoutSubjectEmbedding()
                 _motivTor.Release()
             End Try
         End Function
+
+        ''' <summary>Alles, was das gerenderte Anzeigebild einer Datei bestimmt. Die Datei selbst steht in
+        ''' <c>_subjectImagePath</c>: nach dem Umbenennen gilt die Einbettung weiter.</summary>
+        Private Shared Function SubjectImageKey(width As Integer, height As Integer, recipe As ImageAdjustments) As String
+            Return String.Join("|", width, height, ImageProcessor.ComputeBaseKey(recipe))
+        End Function
+
+        ''' <summary>Gehoeren Einbettung und Gegenstaende zu genau dem Bild, das jetzt dasteht?</summary>
+        Private Function IsSubjectImage(key As String) As Boolean
+            Return PathIdentity.AreSame(_subjectImagePath, _currentImagePath) AndAlso
+                   String.Equals(_motivSchluessel, key, StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Kodiert das Anzeigebild und legt die Einbettung ab; der Aufrufer haelt das Tor. False, wenn
+        ''' nichts abgelegt wurde: das Modell lief nicht, oder die Einbettung wurde inzwischen freigegeben
+        ''' (anderes Bild, Editor verlassen). Dann gehoerte sie zum alten Bild und bliebe bei jedem
+        ''' weiteren liegen.</summary>
+        Private Async Function EncodeSubjectImageAsync(key As String, recipe As ImageAdjustments) As Task(Of Boolean)
+            Dim encodeSource = SubjectEncodeForTests
+            Dim document = _currentImagePath
+            Dim releaseCount = _subjectReleaseCount
+            Dim encoded As SubjectMaskService.Einbettung = Nothing
+            _motivEinbettung = Nothing
+            _subjectRunning = True
+            Me.RaisePropertyChanged(NameOf(IsSubjectMaskRunning))
+            RefreshBusyState()
+            Dim readingText = LocalizationService.T("Bild wird für die Objektauswahl gelesen…")
+            StatusText = readingText
+            SetBusyReason(LocalizationService.T("Bild wird gelesen"))
+            Dim sourcePath = RenderSourcePath
+            Dim workingImage = CloneWorkingFullForRender()
+            Try
+                encoded = Await Task.Run(
+                    Function()
+                        Using rendered = ImageProcessor.RenderDisplayImage(sourcePath, recipe, workingImage)
+                            If rendered Is Nothing Then Return Nothing
+                            If encodeSource IsNot Nothing Then Return encodeSource(rendered)
+                            Return SubjectMaskService.Kodiere(rendered, alignEdges:=True)
+                        End Using
+                    End Function)
+            Finally
+                _subjectRunning = False
+                Me.RaisePropertyChanged(NameOf(IsSubjectMaskRunning))
+                RefreshBusyState()
+            End Try
+            If String.Equals(StatusText, readingText, StringComparison.Ordinal) Then StatusText = ""
+            If releaseCount <> _subjectReleaseCount OrElse Not PathIdentity.AreSame(document, _currentImagePath) Then Return False
+            If encoded Is Nothing Then
+                StatusText = LocalizationService.T("Objektauswahl nicht möglich")
+                Return False
+            End If
+            _motivEinbettung = encoded
+            _motivSchluessel = key
+            _subjectImagePath = document
+            Return True
+        End Function
+
+        ''' <summary>Wurde die Einbettung waehrend einer Rechnung freigegeben, halten deren Ergebnisse an den
+        ''' Gegenstaenden sie sonst weiter fest.</summary>
+        Private Sub DropResultsWithoutSubjectEmbedding()
+            If _motivEinbettung IsNot Nothing Then Return
+            For Each subject In _motivObjekte
+                subject.ReleaseResults()
+            Next
+        End Sub
 
         ' ── Motiv auswaehlen ────────────────────────────────────────────────────
         '

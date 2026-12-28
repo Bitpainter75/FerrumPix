@@ -531,6 +531,29 @@ Namespace Services
             Return nx * nx + ny * ny <= 1.0
         End Function
 
+        ''' <summary>Darunter ist ein Unterschied (Prozent) nur Rundung aus dem Hin- und Herrechnen mit einfacher
+        ''' Genauigkeit.</summary>
+        Private Const RoundingNoise As Double = 0.0001
+
+        ''' <summary>Steht der Zeiger noch genau dort, wo er gedrueckt wurde?</summary>
+        Public Shared Function IsAtGrabPoint(xPercent As Double, yPercent As Double, grabXPercent As Double, grabYPercent As Double) As Boolean
+            Return Math.Abs(xPercent - grabXPercent) < RoundingNoise AndAlso Math.Abs(yPercent - grabYPercent) < RoundingNoise
+        End Function
+
+        ''' <summary>Hat ein Zug den Verlauf wirklich veraendert (Lage, Uebergang, Stauchung oder die Lage der
+        ''' Pinselkorrektur)? Erst dann entsteht ein Schritt; ein blosser Klick hinterlaesst keinen.</summary>
+        Public Shared Function IsGeometryChanged(before As MaskComponent, after As MaskComponent) As Boolean
+            Dim differs = Function(a As Double, b As Double) Math.Abs(a - b) >= RoundingNoise
+            Return differs(before.GradientStartXPercent, after.GradientStartXPercent) OrElse
+                   differs(before.GradientStartYPercent, after.GradientStartYPercent) OrElse
+                   differs(before.GradientEndXPercent, after.GradientEndXPercent) OrElse
+                   differs(before.GradientEndYPercent, after.GradientEndYPercent) OrElse
+                   differs(before.GradientFeatherPercent, after.GradientFeatherPercent) OrElse
+                   differs(before.GradientRadiusRatio, after.GradientRadiusRatio) OrElse
+                   before.BrushLeft <> after.BrushLeft OrElse before.BrushTop <> after.BrushTop OrElse
+                   before.BrushRight <> after.BrushRight OrElse before.BrushBottom <> after.BrushBottom
+        End Function
+
     End Class
 
     ''' <summary>Ein Zug an einem LINEAREN Verlauf: merkt den Stand beim Anfassen und rechnet jede

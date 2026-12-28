@@ -3603,6 +3603,10 @@ Namespace ViewModels
         Private _gradientMoveEnd As SKPoint
         ''' <summary>Der laufende Zug an einem linearen Verlauf; Nothing beim radialen.</summary>
         Private _linearGradientDrag As LinearGradientDrag = Nothing
+        ''' <summary>Hat der laufende Griff-Zug schon seinen Schritt? Er entsteht mit der ersten echten
+        ''' Aenderung und nicht beim Druck, damit ein blosser Klick weder einen leeren Schritt
+        ''' hinterlaesst noch das Wiederholen leert.</summary>
+        Private _gradientHandleStepPushed As Boolean = False
 
         ''' <summary>Prüft, ob der Druckpunkt (Anzeige-Prozent) einen Griff des markierten Verlaufs
         ''' trifft, und beginnt dann dessen Zug. False = kein Griff, der Aufrufer zieht einen neuen
@@ -3633,7 +3637,7 @@ Namespace ViewModels
             End If
             _linearGradientDrag = linearDrag
             RevealSelectionOverlay()
-            PushUndo(LocalizationService.T("Verlauf geändert"))
+            _gradientHandleStepPushed = False
             _gradientDragMaskId = mask.Id
             _gradientDragActive = True
             _gradientHandle = handle
@@ -3668,6 +3672,14 @@ Namespace ViewModels
             ' man am zweiten Verlauf und der erste bewegte sich.
             Dim component = ActiveMaskComponent()
             If component Is Nothing Then Return
+            ' Bis zur ersten echten Aenderung rechnet der Zug auf einer Abschrift: der Schritt sichert
+            ' den Stand davor, und der Bestandteil hinter dem ersten ist sonst das Original.
+            Dim unchanged As MaskComponent = Nothing
+            If Not _gradientHandleStepPushed Then
+                If MaskGradientHandles.IsAtGrabPoint(xPercent, yPercent, _gradientMoveRefX, _gradientMoveRefY) Then Return
+                unchanged = component
+                component = component.Clone()
+            End If
             If _linearGradientDrag IsNot Nothing Then
                 Dim pointer = DisplayToSourcePoint(xPercent, yPercent, allowOutside:=True)
                 If Not pointer.HasValue OrElse
@@ -3729,6 +3741,11 @@ Namespace ViewModels
                     component.GradientEndYPercent = source.Value.Y
                 End If
             End If
+            If unchanged IsNot Nothing Then
+                If Not MaskGradientHandles.IsGeometryChanged(unchanged, component) Then Return
+                PushUndo(LocalizationService.T("Verlauf geändert"))
+                _gradientHandleStepPushed = True
+            End If
             CommitActiveMaskComponent(component)
             PublishGradientOverlay(mask)
             ' Beim Korrigieren traegt die Ebene schon eine Anpassung - ohne Neurechnung saehe man
@@ -3757,6 +3774,8 @@ Namespace ViewModels
             _gradientHandle = -1
             _linearGradientDrag = Nothing
             _gradientDragMaskId = ""
+            If Not _gradientHandleStepPushed Then Return
+            _gradientHandleStepPushed = False
             NameHistoryStep(LocalizationService.T("Verlauf geändert"))
             SchedulePreviewUpdate()
             RaiseGradientPropertiesChanged()

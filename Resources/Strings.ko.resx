@@ -15935,4 +15935,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>개체를 선택했지만 모델이 끝까지 실행되지 않아 정밀한 가장자리는 적용되지 않았습니다. 메모리가 부족하다면 다른 프로그램을 닫는 것이 도움이 됩니다.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>개체를 선택했지만 이미지가 너무 작거나 너무 커서 정밀한 가장자리는 적용되지 않았습니다.</value>
+  </data>
 </root>

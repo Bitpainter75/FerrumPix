@@ -425,7 +425,6 @@ Namespace Services
             Dim targetB = einbettung.SourceWidth, zielH = einbettung.SourceHeight
             If targetB <= 0 OrElse zielH <= 0 Then Return Nothing
 
-            Dim large = New SKBitmap(New SKImageInfo(targetB, zielH, SKColorType.Alpha8, SKAlphaType.Premul))
             Dim buffer(targetB * zielH - 1) As Byte
             ' Umrechnung Bildpunkt -> Rasterfeld. Das halbe Feld Versatz sorgt dafuer, dass die
             ' Rohwerte in der MITTE ihres Feldes sitzen und nicht an dessen Ecke.
@@ -586,6 +585,9 @@ Namespace Services
                 If fine IsNot Nothing Then edges.ApplyFine(buffer, fine)
                 AdjustRefined(buffer, targetB, zielH, wantedGrow - CSng(DefaultExtentPixels), wantedFeather)
             End If
+            ' Erst hier angelegt: die Kantenrechnung oben bricht mit einer Ausnahme ab, und ein vorher angelegtes
+            ' Bild behielte dann seinen Speicher ausserhalb der verwalteten Halde.
+            Dim large = New SKBitmap(New SKImageInfo(targetB, zielH, SKColorType.Alpha8, SKAlphaType.Premul))
             Runtime.InteropServices.Marshal.Copy(buffer, 0, large.GetPixels(), buffer.Length)
             Return large
         End Function

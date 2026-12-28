@@ -15931,4 +15931,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>Objekti valittu, mutta ilman tarkkaa reunaa, koska mallin suoritus ei valmistunut. Jos muisti ei riitä, muiden ohjelmien sulkeminen auttaa.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>Objekti valittu, mutta ilman tarkkaa reunaa, koska kuva on siihen liian pieni tai liian suuri.</value>
+  </data>
 </root>

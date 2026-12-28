@@ -15891,4 +15891,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>Objeto seleccionado, pero sin el borde fino, porque el modelo no terminó. Si falta memoria, ayuda cerrar otros programas.</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>Objeto seleccionado, pero sin el borde fino, porque la imagen es demasiado pequeña o demasiado grande para ello.</value>
+  </data>
 </root>

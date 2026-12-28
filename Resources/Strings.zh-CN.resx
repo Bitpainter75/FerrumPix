@@ -15889,4 +15889,7 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
     <value>已选择对象，但没有精细边缘，因为模型未能运行完成。如果内存不足，关闭其他程序会有帮助。</value>
   </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
+    <value>已选择对象，但没有精细边缘，因为图像对此来说太小或太大。</value>
+  </data>
 </root>

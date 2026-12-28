@@ -36,11 +36,16 @@ Namespace Services
             Grid = New Single(GridWidth * GridHeight * 3 - 1) {}
         End Sub
 
-        ''' <summary>Nothing, wenn das Bild zu klein ist, um an einem Modellfeld etwas zu verbessern, oder zu
-        ''' gross fuer ein Feld im Speicher.</summary>
+        ''' <summary>False, wenn ein Bild dieser Groesse zu klein ist, um an einem Modellfeld etwas zu verbessern,
+        ''' oder zu gross fuer ein Feld im Speicher.</summary>
+        Friend Shared Function SuitsSize(width As Integer, height As Integer) As Boolean
+            Return Math.Max(width, height) >= 2 * SubjectMaskService.MaskGridEdge AndAlso
+                   CLng(width) * height * 3 <= Integer.MaxValue - 64
+        End Function
+
+        ''' <summary>Nothing, wenn die Groesse nicht passt (<see cref="SuitsSize"/>).</summary>
         Friend Shared Function FromImage(image As SKBitmap) As SubjectEdgeGuide
-            If image Is Nothing OrElse Math.Max(image.Width, image.Height) < 2 * SubjectMaskService.MaskGridEdge Then Return Nothing
-            If CLng(image.Width) * image.Height * 3 > Integer.MaxValue - 64 Then Return Nothing
+            If image Is Nothing OrElse Not SuitsSize(image.Width, image.Height) Then Return Nothing
             Dim guide = New SubjectEdgeGuide(image.Width, image.Height)
             Using bgra = If(image.ColorType = SKColorType.Bgra8888, Nothing, ImageProcessor.CopyBitmap(image, SKColorType.Bgra8888))
                 Dim src = If(bgra, image)

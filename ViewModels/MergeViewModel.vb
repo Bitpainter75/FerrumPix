@@ -3479,6 +3479,9 @@ Namespace ViewModels
         Private _linearGradientDrag As LinearGradientDrag
         Private _gradientMoveStart, _gradientMoveEnd As (X As Double, Y As Double)
         Private _gradientMoveBrush As (Left As Integer, Top As Integer, Right As Integer, Bottom As Integer)
+        ''' <summary>Hat der laufende Zug schon seinen Schritt? Er entsteht mit der ersten echten Aenderung,
+        ''' ein blosser Klick hinterlaesst keinen (wie im Editor).</summary>
+        Private _gradientStepPushed As Boolean
 
         ' ── Kante verfeinern (gemeinsames Steuerelement MaskEdgeRefineSettings) ─────
         ' Wie im Editor ein Wert der Maske (ImageMask.EdgeRefineRadius, Bildpunkte der Quelle, 0 bis
@@ -3791,7 +3794,7 @@ Namespace ViewModels
             If geo Is Nothing Then Return False
             Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent, visibleArea)
             If handle < 0 Then Return False
-            PushMaskUndo(_selectedRow)
+            _gradientStepPushed = False
             HoldPreviewForDrag()
             _gradientRow = _selectedRow
             _gradientHandle = handle
@@ -3827,6 +3830,14 @@ Namespace ViewModels
             Dim component = ComponentCopyAt(row?.Shape, index)
             Dim geo = GradientGeometry
             If component Is Nothing OrElse geo Is Nothing Then Return
+            ' Bis zur ersten echten Aenderung auf einer Abschrift: hinter dem ersten Bestandteil liefert
+            ' ComponentCopyAt das Original, und der Schritt sichert den Stand davor.
+            Dim unchanged As MaskComponent = Nothing
+            If Not _gradientStepPushed Then
+                If MaskGradientHandles.IsAtGrabPoint(xPercent, yPercent, _gradientRefX, _gradientRefY) Then Return
+                unchanged = component
+                component = component.Clone()
+            End If
             If _linearGradientDrag IsNot Nothing Then
                 If Not _linearGradientDrag.Apply(component, xPercent, yPercent, snap, bothBorders) Then Return
             Else
@@ -3862,19 +3873,30 @@ Namespace ViewModels
                         component.GradientEndYPercent = yPercent
                 End Select
             End If
+            If unchanged IsNot Nothing Then
+                If Not MaskGradientHandles.IsGeometryChanged(unchanged, component) Then Return
+                PushMaskUndo(row)
+                _gradientStepPushed = True
+            End If
             CommitComponent(row.Shape, index, component)
             RebuildMask(row)
             UpdateMaskOverlay()
             RaiseGradientSettingsChanged()
         End Sub
 
-        ''' <summary>Ende des Griff-Zugs: Liste und Vorschau nachziehen.</summary>
+        ''' <summary>Ende des Griff-Zugs: Liste und Vorschau nachziehen. Hat er nichts geaendert, laeuft nur eine
+        ''' fuer den Zug zurueckgestellte Vorschau weiter.</summary>
         Public Sub EndGradientHandleDrag()
             If _gradientHandle < 0 Then Return
             _gradientHandle = MaskGradientHandles.NoHandle
             _linearGradientDrag = Nothing
             Dim row = _gradientRow
             _gradientRow = Nothing
+            If Not _gradientStepPushed Then
+                If _previewWanted Then SchedulePreviewRefresh()
+                Return
+            End If
+            _gradientStepPushed = False
             _masksEditedSinceCheckpoint = True
             If row IsNot Nothing Then AfterShapeChange(row)
         End Sub
