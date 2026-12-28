@@ -406,10 +406,10 @@ Namespace Services
             '''
             ''' Die Arena behaelt nach einem Lauf, was er belegt hat, und gibt es erst mit der
             ''' Sitzung zurueck; Sitzungen bleiben hier aber offen. Beim Motiv (BiRefNet lite auf
-            ''' 1024) sind das gemessen gut 7 GB Spitze je Lauf; mit Arena blieben danach rund 8 GB
-            ''' belegt und wuchsen ueber drei Laeufe bis 16 GB, ohne Arena faellt der Speicher nach
-            ''' dem Lauf zurueck (Messung in FerrumBuild/FerrumPix/Diagnostics/Motivmessung). Die Zeit aendert
-            ''' sich dabei kaum.</summary>
+            ''' 1024) sind das ohne Arena gemessen rund 2 GB Spitze je Lauf (v2), danach bleiben gut
+            ''' 0,6 GB belegt (Messung in FerrumBuild/FerrumPix/Diagnostics/Motivfassungen). Bei der
+            ''' aelteren Fassung v1, die weiter benutzt werden kann, sind es gut 7 GB; mit Arena wuchs
+            ''' sie ueber drei Laeufe bis 16 GB (Diagnostics/Motivmessung).</summary>
             Public Property WithoutMemoryArena As Boolean = False
 
             ''' <summary>Gibt dieses Modell auf dem PROZESSOR den Arbeitsspeicher am Ende jedes Laufs
@@ -542,9 +542,9 @@ Namespace Services
                                         .Purpose = "Maskendekodierer", .Bytes = 16496934,
                                         .Sha256 = "a21b65b6e1b75e2c6265b36835747a0ab9169ec1ed725139a78ce90297f95126"},
                 New ModelEntry With {.Key = "birefnet-lite",
-                                        .FileName = "birefnet-lite-v1.onnx", .Group = "Motiv",
-                                        .Purpose = "Hauptmotiv als weiche Maske", .Bytes = 114538221, .WithoutMemoryArena = True,
-                                        .Sha256 = "d39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402"},
+                                        .FileName = "birefnet-lite-v2.onnx", .Predecessors = New String() {"birefnet-lite-v1.onnx"}, .Group = "Motiv",
+                                        .Purpose = "Hauptmotiv als weiche Maske", .Bytes = 180839545, .WithoutMemoryArena = True,
+                                        .Sha256 = "1e0da42f0fde010e32e938bad388457ecefe35806fde9d923421997861ae9391"},
                 New ModelEntry With {.Key = "depth-anything-v2-small",
                                         .FileName = "depth-anything-v2-small-v1.onnx", .Group = "Tiefe",
                                         .Purpose = "Tiefenkarte", .Bytes = 99060839, .GpuAllowed = True, .ReturnsMemoryAfterRun = True,

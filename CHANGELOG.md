@@ -4,6 +4,8 @@
 
 - **"Stop at edges" is remembered.** The switch of the selection brush and the mask brush in the editor now keeps its
   setting when you close FerrumPix.
+- **Select subject is faster and needs far less memory.** This needs the updated model: press "Refresh" next to it in
+  the settings, under Models. Until then the previous one keeps working.
 
 ## 1.0.7
 
