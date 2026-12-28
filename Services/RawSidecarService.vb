@@ -153,8 +153,11 @@ Namespace Services
         ''' derselben Freigabe kann bis zuletzt ein neues Rezept hinlegen; verglichen und geloescht wird
         ''' deshalb die umbenannte Datei, die er nicht mehr trifft. Endet das Programm dazwischen, liegt
         ''' sie unter einem der Namen aus <see cref="OtherVersionPaths"/> und wandert mit dem Bild.
-        ''' Sind alle Namen belegt, wird an Ort und Stelle verglichen und geloescht: liegen bleiben
-        ''' darf das eigene Rezept nicht, es wirkte sonst ein zweites Mal.
+        ''' Nur wenn nachweislich alle Namen belegt sind, wird an Ort und Stelle verglichen und
+        ''' geloescht: liegen bleiben darf das eigene Rezept nicht, es wirkte sonst ein zweites Mal.
+        ''' GRENZE: schreibt der zweite Rechner dort genau zwischen Vergleich und Loeschen, geht sein
+        ''' Rezept verloren. Scheitert dagegen das Umbenennen auf einen freien Namen, bleibt die Datei
+        ''' liegen (False).
         '''
         ''' False mit <paramref name="setAsidePath"/>: das Rezept wirkt nicht mehr, liess sich unter
         ''' diesem Namen aber nicht loeschen.</summary>
@@ -175,6 +178,9 @@ Namespace Services
                                 If setAsidePath Is Nothing Then Return False
                             Else
                                 Dim moved = SetAsideSidecar(path, mayUseReserve:=True)
+                                ' Ein Name, der sich nicht befragen laesst, gilt nicht als belegt.
+                                If moved Is Nothing AndAlso
+                                   Not OtherVersionPaths(path).All(Function(candidate) ProbeSidecar(candidate) = SidecarReadResult.Read) Then Return False
                                 ForgetDisplayFacts(sidecar)
                                 Dim found = CaptureStampOf(If(moved, sidecar), path)
                                 Dim foreign = found.Exists AndAlso (String.Equals(found.RecipeKey, UnknownRecipe, StringComparison.Ordinal) OrElse
