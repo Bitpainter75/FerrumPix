@@ -1492,14 +1492,16 @@ Namespace ViewModels
             Dim requestGeneration = _selectionGeneration
             Await _motivTor.WaitAsync()
             Try
+                Dim content As WorkingImageService.ContentState = Nothing
+                If _motivEinbettung Is Nothing Then content = Await ReadWorkingContentAsync()
                 ' Hat sich die Auswahl waehrend des Wartens von anderer Seite geaendert, gilt der
                 ' Reglerzug ihr nicht mehr.
                 If _motivObjekte.Count = 0 OrElse Not IsSubjectRequestCurrent(requestGeneration) Then Return
                 If _motivEinbettung Is Nothing Then
                     Dim size = GetAnnotationDisplayPixelSize()
                     Dim recipe = GetCurrentAdjustments()
-                    Dim key = SubjectImageKey(size.Width, size.Height, recipe)
-                    If Not IsSubjectImage(key) OrElse Not Await EncodeSubjectImageAsync(key, recipe) Then Return
+                    Dim key = SubjectImageKey(size.Width, size.Height, recipe, content)
+                    If Not IsSubjectImage(key) OrElse Not Await EncodeSubjectImageAsync(key, recipe, content) Then Return
                 End If
                 Await RebuildSubjectSelectionAsync(_subjectAsMask, _motivObjekte.ToList(), requestGeneration)
             Finally
@@ -1888,8 +1890,9 @@ Namespace ViewModels
             Dim requestGeneration = _selectionGeneration
             Await _motivTor.WaitAsync()
             Try
+                Dim content = Await ReadWorkingContentAsync()
                 If Not IsSubjectRequestCurrent(requestGeneration) Then
-                    StatusText = discardedText
+                    ShowStandingNotice(discardedText)
                     Return
                 End If
                 Dim size = GetAnnotationDisplayPixelSize()
@@ -1897,11 +1900,11 @@ Namespace ViewModels
                 If bw <= 0 OrElse bh <= 0 Then Return
 
                 Dim rezept = GetCurrentAdjustments()
-                Dim key = SubjectImageKey(bw, bh, rezept)
+                Dim key = SubjectImageKey(bw, bh, rezept, content)
                 Dim isSameImage = IsSubjectImage(key)
                 If Not isSameImage Then _motivObjekte.Clear()
                 If Not isSameImage OrElse _motivEinbettung Is Nothing Then
-                    If Not Await EncodeSubjectImageAsync(key, rezept) Then Return
+                    If Not Await EncodeSubjectImageAsync(key, rezept, content) Then Return
                 End If
 
                 ' JEDER KLICK IST EIN EIGENER GEGENSTAND, und der Modus sagt, was mit ihm geschieht -
@@ -1923,7 +1926,7 @@ Namespace ViewModels
                 Dim modus = SubjectClickCombineMode(_selectionCombineMode, dazu, draft.Count > 0)
                 If modus.Length = 0 Then
                     ' Abziehen oder schneiden ohne etwas, woran man das tun koennte, ergibt nichts.
-                    StatusText = nothingFoundText
+                    ShowStandingNotice(nothingFoundText)
                     Return
                 End If
                 If String.Equals(modus, "New", StringComparison.Ordinal) Then draft.Clear()
@@ -1954,15 +1957,15 @@ Namespace ViewModels
                 Dim outcome = Await RebuildSubjectSelectionAsync(isMask, draft, requestGeneration,
                                                                  LocalizationService.T("Motiv ausgewählt"))
                 If outcome = SubjectRebuildOutcome.Stale Then
-                    StatusText = discardedText
+                    ShowStandingNotice(discardedText)
                     Return
                 End If
                 _subjectAsMask = isMask
                 If outcome = SubjectRebuildOutcome.Applied Then
                     If newSubject.FineEdgeUnsuitedSize Then
-                        StatusText = LocalizationService.T("Objekt ausgewählt, aber ohne feine Kante, weil das Bild dafür zu klein oder zu groß ist.")
+                        ShowStandingNotice(LocalizationService.T("Objekt ausgewählt, aber ohne feine Kante, weil das Bild dafür zu klein oder zu groß ist."))
                     ElseIf newSubject.FineEdgeFailed Then
-                        StatusText = LocalizationService.T("Objekt ausgewählt, aber ohne feine Kante, weil das Modell nicht durchgelaufen ist. Reicht der Arbeitsspeicher nicht, hilft es, andere Programme zu schließen.")
+                        ShowStandingNotice(LocalizationService.T("Objekt ausgewählt, aber ohne feine Kante, weil das Modell nicht durchgelaufen ist. Reicht der Arbeitsspeicher nicht, hilft es, andere Programme zu schließen."))
                     Else
                         StatusText = LocalizationService.T("Objekt ausgewählt")
                     End If
@@ -1970,7 +1973,7 @@ Namespace ViewModels
                     ' An dieser Stelle war nichts. Der Gegenstand kommt wieder weg, der Stand davor
                     ' steht ohnehin schon - er hat zur Auswahl nichts beigetragen.
                     _motivObjekte.Remove(newSubject)
-                    StatusText = nothingFoundText
+                    ShowStandingNotice(nothingFoundText)
                 End If
             Finally
                 DropResultsWithoutSubjectEmbedding()
@@ -1979,9 +1982,32 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Alles, was das gerenderte Anzeigebild einer Datei bestimmt. Die Datei selbst steht in
-        ''' <c>_subjectImagePath</c>: nach dem Umbenennen gilt die Einbettung weiter.</summary>
-        Private Shared Function SubjectImageKey(width As Integer, height As Integer, recipe As ImageAdjustments) As String
-            Return String.Join("|", width, height, ImageProcessor.ComputeBaseKey(recipe))
+        ''' <c>_subjectImagePath</c>: nach dem Umbenennen gilt die Einbettung weiter.
+        '''
+        ''' <para>Fuer das Arbeitsbild stehen seine Bildpunkte im Schluessel, nicht seine Version: die
+        ''' steigt auch beim Neuladen desselben Bildes und mit jeder neuen Vorschaugroesse, und die
+        ''' Einbettung verfiele ohne Grund. Laesst sich der Inhalt nicht sicher benennen (kein
+        ''' Arbeitsbild, Pixel-Ebene ausgeblendet, seit dem Rechnen geaendert), gilt der Schluessel nur
+        ''' fuer den jetzigen Stand. Eingefuegte Ebenen sieht das Modell mit, der Schluessel nennt sie
+        ''' aber nicht; mit ihnen gilt er deshalb nicht ueber ein Neuladen hinaus.</para></summary>
+        Private Function SubjectImageKey(width As Integer, height As Integer, recipe As ImageAdjustments,
+                                         content As WorkingImageService.ContentState) As String
+            Dim version = _workingImage.ContentVersion
+            Dim pixels = If(content IsNot Nothing AndAlso content.Version = version AndAlso Not _pixelLayerHidden,
+                            content.Fingerprint, $"{version}:{_pixelLayerHidden}")
+            Dim layers = If(recipe.Annotations IsNot Nothing AndAlso recipe.Annotations.Count > 0,
+                            _workingImage.InitStamp.ToString(Globalization.CultureInfo.InvariantCulture), "")
+            Dim settings = recipe.Clone()
+            settings.WorkingImageVersion = 0
+            Return String.Join("|", width, height, pixels, layers, ImageProcessor.ComputeBaseKey(settings))
+        End Function
+
+        ''' <summary>Der Inhalt des Arbeitsbilds fuer <see cref="SubjectImageKey"/>. Je Stand einmal im
+        ''' Hintergrund gerechnet, danach sofort da.</summary>
+        Private Function ReadWorkingContentAsync() As Task(Of WorkingImageService.ContentState)
+            Dim known = _workingImage.KnownContent
+            If known IsNot Nothing Then Return Task.FromResult(known)
+            Return Task.Run(Function() _workingImage.ReadContent())
         End Function
 
         ''' <summary>Gehoeren Einbettung und Gegenstaende zu genau dem Bild, das jetzt dasteht?</summary>
@@ -1994,7 +2020,8 @@ Namespace ViewModels
         ''' nichts abgelegt wurde: das Modell lief nicht, oder die Einbettung wurde inzwischen freigegeben
         ''' (anderes Bild, Editor verlassen). Dann gehoerte sie zum alten Bild und bliebe bei jedem
         ''' weiteren liegen.</summary>
-        Private Async Function EncodeSubjectImageAsync(key As String, recipe As ImageAdjustments) As Task(Of Boolean)
+        Private Async Function EncodeSubjectImageAsync(key As String, recipe As ImageAdjustments,
+                                                       content As WorkingImageService.ContentState) As Task(Of Boolean)
             Dim encodeSource = SubjectEncodeForTests
             Dim document = _currentImagePath
             Dim releaseCount = _subjectReleaseCount
@@ -2008,6 +2035,9 @@ Namespace ViewModels
             SetBusyReason(LocalizationService.T("Bild wird gelesen"))
             Dim sourcePath = RenderSourcePath
             Dim workingImage = CloneWorkingFullForRender()
+            ' Kam bis zur Kopie noch ein Zug aus der Warteschlange dazu, nennt der Schluessel nicht mehr
+            ' die gelesenen Bildpunkte. Ein leerer passt nie: der naechste Klick liest neu.
+            If content IsNot Nothing AndAlso content.Version <> _workingImage.ContentVersion Then key = ""
             Try
                 encoded = Await Task.Run(
                     Function()
@@ -2025,7 +2055,7 @@ Namespace ViewModels
             If String.Equals(StatusText, readingText, StringComparison.Ordinal) Then StatusText = ""
             If releaseCount <> _subjectReleaseCount OrElse Not PathIdentity.AreSame(document, _currentImagePath) Then Return False
             If encoded Is Nothing Then
-                StatusText = LocalizationService.T("Objektauswahl nicht möglich")
+                ShowStandingNotice(LocalizationService.T("Objektauswahl nicht möglich"))
                 Return False
             End If
             _motivEinbettung = encoded

@@ -18571,6 +18571,8 @@ Namespace ViewModels
                 Return _statusText
             End Get
             Set(value As String)
+                If KeepsStandingNotice(value) Then Return
+                _standingNotice = ""
                 ' Ruhezustand JETZT festhalten, nicht später vergleichen: der gespeicherte Text ist
                 ' bereits übersetzt, ein Vergleich zur Anzeigezeit wäre nach einem Sprachwechsel
                 ' falsch. Leer zählt mit dazu - dort verdeckt die Mausposition nichts.
@@ -18583,6 +18585,30 @@ Namespace ViewModels
                 RaiseFooterStatusChanged()
             End Set
         End Property
+
+        ''' <summary>So lange weicht ein Hinweis aus <see cref="ShowStandingNotice"/> den Meldungen der
+        ''' Vorschau nicht.</summary>
+        Private Const StandingNoticeMilliseconds As Long = 6000
+        Private _standingNotice As String = ""
+        Private _standingNoticeUntil As Long
+
+        ''' <summary>Ein Hinweis, den der Anwender lesen muss. Der Handgriff davor hat meist eine Vorschau
+        ''' angestossen, deren Zwischenstand ihn sofort ueberschriebe; diese Meldungen warten deshalb
+        ''' einige Sekunden. Jede andere Mitteilung loest ihn gleich ab, ein Fehler ebenso wie das
+        ''' Ergebnis des naechsten Handgriffs.</summary>
+        Private Sub ShowStandingNotice(text As String)
+            StatusText = text
+            _standingNotice = If(text, "")
+            _standingNoticeUntil = Environment.TickCount64 + StandingNoticeMilliseconds
+        End Sub
+
+        ''' <summary>Ist <paramref name="value"/> eine Meldung der Vorschau, und steht gerade ein Hinweis,
+        ''' der ihr noch nicht weicht?</summary>
+        Private Function KeepsStandingNotice(value As String) As Boolean
+            If _standingNotice.Length = 0 OrElse Environment.TickCount64 >= _standingNoticeUntil Then Return False
+            Return IsOwnPreviewPendingText(value) OrElse
+                   String.Equals(value, LocalizationService.T("Vorschau bereit"), StringComparison.Ordinal)
+        End Function
 
         ''' <summary>Steht in der Zeile ein Zwischenstand der VORSCHAU SELBST?
         '''
@@ -22848,6 +22874,7 @@ Namespace ViewModels
             End If
             Dim openedRecipe = fpxAdjustments
             _noticeAfterPreview = ""
+            _standingNotice = ""
             ' Nebenher gezaehlt und erst fuer die Statuszeile abgewartet: ein Await an dieser Stelle hielt
             ' den Decode zurueck, bis der Anzeigefaden die Ansicht fertig gebaut hatte.
             Dim foreignMasksLeftOut = Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(path, openedRecipe))
@@ -23447,6 +23474,7 @@ Namespace ViewModels
             End If
             Dim openedRecipe = fpxAdjustments
             _noticeAfterPreview = ""
+            _standingNotice = ""
             ' Nebenher gezaehlt und erst fuer die Statuszeile abgewartet: ein Await an dieser Stelle hielt
             ' den Decode zurueck, bis der Anzeigefaden die Ansicht fertig gebaut hatte.
             Dim foreignMasksLeftOut = Task.Run(Function() RawSidecarService.ForeignMasksLeftOut(imagePath, openedRecipe))

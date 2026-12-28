@@ -75,6 +75,11 @@ Namespace Services
         ''' Zählt Init/Clear: ein Commit aus der Hintergrund-Queue, der ein ANDERES Arbeitsbild
         ''' meinte (Bildwechsel dazwischen), erkennt das am veränderten Stempel und verfällt.
         Private _initStamp As Long
+        ''' Steigt nur, wenn sich die Bildpunkte des VOLLEN Bildes geaendert haben koennen: Init, Clear,
+        ''' Zug, Rueckgaengig und Wiederholen. Anders als _version nicht, wenn bloss die Vorschau in
+        ''' anderer Groesse neu entsteht.
+        Private _contentVersion As Long
+        Private _contentState As ContentState
         Private _hasBakedContent As Boolean
         ''' <summary>Meldet, wenn <see cref="HasBakedContent"/> kippt. Kann aus der
         ''' Hintergrund-Queue kommen; der Empfaenger wechselt selbst auf den UI-Thread.</summary>
@@ -246,6 +251,7 @@ Namespace Services
                 _full = fullBitmap
                 _preview = preview
                 _version += 1
+                _contentVersion += 1
                 _initStamp += 1
                 ' hasBakedContent=True beim Laden einer .fpx, deren retouch.png bereits das fertige
                 ' Arbeitsbild ist (Striche/Retusche eingebacken); hasAlphaHoles aus dem Rezept-Flag.
@@ -312,6 +318,52 @@ Namespace Services
                 Return Threading.Interlocked.Read(_version)
             End Get
         End Property
+
+        ''' <summary>Der Inhalt des vollen Bildes zu einem Stand: die Pruefsumme seiner Bildpunkte und
+        ''' die <see cref="ContentVersion"/>, zu der sie gehoert.</summary>
+        Public NotInheritable Class ContentState
+            Friend Sub New(version As Long, fingerprint As String)
+                Me.Version = version
+                Me.Fingerprint = fingerprint
+            End Sub
+
+            Public ReadOnly Property Version As Long
+            Public ReadOnly Property Fingerprint As String
+        End Class
+
+        ''' <summary>Zaehlt, sooft sich die Bildpunkte des vollen Bildes geaendert haben koennen. Eine neue
+        ''' Vorschaugroesse zaehlt hier nicht, in <see cref="Version"/> schon.</summary>
+        Public ReadOnly Property ContentVersion As Long
+            Get
+                Return Threading.Interlocked.Read(_contentVersion)
+            End Get
+        End Property
+
+        ''' <summary>Der schon gerechnete Inhalt des jetzigen Stands oder Nothing.</summary>
+        Public ReadOnly Property KnownContent As ContentState
+            Get
+                Dim known = Threading.Volatile.Read(_contentState)
+                Return If(known IsNot Nothing AndAlso known.Version = ContentVersion, known, Nothing)
+            End Get
+        End Property
+
+        ''' <summary>Rechnet die Pruefsumme des vollen Bildes, je Stand einmal. Fuer Ergebnisse, die ein
+        ''' Neuladen ueberleben sollen: die Zaehler steigen dabei immer, gleiche Bildpunkte bleiben
+        ''' gleich, und jede eingebackene Aenderung, andere Entwicklung oder auf der Platte geaenderte
+        ''' Datei faellt auf. Laeuft ueber das ganze Bild und unter der Sperre, gehoert also in den
+        ''' Hintergrund. Nothing ohne Arbeitsbild.</summary>
+        Public Function ReadContent() As ContentState
+            SyncLock _lock
+                Dim known = KnownContent
+                If known IsNot Nothing Then Return known
+                If _full Is Nothing Then Return Nothing
+                Dim hash = Convert.ToHexString(Security.Cryptography.SHA256.HashData(_full.GetPixelSpan()))
+                known = New ContentState(_contentVersion,
+                                         $"{_full.Width}x{_full.Height}:{CInt(_full.ColorType)}:{CInt(_full.AlphaType)}:{hash}")
+                Threading.Volatile.Write(_contentState, known)
+                Return known
+            End SyncLock
+        End Function
 
         ''' <summary>True, sobald Retusche/Striche/gerasterte Ebenen eingebacken wurden (ab Stufe D)
         ''' oder das Arbeitsbild aus einer .fpx-retouch.png geladen wurde.</summary>
@@ -495,11 +547,13 @@ Namespace Services
                     ' RenderDownscale liest ausserhalb der Sperre und kann den halb geschriebenen
                     ' Stand gesehen haben. Seine Aufrufer erkennen das nur an einer neuen Version.
                     _version += 1
+                    _contentVersion += 1
                     Throw
                 End Try
 
                 UpdatePreviewRegionLocked(clamped)
                 _version += 1
+                _contentVersion += 1
                 If punchesAlpha Then _hasAlphaHoles = True
 
                 patch = New WorkingImagePatch(clamped, before) With {.RecordedInRecipe = recordedInRecipe}
@@ -547,6 +601,7 @@ Namespace Services
                 patch.IsApplied = Not patch.IsApplied
                 UpdatePreviewRegionLocked(patch.Rect)
                 _version += 1
+                _contentVersion += 1
                 bakedChanged = RecomputeBakedLocked()
             End SyncLock
             If bakedChanged Then RaiseEvent BakedContentChanged(Me, EventArgs.Empty)
@@ -674,6 +729,8 @@ Namespace Services
                 RetireFullLocked()
                 _full = Nothing
                 _preview = Nothing
+                _contentVersion += 1
+                _contentState = Nothing
                 _initStamp += 1
                 _permanentBaked = False
                 _permanentUnrecorded = False
