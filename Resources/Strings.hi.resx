@@ -15938,4 +15938,13 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>वस्तु चुनी गई, लेकिन बारीक किनारे के बिना, क्योंकि इसके लिए चित्र बहुत छोटा या बहुत बड़ा है।</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>कस्टम</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>पहलू अनुपात जोड़ें</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>चौड़ाई और ऊँचाई की अदला-बदली करें</value>
+  </data>
 </root>

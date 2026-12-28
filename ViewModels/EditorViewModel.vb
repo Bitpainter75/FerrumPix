@@ -31589,6 +31589,9 @@ Namespace ViewModels
                     ApplyCenteredAspectCrop(4.0 / 5.0)
                 Case "9:16"
                     ApplyCenteredAspectCrop(9.0 / 16.0)
+                ' Ein eigenes Verhaeltnis des Nutzers (CropAspectRatios).
+                Case Else
+                    ApplyCenteredAspectCrop(CropAspectRatio)
             End Select
         End Sub
 

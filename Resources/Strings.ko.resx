@@ -15938,4 +15938,13 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>개체를 선택했지만 이미지가 너무 작거나 너무 커서 정밀한 가장자리는 적용되지 않았습니다.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>사용자 지정</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>화면비 추가</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>너비와 높이 바꾸기</value>
+  </data>
 </root>

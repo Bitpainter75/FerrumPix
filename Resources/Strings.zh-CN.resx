@@ -15892,4 +15892,13 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>已选择对象，但没有精细边缘，因为图像对此来说太小或太大。</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>添加宽高比</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>交换宽度和高度</value>
+  </data>
 </root>

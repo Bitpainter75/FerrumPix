@@ -15934,4 +15934,13 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Объект выбран, но без точного края, потому что изображение для этого слишком маленькое или слишком большое.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Своё</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Добавить соотношение сторон</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Поменять местами ширину и высоту</value>
+  </data>
 </root>

@@ -1427,6 +1427,9 @@ Namespace Services
         Public Const WheelActionZoom As String = "Zoom"
         ''' Zieht ein Zug mit der linken Taste im Viewer einen Zuschnittrahmen auf? Ab Werk aus: dann verschiebt der Zug ein vergroessertes Bild.
         Public Property ViewerCropDrag As Boolean = False
+        ''' Eigene Seitenverhaeltnisse beim Zuschneiden, in der Reihenfolge des Anlegens, als "65:24" oder
+        ''' "2.39:1" (immer mit Punkt). Gelesen und geaendert ueber CropAspectRatios.
+        Public Property CustomCropAspects As New List(Of String)()
         Public Property WatermarkPresets As New List(Of WatermarkPresetSettings)()
         ''' <summary>Eigene Verlaufsvorlagen der Gruppe Füllung, in der Reihenfolge des Anlegens.</summary>
         Public Property GradientPresets As New List(Of GradientPresetSettings)()

@@ -102,7 +102,8 @@
             <!-- Ein Knopf RASTET das Seitenverhaeltnis ein (EditorViewModel.CropAspectPreset):
                  es gilt fuer jeden Zug am Rahmen, bis Frei, das Zuruecksetzen oder ein anderes
                  Bild es loest. Original heisst das Verhaeltnis des angezeigten Bildes. -->
-            <WrapPanel>
+            <icons:CropAspectButtons Command="{Binding SetCropPresetCommand}" ActiveName="{Binding CropAspectPreset}"
+                                     ButtonMargin="0,0,6,6">
                 <Button Classes="ghost" Padding="8,5" Margin="0,0,6,6"
                         Command="{Binding SetCropPresetCommand}" CommandParameter="Frei"
                         Classes.active="{Binding IsCropAspectFree}"
@@ -162,7 +163,8 @@
                         Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='9:16'}">
                     <TextBlock Text="9:16" FontSize="{DynamicResource FP.Font.Small}" />
                 </Button>
-            </WrapPanel>
+            </icons:CropAspectButtons>
+            <icons:CropAspectEntry Command="{Binding SetCropPresetCommand}" HorizontalAlignment="Left" />
             <!-- KEIN EIGENER ANWENDEN-KNOPF MEHR. Ausschnitt und Lage haengen aneinander und
                  werden von EINEM Knopf unter beiden Gruppen uebernommen (EditorView, unter dem
                  Dreh-Panel). Ein Rahmen allein schneidet weiterhin nie. -->

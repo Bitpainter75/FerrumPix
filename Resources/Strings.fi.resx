@@ -15934,4 +15934,13 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Objekti valittu, mutta ilman tarkkaa reunaa, koska kuva on siihen liian pieni tai liian suuri.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Oma</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Lisää kuvasuhde</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Vaihda leveys ja korkeus keskenään</value>
+  </data>
 </root>

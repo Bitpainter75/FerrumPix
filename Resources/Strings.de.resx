@@ -15912,4 +15912,13 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>Objekt ausgewählt, aber ohne feine Kante, weil das Bild dafür zu klein oder zu groß ist.</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>Eigenes</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>Seitenverhältnis hinzufügen</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>Breite und Höhe tauschen</value>
+  </data>
 </root>

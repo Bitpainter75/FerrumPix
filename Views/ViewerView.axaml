@@ -379,87 +379,93 @@
 
                     <!-- Leiste beim Zuschneiden: Seitenverhaeltnis, Uebernehmen, Abbrechen. -->
                     <Border Grid.Row="1" IsVisible="{Binding IsCropping}" Padding="0,8">
-                        <WrapPanel HorizontalAlignment="Center" ItemSpacing="6" LineSpacing="6">
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="Frei"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding IsCropAspectFree}">
-                                <TextBlock Text="Frei" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="Original"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='Original'}">
-                                <TextBlock Text="Original" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="1:1"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='1:1'}">
-                                <TextBlock Text="1:1" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="4:3"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='4:3'}">
-                                <TextBlock Text="4:3" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="3:2"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='3:2'}">
-                                <TextBlock Text="3:2" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="5:4"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='5:4'}">
-                                <TextBlock Text="5:4" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="16:9"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='16:9'}">
-                                <TextBlock Text="16:9" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <!-- Dieselben Formate hochkant, wie im Editor. -->
-                            <Button Classes="ghost" Padding="8,5" Margin="10,0,0,0"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="3:4"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='3:4'}">
-                                <TextBlock Text="3:4" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="2:3"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='2:3'}">
-                                <TextBlock Text="2:3" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="4:5"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='4:5'}">
-                                <TextBlock Text="4:5" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost" Padding="8,5"
-                                    Command="{Binding SetCropAspectCommand}" CommandParameter="9:16"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='9:16'}">
-                                <TextBlock Text="9:16" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost framed" Padding="10,5" Margin="10,0,0,0"
-                                    Command="{Binding ApplyCropCommand}"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    ToolTip.Tip="Zuschnitt übernehmen (ENTER)">
-                                <TextBlock Text="Zuschnitt übernehmen" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                            <Button Classes="ghost framed" Padding="10,5"
-                                    Command="{Binding CancelCropCommand}"
-                                    IsEnabled="{Binding IsCropEditable}"
-                                    ToolTip.Tip="Zuschnitt abbrechen (ESC)">
-                                <TextBlock Text="Abbrechen" FontSize="{DynamicResource FP.Font.Small}" />
-                            </Button>
-                        </WrapPanel>
+                        <StackPanel Spacing="6">
+                            <icons:CropAspectButtons HorizontalAlignment="Center" ItemSpacing="6" LineSpacing="6"
+                                                     Command="{Binding SetCropAspectCommand}" ActiveName="{Binding CropAspectPreset}"
+                                                     CanChoose="{Binding IsCropEditable}">
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="Frei"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding IsCropAspectFree}">
+                                    <TextBlock Text="Frei" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="Original"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='Original'}">
+                                    <TextBlock Text="Original" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="1:1"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='1:1'}">
+                                    <TextBlock Text="1:1" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="4:3"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='4:3'}">
+                                    <TextBlock Text="4:3" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="3:2"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='3:2'}">
+                                    <TextBlock Text="3:2" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="5:4"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='5:4'}">
+                                    <TextBlock Text="5:4" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="16:9"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='16:9'}">
+                                    <TextBlock Text="16:9" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <!-- Dieselben Formate hochkant, wie im Editor. -->
+                                <Button Classes="ghost" Padding="8,5" Margin="10,0,0,0"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="3:4"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='3:4'}">
+                                    <TextBlock Text="3:4" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="2:3"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='2:3'}">
+                                    <TextBlock Text="2:3" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="4:5"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='4:5'}">
+                                    <TextBlock Text="4:5" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost" Padding="8,5"
+                                        Command="{Binding SetCropAspectCommand}" CommandParameter="9:16"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        Classes.active="{Binding CropAspectPreset, Converter={StaticResource StringEqualsConverter}, ConverterParameter='9:16'}">
+                                    <TextBlock Text="9:16" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost framed" Padding="10,5" Margin="10,0,0,0"
+                                        Command="{Binding ApplyCropCommand}"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        ToolTip.Tip="Zuschnitt übernehmen (ENTER)">
+                                    <TextBlock Text="Zuschnitt übernehmen" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                                <Button Classes="ghost framed" Padding="10,5"
+                                        Command="{Binding CancelCropCommand}"
+                                        IsEnabled="{Binding IsCropEditable}"
+                                        ToolTip.Tip="Zuschnitt abbrechen (ESC)">
+                                    <TextBlock Text="Abbrechen" FontSize="{DynamicResource FP.Font.Small}" />
+                                </Button>
+                            </icons:CropAspectButtons>
+                            <icons:CropAspectEntry HorizontalAlignment="Center" Command="{Binding SetCropAspectCommand}"
+                                                   IsEnabled="{Binding IsCropEditable}" />
+                        </StackPanel>
                     </Border>
 
                     <!-- Vergleichsbuehne: zwei Flaechen nebeneinander oder vier als 2 mal 2, EIN Zoom

@@ -15934,4 +15934,13 @@
   <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_dbc649ce" xml:space="preserve">
     <value>オブジェクトを選択しましたが、画像が小さすぎるか大きすぎるため、精細な縁は適用されていません。</value>
   </data>
+  <data name="Eigenes_f3f0b14f" xml:space="preserve">
+    <value>カスタム</value>
+  </data>
+  <data name="Seitenverh_ltnis_hinzuf_gen_327cbd17" xml:space="preserve">
+    <value>縦横比を追加</value>
+  </data>
+  <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
+    <value>幅と高さを入れ替える</value>
+  </data>
 </root>
