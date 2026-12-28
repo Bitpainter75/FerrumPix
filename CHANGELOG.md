@@ -4,6 +4,9 @@
 
 - **"Stop at edges" is remembered.** The switch of the selection brush and the mask brush in the editor now keeps its
   setting when you close FerrumPix.
+- **The brush holds edges better.** With "Stop at edges", a stroke of the selection brush or the mask brush now keeps
+  the color it started on and follows it only while it changes gradually. It spills less over edges, even when the
+  brush center crosses one. Where the subject changes color abruptly, start a new stroke there.
 - **Select subject is faster and needs far less memory.** This needs the updated model: press "Refresh" next to it in
   the settings, under Models. Until then the previous one keeps working.
 - **Select an object with a frame.** With the *Object* tool, for selections and for masks, you can now drag a frame

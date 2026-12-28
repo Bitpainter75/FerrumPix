@@ -1680,9 +1680,11 @@ Namespace ViewModels
 
         ' ── Der Pinsel, der sich am Bildinhalt orientiert ───────────────────────
         '
-        ' Derselbe Auswahl- und Maskenpinsel, nur deckt der Strich nicht mehr blind: jeder Tupfer
-        ' nimmt die Farbe unter seiner Mitte und deckt in seinem Kreis nur, was ihr aehnelt und
-        ' mit der Mitte zusammenhaengt (ImageProcessor.BuildContentMatchWeights). Der Stempel
+        ' Derselbe Auswahl- und Maskenpinsel, nur deckt der Strich nicht mehr blind: er merkt sich
+        ' die Farbe unter seinem Ansatz, folgt ihr, solange sie sich allmaehlich aendert, und deckt
+        ' nur, was ihr aehnelt und mit dem Strich zusammenhaengt
+        ' (ImageProcessor.BuildStrokeContentWeights). Jeder Strich beginnt mit einer neuen Farbe;
+        ' ob er hinzufuegt oder abzieht, spielt fuer den Vergleich keine Rolle. Der Stempel
         ' bleibt, was er war (Form, weiche Kante, Deckkraft, Stiftdruck) und wird mit diesem
         ' Gewicht gedaempft; alles danach laeuft den bekannten Weg, fuer Auswahl, Maske,
         ' Verlaufskorrektur und Ebenenmaske gleich.
@@ -1853,9 +1855,8 @@ Namespace ViewModels
                                                                  _maskBrushPressures)
                 If stamp IsNot Nothing AndAlso guide IsNot Nothing Then
                     ' Der Kreis des Vergleichs reicht so weit wie der Stempel samt weicher Kante.
-                    Dim weights = ImageProcessor.BuildContentMatchWeights(guide, rectPx, pts, radius + softness,
-                                                                          CSng(_maskBrushContentTolerance / 100.0),
-                                                                          contiguous:=True)
+                    Dim weights = ImageProcessor.BuildStrokeContentWeights(guide, rectPx, pts, radius + softness,
+                                                                           CSng(_maskBrushContentTolerance / 100.0))
                     If weights IsNot Nothing Then ImageProcessor.ApplyContentWeightsToStamp(stamp, weights)
                 End If
                 If stamp IsNot Nothing Then

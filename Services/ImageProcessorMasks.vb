@@ -5209,7 +5209,9 @@ RasterTeil:
         '''
         ''' BEWUSST SO SCHLICHT: eine abgetastete Farbe je Tupfer und eine feste Grenze. Kein
         ''' Farbmodell aus mehreren Proben, keine Statistik, keine Korrektur der Farbe an der
-        ''' Kante - das ist die lange veroeffentlichte Form dieses Pinsels, und dabei bleibt es.
+        ''' Kante - das ist die lange veroeffentlichte Form dieses Pinsels, und hier bleibt es
+        ''' dabei. Der Auswahl- und Maskenpinsel im Editor geht einen eigenen Weg mit gemerkter
+        ''' Farbe, siehe <see cref="BuildStrokeContentWeights"/>.
         ''' </summary>
         Friend Shared Function BuildContentMatchWeights(guide As SKBitmap, rect As SKRectI,
                                                         pts As IReadOnlyList(Of SKPoint), radius As Single,
@@ -5219,59 +5221,15 @@ RasterTeil:
             If guide.ColorType <> SKColorType.Bgra8888 AndAlso guide.ColorType <> SKColorType.Rgba8888 Then Return Nothing
             Dim area = SKRectI.Intersect(rect, New SKRectI(0, 0, guide.Width, guide.Height))
             If rect.Width <= 0 OrElse rect.Height <= 0 OrElse area.Width <= 0 OrElse area.Height <= 0 Then Return Nothing
-            Dim basePtr = guide.GetPixels()
-            If basePtr = IntPtr.Zero Then Return Nothing
-
             Dim w = rect.Width, h = rect.Height
-            Dim redFirst = guide.ColorType = SKColorType.Rgba8888
-            Dim premul = guide.AlphaType = SKAlphaType.Premul
-
-            ' Den Ausschnitt EINMAL in gerade Farben holen: die Tupfer lesen jeden Punkt mehrfach.
-            ' Vier Bytes je Punkt in fester Folge R, G, B, A; ausserhalb des Bildes bleibt A null.
-            Dim px(w * h * 4 - 1) As Byte
-            Dim row(area.Width * 4 - 1) As Byte
-            For y = area.Top To area.Bottom - 1
-                Marshal.Copy(IntPtr.Add(basePtr, y * guide.RowBytes + area.Left * 4), row, 0, row.Length)
-                Dim target = ((y - rect.Top) * w + (area.Left - rect.Left)) * 4
-                For x = 0 To area.Width - 1
-                    Dim o = x * 4
-                    Dim a = CInt(row(o + 3))
-                    If a = 0 Then Continue For
-                    Dim r = CInt(row(If(redFirst, o, o + 2))), g = CInt(row(o + 1)), b = CInt(row(If(redFirst, o + 2, o)))
-                    If premul AndAlso a < 255 Then
-                        r = Math.Min(255, (r * 255 + a \ 2) \ a)
-                        g = Math.Min(255, (g * 255 + a \ 2) \ a)
-                        b = Math.Min(255, (b * 255 + a \ 2) \ a)
-                    End If
-                    Dim t = target + o
-                    px(t) = CByte(r) : px(t + 1) = CByte(g) : px(t + 2) = CByte(b) : px(t + 3) = CByte(a)
-                Next
-            Next
+            Dim px = ReadStraightColors(guide, rect, area)
+            If px Is Nothing Then Return Nothing
 
             Dim tol = Math.Max(0.0, Math.Min(1.0, tolerance)) * 255.0
             Dim fringe = tol * ContentMatchFringe
             Dim limit = tol + fringe
 
-            ' Die Mitten der Tupfer entlang des Strichs.
-            Dim spacing = Math.Max(1.0, radius * 0.5)
-            Dim centers As New List(Of SKPoint) From {pts(0)}
-            Dim carried = 0.0
-            For i = 1 To pts.Count - 1
-                Dim ax = CDbl(pts(i - 1).X), ay = CDbl(pts(i - 1).Y)
-                Dim dx = pts(i).X - ax, dy = pts(i).Y - ay
-                Dim length = Math.Sqrt(dx * dx + dy * dy)
-                If length <= 0 Then Continue For
-                Dim at = spacing - carried
-                While at <= length
-                    centers.Add(New SKPoint(CSng(ax + dx * at / length), CSng(ay + dy * at / length)))
-                    at += spacing
-                End While
-                carried = length - (at - spacing)
-            Next
-            ' Das Ende des Strichs bekommt seinen eigenen Tupfer, sonst bleibt dort bis zu ein
-            ' halber Radius ohne Vergleich und damit ohne Deckung.
-            If pts.Count > 1 Then centers.Add(pts(pts.Count - 1))
-
+            Dim centers = StrokeDabCenters(pts, radius)
             Dim weights(w * h - 1) As Byte
             Dim seen As Integer() = If(contiguous, New Integer(w * h - 1) {}, Nothing)
             Dim stack As Integer() = If(contiguous, New Integer(1023) {}, Nothing)
@@ -5359,6 +5317,288 @@ RasterTeil:
             Next
             Return weights
         End Function
+
+        ''' <summary>Die Mitten der Tupfer entlang eines Strichs, einen halben Radius auseinander.</summary>
+        Private Shared Function StrokeDabCenters(pts As IReadOnlyList(Of SKPoint), radius As Single) As List(Of SKPoint)
+            Dim spacing = Math.Max(1.0, radius * 0.5)
+            Dim centers As New List(Of SKPoint) From {pts(0)}
+            Dim carried = 0.0
+            For i = 1 To pts.Count - 1
+                Dim ax = CDbl(pts(i - 1).X), ay = CDbl(pts(i - 1).Y)
+                Dim dx = pts(i).X - ax, dy = pts(i).Y - ay
+                Dim length = Math.Sqrt(dx * dx + dy * dy)
+                If length <= 0 Then Continue For
+                Dim at = spacing - carried
+                While at <= length
+                    centers.Add(New SKPoint(CSng(ax + dx * at / length), CSng(ay + dy * at / length)))
+                    at += spacing
+                End While
+                carried = length - (at - spacing)
+            Next
+            ' Das Ende des Strichs bekommt seinen eigenen Tupfer, sonst bleibt dort bis zu ein
+            ' halber Radius ohne Vergleich und damit ohne Deckung.
+            If pts.Count > 1 Then centers.Add(pts(pts.Count - 1))
+            Return centers
+        End Function
+
+        ''' <summary>Holt <paramref name="rect"/> EINMAL in geraden Farben aus dem Vergleichsbild: die
+        ''' Tupfer lesen jeden Punkt mehrfach. Vier Bytes je Punkt in fester Folge R, G, B, A; ausserhalb
+        ''' von <paramref name="area"/>, dem Teil im Bild, bleibt A null.</summary>
+        Private Shared Function ReadStraightColors(guide As SKBitmap, rect As SKRectI, area As SKRectI) As Byte()
+            Dim basePtr = guide.GetPixels()
+            If basePtr = IntPtr.Zero Then Return Nothing
+            Dim w = rect.Width
+            Dim redFirst = guide.ColorType = SKColorType.Rgba8888
+            Dim premul = guide.AlphaType = SKAlphaType.Premul
+            Dim rowBytes = guide.RowBytes
+            Dim px(w * rect.Height * 4 - 1) As Byte
+            Dim row(area.Width * 4 - 1) As Byte
+            For y = area.Top To area.Bottom - 1
+                Marshal.Copy(IntPtr.Add(basePtr, y * rowBytes + area.Left * 4), row, 0, row.Length)
+                Dim target = ((y - rect.Top) * w + (area.Left - rect.Left)) * 4
+                For x = 0 To area.Width - 1
+                    Dim o = x * 4
+                    Dim a = CInt(row(o + 3))
+                    If a = 0 Then Continue For
+                    Dim r = CInt(row(If(redFirst, o, o + 2))), g = CInt(row(o + 1)), b = CInt(row(If(redFirst, o + 2, o)))
+                    If premul AndAlso a < 255 Then
+                        r = Math.Min(255, (r * 255 + a \ 2) \ a)
+                        g = Math.Min(255, (g * 255 + a \ 2) \ a)
+                        b = Math.Min(255, (b * 255 + a \ 2) \ a)
+                    End If
+                    Dim t = target + o
+                    px(t) = CByte(r) : px(t + 1) = CByte(g) : px(t + 2) = CByte(b) : px(t + 3) = CByte(a)
+                Next
+            Next
+            Return px
+        End Function
+
+        ' ── Der Strich des Auswahl- und Maskenpinsels, der an Kanten haelt ──────────
+        '
+        ' Ein Weg neben BuildContentMatchWeights: Hintergrund-Radierer und Zusammenfuegen bleiben
+        ' beim Vergleich je Tupfer. Drei Dinge sind anders, alle an echten Motiven gemessen:
+        '
+        ' 1. Verglichen wird an einem geglaetteten Bild, sonst bleiben Fell, Laub und Rauschen loechrig.
+        ' 2. Die Toleranz gilt strenger als angezeigt, sonst liefe das geglaettete Bild weiter ueber.
+        ' 3. Der Strich merkt sich seine Farbe: unter dem Ansatz genommen, danach nur von Tupfern
+        '    nachgezogen, deren Mitte selbst noch dazu passt. Geraet die Mitte ueber die Kante, bleibt
+        '    die Farbe, und der Tupfer waechst aus dem weiter, was der Strich schon deckt.
+        '
+        ' Aendert sich die Farbe des Motivs sprunghaft (Glanzlicht auf Haut), setzt der Strich dort aus;
+        ' ein neuer Strich nimmt eine neue Farbe.
+
+        ''' <summary>Die angezeigte Toleranz mal diesem Wert gilt im Strich.</summary>
+        Private Const StrokeContentToleranceFactor As Double = 0.9
+        ''' <summary>Staerkste Glaettung des Vergleichsbilds in Bildpunkten.</summary>
+        Private Const StrokeContentMaxSigma As Double = 6.0
+        ''' <summary>Radius geteilt durch diesen Wert ist die Glaettung. Eine feste Staerke wischte bei
+        ''' kleinen Pinseln und in kleinen Bildern die Kante weg, an der gehalten werden soll.</summary>
+        Private Const StrokeContentSigmaDivisor As Double = 20.0
+        ''' <summary>So weit rueckt eine passende Probe die gemerkte Farbe des Strichs zu sich.</summary>
+        Private Const StrokeContentFollow As Double = 0.25
+
+        ''' <summary>
+        ''' Wie <see cref="BuildContentMatchWeights"/>, aber fuer EINEN Strich mit gemerkter Farbe: je
+        ''' Punkt in <paramref name="rect"/> ein Gewicht 0..255. <paramref name="tolerance"/> ist der
+        ''' angezeigte Wert (0..1). Es zaehlt immer nur, was zusammenhaengt, und kleine Loecher, die der
+        ''' Strich ringsum einschliesst, werden geschlossen. Die gemerkte Farbe lebt nur in diesem
+        ''' Aufruf, jeder Strich beginnt neu.
+        ''' </summary>
+        Friend Shared Function BuildStrokeContentWeights(guide As SKBitmap, rect As SKRectI,
+                                                         pts As IReadOnlyList(Of SKPoint), radius As Single,
+                                                         tolerance As Single) As Byte()
+            If guide Is Nothing OrElse pts Is Nothing OrElse pts.Count = 0 OrElse radius <= 0 Then Return Nothing
+            If guide.ColorType <> SKColorType.Bgra8888 AndAlso guide.ColorType <> SKColorType.Rgba8888 Then Return Nothing
+            Dim area = SKRectI.Intersect(rect, New SKRectI(0, 0, guide.Width, guide.Height))
+            If rect.Width <= 0 OrElse rect.Height <= 0 OrElse area.Width <= 0 OrElse area.Height <= 0 Then Return Nothing
+
+            Dim px = ReadSmoothedColors(guide, rect, area, Math.Min(StrokeContentMaxSigma, radius / StrokeContentSigmaDivisor))
+            If px Is Nothing Then Return Nothing
+            Dim w = rect.Width, h = rect.Height
+            Dim tol = Math.Max(0.0, Math.Min(1.0, tolerance)) * StrokeContentToleranceFactor * 255.0
+            Dim fringe = tol * ContentMatchFringe
+
+            Dim weights(w * h - 1) As Byte
+            Dim seen(w * h - 1) As Integer
+            Dim stack(1023) As Integer
+            Dim r2 = CDbl(radius) * radius
+            Dim reach = CInt(Math.Ceiling(radius))
+            Dim hasColor = False
+            Dim refR = 0.0, refG = 0.0, refB = 0.0
+            Dim mark = 0
+
+            For Each center In StrokeDabCenters(pts, radius)
+                Dim cx = center.X - rect.Left, cy = center.Y - rect.Top
+                Dim cxi = CInt(Math.Floor(cx)), cyi = CInt(Math.Floor(cy))
+                If cxi < 0 OrElse cyi < 0 OrElse cxi >= w OrElse cyi >= h Then Continue For
+                Dim startIdx = cyi * w + cxi
+                Dim isFirst = False
+
+                ' Liegt die Mitte auf einem durchsichtigen Punkt, gibt es dort keine Probe; die gemerkte
+                ' Farbe gilt weiter.
+                If px(startIdx * 4 + 3) <> 0 Then
+                    Dim sumR = 0, sumG = 0, sumB = 0, count = 0
+                    For yy = Math.Max(0, cyi - 1) To Math.Min(h - 1, cyi + 1)
+                        For xx = Math.Max(0, cxi - 1) To Math.Min(w - 1, cxi + 1)
+                            Dim o = (yy * w + xx) * 4
+                            If px(o + 3) = 0 Then Continue For
+                            sumR += px(o) : sumG += px(o + 1) : sumB += px(o + 2) : count += 1
+                        Next
+                    Next
+                    Dim sr = (sumR + count \ 2) \ count, sg = (sumG + count \ 2) \ count, sb = (sumB + count \ 2) \ count
+                    If Not hasColor Then
+                        refR = sr : refG = sg : refB = sb
+                        hasColor = True
+                        isFirst = True
+                    ElseIf Math.Max(Math.Abs(sr - refR), Math.Max(Math.Abs(sg - refG), Math.Abs(sb - refB))) <= tol Then
+                        refR += (sr - refR) * StrokeContentFollow
+                        refG += (sg - refG) * StrokeContentFollow
+                        refB += (sb - refB) * StrokeContentFollow
+                    End If
+                End If
+                If Not hasColor Then Continue For
+
+                Dim x0 = Math.Max(0, cxi - reach), x1 = Math.Min(w - 1, cxi + reach)
+                Dim y0 = Math.Max(0, cyi - reach), y1 = Math.Min(h - 1, cyi + reach)
+                mark += 1
+                Dim top = 0
+                stack(top) = startIdx : top += 1
+                seen(startIdx) = mark
+                ' Neben der Mitte zaehlt als Ansatz, was der Strich in diesem Kreis schon voll deckt.
+                For yy = y0 To y1 Step 2
+                    For xx = x0 To x1 Step 2
+                        Dim idx = yy * w + xx
+                        If weights(idx) <> 255 OrElse seen(idx) = mark OrElse Not InsideDab(xx, yy, cx, cy, r2) Then Continue For
+                        seen(idx) = mark
+                        If top >= stack.Length Then Array.Resize(stack, stack.Length * 2)
+                        stack(top) = idx : top += 1
+                    Next
+                Next
+                While top > 0
+                    top -= 1
+                    Dim idx = stack(top)
+                    Dim xx = idx Mod w, yy = idx \ w
+                    ' Der Ansatz des Strichs zaehlt immer, sonst entstuende bei Rauschen gar nichts.
+                    Dim weight = If(isFirst AndAlso idx = startIdx, CByte(255),
+                                    StrokeContentWeight(px, idx * 4, refR, refG, refB, tol, fringe))
+                    If weight = 0 Then Continue While
+                    If weight > weights(idx) Then weights(idx) = weight
+                    ' Der Saum traegt die Flaeche nicht weiter.
+                    If weight < 255 Then Continue While
+                    If top + 4 > stack.Length Then Array.Resize(stack, stack.Length * 2)
+                    If xx > x0 AndAlso seen(idx - 1) <> mark AndAlso InsideDab(xx - 1, yy, cx, cy, r2) Then
+                        seen(idx - 1) = mark : stack(top) = idx - 1 : top += 1
+                    End If
+                    If xx < x1 AndAlso seen(idx + 1) <> mark AndAlso InsideDab(xx + 1, yy, cx, cy, r2) Then
+                        seen(idx + 1) = mark : stack(top) = idx + 1 : top += 1
+                    End If
+                    If yy > y0 AndAlso seen(idx - w) <> mark AndAlso InsideDab(xx, yy - 1, cx, cy, r2) Then
+                        seen(idx - w) = mark : stack(top) = idx - w : top += 1
+                    End If
+                    If yy < y1 AndAlso seen(idx + w) <> mark AndAlso InsideDab(xx, yy + 1, cx, cy, r2) Then
+                        seen(idx + w) = mark : stack(top) = idx + w : top += 1
+                    End If
+                End While
+            Next
+            FillSmallStrokeHoles(weights, px, w, h, CInt(Math.Floor(r2 / 25.0)))
+            Return weights
+        End Function
+
+        ''' <summary>Gewicht eines Punktes gegen die gemerkte Farbe des Strichs, Form wie
+        ''' <see cref="ContentMatchWeight"/>.</summary>
+        Private Shared Function StrokeContentWeight(px As Byte(), offset As Integer, refR As Double, refG As Double,
+                                                    refB As Double, tol As Double, fringe As Double) As Byte
+            If px(offset + 3) = 0 Then Return 0
+            Dim distance = Math.Max(Math.Abs(px(offset) - refR),
+                                    Math.Max(Math.Abs(px(offset + 1) - refG), Math.Abs(px(offset + 2) - refB)))
+            If distance <= tol Then Return 255
+            If fringe <= 0 OrElse distance >= tol + fringe Then Return 0
+            Return CByte(Math.Max(0, Math.Min(255, CInt(Math.Round(255.0 * (tol + fringe - distance) / fringe)))))
+        End Function
+
+        ''' <summary>Der Ausschnitt in geraden Farben (<see cref="ReadStraightColors"/>), vorher weich
+        ''' gezeichnet. Ein durchsichtiger Punkt bleibt durchsichtig, auch wenn beim Glaetten Deckung
+        ''' vom Nachbarn hineinlaeuft.</summary>
+        Private Shared Function ReadSmoothedColors(guide As SKBitmap, rect As SKRectI, area As SKRectI, sigma As Double) As Byte()
+            ' Nur der Ausschnitt samt Reichweite der Glaettung; das Bild selbst wird nicht kopiert.
+            Dim margin = CInt(Math.Ceiling(sigma * 3.0)) + 1
+            Dim source = SKRectI.Intersect(New SKRectI(area.Left - margin, area.Top - margin, area.Right + margin, area.Bottom + margin),
+                                           New SKRectI(0, 0, guide.Width, guide.Height))
+            Dim basePtr = guide.GetPixels()
+            If basePtr = IntPtr.Zero Then Return Nothing
+            Dim opaque = guide.AlphaType = SKAlphaType.Opaque
+            Dim px As Byte()
+            Using smoothed As New SKBitmap(New SKImageInfo(area.Width, area.Height, guide.ColorType,
+                                                           If(opaque, SKAlphaType.Opaque, SKAlphaType.Premul)))
+                Dim sourceInfo As New SKImageInfo(source.Width, source.Height, guide.ColorType, guide.AlphaType)
+                Using image = SKImage.FromPixels(sourceInfo, IntPtr.Add(basePtr, source.Top * guide.RowBytes + source.Left * 4), guide.RowBytes)
+                    If image Is Nothing Then Return Nothing
+                    Using canvas As New SKCanvas(smoothed), blur = SKImageFilter.CreateBlur(CSng(sigma), CSng(sigma), SKShaderTileMode.Clamp),
+                          paint As New SKPaint With {.ImageFilter = blur, .BlendMode = SKBlendMode.Src}
+                        canvas.Clear(SKColors.Transparent)
+                        canvas.DrawImage(image, source.Left - area.Left, source.Top - area.Top, paint)
+                    End Using
+                End Using
+                px = ReadStraightColors(smoothed, New SKRectI(rect.Left - area.Left, rect.Top - area.Top,
+                                                              rect.Right - area.Left, rect.Bottom - area.Top),
+                                        New SKRectI(0, 0, area.Width, area.Height))
+            End Using
+            If px Is Nothing OrElse opaque Then Return px
+            Dim row(area.Width * 4 - 1) As Byte
+            For y = area.Top To area.Bottom - 1
+                Marshal.Copy(IntPtr.Add(basePtr, y * guide.RowBytes + area.Left * 4), row, 0, row.Length)
+                Dim target = ((y - rect.Top) * rect.Width + (area.Left - rect.Left)) * 4
+                For o = 3 To row.Length - 1 Step 4
+                    If row(o) = 0 Then px(target + o) = 0
+                Next
+            Next
+            Return px
+        End Function
+
+        ''' <summary>Schliesst Loecher bis <paramref name="maxArea"/> Punkte, die der Strich ringsum
+        ''' einschliesst. Was groesser ist oder bis an den Rand des Ausschnitts reicht, bleibt offen, ein
+        ''' durchsichtiger Punkt ebenso.</summary>
+        Private Shared Sub FillSmallStrokeHoles(weights As Byte(), px As Byte(), w As Integer, h As Integer, maxArea As Integer)
+            If maxArea < 1 Then Return
+            Dim label(weights.Length - 1) As Integer
+            Dim current = 0
+            Dim hole As New List(Of Integer)()
+            For start = w + 1 To weights.Length - 1
+                ' Der oberste linke Punkt eines Lochs hat ueber sich Deckung.
+                If weights(start) >= 128 OrElse label(start) <> 0 OrElse weights(start - w) < 128 Then Continue For
+                hole.Clear()
+                hole.Add(start)
+                current += 1
+                label(start) = current
+                Dim open = False
+                Dim at = 0
+                While at < hole.Count AndAlso Not open
+                    Dim idx = hole(at)
+                    at += 1
+                    Dim x = idx Mod w, y = idx \ w
+                    If x = 0 OrElse y = 0 OrElse x = w - 1 OrElse y = h - 1 Then
+                        open = True
+                        Exit While
+                    End If
+                    For side = 0 To 3
+                        Dim n = If(side = 0, idx - 1, If(side = 1, idx + 1, If(side = 2, idx - w, idx + w)))
+                        If weights(n) >= 128 Then Continue For
+                        If label(n) <> 0 Then
+                            ' Eine fremde Nummer gehoert zu einer Flaeche, die schon als offen erkannt ist.
+                            If label(n) <> current Then open = True
+                            Continue For
+                        End If
+                        label(n) = current
+                        hole.Add(n)
+                    Next
+                    If hole.Count > maxArea Then open = True
+                End While
+                If open Then Continue For
+                For Each idx In hole
+                    If px(idx * 4 + 3) <> 0 Then weights(idx) = 255
+                Next
+            Next
+        End Sub
 
         Private Shared Function InsideDab(x As Integer, y As Integer, cx As Single, cy As Single, r2 As Double) As Boolean
             Dim dx = x + 0.5 - cx, dy = y + 0.5 - cy
