@@ -30,7 +30,7 @@ Namespace Services
         Public Const TransitionHandle As Integer = 3
         ''' <summary>Stauchung des radialen Verlaufs.</summary>
         Public Const SqueezeHandleIndex As Integer = 4
-        ''' <summary>Mittellinie des linearen Verlaufs: dreht ihn um seine Mitte.</summary>
+        ''' <summary>Mittellinie und Drehpunkte des linearen Verlaufs: drehen ihn um seine Mitte.</summary>
         Public Const RotateHandle As Integer = 5
         ''' <summary>Die inneren Linien eines beidseitigen Verlaufs.</summary>
         Public Const InnerStartHandle As Integer = 6
@@ -161,11 +161,14 @@ Namespace Services
 
         ''' <summary>Welcher Griff liegt unter dem Punkt? Die Reihenfolge der Pruefung ist die ganze
         ''' Funktion. Radial: Endpunkt vor Startpunkt, Stauchung vor innerer Ellipse, Innenbereich
-        ''' zuletzt. Linear: siehe <see cref="HitTestLinear"/>.</summary>
+        ''' zuletzt. Linear: siehe <see cref="HitTestLinear"/>. <paramref name="visibleArea"/>: der
+        ''' sichtbare Teil des Bildes in den Einheiten der Geometrie (links, oben, rechts, unten), nach
+        ''' dem sich die Drehpunkte richten; ohne Angabe das ganze Bild in Prozent.</summary>
         Public Shared Function HitTest(geo As Double(), xPercent As Double, yPercent As Double,
-                                       slopXPercent As Double, slopYPercent As Double) As Integer
+                                       slopXPercent As Double, slopYPercent As Double,
+                                       Optional visibleArea As Double() = Nothing) As Integer
             If geo Is Nothing OrElse geo.Length < 7 Then Return NoHandle
-            If geo(6) <= 0.5 Then Return HitTestLinear(geo, xPercent, yPercent, slopXPercent, slopYPercent)
+            If geo(6) <= 0.5 Then Return HitTestLinear(geo, xPercent, yPercent, slopXPercent, slopYPercent, visibleArea)
             If Math.Abs(xPercent - geo(2)) <= slopXPercent AndAlso Math.Abs(yPercent - geo(3)) <= slopYPercent Then
                 Return EndHandle
             ElseIf Math.Abs(xPercent - geo(0)) <= slopXPercent AndAlso Math.Abs(yPercent - geo(1)) <= slopYPercent Then
@@ -200,24 +203,116 @@ Namespace Services
             Return (dx * (yPercent / slopYPercent - y1) - dy * (xPercent / slopXPercent - x1)) / length
         End Function
 
-        ' Masse des Treffertests in Vielfachen der Greiftoleranz: unter diesem Abstand liegen zwei Linien
-        ' zu dicht fuer eigene Flaeche dazwischen, so breit bleibt dann der Streifen um die Mittellinie,
-        ' und so nah am Drehpunkt wird verschoben statt gedreht.
-        Private Const NarrowDistance As Double = 2.0 / 3.0
-        Private Const NarrowReach As Double = NarrowDistance / 3.0
-        Private Const PivotReach As Double = 1.5
+        ''' <summary>Greiftoleranz beider Ansichten in Bildschirmpunkten, zugleich die Einheit der Masse
+        ''' unten: sie stehen in Vielfachen davon und sind dadurch vom Zoom unabhaengig.</summary>
+        Public Const GripScreenPoints As Double = 18.0
 
-        ''' <summary>Treffertest des linearen Verlaufs ueber die GANZE Laenge seiner drei Linien.
+        ' Unter diesem Abstand liegen zwei Linien zu dicht fuer eigene Flaeche dazwischen, und so breit
+        ' bleibt beim einseitigen Verlauf dann der Streifen um die Mittellinie.
+        Private Const NarrowDistance As Double = 12.0 / GripScreenPoints
+        Private Const NarrowReach As Double = NarrowDistance / 3.0
+
+        ' Die Drehpunkte auf der Mittellinie: Abstand von der Mitte, Greifradius, geringster Abstand von
+        ' der Mitte (naeher daran spraenge der Winkel bei jedem Punkt Weg) und Abstand vom Rand der
+        ' sichtbaren Flaeche. Zwischen den Greifflaechen bleiben 52 Punkte zum Verschieben.
+        Private Const PivotDistance As Double = 48.0 / GripScreenPoints
+        Private Const PivotGrip As Double = 22.0 / GripScreenPoints
+        Private Const PivotNearest As Double = 30.0 / GripScreenPoints
+        Private Const PivotMargin As Double = 10.0 / GripScreenPoints
+
+        ''' <summary>Der Abschnitt einer Geraden, der auf ein Rechteck faellt, als Vielfache ihrer
+        ''' Richtung. False, wenn sie daran vorbeilaeuft.</summary>
+        Public Shared Function ClipLine(x As Double, y As Double, dx As Double, dy As Double,
+                                        left As Double, top As Double, right As Double, bottom As Double,
+                                        ByRef low As Double, ByRef high As Double) As Boolean
+            low = Double.NegativeInfinity
+            high = Double.PositiveInfinity
+            If dx * dx + dy * dy < 0.000000001 Then Return False
+            For Each side In {(Origin:=x, Direction:=dx, First:=left, Last:=right), (Origin:=y, Direction:=dy, First:=top, Last:=bottom)}
+                If Math.Abs(side.Direction) < 0.000000001 Then
+                    If side.Origin < side.First OrElse side.Origin > side.Last Then Return False
+                    Continue For
+                End If
+                Dim t1 = (side.First - side.Origin) / side.Direction, t2 = (side.Last - side.Origin) / side.Direction
+                low = Math.Max(low, Math.Min(t1, t2))
+                high = Math.Min(high, Math.Max(t1, t2))
+            Next
+            Return high > low
+        End Function
+
+        ''' <summary>Lage der beiden Drehpunkte auf der Mittellinie, als Abstand von der Mitte in
+        ''' Vielfachen der Greiftoleranz. Ueblich ist je einer beiderseits der Mitte. Reicht die sichtbare
+        ''' Linie auf einer Seite nicht weit genug, stehen beide auf der anderen, so nah an der Mitte wie
+        ''' moeglich; ist auch dort kein Platz fuer zwei, fallen sie zu einem zusammen. False, wenn von
+        ''' der Linie nichts zu sehen ist.</summary>
+        Private Shared Function PlaceRotationPoints(geo As Double(), slopX As Double, slopY As Double, visibleArea As Double(),
+                                                    ByRef first As Double, ByRef second As Double,
+                                                    ByRef directionX As Double, ByRef directionY As Double) As Boolean
+            Dim dx = (geo(MiddleLineIndex + 2) - geo(MiddleLineIndex)) / slopX
+            Dim dy = (geo(MiddleLineIndex + 3) - geo(MiddleLineIndex + 1)) / slopY
+            Dim length = Math.Sqrt(dx * dx + dy * dy)
+            If length < 0.000001 Then Return False
+            directionX = dx / length
+            directionY = dy / length
+            Dim area = If(visibleArea IsNot Nothing AndAlso visibleArea.Length >= 4, visibleArea, New Double() {0.0, 0.0, 100.0, 100.0})
+            Dim low, high As Double
+            If Not ClipLine(geo(CenterIndex) / slopX, geo(CenterIndex + 1) / slopY, directionX, directionY,
+                            area(0) / slopX + PivotMargin, area(1) / slopY + PivotMargin,
+                            area(2) / slopX - PivotMargin, area(3) / slopY - PivotMargin, low, high) Then Return False
+            If low <= -PivotNearest AndAlso high >= PivotNearest Then
+                first = Math.Max(-PivotDistance, low)
+                second = Math.Min(PivotDistance, high)
+                Return True
+            End If
+            ' Alles auf die Seite, auf der mehr von der Linie zu sehen ist.
+            Dim side = If(high >= -low, 1.0, -1.0)
+            Dim near = If(side > 0.0, low, -high), far = If(side > 0.0, high, -low)
+            If far >= PivotNearest Then
+                near = Math.Max(Math.Max(near, PivotNearest), Math.Min(Math.Max(near, PivotDistance), far - 2.0 * PivotDistance))
+                far = Math.Min(far, near + 2.0 * PivotDistance)
+                If far - near < 2.0 * PivotGrip Then
+                    near = (near + far) / 2.0
+                    far = near
+                End If
+            End If
+            first = near * side
+            second = far * side
+            Return True
+        End Function
+
+        ''' <summary>Die beiden Drehpunkte (X/Y, X/Y) in den Einheiten der Geometrie, fuer die Zeichnung;
+        ''' der Treffertest rechnet mit denselben. Nothing, wenn es keine zu sehen gibt.</summary>
+        Public Shared Function RotationPoints(geo As Double(), slopX As Double, slopY As Double,
+                                              Optional visibleArea As Double() = Nothing) As Double()
+            If Not HasLinearLines(geo) OrElse slopX <= 0.0 OrElse slopY <= 0.0 Then Return Nothing
+            Dim first, second, directionX, directionY As Double
+            If Not PlaceRotationPoints(geo, slopX, slopY, visibleArea, first, second, directionX, directionY) Then Return Nothing
+            Return New Double() {geo(CenterIndex) + directionX * first * slopX, geo(CenterIndex + 1) + directionY * first * slopY,
+                                 geo(CenterIndex) + directionX * second * slopX, geo(CenterIndex + 1) + directionY * second * slopY}
+        End Function
+
+        ''' <summary>Treffertest des linearen Verlaufs ueber die GANZE Laenge seiner Linien, auch in den
+        ''' Luecken der Striche.
         '''
-        ''' Ausserhalb des Verlaufs zaehlt die naehere Grenzlinie mit der vollen Greiftoleranz. Innen
-        ''' bekommt jede Linie hoechstens ein Drittel des Abstands zur naechsten, damit dazwischen immer
-        ''' Flaeche zum Verschieben bleibt. Ist der Verlauf dafuer zu schmal, gehoert der Streifen um die
-        ''' Mitte der Mittellinie, und die Grenzen fasst man von aussen. Auf der Mittellinie nahe am
-        ''' Drehpunkt wird verschoben: dort spraenge der Winkel bei jedem Punkt Weg.</summary>
+        ''' Zuerst die Drehpunkte, sie gehen allen Linien vor. Ausserhalb des Verlaufs zaehlt die naehere
+        ''' Grenzlinie mit der vollen Greiftoleranz. Innen bekommt jede Linie hoechstens ein Drittel des
+        ''' Abstands zur naechsten, damit dazwischen immer Flaeche zum Verschieben bleibt. Ist der Verlauf
+        ''' dafuer zu schmal, gehoert der Streifen um die Mitte der Mittellinie, und die Grenzen fasst man
+        ''' von aussen. Die Mittellinie dreht; zwischen den Drehpunkten und bis zur Mitte wird
+        ''' verschoben, dort spraenge der Winkel bei jedem Punkt Weg.</summary>
         Private Shared Function HitTestLinear(geo As Double(), xPercent As Double, yPercent As Double,
-                                              slopXPercent As Double, slopYPercent As Double) As Integer
+                                              slopXPercent As Double, slopYPercent As Double, visibleArea As Double()) As Integer
             If Not HasLinearLines(geo) OrElse slopXPercent <= 0.0 OrElse slopYPercent <= 0.0 Then Return NoHandle
-            If IsTwoSided(geo) Then Return HitTestTwoSided(geo, xPercent, yPercent, slopXPercent, slopYPercent)
+            Dim onMiddle = RotateHandle
+            Dim first, second, directionX, directionY As Double
+            If PlaceRotationPoints(geo, slopXPercent, slopYPercent, visibleArea, first, second, directionX, directionY) Then
+                Dim cx = (xPercent - geo(CenterIndex)) / slopXPercent, cy = (yPercent - geo(CenterIndex + 1)) / slopYPercent
+                Dim along = cx * directionX + cy * directionY, across = cx * directionY - cy * directionX
+                Dim toPoint = Math.Min(Math.Abs(along - first), Math.Abs(along - second))
+                If toPoint * toPoint + across * across <= PivotGrip * PivotGrip Then Return RotateHandle
+                If along >= Math.Min(0.0, Math.Min(first, second)) AndAlso along <= Math.Max(0.0, Math.Max(first, second)) Then onMiddle = MoveHandle
+            End If
+            If IsTwoSided(geo) Then Return HitTestTwoSided(geo, xPercent, yPercent, slopXPercent, slopYPercent, onMiddle)
             Dim toStart = SignedLineDistance(geo, StartLineIndex, xPercent, yPercent, slopXPercent, slopYPercent)
             Dim toMiddle = Math.Abs(SignedLineDistance(geo, MiddleLineIndex, xPercent, yPercent, slopXPercent, slopYPercent))
             Dim toEnd = SignedLineDistance(geo, EndLineIndex, xPercent, yPercent, slopXPercent, slopYPercent)
@@ -225,8 +320,6 @@ Namespace Services
             Dim inside = Math.Sign(toStart) * Math.Sign(toEnd) <= 0
             toStart = Math.Abs(toStart)
             toEnd = Math.Abs(toEnd)
-            Dim cx = (xPercent - geo(CenterIndex)) / slopXPercent, cy = (yPercent - geo(CenterIndex + 1)) / slopYPercent
-            Dim onMiddle = If(cx * cx + cy * cy <= PivotReach * PivotReach, MoveHandle, RotateHandle)
             If half < NarrowDistance Then
                 If inside OrElse toMiddle <= NarrowReach Then Return onMiddle
             ElseIf inside Then
@@ -240,12 +333,13 @@ Namespace Services
             Return If(toEnd <= toStart, EndHandle, StartHandle)
         End Function
 
-        ''' <summary>Treffertest des beidseitigen Verlaufs, dieselben Regeln fuer fuenf Linien. Faellt eine
-        ''' innere Linie auf die Mittellinie (Uebergang nahe 100 Prozent), gehoert der schmale Streifen
-        ''' auf der Linie dem Drehen, und direkt daneben fasst man die innere Linie, um sie
-        ''' herauszuziehen.</summary>
+        ''' <summary>Treffertest des beidseitigen Verlaufs nach den Drehpunkten, dieselben Regeln fuer fuenf
+        ''' Linien. Der Mittellinie gehoert immer das innere Drittel des Wegs zur inneren Linie. Ruecken
+        ''' die inneren Linien an sie heran, wird ihr Streifen also stetig schmaler, den Rest bekommen
+        ''' die inneren Linien; fallen sie auf die Mitte (Uebergang 100 Prozent), zieht die ganze Linie
+        ''' sie heraus, und gedreht wird an den Drehpunkten.</summary>
         Private Shared Function HitTestTwoSided(geo As Double(), xPercent As Double, yPercent As Double,
-                                                slopXPercent As Double, slopYPercent As Double) As Integer
+                                                slopXPercent As Double, slopYPercent As Double, onMiddle As Integer) As Integer
             Dim position = SignedLineDistance(geo, MiddleLineIndex, xPercent, yPercent, slopXPercent, slopYPercent)
             Dim endSide = SignedLineDistance(geo, MiddleLineIndex, geo(EndLineIndex), geo(EndLineIndex + 1), slopXPercent, slopYPercent)
             Dim towardsEnd = position * endSide >= 0.0
@@ -255,19 +349,17 @@ Namespace Services
             Dim inner = Math.Abs(position - SignedLineDistance(geo, If(towardsEnd, InnerEndLineIndex, InnerStartLineIndex),
                                                                xPercent, yPercent, slopXPercent, slopYPercent))
             Dim distance = Math.Abs(position)
-            Dim cx = (xPercent - geo(CenterIndex)) / slopXPercent, cy = (yPercent - geo(CenterIndex + 1)) / slopYPercent
-            Dim onMiddle = If(cx * cx + cy * cy <= PivotReach * PivotReach, MoveHandle, RotateHandle)
-            Dim narrowInside = inner < NarrowDistance
-            Dim middleReach = If(narrowInside, Math.Max(inner, NarrowReach), Math.Min(1.0, inner / 3.0))
-            If distance <= middleReach Then Return onMiddle
+            If distance < Math.Min(1.0, inner / 3.0) Then Return onMiddle
             If distance > outer Then Return If(distance - outer <= 1.0, outerHandle, NoHandle)
-            If distance < inner Then Return If(inner - distance <= Math.Min(1.0, inner / 3.0), innerHandle, MoveHandle)
+            If distance < inner Then
+                If inner < NarrowDistance Then Return innerHandle
+                Return If(inner - distance <= Math.Min(1.0, inner / 3.0), innerHandle, MoveHandle)
+            End If
             ' Zwischen innerer und aeusserer Linie.
-            Dim begin = If(narrowInside, middleReach, inner)
-            Dim space = outer - begin
-            If space < NarrowDistance Then Return If(outer - distance <= distance - begin, outerHandle, innerHandle)
+            Dim space = outer - inner
+            If space < NarrowDistance Then Return If(outer - distance <= distance - inner, outerHandle, innerHandle)
             Dim reach = Math.Min(1.0, space / 3.0)
-            If distance - begin <= reach Then Return innerHandle
+            If distance - inner <= reach Then Return innerHandle
             If outer - distance <= reach Then Return outerHandle
             Return MoveHandle
         End Function

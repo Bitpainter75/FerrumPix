@@ -10,8 +10,8 @@ Namespace Controls
     '''
     ''' Die DECKUNG selbst zeigt das rote Masken-Overlay (dasselbe Bild wie beim Masken-Pinsel) -
     ''' dieses Steuerelement zeichnet nur, was man ANFASSEN kann. Der lineare Verlauf hat drei
-    ''' durchgehende Linien quer durchs Bild: seine beiden Grenzen und duenner die Mitte. Der radiale
-    ''' hat seine beiden Ellipsen und runde Griffe.</summary>
+    ''' Linien quer durchs Bild: gestrichelt seine beiden Grenzen und gepunktet die Mitte, darauf zwei
+    ''' Drehpunkte. Der radiale hat seine beiden Ellipsen und runde Griffe.</summary>
     Public Class GradientMaskOverlayControl
         Inherits Control
 
@@ -39,9 +39,34 @@ Namespace Controls
         Public Shared ReadOnly HoveredHandleProperty As StyledProperty(Of Integer) =
             AvaloniaProperty.Register(Of GradientMaskOverlayControl, Integer)(NameOf(HoveredHandle), MaskGradientHandles.NoHandle)
 
+        Public Shared ReadOnly VisibleAreaProperty As StyledProperty(Of Rect) =
+            AvaloniaProperty.Register(Of GradientMaskOverlayControl, Rect)(NameOf(VisibleArea), New Rect())
+
         Shared Sub New()
-            AffectsRender(Of GradientMaskOverlayControl)(GeometryValuesProperty, StrokeBrushProperty, HoveredHandleProperty)
+            AffectsRender(Of GradientMaskOverlayControl)(GeometryValuesProperty, StrokeBrushProperty, HoveredHandleProperty, VisibleAreaProperty)
         End Sub
+
+        ''' <summary>Der sichtbare Ausschnitt in Pixeln dieses Steuerelements, das so gross ist wie das
+        ''' ganze gezoomte Bild. Danach richten sich die Drehpunkte. Leer = alles.</summary>
+        Public Property VisibleArea As Rect
+            Get
+                Return GetValue(VisibleAreaProperty)
+            End Get
+            Set(value As Rect)
+                SetValue(VisibleAreaProperty, value)
+            End Set
+        End Property
+
+        ''' <summary>Der sichtbare Teil des Bildes (links, oben, rechts, unten) fuer
+        ''' <see cref="MaskGradientHandles.HitTest"/>: in Pixeln dieses Steuerelements oder in Prozent
+        ''' des Bildes. Anfassen und Zeichnung muessen denselben benutzen.</summary>
+        Public Function VisibleImageArea(inPercent As Boolean) As Double()
+            If Not (Width > 0 AndAlso Height > 0) Then Return Nothing
+            Dim whole = New Rect(0, 0, Width, Height)
+            Dim part = If(VisibleArea.Width > 0 AndAlso VisibleArea.Height > 0, whole.Intersect(VisibleArea), whole)
+            If Not inPercent Then Return New Double() {part.Left, part.Top, part.Right, part.Bottom}
+            Return New Double() {part.Left / Width * 100.0, part.Top / Height * 100.0, part.Right / Width * 100.0, part.Bottom / Height * 100.0}
+        End Function
 
         Public Property HoveredHandle As Integer
             Get
@@ -64,7 +89,7 @@ Namespace Controls
             End If
             If Not dragging Then
                 HoveredHandle = If(New Rect(0, 0, Width, Height).Contains(point),
-                                   MaskGradientHandles.HitTest(geo, point.X, point.Y, slopPixels, slopPixels),
+                                   MaskGradientHandles.HitTest(geo, point.X, point.Y, slopPixels, slopPixels, VisibleImageArea(inPercent:=False)),
                                    MaskGradientHandles.NoHandle)
             End If
             Select Case HoveredHandle
@@ -149,55 +174,78 @@ Namespace Controls
             DrawHandle(context, New Point(a.X - ey * r2, a.Y + ex * r2), True)
         End Sub
 
-        ''' <summary>Die drei Linien des linearen Verlaufs, jede ueber die ganze Bildflaeche und mit
-        ''' dunklem Saum, damit sie auch auf hellem Himmel zu sehen sind. Die Grenze am Ende ist
-        ''' kraeftiger als die am Anfang, die Mitte duenner. Beidseitig sind es fuenf: kraeftig die inneren,
-        ''' duenner die aeusseren; ein Paar wandert gemeinsam und wird gemeinsam hervorgehoben.</summary>
+        ' Das Muster der Linien in Bildschirmpunkten. Die Punkte der Mitte haben den halben Abstand der
+        ' Striche: faellt eine innere Linie auf die Mitte, stehen sie in deren Luecken.
+        Private Const DashPeriod As Double = 16.0
+        Private Const DashLength As Double = 10.0
+        Private Const DotPeriod As Double = DashPeriod / 2.0
+
+        ''' <summary>Die Linien des linearen Verlaufs quer ueber die ganze Bildflaeche, mit dunklem Saum,
+        ''' damit sie auch auf hellem Himmel zu sehen sind: gestrichelt die beiden Grenzen, die am Ende
+        ''' kraeftiger als die am Anfang, gepunktet die Mitte. Beidseitig sind es fuenf: kraeftig die
+        ''' inneren, duenner die aeusseren; ein Paar wandert gemeinsam und wird gemeinsam
+        ''' hervorgehoben. Zuoberst die beiden Drehpunkte.</summary>
         Private Sub DrawLinearLines(context As DrawingContext, g As Double())
             If Not MaskGradientHandles.HasLinearLines(g) Then Return
-            DrawFullLine(context, g, MaskGradientHandles.MiddleLineIndex, 1.0, HoveredHandle = MaskGradientHandles.RotateHandle)
+            Dim area = VisibleImageArea(inPercent:=False)
+            If area Is Nothing Then Return
+            Dim rotating = HoveredHandle = MaskGradientHandles.RotateHandle
+            DrawPatternLine(context, g, MaskGradientHandles.MiddleLineIndex, area, 2.6, rotating, dotted:=True)
             If MaskGradientHandles.IsTwoSided(g) Then
                 Dim outer = HoveredHandle = MaskGradientHandles.StartHandle OrElse HoveredHandle = MaskGradientHandles.EndHandle
                 Dim inner = HoveredHandle = MaskGradientHandles.InnerStartHandle OrElse HoveredHandle = MaskGradientHandles.InnerEndHandle
-                DrawFullLine(context, g, MaskGradientHandles.StartLineIndex, 1.6, outer)
-                DrawFullLine(context, g, MaskGradientHandles.EndLineIndex, 1.6, outer)
-                DrawFullLine(context, g, MaskGradientHandles.InnerStartLineIndex, 2.8, inner)
-                DrawFullLine(context, g, MaskGradientHandles.InnerEndLineIndex, 2.8, inner)
-                Return
+                DrawPatternLine(context, g, MaskGradientHandles.StartLineIndex, area, 1.6, outer)
+                DrawPatternLine(context, g, MaskGradientHandles.EndLineIndex, area, 1.6, outer)
+                DrawPatternLine(context, g, MaskGradientHandles.InnerStartLineIndex, area, 2.8, inner)
+                DrawPatternLine(context, g, MaskGradientHandles.InnerEndLineIndex, area, 2.8, inner)
+            Else
+                DrawPatternLine(context, g, MaskGradientHandles.StartLineIndex, area, 1.6, HoveredHandle = MaskGradientHandles.StartHandle)
+                DrawPatternLine(context, g, MaskGradientHandles.EndLineIndex, area, 2.8, HoveredHandle = MaskGradientHandles.EndHandle)
             End If
-            DrawFullLine(context, g, MaskGradientHandles.StartLineIndex, 1.6, HoveredHandle = MaskGradientHandles.StartHandle)
-            DrawFullLine(context, g, MaskGradientHandles.EndLineIndex, 2.8, HoveredHandle = MaskGradientHandles.EndHandle)
+            Dim points = MaskGradientHandles.RotationPoints(g, MaskGradientHandles.GripScreenPoints, MaskGradientHandles.GripScreenPoints, area)
+            If points Is Nothing Then Return
+            DrawRotationPoint(context, New Point(points(0), points(1)), rotating)
+            If points(0) <> points(2) OrElse points(1) <> points(3) Then DrawRotationPoint(context, New Point(points(2), points(3)), rotating)
         End Sub
 
-        Private Sub DrawFullLine(context As DrawingContext, g As Double(), index As Integer, thickness As Double, highlighted As Boolean)
-            Dim first, last As Point
-            If Not ClipLineToArea(g(index), g(index + 1), g(index + 2), g(index + 3), Bounds.Width, Bounds.Height, first, last) Then Return
+        ''' <summary>Eine Linie als Striche oder Punkte, Saum und Farbe mit demselben Muster. Gezaehlt wird
+        ''' von der Stelle aus, an der die Achse sie kreuzt: dort sitzt immer die Mitte eines Strichs, das
+        ''' Muster haengt also am Verlauf und laeuft beim Ziehen und Verschieben nicht an ihm
+        ''' entlang.</summary>
+        Private Sub DrawPatternLine(context As DrawingContext, g As Double(), index As Integer, area As Double(),
+                                    thickness As Double, highlighted As Boolean, Optional dotted As Boolean = False)
+            Dim dx = g(index + 2) - g(index), dy = g(index + 3) - g(index + 1)
+            Dim length = Math.Sqrt(dx * dx + dy * dy)
+            If length < 0.0001 Then Return
+            dx /= length
+            dy /= length
+            Dim x = (g(index) + g(index + 2)) / 2.0, y = (g(index + 1) + g(index + 3)) / 2.0
+            Dim low, high As Double
+            If Not MaskGradientHandles.ClipLine(x, y, dx, dy, area(0), area(1), area(2), area(3), low, high) Then Return
+            Dim period = If(dotted, DotPeriod, DashPeriod), halfDash = If(dotted, 0.01, DashLength / 2.0)
+            Dim pattern As New StreamGeometry()
+            Using ctx = pattern.Open()
+                For i = CLng(Math.Ceiling((low - halfDash) / period)) To CLng(Math.Floor((high + halfDash) / period))
+                    Dim first = Math.Max(low, i * period - halfDash), last = Math.Min(high, i * period + halfDash)
+                    If last <= first Then Continue For
+                    ctx.BeginFigure(New Point(x + dx * first, y + dy * first), False)
+                    ctx.LineTo(New Point(x + dx * last, y + dy * last))
+                    ctx.EndFigure(False)
+                Next
+            End Using
             If highlighted Then thickness += 1.6
-            context.DrawLine(New Pen(New SolidColorBrush(Color.FromArgb(140, 0, 0, 0)), thickness + 2.0), first, last)
-            context.DrawLine(New Pen(StrokeBrush, thickness), first, last)
+            Dim cap = If(dotted, PenLineCap.Round, PenLineCap.Flat)
+            context.DrawGeometry(Nothing, New Pen(New SolidColorBrush(Color.FromArgb(140, 0, 0, 0)), thickness + 2.0, lineCap:=cap), pattern)
+            context.DrawGeometry(Nothing, New Pen(StrokeBrush, thickness, lineCap:=cap), pattern)
         End Sub
 
-        ''' <summary>Der Abschnitt der Geraden durch zwei Punkte, der auf die Flaeche faellt. False, wenn
-        ''' sie daran vorbeilaeuft.</summary>
-        Friend Shared Function ClipLineToArea(x1 As Double, y1 As Double, x2 As Double, y2 As Double,
-                                              width As Double, height As Double, ByRef first As Point, ByRef last As Point) As Boolean
-            Dim dx = x2 - x1, dy = y2 - y1
-            If dx * dx + dy * dy < 0.000000001 Then Return False
-            Dim low = Double.NegativeInfinity, high = Double.PositiveInfinity
-            For Each side In {(Origin:=x1, Direction:=dx, Limit:=width), (Origin:=y1, Direction:=dy, Limit:=height)}
-                If Math.Abs(side.Direction) < 0.000000001 Then
-                    If side.Origin < 0.0 OrElse side.Origin > side.Limit Then Return False
-                    Continue For
-                End If
-                Dim t1 = -side.Origin / side.Direction, t2 = (side.Limit - side.Origin) / side.Direction
-                low = Math.Max(low, Math.Min(t1, t2))
-                high = Math.Min(high, Math.Max(t1, t2))
-            Next
-            If high <= low Then Return False
-            first = New Point(x1 + dx * low, y1 + dy * low)
-            last = New Point(x1 + dx * high, y1 + dy * high)
-            Return True
-        End Function
+        ''' <summary>Ein Drehpunkt: Akzentfarbe, heller Rand, dunkler Saum.</summary>
+        Private Sub DrawRotationPoint(context As DrawingContext, p As Point, highlighted As Boolean)
+            Dim radius = If(highlighted, 7.0, 5.5)
+            context.DrawEllipse(New SolidColorBrush(Color.FromArgb(150, 0, 0, 0)), Nothing, p, radius + 3.0, radius + 3.0)
+            context.DrawEllipse(Brushes.White, Nothing, p, radius + 1.75, radius + 1.75)
+            context.DrawEllipse(StrokeBrush, Nothing, p, radius, radius)
+        End Sub
 
         Private Shared Sub DrawEllipseOutline(context As DrawingContext, pen As Pen, center As Point,
                                           r1 As Double, r2 As Double, ex As Double, ey As Double)

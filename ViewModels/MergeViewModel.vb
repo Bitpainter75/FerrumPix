@@ -3784,11 +3784,12 @@ Namespace ViewModels
         ''' <summary>Trifft der Druckpunkt (Prozent des Bildes) einen Griff des bedienten Verlaufs, beginnt
         ''' dessen Zug (Treffertest wie im Editor). False = kein Griff.</summary>
         Public Function TryBeginGradientHandleDrag(xPercent As Double, yPercent As Double,
-                                                   slopXPercent As Double, slopYPercent As Double) As Boolean
+                                                   slopXPercent As Double, slopYPercent As Double,
+                                                   Optional visibleArea As Double() = Nothing) As Boolean
             If _isRunning Then Return False
             Dim geo = GradientGeometry
             If geo Is Nothing Then Return False
-            Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent)
+            Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent, visibleArea)
             If handle < 0 Then Return False
             PushMaskUndo(_selectedRow)
             HoldPreviewForDrag()

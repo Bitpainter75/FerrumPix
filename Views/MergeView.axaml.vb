@@ -136,7 +136,7 @@ Namespace Views
         End Sub
 
         ''' <summary>Greifradius der Verlaufs-Griffe in Bildschirmpunkten, wie im Editor.</summary>
-        Private Const GradientSlopPixels As Double = 18.0
+        Private Const GradientSlopPixels As Double = MaskGradientHandles.GripScreenPoints
 
         ''' <summary>Das Bild einer Flaeche, wie es nach Zoom und Verschieben auf dem Bildschirm liegt.</summary>
         Private Function DisplayedRect(viewport As Control) As Rect?
@@ -163,6 +163,7 @@ Namespace Views
                 Canvas.SetTop(overlay, r.Top)
                 overlay.Width = r.Width
                 overlay.Height = r.Height
+                overlay.VisibleArea = New Rect(-r.Left, -r.Top, viewport.Bounds.Width, viewport.Bounds.Height)
                 overlay.IsVisible = True
                 overlay.InvalidateVisual()
             Next
@@ -476,8 +477,10 @@ Namespace Views
                     Dim p = e.GetPosition(viewport)
                     Dim xPercent = (p.X - rect.Value.Left) / rect.Value.Width * 100.0
                     Dim yPercent = (p.Y - rect.Value.Top) / rect.Value.Height * 100.0
+                    ' Wie im Editor: die Drehpunkte liegen im sichtbaren Ausschnitt.
+                    Dim visibleArea = Me.FindControl(Of GradientMaskOverlayControl)("MergeGradientOverlay")?.VisibleImageArea(inPercent:=True)
                     If _model.TryBeginGradientHandleDrag(xPercent, yPercent, GradientSlopPixels / rect.Value.Width * 100.0,
-                                                         GradientSlopPixels / rect.Value.Height * 100.0) Then
+                                                         GradientSlopPixels / rect.Value.Height * 100.0, visibleArea) Then
                         _handleViewport = viewport
                         e.Pointer.Capture(viewport)
                         e.Handled = True

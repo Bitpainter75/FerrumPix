@@ -7,9 +7,9 @@
 - **The brush holds edges better.** With "Stop at edges", a stroke of the selection brush or the mask brush now keeps
   the color it started on and follows it only while it changes gradually. It spills less over edges, even when the
   brush center crosses one. Where the subject changes color abruptly, start a new stroke there.
-- **The linear gradient mask has lines across the whole picture.** Drag one of the two outer lines anywhere along its
-  length to move that edge of the gradient, the middle line to rotate it (SHIFT locks the angle), and the area in
-  between to move it. The *Angle* slider now rotates around the middle as well. The same in the workspace for HDR,
+- **The linear gradient mask has lines across the whole picture.** Drag one of the two dashed lines anywhere along
+  its length to move that edge of the gradient, the dotted middle line or one of its two round points to rotate it
+  (SHIFT locks the angle), and the area in between to move it. The *Angle* slider now rotates around the middle as well. The same in the workspace for HDR,
   focus stacking and panorama.
 - **Linear gradients that fade to both sides.** Turn on *Both sides* for a strip with the full effect in the middle, for
   example along a horizon or a path. It also works on gradients you already have.

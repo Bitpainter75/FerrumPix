@@ -3292,9 +3292,11 @@ Namespace Views
                 If TakesGradientDrag(vm) Then
                     Dim gxPct = (pos.X - imageRect.Left) / imageRect.Width * 100.0
                     Dim gyPct = (pos.Y - imageRect.Top) / imageRect.Height * 100.0
+                    ' Die Drehpunkte liegen dort, wo das Overlay sie zeichnet: im sichtbaren Ausschnitt.
+                    Dim visibleArea = Me.FindControl(Of GradientMaskOverlayControl)("GradientMaskOverlay")?.VisibleImageArea(inPercent:=True)
                     If Not vm.TryBeginGradientHandleDrag(gxPct, gyPct,
                                                          GradientSlopPixels / imageRect.Width * 100.0,
-                                                         GradientSlopPixels / imageRect.Height * 100.0) Then
+                                                         GradientSlopPixels / imageRect.Height * 100.0, visibleArea) Then
                         ' Mindestweg eines neuen Verlaufs, ebenfalls in Bildschirmpunkten: darunter war
                         ' es ein Klick.
                         Const minimumDragPixels As Double = 4.0
@@ -6186,7 +6188,7 @@ Namespace Views
         ''' <summary>Greifradius der Verlaufs-Anfasser in Bildschirmpixeln. 12 war messbar zu knapp: die
         ''' Linien sind duenn, und der Zeiger muss sie nicht treffen, sondern nur meinen. Liegen sie
         ''' dichter beieinander, teilt der Treffertest den Platz auf (MaskGradientHandles).</summary>
-        Private Const GradientSlopPixels As Double = 18.0
+        Private Const GradientSlopPixels As Double = MaskGradientHandles.GripScreenPoints
 
         ''' <summary>Fasst ein Zug im Bild gerade einen Verlauf an oder zieht er einen neuen auf?</summary>
         Private Shared Function TakesGradientDrag(vm As EditorViewModel) As Boolean
@@ -6229,6 +6231,8 @@ Namespace Views
             Avalonia.Controls.Canvas.SetTop(overlay, iy)
             overlay.Width = iw
             overlay.Height = ih
+            Dim canvas = Me.FindControl(Of Canvas)("PreviewCanvas")
+            overlay.VisibleArea = If(canvas Is Nothing, New Avalonia.Rect(), New Avalonia.Rect(-ix, -iy, canvas.Bounds.Width, canvas.Bounds.Height))
             ' Achse und Griffe gehoeren zur Maskenanzeige und verschwinden mit ihr (STRG+H), auch im
             ' Graustufenblick: der zeigt die Maske, nicht ihre Bedienelemente.
             overlay.IsVisible = Not vm.IsSelectionOverlayHidden

@@ -3608,7 +3608,8 @@ Namespace ViewModels
         ''' trifft, und beginnt dann dessen Zug. False = kein Griff, der Aufrufer zieht einen neuen
         ''' Verlauf auf.</summary>
         Public Function TryBeginGradientHandleDrag(xPercent As Double, yPercent As Double,
-                                                   slopXPercent As Double, slopYPercent As Double) As Boolean
+                                                   slopXPercent As Double, slopYPercent As Double,
+                                                   Optional visibleArea As Double() = Nothing) As Boolean
             ' NICHT ueber SelectedGradientMask: die verlangt einen Verlauf als ERSTEN Bestandteil.
             ' Ein Verlauf, der an eine gemalte Ebenenmaske angehaengt wurde, faende seine Griffe
             ' sonst nie - und weil der Griff-Versuch scheitert, zoege jeder Klick darauf einen
@@ -3621,7 +3622,7 @@ Namespace ViewModels
             If geo Is Nothing Then Return False
             ' Welcher Griff getroffen ist, entscheidet die gemeinsame Geometrie (auch die
             ' Arbeitsflaeche zum Zusammenfuegen fasst ihre Verlaeufe damit an).
-            Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent)
+            Dim handle = MaskGradientHandles.HitTest(geo, xPercent, yPercent, slopXPercent, slopYPercent, visibleArea)
             If handle < 0 Then Return False
             Dim linearDrag As LinearGradientDrag = Nothing
             If Not component.IsRadialGradient Then
