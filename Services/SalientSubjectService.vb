@@ -38,10 +38,27 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Liegt die aktuelle Fassung des Modells vor? Die aeltere braucht ein Mehrfaches an Zeit und
+        ''' Arbeitsspeicher; fuer die feine Kante eines Rahmens lohnt sie nicht.</summary>
+        Public Shared ReadOnly Property CurrentVersionAvailable As Boolean
+            Get
+                Return Available AndAlso Not AiModelService.IsUpdatable(ModelFile)
+            End Get
+        End Property
+
         ''' <summary>Die rohe Matte des Modells, als Alpha8 in der Groesse von
         ''' <paramref name="image"/>, OHNE Anlegen an die Kanten. Nothing, wenn das Modell fehlt oder
         ''' nicht laeuft.</summary>
         Public Shared Function Matte(image As SKBitmap) As SKBitmap
+            Dim gridW = 0, gridH = 0
+            Dim cover = CoverGrid(image, gridW, gridH)
+            If cover Is Nothing Then Return Nothing
+            Return UpsampleCover(cover, gridW, gridH, image.Width, image.Height)
+        End Function
+
+        ''' <summary>Die Deckung auf dem Raster des Modells, 0 bis 1. Nothing, wenn das Modell fehlt oder nicht
+        ''' laeuft.</summary>
+        Friend Shared Function CoverGrid(image As SKBitmap, ByRef outW As Integer, ByRef outH As Integer) As Single()
             If image Is Nothing OrElse image.Width <= 0 OrElse image.Height <= 0 Then Return Nothing
             Dim session = AiModelService.SessionFor(ModelFile)
             If session Is Nothing Then Return Nothing
@@ -87,7 +104,6 @@ Namespace Services
             End If
 
             Dim logits As Single()
-            Dim outW As Integer, outH As Integer
             Try
                 Using result = GpuModelRunService.Run(session, New List(Of NamedOnnxValue) From {input})
                     ' Der letzte Ausgang ist die feinste Stufe; die Ablage hat ohnehin nur einen.
@@ -115,7 +131,7 @@ Namespace Services
             For i = 0 To cover.Length - 1
                 cover(i) = 1.0F / (1.0F + CSng(Math.Exp(-logits(i))))
             Next
-            Return UpsampleCover(cover, outW, outH, image.Width, image.Height)
+            Return cover
         End Function
 
         ''' <summary>Das Raster bilinear auf die Bildgroesse, als Alpha8. Die Werte sitzen in der MITTE

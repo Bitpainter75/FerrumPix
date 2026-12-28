@@ -15923,4 +15923,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>संपादन के बिना दिखाया गया (नए संस्करण का)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>बारीक किनारा</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>किनारे का अधिक सटीक अनुसरण करता है, खासकर रोएँ और असमान किनारों पर। केवल फ़्रेम खींचने पर काम करता है, क्लिक करने पर नहीं। अधिक समय लेता है और गणना के दौरान लगभग 3 GB मेमोरी लेता है। यदि कंप्यूटर में केवल 8 GB है, तो पहले दूसरे बड़े प्रोग्राम बंद करें</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>इसके लिए “विषय चुनें” मॉडल का वर्तमान संस्करण चाहिए। इसे सेटिंग्स में “मॉडल” के अंतर्गत डाउनलोड किया जा सकता है</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>वस्तु चुनी गई, लेकिन बारीक किनारे के बिना, क्योंकि मॉडल पूरा नहीं चल पाया। मेमोरी कम हो तो दूसरे प्रोग्राम बंद करने से मदद मिलती है।</value>
+  </data>
 </root>

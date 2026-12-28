@@ -15919,4 +15919,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Näytetään ilman muokkauksia (uudemmasta versiosta)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Tarkka reuna</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Seuraa reunaa tarkemmin, etenkin turkissa ja epätasaisissa reunoissa. Toimii vain, kun vedät kehyksen, ei napsautettaessa. Kestää kauemmin ja vie laskennan aikana noin 3 Gt muistia. Jos tietokoneessa on vain 8 Gt, sulje ensin muut suuret ohjelmat</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>Tähän tarvitaan mallin ”Valitse kohde” nykyinen versio. Voit ladata sen asetuksista kohdasta ”Mallit”</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Objekti valittu, mutta ilman tarkkaa reunaa, koska mallin suoritus ei valmistunut. Jos muisti ei riitä, muiden ohjelmien sulkeminen auttaa.</value>
+  </data>
 </root>

@@ -15877,4 +15877,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>未带编辑显示（来自更新版本）</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>精细边缘</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>更精确地贴合边缘，尤其是毛发和不规则的边界。仅在拖出框时有效，单击时无效。耗时更长，计算时约占用 3 GB 内存。如果电脑只有 8 GB 内存，请先关闭其他大型程序</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>此功能需要“选择主体”模型的当前版本。可在设置的“模型”中下载</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>已选择对象，但没有精细边缘，因为模型未能运行完成。如果内存不足，关闭其他程序会有帮助。</value>
+  </data>
 </root>

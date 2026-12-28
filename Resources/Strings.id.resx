@@ -15923,4 +15923,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Ditampilkan tanpa suntingan (dari versi lebih baru)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Tepi halus</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Mengikuti tepi dengan lebih teliti, terutama pada bulu dan batas yang tidak rata. Hanya bekerja saat Anda menarik bingkai, tidak saat mengeklik. Perlu waktu lebih lama dan memakai sekitar 3 GB memori saat menghitung. Jika komputer hanya memiliki 8 GB, tutup dulu program besar lainnya</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>Untuk ini diperlukan versi terbaru model “Pilih subjek”. Anda dapat mengunduhnya di pengaturan pada bagian “Model”</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Objek dipilih, tetapi tanpa tepi halus, karena model tidak selesai berjalan. Jika memori kurang, menutup program lain dapat membantu.</value>
+  </data>
 </root>

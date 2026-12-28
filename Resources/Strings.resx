@@ -15898,4 +15898,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Shown without edits (from a newer version)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Fine edge</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Follows the edge more closely, above all on fur and uneven borders. Only works when you drag a frame, not when you click. Takes longer and uses about 3 GB of memory while it works. If your computer has only 8 GB, close other large programs first</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>This needs the current version of the “Select subject” model. You can download it in the settings under “Models”</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Object selected, but without the fine edge, because the model did not finish. If memory is short, closing other programs helps.</value>
+  </data>
 </root>

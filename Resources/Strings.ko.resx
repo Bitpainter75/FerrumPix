@@ -15923,4 +15923,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>편집 없이 표시됨 (더 새로운 버전)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>정밀한 가장자리</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>특히 털이나 고르지 않은 경계에서 가장자리를 더 정확하게 따라갑니다. 틀을 끌어 그릴 때만 작동하고 클릭할 때는 작동하지 않습니다. 시간이 더 걸리고 계산하는 동안 메모리를 약 3GB 사용합니다. 컴퓨터 메모리가 8GB뿐이라면 먼저 다른 큰 프로그램을 닫으세요</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>이 기능에는 ‘피사체 선택’ 모델의 현재 버전이 필요합니다. 설정의 ‘모델’에서 내려받을 수 있습니다</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>개체를 선택했지만 모델이 끝까지 실행되지 않아 정밀한 가장자리는 적용되지 않았습니다. 메모리가 부족하다면 다른 프로그램을 닫는 것이 도움이 됩니다.</value>
+  </data>
 </root>

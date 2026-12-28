@@ -15919,4 +15919,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Getoond zonder bewerking (uit een nieuwere versie)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Fijne rand</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Volgt de rand nauwkeuriger, vooral bij vacht en onrustige randen. Werkt alleen als je een kader trekt, niet bij een klik. Duurt langer en gebruikt tijdens het rekenen ongeveer 3 GB geheugen. Heeft je computer maar 8 GB, sluit dan eerst andere grote programma's</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>Hiervoor ontbreekt de huidige versie van het model “Onderwerp selecteren”. Je kunt die downloaden in de instellingen onder “Modellen”</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Object geselecteerd, maar zonder fijne rand, omdat het model niet is voltooid. Als er te weinig geheugen is, helpt het om andere programma's te sluiten.</value>
+  </data>
 </root>

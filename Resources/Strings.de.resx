@@ -15897,4 +15897,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Ohne Bearbeitung angezeigt (aus neuerer Version)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Feine Kante</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Holt die Kante genauer, vor allem an Fell und an unruhigen Rändern. Wirkt nur, wenn du einen Rahmen ziehst, nicht beim Klick. Dauert länger und belegt beim Rechnen rund 3 GB Arbeitsspeicher. Hat dein Rechner nur 8 GB, schließe vorher andere große Programme</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>Dafür fehlt die aktuelle Fassung des Modells Motiv auswählen. Laden kannst du sie in den Einstellungen unter Modelle</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Objekt ausgewählt, aber ohne feine Kante, weil das Modell nicht durchgelaufen ist. Reicht der Arbeitsspeicher nicht, hilft es, andere Programme zu schließen.</value>
+  </data>
 </root>

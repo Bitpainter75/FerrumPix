@@ -130,6 +130,9 @@ Namespace Services
         Private Const ThirdColorDistance As Single = 3.0F
         ''' <summary>Halbe Breite, bis zu der ein Stueck in einer dritten Farbe als Rand gilt.</summary>
         Private Const BroadHalfWidth As Double = 0.5
+        ''' <summary>Unterschied der Motivdeckung zwischen beiden Seiten der Grenze: ab hier zaehlt ihre Kante, und ab
+        ''' hier ganz.</summary>
+        Private Const TrustFrom As Single = 0.45F, TrustFull As Single = 0.75F
         ''' <summary>Punkte des Arbeitsrasters je Punkt des Farbrasters (oertliche Farbmittel sind glatt).</summary>
         Private Const StatStep As Integer = 4
 
@@ -368,6 +371,64 @@ Namespace Services
                     Next
                 End Sub)
             ThrowIfCancelled()
+        End Sub
+
+        ' ── Feine Kante ─────────────────────────────────────────────────────────
+
+        ''' <summary>Nach <see cref="Apply"/>: im Streifen um die Grenze gilt die weiche Deckung des Motivmodells, aber nur
+        ''' dort, wo es beiderseits der Grenze dasselbe sagt wie die Objektmaske: innen voll, aussen leer. Sonst
+        ''' (etwa an einem Gegenstand davor, den es mitnimmt) bleibt die Kante, wie sie ist.</summary>
+        Friend Sub ApplyFine(coverage As Byte(), fine As SubjectFineCover)
+            Dim w = _guide.Width, h = _guide.Height
+            Dim distance = SignedDistance(_plain, CInt(Math.Ceiling(3 * _r)))
+            Dim near = CSng(0.5 * _r), far = CSng(2.5 * _r)
+            Dim insideShare = Rent(), outsideShare = Rent(), insideSum = Rent(), outsideSum = Rent()
+            Dim band = Rent()
+            ImageProcessor.ForEachRow(_w, _h,
+                Sub(y)
+                    For x = 0 To _w - 1
+                        Dim i = y * _w + x, d = Math.Abs(distance(i))
+                        band(i) = Math.Max(0.0F, Math.Min(1.0F, (far - d) / near))
+                        If d <= near OrElse d >= far Then Continue For
+                        Dim v = fine.At((x + 0.5) * w / _w, (y + 0.5) * h / _h)
+                        If distance(i) > 0.0F Then
+                            insideShare(i) = 1.0F
+                            insideSum(i) = v
+                        Else
+                            outsideShare(i) = 1.0F
+                            outsideSum(i) = v
+                        End If
+                    Next
+                End Sub)
+            ThrowIfCancelled()
+            Dim reach = 1.5 * _r
+            Dim a = Blur(insideSum, _w, _h, reach), an = Blur(insideShare, _w, _h, reach)
+            Dim b = Blur(outsideSum, _w, _h, reach), bn = Blur(outsideShare, _w, _h, reach)
+            Release(insideShare, outsideShare, insideSum, outsideSum, distance)
+            ThrowIfCancelled()
+            Dim trust = Rent()
+            For i = 0 To trust.Length - 1
+                Dim gap = a(i) / Math.Max(0.0001F, an(i)) - b(i) / Math.Max(0.0001F, bn(i))
+                trust(i) = Math.Max(0.0F, Math.Min(1.0F, (gap - TrustFrom) / (TrustFull - TrustFrom)))
+            Next
+            Dim share = Blur(trust, _w, _h, 0.5 * _r), soft = Blur(band, _w, _h, 0.25 * _r)
+            For i = 0 To share.Length - 1
+                share(i) *= soft(i)
+            Next
+            Release(trust, band)
+            ThrowIfCancelled()
+            Dim columns = New GridMap(w, _w), rows = New GridMap(h, _h)
+            ImageProcessor.ForEachRow(w, h,
+                Sub(y)
+                    Dim r0 = rows.First(y) * _w, r1 = rows.Second(y) * _w, ty = rows.Weight(y), o = y * w
+                    For x = 0 To w - 1
+                        Dim c = columns.First(x), d = columns.Second(x)
+                        Dim s = Bilinear(share, r0 + c, r0 + d, r1 + c, r1 + d, columns.Weight(x), ty)
+                        If s <= 0.002F Then Continue For
+                        Dim value = Mix(coverage(o + x) / 255.0F, fine.At(x + 0.5, y + 0.5), s)
+                        coverage(o + x) = CByte(Math.Round(Math.Max(0.0F, Math.Min(1.0F, value)) * 255.0F))
+                    Next
+                End Sub)
         End Sub
 
         ' ── Farbe ───────────────────────────────────────────────────────────────

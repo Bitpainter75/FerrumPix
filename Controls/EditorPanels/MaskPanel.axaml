@@ -409,6 +409,13 @@
                                    HorizontalAlignment="Center"/>
                     </Button>
                 </Grid>
+                <!-- Eine Einstellung fuer Maske und Auswahl (EditorViewModelModels, FineObjectEdge). Der Hinweis
+                     steht auch am grauen Schalter: er nennt den Weg zum Modell. -->
+                <CheckBox Content="Feine Kante"
+                          IsChecked="{Binding FineObjectEdge}"
+                          IsEnabled="{Binding CanUseFineObjectEdge}"
+                          FontSize="{DynamicResource FP.Font.Small}"
+                          ToolTip.Tip="{Binding FineObjectEdgeHint}" ToolTip.ShowOnDisabled="True" />
                 <!-- Feinschliff. Beide aendern NUR, wie die Modellausgabe in Deckung uebersetzt
                      wird - das Modell wird nicht erneut gefragt, die Maske entsteht sofort neu. -->
                 <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center"

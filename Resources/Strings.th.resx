@@ -15923,4 +15923,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>แสดงโดยไม่มีการปรับแต่ง (จากเวอร์ชันที่ใหม่กว่า)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>ขอบละเอียด</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>ตามขอบได้แม่นยำขึ้น โดยเฉพาะที่ขนและขอบที่ไม่เรียบ ใช้ได้เฉพาะเมื่อลากกรอบ ไม่ใช่เมื่อคลิก ใช้เวลานานขึ้นและใช้หน่วยความจำประมาณ 3 GB ขณะคำนวณ หากคอมพิวเตอร์มีเพียง 8 GB ให้ปิดโปรแกรมขนาดใหญ่อื่นก่อน</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>ต้องใช้โมเดล “เลือกวัตถุหลัก” รุ่นปัจจุบัน ดาวน์โหลดได้ในการตั้งค่าที่ “โมเดล”</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>เลือกวัตถุแล้ว แต่ไม่มีขอบละเอียด เพราะโมเดลทำงานไม่เสร็จ หากหน่วยความจำไม่พอ การปิดโปรแกรมอื่นจะช่วยได้</value>
+  </data>
 </root>

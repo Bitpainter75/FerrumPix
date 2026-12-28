@@ -52,7 +52,7 @@ Namespace ViewModels
             For Each name In {NameOf(IsBokehAvailable), NameOf(BokehHint), NameOf(FogHint),
                               NameOf(IsDepthMaskAvailable), NameOf(DepthMaskHint),
                               NameOf(IsSubjectMaskAvailable), NameOf(SubjectMaskHint),
-                              NameOf(IsSalientSubjectAvailable),
+                              NameOf(IsSalientSubjectAvailable), NameOf(CanUseFineObjectEdge), NameOf(FineObjectEdgeHint),
                               NameOf(IsObjectRemovalAvailable), NameOf(CanRemoveObject), NameOf(RemoveObjectHint),
                               NameOf(CanRequestModels), NameOf(CanRequestObjectRemoval),
                               NameOf(CanDenoiseWithModel), NameOf(DenoiseWithModelHint),
@@ -1409,6 +1409,37 @@ Namespace ViewModels
         ' Fest Mittel liess oft Teile weg, fest Grob nahm oft Umgebung mit.
         Private _motivKoernung As Integer = SubjectMaskService.AutomaticGrain
 
+        Private _fineObjectEdge As Boolean = AppSettingsService.Load().EditorFineObjectEdge
+
+        ''' <summary>Nimmt ein gezogener Rahmen seine Kante aus dem Motivmodell? Ein Schalter fuer Maske und
+        ''' Auswahl, gemerkt in den Einstellungen (EditorFineObjectEdge). Gilt ab dem naechsten Rahmen: jeder
+        ''' Gegenstand merkt sich, wie er entstanden ist.</summary>
+        Public Property FineObjectEdge As Boolean
+            Get
+                Return _fineObjectEdge
+            End Get
+            Set(value As Boolean)
+                If _fineObjectEdge = value Then Return
+                Me.RaiseAndSetIfChanged(_fineObjectEdge, value)
+                AppSettingsService.Update(Sub(s) s.EditorFineObjectEdge = value)
+            End Set
+        End Property
+
+        ''' <summary>Nur mit der aktuellen Fassung des Modells, siehe
+        ''' <see cref="SalientSubjectService.CurrentVersionAvailable"/>.</summary>
+        Public ReadOnly Property CanUseFineObjectEdge As Boolean
+            Get
+                Return SalientSubjectService.CurrentVersionAvailable
+            End Get
+        End Property
+
+        Public ReadOnly Property FineObjectEdgeHint As String
+            Get
+                If Not CanUseFineObjectEdge Then Return LocalizationService.T("Dafür fehlt die aktuelle Fassung des Modells Motiv auswählen. Laden kannst du sie in den Einstellungen unter Modelle")
+                Return LocalizationService.T("Holt die Kante genauer, vor allem an Fell und an unruhigen Rändern. Wirkt nur, wenn du einen Rahmen ziehst, nicht beim Klick. Dauert länger und belegt beim Rechnen rund 3 GB Arbeitsspeicher. Hat dein Rechner nur 8 GB, schließe vorher andere große Programme")
+            End Get
+        End Property
+
         ''' <summary>Welche Koernung gewaehlt ist: 0 fein, 1 mittel, 2 grob, 3 automatisch. Ein Klick ist
         ''' mehrdeutig - meint man die Jacke, die Person oder die Gruppe? Das Modell beantwortet
         ''' alle drei auf einmal, und die Wahl kostet keinen neuen Klick und keine Modellabfrage.</summary>
@@ -1500,6 +1531,8 @@ Namespace ViewModels
         Friend Property SubjectMaskForTests As Func(Of IList(Of SubjectMaskService.Point), SKBitmap)
         ''' <summary>Nur fuer den Pruefstand: ersetzt den Dekodierer beim Rahmen.</summary>
         Friend Property SubjectBoxMaskForTests As Func(Of SubjectMaskService.Box, SKBitmap)
+        ''' <summary>Nur fuer den Pruefstand: ersetzt den Lauf des Motivmodells fuer die feine Kante.</summary>
+        Friend Property SubjectFineCoverForTests As Func(Of SubjectMaskService.Box, SubjectFineCover)
 
         Private Sub BumpSelectionGeneration()
             _selectionGeneration += 1
@@ -1616,6 +1649,7 @@ Namespace ViewModels
             Dim edge = _subjectEdgePixels, umfang = _subjectExtentPixels, koernung = _motivKoernung
             Dim maskSource = SubjectMaskForTests
             Dim boxMaskSource = SubjectBoxMaskForTests
+            Dim fineSource = SubjectFineCoverForTests
             ' Gilt der Auftrag unterwegs nicht mehr, hoert die Kantenrechnung auf.
             Dim isStale As Func(Of Boolean) = Function() Not IsSubjectRequestCurrent(requestGeneration)
             Dim fullSize = GetAnnotationDisplayPixelSize()
@@ -1660,6 +1694,14 @@ Namespace ViewModels
                     Dim box = subject.Box
                     Dim mask = Await Task.Run(Function()
                                                   Dim subjectMask As SKBitmap = Nothing
+                                                  ' Einmal je Rahmen, vor der Maske: die Regler rechnen spaeter mit derselben
+                                                  ' Deckung weiter. Laeuft das Modell nicht, bleibt die gewoehnliche Kante.
+                                                  If box.HasValue AndAlso subject.WantsFineEdge AndAlso subject.FineCoverFor(einbettung) Is Nothing Then
+                                                      Dim cover = If(fineSource IsNot Nothing, fineSource(box.Value),
+                                                                     SubjectFineCover.FromFrame(einbettung, box.Value, isStale))
+                                                      If isStale() Then Return Nothing
+                                                      subject.SetFineCover(cover, einbettung)
+                                                  End If
                                                   If maskSource Is Nothing AndAlso boxMaskSource Is Nothing Then
                                                       subjectMask = subject.RememberedMask(einbettung, edge, umfang, koernung)
                                                   End If
@@ -1667,7 +1709,8 @@ Namespace ViewModels
                                                       ' Schon gerechnet: beim naechsten Gegenstand muss kein frueherer noch einmal laufen.
                                                   ElseIf box.HasValue Then
                                                       subjectMask = If(boxMaskSource IsNot Nothing, boxMaskSource(box.Value),
-                                                                       SubjectMaskService.MaskForBox(einbettung, box.Value, edge, umfang, koernung, isStale))
+                                                                       SubjectMaskService.MaskForBox(einbettung, box.Value, edge, umfang, koernung, isStale,
+                                                                                                     subject.FineCoverFor(einbettung)))
                                                   Else
                                                       subjectMask = If(maskSource IsNot Nothing, maskSource(points),
                                                                        SubjectMaskService.MaskFor(einbettung, points, edge, umfang, koernung, isStale))
@@ -1759,7 +1802,8 @@ Namespace ViewModels
                 End If
 
                 ' Die Kante ist hier schon an das Bild angelegt, je Gegenstand und vor dem Verrechnen
-                ' (SubjectMaskEdges). Einzelne Haare holt das nicht, dafuer bleibt "Kante verfeinern".
+                ' (SubjectMaskEdges), auf Wunsch mit der Deckung des Motivmodells. Fuer einzelne Haare
+                ' bleibt "Kante verfeinern".
                 ApplySelectionCandidate(combined, combinedRect, "MagicWand", Nothing, Nothing,
                                         isMask:=isMask, forceNew:=True)
                 MarkSubjectSelectionApplied()
@@ -1907,6 +1951,7 @@ Namespace ViewModels
                         bw * clampPercent(x1Percent) / 100.0, bh * clampPercent(y1Percent) / 100.0,
                         bw * clampPercent(x2Percent) / 100.0, bh * clampPercent(y2Percent) / 100.0)
                     newSubject.Box = box
+                    newSubject.WantsFineEdge = _fineObjectEdge AndAlso (CanUseFineObjectEdge OrElse SubjectFineCoverForTests IsNot Nothing)
                 Else
                     newSubject.Points.Add(New SubjectMaskService.Point(
                         bw * x1Percent / 100.0, bh * y1Percent / 100.0, True))
@@ -1924,7 +1969,9 @@ Namespace ViewModels
                 End If
                 _subjectAsMask = isMask
                 If outcome = SubjectRebuildOutcome.Applied Then
-                    StatusText = LocalizationService.T("Objekt ausgewählt")
+                    StatusText = If(newSubject.FineEdgeFailed,
+                                    LocalizationService.T("Objekt ausgewählt, aber ohne feine Kante, weil das Modell nicht durchgelaufen ist. Reicht der Arbeitsspeicher nicht, hilft es, andere Programme zu schließen."),
+                                    LocalizationService.T("Objekt ausgewählt"))
                 Else
                     ' An dieser Stelle war nichts. Der Gegenstand kommt wieder weg, der Stand davor
                     ' steht ohnehin schon - er hat zur Auswahl nichts beigetragen.

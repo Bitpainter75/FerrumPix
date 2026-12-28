@@ -221,7 +221,7 @@ Namespace Services
             coords(0, n, 1) = 0.0F
             labels(0, n) = -1.0F
 
-            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, points, cancelled)
+            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, points, cancelled, Nothing)
         End Function
 
         ''' <summary>Maske zu EINEM Rahmen, sonst wie <see cref="MaskFor"/>. Rahmen und Punkte kommen nie
@@ -233,13 +233,14 @@ Namespace Services
                                           Optional edgePixels As Double = DefaultEdgePixels,
                                           Optional extentPixels As Double = DefaultExtentPixels,
                                           Optional grain As Integer = AutomaticGrain,
-                                          Optional cancelled As Func(Of Boolean) = Nothing) As SKBitmap
+                                          Optional cancelled As Func(Of Boolean) = Nothing,
+                                          Optional fine As SubjectFineCover = Nothing) As SKBitmap
             If einbettung Is Nothing OrElse einbettung.Values Is Nothing Then Return Nothing
             If box.RightPixel <= box.LeftPixel OrElse box.BottomPixel <= box.TopPixel Then Return Nothing
 
             Dim coords As DenseTensor(Of Single) = Nothing, labels As DenseTensor(Of Single) = Nothing
             BoxPrompt(box, einbettung.Massstab, coords, labels)
-            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, Nothing, cancelled)
+            Return Decode(einbettung, coords, labels, edgePixels, extentPixels, grain, Nothing, cancelled, fine)
         End Function
 
         ''' <summary>Der Rahmen, wie das Modell ihn erwartet: die Ecke oben links mit der Marke 2, die Ecke
@@ -263,7 +264,8 @@ Namespace Services
         Private Shared Function Decode(einbettung As Einbettung, coords As DenseTensor(Of Single),
                                        labels As DenseTensor(Of Single), edgePixels As Double,
                                        extentPixels As Double, grain As Integer,
-                                       points As IList(Of Point), cancelled As Func(Of Boolean)) As SKBitmap
+                                       points As IList(Of Point), cancelled As Func(Of Boolean),
+                                       fine As SubjectFineCover) As SKBitmap
             Dim session = AiModelService.SessionFor(DecoderFile)
             If session Is Nothing Then Return Nothing
             Try
@@ -287,7 +289,7 @@ Namespace Services
                     Dim fieldOutput = result.FirstOrDefault(Function(r) r.Name = "low_res_masks")
                     Dim fields = If(fieldOutput Is Nothing, Nothing, TryCast(fieldOutput.Value, DenseTensor(Of Single)))
                     Return AsAlphaImage(masks, fields, einbettung, edgePixels, extentPixels, grain,
-                                        If(scores Is Nothing, Nothing, scores.Buffer.ToArray()), points, cancelled)
+                                        If(scores Is Nothing, Nothing, scores.Buffer.ToArray()), points, cancelled, fine)
                 End Using
             Catch ex As OperationCanceledException
                 Return Nothing
@@ -330,7 +332,8 @@ Namespace Services
                                              edgePixels As Double, extentPixels As Double,
                                              grain As Integer, scores As Single(),
                                              points As IList(Of Point),
-                                             cancelled As Func(Of Boolean)) As SKBitmap
+                                             cancelled As Func(Of Boolean),
+                                             fine As SubjectFineCover) As SKBitmap
             ' Als Feld statt als Span - siehe unten, VB kann einen Span nicht indizieren.
             Dim d = masks.Dimensions.ToArray()
             If d.Length < 2 Then Return Nothing
@@ -580,6 +583,7 @@ Namespace Services
                 core = Nothing
                 insideForCore = Nothing
                 edges.Apply(buffer)
+                If fine IsNot Nothing Then edges.ApplyFine(buffer, fine)
                 AdjustRefined(buffer, targetB, zielH, wantedGrow - CSng(DefaultExtentPixels), wantedFeather)
             End If
             Runtime.InteropServices.Marshal.Copy(buffer, 0, large.GetPixels(), buffer.Length)

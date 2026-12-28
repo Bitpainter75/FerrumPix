@@ -15878,4 +15878,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Exibida sem a edição (de uma versão mais recente)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Bordo fino</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Segue o bordo com mais precisão, sobretudo em pelo e contornos irregulares. Só funciona ao traçar uma moldura, não ao clicar. Demora mais e ocupa cerca de 3 GB de memória durante o cálculo. Se o computador só tiver 8 GB, feche antes outros programas grandes</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>Para isto falta a versão atual do modelo “Selecionar assunto”. Pode transferi-la nas configurações, em “Modelos”</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Objeto selecionado, mas sem o bordo fino, porque o modelo não terminou. Se faltar memória, ajuda fechar outros programas.</value>
+  </data>
 </root>

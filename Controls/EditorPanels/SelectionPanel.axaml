@@ -207,6 +207,13 @@
                                    HorizontalAlignment="Center"/>
                     </Button>
                 </Grid>
+                <!-- Eine Einstellung fuer Maske und Auswahl (EditorViewModelModels, FineObjectEdge). Der Hinweis
+                     steht auch am grauen Schalter: er nennt den Weg zum Modell. -->
+                <CheckBox Content="Feine Kante"
+                          IsChecked="{Binding FineObjectEdge}"
+                          IsEnabled="{Binding CanUseFineObjectEdge}"
+                          FontSize="{DynamicResource FP.Font.Small}"
+                          ToolTip.Tip="{Binding FineObjectEdgeHint}" ToolTip.ShowOnDisabled="True" />
                 <!-- Beide Zahlen sind BILDPUNKTE, kein Reglerprozent: die Kante ist die Breite des
                      Verlaufs, der Umfang die Strecke, um die die Auswahl waechst. Vorher stand dort
                      ein Prozentweg, dessen sichtbarer Teil im ersten Fuenftel lag; die Zahlen dazu

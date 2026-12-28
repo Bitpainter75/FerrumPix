@@ -15923,4 +15923,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Düzenleme olmadan gösteriliyor (daha yeni sürümden)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>İnce kenar</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Özellikle kürkte ve düzensiz sınırlarda kenarı daha doğru izler. Yalnızca çerçeve çizdiğinizde çalışır, tıklamada çalışmaz. Daha uzun sürer ve hesaplama sırasında yaklaşık 3 GB bellek kullanır. Bilgisayarınızda yalnızca 8 GB varsa önce diğer büyük programları kapatın</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>Bunun için “Özne seç” modelinin güncel sürümü gerekir. Ayarlarda “Modeller” altından indirebilirsiniz</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Nesne seçildi, ancak model tamamlanmadığı için ince kenar uygulanmadı. Bellek yetmiyorsa diğer programları kapatmak yardımcı olur.</value>
+  </data>
 </root>

@@ -32,6 +32,9 @@
   with fewer steps, bumps and holes, and spill less onto the background. Fine strands of hair can still be missing;
   *Refine edge* remains available for those.
 
+- **Fine edge for objects in a frame.** With the new *Fine edge* switch, a frame drawn with the *Object* tool follows fur
+  and uneven borders more closely. It needs the *Select subject* model, takes longer and uses more memory. Off by default.
+
 ### Fixes
 
 - **Edits that cannot be read are no longer lost or skipped silently.** If the *.fpxmp* file next to a picture is damaged,

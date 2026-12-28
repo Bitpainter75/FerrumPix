@@ -15879,4 +15879,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Se muestra sin edición (de una versión más reciente)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Borde fino</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Sigue el borde con más precisión, sobre todo en el pelo y en contornos irregulares. Solo funciona al trazar un marco, no al hacer clic. Tarda más y ocupa unos 3 GB de memoria durante el cálculo. Si el equipo solo tiene 8 GB, cierra antes otros programas grandes</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>Para esto falta la versión actual del modelo «Seleccionar sujeto». Puedes descargarla en los ajustes, en «Modelos»</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Objeto seleccionado, pero sin el borde fino, porque el modelo no terminó. Si falta memoria, ayuda cerrar otros programas.</value>
+  </data>
 </root>

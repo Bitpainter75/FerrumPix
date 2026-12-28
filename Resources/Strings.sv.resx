@@ -15919,4 +15919,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Visas utan redigering (från en nyare version)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Fin kant</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Följer kanten noggrannare, framför allt vid päls och ojämna kanter. Fungerar bara när du drar en ram, inte när du klickar. Tar längre tid och använder omkring 3 GB minne under beräkningen. Har datorn bara 8 GB, stäng andra stora program först</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>För detta saknas den aktuella versionen av modellen ”Välj motiv”. Du kan ladda ner den i inställningarna under ”Modeller”</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Objektet markerat, men utan fin kant, eftersom modellen inte kördes klart. Om minnet inte räcker hjälper det att stänga andra program.</value>
+  </data>
 </root>

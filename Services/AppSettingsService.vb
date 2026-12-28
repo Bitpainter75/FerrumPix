@@ -1409,6 +1409,8 @@ Namespace Services
         Public Property EditorDustSensitivity As Double = 50
         ''' "An Kanten halten" beim Auswahl- und beim Maskenpinsel des Editors, ein Schalter fuer beide.
         Public Property EditorBrushFollowsContent As Boolean = False
+        ''' "Feine Kante" beim Rahmen des Objektwerkzeugs, ein Schalter fuer Maske und Auswahl.
+        Public Property EditorFineObjectEdge As Boolean = False
         ''' Eigene Gestenbelegung für Trackpads; standardmäßig aus, damit Mauswege unverändert bleiben.
         Public Property TrackpadMode As Boolean = False
         ''' Die Knoepfe in den Fusszeilen von Betrachter und Editor: das Mausrad hat ueber dem Bild keine

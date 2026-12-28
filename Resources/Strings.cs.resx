@@ -15919,4 +15919,16 @@
   <data name="Ohne_Bearbeitung_angezeigt_aus_neuerer_Version_c5713077" xml:space="preserve">
     <value>Zobrazeno bez úprav (z novější verze)</value>
   </data>
+  <data name="Feine_Kante_26502c5e" xml:space="preserve">
+    <value>Jemný okraj</value>
+  </data>
+  <data name="Holt_die_Kante_genauer_vor_allem_an_Fell_und_an__bb366f11" xml:space="preserve">
+    <value>Sleduje okraj přesněji, hlavně u srsti a neklidných okrajů. Funguje jen při natažení rámečku, ne při kliknutí. Trvá déle a při výpočtu zabere přibližně 3 GB paměti. Má-li počítač jen 8 GB, zavřete předtím jiné velké programy</value>
+  </data>
+  <data name="Daf_r_fehlt_die_aktuelle_Fassung_des_Modells_Mot_c77aeadb" xml:space="preserve">
+    <value>K tomu chybí aktuální verze modelu „Vybrat motiv“. Stáhnout ji můžete v nastavení v části „Modely“</value>
+  </data>
+  <data name="Objekt_ausgew_hlt_aber_ohne_feine_Kante_weil_das_9154026f" xml:space="preserve">
+    <value>Objekt vybrán, ale bez jemného okraje, protože model nedoběhl. Pokud nestačí paměť, pomůže zavřít jiné programy.</value>
+  </data>
 </root>

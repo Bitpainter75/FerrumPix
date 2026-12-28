@@ -12365,6 +12365,27 @@ Namespace ViewModels
             ' das Umkehren einer Auswahl aus der Objektauswahl eintraegt.
             Public CombineMode As String = "New"
 
+            ''' <summary>Soll die Kante dieses Rahmens aus dem Motivmodell kommen? Steht beim Entstehen fest; der
+            ''' Schalter aendert spaeter nichts an ihm.</summary>
+            Public WantsFineEdge As Boolean
+            ''' <summary>Gewuenscht, aber das Modell lief nicht.</summary>
+            Public FineEdgeFailed As Boolean
+            Private _fineCover As SubjectFineCover
+            Private _fineEmbedding As SubjectMaskService.Einbettung
+
+            ''' <summary>Die gemerkte Deckung des Motivmodells, Nothing wenn sie zu einem anderen Bildstand gehoert.</summary>
+            Public Function FineCoverFor(embedding As SubjectMaskService.Einbettung) As SubjectFineCover
+                Return If(Object.ReferenceEquals(_fineEmbedding, embedding), _fineCover, Nothing)
+            End Function
+
+            ''' <summary>Nothing heisst gescheitert: dann wird es fuer diesen Rahmen nicht noch einmal versucht.</summary>
+            Public Sub SetFineCover(cover As SubjectFineCover, embedding As SubjectMaskService.Einbettung)
+                _fineCover = cover
+                _fineEmbedding = embedding
+                FineEdgeFailed = cover Is Nothing
+                If cover Is Nothing Then WantsFineEdge = False
+            End Sub
+
             ' Die Maske dieses Gegenstands. Ohne sie rechnete jeder weitere Klick alle frueheren
             ' Gegenstaende noch einmal. In einem Stueck getauscht, zwei Auftraege koennen sich ueberholen.
             Private _remembered As RememberedSubjectMask
