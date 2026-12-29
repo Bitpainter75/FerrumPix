@@ -87,6 +87,9 @@
 
 ### Fixes
 
+- **Even outlines around selections.** Thin outlines around round and slanted selections no longer change between thinner
+  and thicker. This applies to outlines you add from now on; those in saved edits stay as they are.
+
 - **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad
   drones could come out with corners that were too dark or slightly tinted. They now look like the pictures in the editor.
 

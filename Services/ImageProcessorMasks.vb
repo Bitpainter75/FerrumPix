@@ -5675,11 +5675,15 @@ Namespace Services
         ''' liefe, faellt weg.
         ''' </summary>
         ''' <param name="mask">Alpha8 in der Groesse von <paramref name="maskRect"/>.</param>
+        ''' <param name="edgeVersion"><see cref="MaskedAdjustmentLayer.StrokeEdgeVersion"/>: ab 1 kommt der
+        ''' Abstand aus der Kante zwischen den Punkten (<see cref="SignedEdgeDistance"/>) statt aus den
+        ''' beiden Karten.</param>
         Friend Shared Function BuildSelectionStroke(mask As SKBitmap, maskRect As SKRectI,
                                                     documentWidth As Integer, documentHeight As Integer,
                                                     width As Single, position As SelectionStrokePosition,
                                                     hardness As Single, squareCorners As Boolean,
-                                                    color As SKColor, ByRef placement As SKRectI) As SKBitmap
+                                                    color As SKColor, ByRef placement As SKRectI,
+                                                    Optional edgeVersion As Integer = 0) As SKBitmap
             placement = SKRectI.Empty
             If mask Is Nothing OrElse mask.ColorType <> SKColorType.Alpha8 OrElse width <= 0.0F Then Return Nothing
             If documentWidth <= 0 OrElse documentHeight <= 0 Then Return Nothing
@@ -5712,8 +5716,10 @@ Namespace Services
             ' Punkte an der Kante. Gedeckelt knapp ueber der Breite, darueber interessiert der Wert
             ' nicht. Das Raster hat rundum Rand, keine Seite liegt am Bildrand.
             Dim cap = CInt(Math.Ceiling(Math.Max(innerWidth, outerWidth))) + 2
-            Dim toOutside = DistanceToFeature(coverage, gw, gh, cap, featureInside:=False, squareCorners)
-            Dim toInside = DistanceToFeature(coverage, gw, gh, cap, featureInside:=True, squareCorners)
+            Dim exactEdge = edgeVersion >= MaskedAdjustmentLayer.ExactStrokeEdge
+            Dim edgeDistance = If(exactEdge, SignedEdgeDistance(coverage, gw, gh, cap, squareCorners), Nothing)
+            Dim toOutside = If(exactEdge, Nothing, DistanceToFeature(coverage, gw, gh, cap, featureInside:=False, squareCorners))
+            Dim toInside = If(exactEdge, Nothing, DistanceToFeature(coverage, gw, gh, cap, featureInside:=True, squareCorners))
             Dim bandLow = -outerWidth, bandHigh = innerWidth
             Dim ramp = Math.Max(1.0F, (1.0F - hardness) * width / 2.0F)
 
@@ -5732,9 +5738,13 @@ Namespace Services
                     ' Ein Punkt an der Kante mit Deckung m liegt um m - 0,5 innen; tiefer drinnen
                     ' (m = 1) ist es der Abstand nach aussen minus einen halben Punkt, und
                     ' entsprechend aussen.
-                    Dim signed = If(coverage(gi) >= 128, toOutside(gi) - 1.5F + m, -toInside(gi) + 0.5F + m)
+                    Dim signed = If(exactEdge, edgeDistance(gi),
+                                    If(coverage(gi) >= 128, toOutside(gi) - 1.5F + m, -toInside(gi) + 0.5F + m))
                     Dim depth = Math.Min(signed - bandLow, bandHigh - signed)
                     Dim a = Clamp01((depth + 0.5F) / ramp)
+                    ' Eine Linie schmaler als ein Punkt, etwa in der verkleinerten Vorschau, deckt ihn
+                    ' hoechstens mit ihrer Breite.
+                    If exactEdge AndAlso width < 1.0F Then a = Math.Max(0.0F, Clamp01(signed - bandLow + 0.5F) - Clamp01(signed - bandHigh + 0.5F))
                     If a <= 0.0F Then Continue For
                     alpha((y - top) * (right - left) + (x - left)) = a
                     If x < minX Then minX = x

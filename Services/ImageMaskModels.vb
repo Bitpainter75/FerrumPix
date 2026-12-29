@@ -880,6 +880,16 @@ Namespace Services
         Public Property StrokeHardness As Double = 100
         Public Property StrokeSquareCorners As Boolean = False
 
+        ''' <summary>Die Fassung, mit der eine neu angelegte Kontur rechnet (<see cref="StrokeEdgeVersion"/>).</summary>
+        Public Const ExactStrokeEdge As Integer = 1
+
+        ''' <summary>Fassung der Auswahlkante unter der Kontur. 0: der Abstand zum naechsten ganzen Punkt,
+        ''' schmale Linien schwanken an Rundungen und Schraegen in der Breite. 1: der Abstand zur Kante
+        ''' zwischen den Punkten (<see cref="ImageProcessor.SignedEdgeDistance"/>). Gesetzt wird sie, wenn
+        ''' die Kontur entsteht; eine vorhandene behaelt ihre.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property StrokeEdgeVersion As Integer = 0
+
         ''' <summary>DEKLARATIVER Schatten und DEKLARATIVES Glühen einer AUSWAHL-Ebene, mit denselben
         ''' Werten und derselben Rechnung wie an einem Objekt (ImageAnnotation.Shadow*/Glow*,
         ''' ImageProcessor.DrawSilhouetteEffects). Silhouette ist die Maske, die Objektgröße ihr
@@ -916,6 +926,7 @@ Namespace Services
                 .FillOffsetY = FillOffsetY, .FillRepeat = FillRepeat,
                 .StrokeWidth = StrokeWidth, .StrokeColor = StrokeColor, .StrokePosition = StrokePosition,
                 .StrokeHardness = StrokeHardness, .StrokeSquareCorners = StrokeSquareCorners,
+                .StrokeEdgeVersion = StrokeEdgeVersion,
                 .ShadowEnabled = ShadowEnabled, .ShadowOffsetXPercent = ShadowOffsetXPercent,
                 .ShadowOffsetYPercent = ShadowOffsetYPercent, .ShadowBlur = ShadowBlur,
                 .ShadowStrength = ShadowStrength, .ShadowColor = ShadowColor,

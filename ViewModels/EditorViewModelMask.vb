@@ -6286,6 +6286,8 @@ Namespace ViewModels
                 CaptureUndoState("SelectionStroke")
             End If
             If layer Is Nothing OrElse layer.IsMaskLayer Then Return
+            ' Eine neue Kontur rechnet mit der genauen Kante, eine vorhandene bleibt, wie sie ist.
+            If _selectionStrokeEnabled AndAlso Not layer.HasStroke() Then layer.StrokeEdgeVersion = MaskedAdjustmentLayer.ExactStrokeEdge
             layer.StrokeWidth = If(_selectionStrokeEnabled, _selectionStrokeWidth, 0.0)
             layer.StrokeColor = _selectionStrokeColor
             layer.StrokePosition = _selectionStrokePosition

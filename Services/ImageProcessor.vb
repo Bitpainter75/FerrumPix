@@ -5772,7 +5772,7 @@ Namespace Services
                 Dim placement As SKRectI
                 Using stroke = BuildSelectionStroke(cropped, rect, w, h, width, position,
                                                     CSng(layer.StrokeHardness / 100.0), layer.StrokeSquareCorners,
-                                                    ParseColor(layer.StrokeColor, SKColors.Black), placement)
+                                                    ParseColor(layer.StrokeColor, SKColors.Black), placement, layer.StrokeEdgeVersion)
                     If stroke Is Nothing Then Return Nothing
                     Dim result = CloneBitmap(processed)
                     Using canvas = New SKCanvas(result)
@@ -7156,7 +7156,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                                               l.FillStops, KeyPart(l.FillScale), KeyPart(l.FillOffsetX),
                                               KeyPart(l.FillOffsetY), l.FillRepeat,
                                               KeyPart(l.StrokeWidth), l.StrokeColor, l.StrokePosition,
-                                              KeyPart(l.StrokeHardness), l.StrokeSquareCorners,
+                                              KeyPart(l.StrokeHardness), l.StrokeSquareCorners, l.StrokeEdgeVersion,
                                               l.EffectsKey(),
                                               String.Join(",", pixelValues))
                        End Function)
