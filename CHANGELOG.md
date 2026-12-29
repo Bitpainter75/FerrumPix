@@ -46,6 +46,10 @@
 - **Ascending and descending come first in the sort menu.** You no longer have to scroll past all the sort orders to
   reverse the order in the gallery.
 
+- **File names in the collage.** Turn on *Show file names below the images* in the collage dialog. In the grid, each
+  name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
+  FerrumPix remembers your choice.
+
 ### Fixes
 
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right

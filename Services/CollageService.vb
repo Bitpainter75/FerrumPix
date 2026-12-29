@@ -66,6 +66,9 @@ Namespace Services
         ''' Zufallsmodus: wie verschieden gross die Abzuege sind, in Prozent; 100 heisst halb bis
         ''' anderthalbfach.
         Public Property RandomSizeVariation As Integer = 15
+        ''' Dateinamen zu den Bildern: im Raster unter dem Bild, im Hero-Layout auf einem dunklen
+        ''' Streifen unten im Bild. Der Zufallsmodus kennt sie nicht und laesst sie weg.
+        Public Property ShowFileNames As Boolean = False
 
         ''' <summary>Die vorgegebene Hoehe zu <paramref name="width"/>, oder 0 bei "Auto": dann
         ''' bestimmt das Layout sie selbst.
@@ -115,6 +118,12 @@ Namespace Services
         ''' True im Zufallsmodus: das Bild liegt als Abzug auf einer weissen Karte mit Schatten,
         ''' statt dass der Hintergrund als Rahmen durchscheint.
         Public Property IsPrint As Boolean
+        ''' Hoehe der Zeile fuer den Dateinamen, 0 ohne Namen. Die Schriftgroesse folgt daraus
+        ''' (CollageService.CaptionLineFactor).
+        Public Property CaptionHeight As Single
+        ''' True: der Name liegt auf einem Streifen im Bild (Hero). False: er steht unter dem Bild,
+        ''' und das Bild ist um CaptionHeight niedriger als seine Zelle (Raster).
+        Public Property IsCaptionInside As Boolean
     End Class
 
     Public Class CollageService
@@ -243,11 +252,13 @@ Namespace Services
                 .Portrait = options.Portrait,
                 .Height = Math.Max(1, CInt(Math.Round(options.Height * scale))),
                 .RandomPrintSize = options.RandomPrintSize,
-                .RandomSizeVariation = options.RandomSizeVariation
+                .RandomSizeVariation = options.RandomSizeVariation,
+                .ShowFileNames = options.ShowFileNames
             }
 
             ' Vorschau ohne RAW-Entwicklung - siehe RenderCollage(developRaw).
-            Using bitmap = RenderCollage(imagePaths, previewOptions, developRaw:=False, cacheGeneration:=generation)
+            Using bitmap = RenderCollage(imagePaths, previewOptions, developRaw:=False, cacheGeneration:=generation,
+                                               captionOptions:=options)
                 If bitmap Is Nothing Then Return Nothing
                 Return ImageProcessor.ToAvaloniaBitmap(bitmap)
             End Using
@@ -266,10 +277,14 @@ Namespace Services
         ''' zurueckgegebenen (ImageProcessor.DeepOf). Jede Kachel kommt dort aus dem tiefen Bild
         ''' ihrer Quelle, wenn es eins gibt, sonst aus dem 8-Bit-Bild. Bringt keine Quelle eins
         ''' mit, entsteht keine tiefe Flaeche: es waere 8-Bit-Inhalt in 16 Bit.</param>
+        ''' <param name="captionOptions">Fuer die Vorschau: die Optionen in voller Groesse. Nach ihnen
+        ''' werden die Dateinamen gekuerzt, sonst bliebe durch die gerundeten Masse der Vorschau
+        ''' manchmal ein Zeichen mehr oder weniger stehen als in der Datei.</param>
         Private Shared Function RenderCollage(imagePaths As IEnumerable(Of String), options As CollageOptions,
                                               Optional developRaw As Boolean = True,
                                               Optional cacheGeneration As Long = 0,
-                                              Optional withDeep As Boolean = False) As SKBitmap
+                                              Optional withDeep As Boolean = False,
+                                              Optional captionOptions As CollageOptions = Nothing) As SKBitmap
             If imagePaths Is Nothing OrElse options Is Nothing Then Return Nothing
 
             Dim paths = imagePaths.
@@ -297,6 +312,8 @@ Namespace Services
             Dim layout = BuildSlots(paths.Count, width, gap, margin, options, aspects)
             LastPreviewSlots = layout.Slots
             Dim bg = ParseColor(options.BackgroundColor, SKColors.White)
+            Dim captions = BuildCaptions(paths, If(captionOptions, options))
+            Dim captionColor = CaptionColorFor(bg)
 
             Dim surfaceBitmap = New SKBitmap(width, layout.Height, SKColorType.Bgra8888, SKAlphaType.Premul)
             Dim deepSurface As SKBitmap = If(withDeep AndAlso developRaw,
@@ -314,7 +331,7 @@ Namespace Services
                     ' kantenweise aneinander (siehe BuildGridSlots/BuildHeroSlots), das Bild wird um
                     ' "gap" Pixel nach innen versetzt gezeichnet, sodass die Hintergrundfarbe rundum
                     ' als gleichmäßiger Rahmen durchscheint (auch bei Rotation im Zufallsmodus).
-                    Dim border = Math.Min(gap, CInt(Math.Min(width, layout.Height) * 0.2))
+                    Dim border = FrameWidth(gap, width, layout.Height)
                     For Each slot In layout.Slots
                         If slot.SourceIndex < 0 OrElse slot.SourceIndex >= paths.Count Then Continue For
                         Dim path = paths(slot.SourceIndex)
@@ -352,9 +369,11 @@ Namespace Services
                                 If slot.IsPrint Then DrawPrintCard(deepCanvas, slot, gap)
                             End If
                             Dim innerWidth = Math.Max(1.0F, slot.Width - slotBorder * 2)
-                            Dim innerHeight = Math.Max(1.0F, slot.Height - slotBorder * 2)
+                            ' Unter dem Bild bleibt im Raster die Zeile fuer den Dateinamen frei.
+                            Dim captionBelow = If(slot.IsCaptionInside, 0.0F, slot.CaptionHeight)
+                            Dim innerHeight = Math.Max(1.0F, slot.Height - captionBelow - slotBorder * 2)
                             Dim insetX = slot.X + (slot.Width - innerWidth) / 2.0F
-                            Dim insetY = slot.Y + (slot.Height - innerHeight) / 2.0F
+                            Dim insetY = slot.Y + (slot.Height - captionBelow - innerHeight) / 2.0F
                             Dim dst = New SKRect(insetX, insetY, insetX + innerWidth, insetY + innerHeight)
                             Dim src = GetUniformToFillSourceRect(source.Width, source.Height, CInt(innerWidth), CInt(innerHeight))
                             ' Der Ausschnitt wird vorher auf die Kachelgroesse verkleinert
@@ -369,6 +388,7 @@ Namespace Services
                                 End If
                             End Using
                             reduced?.Dispose()
+                            DrawCaption(canvas, slot, captions(slot.SourceIndex), dst, captionColor)
                             canvas.Restore()
                             If deepCanvas IsNot Nothing Then
                                 ' Dieselbe Kachel auf die tiefe Flaeche: aus dem tiefen Bild der
@@ -388,6 +408,7 @@ Namespace Services
                                     End If
                                 End Using
                                 deepReduced?.Dispose()
+                                DrawCaption(deepCanvas, slot, captions(slot.SourceIndex), dst, captionColor)
                                 deepCanvas.Restore()
                             End If
                         End Using
@@ -440,13 +461,148 @@ Namespace Services
             margin = Math.Min(margin, MaxMargin(width, fixedHeight))
             Select Case If(options.LayoutMode, "Grid").Trim().ToUpperInvariant()
                 Case "HERO"
-                    Return FitToHeight(BuildHeroSlots(count, width, gap, margin, options), fixedHeight, margin)
+                    Return AddCaptions(FitToHeight(BuildHeroSlots(count, width, gap, margin, options), fixedHeight, margin),
+                                       width, gap, margin, fixedHeight, options, inside:=True)
                 Case "RANDOM"
                     Return BuildRandomSlots(count, width, gap, margin, options, aspects, fixedHeight)
                 Case Else
-                    Return FitToHeight(BuildGridSlots(count, width, gap, margin, options), fixedHeight, margin)
+                    Return AddCaptions(FitToHeight(BuildGridSlots(count, width, gap, margin, options), fixedHeight, margin),
+                                       width, gap, margin, fixedHeight, options, inside:=False)
             End Select
         End Function
+
+        ''' <summary>Breite des Rahmens um jedes Bild in Raster und Hero: der Abstand, hoechstens ein
+        ''' Fuenftel der kuerzeren Seite.</summary>
+        Private Shared Function FrameWidth(gap As Integer, width As Integer, height As Integer) As Integer
+            Return Math.Min(gap, CInt(Math.Min(width, height) * 0.2))
+        End Function
+
+        ''' Zeilenhoehe des Dateinamens als Vielfaches der Schriftgroesse.
+        Private Const CaptionLineFactor As Single = 1.6F
+
+        ''' <summary>Platz fuer die Dateinamen in ein fertiges Layout bringen (CollageOptions.ShowFileNames).
+        ''' Die Schrift waechst mit der Breite der Collage; in schmalen oder flachen Zellen ist sie
+        ''' kleiner, damit vom Namen genug zu lesen und vom Bild genug zu sehen bleibt.
+        '''
+        ''' Im Raster ohne vorgegebene Hoehe wird jede Zeile um die Textzeile hoeher, und die Bilder
+        ''' behalten ihre Groesse. Mit vorgegebener Hoehe bleibt das Aussenmass, und der Name geht von
+        ''' der Hoehe des Bilds ab. Im Hero-Layout liegt er im Bild; an den Zellen aendert sich
+        ''' nichts.</summary>
+        Private Shared Function AddCaptions(layout As (Slots As List(Of CollageSlot), Height As Integer),
+                                            width As Integer, gap As Integer, margin As Integer, fixedHeight As Integer,
+                                            options As CollageOptions, inside As Boolean) As (Slots As List(Of CollageSlot), Height As Integer)
+            If Not options.ShowFileNames OrElse layout.Slots.Count = 0 Then Return layout
+            Dim border = FrameWidth(gap, width, layout.Height)
+            For Each slot In layout.Slots
+                Dim fontSize = Math.Min(width * 0.0125F,
+                                        Math.Min((slot.Width - border * 2) * 0.09F, (slot.Height - border * 2) * 0.12F))
+                slot.CaptionHeight = Math.Max(0.0F, fontSize * CaptionLineFactor)
+                slot.IsCaptionInside = inside
+            Next
+            If inside OrElse fixedHeight > 0 Then Return layout
+
+            ' Alle Zellen des Rasters sind gleich gross, also auch ihre Textzeilen.
+            Dim cellHeight = layout.Slots(0).Height
+            Dim added = layout.Slots(0).CaptionHeight
+            Dim rows = 0
+            For Each slot In layout.Slots
+                Dim row = CInt(Math.Round((slot.Y - margin) / cellHeight))
+                rows = Math.Max(rows, row + 1)
+                slot.Y += row * added
+                slot.Height += added
+            Next
+            Return (layout.Slots, layout.Height + CInt(Math.Round(rows * added)))
+        End Function
+
+        ''' <summary>Der Text zu jedem Bild, in der Reihenfolge der Quellen: der Dateiname samt Endung,
+        ''' gekuerzt auf die Breite seines Bilds. Leer, wo kein Name steht.</summary>
+        Private Shared Function BuildCaptions(paths As IList(Of String), options As CollageOptions) As String()
+            Dim captions = Enumerable.Repeat("", paths.Count).ToArray()
+            If Not options.ShowFileNames OrElse
+               String.Equals(If(options.LayoutMode, "").Trim(), "Random", StringComparison.OrdinalIgnoreCase) Then Return captions
+            Dim width = Math.Max(16, options.Width)
+            Dim gap = Math.Max(0, options.Gap)
+            Dim layout = BuildSlots(paths.Count, width, gap, Math.Max(0, options.Margin), options)
+            Dim border = FrameWidth(gap, width, layout.Height)
+            For Each slot In layout.Slots
+                If slot.CaptionHeight <= 0 Then Continue For
+                Using font = NewCaptionFont(slot)
+                    captions(slot.SourceIndex) = ShortenFileName(Path.GetFileName(paths(slot.SourceIndex)), font,
+                                                                 slot.Width - border * 2 - If(slot.IsCaptionInside, font.Size, 0.0F))
+                End Using
+            Next
+            Return captions
+        End Function
+
+        Private Shared Function NewCaptionFont(slot As CollageSlot) As SKFont
+            ' Subpixel: sonst sitzen die Buchstaben der kleinen Vorschau auf ganzen Punkten und damit
+            ' anders als in der Datei.
+            Return New SKFont(SKTypeface.Default, slot.CaptionHeight / CaptionLineFactor) With {.LinearMetrics = True, .Subpixel = True}
+        End Function
+
+        ''' <summary>Einen Dateinamen auf <paramref name="maxWidth"/> bringen: passt er nicht, faellt die
+        ''' Mitte weg. Anfang, Ende und Endung bleiben stehen, denn Kameranamen unterscheiden sich
+        ''' erst in den letzten Ziffern. Gezaehlt werden ganze Zeichengruppen, damit kein Akzent von
+        ''' seinem Buchstaben getrennt wird. Leer, wenn nicht einmal ein Zeichen mit Endung
+        ''' passt.</summary>
+        Private Shared Function ShortenFileName(fileName As String, font As SKFont, maxWidth As Single) As String
+            If String.IsNullOrEmpty(fileName) OrElse maxWidth <= 0 Then Return ""
+            If TextShaper.MeasureWidth(font, fileName) <= maxWidth Then Return fileName
+            Dim extension = Path.GetExtension(fileName)
+            ' Ein Punkt mitten in einem langen Namen macht den Rest nicht zur Endung.
+            If extension.Length > 10 Then extension = ""
+            Dim stem = New Globalization.StringInfo(fileName.Substring(0, fileName.Length - extension.Length))
+            Dim total = stem.LengthInTextElements
+            Dim low = 0
+            Dim high = total - 1
+            Dim best = ""
+            Do While low < high
+                Dim kept = (low + high + 1) \ 2
+                Dim tail = kept \ 2
+                Dim candidate = stem.SubstringByTextElements(0, kept - tail) & "…" &
+                                If(tail > 0, stem.SubstringByTextElements(total - tail), "") & extension
+                If TextShaper.MeasureWidth(font, candidate) <= maxWidth Then
+                    low = kept
+                    best = candidate
+                Else
+                    high = kept - 1
+                End If
+            Loop
+            Return best
+        End Function
+
+        ''' <summary>Schriftfarbe unter dem Bild: Schwarz oder Weiss, was sich vom Hintergrund staerker
+        ''' abhebt (Kontrast aus der relativen Leuchtdichte). Ein durchscheinender Hintergrund zaehlt
+        ''' wie auf Weiss gelegt.</summary>
+        Private Shared Function CaptionColorFor(background As SKColor) As SKColor
+            Dim alpha = background.Alpha / 255.0
+            Dim linear = Function(channel As Byte) As Double
+                             Dim value = (channel * alpha + 255.0 * (1.0 - alpha)) / 255.0
+                             Return If(value <= 0.04045, value / 12.92, Math.Pow((value + 0.055) / 1.055, 2.4))
+                         End Function
+            Dim luminance = 0.2126 * linear(background.Red) + 0.7152 * linear(background.Green) + 0.0722 * linear(background.Blue)
+            Return If((luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05), SKColors.Black, SKColors.White)
+        End Function
+
+        ''' <summary>Den Dateinamen zu einem gezeichneten Bild setzen, mittig: im Raster unter
+        ''' <paramref name="imageRect"/>, im Hero-Layout weiss auf einem dunklen, durchscheinenden
+        ''' Streifen an seiner Unterkante.</summary>
+        Private Shared Sub DrawCaption(canvas As SKCanvas, slot As CollageSlot, caption As String, imageRect As SKRect, colorBelow As SKColor)
+            If slot.CaptionHeight <= 0 OrElse String.IsNullOrEmpty(caption) Then Return
+            Using font = NewCaptionFont(slot),
+                  textPaint = New SKPaint With {.IsAntialias = True, .Color = If(slot.IsCaptionInside, SKColors.White, colorBelow)}
+                Dim baseline = imageRect.Bottom + font.Size * 1.2F
+                If slot.IsCaptionInside Then
+                    Dim strip = New SKRect(imageRect.Left, imageRect.Bottom - slot.CaptionHeight, imageRect.Right, imageRect.Bottom)
+                    Using stripPaint = New SKPaint With {.IsAntialias = True, .Color = New SKColor(0, 0, 0, 150)}
+                        canvas.DrawRect(strip, stripPaint)
+                    End Using
+                    baseline = strip.MidY + font.Size * 0.35F
+                End If
+                Dim shaped = TextShaper.Shape(font, caption)
+                TextShaper.Draw(canvas, shaped, font, imageRect.MidX - shaped.Width / 2.0F, baseline, textPaint)
+            End Using
+        End Sub
 
         ''' <summary>Groesster wirksamer Rand: 40 Prozent der kuerzeren Seite, bei Hoehe 0 (aus dem
         ''' Layout) nur der Breite.</summary>
