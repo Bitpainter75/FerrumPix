@@ -55,8 +55,12 @@ Namespace Services
             ''' Welche vermerkten Hochskalierungen ausfielen: ihre Stellen in
             ''' ImageAdjustments.BakedOperations. Nur von ApplyPendingBakedOperations gefuellt.
             Public ReadOnly Property FailedUpscales As New List(Of Integer)()
-            ''' Das Hochskalieren fiel aus und das Ziel war das Original: es wurde nichts geschrieben
-            ''' (ImageProcessor.ReplacesOriginal). SaveImage gibt dann False zurueck.
+            ''' War ein Entrauschen mit Modell verlangt (Auftrag des Stapels oder im Rezept vermerkt und
+            ''' nachgezogen) und ist ausgefallen: Modell fehlt, Speicher reicht nicht, Fehler beim Rechnen.
+            ''' Kein Ausfall sind ein Bild, das die Automatik als sauber auslaesst, und ein Abbruch.
+            Public Property DenoiseFailed As Boolean = False
+            ''' Das Hochskalieren oder das Entrauschen fiel aus und das Ziel war das Original: es wurde
+            ''' nichts geschrieben (ImageProcessor.ReplacesOriginal). SaveImage gibt dann False zurueck.
             Public Property OriginalKept As Boolean = False
             ''' Woran das Speichern scheiterte. None, wenn es gelang oder der Nutzer abbrach.
             Public Property Failure As SaveFailureKind = SaveFailureKind.None

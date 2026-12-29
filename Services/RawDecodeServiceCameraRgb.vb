@@ -357,6 +357,25 @@ Namespace Services
         Friend Shared Function ApplyModelDenoiseToCameraRgb(path As String, image As LinearDngImage,
                                                             request As DenoiseModelService.DenoiseRequest,
                                                             cancel As Threading.CancellationToken) As String
+            Dim ignored = False
+            Return DenoiseCameraRgb(path, image, request, cancel, ignored)
+        End Function
+
+        ''' <summary>Der Lauf hinter <see cref="ApplyModelDenoiseToCameraRgb"/>. <paramref name="failed"/>
+        ''' steht nach jedem Ausstieg ohne Ergebnis auf True, ausser die Automatik liess das Bild aus oder
+        ''' der Nutzer brach ab.</summary>
+        Friend Shared Function DenoiseCameraRgb(path As String, image As LinearDngImage,
+                                                request As DenoiseModelService.DenoiseRequest,
+                                                cancel As Threading.CancellationToken, ByRef failed As Boolean) As String
+            Dim result = RunCameraRgbDenoise(path, image, request, cancel, failed)
+            If result.Length > 0 OrElse request Is Nothing OrElse cancel.IsCancellationRequested Then failed = False
+            Return result
+        End Function
+
+        Private Shared Function RunCameraRgbDenoise(path As String, image As LinearDngImage,
+                                                    request As DenoiseModelService.DenoiseRequest,
+                                                    cancel As Threading.CancellationToken, ByRef failed As Boolean) As String
+            failed = True
             If request Is Nothing OrElse image Is Nothing OrElse Not DenoiseModelService.SupportsFile(path) Then Return ""
             Dim name = IO.Path.GetFileName(path)
             Dim method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(path)
@@ -372,6 +391,7 @@ Namespace Services
                 ' Zusammenfuegen gibt jeder Aufnahme die an der Bezugsaufnahme gemessene Staerke).
                 strength = DenoiseModelService.StrengthForRequest(Nothing, request, name, rawStage:=True, method:=method)
             End If
+            If Not strength.HasValue OrElse strength.Value < 0 Then failed = False
             If Not strength.HasValue OrElse strength.Value < 0 OrElse cancel.IsCancellationRequested Then Return ""
             ' Festgehalten, bevor das Netz laeuft: es rechnet Sekunden ausserhalb der Schleuse, und eine Kachel
             ' oder der Betrachter kann den Zwischenspeicher in der Zeit leeren.

@@ -40,13 +40,24 @@ Namespace Services
         End Function
 
         ''' <summary>Ein Stapelauftrag am fertigen Bild. Zurueck kommt ein NEUES Bitmap, oder
-        ''' Nothing, wenn das Bild so bleibt.</summary>
+        ''' Nothing, wenn das Bild so bleibt. <paramref name="failed"/> trennt die Gruende: True, wenn
+        ''' es haette entrauscht werden sollen und das Modell fehlt oder scheiterte; False, wenn die
+        ''' Automatik es als sauber auslaesst oder der Nutzer abbrach.</summary>
         Friend Shared Function ApplyImageRequest(image As SKBitmap, request As DenoiseRequest, sourceName As String,
-                                                 cancel As Threading.CancellationToken) As SKBitmap
-            If image Is Nothing OrElse request Is Nothing OrElse Not ImageAvailable Then Return Nothing
+                                                 cancel As Threading.CancellationToken,
+                                                 Optional ByRef failed As Boolean = False) As SKBitmap
+            failed = False
+            If image Is Nothing OrElse request Is Nothing Then Return Nothing
             Dim strength = StrengthForRequest(image, request, sourceName)
             If Not strength.HasValue Then Return Nothing
-            Return DenoiseImage(image, CSng(strength.Value / 100.0), cancel)
+            Dim result As SKBitmap = Nothing
+            If ImageAvailable Then
+                result = DenoiseImage(image, CSng(strength.Value / 100.0), cancel)
+            Else
+                DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Bildmodell fehlt - ohne Entrauschen")
+            End If
+            failed = result Is Nothing AndAlso Not cancel.IsCancellationRequested
+            Return result
         End Function
 
         ''' <summary>Das Bild entrauschen. Zurueck kommt eine KOPIE, oder Nothing bei jedem

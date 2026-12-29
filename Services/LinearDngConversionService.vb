@@ -34,7 +34,8 @@ Namespace Services
             Public Property LensChoice As LensDataService.Wahl
             ''' <summary>Entrauschen mit Modell, oder Nothing.</summary>
             Public Property Denoise As DenoiseModelService.DenoiseRequest
-            ''' <summary>Nimmt die Art des Fehlers auf, wenn das Umwandeln scheitert, oder Nothing.</summary>
+            ''' <summary>Nimmt auf, wenn das Umwandeln scheitert (die Art des Fehlers) oder das Entrauschen
+            ''' ausfaellt (die Datei entsteht ohne es), oder Nothing.</summary>
             Public Property Outcome As ImageProcessor.SaveOutcome
         End Class
 
@@ -65,8 +66,10 @@ Namespace Services
                 image.Origin = "convert"
                 image.Recipe = "RAW " & name
                 If options?.Denoise IsNot Nothing Then
-                    image.Denoise = RawDecodeService.ApplyModelDenoiseToCameraRgb(source, image, options.Denoise, cancellation)
+                    Dim denoiseFailed = False
+                    image.Denoise = RawDecodeService.DenoiseCameraRgb(source, image, options.Denoise, cancellation, denoiseFailed)
                     If cancellation.IsCancellationRequested Then Return False
+                    If denoiseFailed AndAlso options.Outcome IsNot Nothing Then options.Outcome.DenoiseFailed = True
                 End If
                 If options IsNot Nothing AndAlso options.LensCorrection Then
                     Dim lens = RawDecodeService.LensCorrectionForCameraRgb(source, options.LensChoice)

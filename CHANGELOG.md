@@ -132,6 +132,13 @@
   files are now developed whenever you ask for noise reduction, or when a preset brings a camera profile for the camera. A
   RAW file that cannot be developed is reported instead of being saved without noise reduction.
 
+- **You are told when noise reduction fails in a batch.** If the model is missing or there is not enough memory, new files
+  are still saved, and FerrumPix names the pictures that were saved without noise reduction. An original that was to be
+  overwritten stays as it is. This applies to exporting, converting and applying adjustments.
+
+- **Noise reduction saved with a RAW file is applied when you ask for noise reduction.** Batch functions skipped it for
+  such files if you had not also chosen to include the saved steps.
+
 - **Resizing by percent no longer distorts pictures.** When exporting with 75%, 50% or 25%, portrait, rotated and
   cropped pictures came out stretched, and RAW files slightly off. The size is now always taken from the finished
   picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and

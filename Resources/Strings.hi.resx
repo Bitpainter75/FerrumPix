@@ -15998,4 +15998,22 @@
   <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
     <value>फ़िल्टर सभी तस्वीरें छिपा रहा है</value>
   </data>
+  <data name="0_Datei_en_ohne_Entrauschen_gespeichert_a2ebd7ac" xml:space="preserve">
+    <value>{0} फ़ाइल(ें) बिना शोर हटाए सहेजी गईं।</value>
+  </data>
+  <data name="0_Datei_en_nicht_ge_ndert_Entrauschen_fehlgeschl_93d0d5e4" xml:space="preserve">
+    <value>{0} फ़ाइल(ें) नहीं बदली गईं, शोर हटाना विफल रहा।</value>
+  </data>
+  <data name="Entrauschen_fehlgeschlagen_Das_Bild_wurde_nicht__de6cb644" xml:space="preserve">
+    <value>शोर हटाना विफल रहा। चित्र नहीं बदला गया: {0}</value>
+  </data>
+  <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_b4d51e41" xml:space="preserve">
+    <value>{0} चित्रों का शोर हटाना विफल रहा। वे नहीं बदले गए:</value>
+  </data>
+  <data name="Entrauschen_fehlgeschlagen_Das_Bild_wurde_ohne_E_73a39bf1" xml:space="preserve">
+    <value>शोर हटाना विफल रहा। चित्र बिना शोर हटाए सहेजा गया: {0}</value>
+  </data>
+  <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
+    <value>{0} चित्रों का शोर हटाना विफल रहा। वे बिना शोर हटाए सहेजे गए:</value>
+  </data>
 </root>
