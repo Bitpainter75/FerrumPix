@@ -76,6 +76,16 @@
   an export, it now sets the same values as *Auto* in the editor. Pictures can look a little different than before; in
   RAW files that already had their own white balance, it is now adjusted too.
 
+- **Copied and saved adjustments leave the start values of a RAW behind.** The color calibration of its camera, the
+  exposure stored in the file and the default sharpening and noise reduction were carried over too and could tint
+  another picture or make it much too bright. Now every picture keeps its own, when pasting, with saved adjustments and
+  in batches. What you changed yourself is still transferred. Adjustments you saved before work as they did; save them
+  again to change that.
+
+- **White balance between JPEG and RAW.** Transferred from a JPEG to a RAW, it now appears in the *Temperature* and
+  *Tint* sliders of the RAW. A white balance set on a RAW cannot be used for a JPEG; FerrumPix now says so in the
+  status line.
+
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 

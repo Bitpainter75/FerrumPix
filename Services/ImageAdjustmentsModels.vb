@@ -2764,7 +2764,7 @@ Namespace Services
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple", "ForeignMasksSkipped",
-            "UnknownFields",
+            "UnknownFields", "StartValueFields",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
             "BakedOperations", "BakedOperationsApplied",
@@ -3755,6 +3755,18 @@ Namespace Services
             Return Not String.Equals(FpxService.SerializeAdjustments(own), FpxService.SerializeAdjustments(reference), StringComparison.Ordinal)
         End Function
 
+        ''' <summary>Nur in Ablage und eigener Vorlage: die Regler, die beim Kopieren oder Speichern auf
+        ''' dem Startwert des Quellbilds standen (AdjustmentTransfer.StartFields). Beim Uebertragen
+        ''' bekommt das Ziel dort seinen eigenen Startwert. Leer heisst: von einem Bild, aber nichts
+        ''' davon bekannt (Ablage oder Vorlage aus einer Fassung ohne den Vermerk). Nothing heisst: kein
+        ''' uebertragener Look, also das Rezept eines Bildes, ein XMP-Preset, ein eingebauter Look.
+        '''
+        ''' Geschrieben wird das Feld nur, wenn es etwas traegt; im Rezept eines Bildes steht es nie.
+        ''' Eine aeltere Fassung fuehrt es als unbekanntes Feld und uebertraegt wie bisher.
+        ''' Strukturell: es wandert mit keinem Look ins Ziel.</summary>
+        <System.Text.Json.Serialization.JsonIgnore(Condition:=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
+        Public Property StartValueFields As List(Of String)
+
         ''' <summary>Die Felder eines Rezepts, die DIESE Fassung nicht kennt, so wie sie in der Datei
         ''' standen. Sie stammen aus einer neueren Fassung (zweiter Rechner, Freigabe, Flathub-Paket
         ''' hinter dem eigenen) und werden beim Schreiben unveraendert zurueckgeschrieben. Ohne sie
@@ -3769,6 +3781,7 @@ Namespace Services
             Dim result = New ImageAdjustments With {
                 .UnknownFields = If(UnknownFields Is Nothing, Nothing,
                                     New Dictionary(Of String, System.Text.Json.JsonElement)(UnknownFields, StringComparer.Ordinal)),
+                .StartValueFields = If(StartValueFields Is Nothing, Nothing, New List(Of String)(StartValueFields)),
                 .Exposure = Exposure,
                 .SourceWidthPixels = SourceWidthPixels,
                 .SourceHeightPixels = SourceHeightPixels,

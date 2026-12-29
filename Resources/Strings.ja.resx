@@ -15976,4 +15976,10 @@
   <data name="0_1_3625cfe0" xml:space="preserve">
     <value>{0}。{1}</value>
   </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>ケルビン値のホワイトバランスはこの画像には使えないため、適用されませんでした。</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>{0} 枚の画像にはケルビン値のホワイトバランスを適用していません。これらの画像には使えません。</value>
+  </data>
 </root>

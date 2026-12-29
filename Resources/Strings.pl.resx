@@ -15976,4 +15976,10 @@
   <data name="0_1_3625cfe0" xml:space="preserve">
     <value>{0}. {1}</value>
   </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>Balans bieli w kelwinach nie pasuje do tego zdjęcia i nie został zastosowany.</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>Zdjęcia bez balansu bieli w kelwinach: {0}. Nie pasuje do nich.</value>
+  </data>
 </root>

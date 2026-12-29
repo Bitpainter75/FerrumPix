@@ -15934,4 +15934,10 @@
   <data name="0_1_3625cfe0" xml:space="preserve">
     <value>{0}。{1}</value>
   </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>以开尔文表示的白平衡不适用于此图片，未应用。</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>{0} 张图片未应用以开尔文表示的白平衡：不适用于这些图片。</value>
+  </data>
 </root>

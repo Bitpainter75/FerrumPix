@@ -290,6 +290,8 @@ Namespace Services
         Public Shared Function Extract(recipe As ImageAdjustments, entries As IEnumerable(Of AdjustmentEntry)) As ImageAdjustments
             Dim result As New ImageAdjustments()
             If recipe Is Nothing Then Return result
+            ' Der Vermerk der Startwerte geht mit (AdjustmentTransfer).
+            If recipe.StartValueFields IsNot Nothing Then result.StartValueFields = New List(Of String)(recipe.StartValueFields)
             Dim chosen = ToSet(entries)
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
@@ -608,7 +610,7 @@ Namespace Services
             If preset Is Nothing Then Return Nothing
             Dim recipe As ImageAdjustments
             Try
-                recipe = FpxService.DeserializeAdjustments(preset.RecipeJson)
+                recipe = AdjustmentTransfer.ReadLook(preset.RecipeJson)
             Catch
                 Return Nothing
             End Try
@@ -623,17 +625,17 @@ Namespace Services
 
         ''' <summary>Wendet eine gespeicherte Vorlage auf <paramref name="target"/> an, wie der Editor
         ''' es tut: ihre Eintraege ersetzen, alles andere bleibt. Eine Vorlage ohne Liste ersetzt
-        ''' wie bisher alle Pixelregler und setzt einen mitgebrachten Rahmen.</summary>
-        Public Shared Sub ApplyPreset(target As ImageAdjustments, recipe As ImageAdjustments, fields As IEnumerable(Of String))
+        ''' wie bisher alle Pixelregler und setzt einen mitgebrachten Rahmen. Startwerte und
+        ''' Weissabgleich nach der Regel des Uebertragens (AdjustmentTransfer.Replace).</summary>
+        ''' <param name="path">Die Datei des Ziels; ohne sie gilt es als fertiges Bild mit neutralem Start.</param>
+        Public Shared Function ApplyPreset(target As ImageAdjustments, recipe As ImageAdjustments, fields As IEnumerable(Of String),
+                                           Optional path As String = Nothing) As AdjustmentTransferOutcome
             ' Das Kameraprofil traegt der Aufrufer mit dem Pfad des Ziels nach (IncludesCameraProfile).
-            If target Is Nothing OrElse recipe Is Nothing Then Return
-            If fields Is Nothing Then
-                target.CopyPixelAdjustmentsFrom(recipe)
-                target.ApplyTransferredFrameFrom(recipe)
-                Return
-            End If
-            Apply(target, recipe, EntriesForFields(fields))
-        End Sub
+            If target Is Nothing OrElse recipe Is Nothing Then Return New AdjustmentTransferOutcome()
+            Dim outcome = AdjustmentTransfer.Replace(target, recipe, path, If(fields Is Nothing, Nothing, EntriesForFields(fields)))
+            If fields Is Nothing Then target.ApplyTransferredFrameFrom(recipe)
+            Return outcome
+        End Function
 
         ''' <summary>Der Kurzhinweis, was eine Vorlage enthaelt, in der Sprache der Oberflaeche: je
         ''' Gruppe ihr Name, bei einer nur teilweise enthaltenen dazu ihre Regler. Ohne Liste "Alle

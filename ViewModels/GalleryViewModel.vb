@@ -16261,15 +16261,13 @@ Namespace ViewModels
         ''' <summary>Wie eingefuegte Anpassungen auf ein Rezept kommen. Ohne
         ''' <paramref name="entries"/> ersetzen sie alle Bildanpassungen; mit ihnen nur diese
         ''' Eintraege (Einfügen mit Auswahl, AdjustmentEntries.Apply), jeder andere Regler bleibt
-        ''' bitgleich. Der Rahmen folgt danach ApplyTransferredFrameFrom.</summary>
-        Friend Shared Sub ApplyPastedPixelAdjustments(target As ImageAdjustments, template As ImageAdjustments,
-                                                      entries As IReadOnlyList(Of AdjustmentEntry))
-            If entries Is Nothing Then
-                target.CopyPixelAdjustmentsFrom(template)
-            Else
-                AdjustmentEntries.Apply(target, template, entries.Where(Function(e) Not e.IsFrame))
-            End If
-        End Sub
+        ''' bitgleich. Der Rahmen folgt danach ApplyTransferredFrameFrom. Startwerte und
+        ''' Weissabgleich nach der Regel des Uebertragens (AdjustmentTransfer.Replace).</summary>
+        Friend Shared Function ApplyPastedPixelAdjustments(target As ImageAdjustments, template As ImageAdjustments,
+                                                           entries As IReadOnlyList(Of AdjustmentEntry), path As String,
+                                                           Optional developsRaw As Boolean = True) As AdjustmentTransferOutcome
+            Return AdjustmentTransfer.Replace(target, template, path, entries?.Where(Function(e) Not e.IsFrame), developsRaw)
+        End Function
 
         ''' <summary>Die Ablage, wie sie bei "Einfügen mit Auswahl" gilt: ohne Rahmen, wenn er
         ''' nicht gewaehlt ist, und ohne Umkehr und Graufarbausgleich, wenn das Filmnegativ nicht
@@ -16326,16 +16324,15 @@ Namespace ViewModels
             ' faellt weg (ForgetTransferredNegativeGrayBalance).
             ' Bringt sie einen eigenen Weissabgleich auf ein unverstelltes Rezept, gilt die Regel des
             ' Editors fuer das Modell (LiftModelAfterWhiteBalanceTransfer).
-            Dim applyLook = Sub(a As ImageAdjustments)
+            Dim applyLook = Function(a As ImageAdjustments) As AdjustmentTransferOutcome
                                 Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(a)
-                                If replacePixelAdjustments Then
-                                    ApplyPastedPixelAdjustments(a, template, entries)
-                                Else
-                                    a.MergeNonDefaultPixelAdjustmentsFrom(template)
-                                End If
+                                Dim outcome = If(replacePixelAdjustments,
+                                                 ApplyPastedPixelAdjustments(a, template, entries, source),
+                                                 AdjustmentTransfer.Overlay(a, template, source))
                                 a.ForgetTransferredNegativeGrayBalance(template)
                                 CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(a, source, whiteBalanceUntouched)
-                            End Sub
+                                Return outcome
+                            End Function
             Dim lookBase = If(existing, startValues)
             Dim lookBaseKey = FpxService.SerializeAdjustments(lookBase)
 
@@ -16352,9 +16349,10 @@ Namespace ViewModels
             End If
 
             Dim measured As ImageAdjustments = Nothing
+            Dim measuredOutcome As AdjustmentTransferOutcome = Nothing
             If isAutoEnhance Then
                 measured = lookBase.Clone()
-                measured.MergeNonDefaultPixelAdjustmentsFrom(template)
+                measuredOutcome = AdjustmentTransfer.Overlay(measured, template, source)
                 CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(measured, source,
                     CaptureWhiteBalanceService.IsWhiteBalanceUntouched(lookBase))
                 ' Der Graufarbausgleich gehoert dem Motiv: die Automatik misst das Positiv mit dem
@@ -16387,8 +16385,9 @@ Namespace ViewModels
                         ' Die Automatik traegt bei Bedarf Anker und Modell der Aufnahme nach und rechnet ihre
                         ' Kelvin-Zahl dazu (CaptureWhiteBalanceService.EnsureAnchor); beides gehoert zusammen.
                         adj.CopyCaptureWhiteBalanceFrom(measured)
+                        NoteBatchWhiteBalance(measuredOutcome)
                     Else
-                        applyLook(adj)
+                        NoteBatchWhiteBalance(applyLook(adj))
                         ' Der vorab gemessene Ausgleich gilt nur fuer den vorab gelesenen Stand;
                         ' hat sich das Rezept dazwischen geaendert, wird hier neu gemessen.
                         If ImageProcessor.NeedsFilmNegativeGrayBalance(adj) Then
@@ -16989,7 +16988,7 @@ Namespace ViewModels
                              Dim adj = BatchBaseAdjustments(source)
                              If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                             adj.MergeNonDefaultPixelAdjustmentsFrom(adjustmentsTemplate)
+                             NoteBatchWhiteBalance(AdjustmentTransfer.Overlay(adj, adjustmentsTemplate, source, BatchDevelopsRaw(source)))
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts.
                              adj.ApplyTransferredFrameFrom(adjustmentsTemplate)
@@ -17226,7 +17225,7 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Die Begleitdatei ließ sich nicht lesen.")
                 Return
             End If
-            Dim transferable = recipe.ExtractTransferableAdjustments()
+            Dim transferable = AdjustmentTransfer.Extract(recipe, items(0).FilePath)
             ' Die Geometrie geht mit in die Ablage, samt dem Mass des Bildes fuer die Frage, ob ein
             ' Zuschnitt auf ein anderes passt (GeometryTransfer). Ohne Mass im Rezept das der Datei.
             Dim sourceWidth = recipe.SourceWidthPixels, sourceHeight = recipe.SourceHeightPixels
@@ -17264,9 +17263,9 @@ Namespace ViewModels
                                    End Select
                                    Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                                    If replacePixelAdjustments Then
-                                       ApplyPastedPixelAdjustments(adj, template, entries)
+                                       ApplyPastedPixelAdjustments(adj, template, entries, source, BatchDevelopsRaw(source))
                                    Else
-                                       adj.MergeNonDefaultPixelAdjustmentsFrom(template)
+                                       AdjustmentTransfer.Overlay(adj, template, source, BatchDevelopsRaw(source))
                                    End If
                                    CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                                    If ImageProcessor.CheckFilmNegativeFile(source, adj).LooksPositive Then found.Add(source)
@@ -17309,7 +17308,7 @@ Namespace ViewModels
             If items Is Nothing Then items = New List(Of ImageItem)()
             Dim template As ImageAdjustments = Nothing
             Try
-                template = FpxService.DeserializeAdjustments(AppSettingsService.Load().CopiedAdjustments)
+                template = AdjustmentTransfer.ReadLook(AppSettingsService.Load().CopiedAdjustments)
             Catch
                 ' Beschädigte Ablage (von Hand bearbeitete Einstellungsdatei): lieber nichts tun.
                 template = Nothing
@@ -17371,7 +17370,7 @@ Namespace ViewModels
                                  If adj Is Nothing Then Return False
                                  applyGeometry(adj, source)
                                  Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                                 ApplyPastedPixelAdjustments(adj, template, entries)
+                                 NoteBatchWhiteBalance(ApplyPastedPixelAdjustments(adj, template, entries, source, BatchDevelopsRaw(source)))
                                  CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                                  adj.ApplyTransferredFrameFrom(template)
                                  adj.ForgetTransferredNegativeGrayBalance(template)
@@ -18126,6 +18125,11 @@ Namespace ViewModels
             If profileMissing > 0 Then
                 note &= " " & String.Format(LocalizationService.T("{0} RAW(s) im Standard entwickelt, weil das Kameraprofil fehlt."), profileMissing)
             End If
+            ' Und Bilder, bei denen der Weissabgleich der Quelle nicht ankam (NoteBatchWhiteBalance).
+            Dim whiteBalanceDropped = Threading.Interlocked.Exchange(_batchWhiteBalanceDroppedCount, 0)
+            If whiteBalanceDropped > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} Bild(er) ohne den Weißabgleich in Kelvin: er passt nicht zu ihnen."), whiteBalanceDropped)
+            End If
             If notUpscaled IsNot Nothing AndAlso notUpscaled.Saved.Count > 0 Then
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) ohne Vergrößerung gespeichert."), notUpscaled.Saved.Count)
                 _mainVm.ReportFileWarning(NotUpscaledMessage(notUpscaled.Saved))
@@ -18349,6 +18353,17 @@ Namespace ViewModels
         ''' es fehlt im Ordner, hat sich geaendert, oder fuer die Kamera gab es beim Uebertragen keines
         ''' gleichen Namens. Gelesen und zurueckgesetzt in <see cref="BatchResultText"/>.</summary>
         Private Shared _batchCameraProfileMissingCount As Integer
+
+        ''' <summary>Auf wie vielen Bildern des laufenden Stapels der Weissabgleich der Quelle nicht
+        ''' ankam. Gelesen und zurueckgesetzt in <see cref="BatchResultText"/>.</summary>
+        Private Shared _batchWhiteBalanceDroppedCount As Integer
+
+        ''' <summary>Vermerkt ein Bild ohne den Weissabgleich der Quelle
+        ''' (AdjustmentTransferOutcome.WhiteBalanceDropped). Aus den Arbeitsfaeden des Stapels
+        ''' gerufen.</summary>
+        Private Shared Sub NoteBatchWhiteBalance(outcome As AdjustmentTransferOutcome)
+            If outcome IsNot Nothing AndAlso outcome.WhiteBalanceDropped Then Threading.Interlocked.Increment(_batchWhiteBalanceDroppedCount)
+        End Sub
 
         ''' <summary>Vermerkt ein RAW, das im Standard statt mit seinem Kameraprofil entwickelt wird.
         ''' Aus den Arbeitsfaeden des Stapels gerufen.</summary>
@@ -19412,7 +19427,7 @@ Namespace ViewModels
                              Dim adj = BatchBaseAdjustments(source)
                              If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                             adj.MergeNonDefaultPixelAdjustmentsFrom(template)
+                             NoteBatchWhiteBalance(AdjustmentTransfer.Overlay(adj, template, source, BatchDevelopsRaw(source)))
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              Dim resizeFields = GeometryOperation.CloneGeometryAdjustments("resize", template)
                              ' Gehoert zur GROESSE und wird deshalb gesetzt wie die Felder darueber,
