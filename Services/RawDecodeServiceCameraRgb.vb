@@ -359,7 +359,7 @@ Namespace Services
                                                             cancel As Threading.CancellationToken) As String
             If request Is Nothing OrElse image Is Nothing OrElse Not DenoiseModelService.SupportsFile(path) Then Return ""
             Dim name = IO.Path.GetFileName(path)
-            Dim method = ImageAdjustments.ModelDenoiseMethodForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
+            Dim method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(path)
             If Not DenoiseModelService.AvailableFor(method) Then Return ""
             Dim strength As Double?
             If request.Automatic Then

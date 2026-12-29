@@ -258,9 +258,6 @@ Namespace Services
             ''' mit dem das Licht an einer Stelle ankommt (1 = wie ohne, 0 = nichts, ueber 1 auf
             ''' einer dem Licht zugeneigten Flaeche); Nothing ohne beides.</summary>
             Public Modulation As Single()
-            ''' <summary>Rechenweg des geworfenen Schattens (LightSource.ShadowModel), auf die
-            ''' Fassungen begrenzt, die dieser Stand kennt.</summary>
-            Public ShadowModel As Integer
             ''' <summary>Das Kantenlicht von hinten auf der groben Karte, 0 bis 1 je Stelle; Nothing,
             ''' wenn das Licht keins zeichnet (ausgeschaltet, Staerke 0, keine Tiefe, Schatten).</summary>
             Public Rim As Single()
@@ -408,7 +405,6 @@ Namespace Services
                 p.Shading = Math.Max(0.0, Math.Min(100.0, light.Shading)) / 100.0
                 p.ShadowSoft = Math.Max(0.0, Math.Min(100.0, light.ShadowSoftness)) / 100.0
                 ' Eine Fassung aus einem neueren Stand rechnet auf der neuesten, die dieser kennt.
-                p.ShadowModel = Math.Max(0, Math.Min(LightSource.CurrentShadowModel, light.ShadowModel))
                 p.Modulation = LightModulationFor(field, light, p, width, height)
                 ' Kantenlicht: nur fuer Licht, nur eingeschaltet und nur mit Staerke. Sonst bleibt
                 ' Rim Nothing, und die Stufe rechnet genau wie ohne das Feld.
@@ -638,8 +634,7 @@ Namespace Services
             ''' sehen ist, entsprechend gross ist. Hier gibt es keine Kamera und keine Meter: die
             ''' Breite im Bild IST die Breite im Raum, also steht sie fuer die Dicke.
             '''
-            ''' Gebaut beim ersten Schatten der Fassung 1 und danach gehalten; ein Rezept der
-            ''' Fassung 0 baut und liest sie nie.</summary>
+            ''' Gebaut beim ersten Schatten und danach gehalten.</summary>
             Private Function ThicknessLevels() As Single()()
                 Dim levels = _thickness
                 If levels IsNot Nothing Then Return levels
@@ -1000,8 +995,7 @@ Namespace Services
             ''' der weit hinter ihm durchlaeuft, ist frei. Das Streiflicht hat keinen Ort und steht
             ''' damit immer davor.
             '''
-            ''' Das gilt fuer die Fassung 0 des Schattenmodells (PreparedLight.ShadowModel). In der
-            ''' Fassung 1 ist ein Gegenstand ausserdem nur so dick, wie er an der Stelle schmal ist
+            ''' Ein Gegenstand ist ausserdem nur so dick, wie er an der Stelle schmal ist
             ''' (<see cref="ThicknessLevels"/>): massiv bis zum Grund warf ein Stab weit vor dem
             ''' Hintergrund einen Schatten von seinem Umriss bis dorthin, wo der Schatten seiner
             ''' Oberkante endet, ein Zaun also eine geschlossene Flaeche.</summary>
@@ -1024,10 +1018,8 @@ Namespace Services
                 ' Licht.
                 Const nearWidth As Double = 0.004
                 Dim spread = 0.02 + light.Soft * 0.2
-                ' Fassung 1: ein Gegenstand ist nur so dick, wie er schmal ist (ThicknessLevels).
-                ' Fassung 0 liest die Dicke nie, ihre Rechnung unten bleibt Schritt fuer Schritt
-                ' dieselbe.
-                Dim thick As Single()() = If(light.ShadowModel >= 1, ThicknessLevels(), Nothing)
+                ' Ein Gegenstand ist nur so dick, wie er schmal ist (ThicknessLevels).
+                Dim thick As Single()() = ThicknessLevels()
                 ImageProcessor.ForEachRow(w, h,
                     Sub(y)
                         For x = 0 To w - 1
@@ -1073,30 +1065,28 @@ Namespace Services
                                 If below <= 0 Then Continue For
                                 Dim blocked = Math.Min(1.0, below / (nearWidth + spread * length * t))
                                 If Not pos.Directional AndAlso surface > lampZ Then blocked *= 1.0 - SmoothStep(Shell * 0.6, Shell, below)
-                                If thick IsNot Nothing Then
-                                    ' Die Dicke der Stelle, die hier am naechsten liegt: von ihr
-                                    ' kommt die Oberflaeche, unter der der Strahl laeuft.
-                                    Dim nearest = y0 * lw + x0
-                                    If map(y0 * lw + x1) > map(nearest) Then nearest = y0 * lw + x1
-                                    If map(y1 * lw + x0) > map(nearest) Then nearest = y1 * lw + x0
-                                    If map(y1 * lw + x1) > map(nearest) Then nearest = y1 * lw + x1
-                                    Dim limit = thick(level)(nearest)
-                                    ' Gemessen wird gegen die OBERKANTE dieser Stelle, nicht gegen
-                                    ' die gemittelte Flaeche: am Umriss liegt die gemittelte Flanke
-                                    ' immer irgendwo knapp ueber dem Strahl, und ein Strahl tief
-                                    ' unter dem Gegenstand galt dort als streifend.
-                                    If limit < 1.0F Then
-                                        Dim belowTop = map(nearest) * ShadowRelief - (pz + rz * t)
-                                        ' Ein Strahl mitten durch einen schmalen Gegenstand ist
-                                        ' ganz verdeckt: die Weite, ueber die der Schatten
-                                        ' einsetzt, ist nie groesser als seine halbe Dicke. Mit
-                                        ' der Weite des Strahls allein blieb der Schatten eines
-                                        ' Stabs blass, weil kein Strahl tief genug unter ihm lief.
-                                        Dim onset = Math.Min(nearWidth + spread * length * t, limit * 0.25)
-                                        blocked = Math.Min(1.0, belowTop / onset)
-                                        If Not pos.Directional AndAlso surface > lampZ Then blocked *= 1.0 - SmoothStep(Shell * 0.6, Shell, below)
-                                        blocked *= 1.0 - SmoothStep(limit * 0.85, limit * 1.25, belowTop)
-                                    End If
+                                ' Die Dicke der Stelle, die hier am naechsten liegt: von ihr
+                                ' kommt die Oberflaeche, unter der der Strahl laeuft.
+                                Dim closest = y0 * lw + x0
+                                If map(y0 * lw + x1) > map(closest) Then closest = y0 * lw + x1
+                                If map(y1 * lw + x0) > map(closest) Then closest = y1 * lw + x0
+                                If map(y1 * lw + x1) > map(closest) Then closest = y1 * lw + x1
+                                Dim limit = thick(level)(closest)
+                                ' Gemessen wird gegen die OBERKANTE dieser Stelle, nicht gegen
+                                ' die gemittelte Flaeche: am Umriss liegt die gemittelte Flanke
+                                ' immer irgendwo knapp ueber dem Strahl, und ein Strahl tief
+                                ' unter dem Gegenstand galt dort als streifend.
+                                If limit < 1.0F Then
+                                    Dim belowTop = map(closest) * ShadowRelief - (pz + rz * t)
+                                    ' Ein Strahl mitten durch einen schmalen Gegenstand ist
+                                    ' ganz verdeckt: die Weite, ueber die der Schatten
+                                    ' einsetzt, ist nie groesser als seine halbe Dicke. Mit
+                                    ' der Weite des Strahls allein blieb der Schatten eines
+                                    ' Stabs blass, weil kein Strahl tief genug unter ihm lief.
+                                    Dim onset = Math.Min(nearWidth + spread * length * t, limit * 0.25)
+                                    blocked = Math.Min(1.0, belowTop / onset)
+                                    If Not pos.Directional AndAlso surface > lampZ Then blocked *= 1.0 - SmoothStep(Shell * 0.6, Shell, below)
+                                    blocked *= 1.0 - SmoothStep(limit * 0.85, limit * 1.25, belowTop)
                                 End If
                                 If 1.0 - blocked < lit Then
                                     lit = 1.0 - blocked

@@ -84,10 +84,10 @@ Namespace Services
                                If(adj.UsesTransparentEdgeModel1(), 1, 0))
         End Function
 
-        ''' <summary>Dazu Richtung, Fassung und der Weg, auf dem die Stufe selbst rechnet.</summary>
-        Private Shared Function HazeStateKey(inputKey As String, direction As String, hazeModel As Integer, onGpu As Boolean) As String
+        ''' <summary>Dazu Richtung und der Weg, auf dem die Stufe selbst rechnet.</summary>
+        Private Shared Function HazeStateKey(inputKey As String, direction As String, onGpu As Boolean) As String
             If inputKey Is Nothing Then Return Nothing
-            Return $"{inputKey}#{direction}#{hazeModel}#{AddedHazeVeilOverride}#{If(onGpu, "k", "p")}"
+            Return $"{inputKey}#{direction}#{AddedHazeVeilOverride}#{If(onGpu, "k", "p")}"
         End Function
 
         Private Shared Function TakeHazeState(Of T As Class)(key As String) As T
@@ -123,11 +123,11 @@ Namespace Services
 
         ''' <summary>Karte, Schleier und Lichtfaktor (<see cref="AddedHazeMap"/>) als gemerkter Stand.</summary>
         Private Shared Function BuildAddedHazeState(lowR As Double(), lowG As Double(), lowB As Double(), lowOwn As Double(),
-                                                    lw As Integer, lh As Integer, hazeModel As Integer,
+                                                    lw As Integer, lh As Integer,
                                                     Optional coverage As Double() = Nothing) As AddedHazeState
             Dim veil As Double() = Nothing
             Dim lightFactor As Double
-            Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, veil, lightFactor, coverage)
+            Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, veil, lightFactor, coverage)
             Return New AddedHazeState With {.Width = lw, .Height = lh, .Map = map, .Veil = veil, .LightFactor = lightFactor}
         End Function
 

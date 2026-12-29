@@ -118,7 +118,7 @@ Namespace Services
         End Function
 
         ''' <summary>Steckt in dieser eigenen linearen DNG ein Entrauschen mit Modell? Dann bietet die
-        ''' Anwendung es nicht noch einmal an (DenoiseModelService.SupportsFileForDevelopment).</summary>
+        ''' Anwendung es nicht noch einmal an (DenoiseModelService.SupportsFile).</summary>
         Public Shared Function OwnLinearDngDenoised(path As String) As Boolean
             Return OwnLinearDngInfoOf(path).Denoised
         End Function

@@ -16431,7 +16431,7 @@ Namespace ViewModels
                     ' Erst danach, sonst passte der Stand oben nie zur Messung.
                     If denoiseStrength.HasValue AndAlso Not adj.RawModelDenoise Then
                         adj.EnableModelDenoise(CSng(denoiseStrength.Value),
-                                               ImageAdjustments.ModelDenoiseMethodForDevelopment(VariantKey.FileOf(recipeKey), adj.ChdkDevelopmentVersion))
+                                               ImageAdjustments.ModelDenoiseMethodForNewRecipe(VariantKey.FileOf(recipeKey)))
                     End If
                 End Sub,
                 developedThumbnail:=True,
@@ -16450,10 +16450,7 @@ Namespace ViewModels
                                                            denoise As DenoiseModelService.DenoiseRequest) As Double?
             If denoise Is Nothing Then Return Nothing
             Dim name = IO.Path.GetFileName(source)
-            ' Die Fassung der Entwicklung des Rezepts: eine CHDK-DNG in der Fassung 0 geht an der
-            ' RAW-Stufe vorbei, in der Fassung 1 hindurch.
-            Dim chdkVersion = If(recipe Is Nothing, ImageAdjustments.CurrentChdkDevelopmentVersion, recipe.ChdkDevelopmentVersion)
-            If Not DenoiseModelService.UsesRawStageForDevelopment(source, chdkVersion) Then
+            If Not DenoiseModelService.UsesRawStage(source) Then
                 DiagnosticLogService.LogAlways("Entrauschen", $"{name}: fertiges Bild ohne RAW-Stufe, das Rezept nimmt kein Entrauschen auf - ausgelassen")
                 Return Nothing
             End If
@@ -16473,7 +16470,7 @@ Namespace ViewModels
             Using developed = ImageProcessor.DecodeForRender(source, recipe, ignored, True)
                 If developed Is Nothing Then Return Nothing
                 Return DenoiseModelService.StrengthForRequest(developed, denoise, name, rawStage:=True,
-                                                                method:=ImageAdjustments.ModelDenoiseMethodForDevelopment(source, chdkVersion))
+                                                                method:=ImageAdjustments.ModelDenoiseMethodForNewRecipe(source))
             End Using
         End Function
 
@@ -16503,10 +16500,9 @@ Namespace ViewModels
             If String.IsNullOrWhiteSpace(source) OrElse Not RawPreviewService.IsSupportedRaw(source) Then Return Nothing
             If PathIdentity.IsAncestorOrSelf(PathIdentity.Normalize(IO.Path.GetTempPath()), source) Then Return Nothing
             Dim recipeKey = BatchRecipeSource(source)
-            ' Nur in ein Rezept, das durch die RAW-Stufe entwickelt; eine CHDK-DNG in der Fassung 0
-            ' bekaeme das Ergebnis nie zu sehen. Der Speicherweg hat dann ohnehin am fertigen Bild
+            ' Nur in ein Rezept, das durch die RAW-Stufe entwickelt. Der Speicherweg hat dann ohnehin am fertigen Bild
             ' entrauscht und kein Ergebnis gemeldet; das hier ist das Netz darunter.
-            If Not DenoiseModelService.UsesRawStageForDevelopment(source, DenoiseModelService.StoredDevelopmentVersion(recipeKey)) Then Return Nothing
+            If Not DenoiseModelService.UsesRawStage(source) Then Return Nothing
             Dim strength = CSng(outcome.ModelDenoiseStrength.Value)
             Dim method = outcome.ModelDenoiseMethod
             RawSidecarService.TryImportFromXmpSidecar(source)
@@ -16960,8 +16956,8 @@ Namespace ViewModels
             ' Beim Ueberschreiben nimmt jede RAW, die LibRaw in die RAW-Stufe entwickelt, das
             ' Entrauschen ins Rezept; eine Photoshop-Datei und eine DNG-Huelle um ein fertiges Bild
             ' koennen das nicht und sperren es (MainWindowViewModel.IsDialogBatchDenoiseLockedByRecipes), statt
-            ' spaeter still ausgelassen zu werden; ebenso eine CHDK-DNG, deren Rezept in der Fassung 0
-            ' entwickelt oder schon am fertigen Bild entrauscht ist. Dafuer wird der Kopf jeder RAW
+            ' spaeter still ausgelassen zu werden; ebenso eine CHDK-DNG, deren Rezept
+            ' schon am fertigen Bild entrauscht ist. Dafuer wird der Kopf jeder RAW
             ' ueber LibRaw gelesen (kein Decode), bei einer CHDK-DNG auch ihre Begleitdatei
             ' (StoredRecipeTakesRawStageDenoise); im Hintergrund, damit eine grosse Auswahl die
             ' Oberflaeche nicht anhaelt.

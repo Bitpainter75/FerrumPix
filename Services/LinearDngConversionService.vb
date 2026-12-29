@@ -97,7 +97,7 @@ Namespace Services
         ''' sie danach auslaesst: sie misst am entwickelten Bild, und das entsteht aus denselben Daten.</summary>
         Private Shared Function WillDenoise(source As String, request As DenoiseModelService.DenoiseRequest) As Boolean
             Return request IsNot Nothing AndAlso DenoiseModelService.SupportsFile(source) AndAlso
-                   DenoiseModelService.AvailableFor(ImageAdjustments.ModelDenoiseMethodForDevelopment(source, ImageAdjustments.CurrentChdkDevelopmentVersion))
+                   DenoiseModelService.AvailableFor(ImageAdjustments.ModelDenoiseMethodForNewRecipe(source))
         End Function
 
         ''' <summary>Begrenzt die Werte auf das Weiss des Sensors, damit die Datei ohne Kopfraum auskommt.

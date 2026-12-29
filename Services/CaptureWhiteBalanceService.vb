@@ -120,17 +120,9 @@ Namespace Services
             If adj.WhiteBalanceAnchorX > 0.0 AndAlso adj.WhiteBalanceAnchorY > 0.0 Then
                 If adj.WhiteBalanceModel < 2 Then adj.WhiteBalanceModel = current
                 Dim untouched = IsWhiteBalanceUntouched(adj)
-                ' Modell 3 rechnet nur dann anders als 4, wenn Weissabgleich oder Kalibrierung
-                ' verstellt sind. Sonst gleich auf 4, damit eine spaetere Aenderung schon im neuen
-                ' Modell landet.
-                If adj.WhiteBalanceModel = 3 AndAlso untouched AndAlso adj.CalibrationRedHue = 0 AndAlso
-                   adj.CalibrationRedSaturation = 0 AndAlso adj.CalibrationGreenHue = 0 AndAlso
-                   adj.CalibrationGreenSaturation = 0 AndAlso adj.CalibrationBlueHue = 0 AndAlso
-                   adj.CalibrationBlueSaturation = 0 Then
-                    adj.WhiteBalanceModel = current
-                End If
                 ' Modell 4 rechnet nur dann anders als 5, wenn der Weissabgleich verstellt ist
-                ' (und nur bei Daten mit eingerechnetem Abgleich). Sonst gleich auf 5, wie oben.
+                ' (und nur bei Daten mit eingerechnetem Abgleich). Sonst gleich auf 5, damit eine
+                ' spaetere Aenderung schon im neuen Modell landet.
                 If adj.WhiteBalanceModel = 4 AndAlso untouched Then adj.WhiteBalanceModel = current
                 ' Die Kamera der zwei Kameramatrizen nachtragen, wenn das Rezept sie noch nicht
                 ' kennt, aber nur solange am Weissabgleich nichts verstellt ist: sonst sähe eine

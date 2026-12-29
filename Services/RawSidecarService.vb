@@ -2954,8 +2954,9 @@ Namespace Services
         ''' an einer CHDK-DNG oder Telefon-DNG, die nach <see cref="IsEditedByRule"/> keine Bearbeitung traegt, sondern
         ''' nur Sterne, Etikett, Favorit, Stichwoerter oder andere Metadaten, bekommt die aktuelle
         ''' Fassung und deren Startwert der Belichtung (das BaselineExposure der Datei): sie
-        ''' entwickelt wie ein Bild ohne Rezept. Eine Bearbeitung bleibt in der
-        ''' Fassung 0 und bitgleich.
+        ''' entwickelt wie ein Bild ohne Rezept. Die Bearbeitung einer Telefon-DNG oder verkleinerten
+        ''' Canon-RAW bleibt in der Fassung 0 und bitgleich; die einer CHDK-DNG hebt
+        ''' <see cref="LiftChdkDevelopment"/>.
         '''
         ''' NUR IM GELESENEN REZEPT, nie in der Datei: jeder Leser (<see cref="TryRead"/>,
         ''' <see cref="ReadRecipe"/>) bekommt dieselbe Antwort, die Schreiber des Katalogs, der
@@ -2968,11 +2969,29 @@ Namespace Services
             If adjustments Is Nothing OrElse adjustments.ChdkDevelopmentVersion <> 0 Then Return
             Dim file = VariantKey.FileOf(rawPath)
             If Not RawDecodeService.HasDevelopmentVersion(file) Then Return
-            If IsEditedByRule(rawPath, adjustments, editedMark) Then Return
+            If IsEditedByRule(rawPath, adjustments, editedMark) Then
+                LiftChdkDevelopment(file, adjustments)
+                Return
+            End If
             ' Gebraucht werden nur Fassung und Belichtung, keine Farbfakten.
             Dim start = ImageAdjustments.ForUneditedRaw(file, withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
             adjustments.ChdkDevelopmentVersion = start.ChdkDevelopmentVersion
             adjustments.Exposure = start.Exposure
+        End Sub
+
+        ''' <summary>Hebt die Bearbeitung einer CHDK-DNG aus der abgeloesten Fassung 0 ihrer
+        ''' Entwicklung (ImageAdjustments.ChdkDevelopmentVersion): dort zaehlte die Belichtung von 0
+        ''' aus, heute vom BaselineExposure der Datei. Was am Regler verstellt war, bleibt also als
+        ''' Abstand zum Startwert erhalten. Fuer jede andere Datei und Fassung aendert sich nichts.
+        ''' Gerufen fuer Begleitdateien und fuer das Original in einem Projektbuendel (FpxService).</summary>
+        Friend Shared Sub LiftChdkDevelopment(file As String, adjustments As ImageAdjustments)
+            If adjustments Is Nothing OrElse adjustments.ChdkDevelopmentVersion <> 0 Then Return
+            If String.IsNullOrWhiteSpace(file) OrElse Not RawDecodeService.IsChdkDngFile(file) Then Return
+            Dim start = ImageAdjustments.ForUneditedRaw(file, forNegative:=adjustments.NegativeEnabled,
+                                                        withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
+            adjustments.ChdkDevelopmentVersion = start.ChdkDevelopmentVersion
+            adjustments.Exposure += start.Exposure
+            adjustments.SupersededVersionLifted = True
         End Sub
 
         ''' <summary>Die Fassung der Farbe heller Flaechen eines GELESENEN Rezepts
