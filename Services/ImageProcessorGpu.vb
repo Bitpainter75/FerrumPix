@@ -97,10 +97,14 @@ Namespace Services
         ''' daneben noch anderes tut.</summary>
         Private Const GpuSlowerFactor As Double = 1.25
 
-        ''' <summary>Hoechste Abweichung eines Kanals in Tonstufen, die die Selbstpruefung noch
-        ''' annimmt. Die Kette selbst kommt an Fotos auf eine (siehe Kopf), an der kuenstlichen
-        ''' Pruefflaeche vereinzelt auf zwei.</summary>
-        Private Const GpuCheckTolerance As Integer = 2
+        ''' <summary>Hoechste Abweichung eines Kanals in Tonstufen, die die Selbstpruefung an der
+        ''' Punktkette noch annimmt. Gesunde Karten kommen an der Pruefflaeche auf eine, mit OpenGL ES
+        ''' vereinzelt auf zwei (Diagnostics/Kartenselbsttest); der Abstand faengt eine Karte, die an
+        ''' einzelnen Punkten anders rundet. Rechnet ein Zweig falsch, faellt er am Anteil auf.</summary>
+        Private Const GpuCheckMaxTolerance As Integer = 6
+        ''' <summary>So viel Prozent der Werte duerfen in der Punktkette um mehr als
+        ''' <see cref="GpuStageCheckStepLimit"/> abweichen; gesunde Karten haben dort keinen.</summary>
+        Private Const GpuCheckShareTolerance As Double = 0.05
 
         ''' <summary>Der veroeffentlichte Stand der Selbstpruefung, als unveraenderliche Huelle: Lesen
         ''' geht ohne Sperre (Volatile.Read) und wartet nie auf eine laufende Pruefung. Geschrieben
@@ -440,8 +444,9 @@ Namespace Services
             result.Renderer = GpuImageService.Renderer
             Dim clock = Diagnostics.Stopwatch.StartNew()
             Dim chainSummary As New List(Of String)()
-            Using src = BuildGpuCheckImage()
-                For Each recipe In GpuCheckRecipes()
+            Dim chainDeviates = False
+            For Each recipe In GpuCheckRecipes()
+                Using src = GpuCheckImageFor(recipe.Name)
                     Dim chain = BuildPointOpChain(recipe.Adjustments, src)
                     Dim cardChain = chain
                     If GpuCheckCardFaultForCheck IsNot Nothing Then cardChain = BuildPointOpChain(CardRecipeForCheck(recipe.Adjustments), src)
@@ -455,23 +460,19 @@ Namespace Services
                         result.Failure = GpuImageService.Failure
                         Return result
                     End If
-                    Dim worst = 0
+                    Dim compared As (Worst As Integer, ShareOverLimit As Double)
                     Using onGpu
                         Using onCpu = RunPointOpChain(src, chain)
-                            Dim a = onCpu.GetPixelSpan()
-                            Dim b = onGpu.GetPixelSpan()
-                            For i = 0 To a.Length - 1
-                                Dim d = Math.Abs(CInt(a(i)) - CInt(b(i)))
-                                If d > worst Then worst = d
-                            Next
+                            compared = CompareForGpuCheck(onCpu, onGpu)
                         End Using
                     End Using
-                    chainSummary.Add($"{recipe.Name} {worst}")
-                    result.MaxDeviation = Math.Max(result.MaxDeviation, worst)
-                    If worst > GpuCheckTolerance Then Exit For
-                Next
-            End Using
-            If result.MaxDeviation > GpuCheckTolerance Then
+                    chainSummary.Add($"{recipe.Name} {compared.Worst}/{compared.ShareOverLimit:0.###} %")
+                    result.MaxDeviation = Math.Max(result.MaxDeviation, compared.Worst)
+                    chainDeviates = compared.Worst > GpuCheckMaxTolerance OrElse compared.ShareOverLimit > GpuCheckShareTolerance
+                End Using
+                If chainDeviates Then Exit For
+            Next
+            If chainDeviates Then
                 result.State = GpuCheckState.Deviates
                 result.Detail = $"Die Grafikkarte {result.Renderer} weicht in der Selbstpruefung um {result.MaxDeviation} Tonstufen vom Prozessor ab."
                 DiagnosticLogService.LogAlways("GpuImage", $"Selbstpruefung der Punktkette nicht bestanden: {String.Join(", ", chainSummary)}")
@@ -510,8 +511,8 @@ Namespace Services
             Next
             result.State = GpuCheckState.Works
             DiagnosticLogService.LogAlways("GpuImage",
-                $"Selbstpruefung bestanden: {result.Renderer}, Punktkette (hoechstens) {String.Join(", ", chainSummary)}, " &
-                $"Umgebungsstufen (hoechstens/Anteil ueber {GpuStageCheckStepLimit}) {stageSummary}, {clock.ElapsedMilliseconds} ms" &
+                $"Selbstpruefung bestanden: {result.Renderer}, Punktkette {String.Join(", ", chainSummary)}, " &
+                $"Umgebungsstufen {stageSummary} (je hoechstens/Anteil ueber {GpuStageCheckStepLimit}), {clock.ElapsedMilliseconds} ms" &
                 If(result.StagesOnCpu.Length > 0, $"; auf dem Prozessor bleibt: {String.Join(", ", result.StagesOnCpu)}", ""))
             Return result
         End Function
@@ -588,10 +589,11 @@ Namespace Services
         ''' <summary>Die Rezepte der Selbstpruefung fuer die Punktkette. Zusammen erreichen sie jeden
         ''' Regler der Kette, der eine Fassung traegt, in der Fassung, die eine neue Bearbeitung bekommt
         ''' (<see cref="ImageAdjustments.AdoptCurrentVersions"/>); steigt dort eine Fassung, prueft die
-        ''' Selbstpruefung sie von selbst. Vier Rezepte, weil sich die Zweige ausschliessen: an einem
+        ''' Selbstpruefung sie von selbst. Mehrere Rezepte, weil sich die Zweige ausschliessen: an einem
         ''' fertigen Bild rechnet die Kette die Belichtung selbst, an einer RAW greift sie der
         ''' RAW-Stufe vor, die Regler rechnen ueber und unter null verschieden, und die Umkehr eines
-        ''' Filmnegativs laesst Weissabgleich und Belichtung der RAW-Stufe aus. Der Shader ist fuer
+        ''' Filmnegativs laesst Weissabgleich und Belichtung der RAW-Stufe aus. Das dunkle Bild hat eine
+        ''' eigene Pruefflaeche (<see cref="GpuCheckImageFor"/>). Der Shader ist fuer
         ''' alle derselbe und wird nur einmal uebersetzt.</summary>
         Friend Shared Function GpuCheckRecipes() As List(Of (Name As String, Adjustments As ImageAdjustments))
             Dim recipes As New List(Of (Name As String, Adjustments As ImageAdjustments)) From {
@@ -605,11 +607,19 @@ Namespace Services
                     .ContrastPivotInSource = 0.4, .WhiteBalanceAnchorX = 0.3324, .WhiteBalanceAnchorY = 0.3474,
                     .Exposure = 45, .Contrast = 20, .Highlights = -90, .ShadowsLevel = 80, .Temperature = 20, .Tint = 10}),
                 ("Negativ", New ImageAdjustments With {
-                    .NegativeEnabled = True, .NegativeGamma = 20, .NegativeGrayBalance = "0,0.42,1|0,0.6,1", .Contrast = 15, .Saturation = 10})}
+                    .NegativeEnabled = True, .NegativeGamma = 20, .NegativeGrayBalance = "0,0.42,1|0,0.6,1", .Contrast = 15, .Saturation = 10}),
+                (GpuCheckDarkPicture, New ImageAdjustments With {.Highlights = -100, .ShadowsLevel = 60})}
             For Each recipe In recipes
                 recipe.Adjustments.AdoptCurrentVersions()
             Next
             Return recipes
+        End Function
+
+        Private Const GpuCheckDarkPicture As String = "Dunkles Bild"
+
+        ''' <summary>Die Pruefflaeche zu einem Rezept aus <see cref="GpuCheckRecipes"/>.</summary>
+        Friend Shared Function GpuCheckImageFor(name As String) As SKBitmap
+            Return If(String.Equals(name, GpuCheckDarkPicture, StringComparison.Ordinal), BuildDarkGpuCheckImage(), BuildGpuCheckImage())
         End Function
 
         ''' <summary>Das erste Rezept der Selbstpruefung, ein fertiges Bild: auch das der Kartenanzeige
@@ -684,17 +694,9 @@ Namespace Services
                                     onGpu.Width = onCpu.Width AndAlso onGpu.Height = onCpu.Height
                         If entry.Ran Then
                             If String.Equals(GpuStageCheckFaultForCheck, entry.Name, StringComparison.Ordinal) Then ShiftPixelsForCheck(onGpu)
-                            Dim a = onCpu.GetPixelSpan()
-                            Dim b = onGpu.GetPixelSpan()
-                            Dim worst = 0
-                            Dim over As Long = 0
-                            For i = 0 To a.Length - 1
-                                Dim d = Math.Abs(CInt(a(i)) - CInt(b(i)))
-                                If d > worst Then worst = d
-                                If d > GpuStageCheckStepLimit Then over += 1
-                            Next
-                            entry.MaxDeviation = worst
-                            entry.ShareOverLimit = If(a.Length = 0, 0.0, over * 100.0 / a.Length)
+                            Dim compared = CompareForGpuCheck(onCpu, onGpu)
+                            entry.MaxDeviation = compared.Worst
+                            entry.ShareOverLimit = compared.ShareOverLimit
                         End If
                     Catch ex As Exception
                         DiagnosticLogService.LogException("GpuImage", ex)
@@ -712,6 +714,21 @@ Namespace Services
                 Next
             End Using
             Return results
+        End Function
+
+        ''' <summary>Die groesste Abweichung zweier gleich grosser Bilder in Tonstufen und der Anteil der
+        ''' Kanalwerte in Prozent, die um mehr als <see cref="GpuStageCheckStepLimit"/> abweichen.</summary>
+        Private Shared Function CompareForGpuCheck(expected As SKBitmap, actual As SKBitmap) As (Worst As Integer, ShareOverLimit As Double)
+            Dim a = expected.GetPixelSpan()
+            Dim b = actual.GetPixelSpan()
+            Dim worst = 0
+            Dim over As Long = 0
+            For i = 0 To a.Length - 1
+                Dim d = Math.Abs(CInt(a(i)) - CInt(b(i)))
+                If d > worst Then worst = d
+                If d > GpuStageCheckStepLimit Then over += 1
+            Next
+            Return (worst, If(a.Length = 0, 0.0, over * 100.0 / a.Length))
         End Function
 
         ''' <summary>Das Rezept, mit dem die Karte in der Selbstpruefung rechnet: dasselbe wie der
@@ -783,12 +800,34 @@ Namespace Services
             Return bmp
         End Function
 
+        ''' <summary>Ein dunkles Bild mit hellen Baendern in Orange, Haut und Blau: nur dort senken die
+        ''' Lichter weit genug, dass die Buntheit abgesenkter warmer Toene
+        ''' (<see cref="ImageAdjustments.HighlightsChromaVersion"/>) rechnet, und nur grosse fast
+        ''' schwarze Flaechen heben die Tiefen als Verstaerkung.</summary>
+        Private Shared Function BuildDarkGpuCheckImage() As SKBitmap
+            Const W = 240, H = 160, BandRows = 16
+            Dim tints = {(R:=1.0, G:=0.72, B:=0.42), (R:=1.0, G:=0.8, B:=0.68), (R:=0.62, G:=0.78, B:=1.0)}
+            Dim bmp As New SKBitmap(New SKImageInfo(W, H, SKColorType.Bgra8888, SKAlphaType.Premul))
+            For y = 0 To H - 1
+                For x = 0 To W - 1
+                    Dim dark = y \ BandRows >= tints.Length
+                    Dim tint = If(dark, (R:=1.0, G:=0.9, B:=0.8), tints(Math.Min(tints.Length - 1, y \ BandRows)))
+                    Dim v = If(dark, 4 + (x * 7 + y * 13) Mod 24, 20 + 235.0 * x / (W - 1))
+                    bmp.SetPixel(x, y, New SKColor(CByte(v * tint.R), CByte(v * tint.G), CByte(v * tint.B)))
+                Next
+            Next
+            Return bmp
+        End Function
+
         Private Shared Function BuildGpuCheckImage() As SKBitmap
             Const W = 360, H = 200
             Dim bmp As New SKBitmap(New SKImageInfo(W, H, SKColorType.Bgra8888, SKAlphaType.Premul))
             For y = 0 To H - 1
                 For x = 0 To W - 1
-                    Dim c = SKColor.FromHsl(x, 15 + (y Mod 50) * 1.7F, 4 + (y \ 50) * 22 + (y Mod 7))
+                    Dim light = 4 + (y \ 50) * 22 + (y Mod 7)
+                    ' Eine fast schwarze Flaeche fuer die gehobenen Tiefen.
+                    If y < 50 AndAlso x >= 240 Then light = 1 + (y Mod 4)
+                    Dim c = SKColor.FromHsl(x, 15 + (y Mod 50) * 1.7F, light)
                     Dim alpha = If(y >= 150, CByte(40 + (x Mod 200)), CByte(255))
                     bmp.SetPixel(x, y, c.WithAlpha(alpha))
                 Next
