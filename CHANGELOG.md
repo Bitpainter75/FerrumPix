@@ -284,6 +284,14 @@
   was, also in groups from Photoshop and Affinity files. The mask of a single object now also follows it
   correctly in a rotated, flipped or straightened picture.
 
+- **Flipping several objects at once mirrors what you see.** With several objects or a group selected, tilted objects kept
+  their angle and only changed places, and in a rotated picture they flipped along the wrong axis.
+
+- **Rotating or flipping an object is one step.** After a click on rotate or flip you had to undo twice.
+
+- **Undo and redo keep the preview of an open warp.** While a grid, envelope or line warp was not applied yet, undoing a
+  step showed the picture without any warp, although the earlier steps still counted.
+
 - **Clicking a gradient mask no longer counts as a change.** A click without dragging left an empty undo step and cleared
   redo. A step is now added only once the gradient really moves. The same in the workspace for HDR, focus stacking and
   panorama.

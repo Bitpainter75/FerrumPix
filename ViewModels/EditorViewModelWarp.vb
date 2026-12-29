@@ -1078,6 +1078,59 @@ Namespace ViewModels
                 .PerspectiveGuideStraightenBase = _perspectiveGuideStraightenBase}
         End Function
 
+        ' ── Die Vorschau einer offenen Verzerrung nach einem Schritt im Verlauf ──
+        '
+        ' Eine offene Verzerrung am Bild steht nur in ihrer Vorschau, und jeder angestossene Render
+        ' raeumt sie ab. Rueckgaengig, Wiederholen und ein mit ESC verworfener Zug zeigen sie danach
+        ' wieder.
+
+        ''' <summary>Nach einem Schritt im Verlauf: die Vorschau entsteht noch einmal, sobald das neue
+        ''' Bild da ist.</summary>
+        Private _warpPreviewAwaitsRender As Boolean = False
+
+        ''' <summary>Zeigt die Vorschau der offenen Verzerrung am Bild, falls es eine gibt.</summary>
+        Private Sub RestoreOpenWarpPreview()
+            If _currentTool <> EditorTool.Warp OrElse WarpsTheObject Then Return
+            If IsWarpLiquify AndAlso HasLiquifyChanges Then
+                PrepareWarpPreview(LiquifySteps, LiquifySteps, AddressOf GridPointToDisplay)
+                RefreshLiquifyPreview()
+            ElseIf IsWarpGrid AndAlso HasWarpGridChanges Then
+                PrepareGridPreview()
+                RefreshGridPreview()
+            ElseIf IsWarpEnvelope AndAlso HasEnvelopeChanges Then
+                PrepareEnvelopePreview()
+                RefreshEnvelopePreview()
+            ElseIf IsWarpLines AndAlso HasLineChanges Then
+                PrepareLinePreview()
+                RefreshLinePreview()
+            End If
+        End Sub
+
+        ''' <summary>Woran zu erkennen ist, ob ein Schritt das Bild unter der Verzerrung aendert. Leer,
+        ''' wenn keine Verzerrung am Bild offen sein kann.</summary>
+        Private Function WarpPreviewBaseKey() As String
+            If _currentTool <> EditorTool.Warp OrElse WarpsTheObject Then Return ""
+            Dim recipe = GetCurrentAdjustments(forPreview:=True)
+            Return ImageProcessor.ComputeBaseKey(recipe) & "|" & ImageProcessor.ComputeObjectStackKey(recipe)
+        End Function
+
+        ''' <summary>Nach Rueckgaengig und Wiederholen. Hat der Schritt nur die Verzerrung geaendert,
+        ''' stimmt das gezeigte Bild, und die Vorschau kommt sofort. Sonst entstuende sie auf dem Bild
+        ''' von vorher und wartet auf das neue.</summary>
+        Private Sub RestoreWarpPreviewAfterHistoryStep(shownBaseKey As String)
+            ' Den verworfenen Zug zeigt CancelGesture selbst, wenn alle seine Schritte zurueck sind.
+            If _undoingGesture OrElse _currentTool <> EditorTool.Warp OrElse WarpsTheObject Then Return
+            _warpPreviewAwaitsRender = True
+            If shownBaseKey <> "" AndAlso
+               String.Equals(shownBaseKey, WarpPreviewBaseKey(), StringComparison.Ordinal) Then RestoreOpenWarpPreview()
+        End Sub
+
+        Private Sub RefreshWarpPreviewAfterRender()
+            If Not _warpPreviewAwaitsRender Then Return
+            _warpPreviewAwaitsRender = False
+            RestoreOpenWarpPreview()
+        End Sub
+
         ''' <summary>Den gesicherten Arbeitsstand zurückholen. Ein laufender Zug wird dabei
         ''' abgebrochen und die Vorschau verworfen - sie zeigte sonst den Stand von vorhin.</summary>
         Private Sub RestoreWarpSession(state As WarpSessionState)
@@ -1086,6 +1139,8 @@ Namespace ViewModels
             ' STRG+Z die erste Linie nicht zurueck, wohl aber die Ecken, die sie gesetzt hat.
             If state Is Nothing Then
                 RestorePerspectiveGuides(Nothing, Nothing)
+                ' Und ebenso alles, was seither am Bild geoeffnet wurde.
+                If Not WarpsTheObject Then ClearOpenWarpSession()
                 Return
             End If
             RestorePerspectiveGuides(state.PerspectiveGuides, state.PerspectiveGuideStraightenBase)
@@ -1114,11 +1169,6 @@ Namespace ViewModels
             RaiseLinesChanged()
             RaiseEnvelopeChanged()
             Me.RaisePropertyChanged(NameOf(HasLiquifyChanges))
-            ' Am Bild zeigt erst die Vorschau, wo das Feld nach dem Zurueckholen steht.
-            If IsWarpLiquify AndAlso Not WarpsTheObject AndAlso HasLiquifyChanges Then
-                PrepareWarpPreview(LiquifySteps, LiquifySteps, AddressOf GridPointToDisplay)
-                RefreshLiquifyPreview()
-            End If
             Me.RaisePropertyChanged(NameOf(WarpGridSize))
             Me.RaisePropertyChanged(NameOf(WarpGridValues))
             Me.RaisePropertyChanged(NameOf(HasWarpGridChanges))
