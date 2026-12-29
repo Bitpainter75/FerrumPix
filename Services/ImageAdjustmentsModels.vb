@@ -1178,11 +1178,12 @@ Namespace Services
 
         ''' <summary>Fassung der Raender zur Transparenz, eine fuer alle Stufen, die ihre Nachbarn lesen:
         ''' Klarheit, Struktur, Schaerfe (jedes Verfahren), Rauschminderung (Median und beide
-        ''' Fuehrungsfilter) und grobe Farbflecken. 0 gilt fuer jedes Rezept ohne das Feld:
+        ''' Fuehrungsfilter), grobe Farbflecken, Dunst, Staub und Kratzer. 0 gilt fuer jedes Rezept ohne das Feld:
         ''' durchsichtige Nachbarn zaehlen als Schwarz, am Rand eines freigestellten Motivs entsteht ein
         ''' Saum. 1 (<see cref="CurrentTransparentEdgeModel"/>): die Stufen rechnen auf einem Bild,
         ''' dessen durchsichtige Stellen mit der Farbe der Umgebung gefuellt sind
-        ''' (ImageProcessorTransparentEdge.vb). Ein deckendes Bild rechnet in beiden Fassungen gleich.
+        ''' (ImageProcessorTransparentEdge.vb), der Dunst schaetzt nur aus dem, was deckt
+        ''' (ImageProcessorTransparentHaze.vb). Ein deckendes Bild rechnet in beiden Fassungen gleich.
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="MixerVersion"/>. Sie wirkt mit
         ''' jedem dieser Regler (<see cref="TransparentEdgeMatters"/>) und wird nur dann gespeichert; als
@@ -1195,6 +1196,7 @@ Namespace Services
         ''' <summary>Wirkt die Fassung der Raender zur Transparenz in diesem Rezept?</summary>
         Public Function TransparentEdgeMatters() As Boolean
             Return Clarity <> 0.0F OrElse [Structure] <> 0.0F OrElse Sharpness > 0.0F OrElse FarbrauschGrob > 0.0F OrElse
+                   Haze <> 0.0F OrElse DustScratches <> 0.0F OrElse
                    (NoiseReduction > 0.0F AndAlso NoiseReductionMethod <> NoiseReductionMethod.Gaussian)
         End Function
 
@@ -1212,7 +1214,8 @@ Namespace Services
             If neutral Is Nothing Then Return look.TransparentEdgeMatters()
             Return look.Clarity <> neutral.Clarity OrElse look.[Structure] <> neutral.[Structure] OrElse
                    look.Sharpness <> neutral.Sharpness OrElse look.FarbrauschGrob <> neutral.FarbrauschGrob OrElse
-                   look.NoiseReduction <> neutral.NoiseReduction
+                   look.NoiseReduction <> neutral.NoiseReduction OrElse look.Haze <> neutral.Haze OrElse
+                   look.DustScratches <> neutral.DustScratches
         End Function
 
         ''' <summary>Rechnen die Stufen dieses Rezepts an Raendern zur Transparenz in der Fassung 1?</summary>

@@ -42,16 +42,26 @@ Namespace Services
             Public ReadOnly Values As Double()
             Public ReadOnly Mean As Double()
             Public ReadOnly MeanSquared As Double()
+            ''' <summary>Das Gewicht je Zelle eines Bilds mit Transparenz, sonst Nothing.</summary>
+            Public ReadOnly Weight As Double()
+            Private ReadOnly _weightMean As Double()
 
-            Public Sub New(guide As Double(), width As Integer, height As Integer, radius As Integer)
+            Public Sub New(guide As Double(), width As Integer, height As Integer, radius As Integer, weight As Double())
                 Values = guide
+                Me.Weight = weight
+                If weight IsNot Nothing Then _weightMean = BoxMean(weight, width, height, radius)
                 Dim squared(guide.Length - 1) As Double
                 For i = 0 To guide.Length - 1
                     squared(i) = guide(i) * guide(i)
                 Next
-                Mean = BoxMean(guide, width, height, radius)
-                MeanSquared = BoxMean(squared, width, height, radius)
+                Mean = MeanOf(guide, width, height, radius)
+                MeanSquared = MeanOf(squared, width, height, radius)
             End Sub
+
+            ''' <summary>Das Mittel im Fenster des Filters, mit dem Gewicht der Zellen.</summary>
+            Public Function MeanOf(values As Double(), width As Integer, height As Integer, radius As Integer) As Double()
+                Return WeightedBoxMean(values, Weight, _weightMean, width, height, radius)
+            End Function
         End Class
 
         ''' <summary>Vorschau, Zugvorschau und Zoom-Detail wechseln sich ab; je Eintrag hoechstens rund
@@ -113,10 +123,11 @@ Namespace Services
 
         ''' <summary>Karte, Schleier und Lichtfaktor (<see cref="AddedHazeMap"/>) als gemerkter Stand.</summary>
         Private Shared Function BuildAddedHazeState(lowR As Double(), lowG As Double(), lowB As Double(), lowOwn As Double(),
-                                                    lw As Integer, lh As Integer, hazeModel As Integer) As AddedHazeState
+                                                    lw As Integer, lh As Integer, hazeModel As Integer,
+                                                    Optional coverage As Double() = Nothing) As AddedHazeState
             Dim veil As Double() = Nothing
             Dim lightFactor As Double
-            Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, veil, lightFactor)
+            Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, veil, lightFactor, coverage)
             Return New AddedHazeState With {.Width = lw, .Height = lh, .Map = map, .Veil = veil, .LightFactor = lightFactor}
         End Function
 

@@ -4367,11 +4367,13 @@ Namespace Services
                 ' Der Name des Bilds an dieser Stelle, solange es nur am Rezept davor haengt: dann
                 ' bleiben Zellmittel, Dunstlicht und Karte im Zug liegen (ImageProcessorHazeState.vb).
                 Dim hazeInput = HazeInputKey(adj)
+                ' Mit Transparenz schaetzt der Dunst nur aus dem, was deckt (ImageProcessorTransparentHaze.vb).
+                Dim hazeCovered = Not fillArea.IsEmpty
                 processed = RunDetailStage(session, processed, owned, "Pixel: Dunst",
-                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, adj.HazeModel, hazeInput),
-                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput)),
-                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, adj.HazeModel, hazeInput),
-                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, adj.HazeModel))
+                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, adj.HazeModel, hazeInput, hazeCovered),
+                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput, hazeCovered)),
+                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, adj.HazeModel, hazeInput, hazeCovered),
+                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, adj.HazeModel, hazeCovered))
             End If
 
             If adj.NoiseReduction > 0 Then
@@ -4440,7 +4442,8 @@ Namespace Services
                                            Function(d) ApplyColorNoiseAddDeep(d, adj.ColorNoiseAdd / 100.0F))
             End If
             If adj.DustScratches <> 0 Then
-                processed = RunDetailStage(session, processed, owned, "Pixel: Staub/Kratzer", DustScratchesOnGpu(processed, adj.DustScratches / 100.0F),
+                ' Auch das Hinzufuegen: gezeichnet wird sonst ins Leere, und die Deckkraft aendert sich.
+                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Staub/Kratzer", DustScratchesOnGpu(processed, adj.DustScratches / 100.0F),
                                            Function(s) ApplyDustScratches(s, adj.DustScratches / 100.0F),
                                            Function(d) ApplyDustScratchesDeep(d, adj.DustScratches / 100.0F))
             End If

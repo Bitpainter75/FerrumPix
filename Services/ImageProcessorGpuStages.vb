@@ -1805,7 +1805,8 @@ half4 main(float2 p) {
         ''' <summary>ApplyDehaze: die verkleinerte Kopie (Flaechenmittel) entsteht auf der Karte, die
         ''' Schaetzung von Dunstlicht und Durchlaessigkeit rechnet DehazeTransmission wie fuer den
         ''' Prozessor, zurueckgerechnet wird auf der Karte.</summary>
-        Private Shared Function DehazeOnGpu(amount As Single, Optional inputKey As String = Nothing) As Func(Of GRContext, SKImage, SKSurface)
+        Private Shared Function DehazeOnGpu(amount As Single, Optional inputKey As String = Nothing,
+                                            Optional covered As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(-amount, 0, 1))))
             If strength <= 0.001 Then Return Nothing
             Dim stateKey = HazeStateKey(inputKey, "-", 0, onGpu:=True)
@@ -1817,8 +1818,10 @@ half4 main(float2 p) {
                        Dim state = TakeHazeState(Of DehazeState)(stateKey)
                        If state Is Nothing Then
                            Dim lowR = New Double(lw * lh - 1) {}, lowG = New Double(lw * lh - 1) {}, lowB = New Double(lw * lh - 1) {}
-                           If Not DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB) Then Return Nothing
-                           state = BuildDehazeState(lowR, lowG, lowB, lw, lh)
+                           Dim coverage = If(covered, New Double(lw * lh - 1) {}, Nothing)
+                           If Not If(covered, CoveredHazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, New Double(lw * lh - 1) {}, coverage),
+                                     DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB)) Then Return Nothing
+                           state = BuildDehazeState(lowR, lowG, lowB, lw, lh, coverage)
                            RememberHazeState(stateKey, state)
                        End If
                        Using tImage = SingleMapImage(DehazeTransmission(state, strength), lw, lh)
@@ -1867,18 +1870,7 @@ half4 main(float2 p) {
                            u("mode") = mode
                            u("size") = New Single() {image.Width, image.Height}
                            u("lowSize") = New Single() {lw, lh}
-                           Using cells = DrawInto(NewFloatSurface(gr, lw, lh), lw, lh, effect, u, ("src", image))
-                               If cells Is Nothing Then Return Nothing
-                               Dim values = New Single(lw * lh * 4 - 1) {}
-                               Dim handle = Runtime.InteropServices.GCHandle.Alloc(values, Runtime.InteropServices.GCHandleType.Pinned)
-                               Try
-                                   If Not cells.ReadPixels(New SKImageInfo(lw, lh, SKColorType.RgbaF32, SKAlphaType.Premul),
-                                                           handle.AddrOfPinnedObject(), lw * 16, 0, 0) Then Return Nothing
-                               Finally
-                                   handle.Free()
-                               End Try
-                               Return values
-                           End Using
+                           Return ReadHazeCells(gr, image, lw, lh, effect, u)
                        End Function
             Dim first = read(0.0F)
             Dim second = read(1.0F)
@@ -1896,6 +1888,23 @@ half4 main(float2 p) {
                 Next
             End If
             Return True
+        End Function
+
+        ''' <summary>Zeichnet ein Raster von Zellmitteln und liest es zurueck, vier Werte je Zelle.</summary>
+        Private Shared Function ReadHazeCells(gr As GRContext, image As SKImage, lw As Integer, lh As Integer,
+                                              effect As SKRuntimeEffect, u As SKRuntimeEffectUniforms) As Single()
+            Using cells = DrawInto(NewFloatSurface(gr, lw, lh), lw, lh, effect, u, ("src", image))
+                If cells Is Nothing Then Return Nothing
+                Dim values = New Single(lw * lh * 4 - 1) {}
+                Dim handle = Runtime.InteropServices.GCHandle.Alloc(values, Runtime.InteropServices.GCHandleType.Pinned)
+                Try
+                    If Not cells.ReadPixels(New SKImageInfo(lw, lh, SKColorType.RgbaF32, SKAlphaType.Premul),
+                                            handle.AddrOfPinnedObject(), lw * 16, 0, 0) Then Return Nothing
+                Finally
+                    handle.Free()
+                End Try
+                Return values
+            End Using
         End Function
 
         ' mode 0: Rot und Gruen, mode 1: Blau, mode 2: der kleinste Kanal; je als Mittel 0 bis 1,
@@ -3650,7 +3659,7 @@ half4 main(float2 p) {
         ''' Karte. Die Farbe des Schleiers je nach Fassung (<paramref name="hazeModel"/>) kommt aus
         ''' AddedHazeMap und geht als Uniform "veil" an den Shader.</summary>
         Private Shared Function HazeOnGpu(amount As Single, hazeModel As Integer,
-                                          Optional inputKey As String = Nothing) As Func(Of GRContext, SKImage, SKSurface)
+                                          Optional inputKey As String = Nothing, Optional covered As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(amount, -1, 1))))
             If strength <= 0.001 Then Return Nothing
             Dim stateKey = HazeStateKey(inputKey, "+", hazeModel, onGpu:=True)
@@ -3664,8 +3673,10 @@ half4 main(float2 p) {
                        If state Is Nothing Then
                            Dim lowR = New Double(count - 1) {}, lowG = New Double(count - 1) {}, lowB = New Double(count - 1) {}
                            Dim lowOwn = New Double(count - 1) {}
-                           If Not DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, lowOwn) Then Return Nothing
-                           state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel)
+                           Dim coverage = If(covered, New Double(count - 1) {}, Nothing)
+                           If Not If(covered, CoveredHazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, lowOwn, coverage),
+                                     DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, lowOwn)) Then Return Nothing
+                           state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, coverage)
                            RememberHazeState(stateKey, state)
                        End If
                        Using mapImage = SingleMapImage(state.Map, state.Width, state.Height)

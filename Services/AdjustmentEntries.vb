@@ -353,7 +353,8 @@ Namespace Services
         Private Shared Function TouchesTransparentEdge(entry As AdjustmentEntry) As Boolean
             Return entry IsNot Nothing AndAlso Not entry.IsFrame AndAlso
                    entry.Fields.Any(Function(f) f = "Clarity" OrElse f = "Structure" OrElse f = "Sharpness" OrElse
-                                                f = "NoiseReduction" OrElse f = "FarbrauschGrob")
+                                                f = "NoiseReduction" OrElse f = "FarbrauschGrob" OrElse
+                                                f = "Haze" OrElse f = "DustScratches")
         End Function
 
         ''' <summary>Die Felder, an denen die Fassung des Restores der Tonstufe haengt

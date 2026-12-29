@@ -1057,8 +1057,10 @@ Namespace Services
         ''' Die Karte (wo Dunst liegt, wie hell das Dunstlicht ist) entsteht wie in der Vorschau
         ''' aus den Zellmitteln eines 8-Bit-Abbilds: sie ist eine Messung am Bild, und ueber ein
         ''' ganzes Feld gemittelt aendert die Tiefe daran nichts. Tief gerechnet wird, was danach
-        ''' je Bildpunkt geschieht. <paramref name="hazeModel"/> wie bei ApplyHaze.</summary>
-        Private Shared Function ApplyHazeDeep(deep As SKBitmap, amount As Single, hazeModel As Integer) As SKBitmap
+        ''' je Bildpunkt geschieht. <paramref name="hazeModel"/> und <paramref name="covered"/> wie bei
+        ''' ApplyHaze.</summary>
+        Private Shared Function ApplyHazeDeep(deep As SKBitmap, amount As Single, hazeModel As Integer,
+                                              Optional covered As Boolean = False) As SKBitmap
             Dim signed = Clamp(amount, -1, 1)
             If Math.Abs(signed) <= 0.001F Then Return Nothing
             Dim strength = Math.Abs(CDbl(signed))
@@ -1069,13 +1071,18 @@ Namespace Services
             Dim lw, lh As Integer
             Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
             Dim lowOwn As Double() = Nothing
-            HazeCellMeans(PlanesToBytes(source, dithered:=True), width * 4, 0, 1, 2, 3, width, height, lw, lh, lowR, lowG, lowB, lowOwn)
+            Dim coverage As Double() = Nothing
+            If covered Then
+                CoveredHazeCellMeans(PlanesToBytes(source, dithered:=True), width * 4, 0, 1, 2, 3, width, height, lw, lh, lowR, lowG, lowB, lowOwn, coverage)
+            Else
+                HazeCellMeans(PlanesToBytes(source, dithered:=True), width * 4, 0, 1, 2, 3, width, height, lw, lh, lowR, lowG, lowB, lowOwn)
+            End If
 
             If signed > 0 Then
                 ' Dunst hinzufuegen, wie ApplyAddedHaze.
                 Dim veil As Double() = Nothing
                 Dim lightFactor As Double
-                Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, veil, lightFactor)
+                Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, veil, lightFactor, coverage)
                 Dim amountPow = Math.Pow(strength, AddedHazeExponent)
                 Dim back = Function(u As Double) CSng(Math.Pow(Math.Max(0.0, Math.Min(1.0, u)), 1.0 / AddedHazePower) * 255.0)
                 Parallel.For(0, height,
@@ -1107,7 +1114,7 @@ Namespace Services
 
             ' Dunst entfernen, wie ApplyDehaze.
             Dim atmR, atmG, atmB As Double
-            Dim transmission = DehazeTransmission(lowR, lowG, lowB, lw, lh, strength, atmR, atmG, atmB)
+            Dim transmission = DehazeTransmission(lowR, lowG, lowB, lw, lh, strength, atmR, atmG, atmB, coverage)
             Dim floor = 1.0 - (1.0 - DehazeDarkeningFloor) * strength
             Dim blackPoint = DehazeBlackPoint * strength
             Parallel.For(0, height,
