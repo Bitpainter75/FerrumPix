@@ -651,7 +651,9 @@ Namespace Services
                                                     Optional workingFull As SKBitmap = Nothing,
                                                     Optional preserveMetadata As Boolean = False,
                                                     Optional developRaw As Boolean = True,
-                                                    Optional outcome As SaveOutcome = Nothing) As Boolean
+                                                    Optional outcome As SaveOutcome = Nothing,
+                                                    Optional metadataParts As SavedMetadataParts? = Nothing,
+                                                    Optional copyrightText As String = "") As Boolean
             If outcome IsNot Nothing Then outcome.WrittenBitDepth = 8
             ResetDeepLossNote()
             If String.IsNullOrWhiteSpace(targetPath) OrElse adj Is Nothing Then
@@ -665,7 +667,7 @@ Namespace Services
                 If source Is Nothing Then Return False
                 Try
                     Return ExportLayeredPsdDeepCore(targetPath, sourcePath, adj, renderAdj, source, workingFull IsNot Nothing,
-                                                    preserveMetadata, developRaw, outcome)
+                                                    preserveMetadata, developRaw, outcome, metadataParts, copyrightText)
                 Finally
                     SweepDeepCompanions()
                 End Try
@@ -675,7 +677,8 @@ Namespace Services
         Private Shared Function ExportLayeredPsdDeepCore(targetPath As String, sourcePath As String, adj As ImageAdjustments,
                                                          renderAdj As ImageAdjustments, source As SKBitmap,
                                                          isWorkingImage As Boolean, preserveMetadata As Boolean,
-                                                         developRaw As Boolean, outcome As SaveOutcome) As Boolean
+                                                         developRaw As Boolean, outcome As SaveOutcome,
+                                                         metadataParts As SavedMetadataParts?, copyrightText As String) As Boolean
             Using sourceBitmap = source, sourceDeep = DeepGuard(source)
                 If Not isWorkingImage Then
                     AttachDeepRawSource(source, sourcePath, adj, developRaw)
@@ -703,7 +706,8 @@ Namespace Services
                             $"PSD mit 16 Bit verlangt, die Kette hat kein tiefes Bild geliefert, gespeichert mit 8 Bit target={IO.Path.GetFileName(targetPath)}")
                     End If
                     Dim ok = ExportLayeredPsd(targetPath, composite, background, adj, sourcePath, preserveMetadata,
-                                              If(deepOk, deepComposite, Nothing), If(deepOk, deepBackground, Nothing))
+                                              If(deepOk, deepComposite, Nothing), If(deepOk, deepBackground, Nothing),
+                                              metadataParts, copyrightText)
                     If ok AndAlso deepOk AndAlso outcome IsNot Nothing Then outcome.WrittenBitDepth = 16
                     Return ok
                 Finally

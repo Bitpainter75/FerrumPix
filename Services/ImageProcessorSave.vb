@@ -74,8 +74,10 @@ Namespace Services
         ''' beschreiben lässt (siehe <see cref="BuildPsdTextBlock"/>), sonst ebenfalls als Bild.
         '''
         ''' Aus <paramref name="sourcePath"/> kommen die Aufloesung (immer, sie ist eine Eigenschaft
-        ''' des Bilds) und mit <paramref name="preserveMetadata"/> das XMP-Paket, so wie die anderen
-        ''' Speicherwege die Aufnahmedaten uebernehmen.</summary>
+        ''' des Bilds) und die Angaben, die auch ein JPEG derselben Quelle bekaeme, als XMP und IPTC
+        ''' (ImageProcessorPsdMetadata.vb). <paramref name="preserveMetadata"/>,
+        ''' <paramref name="metadataParts"/> und <paramref name="copyrightText"/> bedeuten dasselbe wie
+        ''' bei SaveImage.</summary>
         ''' <param name="deepComposite">Das Gesamtbild mit 16 Bit je Kanal. Mit ihm entsteht eine
         ''' Datei mit 16 Bit (PsdWriterService.Save); <paramref name="deepBackground"/> ist dann
         ''' die unterste Ebene in 16 Bit. Die Objektebenen entstehen wie sonst und werden beim
@@ -85,7 +87,9 @@ Namespace Services
                                                 Optional sourcePath As String = Nothing,
                                                 Optional preserveMetadata As Boolean = False,
                                                 Optional deepComposite As SKBitmap = Nothing,
-                                                Optional deepBackground As SKBitmap = Nothing) As Boolean
+                                                Optional deepBackground As SKBitmap = Nothing,
+                                                Optional metadataParts As SavedMetadataParts? = Nothing,
+                                                Optional copyrightText As String = "") As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse composite Is Nothing Then Return False
 
             Dim layers As New List(Of PsdWriterService.PsdLayerInput)()
@@ -240,7 +244,8 @@ Namespace Services
                 ' doppelt (Belichtung +1 wuerde +2, der Beschnitt schnitte zweimal), denn das
                 ' Grundbild des Rezeptwegs IST diese unterste Ebene.
                 Dim roundtrip = BuildPsdRoundtripRecipe(adj)
-                Dim sourceXmp As Byte() = If(preserveMetadata, ReadSourceXmpForPsd(sourcePath), Nothing)
+                Dim metadata = BuildPsdMetadata(sourcePath, preserveMetadata, metadataParts, copyrightText)
+                Dim sourceXmp = metadata.Xmp
                 If sourceXmp IsNot Nothing Then
                     ' Gesichtsrahmen auf das exportierte Bild umrechnen, wie beim Speichern.
                     Dim uprightWidth = If(adj IsNot Nothing AndAlso adj.SourceWidthPixels > 0, adj.SourceWidthPixels, width)
@@ -252,7 +257,8 @@ Namespace Services
                                              If(roundtrip Is Nothing, Nothing, PsdRecipeService.Build(roundtrip)),
                                              ReadSourceResolutionDpi(sourcePath),
                                              sourceXmp,
-                                             deepComposite)
+                                             deepComposite,
+                                             iptc:=metadata.Iptc)
             Finally
                 ' Nur die selbst erzeugten Objektebenen freigeben - Hintergrund und Gesamtbild
                 ' gehören dem Aufrufer und werden hier nur gelesen. Die Maskenraster entstehen
@@ -320,18 +326,6 @@ Namespace Services
         Private Shared Function PlausibleDpi(value As Double) As Double
             If Double.IsNaN(value) OrElse value < 1 OrElse value > 30000 Then Return 0
             Return Math.Round(value, 2)
-        End Function
-
-        ''' <summary>Das XMP-Paket der Quelle fuer den PSD-Export, oder Nothing. Bei einer PSD aus
-        ''' Ressource 1060, sonst ueber denselben Weg wie die anderen Speicherformate. Die
-        ''' Farbangaben darin werden entfernt: das Ziel ist sRGB und traegt sein eigenes Profil.</summary>
-        Private Shared Function ReadSourceXmpForPsd(sourcePath As String) As Byte()
-            If String.IsNullOrWhiteSpace(sourcePath) OrElse Not File.Exists(sourcePath) Then Return Nothing
-            Dim xmp = If(PsdPreviewService.IsSupportedPsd(sourcePath),
-                         PsdPreviewService.ReadResourceFromFile(sourcePath, 1060),
-                         ExtractXmpBytes(sourcePath))
-            If xmp Is Nothing OrElse xmp.Length = 0 Then Return Nothing
-            Return If(StripXmpColorFields(xmp), xmp)
         End Function
 
         ''' <summary>Zieht die Gruppenklammern nach, bis die offene Kette der gewünschten entspricht.
@@ -1291,8 +1285,7 @@ Namespace Services
                     ' Die Schalter "Uebernehmen" des Dialogs. Ohne sie (Speichern ueber das Original,
                     ' Ueberschreiben im Stapel, Wege ohne Dialog) wie vorher: mit den Aufnahmedaten
                     ' Stichwoerter und Beschreibung, sonst nichts, und nichts wird entfernt.
-                    Dim parts = If(metadataParts, If(preserveMetadata, SavedMetadataParts.Keywords Or SavedMetadataParts.Description,
-                                                     SavedMetadataParts.None))
+                    Dim parts = EffectiveMetadataParts(metadataParts, preserveMetadata)
                     ' Die Stichwoerter aus dem Katalog, ebenfalls NACH dem Kopieren der
                     ' Metadaten. Ob und wohin, sagt die Einstellung (ApplyCatalogKeywords).
                     If (parts And SavedMetadataParts.Keywords) <> 0 AndAlso Not isPdf AndAlso Not isFpxTarget Then ApplyCatalogKeywords(sourcePath, targetPath)

@@ -48,6 +48,10 @@
 
 ### Fixes
 
+- **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
+  in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
+  as well.
+
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
   after changing the sort order or a filter could show the pictures of the folder you had just left.
 
