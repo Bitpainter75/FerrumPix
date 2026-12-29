@@ -994,7 +994,7 @@ half4 main(float2 p) {
         ''' <summary>ApplyImageBlur: der Weichzeichner des Panels, Rand fortgesetzt.</summary>
         Private Shared Function ImageBlurOnGpu(source As SKBitmap, amount As Single) As Func(Of GRContext, SKImage, SKSurface)
             Dim a = Clamp(amount, 0, 1)
-            Dim sigma = Math.Min(source.Width, source.Height) * ImageBlurSigmaShare * a * a
+            Dim sigma = BlurReferenceEdge(source.Width, source.Height) * ImageBlurSigmaShare * a * a
             ' Unter einem halben Punkt laesst der Prozessor das Bild stehen; die Kopie tut dasselbe.
             If sigma < 0.5F Then sigma = 0
             If Not RasterBlurSupported(sigma) Then Return Nothing
@@ -2095,14 +2095,15 @@ half4 main(float2 p) {
                                                angleDegrees As Single, focus As Single, transition As Single) As Func(Of GRContext, SKImage, SKSurface)
             Dim a = Clamp(amount, 0, 1)
             Dim w = source.Width, h = source.Height
-            Dim sigma = Math.Min(w, h) * TiltShiftSigmaShare * a
+            Dim area = StageRect(w, h)
+            Dim sigma = Math.Min(area.Width, area.Height) * TiltShiftSigmaShare * a
             If a <= 0 OrElse sigma < 0.5F Then Return Nothing
             If Not RasterBlurSupported(sigma) Then Return Nothing
             Dim theta = Clamp(angleDegrees, -90, 90) * CSng(Math.PI) / 180.0F
             Dim nx = CSng(Math.Sin(theta)), ny = CSng(Math.Cos(theta))
-            Dim extent = Math.Max(1.0F, Math.Abs(w * nx) + Math.Abs(h * ny))
-            Dim cx = w * Clamp(centerXPercent, 0, 100) / 100.0F
-            Dim cy = h * Clamp(centerYPercent, 0, 100) / 100.0F
+            Dim extent = Math.Max(1.0F, Math.Abs(area.Width * nx) + Math.Abs(area.Height * ny))
+            Dim cx = area.Left + area.Width * Clamp(centerXPercent, 0, 100) / 100.0F
+            Dim cy = area.Top + area.Height * Clamp(centerYPercent, 0, 100) / 100.0F
             Dim halfBand = Clamp(focus, 0, 100) / 100.0F * 0.5F
             Dim ramp = Math.Max(0.01F, Clamp(transition, 0, 100) / 100.0F * 0.5F)
             Dim midSigma = sigma * TiltShiftMidShare
@@ -3139,24 +3140,26 @@ float noiseValue(half2 t) {
                                                colorAmount As Single,
                                                Optional fields As Func(Of NoiseFieldStore) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             If Clamp(amount, 0, 1) <= 0 OrElse Not GpuStageAllowed(GpuStageGrain) Then Return Nothing
+            ' Der Rahmen eines Objekts gehoert zum rufenden Faden, gerechnet wird auf dem der Karte.
+            Dim frame = _objectFrame
             Return Function(gr, image)
                        Dim w = image.Width, h = image.Height
                        Dim store = If(fields Is Nothing, _noiseFields, fields())
-                       Dim plan = GrainFilmPlanFor(w, h, amount, sizeAmount, freqAmount, colorAmount)
+                       Dim plan = WithFrameOnThisThread(frame, Function() GrainFilmPlanOfStage(w, h, amount, sizeAmount, freqAmount, colorAmount))
                        Dim spacing = plan.Spacing
                        Dim lattice = Function(fieldSpacing As Double, firstSeed As UInteger, secondSeed As UInteger, kind As String) As SKImage
                                          Dim starts As Integer() = Nothing, weights As Single() = Nothing
-                                         Dim nx As Integer, ny As Integer
-                                         GrainFilmAxis(w, fieldSpacing, starts, weights, nx)
-                                         GrainFilmAxis(h, fieldSpacing, starts, weights, ny)
-                                         Dim key = $"{nx}x{ny}:{firstSeed}:{secondSeed}"
+                                         Dim nx As Integer, ny As Integer, firstX As Integer, firstY As Integer
+                                         GrainFilmAxis(w, fieldSpacing, starts, weights, nx, plan.OriginX, firstX)
+                                         GrainFilmAxis(h, fieldSpacing, starts, weights, ny, plan.OriginY, firstY)
+                                         Dim key = $"{nx}x{ny}:{firstX},{firstY}:{firstSeed}:{secondSeed}"
                                          ' Werte bis 3: geviertelt, damit sie in die Festkommatextur passen.
                                          Return store.TextureFor(gr, kind, key,
                                              Function() NoisePairImage(nx, ny,
                                                  Sub(j, first, second)
                                                      For i = 0 To nx - 1
-                                                         first(i) = GrainFilmNode(i, j, firstSeed) / 4.0
-                                                         second(i) = If(secondSeed = 0UI, 0.0, GrainFilmNode(i, j, secondSeed) / 4.0)
+                                                         first(i) = GrainFilmNode(firstX + i, firstY + j, firstSeed) / 4.0
+                                                         second(i) = If(secondSeed = 0UI, 0.0, GrainFilmNode(firstX + i, firstY + j, secondSeed) / 4.0)
                                                      Next
                                                  End Sub))
                                      End Function
@@ -3168,6 +3171,7 @@ float noiseValue(half2 t) {
                        Dim u = New SKRuntimeEffectUniforms(effect)
                        u("spacing1") = CSng(spacing)
                        u("spacing2") = CSng(spacing * 2.0)
+                       u("origin") = New Single() {plan.OriginX, plan.OriginY}
                        u("amplitude") = CSng(plan.Amplitude)
                        u("firstWeight") = CSng(plan.FirstWeight)
                        u("secondWeight") = CSng(plan.SecondWeight)
@@ -3189,6 +3193,7 @@ uniform shader latB;
 uniform shader latC;
 uniform float spacing1;
 uniform float spacing2;
+uniform float2 origin;
 uniform float amplitude;
 uniform float firstWeight;
 uniform float secondWeight;
@@ -3221,7 +3226,12 @@ half4 latticeAt(int which, float2 q) {
 }
 // Die beiden Felder einer Textur an der Stelle p: Summe ueber vier mal vier Gitterpunkte.
 float2 fieldPair(int which, float2 p, float spacing) {
-    float2 start = float2(axisStart(p.x, spacing), axisStart(p.y, spacing));
+    // Die Textur beginnt beim ersten Gitterpunkt, den das Bild braucht.
+    float2 first = float2(axisStart(0.5 - origin.x, spacing), axisStart(0.5 - origin.y, spacing));
+    // Ab 512 kommt p nicht mehr genau als Mitte an, und nach dem Abziehen fiele es unter die
+    // Schwelle in axisStart; ohne Versatz bleibt die Rechnung, wie sie war.
+    if (origin.x != 0.0 || origin.y != 0.0) p = floor(p) + 0.5 - origin;
+    float2 start = float2(axisStart(p.x, spacing), axisStart(p.y, spacing)) - first;
     float4 wx = axisWeights(p.x, spacing);
     float4 wy = axisWeights(p.y, spacing);
     float2 sum = float2(0.0);
@@ -3685,11 +3695,12 @@ half4 main(float2 p) {
             If source.ColorType <> SKColorType.Bgra8888 Then Return Nothing
             Dim strength = Clamp(Math.Abs(amount), 0, 1.5)
             If strength <= 0 Then Return Nothing
-            Dim cx = source.Width * Clamp(centerXPercent, 0, 100) / 100.0F
-            Dim cy = source.Height * Clamp(centerYPercent, 0, 100) / 100.0F
+            Dim area = StageRect(source.Width, source.Height)
+            Dim cx = area.Left + area.Width * Clamp(centerXPercent, 0, 100) / 100.0F
+            Dim cy = area.Top + area.Height * Clamp(centerYPercent, 0, 100) / 100.0F
             Dim roundedness = Clamp(roundness, -100, 100) / 100.0F
-            Dim radiusX = source.Width * (0.52F - Math.Min(0, roundedness) * 0.18F)
-            Dim radiusY = source.Height * (0.52F + Math.Max(0, roundedness) * 0.18F)
+            Dim radiusX = area.Width * (0.52F - Math.Min(0, roundedness) * 0.18F)
+            Dim radiusY = area.Height * (0.52F + Math.Max(0, roundedness) * 0.18F)
             Dim inner = 0.2F + Clamp(transition, 0, 100) / 100.0F * 0.55F
             Dim softness = 0.04F + Clamp(feather, 0, 100) / 100.0F * 0.42F
             Dim edgeAlpha = If(amount > 0, 255.0F, 220.0F) * strength

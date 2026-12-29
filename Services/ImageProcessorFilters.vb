@@ -4261,7 +4261,7 @@ Namespace Services
         Private Shared Function ApplyImageBlur(source As SKBitmap, amount As Single) As SKBitmap
             Dim a = Clamp(amount, 0, 1)
             If a <= 0 Then Return source
-            Dim sigma = Math.Min(source.Width, source.Height) * ImageBlurSigmaShare * a * a
+            Dim sigma = BlurReferenceEdge(source.Width, source.Height) * ImageBlurSigmaShare * a * a
             ' Unter einem halben Punkt rechnet Skia nichts Sichtbares, das Bild bliebe gleich.
             If sigma < 0.5F Then Return source
             Dim result = New SKBitmap(source.Width, source.Height, source.ColorType, source.AlphaType)
@@ -4297,14 +4297,15 @@ Namespace Services
             Dim a = Clamp(amount, 0, 1)
             If a <= 0 Then Return source
             Dim w = source.Width, h = source.Height
-            Dim sigma = Math.Min(w, h) * TiltShiftSigmaShare * a
+            Dim area = StageRect(w, h)
+            Dim sigma = Math.Min(area.Width, area.Height) * TiltShiftSigmaShare * a
             If sigma < 0.5F Then Return source
 
             Dim theta = Clamp(angleDegrees, -90, 90) * CSng(Math.PI) / 180.0F
             Dim nx = CSng(Math.Sin(theta)), ny = CSng(Math.Cos(theta))
-            Dim extent = Math.Max(1.0F, Math.Abs(w * nx) + Math.Abs(h * ny))
-            Dim cx = w * Clamp(centerXPercent, 0, 100) / 100.0F
-            Dim cy = h * Clamp(centerYPercent, 0, 100) / 100.0F
+            Dim extent = Math.Max(1.0F, Math.Abs(area.Width * nx) + Math.Abs(area.Height * ny))
+            Dim cx = area.Left + area.Width * Clamp(centerXPercent, 0, 100) / 100.0F
+            Dim cy = area.Top + area.Height * Clamp(centerYPercent, 0, 100) / 100.0F
             Dim half = Clamp(focus, 0, 100) / 100.0F * 0.5F
             Dim ramp = Math.Max(0.01F, Clamp(transition, 0, 100) / 100.0F * 0.5F)
 
@@ -4827,11 +4828,12 @@ Namespace Services
 
             Dim result = CloneBitmap(source)
 
-            Dim cx = source.Width * Clamp(centerXPercent, 0, 100) / 100.0F
-            Dim cy = source.Height * Clamp(centerYPercent, 0, 100) / 100.0F
+            Dim area = StageRect(source.Width, source.Height)
+            Dim cx = area.Left + area.Width * Clamp(centerXPercent, 0, 100) / 100.0F
+            Dim cy = area.Top + area.Height * Clamp(centerYPercent, 0, 100) / 100.0F
             Dim roundedness = Clamp(roundness, -100, 100) / 100.0F
-            Dim radiusX = source.Width * (0.52F - Math.Min(0, roundedness) * 0.18F)
-            Dim radiusY = source.Height * (0.52F + Math.Max(0, roundedness) * 0.18F)
+            Dim radiusX = area.Width * (0.52F - Math.Min(0, roundedness) * 0.18F)
+            Dim radiusY = area.Height * (0.52F + Math.Max(0, roundedness) * 0.18F)
             Dim inner = 0.2F + Clamp(transition, 0, 100) / 100.0F * 0.55F
             Dim softness = 0.04F + Clamp(feather, 0, 100) / 100.0F * 0.42F
             Dim edgeAlpha = If(amount > 0, 255.0F, 220.0F) * strength
@@ -4958,6 +4960,9 @@ Namespace Services
             ''' <summary>Anteil der Farbfelder und der Ausgleich auf gleiche Gesamtstaerke.</summary>
             Public ColorMix As Double
             Public ColorNorm As Double
+            ''' <summary>Wo das Feld beginnt, in Bildpunkten: die Ecke des Objekts, sonst die des Bildes.</summary>
+            Public OriginX As Integer
+            Public OriginY As Integer
             ''' <summary>Gewicht der Farbfelder (Mittelung der ersten Lage).</summary>
             Public ColorWeight As Double
             ''' <summary>Die Felder in dieser Reihenfolge: erste Lage, zweite Lage (bei Rauheit), dann
@@ -5012,12 +5017,25 @@ Namespace Services
             Return plan
         End Function
 
+        ''' <summary>Der Plan fuer ein Bild dieser Groesse; an einem Objekt nach dem Bild, in dem es liegt,
+        ''' und an der Ecke des Objekts verankert (ObjectFrame).</summary>
+        Private Shared Function GrainFilmPlanOfStage(width As Integer, height As Integer, amount As Single, sizeAmount As Single,
+                                                     freqAmount As Single, colorAmount As Single) As GrainFilmPlan
+            Dim frame = ObjectFrameFor(width, height)
+            If frame Is Nothing Then Return GrainFilmPlanFor(width, height, amount, sizeAmount, freqAmount, colorAmount)
+            Dim plan = GrainFilmPlanFor(frame.SceneShortEdge, frame.SceneShortEdge, amount, sizeAmount, freqAmount, colorAmount)
+            plan.OriginX = CInt(Math.Round(frame.Rect.Left))
+            plan.OriginY = CInt(Math.Round(frame.Rect.Top))
+            Return plan
+        End Function
+
         ''' <summary>Ein Gitterwert: drei gleichverteilte Zehn-Bit-Werte aus einem Ortshash, summiert und
-        ''' auf eine Streuung von 1 gebracht (Bereich -3 bis 3). Indizes ab 0. Gerechnet in ULong und
+        ''' auf eine Streuung von 1 gebracht (Bereich -3 bis 3). Indizes auch unter 0 (Rand links und ueber
+        ''' einem Objekt). Gerechnet in ULong und
         ''' nach jedem Schritt auf 32 Bit maskiert: VB prueft Ueberlaeufe.</summary>
         Friend Shared Function GrainFilmNode(i As Integer, j As Integer, seed As UInteger) As Single
-            Dim h As ULong = (CULng(CUInt(i)) * 2654435761UL) And &HFFFFFFFFUL
-            h = h Xor ((CULng(CUInt(j)) * 2246822519UL) And &HFFFFFFFFUL) Xor CULng(seed)
+            Dim h As ULong = (CULng(CLng(i) And &HFFFFFFFFL) * 2654435761UL) And &HFFFFFFFFUL
+            h = h Xor ((CULng(CLng(j) And &HFFFFFFFFL) * 2246822519UL) And &HFFFFFFFFUL) Xor CULng(seed)
             h = ((h Xor (h >> 16)) * 2246822519UL) And &HFFFFFFFFUL
             h = ((h Xor (h >> 13)) * 3266489917UL) And &HFFFFFFFFUL
             h = h Xor (h >> 16)
@@ -5026,19 +5044,21 @@ Namespace Services
         End Function
 
         ''' <summary>Die Abtastung eines Feldes entlang einer Achse: je Stelle der erste der vier
-        ''' Gitterpunkte (Index ab 0) und vier Gewichte, schon auf eine Streuung von 1 gebracht.
+        ''' Gitterpunkte (Index ab <paramref name="first"/>) und vier Gewichte, schon auf eine Streuung von 1 gebracht.
         ''' Ab einem Gitterabstand von einem Punkt liegt Gitterpunkt i bei i mal Abstand (Mitte des
         ''' Bildpunkts x bei x + 0,5); darunter liegt je Bildpunkt ein Gitterpunkt, und die Gewichte
         ''' mischen den ungeglaetteten Wert mit dem Anteil 1 - Abstand dazu.</summary>
         Friend Shared Sub GrainFilmAxis(count As Integer, spacing As Double, ByRef starts As Integer(),
-                                        ByRef weights As Single(), ByRef nodes As Integer)
+                                        ByRef weights As Single(), ByRef nodes As Integer,
+                                        origin As Integer, ByRef first As Integer)
             starts = New Integer(count - 1) {}
             weights = New Single(count * 4 - 1) {}
             Dim fine = spacing < 1.0
             Dim beta = If(fine, 1.0 - spacing, 0.0)
             For x = 0 To count - 1
-                Dim u = If(fine, CDbl(x), (x + 0.5) / spacing)
+                Dim u = If(fine, CDbl(x - origin), (x - origin + 0.5) / spacing)
                 Dim i0 = CInt(Math.Floor(u))
+                If x = 0 Then first = i0
                 Dim t = u - i0
                 Dim t2 = t * t, t3 = t2 * t
                 Dim w0 = (1.0 - t) * (1.0 - t) * (1.0 - t) / 6.0
@@ -5047,7 +5067,7 @@ Namespace Services
                 Dim w3 = t3 / 6.0
                 w0 *= 1.0 - beta : w1 = w1 * (1.0 - beta) + beta : w2 *= 1.0 - beta : w3 *= 1.0 - beta
                 Dim norm = 1.0 / Math.Sqrt(w0 * w0 + w1 * w1 + w2 * w2 + w3 * w3)
-                starts(x) = i0
+                starts(x) = i0 - first
                 weights(x * 4) = CSng(w0 * norm) : weights(x * 4 + 1) = CSng(w1 * norm)
                 weights(x * 4 + 2) = CSng(w2 * norm) : weights(x * 4 + 3) = CSng(w3 * norm)
             Next
@@ -5066,10 +5086,11 @@ Namespace Services
             Dim xStarts = New Integer(fieldCount - 1)() {}, xWeights = New Single(fieldCount - 1)() {}
             Dim yStarts = New Integer(fieldCount - 1)() {}, yWeights = New Single(fieldCount - 1)() {}
             Dim columns = New Integer(fieldCount - 1) {}
+            Dim firstColumns = New Integer(fieldCount - 1) {}, firstRows = New Integer(fieldCount - 1) {}
             For f = 0 To fieldCount - 1
                 Dim rowsUnused As Integer
-                GrainFilmAxis(width, plan.Fields(f).Spacing, xStarts(f), xWeights(f), columns(f))
-                GrainFilmAxis(height, plan.Fields(f).Spacing, yStarts(f), yWeights(f), rowsUnused)
+                GrainFilmAxis(width, plan.Fields(f).Spacing, xStarts(f), xWeights(f), columns(f), plan.OriginX, firstColumns(f))
+                GrainFilmAxis(height, plan.Fields(f).Spacing, yStarts(f), yWeights(f), rowsUnused, plan.OriginY, firstRows(f))
             Next
             Dim bandCount = (height + BandRows - 1) \ BandRows
             Dim band = Sub(b As Integer)
@@ -5091,7 +5112,7 @@ Namespace Services
                                For j = jLo To jHi
                                    Dim offset = (j - jLo) * nx
                                    For i = 0 To nx - 1
-                                       lattice(offset + i) = GrainFilmNode(i, j, seed)
+                                       lattice(offset + i) = GrainFilmNode(firstColumns(f) + i, firstRows(f) + j, seed)
                                    Next
                                Next
                                lattices(f) = lattice
@@ -5205,7 +5226,7 @@ Namespace Services
             dstBuf = PlanePool(Of Byte).Rent(sLen)
             If stride <> source.Width * 4 Then Array.Clear(dstBuf, 0, sLen)
             Dim w = source.Width, h = source.Height
-            Dim plan = GrainFilmPlanFor(w, h, amount, sizeAmount, freqAmount, colorAmount)
+            Dim plan = GrainFilmPlanOfStage(w, h, amount, sizeAmount, freqAmount, colorAmount)
             Dim amplitude = CSng(plan.Amplitude)
             Dim sourceBytes = srcBuf, targetBytes = dstBuf
             ForEachGrainFilmRow(w, h, plan,

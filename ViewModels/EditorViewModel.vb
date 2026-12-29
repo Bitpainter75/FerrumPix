@@ -28398,7 +28398,9 @@ Namespace ViewModels
             ' (ImageAdjustments.MixerMatters).
             adj.MixerVersion = If(adj.MixerMatters(), _mixerVersion, 0)
             ' Ebenso die Fassung der Raender zur Transparenz (ImageAdjustments.TransparentEdgeMatters).
-            adj.TransparentEdgeModel = If(adj.TransparentEdgeMatters(), _transparentEdgeModel, 0)
+            ' Bedienen die Regler ein Objekt, haengt sie an weiteren (ImageAdjustments.ObjectFrameMatters).
+            adj.TransparentEdgeModel = If(adj.TransparentEdgeMatters() OrElse (IsObjectAdjustModeActive() AndAlso adj.ObjectFrameMatters()),
+                                          _transparentEdgeModel, 0)
 
             ' Editor-Arbeitsmodus: Objekt-Layer werden als UI-Overlays gezeichnet und bleiben aus dem
             ' teuren Pixel-Preview-Render heraus. Pinsel/Radierer bleiben vorerst in der Pixelpipeline,
@@ -29936,6 +29938,11 @@ Namespace ViewModels
             If loadedMixer.HasValue Then _mixerVersion = loadedMixer.Value
             ' Ebenso die Fassung der Raender zur Transparenz.
             Dim loadedTransparentEdge = ImageAdjustments.TransparentEdgeModelOfImage(adj)
+            ' Kommen gerade die Werte eines Objekts in die Regler, gilt dessen Fassung.
+            If _objectAdjustSwapInProgress AndAlso IsObjectAdjustModeActive() Then
+                Dim ofObject = ImageAdjustments.TransparentEdgeModelOfObject(adj)
+                If ofObject.HasValue Then loadedTransparentEdge = ofObject
+            End If
             If loadedTransparentEdge.HasValue Then _transparentEdgeModel = loadedTransparentEdge.Value
             _shadowsLevel = adj.ShadowsLevel
             _midtones = adj.MidtonesStops()

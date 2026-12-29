@@ -2653,6 +2653,8 @@ Namespace Services
             If HasObjectAdjustments(annotation) OrElse Not IsNormalAnnotationBlendMode(annotation.BlendMode) Then
                 effectPad = Math.Max(effectPad, 24.0F)
             End If
+            ' Weichzeichnen und Tilt-Shift tragen auch Schatten und Gluehen weiter nach aussen.
+            effectPad += AnnotationBlurReach(annotation, Math.Min(rect.Width, rect.Height) + 2.0F * effectPad)
 
             rect.Inflate(effectPad, effectPad)
             If HasWarp(annotation) Then rect = WarpedAnnotationBounds(annotation, frame, rect, sourceWidth, sourceHeight)
@@ -3099,19 +3101,24 @@ Namespace Services
         ''' Anpassungen (der Objekt-Bitmap-Cache). ObjectX und ObjectY geben dann die Lage des
         ''' Objektrechtecks im verzerrten Bitmap an.
         '''
+        ''' <paramref name="sceneShortEdge"/>: kurze Kante des Bildes im Massstab von
+        ''' <paramref name="pixelWidth"/>, fuer die Korngroesse der eigenen Anpassungen (ObjectFrame).
+        '''
         ''' Diese Huelle ist der Messpunkt um ein einzelnes Objekt, wie es der Kompositor des Editors
         ''' zeichnet; gerechnet wird in <see cref="RenderAnnotationOverlaySkCore"/>.</summary>
         Public Shared Function RenderAnnotationOverlaySk(annotation As ImageAnnotation, pixelWidth As Integer, pixelHeight As Integer,
                                                          Optional maxRenderDimension As Single = MaxOverlayRenderDim,
                                                          Optional measureClip As SKPoint() = Nothing,
-                                                         Optional applyOwnWarp As Boolean = False) As AnnotationOverlaySkRender
+                                                         Optional applyOwnWarp As Boolean = False,
+                                                         Optional sceneShortEdge As Integer = 0) As AnnotationOverlaySkRender
             Return PerformanceTraceService.Measure("Objekte: einzelnes Objekt zeichnen",
-                Function() RenderAnnotationOverlaySkCore(annotation, pixelWidth, pixelHeight, maxRenderDimension, measureClip, applyOwnWarp))
+                Function() RenderAnnotationOverlaySkCore(annotation, pixelWidth, pixelHeight, maxRenderDimension, measureClip, applyOwnWarp,
+                                                         sceneShortEdge))
         End Function
 
         Private Shared Function RenderAnnotationOverlaySkCore(annotation As ImageAnnotation, pixelWidth As Integer, pixelHeight As Integer,
                                                               maxRenderDimension As Single, measureClip As SKPoint(),
-                                                              applyOwnWarp As Boolean) As AnnotationOverlaySkRender
+                                                              applyOwnWarp As Boolean, sceneShortEdge As Integer) As AnnotationOverlaySkRender
             If annotation Is Nothing Then Return Nothing
             Dim layout = ComputeOverlayLayout(annotation, pixelWidth, pixelHeight, maxRenderDimension)
             Dim renderAnnotation = layout.RenderAnnotation
@@ -3191,16 +3198,20 @@ Namespace Services
 
             If HasObjectAdjustments(renderAnnotation) Then
                 Dim objectAdj = renderAnnotation.Adjustments.ExtractPixelAdjustments()
-                Dim layerWidth = bitmap.Width
-                Dim layerHeight = bitmap.Height
-                objectAdj.SourceWidthPixels = layerWidth
-                objectAdj.SourceHeightPixels = layerHeight
+                ' Weichzeichnen und Tilt-Shift laufen ueber das Objekt hinaus und brauchen dort Platz.
+                Dim blurMargin = If(objectAdj.UsesObjectFrameModel1(), ObjectBlurReach(objectAdj, Math.Min(bitmap.Width, bitmap.Height)), 0)
+                If blurMargin > 0 Then
+                    Dim widened = WithEmptyMargin(bitmap, blurMargin)
+                    bitmap.Dispose()
+                    bitmap = widened
+                    objectX += blurMargin
+                    objectY += blurMargin
+                End If
+                Dim measureMask = RasterizeMeasureClip(measureClip, bitmap.Width, bitmap.Height, objectX, objectY, renderScale)
                 ' Bezug der oertlichen Lichter und Tiefen ist das Objektrechteck, wie im Bildrender
                 ' (DrawAnnotationViaLayer), nicht dieses Bitmap samt Effektrand.
-                Dim layerBitmap = bitmap
-                Dim measureMask = RasterizeMeasureClip(measureClip, layerWidth, layerHeight, objectX, objectY, renderScale)
-                Dim processed = WithLocalToneReference(Math.Max(objW, objH),
-                    Function() WithToneMeasureMask(measureMask, layerWidth, layerHeight, Function() ProcessBitmapBase(layerBitmap, objectAdj)))
+                Dim processed = ProcessObjectLayer(bitmap, objectAdj, SKRect.Create(objectX, objectY, objW, objH),
+                                                   sceneShortEdge * CDbl(renderScale), measureMask)
                 If Not Object.ReferenceEquals(processed, bitmap) Then bitmap.Dispose()
                 bitmap = processed
             End If
@@ -4456,6 +4467,8 @@ Namespace Services
             ' Lesen Stufen dieses Laufs ihre Nachbarn und hat das Bild Transparenz, rechnen sie in der
             ' Fassung 1 auf einem aufgefuellten Bild (ImageProcessorTransparentEdge.vb).
             Dim fillArea = NeedsTransparentEdgeFill(session, processed, owned, adj)
+            Dim objectFrame = ObjectFrameFor(processed.Width, processed.Height)
+            If objectFrame IsNot Nothing Then objectFrame.CoveredShortEdge = If(fillArea.IsEmpty, 0.0, fillArea.ShortEdge)
 
             ' "weich" steht im selben Select Case wie die 15 Farbpresets, ist aber als einziges KEINE
             ' Punktoperation, sondern eine echte räumliche Unschärfe. BuildFilterPresetMatrix liefert
@@ -4547,6 +4560,7 @@ Namespace Services
                 processed = RunDetailStage(session, processed, owned, "Pixel: Weichzeichnen", ImageBlurOnGpu(processed, adj.Blur / 100.0F),
                                            Function(s) ApplyImageBlur(s, adj.Blur / 100.0F),
                                            Function(d) ApplyImageBlurDeep(d, adj.Blur / 100.0F))
+                fillArea = AreaAfterBlur(fillArea, adj, processed.Width, processed.Height)
             End If
             ' Die beiden Seiten desselben Panel-Reglers: Minus glaettet die Farbanteile, Plus faerbt
             ' sie ein. Getrennte Felder, weil nur die Reduzierung eine Entsprechung in den Presets hat
@@ -4569,9 +4583,12 @@ Namespace Services
             End If
             If adj.DustScratches <> 0 Then
                 ' Auch das Hinzufuegen: gezeichnet wird sonst ins Leere, und die Deckkraft aendert sich.
+                ' Es rechnet auf dem ganzen Bild statt auf dem Ausschnitt: Zahl und Lage der Koerner folgen aus
+                ' der Groesse, und auf dem Ausschnitt spraenge das Muster, sobald daneben etwas dazukommt.
                 processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Staub/Kratzer", DustScratchesOnGpu(processed, adj.DustScratches / 100.0F),
                                            Function(s) ApplyDustScratches(s, adj.DustScratches / 100.0F),
-                                           Function(d) ApplyDustScratchesDeep(d, adj.DustScratches / 100.0F))
+                                           Function(d) ApplyDustScratchesDeep(d, adj.DustScratches / 100.0F),
+                                           onCrop:=adj.DustScratches < 0)
             End If
             If adj.Glow <> 0 Then
                 processed = RunDetailStage(session, processed, owned, "Pixel: Gluehen", GlowOnGpu(adj.Glow / 100.0F),
