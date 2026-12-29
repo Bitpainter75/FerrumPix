@@ -3130,6 +3130,23 @@ Namespace Services
         ''' Rezept mitbringt; die Ebene schaerft mit dem des Grundrezepts.</summary>
         Public Sub AdoptImageRecipeVersions(image As ImageAdjustments)
             If image Is Nothing Then Return
+            AdoptToneVersions(image)
+            ColorNoiseModel = If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
+            HazeModel = If(Haze > 0, If(HazeModelOfImage(image), CurrentHazeModel), 0)
+            GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
+            SharpenDeconvolutionModel = If(SharpenMethod = SharpenMethod.Deconvolution,
+                                           If(SharpenDeconvolutionModelOfImage(image), CurrentSharpenDeconvolutionModel), 0)
+            SharpenNoiseThreshold = If(Sharpness > 0, image.SharpenNoiseThreshold, 0)
+            ' Die Fassung der Schwelle kommt mit ihr aus dem Grundrezept.
+            SharpenNoiseThresholdModel = If(SharpenNoiseThreshold > 0, image.SharpenNoiseThresholdModel, 0)
+        End Sub
+
+        ''' <summary>Der Teil von <see cref="AdoptImageRecipeVersions"/> fuer Licht, Kurven und
+        ''' Farbmischer. Mit dem Stand eines Rezepts VOR einer Aenderung ist es dieselbe Regel, nach der
+        ''' der Editor seine Regler fuehrt: was dort oder in einer Maskenebene schon wirkte, behaelt seine
+        ''' Fassung, was neu dazukommt, traegt die aktuelle (ImageProcessor.WriteAutoAdjustResult).</summary>
+        Public Sub AdoptToneVersions(image As ImageAdjustments)
+            If image Is Nothing Then Return
             ToneRuleVersion = If(ToneRuleMatters(), If(ToneRuleVersionOfImage(image), CurrentToneRuleVersion), 0)
             ContrastPivotVersion = If(ContrastPivotMatters(), If(ContrastPivotVersionOfImage(image), CurrentContrastPivotVersion), 0)
             HighlightsShapeVersion = If(HighlightsShapeMatters(), If(HighlightsShapeVersionOfImage(image), CurrentHighlightsShapeVersion), 0)
@@ -3143,14 +3160,6 @@ Namespace Services
             ExposureShapeVersion = If(ExposureShapeMatters(), If(ExposureShapeVersionOfImage(image), CurrentExposureShapeVersion), 0)
             ToneRestoreVersion =If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
             MixerVersion = If(MixerMatters(), If(MixerVersionOfImage(image), CurrentMixerVersion), 0)
-            ColorNoiseModel =If(ColorNoiseReduction > 0, If(ColorNoiseModelOfImage(image), CurrentColorNoiseModel), 0)
-            HazeModel = If(Haze > 0, If(HazeModelOfImage(image), CurrentHazeModel), 0)
-            GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
-            SharpenDeconvolutionModel = If(SharpenMethod = SharpenMethod.Deconvolution,
-                                           If(SharpenDeconvolutionModelOfImage(image), CurrentSharpenDeconvolutionModel), 0)
-            SharpenNoiseThreshold = If(Sharpness > 0, image.SharpenNoiseThreshold, 0)
-            ' Die Fassung der Schwelle kommt mit ihr aus dem Grundrezept.
-            SharpenNoiseThresholdModel = If(SharpenNoiseThreshold > 0, image.SharpenNoiseThresholdModel, 0)
         End Sub
 
         ''' <summary>Gleicht nach dem Laden die Fassungen aller Maskenebenen an die des Bildes an

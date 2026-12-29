@@ -65,6 +65,10 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **Automatic enhancement gives the same result for several pictures as in the editor.** Applied to a selection or during
+  an export, it now sets the same values as *Auto* in the editor. Pictures can look a little different than before; in
+  RAW files that already had their own white balance, it is now adjusted too.
+
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 

@@ -357,6 +357,39 @@ Namespace Services
             Return ((pointUv.U - iso.U) * iso.Du + (pointUv.V - iso.V) * iso.Dv) * TintScale
         End Function
 
+        ''' <summary>Die Temperatur einer Aufnahme, aus ihrem Anker (Farbort des Aufnahmelichts)
+        ''' zurueckgerechnet. Ohne Anker D65.</summary>
+        Public Shared Function CaptureKelvinOf(anchorX As Double, anchorY As Double) As Double
+            If anchorX <= 0.0 OrElse anchorY <= 0.0 Then Return CaptureWhiteBalanceService.ReferenceKelvin
+            Return KelvinOf(New WhitePoint(anchorX, anchorY))
+        End Function
+
+        ''' <summary>Die Toenung einer Aufnahme: wie weit ihr Anker quer zur Kurve liegt, in
+        ''' Reglerpunkten. Nur das Paar mit <see cref="CaptureKelvinOf"/> trifft den Anker. Ohne Anker 0.</summary>
+        Public Shared Function CaptureTintOf(anchorX As Double, anchorY As Double) As Double
+            If anchorX <= 0.0 OrElse anchorY <= 0.0 Then Return 0.0
+            Return TintPointsOf(New WhitePoint(anchorX, anchorY), CaptureKelvinOf(anchorX, anchorY))
+        End Function
+
+        ''' <summary>Rechnet einen relativen Versatz in mired in eine absolute Kelvin-Zahl um, bezogen
+        ''' auf <paramref name="anchorKelvin"/>. Vorzeichen wie am Regler: positiv ist waermer, weil
+        ''' hoehere Kelvin niedrigere mired haben.</summary>
+        Public Shared Function MiredShiftToKelvin(anchorKelvin As Double, miredShift As Double) As Double
+            If miredShift = 0.0 Then Return anchorKelvin
+            Dim mired = 1000000.0 / anchorKelvin - miredShift
+            If mired <= 1.0 Then Return MaxKelvin
+            Return Math.Max(MinKelvin, Math.Min(MaxKelvin, 1000000.0 / mired))
+        End Function
+
+        ''' <summary>Kelvin-Zahl und Toenung, wie sie im Rezept stehen: faellt das Paar auf die Aufnahme,
+        ''' 0/0, also "wie aufgenommen" ohne jede Rechnung; sonst beide absolut.</summary>
+        Public Shared Function RecipePairOf(anchorX As Double, anchorY As Double,
+                                            kelvin As Double, tintPoints As Double) As (Kelvin As Double, Tint As Double)
+            If Math.Abs(kelvin - CaptureKelvinOf(anchorX, anchorY)) < 1.0 AndAlso
+               Math.Abs(tintPoints - CaptureTintOf(anchorX, anchorY)) < 0.05 Then Return (0.0, 0.0)
+            Return (kelvin, tintPoints)
+        End Function
+
         ''' <summary>Matrix mal Vektor, beides mit drei Gliedern.</summary>
         Private Shared Function ApplyMatrix(m As Double(), v As Double()) As Double()
             Return New Double(2) {

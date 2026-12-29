@@ -73,6 +73,10 @@ Namespace Services
         Public Shared Sub ApplyTo(adj As ImageAdjustments, dngPath As String, image As LinearDngImage, Optional region As SKRect? = Nothing)
             If adj Is Nothing OrElse String.IsNullOrWhiteSpace(dngPath) Then Return
             Dim editor = adj.Clone()
+            ' Gemessen wird die DNG ohne Belichtung und mit dem Knie ab Werk, auch wenn das Rezept schon
+            ' Belichtung oder Lichter traegt: beide setzt erst diese Klasse.
+            editor.Exposure = 0.0F
+            editor.Highlights = 0.0F
             ImageProcessor.ApplyAutoAdjustmentsTo(editor, dngPath, region)
             Dim autoExposure = editor.Exposure
             Dim ownHighlights = adj.Highlights

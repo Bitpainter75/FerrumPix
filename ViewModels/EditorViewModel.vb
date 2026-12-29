@@ -1570,6 +1570,8 @@ Namespace ViewModels
         ' Das gilt fuer den Prozessorweg. Rechnet die Kette auf der Karte, waehlt
         ' PreviewSizePolicy die Groesse je Bild (EditorViewModelPreviewSize.vb).
         Private Shared _previewMaxDimensionResolved As Integer = 0
+        ''' Die Kante, solange kein Bildschirm bekannt ist.
+        Private Const PreviewMaxDimensionWithoutScreen As Integer = 3072
         ''' <summary>Breite und Hoehe des groessten Bildschirms in Bildpunkten, 0 unbekannt. Gesetzt
         ''' zusammen mit <see cref="PreviewMaxDimension"/>.</summary>
         Private Shared _previewScreenWidth As Integer = 0
@@ -1578,7 +1580,7 @@ Namespace ViewModels
         Private Shared ReadOnly Property PreviewMaxDimension As Integer
             Get
                 If _previewMaxDimensionResolved > 0 Then Return _previewMaxDimensionResolved
-                Dim resolved = 3072
+                Dim resolved = PreviewMaxDimensionWithoutScreen
                 Try
                     Dim lifetime = TryCast(Avalonia.Application.Current?.ApplicationLifetime,
                                            Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)
@@ -2720,7 +2722,8 @@ Namespace ViewModels
         ''' Regler, die der Nutzer auch von Hand bedient - er kann jeden davon hinterher nachziehen,
         ''' sieht in den Panels, was passiert ist, und ein einziges Rückgängig nimmt alles zusammen
         ''' zurück. Gemessen wird das UNBEARBEITETE Bild, die Werte sind absolut: zweimal „Auto" ergibt
-        ''' dasselbe wie einmal.</summary>
+        ''' dasselbe wie einmal. Der Stapel schreibt dieselben Regler nach derselben Regel ins Rezept
+        ''' (ImageProcessor.WriteAutoAdjustResult); aendert sich hier etwas, dort mitziehen.</summary>
         ''' Zustand der Automatik: die Werte VOR dem Knopfdruck und die, die sie gesetzt hat. Nur damit
         ''' kann der Zurücksetzen-Knopf der Filter-Gruppe „Auto" wieder herausnehmen, ohne die übrige
         ''' Bearbeitung anzufassen (siehe RevertAutoAdjustInternal).
@@ -2849,6 +2852,9 @@ Namespace ViewModels
                     ' misst das unbearbeitete Bild, ihr Wert ist ein Versatz zu ihr.
                     SetAbsoluteWhiteBalance(MiredShiftToKelvin(measured.Temperature),
                                             CaptureTint() + measured.Tint, Nothing)
+                    ' Ein alter relativer Versatz im Rezept wirkte bei "wie aufgenommen" sonst weiter.
+                    _temperature = 0
+                    _tint = 0
                 Else
                     Temperature = measured.Temperature
                     Tint = measured.Tint
@@ -7375,12 +7381,9 @@ Namespace ViewModels
         ''' <paramref name="undoName"/> Nothing heisst: der Aufrufer hat den Verlaufsschritt schon
         ''' angelegt.</summary>
         Private Function SetAbsoluteWhiteBalance(kelvin As Double, tintPoints As Double, undoName As String) As Boolean
-            Dim newKelvin = kelvin
-            Dim newTint = tintPoints
-            If Math.Abs(kelvin - CaptureKelvin()) < 1.0 AndAlso Math.Abs(tintPoints - CaptureTint()) < 0.05 Then
-                newKelvin = 0.0
-                newTint = 0.0
-            End If
+            Dim pair = WhiteBalanceAdaptation.RecipePairOf(_whiteBalanceAnchorX, _whiteBalanceAnchorY, kelvin, tintPoints)
+            Dim newKelvin = pair.Kelvin
+            Dim newTint = pair.Tint
             If Math.Abs(_whiteBalanceKelvin - newKelvin) < 0.0001 AndAlso Math.Abs(_whiteBalanceKelvinTint - newTint) < 0.0001 Then
                 Return False
             End If
@@ -7401,65 +7404,28 @@ Namespace ViewModels
         ''' NACH dem Anwenden eines gespeicherten Rezepts aufgerufen, nicht davor: ein Rezept
         ''' bringt seinen Anker selbst mit, und der gespeicherte gilt.
         '''
-        ''' EIN VORHANDENES REZEPT MIT MODELL 1 BLEIBT BEI MODELL 1. Dessen Reglerwert bedeutet nur
-        ''' in der alten Rechnung das, was der Nutzer beim Speichern gesehen hat; ihn umzudeuten
-        ''' würde die Bearbeitung verändern, ohne dass jemand etwas angefasst hat. Das neue Modell
-        ''' bekommen deshalb nur Bilder ohne Weißabgleich-Vorgeschichte.
+        ''' Die Regel selbst steht in <see cref="CaptureWhiteBalanceService.EnsureAnchor"/>.
         '''
         ''' Kostet gemessen unter einer Millisekunde, weil dafür im Regelfall kein Entpacken nötig
         ''' ist - der Aufruf darf also im Öffnungsweg stehen. Die Formate, die dafür entpackt werden,
         ''' hat das Öffnen vorher im Hintergrund vorbereitet (PrepareCaptureColorFactsAsync); hier
         ''' kommt dann das Gemerkte, ohne Warten an der Decode-Schleuse.</summary>
         Private Sub EnsureCaptureWhiteBalanceAnchor(path As String)
-            If _whiteBalanceModel = 1 Then Return
-            If _whiteBalanceAnchorX > 0.0 AndAlso _whiteBalanceAnchorY > 0.0 Then
-                If _whiteBalanceModel < 2 Then _whiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
-                ' Modell 3 rechnet nur dann anders als 4, wenn Weissabgleich oder Kalibrierung
-                ' verstellt sind. Sonst gleich auf 4, damit eine spaetere Aenderung schon im neuen
-                ' Modell landet.
-                If _whiteBalanceModel = 3 AndAlso _whiteBalanceKelvin = 0.0 AndAlso _whiteBalanceKelvinTint = 0.0 AndAlso
-                   _temperature = 0.0 AndAlso _tint = 0.0 AndAlso _calibrationRedHue = 0 AndAlso
-                   _calibrationRedSaturation = 0 AndAlso _calibrationGreenHue = 0 AndAlso
-                   _calibrationGreenSaturation = 0 AndAlso _calibrationBlueHue = 0 AndAlso
-                   _calibrationBlueSaturation = 0 Then
-                    _whiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
-                End If
-                Dim whiteBalanceUntouched = _whiteBalanceKelvin = 0.0 AndAlso _whiteBalanceKelvinTint = 0.0 AndAlso
-                                            _temperature = 0.0 AndAlso _tint = 0.0
-                ' Modell 4 rechnet nur dann anders als 5, wenn der Weissabgleich verstellt ist
-                ' (und nur bei Daten mit eingerechnetem Abgleich). Sonst gleich auf 5, wie oben.
-                If _whiteBalanceModel = 4 AndAlso whiteBalanceUntouched Then
-                    _whiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
-                End If
-                ' Die Kamera der zwei Kameramatrizen nachtragen, wenn das Rezept sie noch nicht
-                ' kennt, aber nur solange am Weissabgleich nichts verstellt ist: sonst sähe eine
-                ' gespeicherte Bearbeitung danach anders aus. Und nur, wenn der Anker derselbe ist.
-                ' Ebenso den eingerechneten Abgleich der Datei (WhiteBalanceBakedGains); er wirkt
-                ' erst mit einem eigenen Weissabgleich.
-                If whiteBalanceUntouched AndAlso (String.IsNullOrEmpty(_whiteBalanceCamera) OrElse
-                                                 String.IsNullOrEmpty(_whiteBalanceBakedGains)) Then
-                    Dim known = CaptureWhiteBalanceService.ForRawFile(path)
-                    If known IsNot Nothing AndAlso String.IsNullOrEmpty(_whiteBalanceCamera) AndAlso
-                       Math.Abs(known.X - _whiteBalanceAnchorX) < 0.000001 AndAlso
-                       Math.Abs(known.Y - _whiteBalanceAnchorY) < 0.000001 Then
-                        _whiteBalanceCamera = known.Camera
-                    End If
-                    If known IsNot Nothing AndAlso String.IsNullOrEmpty(_whiteBalanceBakedGains) AndAlso
-                       Not String.IsNullOrEmpty(_whiteBalanceCamera) Then
-                        _whiteBalanceBakedGains = known.BakedGains
-                    End If
-                End If
-                RaiseWhiteBalanceModeChanged()
-                Return
-            End If
-
-            Dim capture = CaptureWhiteBalanceService.ForRawFile(path)
-            If capture Is Nothing Then Return
-            _whiteBalanceAnchorX = capture.X
-            _whiteBalanceAnchorY = capture.Y
-            _whiteBalanceCamera = capture.Camera
-            _whiteBalanceBakedGains = capture.BakedGains
-            _whiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
+            Dim adj As New ImageAdjustments With {
+                .WhiteBalanceModel = _whiteBalanceModel,
+                .WhiteBalanceAnchorX = _whiteBalanceAnchorX, .WhiteBalanceAnchorY = _whiteBalanceAnchorY,
+                .WhiteBalanceCamera = _whiteBalanceCamera, .WhiteBalanceBakedGains = _whiteBalanceBakedGains,
+                .WhiteBalanceKelvin = _whiteBalanceKelvin, .WhiteBalanceKelvinTint = _whiteBalanceKelvinTint,
+                .Temperature = CSng(_temperature), .Tint = CSng(_tint),
+                .CalibrationRedHue = CSng(_calibrationRedHue), .CalibrationRedSaturation = CSng(_calibrationRedSaturation),
+                .CalibrationGreenHue = CSng(_calibrationGreenHue), .CalibrationGreenSaturation = CSng(_calibrationGreenSaturation),
+                .CalibrationBlueHue = CSng(_calibrationBlueHue), .CalibrationBlueSaturation = CSng(_calibrationBlueSaturation)}
+            If Not CaptureWhiteBalanceService.EnsureAnchor(adj, path) Then Return
+            _whiteBalanceModel = adj.WhiteBalanceModel
+            _whiteBalanceAnchorX = adj.WhiteBalanceAnchorX
+            _whiteBalanceAnchorY = adj.WhiteBalanceAnchorY
+            _whiteBalanceCamera = adj.WhiteBalanceCamera
+            _whiteBalanceBakedGains = adj.WhiteBalanceBakedGains
             RaiseWhiteBalanceModeChanged()
         End Sub
 
@@ -7477,12 +7443,7 @@ Namespace ViewModels
         ''' bezogen auf die Aufnahmetemperatur. Vorzeichen wie am Regler: positiv ist wärmer, weil
         ''' höhere Kelvin niedrigere mired haben.</summary>
         Private Function MiredShiftToKelvin(miredShift As Double) As Double
-            Dim anchorKelvin = CaptureKelvin()
-            If miredShift = 0.0 Then Return anchorKelvin
-            Dim mired = 1000000.0 / anchorKelvin - miredShift
-            If mired <= 1.0 Then Return WhiteBalanceAdaptation.MaxKelvin
-            Return Math.Max(WhiteBalanceAdaptation.MinKelvin,
-                            Math.Min(WhiteBalanceAdaptation.MaxKelvin, 1000000.0 / mired))
+            Return WhiteBalanceAdaptation.MiredShiftToKelvin(CaptureKelvin(), miredShift)
         End Function
 
         ''' <summary>Der Rückfallwert des Kelvin-Reglers: ein Doppelklick stellt „wie aufgenommen"
@@ -7502,17 +7463,14 @@ Namespace ViewModels
         ''' dann ist die Zahl allerdings nie sichtbar, weil die Kelvin-Zeile nur mit Anker
         ''' erscheint.</summary>
         Private Function CaptureKelvin() As Double
-            If _whiteBalanceAnchorX <= 0.0 OrElse _whiteBalanceAnchorY <= 0.0 Then Return 6504.0
-            ' Dieselbe Umkehrung wie CaptureTint: nur das Paar aus beiden trifft den Anker.
-            Return WhiteBalanceAdaptation.KelvinOf(New WhitePoint(_whiteBalanceAnchorX, _whiteBalanceAnchorY))
+            Return WhiteBalanceAdaptation.CaptureKelvinOf(_whiteBalanceAnchorX, _whiteBalanceAnchorY)
         End Function
 
         ''' <summary>Die Tönung der Aufnahme: wie weit der Anker quer zur Kurve liegt, in
         ''' Reglerpunkten. Kaum eine Aufnahme liegt genau auf der Kurve; gemessen lagen Kameras
         ''' zwischen -32 und +47 Punkten. Ohne Anker 0.</summary>
         Private Function CaptureTint() As Double
-            If _whiteBalanceAnchorX <= 0.0 OrElse _whiteBalanceAnchorY <= 0.0 Then Return 0.0
-            Return WhiteBalanceAdaptation.TintPointsOf(New WhitePoint(_whiteBalanceAnchorX, _whiteBalanceAnchorY), CaptureKelvin())
+            Return WhiteBalanceAdaptation.CaptureTintOf(_whiteBalanceAnchorX, _whiteBalanceAnchorY)
         End Function
 
         ''' <summary>Der Rückfall des Tönungsreglers, aus demselben Grund gebunden wie

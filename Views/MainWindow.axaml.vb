@@ -82,6 +82,7 @@ Namespace Views
             ' sich beim Rollen als hakende Bildlaufleiste zeigt.
             AddHandler Loaded, Sub(s, e) Services.PerformanceTraceService.StartUiThreadWatchdog()
             AddHandler Opened, Sub(s, e) RestoreWindowPlacement()
+            AddHandler Opened, Sub(s, e) EditorViewModel.ReadScreenForPreviewSize()
             AddHandler Opened, Sub(s, e) ShowSetupAssistantOnFirstStart()
             AddHandler Opened, Sub(s, e) ReportFolderStartupNotices()
             ' Erst wenn das Fenster offen ist, gibt es eine Zeichenflaeche, an der ein Farbraum

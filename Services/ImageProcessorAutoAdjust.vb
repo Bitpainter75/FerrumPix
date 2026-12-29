@@ -132,84 +132,93 @@ Namespace Services
         ''' wie der Editor-Knopf "Automatische Bildverbesserung" und schreibt die gemessenen Werte
         ''' als ABSOLUTE Reglerwerte in die uebergebenen Anpassungen. Bewusst pro Bild aufzurufen -
         ''' die Messung des einen Bildes taugt nicht als Vorlage fuer ein anderes. Ohne Messung
-        ''' (Datei nicht lesbar, neutrales Bild) bleiben die Anpassungen unveraendert.
+        ''' (Datei nicht lesbar) bleiben die Anpassungen unveraendert.
+        ''' <paramref name="developRaw"/>: wird die RAW ausgegeben, wie LibRaw sie entwickelt? Sonst
+        ''' misst die Automatik die eingebettete Vorschau, aus der die Ausgabe dann entsteht.
+        ''' <paramref name="previewEdge"/>: laengste Kante des Messbilds zu Breite und Hoehe. Der Stapel
+        ''' gibt die der Editorvorschau mit (EditorViewModel.AutoMeasureEdge): Perzentile an einem
+        ''' verkleinerten Bild weichen sonst um einen oder zwei Reglerpunkte ab. Ohne das volle Bild.
         ''' <paramref name="region"/> (Anteile 0 bis 1 des Bildes) misst nur diesen Ausschnitt, etwa den
         ''' gemeinsamen Bereich eines zusammengefuegten Ergebnisses; ohne das ganze Bild.</summary>
-        Public Shared Sub ApplyAutoAdjustmentsTo(adj As ImageAdjustments, sourcePath As String, Optional region As SKRect? = Nothing)
+        Public Shared Sub ApplyAutoAdjustmentsTo(adj As ImageAdjustments, sourcePath As String, Optional region As SKRect? = Nothing,
+                                                 Optional developRaw As Boolean = True,
+                                                 Optional previewEdge As Func(Of Integer, Integer, Integer) = Nothing)
             If adj Is Nothing OrElse String.IsNullOrWhiteSpace(sourcePath) Then Return
+            ' Der Stapel reicht auch den Schluessel einer Variante herein; gelesen wird die Datei.
+            sourcePath = VariantKey.FileOf(sourcePath)
             ' DecodeForOutput statt DecodeOriented: .fpx-Projekte muessen aus Basisbild + Rezept
             ' gerendert werden - DecodeOriented reicht das ZIP an den Codec weiter und liefert
             ' Nothing, die Messung waere fuer Projektdateien still ausgefallen.
-            ' Ohne .fpx derselbe Decode wie DecodeForOutput, nur mit der Auskunft, ob LibRaw die Datei
-            ' entwickelt hat: eine RAW bekommt die Belichtung nur dann in der RAW-Stufe. Springt die eingebettete Vorschau ein, rechnet die Ausgabe sie in der Kette,
-            ' und die Automatik muss ihre Werte fuer diesen Weg waehlen. Die Belichtung kommt hier
-            ' nicht mit, gemessen wird das Bild ohne sie.
             Dim isFpx = FpxService.IsFpx(sourcePath)
             Dim applied = 0.0
             Dim developed = False
             Dim throughRawStage = False
-            ' Ein Negativ im Modell 1 wird linear entwickelt (ImageAdjustments.NegativeDevelopsLinear),
-            ' gemessen wird an demselben Bild, auf dem die Umkehr rechnet.
-            Dim knee = If(adj.NegativeDevelopsLinear(), RawDecodeService.LinearToneKnee, RawDecodeService.HighlightRecoveryKnee)
-            ' Ohne die Objektivwahl des Rezepts, aber mit seiner Fassung der CHDK-Entwicklung
-            ' (ImageAdjustments.ChdkDevelopmentVersion): gemessen wird das Bild, auf dem die Regler
-            ' danach rechnen, und das haengt bei einer CHDK-DNG an der Fassung.
+            ' Entwickelt wird wie das Arbeitsbild des Editors: mit Objektiv, Kameraprofil,
+            ' Lichterrettung und der Belichtung, die im Rezept steht; die Messung rechnet sie heraus wie
+            ' dort. Nur das Entrauschen mit Modell bleibt weg, es liefe sonst fuer eine Messung.
+            ' <throughRawStage>: springt die eingebettete Vorschau ein, rechnet die Ausgabe die
+            ' Belichtung in der Kette, und die Automatik muss ihre Werte fuer diesen Weg waehlen.
+            Dim choice = LensChoiceFrom(adj)
+            choice.ModelDenoiseStrength = -1.0
             Using bmp = If(isFpx, DecodeForOutput(sourcePath),
-                           DecodeOrientedWithExposure(sourcePath, True, ChdkOnlyChoiceFrom(adj), True, 0.0, applied, developed,
-                                                      knee:=knee, rawStage:=throughRawStage))
+                           DecodeOrientedWithExposure(sourcePath, developRaw, choice, adj.RawHighlightRecovery, adj.RawExposureEv(),
+                                                      applied, developed, knee:=adj.RawHighlightKnee(), rawStage:=throughRawStage))
                 If bmp Is Nothing Then Return
                 ' Ein .fpx kommt hier schon fertig gerendert an, samt Umkehr aus seinem Rezept; ein
                 ' zweites Umkehren gaebe wieder das Negativ.
                 Dim rawStage = throughRawStage AndAlso adj.ExposureBelongsToRawStage()
                 Dim iso = If(isFpx, 0.0, AutoIsoOf(sourcePath))
-                Dim measured = bmp
                 Dim part = If(region.HasValue, RegionSubset(bmp, region.Value), Nothing)
-                If part IsNot Nothing Then measured = part
-                ' Die Fassung der Belichtung, mit der das Rezept danach rechnet, leitet die Messung
-                ' aus dem Rezept ab (AutoExposureShapeVersionFor); ob das Bild durch die RAW-Stufe kam,
-                ' weiss nur der Decode hier.
+                Dim whole = If(part, bmp)
+                Dim measured = whole
                 Dim r As AutoAdjustResult
                 Try
+                    If previewEdge IsNot Nothing Then measured = If(CreatePreviewWorkingBitmap(whole, previewEdge(whole.Width, whole.Height)), whole)
+                    ' Ob das Bild durch die RAW-Stufe kam und wie viel Belichtung darin steckt, weiss nur
+                    ' der Decode hier. Die Fassung der Belichtung leitet die Messung aus dem Rezept ab.
                     r = If(isFpx, AnalyzeAutoAdjustments(measured),
-                           AnalyzeAutoAdjustments(measured, adj, rawStage, iso, sourceFromRawStage:=throughRawStage))
+                           AnalyzeAutoAdjustments(measured, WithExposureInSource(adj, applied, throughRawStage), rawStage, iso,
+                                                  AutoExposureShapeVersionFor(adj), sourceFromRawStage:=throughRawStage))
                 Finally
+                    If measured IsNot whole Then measured.Dispose()
                     part?.Dispose()
                 End Try
-                If Not r.HasMeasurement OrElse r.IsNeutral() Then Return
-                ' Die Messung rechnet in Double, die Regler sind Single. Das Verengen stand
-                ' vorher unsichtbar im Compiler; ausgeschrieben ist es nachvollziehbar.
-                Dim exposureMatteredBefore = adj.ExposureShapeMatters()
-                adj.Exposure = CSng(r.Exposure)
-                ' Belichtung neu gesetzt: eine neue Einstellung, also mit der aktuellen Fassung
-                ' (ImageAdjustments.ExposureShapeVersion). Die Automatik hat den Wert mit genau dieser
-                ' Fassung gewaehlt (AutoExposureShapeVersionFor).
-                If Not adj.ExposureShapeMatters() Then
-                    adj.ExposureShapeVersion = 0
-                ElseIf Not exposureMatteredBefore Then
-                    adj.ExposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
-                End If
-                adj.Contrast = CSng(r.Contrast)
-                Dim chromaVersionBefore = ImageAdjustments.HighlightsChromaVersionOfImage(adj)
-                adj.Highlights = CSng(r.Highlights)
-                ' Lichter neu gesenkt: eine neue Einstellung, also mit der aktuellen Fassung ihrer Buntheit.
-                ' Senkt schon eine Maskenebene die Lichter, gilt deren: die Ebenen rechnen mit der des Bildes.
-                adj.HighlightsChromaVersion = If(adj.HighlightsChromaMatters(),
-                                                 If(chromaVersionBefore, ImageAdjustments.CurrentHighlightsChromaVersion), 0)
-                adj.ShadowsLevel = CSng(r.ShadowsLevel)
-                ' Weiss und Schwarz ebenso: neu gesetzt mit der Fassung, mit der die Automatik geloest
-                ' hat, es sei denn, eine Maskenebene traegt schon eine.
-                Dim whitesVersionBefore = ImageAdjustments.WhitesShapeVersionOfImage(adj)
-                adj.Whites = CSng(r.Whites)
-                adj.WhitesShapeVersion = If(adj.WhitesShapeMatters(),
-                                            If(whitesVersionBefore, ImageAdjustments.CurrentWhitesShapeVersion), 0)
-                Dim blacksVersionBefore = ImageAdjustments.BlacksShapeVersionOfImage(adj)
-                adj.Blacks = CSng(r.Blacks)
-                adj.BlacksShapeVersion = If(adj.BlacksShapeMatters(),
-                                            If(blacksVersionBefore, ImageAdjustments.CurrentBlacksShapeVersion), 0)
-                adj.Vibrance = CSng(r.Vibrance)
+                If Not r.HasMeasurement Then Return
+                ' Der Aufnahme-Weisspunkt wie beim Oeffnen im Editor; die eingebettete Vorschau hat keinen.
+                If developed Then CaptureWhiteBalanceService.EnsureAnchor(adj, sourcePath)
+                WriteAutoAdjustResult(adj, r)
+            End Using
+        End Sub
+
+        ''' <summary>Schreibt die Werte der Automatik ins Rezept, wie der Knopf "Auto" im Editor sie an
+        ''' seine Regler gibt (EditorViewModel.ApplyAutoAdjustments): alle neun Regler, auch wenn die
+        ''' Messung 0 ergibt, der Weissabgleich mit Aufnahme-Anker als Kelvin-Zahl und Toenung, und die
+        ''' Fassungen nach der Regel der Sitzung (ImageAdjustments.AdoptToneVersions): was im Bild oder
+        ''' in einer Maskenebene schon wirkte, behaelt seine, was neu dazukommt, traegt die aktuelle.</summary>
+        Friend Shared Sub WriteAutoAdjustResult(adj As ImageAdjustments, r As AutoAdjustResult)
+            Dim before = adj.Clone()
+            ' Die Messung rechnet in Double, die Regler sind Single.
+            adj.Exposure = CSng(r.Exposure)
+            adj.Contrast = CSng(r.Contrast)
+            adj.Highlights = CSng(r.Highlights)
+            adj.ShadowsLevel = CSng(r.ShadowsLevel)
+            adj.Whites = CSng(r.Whites)
+            adj.Blacks = CSng(r.Blacks)
+            adj.Vibrance = CSng(r.Vibrance)
+            If adj.WhiteBalanceModel >= 2 AndAlso adj.WhiteBalanceAnchorX > 0.0 AndAlso adj.WhiteBalanceAnchorY > 0.0 Then
+                Dim x = adj.WhiteBalanceAnchorX, y = adj.WhiteBalanceAnchorY
+                Dim pair = WhiteBalanceAdaptation.RecipePairOf(x, y,
+                    WhiteBalanceAdaptation.MiredShiftToKelvin(WhiteBalanceAdaptation.CaptureKelvinOf(x, y), r.Temperature),
+                    WhiteBalanceAdaptation.CaptureTintOf(x, y) + r.Tint)
+                adj.WhiteBalanceKelvin = pair.Kelvin
+                adj.WhiteBalanceKelvinTint = pair.Tint
+                adj.Temperature = 0.0F
+                adj.Tint = 0.0F
+            Else
                 adj.Temperature = CSng(r.Temperature)
                 adj.Tint = CSng(r.Tint)
-            End Using
+            End If
+            adj.AdoptToneVersions(before)
         End Sub
 
         ''' <summary>Wie <see cref="AnalyzeAutoAdjustments(SKBitmap)"/>, aber bei einem Filmnegativ am
@@ -286,11 +295,10 @@ Namespace Services
         End Function
 
         ''' <summary>Die Fassung der Belichtung, mit der ein Rezept eine von der Automatik gesetzte
-        ''' Belichtung rechnet: wirkt sie darin schon (Belichtung ungleich 0), seine, sonst die aktuelle.
-        ''' Dieselbe Regel, nach der <see cref="ApplyAutoAdjustmentsTo"/> das Feld danach setzt.</summary>
+        ''' Belichtung rechnet: wirkt sie darin oder in einer Maskenebene schon, deren, sonst die aktuelle.
+        ''' Dieselbe Regel, nach der <see cref="WriteAutoAdjustResult"/> das Feld danach setzt.</summary>
         Friend Shared Function AutoExposureShapeVersionFor(adj As ImageAdjustments) As Integer
-            If adj IsNot Nothing AndAlso adj.ExposureShapeMatters() Then Return adj.ExposureShapeVersion
-            Return ImageAdjustments.CurrentExposureShapeVersion
+            Return If(ImageAdjustments.ExposureShapeVersionOfImage(adj), ImageAdjustments.CurrentExposureShapeVersion)
         End Function
 
         ''' <summary>Rechnet die Kette eine Belichtung, die die Automatik fuer <paramref name="adj"/>

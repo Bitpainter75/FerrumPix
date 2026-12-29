@@ -104,6 +104,65 @@ Namespace Services
                    adj.Temperature = 0.0F AndAlso adj.Tint = 0.0F
         End Function
 
+        ''' <summary>Trägt den Aufnahme-Weißpunkt der Datei ins Rezept ein, wenn sie einen hat und das
+        ''' Rezept noch keinen mitbringt. Der Editor ruft es beim Öffnen
+        ''' (EditorViewModel.EnsureCaptureWhiteBalanceAnchor), die Automatik im Stapel, bevor sie den
+        ''' Weißabgleich setzt (ImageProcessor.ApplyAutoAdjustmentsTo).
+        '''
+        ''' EIN VORHANDENES REZEPT MIT MODELL 1 BLEIBT BEI MODELL 1. Dessen Reglerwert bedeutet nur
+        ''' in der alten Rechnung das, was der Nutzer beim Speichern gesehen hat; ihn umzudeuten
+        ''' würde die Bearbeitung verändern, ohne dass jemand etwas angefasst hat. Das neue Modell
+        ''' bekommen deshalb nur Bilder ohne Weißabgleich-Vorgeschichte.</summary>
+        ''' <returns>True, wenn das Rezept jetzt einen Anker trägt und nicht im Modell 1 rechnet.</returns>
+        Public Shared Function EnsureAnchor(adj As ImageAdjustments, path As String) As Boolean
+            If adj Is Nothing OrElse adj.WhiteBalanceModel = 1 Then Return False
+            Dim current = ImageProcessor.CurrentWhiteBalanceModel
+            If adj.WhiteBalanceAnchorX > 0.0 AndAlso adj.WhiteBalanceAnchorY > 0.0 Then
+                If adj.WhiteBalanceModel < 2 Then adj.WhiteBalanceModel = current
+                Dim untouched = IsWhiteBalanceUntouched(adj)
+                ' Modell 3 rechnet nur dann anders als 4, wenn Weissabgleich oder Kalibrierung
+                ' verstellt sind. Sonst gleich auf 4, damit eine spaetere Aenderung schon im neuen
+                ' Modell landet.
+                If adj.WhiteBalanceModel = 3 AndAlso untouched AndAlso adj.CalibrationRedHue = 0 AndAlso
+                   adj.CalibrationRedSaturation = 0 AndAlso adj.CalibrationGreenHue = 0 AndAlso
+                   adj.CalibrationGreenSaturation = 0 AndAlso adj.CalibrationBlueHue = 0 AndAlso
+                   adj.CalibrationBlueSaturation = 0 Then
+                    adj.WhiteBalanceModel = current
+                End If
+                ' Modell 4 rechnet nur dann anders als 5, wenn der Weissabgleich verstellt ist
+                ' (und nur bei Daten mit eingerechnetem Abgleich). Sonst gleich auf 5, wie oben.
+                If adj.WhiteBalanceModel = 4 AndAlso untouched Then adj.WhiteBalanceModel = current
+                ' Die Kamera der zwei Kameramatrizen nachtragen, wenn das Rezept sie noch nicht
+                ' kennt, aber nur solange am Weissabgleich nichts verstellt ist: sonst sähe eine
+                ' gespeicherte Bearbeitung danach anders aus. Und nur, wenn der Anker derselbe ist.
+                ' Ebenso den eingerechneten Abgleich der Datei (WhiteBalanceBakedGains); er wirkt
+                ' erst mit einem eigenen Weissabgleich.
+                If untouched AndAlso (String.IsNullOrEmpty(adj.WhiteBalanceCamera) OrElse
+                                      String.IsNullOrEmpty(adj.WhiteBalanceBakedGains)) Then
+                    Dim known = ForRawFile(path)
+                    If known IsNot Nothing AndAlso String.IsNullOrEmpty(adj.WhiteBalanceCamera) AndAlso
+                       Math.Abs(known.X - adj.WhiteBalanceAnchorX) < 0.000001 AndAlso
+                       Math.Abs(known.Y - adj.WhiteBalanceAnchorY) < 0.000001 Then
+                        adj.WhiteBalanceCamera = known.Camera
+                    End If
+                    If known IsNot Nothing AndAlso String.IsNullOrEmpty(adj.WhiteBalanceBakedGains) AndAlso
+                       Not String.IsNullOrEmpty(adj.WhiteBalanceCamera) Then
+                        adj.WhiteBalanceBakedGains = known.BakedGains
+                    End If
+                End If
+                Return True
+            End If
+
+            Dim capture = ForRawFile(path)
+            If capture Is Nothing Then Return False
+            adj.WhiteBalanceAnchorX = capture.X
+            adj.WhiteBalanceAnchorY = capture.Y
+            adj.WhiteBalanceCamera = capture.Camera
+            adj.WhiteBalanceBakedGains = capture.BakedGains
+            adj.WhiteBalanceModel = current
+            Return True
+        End Function
+
         ''' <summary>Dieselbe Regel wie beim Öffnen im Editor (EditorViewModel.EnsureCaptureWhiteBalanceAnchor)
         ''' für die Wege, die einen Weißabgleich auf ein vorhandenes Rezept übertragen, ohne es im
         ''' Editor zu öffnen: Stapel und Einfügen aus Galerie und Betrachter.

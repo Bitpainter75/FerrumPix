@@ -16341,7 +16341,7 @@ Namespace ViewModels
                 Else
                     ImageProcessor.MeasureFilmNegativeGrayBalanceFor(measured, source)
                 End If
-                ImageProcessor.ApplyAutoAdjustmentsTo(measured, source)
+                ImageProcessor.ApplyAutoAdjustmentsTo(measured, source, previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
             End If
 
             ' Das Entrauschen als Einstellung der RAW-Stufe, wie der Knopf im Editor: ins Rezept
@@ -16372,7 +16372,7 @@ Namespace ViewModels
                                 ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
                             End If
                         End If
-                        If isAutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source)
+                        If isAutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
                     End If
                     ' Die gewaehlte Geometrie aus der Ablage, vor dem Rahmen: ein Objekt nimmt eine
                     ' uebertragene Perspektive mit, der mitgebrachte Rahmen gehoert dem Quellbild.
@@ -16970,7 +16970,7 @@ Namespace ViewModels
                              ' Graufarbausgleich einmal an diesem Bild, nicht der des Quellbilds.
                              adj.ForgetTransferredNegativeGrayBalance(adjustmentsTemplate)
                              ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
-                             If isAutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source)
+                             If isAutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
                              ' Das Entrauschen misst bei der Automatik JE BILD, und zwar erst im
                              ' Speicherweg am frisch entwickelten Bild - hier gibt es noch keine Pixel.
                              ' Fehlende Quelle: siehe ResizeImageItemsCoreAsync.
@@ -19373,7 +19373,7 @@ Namespace ViewModels
                                      If item IsNot Nothing AndAlso Not ImageAdjustments.IsFrameAnnotation(item) Then adj.Annotations.Add(item.Clone())
                                  Next
                              End If
-                             If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source)
+                             If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
                              If result.ResizeScalePercent > 0 Then
                                  Dim size = ImageProcessor.GetImageSize(source)
                                  If size.Width > 0 AndAlso size.Height > 0 Then

@@ -72,6 +72,20 @@ Namespace ViewModels
                                             _previewScreenWidth, _previewScreenHeight)
         End Function
 
+        ''' <summary>Die Kante, mit der der Editor ein Bild dieser Masse oeffnen wuerde, fuer die Automatik
+        ''' im Stapel (ImageProcessor.ApplyAutoAdjustmentsTo). Aus dem Hintergrund: den Bildschirm fragt
+        ''' sie nicht selbst, das macht <see cref="ReadScreenForPreviewSize"/> beim Oeffnen des Fensters.</summary>
+        Friend Shared Function AutoMeasureEdge(fullWidth As Integer, fullHeight As Integer) As Integer
+            Dim processorEdge = If(_previewMaxDimensionResolved > 0, _previewMaxDimensionResolved, PreviewMaxDimensionWithoutScreen)
+            Return ResolvePreviewSize(fullWidth, fullHeight, processorEdge, checkGpuFirst:=True).MaxDimension
+        End Function
+
+        ''' <summary>Liest die Masse des Bildschirms fuer die Groesse der Vorschau; auf dem Anzeigefaden,
+        ''' sobald das Fenster offen ist.</summary>
+        Friend Shared Sub ReadScreenForPreviewSize()
+            Dim ignored = PreviewMaxDimension
+        End Sub
+
         ''' <summary>Die laengste Kante, die CreatePreviewWorkingBitmap aus einem Bild dieser Masse mit
         ''' dieser Kante macht. Zwei Kanten mit demselben Ergebnis ergeben dieselbe Vorschau.</summary>
         Private Shared Function EffectivePreviewEdge(fullWidth As Integer, fullHeight As Integer, maxDimension As Integer) As Integer
