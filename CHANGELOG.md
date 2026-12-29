@@ -278,7 +278,8 @@
 - **ESC discards the drag you are in the middle of.** While you hold the mouse button in the editor, ESC now takes back
   exactly this drag, whether you are moving an object, painting, retouching, cropping, warping or drawing a selection
   or gradient. Before, half a stroke or a half drawn gradient could stay behind, or an object ended up apart from its
-  mask.
+  mask. In the workspace for HDR, focus stacking and panorama, ESC left the workspace in the middle of a drag; there too
+  it now takes back the drag first.
 
 - **The mask of a group moves with the group.** Moving, resizing, rotating or flipping a group left its mask where it
   was, also in groups from Photoshop and Affinity files. The mask of a single object now also follows it

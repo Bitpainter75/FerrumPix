@@ -41,6 +41,11 @@ Namespace Views
         Private _shapeViewport As Control
         ''' <summary>Die Flaeche, auf der gerade ein Griff eines Verlaufs gezogen wird.</summary>
         Private _handleViewport As Control
+        ''' <summary>Der Zeiger des laufenden Zugs, fuer die Freigabe des Fangs beim Abbruch.</summary>
+        Private _gesturePointer As IPointer
+        ''' <summary>ESC hat eben einen Zug verworfen und ist noch gedrueckt; die Wiederholungen der
+        ''' gehaltenen Taste verliessen sonst die Ansicht.</summary>
+        Private _escapeCancelledGesture As Boolean
 
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
@@ -446,6 +451,11 @@ Namespace Views
             Dim pressedProps = e.GetCurrentPoint(viewport).Properties
             If Not pressedProps.IsLeftButtonPressed AndAlso Not pressedProps.IsMiddleButtonPressed Then Return
             Me.Focus()
+            ' Eine zweite Taste waehrend eines Zugs beginnt keinen neuen Stand.
+            If Not IsDragRunning() Then
+                _gesturePointer = e.Pointer
+                _model.BeginGesture()
+            End If
             If pressedProps.IsMiddleButtonPressed Then
                 StartPan(viewport, e)
                 Return
@@ -638,20 +648,47 @@ Namespace Views
             Dim painted = _paintViewport IsNot Nothing
             Dim shaped = _shapeViewport IsNot Nothing
             Dim handled = _handleViewport IsNot Nothing
-            Dim active = painted OrElse shaped OrElse handled OrElse _splitterViewport IsNot Nothing OrElse
-                         _cropViewport IsNot Nothing OrElse _dragViewport IsNot Nothing
+            Dim active = IsDragRunning()
+            ClearDragFlags()
+            If active AndAlso _model IsNot Nothing Then _model.IsFrameDragActive = False
+            If painted Then _model?.EndMaskStroke()
+            If shaped Then _model?.EndMaskShape()
+            If handled Then _model?.EndGradientHandleDrag()
+            ' Beim Abbruch kommt der Verlust des Fangs hier an, bevor der Stand davor zurueck ist.
+            If active Then _model?.CompleteGesture()
+            Return active
+        End Function
+
+        Private Function IsDragRunning() As Boolean
+            Return _paintViewport IsNot Nothing OrElse _shapeViewport IsNot Nothing OrElse _handleViewport IsNot Nothing OrElse
+                   _splitterViewport IsNot Nothing OrElse _cropViewport IsNot Nothing OrElse _dragViewport IsNot Nothing
+        End Function
+
+        Private Sub ClearDragFlags()
             _splitterViewport = Nothing
             _cropViewport = Nothing
             _cropDragMode = CropDragMode.None
-            If _model IsNot Nothing Then _model.IsFrameDragActive = False
             _paintViewport = Nothing
             _shapeViewport = Nothing
             _handleViewport = Nothing
             _dragViewport = Nothing
-            If painted Then _model?.EndMaskStroke()
-            If shaped Then _model?.EndMaskShape()
-            If handled Then _model?.EndGradientHandleDrag()
-            Return active
+        End Sub
+
+        ''' <summary>ESC waehrend eines Zugs verwirft genau ihn, wie im Editor: alles steht wie vor dem
+        ''' Druck, und das Loslassen tut nichts mehr. True: die Taste ist verbraucht.</summary>
+        Private Function CancelDragOnEscape() As Boolean
+            If _escapeCancelledGesture Then Return True
+            If Not IsDragRunning() Then Return False
+            Dim panned = _dragViewport IsNot Nothing
+            ' Zuerst die Merker, dann der Fang: sein Verlust und das Loslassen finden so keinen Zug mehr.
+            ClearDragFlags()
+            Dim pointer = _gesturePointer
+            _gesturePointer = Nothing
+            pointer?.Capture(Nothing)
+            If panned Then _model.SetView(_model.ZoomFactor, _dragCenterX, _dragCenterY)
+            _model.CancelGesture()
+            _escapeCancelledGesture = True
+            Return True
         End Function
 
         ''' <summary>Doppelklick: vom Einpassen auf 100 % der Vorschau und zurueck, an der Stelle unter
@@ -778,7 +815,7 @@ Namespace Views
 
         ' ── Tasten ────────────────────────────────────────────────────────────
 
-        ''' <summary>ESC fuehrt zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
+        ''' <summary>ESC verwirft einen laufenden Zug und fuehrt sonst zurueck (mit Rueckfrage bei laufendem Auftrag oder ungespeichertem
         ''' Ergebnis); BILD HOCH und BILD RUNTER waehlen die vorige oder naechste Aufnahme; O schaltet die
         ''' Karte, SHIFT+O die Schaerfe (Fokusstapel) bzw. die Geistermaske (HDR); P die Pinselvorschau; D die
         ''' Differenz; C den Zuschnitt; A den Bereich fuer die Ausrichtung; X gehalten zeigt die Aufnahme statt des Ergebnisses; die Pfeiltasten verschieben die gewaehlte Aufnahme von Hand; 0 passt ein.
@@ -792,7 +829,7 @@ Namespace Views
             If e.Key <> Key.Escape AndAlso PlatformShortcutService.IsInputFieldSource(e.Source) Then Return
             Select Case e.Key
                 Case Key.Escape
-                    model.BackCommand.Execute(Nothing)
+                    If Not CancelDragOnEscape() Then model.BackCommand.Execute(Nothing)
                     e.Handled = True
                 Case Key.PageDown
                     If model.IsIdle Then model.SelectNeighborShot(1)
@@ -892,10 +929,13 @@ Namespace Views
 
         ''' <summary>Loslassen von X (oder Fokus weg) zeigt wieder das Ergebnis.</summary>
         Private Sub OnMergeKeyUp(sender As Object, e As KeyEventArgs)
+            If e.Key = Key.Escape Then _escapeCancelledGesture = False
             If e.Key = Key.X AndAlso _model IsNot Nothing Then _model.HoldShot = False
         End Sub
 
         Private Sub OnMergeLostFocus(sender As Object, e As Avalonia.Interactivity.RoutedEventArgs)
+            ' Ohne Fokus kommt das Loslassen von ESC hier nicht mehr an.
+            If Not IsKeyboardFocusWithin Then _escapeCancelledGesture = False
             If _model IsNot Nothing AndAlso Not IsKeyboardFocusWithin Then _model.HoldShot = False
         End Sub
 
