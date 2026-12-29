@@ -205,6 +205,10 @@
   new HDR pictures can look a little different. If you had edited the reference photo, the picture now also starts with
   the exposure its camera asks for, as it does without edits.
 
+- **HDR pictures no longer open darker than their photos.** Some RAW files, for example from the Fujifilm X-T1 or
+  several phones, ask for a brighter exposure themselves. The automatic settings of HDR pictures now take this into
+  account, as the editor does. All other HDR pictures stay the same.
+
 - **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
   many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.
 
