@@ -247,7 +247,8 @@ Namespace Services
             If setsExposure AndAlso developsRaw Then
                 RaiseExposureFrom(own, StartValuesOf(path, target.NegativeEnabled, target.ChdkDevelopmentVersion, target.CameraProfile))
             End If
-            Dim converted = AdaptWhiteBalance(own, target, path, developsRaw, outcome)
+            Dim setsWhiteBalance = own.SetsWhiteBalance OrElse Not CaptureWhiteBalanceService.IsWhiteBalanceUntouched(own)
+            AdaptWhiteBalance(own, target, path, developsRaw, outcome)
             target.MergeNonDefaultPixelAdjustmentsFrom(own)
             If setsExposure AndAlso own.Exposure = 0.0F Then
                 ' Startwert und Preset heben sich auf: die Null ist gemeint und kein Neutralwert.
@@ -255,13 +256,14 @@ Namespace Services
                 target.ExposureShapeVersion = 0
                 target.ToneRuleVersion = 0
             End If
-            If converted Then
-                ' Der Weissabgleich ist EINE Angabe: eine Null neben der Kelvin-Zahl ist gemeint und darf
-                ' nicht als Neutralwert uebergangen werden, sonst bliebe die halbe des Ziels stehen.
+            If setsWhiteBalance AndAlso Not outcome.WhiteBalanceDropped Then
+                ' Der Weissabgleich ist EINE Angabe (AdjustmentEntries): eine Null darin ist gemeint und darf
+                ' nicht als Neutralwert uebergangen werden, sonst bliebe die halbe des Ziels stehen. Nur eine
+                ' Toenung heisst Temperatur der Aufnahme mit dieser Toenung, lauter Nullen "Wie Aufnahme".
                 target.WhiteBalanceKelvin = own.WhiteBalanceKelvin
                 target.WhiteBalanceKelvinTint = own.WhiteBalanceKelvinTint
-                target.Temperature = 0.0F
-                target.Tint = 0.0F
+                target.Temperature = own.Temperature
+                target.Tint = own.Tint
             End If
             Return outcome
         End Function
@@ -346,15 +348,11 @@ Namespace Services
         ''' <summary>Bringt den Weissabgleich des Looks in die Form des Ziels. Traegt eine RAW noch
         ''' keinen Aufnahme-Weisspunkt im Rezept, wird er dafuer eingetragen, wie beim Oeffnen im
         ''' Editor (CaptureWhiteBalanceService.EnsureAnchor).</summary>
-        ''' <returns>True, wenn Kelvin und Toenung als EINE Angabe gelten, auch mit einer Null: aus einem
-        ''' relativen Versatz umgerechnet oder mit einer Kelvin-Zahl im Look. Vorlage und Preset fuehren
-        ''' den Weissabgleich als einen Eintrag (AdjustmentEntries), zur Zahl gehoert also immer ihre
-        ''' Toenung.</returns>
-        Private Shared Function AdaptWhiteBalance(look As ImageAdjustments, target As ImageAdjustments, path As String,
-                                                  developsRaw As Boolean, outcome As AdjustmentTransferOutcome) As Boolean
+        Private Shared Sub AdaptWhiteBalance(look As ImageAdjustments, target As ImageAdjustments, path As String,
+                                             developsRaw As Boolean, outcome As AdjustmentTransferOutcome)
             Dim absolute = look.WhiteBalanceKelvin <> 0.0 OrElse look.WhiteBalanceKelvinTint <> 0.0
             Dim relative = Not absolute AndAlso (look.Temperature <> 0.0F OrElse look.Tint <> 0.0F)
-            If Not absolute AndAlso Not relative Then Return False
+            If Not absolute AndAlso Not relative Then Return
             If Not TakesKelvin(target, path, developsRaw) Then
                 If absolute AndAlso look.KelvinHasRelativeForm Then
                     look.WhiteBalanceKelvin = 0.0 : look.WhiteBalanceKelvinTint = 0.0
@@ -364,7 +362,7 @@ Namespace Services
                     look.Temperature = 0.0F : look.Tint = 0.0F
                     outcome.WhiteBalanceDropped = True
                 End If
-                Return False
+                Return
             End If
             If relative Then
                 If look.Temperature = 0.0F Then
@@ -378,8 +376,7 @@ Namespace Services
             End If
             look.Temperature = 0.0F
             look.Tint = 0.0F
-            Return relative OrElse look.KelvinHasRelativeForm OrElse look.WhiteBalanceKelvin <> 0.0
-        End Function
+        End Sub
 
         ''' <summary>Rechnet das Ziel mit Kelvin und Toenung (EditorViewModel.HasAbsoluteWhiteBalance)?</summary>
         Private Shared Function TakesKelvin(target As ImageAdjustments, path As String, developsRaw As Boolean) As Boolean

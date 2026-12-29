@@ -2789,7 +2789,7 @@ Namespace Services
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple", "ForeignMasksSkipped",
-            "UnknownFields", "StartValueFields", "ExposureOnStartValue", "KelvinHasRelativeForm",
+            "UnknownFields", "StartValueFields", "ExposureOnStartValue", "KelvinHasRelativeForm", "SetsWhiteBalance",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
             "BakedOperations", "BakedOperationsApplied",
@@ -3910,6 +3910,13 @@ Namespace Services
         <System.Text.Json.Serialization.JsonIgnore>
         Public Property KelvinHasRelativeForm As Boolean
 
+        ''' <summary>Nur in einem Look fuer den Stapel (AdjustmentEntries.LoadPresetLook,
+        ''' XmpPresetService.LoadBatchLook): er enthaelt den Weissabgleich, auch wenn dessen Felder alle
+        ''' null sind. "Wie Aufnahme" ist sonst nicht von "enthaelt keinen" zu unterscheiden
+        ''' (AdjustmentTransfer.Overlay). Nie gespeichert, nie im Rezept eines Bildes.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property SetsWhiteBalance As Boolean
+
         ''' <summary>Die Felder eines Rezepts, die DIESE Fassung nicht kennt, so wie sie in der Datei
         ''' standen. Sie stammen aus einer neueren Fassung (zweiter Rechner, Freigabe, Flathub-Paket
         ''' hinter dem eigenen) und werden beim Schreiben unveraendert zurueckgeschrieben. Ohne sie
@@ -3927,6 +3934,7 @@ Namespace Services
                 .StartValueFields = If(StartValueFields Is Nothing, Nothing, New List(Of String)(StartValueFields)),
                 .ExposureOnStartValue = ExposureOnStartValue,
                 .KelvinHasRelativeForm = KelvinHasRelativeForm,
+                .SetsWhiteBalance = SetsWhiteBalance,
                 .Exposure = Exposure,
                 .SourceWidthPixels = SourceWidthPixels,
                 .SourceHeightPixels = SourceHeightPixels,

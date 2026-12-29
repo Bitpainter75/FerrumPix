@@ -115,7 +115,8 @@
 
 - **Portrait RAW files no longer come out sideways.** This happened in exports and other batch functions when the setting
   *Develop unedited RAWs in batch runs* was off. RAW files without an embedded preview, such as many DNG files from
-  phones, failed in this case; they are now developed.
+  phones, failed in this case; they are now developed. So are RAW files whose embedded preview is very small, instead of
+  coming out as a tiny picture.
 
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
@@ -148,8 +149,14 @@
   picture much too dark or shift its colors. The same look now gives the same picture in the editor, for several
   pictures and during an export. Pictures you have already edited stay as they are.
 
-- **Saved adjustments also apply a tint of zero.** Applied to several pictures or during an export, saved adjustments
-  with a color temperature but a tint of 0 left the tint of the other picture as it was.
+- **Filters and LUTs keep the sharpening of a RAW.** Choosing a filter such as *B&W*, a LUT or no filter at
+  all in the editor turned the default sharpening and noise reduction of a RAW off. They now stay on, as with several
+  pictures and during an export. Pictures you have already edited stay as they are.
+
+- **Saved adjustments and XMP presets apply their white balance completely.** Applied to several pictures or during an
+  export, a white balance *As shot*, only a tint, or a color temperature with a tint of 0 left some of the other
+  picture's own white balance in place. The result is now the same as in the editor. If the white balance is not part
+  of the saved adjustments, the picture keeps its own.
 
 - **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
   that could not be saved.

@@ -70,6 +70,36 @@ Namespace Services
         ''' Umgekehrte Reihenfolge als bei den Galerie-Kacheln, wo LibRaw zuerst
         ''' kommt - dort zaehlt Tempo, nicht Aufloesung.</summary>
         Public Shared Function ExtractPreviewWithFallback(filePath As String) As MemoryStream
+            Dim small As MemoryStream = Nothing
+            Dim embedded = ExtractDisplayPreview(filePath, small)
+            If embedded IsNot Nothing Then Return embedded
+
+            ' Letzte Stufe: manche Dateien betten GAR KEINE brauchbare Vorschau ein - dann bleibt nur
+            ' das echte Entwickeln. Kostet einen Decode (halb, siehe TryRenderPreviewJpeg), aber die Alternative ist ein winziges Bild auf
+            ' Bildschirmgroesse gezogen. Die Leica M8 legt als einzige Vorschau ein 320x240-TIFF ab
+            ' (kein JPEG, der Scanner findet also nichts); LibRaws Thumb-API lieferte genau dieses
+            ' Miniaturbild, und WEIL sie etwas lieferte, wurde nie entwickelt - der Betrachter zeigte
+            ' 320x240 formatfuellend hochskaliert.
+            Dim developed = RawDecodeService.TryRenderPreviewJpeg(filePath)
+            If developed IsNot Nothing AndAlso developed.Length > 0 Then
+                small?.Dispose()
+                Return developed
+            End If
+            developed?.Dispose()
+
+            ' Entwickeln ging nicht (libraw fehlt oder kennt die Datei nicht): dann ist ein kleines
+            ' Bild immer noch besser als ein schwarzer Betrachter. Ohne jedes vielleicht ein
+            ' gewoehnliches TIFF unter RAW-Endung (siehe PlainImageKind).
+            Return If(small, PlainTiffFallback(filePath))
+        End Function
+
+        ''' <summary>Die eingebettete Vorschau, die gross genug zum Anzeigen ist
+        ''' (<see cref="MinDisplayEdge"/>), oder Nothing. Dieselbe Suche und dieselbe Grenze fuer
+        ''' Betrachter, Kacheln und einen Stapel, der RAWs nicht entwickelt
+        ''' (ImageProcessor.HasUndevelopedSource).</summary>
+        ''' <param name="small">Ohne grosse Vorschau die groesste kleine, wenn es eine lesbare gibt.</param>
+        Friend Shared Function ExtractDisplayPreview(filePath As String, ByRef small As MemoryStream) As MemoryStream
+            small = Nothing
             Dim scanned = ExtractPreview(filePath)
             If IsBigEnoughForDisplay(scanned) Then Return scanned
 
@@ -94,43 +124,16 @@ Namespace Services
                 jxlPreview?.Dispose()
             End If
 
-            ' Letzte Stufe: manche Dateien betten GAR KEINE brauchbare Vorschau ein - dann bleibt nur
-            ' das echte Entwickeln. Kostet einen Decode (halb, siehe TryRenderPreviewJpeg), aber die Alternative ist ein winziges Bild auf
-            ' Bildschirmgroesse gezogen. Die Leica M8 legt als einzige Vorschau ein 320x240-TIFF ab
-            ' (kein JPEG, der Scanner findet also nichts); LibRaws Thumb-API lieferte genau dieses
-            ' Miniaturbild, und WEIL sie etwas lieferte, wurde nie entwickelt - der Betrachter zeigte
-            ' 320x240 formatfuellend hochskaliert.
-            Dim developed = RawDecodeService.TryRenderPreviewJpeg(filePath)
-            If developed IsNot Nothing AndAlso developed.Length > 0 Then
-                scanned?.Dispose()
-                thumb?.Dispose()
-                Return developed
-            End If
-            developed?.Dispose()
-
-            ' Nichts gefunden und nicht entwickelbar: vielleicht ein gewoehnliches TIFF unter
-            ' RAW-Endung (siehe PlainImageKind).
-            If LongestEdge(scanned) = 0 AndAlso LongestEdge(thumb) = 0 Then
-                Dim plainTiff = PlainTiffFallback(filePath)
-                If plainTiff IsNot Nothing Then
-                    scanned?.Dispose()
-                    thumb?.Dispose()
-                    Return plainTiff
-                End If
-            End If
-
-            ' Entwickeln ging nicht (libraw fehlt oder kennt die Datei nicht): dann ist ein kleines
-            ' Bild immer noch besser als ein schwarzer Betrachter. Groesseres von beiden nehmen.
-            If LongestEdge(scanned) >= LongestEdge(thumb) Then
-                thumb?.Dispose()
-                Return If(LongestEdge(scanned) > 0, scanned, Nothing)
-            End If
-            scanned?.Dispose()
-            Return thumb
+            Dim scannedIsLarger = LongestEdge(scanned) >= LongestEdge(thumb)
+            Dim larger = If(scannedIsLarger, scanned, thumb)
+            Dim other = If(scannedIsLarger, thumb, scanned)
+            other?.Dispose()
+            If LongestEdge(larger) > 0 Then small = larger Else larger?.Dispose()
+            Return Nothing
         End Function
 
         ''' <summary>Ab dieser Kantenlaenge gilt eine eingebettete Vorschau als anzeigetauglich.
-        ''' Darunter wird lieber entwickelt. Bewusst nicht hoeher: die allermeisten Kameras betten
+        ''' Darunter wird lieber entwickelt, auch im Stapel. Bewusst nicht hoeher: die allermeisten Kameras betten
         ''' eine nahezu vollaufgeloeste Vorschau ein (gemessen: PENTAX 3872, Sony 8640) - die soll
         ''' weiterhin sofort und ohne Demosaic angezeigt werden.</summary>
         Private Const MinDisplayEdge As Integer = 1024

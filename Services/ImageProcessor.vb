@@ -428,7 +428,9 @@ Namespace Services
             If RawPreviewService.IsSupportedRaw(path) Then
                 ' Hier ist LibRaw schon gescheitert (DecodeOriented); ein gewoehnliches TIFF unter
                 ' RAW-Endung liest dann der TIFF-Leser (siehe RawPreviewService.PlainImageKind).
-                Return If(RawPreviewService.ExtractPreview(path), RawPreviewService.PlainTiffFallback(path))
+                Dim small As MemoryStream = Nothing
+                Dim preview = If(RawPreviewService.ExtractDisplayPreview(path, small), small)
+                Return If(preview Is Nothing, RawPreviewService.PlainTiffFallback(path), UprightUnlessJpeg(path, preview))
             End If
             ' ICO ist ein Container, den SkiaSharp nicht kennt - hier als PNG hereingereicht.
             If IcoPreviewService.IsSupportedIco(path) Then Return IcoPreviewService.ExtractPreview(path)
@@ -1054,26 +1056,89 @@ Namespace Services
             End Using
         End Function
 
-        ''' <summary>Gibt es ohne Entwickeln ein Bild dieser Datei? Falsch bei einer RAW, in der keine
-        ''' lesbare Vorschau steckt; wer sie ausgeben oder zeigen will, muss sie entwickeln.</summary>
+        ''' Die Antworten von <see cref="HasUndevelopedSource"/> je Datei und Stand: ein Stapel fragt je
+        ''' Bild mehrmals, und bei einer kleinen Vorschau kostet die Antwort eine halbe Entwicklung.
+        Private Shared ReadOnly _undevelopedSources As New Concurrent.ConcurrentDictionary(Of String, Boolean)(StringComparer.Ordinal)
+
+        ''' <summary>Taugt eine RAW ohne Entwickeln als Bild? Nur mit einer eingebetteten Vorschau, die
+        ''' auch dem Betrachter reicht (RawPreviewService.ExtractDisplayPreview). Darunter wird
+        ''' entwickelt, ausser das Entwickeln braechte nichts: die Datei laesst sich nicht entwickeln
+        ''' oder ihr Bild ist kaum groesser als die Vorschau.</summary>
         Friend Shared Function HasUndevelopedSource(path As String) As Boolean
-            If Not RawPreviewService.IsSupportedRaw(path) Then Return True
+            If Not RawPreviewService.IsSupportedRaw(path) OrElse RawPreviewService.IsJpegOrPngContent(path) Then Return True
+            Dim key As String
             Try
-                Using stream = OpenSourceStream(path)
-                    If stream Is Nothing Then Return False
-                    Using data = SKData.Create(stream), codec = SKCodec.Create(data)
-                        Return codec IsNot Nothing
-                    End Using
+                Dim info As New FileInfo(path)
+                key = String.Join("|", path, info.LastWriteTimeUtc.Ticks.ToString(Globalization.CultureInfo.InvariantCulture),
+                                  info.Length.ToString(Globalization.CultureInfo.InvariantCulture))
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                Return False
+            End Try
+            Dim known = False
+            If _undevelopedSources.TryGetValue(key, known) Then Return known
+            Dim answer = FindUndevelopedSource(path)
+            If _undevelopedSources.Count > 4096 Then _undevelopedSources.Clear()
+            _undevelopedSources(key) = answer
+            Return answer
+        End Function
+
+        ''' Kaum groesser: bis zu einem Viertel mehr lange Kante.
+        Private Const BarelyLargerThanPreview As Double = 1.25
+
+        Private Shared Function FindUndevelopedSource(path As String) As Boolean
+            Dim small As MemoryStream = Nothing
+            Try
+                Using embedded = RawPreviewService.ExtractDisplayPreview(path, small)
+                    If embedded IsNot Nothing Then Return True
+                End Using
+                If small Is Nothing Then small = RawPreviewService.PlainTiffFallback(path)
+                If small Is Nothing Then Return False
+                Using data = SKData.CreateCopy(small.ToArray()), codec = SKCodec.Create(data)
+                    If codec Is Nothing Then Return False
+                    Dim facts = RawDecodeService.ReadFileMetadata(path)
+                    If facts IsNot Nothing AndAlso facts.OrientedWidth > 0 AndAlso
+                       Math.Max(facts.OrientedWidth, facts.OrientedHeight) <=
+                       Math.Max(codec.Info.Width, codec.Info.Height) * BarelyLargerThanPreview Then Return True
+                End Using
+                ' Am Entwickeln selbst geprueft, nicht am Dateikopf: scheitert es erst beim Auspacken,
+                ' bekaeme die Vorschau sonst Belichtung, Schaerfe und Rauschminderung der RAW.
+                Using developed = RawDecodeService.TryRenderPreviewBitmap(path)
+                    Return developed Is Nothing
                 End Using
             Catch
                 Return False
+            Finally
+                small?.Dispose()
             End Try
+        End Function
+
+        ''' Eine Vorschau, die LibRaw als blanke Bildpunkte herausgibt (hier PNG), liegt wie der Sensor.
+        ''' Sie wird gleich aufgerichtet: ihr PNG kann keinen Vermerk tragen, und das des TIFF-Lesers
+        ''' steht schon richtig (SourceOrigin). Ein JPEG bleibt, wie es ist, Byte fuer Byte.
+        Private Shared Function UprightUnlessJpeg(path As String, preview As MemoryStream) As MemoryStream
+            Using data = SKData.CreateCopy(preview.ToArray()), codec = SKCodec.Create(data)
+                If codec Is Nothing OrElse codec.EncodedFormat = SKEncodedImageFormat.Jpeg Then Return preview
+                Dim origin = ImageOrientationService.RawPreviewOrigin(path, codec.EncodedOrigin, codec.Info.Width, codec.Info.Height)
+                If origin = SKEncodedOrigin.TopLeft Then Return preview
+                Using lying = SKBitmap.Decode(data)
+                    If lying Is Nothing Then Return preview
+                    Dim upright = ImageOrientationService.ApplyOrientation(lying, origin)
+                    Try
+                        Using encoded = upright.Encode(SKEncodedImageFormat.Png, 100)
+                            preview.Dispose()
+                            Return New MemoryStream(encoded.ToArray())
+                        End Using
+                    Finally
+                        If upright IsNot lying Then upright.Dispose()
+                    End Try
+                End Using
+            End Using
         End Function
 
         ''' <summary>Die Ausrichtung, nach der ein Bild aus <see cref="OpenSourceStream"/> zu drehen ist.
         ''' Die Vorschau einer RAW traegt oft selbst keine; dann gilt die der RAW, wie im Betrachter und
         ''' in den Kacheln (ImageOrientationService.RawPreviewOrigin). Was unter RAW-Endung nicht als JPEG
-        ''' kommt, hat ein eigener Leser schon aufgerichtet.</summary>
+        ''' kommt, steht schon aufrecht (TIFF-Leser, UprightUnlessJpeg).</summary>
         Private Shared Function SourceOrigin(path As String, codec As SKCodec) As SKEncodedOrigin
             If codec Is Nothing Then Return SKEncodedOrigin.TopLeft
             If codec.EncodedFormat <> SKEncodedImageFormat.Jpeg OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return codec.EncodedOrigin
