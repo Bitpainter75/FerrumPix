@@ -27196,7 +27196,9 @@ Namespace ViewModels
                                                     Dim deepWorking = psdWorking
                                                     psdWorking = Nothing
                                                     Return ImageProcessor.ExportLayeredPsdDeep(psdTarget, psdSourcePath, adj, deepWorking,
-                                                                                               preserveMetadata, outcome:=saveOutcome)
+                                                                                               preserveMetadata, outcome:=saveOutcome,
+                                                                                               metadataParts:=metadataParts,
+                                                                                               copyrightText:=copyrightText)
                                                 End If
                                                 ' Beide Bilder aus EINEM Decode (RenderLayeredExportPair).
                                                 Dim background As SKBitmap = Nothing
@@ -27205,6 +27207,8 @@ Namespace ViewModels
                                                     If composite Is Nothing Then Return False
                                                     Return ImageProcessor.ExportLayeredPsd(psdTarget, composite, background, adj,
                                                                                            psdSourcePath, preserveMetadata,
+                                                                                           metadataParts:=metadataParts,
+                                                                                           copyrightText:=copyrightText,
                                                                                            outcome:=saveOutcome)
                                                 Finally
                                                     composite?.Dispose()
@@ -27232,7 +27236,8 @@ Namespace ViewModels
                 If ok AndAlso deviceDownloadFolder Is Nothing AndAlso
                    (isFpxSave OrElse isPsdSave OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
                     Dim recordSource = If(String.IsNullOrEmpty(_currentFpxPath), RenderSourcePath, _currentFpxPath)
-                    Await Task.Run(Sub() KeywordFileWriter.CarryRecord(recordSource, targetPath))
+                    ' In eine PSD gingen die KI-Woerter ueber ein Zwischenbild hinein, ohne Vermerk.
+                    Await Task.Run(Sub() KeywordFileWriter.CarryRecord(recordSource, targetPath, written:=isPsdSave))
                 End If
                 If deviceDownloadFolder IsNot Nothing Then
                     ' Ziel "Herunterladen": angeboten wird genau diese eine Datei, der Download

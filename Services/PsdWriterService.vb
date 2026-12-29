@@ -14,7 +14,7 @@ Namespace Services
     ''' Aufbau der Datei, in dieser Reihenfolge:
     '''   Kopf (8BPS, Version 1, Kanaele, Hoehe, Breite, 8 Bit, Farbmodus RGB)
     '''   Farbmodus-Daten   - leer, RGB braucht keine Tabelle
-    '''   Bildressourcen    - Aufloesung (1005), Farbprofil (1039, ab Werk sRGB), XMP (1060), eigener Rezeptblock
+    '''   Bildressourcen    - Aufloesung (1005), IPTC (1028), Farbprofil (1039, ab Werk sRGB), XMP (1060), eigener Rezeptblock
     '''   Ebenen-Sektion    - Ebenenverzeichnis und danach die Kanaldaten je Ebene
     '''   Bilddaten         - das fertige Gesamtbild, planar je Kanal
     '''
@@ -261,6 +261,7 @@ Namespace Services
         ''' Nothing: sRGB.</param>
         ''' <param name="layerBlock">Die Ebenen schon gepackt (<see cref="LayerBlock"/>); dann bleibt
         ''' <paramref name="layers"/> unbeachtet.</param>
+        ''' <param name="iptc">Der IPTC-Block der Quelle, Nothing = keinen schreiben.</param>
         ''' <param name="outcome">Nimmt die Art des Fehlers auf, wenn das Schreiben scheitert.</param>
         Public Shared Function Save(filePath As String, composite As SKBitmap,
                                     layers As IList(Of PsdLayerInput),
@@ -270,6 +271,7 @@ Namespace Services
                                     Optional deepComposite As SKBitmap = Nothing,
                                     Optional iccProfile As Byte() = Nothing,
                                     Optional layerBlock As LayerBlock = Nothing,
+                                    Optional iptc As Byte() = Nothing,
                                     Optional outcome As ImageProcessor.SaveOutcome = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(filePath) OrElse composite Is Nothing Then Return False
             If composite.Width < 1 OrElse composite.Height < 1 Then Return False
@@ -277,7 +279,7 @@ Namespace Services
             If deepComposite IsNot Nothing Then
                 If deepComposite.ColorType <> SKColorType.Rgba16161616 OrElse
                    deepComposite.Width <> composite.Width OrElse deepComposite.Height <> composite.Height Then Return False
-                Return SaveDeep(filePath, deepComposite, layers, recipe, resolutionDpi, xmp, iccProfile, layerBlock, outcome)
+                Return SaveDeep(filePath, deepComposite, layers, recipe, resolutionDpi, xmp, iccProfile, layerBlock, iptc, outcome)
             End If
 
             Dim usable As New List(Of PsdLayerInput)()
@@ -312,7 +314,7 @@ Namespace Services
                     Sub(fs)
                         WriteHeader(fs, composite.Width, composite.Height, 8)
                         WriteU32(fs, 0)  ' Farbmodus-Daten: keine
-                        WriteImageResources(fs, recipe, resolutionDpi, xmp, iccProfile)
+                        WriteImageResources(fs, recipe, resolutionDpi, xmp, iptc, iccProfile)
                         If layerBlock IsNot Nothing Then
                             WriteLayerSection(fs, layerBlock, HasTransparentPixels(compositePlanes))
                         Else
@@ -346,6 +348,7 @@ Namespace Services
 
         ''' <summary>Kennung der Bildressource fuer das ICC-Farbprofil des Dokuments.</summary>
         Private Const ResolutionResourceId As Integer = 1005
+        Private Const IptcResourceId As Integer = 1028
         Private Const IccProfileResourceId As Integer = 1039
         Private Const VersionInfoResourceId As Integer = 1057
         Private Const XmpResourceId As Integer = 1060
@@ -381,10 +384,11 @@ Namespace Services
         ''' Ressource; laut Spezifikation (Adobe Photoshop File Formats, Image Resource IDs) enthaelt
         ''' 1039 "the raw bytes of an ICC format profile".</summary>
         Private Shared Sub WriteImageResources(fs As Stream, recipe As Byte(), resolutionDpi As Double, xmp As Byte(),
-                                               Optional iccProfile As Byte() = Nothing)
+                                               iptc As Byte(), iccProfile As Byte())
             ' Aufsteigend nach Nummer, wie Photoshop selbst sie ablegt.
             Dim blocks As New List(Of (Id As Integer, Data As Byte()))()
             If resolutionDpi > 0 Then blocks.Add((ResolutionResourceId, BuildResolutionInfo(resolutionDpi)))
+            If iptc IsNot Nothing AndAlso iptc.Length > 0 Then blocks.Add((IptcResourceId, iptc))
             blocks.Add((IccProfileResourceId, If(iccProfile, SrgbIccProfile.Bytes())))
             blocks.Add((VersionInfoResourceId, BuildVersionInfo()))
             If xmp IsNot Nothing AndAlso xmp.Length > 0 Then blocks.Add((XmpResourceId, xmp))
@@ -737,7 +741,8 @@ Namespace Services
         Private Shared Function SaveDeep(filePath As String, deepComposite As SKBitmap,
                                          layers As IList(Of PsdLayerInput), recipe As Byte(),
                                          resolutionDpi As Double, xmp As Byte(), iccProfile As Byte(),
-                                         layerBlock As LayerBlock, outcome As ImageProcessor.SaveOutcome) As Boolean
+                                         layerBlock As LayerBlock, iptc As Byte(),
+                                         outcome As ImageProcessor.SaveOutcome) As Boolean
             Dim usable As New List(Of PsdLayerInput)()
             If layers IsNot Nothing Then
                 For Each layer In layers
@@ -765,7 +770,7 @@ Namespace Services
                     Sub(fs)
                         WriteHeader(fs, deepComposite.Width, deepComposite.Height, 16)
                         WriteU32(fs, 0)  ' Farbmodus-Daten: keine
-                        WriteImageResources(fs, recipe, resolutionDpi, xmp, iccProfile)
+                        WriteImageResources(fs, recipe, resolutionDpi, xmp, iptc, iccProfile)
                         If layerBlock IsNot Nothing Then
                             WriteLayerSection(fs, layerBlock, transparent)
                         Else
