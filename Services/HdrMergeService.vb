@@ -735,6 +735,10 @@ Namespace Services
                     End Sub)
             End If
 
+            ' Die Abschattungskarte einer DNG: gemischt wurde in den Werten des Sensors (DngShading), hier kommt sie
+            ' einmal auf das Ergebnis, das in der Lage der Bezugsaufnahme steht.
+            reference.Shading?.Apply(sums, width, height, parallel, drawn:=valid)
+
             Dim image As New LinearDngImage With {
                 .Width = width, .Height = height, .Pixels = sums,
                 .ColorMatrix = reference.ColorMatrix, .AsShotNeutral = reference.AsShotNeutral,

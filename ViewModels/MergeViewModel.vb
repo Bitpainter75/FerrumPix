@@ -1328,7 +1328,7 @@ Namespace ViewModels
             Dim forChecks = SeriesLoaderForChecks.Value
             If forChecks IsNot Nothing Then Return forChecks(path)
             If IsImageSeries Then Return FocusStackImageInput.LoadValues(path, throwWithoutMemory:=True)
-            Return RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True, keepForDenoise:=keepForDenoise)
+            Return RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True, keepForDenoise:=keepForDenoise, sensorLevels:=IsHdr)
         End Function
 
         Private ReadOnly Property FileSuffix As String

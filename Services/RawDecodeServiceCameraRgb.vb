@@ -56,9 +56,12 @@ Namespace Services
         ''' fehlender Speicher zur OutOfMemoryException, statt wie eine unlesbare Datei Nothing zu
         ''' ergeben. Mit <paramref name="keepForDenoise"/> liegen die linearen Daten danach moeglichst im
         ''' 16-Bit-Zwischenspeicher, fuer <see cref="ApplyModelDenoiseToCameraRgb"/> gleich darauf; nur dann
-        ''' setzen, wenn wirklich entrauscht wird, denn sie verdraengen, was dort liegt.</summary>
+        ''' setzen, wenn wirklich entrauscht wird, denn sie verdraengen, was dort liegt.
+        ''' <paramref name="sensorLevels"/> (nur HDR) laesst die Abschattungskarte einer DNG aus den Bildpunkten
+        ''' und legt sie in <see cref="LinearDngImage.Shading"/>; sonst steckt sie darin wie im Editor.</summary>
         Friend Shared Function DecodeCameraRgb(path As String, throwWithoutMemory As Boolean,
-                                               Optional keepForDenoise As Boolean = False) As LinearDngImage
+                                               Optional keepForDenoise As Boolean = False,
+                                               Optional sensorLevels As Boolean = False) As LinearDngImage
             If String.IsNullOrWhiteSpace(path) OrElse IsLinearLightSource(path) OrElse Not IsAvailable Then Return Nothing
             If _setOutputColor Is Nothing OrElse _setUserMul Is Nothing OrElse _setGamma Is Nothing OrElse
                _setNoAutoBright Is Nothing OrElse _setHighlight Is Nothing OrElse _getRgbCam Is Nothing OrElse
@@ -66,9 +69,9 @@ Namespace Services
             Dim keep = keepForDenoise AndAlso DenoiseModelService.SupportsFile(path)
             Dim result = DecodeGate.Run(
                 Function()
-                    If _reentrant Then Return DecodeCameraRgbCore(path, throwWithoutMemory, keep)
+                    If _reentrant Then Return DecodeCameraRgbCore(path, throwWithoutMemory, keep, sensorLevels)
                     SyncLock _nativeLock
-                        Return DecodeCameraRgbCore(path, throwWithoutMemory, keep)
+                        Return DecodeCameraRgbCore(path, throwWithoutMemory, keep, sensorLevels)
                     End SyncLock
                 End Function)
             If result Is Nothing Then Return Nothing
@@ -159,7 +162,18 @@ Namespace Services
             Return bytes
         End Function
 
-        Private Shared Function DecodeCameraRgbCore(path As String, throwWithoutMemory As Boolean, keepForDenoise As Boolean) As LinearDngImage
+        ''' <summary>Die Abschattungskarte dieser DNG zum spaeteren Einrechnen, oder Nothing (keine da, oder sie
+        ''' laesst sich nur vor dem Demosaic anwenden).</summary>
+        Private Shared Function ShadingFor(handle As IntPtr, path As String) As DngShading
+            Dim maps = DngGainMapService.ReadStage2GainMaps(path)
+            If maps Is Nothing OrElse FindRawImage(handle) = IntPtr.Zero Then Return Nothing
+            Dim flip = Marshal.ReadInt32(handle, SizesFlipOffset)
+            Dim width = Marshal.ReadInt16(handle, SizesWidthOffset) And &HFFFF, height = Marshal.ReadInt16(handle, SizesHeightOffset) And &HFFFF
+            Return DngShading.Create(maps, flip, If((flip And 4) <> 0, height, width), If((flip And 4) <> 0, width, height))
+        End Function
+
+        Private Shared Function DecodeCameraRgbCore(path As String, throwWithoutMemory As Boolean, keepForDenoise As Boolean,
+                                                    sensorLevels As Boolean) As LinearDngImage
             ' Vor dem Oeffnen gelesen, wie in DecodeCore: aendert sich die Datei waehrenddessen, gelten die
             ' abgelegten Daten danach nicht.
             Dim keep = keepForDenoise AndAlso Not HasRawCacheFor(path)
@@ -216,6 +230,10 @@ Namespace Services
                     _setUserMul.Invoke(handle, i, camMul(i))
                 Next
                 Dim rawStage = If(keep, SharedRawStageFor(handle, path, camMul, rgbCam, writeTime, demosaic), Nothing)
+                ' Die Abschattungskarte einer DNG an derselben Stelle wie in DecodeCore. In der geschriebenen Datei
+                ' steht keine Karte mehr, beim Oeffnen kommt sie also nicht ein zweites Mal dazu.
+                Dim shading = If(sensorLevels, ShadingFor(handle, path), Nothing)
+                If shading Is Nothing Then ApplyDngGainMaps(handle, path)
                 Dim processResult As Integer
                 Using MergeRunTrace.Section("verrauscht entwickeln")
                     processResult = NativeProcess(handle)
@@ -273,7 +291,7 @@ Namespace Services
                 Dim neutral = Enumerable.Range(0, 3).Select(Function(c) CDbl(camMul(1)) / camMul(c)).ToArray()
                 Return New LinearDngImage With {
                     .Width = width, .Height = height, .Pixels = pixels,
-                    .ColorMatrix = colorMatrix, .AsShotNeutral = neutral}
+                    .ColorMatrix = colorMatrix, .AsShotNeutral = neutral, .Shading = shading}
             Catch ex As OutOfMemoryException When throwWithoutMemory
                 Throw
             Catch
@@ -385,7 +403,12 @@ Namespace Services
                 End Try
             End If
             Using MergeRunTrace.Section("ins Kamera-RGB uebertragen")
-                If Not TransferDenoise(image.Pixels, noisy, blended) Then Return ""
+                ' Im Zwischenspeicher steckt die Abschattungskarte einer DNG, in einer Aufnahme fuer HDR noch nicht.
+                Dim options As New Threading.Tasks.ParallelOptions()
+                image.Shading?.Apply(image.Pixels, width, height, options)
+                Dim transferred = TransferDenoise(image.Pixels, noisy, blended)
+                image.Shading?.Apply(image.Pixels, width, height, options, inverse:=True)
+                If Not transferred Then Return ""
             End Using
             Return method.KeyText & " " & strength.Value.ToString("0", Globalization.CultureInfo.InvariantCulture)
         End Function

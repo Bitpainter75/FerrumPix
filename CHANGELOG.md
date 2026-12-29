@@ -74,6 +74,9 @@
   new HDR pictures can look a little different. If you had edited the reference photo, the picture now also starts with
   the exposure its camera asks for, as it does without edits.
 
+- **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
+  many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.
+
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 

@@ -60,6 +60,9 @@ Namespace Services
             Public BlackDeltaH As Double()
             Public BlackDeltaV As Double()
             Public White As Double = 65535
+            ''' <summary>Die Farben (0 Rot, 1 Gruen, 2 Blau) der vier Stellen des Farbfilters, Zeile fuer Zeile ab
+            ''' der ActiveArea; Nothing bei einem anderen Muster.</summary>
+            Public CfaPattern As Integer()
         End Class
 
         Private Const TagNewSubfileType As Integer = 254
@@ -67,6 +70,8 @@ Namespace Services
         Private Const TagImageLength As Integer = 257
         Private Const TagPhotometric As Integer = 262
         Private Const TagSubIfds As Integer = 330
+        Private Const TagCfaRepeatPatternDim As Integer = 33421
+        Private Const TagCfaPattern As Integer = 33422
         Private Const TagLinearizationTable As Integer = 50712
         Private Const TagBlackLevelRepeatDim As Integer = 50713
         Private Const TagBlackLevel As Integer = 50714
@@ -138,6 +143,15 @@ Namespace Services
                     If raw.TryGetValue(TagWhiteLevel, entry) Then
                         Dim white = reader.ReadNumbers(entry)
                         If white.Length > 0 AndAlso white(0) > 0 Then result.White = white(0)
+                    End If
+
+                    Dim cfaDims As TiffEntry = Nothing
+                    If raw.TryGetValue(TagCfaRepeatPatternDim, cfaDims) AndAlso raw.TryGetValue(TagCfaPattern, entry) AndAlso
+                       reader.ReadNumbers(cfaDims).SequenceEqual({2.0, 2.0}) Then
+                        Dim pattern = reader.ReadBytes(entry)
+                        If pattern IsNot Nothing AndAlso pattern.Length = 4 AndAlso pattern.All(Function(color) color <= 2) Then
+                            result.CfaPattern = pattern.Select(Function(color) CInt(color)).ToArray()
+                        End If
                     End If
 
                     For Each map In ParseOpcodeList(reader.ReadBytes(opcodeEntry))
@@ -502,7 +516,7 @@ Namespace Services
 
         ''' <summary>Wie <see cref="Bilinear"/>, fuer eine bestimmte Kartenebene und ohne Lambda, weil
         ''' es je Bildpunkt laeuft.</summary>
-        Private Shared Function BilinearAt(map As GainMap, fv As Double, fh As Double, mapPlane As Integer) As Double
+        Friend Shared Function BilinearAt(map As GainMap, fv As Double, fh As Double, mapPlane As Integer) As Double
             Dim v0 = CInt(Math.Floor(fv)), h0 = CInt(Math.Floor(fh))
             Dim v1 = Math.Min(map.PointsV - 1, v0 + 1), h1 = Math.Min(map.PointsH - 1, h0 + 1)
             Dim tv = fv - v0, th = fh - h0
@@ -517,7 +531,7 @@ Namespace Services
         End Function
 
         ''' <summary>Stelle in der Karte als Gleitkommaindex, auf die Karte begrenzt.</summary>
-        Private Shared Function MapIndex(relative As Double, origin As Double, spacing As Double, points As Integer) As Double
+        Friend Shared Function MapIndex(relative As Double, origin As Double, spacing As Double, points As Integer) As Double
             If points <= 1 Then Return 0
             Dim index = (relative - origin) / spacing
             Return Math.Max(0.0, Math.Min(points - 1, index))

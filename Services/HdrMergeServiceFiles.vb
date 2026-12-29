@@ -267,7 +267,7 @@ Namespace Services
                 .Aperture = infoByPath(p).Aperture, .Iso = infoByPath(p).Iso,
                 .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
                            If(images, Function() FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
-                              Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))}).ToList()
+                              Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True, sensorLevels:=True)))}).ToList()
             Dim watch As New MergeFrameWatch(referencePath)
             Dim reads = frames.Select(Function(f) f.Load).ToList()
             Dim ahead As MergeFrameReadAhead = Nothing
