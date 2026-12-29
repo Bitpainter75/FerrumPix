@@ -66,6 +66,9 @@
   highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which
   become noticeably brighter. Your files stay as they are until you save them again.
 
+- **The comparison shows the reference shot you choose.** When you pick another reference shot for HDR or a focus stack,
+  it now also appears on the left of the comparison. Click any other shot in the list to compare that one instead.
+
 ### Fixes
 
 - **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad
