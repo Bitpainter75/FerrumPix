@@ -867,15 +867,31 @@ Namespace Services
 
         ''' <summary>Der Look fuer den Stapel der Galerie: bei einem Preset mit Feldliste nur die
         ''' gewaehlten Regler, alles andere neutral (wie eine gespeicherte Anpassung,
-        ''' AdjustmentEntries.LoadPresetLook); sonst der ganze Look wie bisher.</summary>
+        ''' AdjustmentEntries.LoadPresetLook); sonst der ganze Look wie bisher.
+        '''
+        ''' DER LOOK ENTSTEHT EINMAL FUER DIE GANZE AUSWAHL, ohne die Aufnahme des einzelnen Bildes.
+        ''' Einen relativen Weissabgleich rechnet deshalb erst das Uebertragen je Bild in Kelvin um
+        ''' (AdjustmentTransfer.Overlay); die leere Liste der Startwerte gibt ihn dafuer frei. Eine
+        ''' Kelvin-Zahl im Preset ist hier schon ueber D65 genaehert und bleibt, wie sie ist.</summary>
         Public Shared Function LoadBatchLook(xmpPath As String) As ImageAdjustments
             Dim look = LoadLook(xmpPath)
             If look Is Nothing Then Return Nothing
+            If Not CarriesKelvin(File.ReadAllText(xmpPath)) Then look.StartValueFields = New List(Of String)()
             Dim fields = LoadPresetFields(xmpPath)
             If fields Is Nothing Then Return look
             ' Mit dem Eintrag Kameraprofil, aber ohne crs:CameraProfile stand die Quelle auf Standard.
             If AdjustmentEntries.IncludesCameraProfile(fields) AndAlso Not look.CameraProfileKnown Then look.CameraProfile = ""
             Return AdjustmentEntries.Extract(look, AdjustmentEntries.EntriesForFields(fields))
+        End Function
+
+        ''' <summary>Nennt das Preset seinen Weissabgleich als Kelvin-Zahl (crs:Temperature) und nicht
+        ''' als Versatz (crs:IncrementalTemperature)? Dieselbe Rangfolge wie in
+        ''' <see cref="LoadLookFromText"/> fuer ein Bild ohne Aufnahme-Weisspunkt.</summary>
+        Private Shared Function CarriesKelvin(rawText As String) As Boolean
+            Dim values = ParseXmpValues(StripNestedCrsBlocks(rawText))
+            Dim d As Double
+            Return Not TryGetXmpDouble(values, "IncrementalTemperature", d) AndAlso
+                   TryGetXmpDouble(values, "Temperature", d) AndAlso d >= 1000
         End Function
 
         ''' <summary>Das Kuerzel, unter dem der Text den eigenen Namensraum der Presets bindet

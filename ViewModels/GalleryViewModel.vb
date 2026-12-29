@@ -17102,7 +17102,8 @@ Namespace ViewModels
                     ' absolutem crs:Temperature bräuchte die Aufnahmetemperatur JE BILD, und die
                     ' gibt es an dieser Stelle nicht. Für diesen Fall bleibt es bei der Näherung
                     ' über D65 (siehe XmpPresetService.LoadLook). Wer das ändern will, muss den
-                    ' Weißabgleich pro Bild auflösen, nicht die Vorlage erweitern.
+                    ' Weißabgleich pro Bild auflösen, nicht die Vorlage erweitern. Ein relativer
+                    ' Weißabgleich wird je Bild umgerechnet (XmpPresetService.LoadBatchLook).
                     ' Ein Preset mit Feldliste (aus "Anpassung speichern") traegt nur seine Auswahl.
                     Return XmpPresetService.LoadBatchLook(result.PresetPath)
 
