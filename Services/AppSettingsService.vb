@@ -479,6 +479,10 @@ Namespace Services
         ''' <summary>Die Galerie zeigt zu einem Ordner auch die Bilder aus allen seinen Unterordnern.
         ''' Ab Werk aus: ein Ordner zeigt, was in ihm liegt.</summary>
         Public Property GalleryIncludeSubfolders As Boolean = False
+        ''' <summary>Was die Sortierung nach Ordner mit den Unterordnern vorhat (FolderSortScope):
+        ''' leer, von ihr eingeschaltet, oder vorgemerkt fuer den naechsten Ordner. Steht in der
+        ''' Datei, damit das selbsttaetige Einschalten auch nach einem Neustart zurueckgeht.</summary>
+        Public Property GalleryFolderSortScope As String = ""
         ''' <summary>Abzeichen "bearbeitet" an der Kachel neben dem fuer verworfene Bilder. Ab Werk aus:
         ''' es ist ein weiteres Zeichen auf dem Bild und soll bewusst eingeschaltet werden.</summary>
         Public Property GalleryEditedBadge As Boolean = False
@@ -1934,6 +1938,7 @@ Namespace Services
                 settings.ScopePanelMode = NormalizeScopeMode(settings.ScopePanelMode)
                 settings.ScopePanelToolModes = NormalizeScopePanelToolModes(settings.ScopePanelToolModes)
                 settings.GallerySortMode = NormalizeGallerySortMode(settings.GallerySortMode)
+                FolderSortScope.Normalize(settings)
                 settings.GalleryGroupDateStep = NormalizeGalleryGroupDateStep(settings.GalleryGroupDateStep)
                 settings.GalleryTimelineMode = NormalizeGalleryTimelineMode(settings.GalleryTimelineMode)
                 settings.GalleryStartupFolderMode = NormalizeGalleryStartupFolderMode(settings.GalleryStartupFolderMode)
@@ -2346,6 +2351,7 @@ Namespace Services
                 settings.ScopePanelMode = NormalizeScopeMode(settings.ScopePanelMode)
                 settings.ScopePanelToolModes = NormalizeScopePanelToolModes(settings.ScopePanelToolModes)
                 settings.GallerySortMode = NormalizeGallerySortMode(settings.GallerySortMode)
+                FolderSortScope.Normalize(settings)
                 settings.GalleryGroupDateStep = NormalizeGalleryGroupDateStep(settings.GalleryGroupDateStep)
                 settings.GalleryTimelineMode = NormalizeGalleryTimelineMode(settings.GalleryTimelineMode)
                 settings.GalleryStartupFolderMode = NormalizeGalleryStartupFolderMode(settings.GalleryStartupFolderMode)
@@ -3789,10 +3795,15 @@ Namespace Services
             Update(Sub(s) s.GalleryViewMode = NormalizeGalleryViewMode(value))
         End Sub
 
-        Public Shared Sub SaveGallerySort(sortMode As String, sortAscending As Boolean)
+        ''' <summary>In EINEM Zug mit den Unterordnern: die Sortierung nach Ordner schaltet sie mit
+        ''' um, und eine halbe Aenderung in der Datei hinge nach einem Absturz fest.</summary>
+        Public Shared Sub SaveGallerySort(sortMode As String, sortAscending As Boolean,
+                                          includeSubfolders As Boolean, folderSortScope As String)
             Update(Sub(s)
                        s.GallerySortMode = sortMode
                        s.GallerySortAscending = sortAscending
+                       s.GalleryIncludeSubfolders = includeSubfolders
+                       s.GalleryFolderSortScope = folderSortScope
                    End Sub)
         End Sub
 

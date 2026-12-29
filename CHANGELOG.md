@@ -40,7 +40,8 @@
   a button to remove it.
 
 - **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
-  with its name and path. Search results from the whole catalog show at a glance where the pictures are.
+  with its name and path. Search results from the whole catalog show at a glance where the pictures are. In a folder,
+  choosing it also shows the pictures from the subfolders, until you switch to another sort order.
 
 - **Ascending and descending come first in the sort menu.** You no longer have to scroll past all the sort orders to
   reverse the order in the gallery.

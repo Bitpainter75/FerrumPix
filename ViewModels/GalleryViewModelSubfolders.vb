@@ -45,20 +45,103 @@ Namespace ViewModels
             End Get
             Set(value As Boolean)
                 If _includeSubfolders = value Then Return
-                Me.RaiseAndSetIfChanged(_includeSubfolders, value)
-                Me.RaisePropertyChanged(NameOf(IncludeSubfoldersToolTip))
+                ' Von Hand umgestellt: das bleibt, auch wenn die Sortierung wieder wechselt.
+                _folderSortScope = FolderSortScope.None
+                SwitchSubfolders(value)
                 SaveFileBrowserSettings()
-                ' Der Merkposten der Filterlisten gehoert zum alten Umfang.
-                _scopePaths = Nothing
-                _scopePathsFolder = ""
                 ' Neu laden und nicht nur anhaengen oder wegnehmen: der Beobachter muss mit
                 ' umgestellt werden, und der Weg ist derselbe wie beim Betreten des Ordners.
                 If CanIncludeSubfolders Then LoadCurrentFolder()
-                ' Auch der Schalter in der Fusszeile setzt hier; der Einstellungsdialog soll
-                ' danach denselben Stand zeigen.
-                _mainVm?.Settings?.SyncGalleryIncludeSubfolders(value)
             End Set
         End Property
+
+        ''' <summary>Stellt den Schalter um und zieht nach, was ihn anzeigt. Weder gespeichert noch
+        ''' neu geladen: das entscheidet der Aufrufer.</summary>
+        Private Sub SwitchSubfolders(value As Boolean)
+            Me.RaiseAndSetIfChanged(_includeSubfolders, value, NameOf(IncludeSubfolders))
+            Me.RaisePropertyChanged(NameOf(IncludeSubfoldersToolTip))
+            ' Der Merkposten der Filterlisten gehoert zum alten Umfang.
+            _scopePaths = Nothing
+            _scopePathsFolder = ""
+            ' Der Einstellungsdialog soll danach denselben Stand zeigen.
+            _mainVm?.Settings?.SyncGalleryIncludeSubfolders(value)
+        End Sub
+
+        ' ── Sortierung nach Ordner ──────────────────────────────────────────────
+        '
+        ' Nach Ordner zu sortieren lohnt erst, wenn mehr als ein Ordner dasteht. Wer diese
+        ' Sortierung waehlt, bekommt die Unterordner deshalb dazu, und mit der naechsten anderen
+        ' Sortierung gehen sie wieder weg. Was der Nutzer selbst umstellt, gilt vor beidem.
+
+        ''' <summary>Einer der Staende aus <see cref="FolderSortScope"/>.</summary>
+        Private _folderSortScope As String = FolderSortScope.None
+
+        ''' <summary>Zieht die Unterordner nach einem Wechsel der Sortierung nach. True, wenn der
+        ''' offene Ordner dadurch neu geladen gehoert.</summary>
+        Private Function FollowFolderSort() As Boolean
+            If _sortMode = "Folder" Then
+                If _includeSubfolders Then Return False
+                If Not CanIncludeSubfolders Then
+                    _folderSortScope = FolderSortScope.Pending
+                    Return False
+                End If
+                _folderSortScope = FolderSortScope.Switched
+                SwitchSubfolders(True)
+                Return True
+            End If
+            Dim switched = _folderSortScope = FolderSortScope.Switched
+            _folderSortScope = FolderSortScope.None
+            If Not switched OrElse Not _includeSubfolders Then Return False
+            SwitchSubfolders(False)
+            Return CanIncludeSubfolders
+        End Function
+
+        ''' <summary>Loest beim Oeffnen eines Ordners ein, was dort vorgemerkt wurde, wo es keine
+        ''' Unterordner gab. Danach ist ein Ordnerwechsel wieder nur ein Ordnerwechsel.</summary>
+        Private Sub ApplyPendingFolderSortScope()
+            If _folderSortScope <> FolderSortScope.Pending OrElse Not CanIncludeSubfolders Then Return
+            _folderSortScope = FolderSortScope.Switched
+            SwitchSubfolders(True)
+            SaveFileBrowserSettings()
+        End Sub
+
+        ''' <summary>Die Kacheln, die nach dem Neuladen desselben Ordners wieder markiert sein sollen,
+        ''' nach <see cref="ImageItem.ItemPath"/>: eine Variante teilt sich den Pfad der Datei.</summary>
+        Private _selectionAcrossReload As HashSet(Of String)
+
+        Private Sub ReloadFolderKeepingSelection()
+            Dim selected = SelectedItems.Append(_selectedItem).
+                Where(Function(i) i IsNot Nothing AndAlso Not String.IsNullOrEmpty(i.ItemPath)).
+                Select(Function(i) i.ItemPath).ToHashSet(PathIdentity.Comparer)
+            Dim active = _selectedItem?.ItemPath
+            LoadCurrentFolder()
+            If selected.Count = 0 Then Return
+            _selectionAcrossReload = selected
+            _activeAcrossReload = active
+        End Sub
+
+        Private _activeAcrossReload As String
+
+        ''' <summary>Stellt die Auswahl nach einer Fuellung wieder her. Der Katalog kennt noch nicht
+        ''' jede Datei, deshalb ein zweites Mal nach dem Lesen der Platte; hat der Nutzer inzwischen
+        ''' selbst etwas markiert, bleibt es dabei.</summary>
+        Private Sub RestoreSelectionAcrossReload(isFinal As Boolean)
+            Dim wanted = _selectionAcrossReload
+            If wanted Is Nothing Then Return
+            If isFinal Then _selectionAcrossReload = Nothing
+            If SelectedItems.Any(Function(i) Not wanted.Contains(If(i.ItemPath, ""))) Then
+                _selectionAcrossReload = Nothing
+                Return
+            End If
+            Dim found = Items.Where(Function(i) i IsNot Nothing AndAlso Not i.IsGroupHeader AndAlso
+                                                wanted.Contains(If(i.ItemPath, ""))).
+                OrderBy(Function(i) String.Equals(i.ItemPath, _activeAcrossReload, PathIdentity.Comparison)).ToList()
+            If found.Count = wanted.Count Then _selectionAcrossReload = Nothing
+            If found.Count = 0 OrElse found.Count = SelectedItems.Count Then Return
+            ' Die zuletzt angewaehlte Kachel steht hinten: ReplaceSelection macht die letzte zur
+            ' aktiven.
+            ReplaceSelection(found)
+        End Sub
 
         ''' <summary>Steht die Galerie in einem Ordner auf der Platte? Nur dort gibt es
         ''' Unterordner, die sich einbeziehen lassen. Nicht in der Wurzel eines Laufwerks und nicht

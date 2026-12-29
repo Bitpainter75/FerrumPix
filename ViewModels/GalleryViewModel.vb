@@ -714,18 +714,7 @@ Namespace ViewModels
                 Return _sortMode
             End Get
             Set(value As String)
-                value = AppSettingsService.NormalizeGallerySortMode(value)
-                If _sortMode = value Then Return
-                ' Vor der Meldung: die Ansicht fragt auf sie hin nach der Zeitleiste. Die Gruppen und
-                ' die Zeitleiste entstehen aus der Sortierung, aber erst mit dem Ergebnis des Laufs
-                ' (SectionsAwaitSort).
-                _sectionsAwaitSort = True
-                Me.RaiseAndSetIfChanged(_sortMode, value)
-                Me.RaisePropertyChanged(NameOf(SortLabel))
-                Me.RaisePropertyChanged(NameOf(IsGroupDateStepVisible))
-                RaiseSortStateChanged()
-                FilterAndSortInteractive()
-                AppSettingsService.SaveGallerySort(_sortMode, _sortAscending)
+                ApplySort(value, _sortAscending)
             End Set
         End Property
 
@@ -734,14 +723,42 @@ Namespace ViewModels
                 Return _sortAscending
             End Get
             Set(value As Boolean)
-                If _sortAscending = value Then Return
-                Me.RaiseAndSetIfChanged(_sortAscending, value)
-                Me.RaisePropertyChanged(NameOf(SortLabel))
-                RaiseSortStateChanged()
-                FilterAndSortInteractive()
-                AppSettingsService.SaveGallerySort(_sortMode, _sortAscending)
+                ApplySort(_sortMode, value)
             End Set
         End Property
+
+        ''' <summary>Stellt Sortierung und Richtung um, mit EINEM Lauf fuer beides. Schaltet die
+        ''' Sortierung nach Ordner dabei die Unterordner um, laedt stattdessen der Ordner neu, und
+        ''' der sortiert selbst.</summary>
+        ''' <param name="chosen">Der Nutzer hat die Sortierung im Menue gewaehlt. "Ordner" bezieht die
+        ''' Unterordner dann auch ein, wenn schon danach sortiert war und sie inzwischen aus sind.</param>
+        Private Sub ApplySort(mode As String, ascending As Boolean, Optional chosen As Boolean = False)
+            mode = AppSettingsService.NormalizeGallerySortMode(mode)
+            Dim modeChanged = _sortMode <> mode
+            Dim directionChanged = _sortAscending <> ascending
+            chosen = chosen AndAlso mode = "Folder"
+            If Not modeChanged AndAlso Not directionChanged AndAlso Not chosen Then Return
+            If modeChanged Then
+                ' Vor der Meldung: die Ansicht fragt auf sie hin nach der Zeitleiste. Die Gruppen und
+                ' die Zeitleiste entstehen aus der Sortierung, aber erst mit dem Ergebnis des Laufs
+                ' (SectionsAwaitSort).
+                _sectionsAwaitSort = True
+                Me.RaiseAndSetIfChanged(_sortMode, mode, NameOf(SortMode))
+            End If
+            If directionChanged Then Me.RaiseAndSetIfChanged(_sortAscending, ascending, NameOf(SortAscending))
+            If modeChanged OrElse directionChanged Then
+                Me.RaisePropertyChanged(NameOf(SortLabel))
+                If modeChanged Then Me.RaisePropertyChanged(NameOf(IsGroupDateStepVisible))
+                RaiseSortStateChanged()
+            End If
+            Dim reload = (modeChanged OrElse chosen) AndAlso FollowFolderSort()
+            AppSettingsService.SaveGallerySort(_sortMode, _sortAscending, _includeSubfolders, _folderSortScope)
+            If reload Then
+                ReloadFolderKeepingSelection()
+            ElseIf modeChanged OrElse directionChanged Then
+                FilterAndSortInteractive()
+            End If
+        End Sub
 
         ''' <summary>Wonach sortiert wird - OHNE die Richtung. Die steht als Pfeil in der
         ''' Akzentfarbe daneben im Knopf: sie ist damit auf einen Blick da statt am Ende eines
@@ -1484,11 +1501,10 @@ Namespace ViewModels
 
         ''' <summary>Sortierung zurueck auf den Standard: Name, aufsteigend.
         '''
-        ''' Steht der Standard schon, passiert nichts - beide Eigenschaften vergleichen vor dem
-        ''' Setzen, es faellt also weder ein Neusortieren noch ein Schreiben der Einstellung an.</summary>
+        ''' Steht der Standard schon, passiert nichts: es faellt weder ein Neusortieren noch ein
+        ''' Schreiben der Einstellung an.</summary>
         Public Sub ResetSort()
-            SortMode = AppSettingsService.DefaultGallerySortMode
-            SortAscending = AppSettingsService.DefaultGallerySortAscending
+            ApplySort(AppSettingsService.DefaultGallerySortMode, AppSettingsService.DefaultGallerySortAscending)
         End Sub
 
         Public Property IsCollageDialogOpen As Boolean
@@ -2736,6 +2752,7 @@ Namespace ViewModels
             _filterEdited = NormalizeEditedFilter(settings.GalleryFilterEdited)
             _catalogFilterScope = settings.GalleryFilterScopeCatalog
             _includeSubfolders = settings.GalleryIncludeSubfolders
+            _folderSortScope = settings.GalleryFolderSortScope
             _tileMarks = TileMarks.Read(settings)
             ' Die Galerie lebt so lange wie das Fenster; die Anmeldung haelt sie also nicht
             ' ungebuehrlich am Leben (siehe InfoPanelRowSettings, dasselbe Muster).
@@ -2820,7 +2837,7 @@ Namespace ViewModels
             OpenBreadcrumbCommand = ReactiveCommand.Create(Of String)(AddressOf NavigateToFolder)
             NavigateParentCommand = ReactiveCommand.Create(Sub() If Not TryCloseStackFocusInstead() Then NavigateToParent())
             NavigatePicturesCommand = ReactiveCommand.Create(Sub() If Not TryCloseStackFocusInstead() Then NavigateToPicturesFolder())
-            SetSortCommand = ReactiveCommand.Create(Of String)(Sub(m) SortMode = m)
+            SetSortCommand = ReactiveCommand.Create(Of String)(Sub(m) ApplySort(m, _sortAscending, chosen:=True))
             SetSortDirectionCommand = ReactiveCommand.Create(Of String)(Sub(direction)
                                                                             SortAscending = Not String.Equals(direction, "Descending", StringComparison.OrdinalIgnoreCase)
                                                                         End Sub)
@@ -9998,6 +10015,7 @@ Namespace ViewModels
             ' Ein hinterlegter Auswahlwunsch gehoert zur verlassenen Ansicht und darf in der
             ' naechsten nicht nachtraeglich zuschlagen.
             _pendingSelectionPaths = Nothing
+            _selectionAcrossReload = Nothing
             _allItems.Clear()
             Items.Clear()
             DisplayItems.Clear()
@@ -10758,11 +10776,13 @@ Namespace ViewModels
             If FolderRoots.IsLocalFolderPath(folderPath) Then folderPath = FolderRoots.ClampToRoots(folderPath)
             CancelActiveSearch()
             ClearVirtualFolderState()
+            ApplyPendingFolderSortScope()
             Dim thumbnailToken = BeginNewFolderThumbnailScope()
             ClearSelection()
             ' Ein hinterlegter Auswahlwunsch gehoert zur verlassenen Ansicht und darf in der
             ' naechsten nicht nachtraeglich zuschlagen.
             _pendingSelectionPaths = Nothing
+            _selectionAcrossReload = Nothing
             ' Ein Lauf, der noch im Hintergrund sortiert (FilterAndSortInteractive), rechnet mit den
             ' Bildern des verlassenen Ordners. Er ist damit ueberholt; sonst fuellte er die eben
             ' geleerte Ansicht wieder mit ihnen.
@@ -10844,6 +10864,7 @@ Namespace ViewModels
                             _allItems.AddRange(catalog.Items)
                             FilterAndSort()
                         End Sub)
+                    RestoreSelectionAcrossReload(isFinal:=False)
                     RefreshFolderScopeListsAfterFill()
                 End If
             Catch ex As OperationCanceledException
@@ -10933,6 +10954,7 @@ Namespace ViewModels
                     _allItems.AddRange(adopted)
                     FilterAndSort()
                 End Sub)
+            RestoreSelectionAcrossReload(isFinal:=True)
 
             RefreshFolderScopeListsAfterFill()
 
@@ -19826,6 +19848,7 @@ Namespace ViewModels
                                           s.GalleryFilterEdited = _filterEdited
                                           s.GalleryFilterScopeCatalog = _catalogFilterScope
                                           s.GalleryIncludeSubfolders = _includeSubfolders
+                                          s.GalleryFolderSortScope = _folderSortScope
                                           TileMarks.Write(s, _tileMarks)
                                       End Sub)
         End Sub

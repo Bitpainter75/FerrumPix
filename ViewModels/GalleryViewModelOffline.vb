@@ -255,6 +255,7 @@ Namespace ViewModels
             _allItems.Clear()
             _allItems.AddRange(items)
             FilterAndSort()
+            RestoreSelectionAcrossReload(isFinal:=True)
             Dim imageCount = items.LongCount(Function(i) i IsNot Nothing AndAlso Not i.IsFolder)
             Dim template = If(missing,
                               LocalizationService.T("Ordner nicht mehr vorhanden: {0} Bilder aus dem Katalog"),
