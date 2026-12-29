@@ -297,8 +297,8 @@
   locked, the mask stays. The mask of a single object now also follows it
   correctly in a rotated, flipped or straightened picture.
 
-- **Flipping several objects at once mirrors what you see.** With several objects or a group selected, tilted objects kept
-  their angle and only changed places, and in a rotated picture they flipped along the wrong axis.
+- **Flipping objects mirrors what you see.** Tilted objects flipped along their own axis instead of the visible one, and in
+  a rotated picture horizontal and vertical were swapped. This applies to single objects, several objects and groups.
 
 - **Rotating or flipping an object is one step.** After a click on rotate or flip you had to undo twice.
 

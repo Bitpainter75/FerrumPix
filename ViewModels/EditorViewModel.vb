@@ -12190,6 +12190,7 @@ Namespace ViewModels
         End Property
 
         ''' Spiegelung des markierten Objekts um seine eigene Mitte (Drehen-Werkzeug, Knöpfe Horizontal/Vertikal).
+        ''' Der Wert ist die gespeicherte EIGENE Spiegelung. Gespiegelt wird beim Umstellen, was man sieht.
         Public Property AnnotationFlipHorizontal As Boolean
             Get
                 Return _annotationFlipH
@@ -12203,6 +12204,7 @@ Namespace ViewModels
                     FlipSelectionBox(horizontal:=True)
                     Return
                 End If
+                If value <> _annotationFlipH AndAlso FlipSingleObject(horizontal:=True) Then Return
                 Me.RaiseAndSetIfChanged(_annotationFlipH, value)
                 Me.RaisePropertyChanged(NameOf(AnnotationDisplayFlipHorizontal))
                 SyncSelectedAnnotation()
@@ -16584,6 +16586,39 @@ Namespace ViewModels
             End If
             AfterGroupTransform(beforeRect:=before)
         End Sub
+
+        ''' <summary>Spiegelt das eine markierte Objekt an der sichtbaren Achse durch seine Mitte, mit
+        ''' demselben Ergebnis wie als Mitglied einer Mehrfachauswahl (<see cref="FlipSelectionBox"/>):
+        ''' die eigene Spiegelung klappt um, und der SICHTBARE Winkel laeuft andersherum. Nur die
+        ''' Spiegelung umzuklappen spiegelte an der Achse des Objekts, bei einem schraegen Objekt oder
+        ''' im gedrehten Bild also an einer anderen als der gezeigten.
+        ''' Liefert False, wenn gerade kein Objekt bearbeitet wird; dann gilt der reine Wert.</summary>
+        Private Function FlipSingleObject(horizontal As Boolean) As Boolean
+            If _isLoadingAnnotation Then Return False
+            If _selectedAnnotationIndex < 0 OrElse _selectedAnnotationIndex >= _annotations.Count Then Return False
+            Dim a = _annotations(_selectedAnnotationIndex)
+            If IsAnnotationGeometryLocked(a) Then Return True
+
+            ' Der Winkel aus dem Objekt: der Puffer ist auf ein Zehntel gerundet, und zweimal
+            ' gespiegelt laege das Objekt sonst nicht genau wie vorher.
+            Dim angle = 0.0 - StoredAnnotationRotationToDisplay(a)
+            _annotationRotation = angle
+            If horizontal Then
+                _annotationFlipH = Not _annotationFlipH
+            Else
+                _annotationFlipV = Not _annotationFlipV
+            End If
+            ' Lage, Masken, mitlaufende Auswahl, Schritt und Vorschau gehen den Weg jeder Eigenschaft.
+            Dim changed = If(horizontal, NameOf(AnnotationFlipHorizontal), NameOf(AnnotationFlipVertical))
+            SyncSelectedAnnotation(changed)
+            _annotationRotation = Math.Round(angle, 1)
+            Me.RaisePropertyChanged(changed)
+            Me.RaisePropertyChanged(If(horizontal, NameOf(AnnotationDisplayFlipHorizontal), NameOf(AnnotationDisplayFlipVertical)))
+            Me.RaisePropertyChanged(NameOf(AnnotationRotation))
+            Me.RaisePropertyChanged(NameOf(StraightenDegrees))
+            RaiseEnvelopeChanged()
+            Return True
+        End Function
 
         ' ===================== Ausrichten und Verteilen =====================
         '
@@ -30232,6 +30267,8 @@ Namespace ViewModels
 
         Private Async Function DoFlipHAsync() As Task
             If HasSelectedAnnotation Then
+                ' Gesperrt bewegt sich nichts, dann entsteht auch kein leerer Schritt.
+                If IsSelectionGeometryLocked Then Return
                 ChangeSelectedObjectsInOneStep(Sub() AnnotationFlipHorizontal = Not _annotationFlipH,
                                                LocalizationService.T("Objekt horizontal gespiegelt"))
                 Return
@@ -30248,6 +30285,8 @@ Namespace ViewModels
 
         Private Async Function DoFlipVAsync() As Task
             If HasSelectedAnnotation Then
+                ' Gesperrt bewegt sich nichts, dann entsteht auch kein leerer Schritt.
+                If IsSelectionGeometryLocked Then Return
                 ChangeSelectedObjectsInOneStep(Sub() AnnotationFlipVertical = Not _annotationFlipV,
                                                LocalizationService.T("Objekt vertikal gespiegelt"))
                 Return
