@@ -106,6 +106,14 @@
   picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
   came out smaller, even if you changed nothing.
 
+- **Original size keeps every picture at its own size.** With several pictures selected, *Original* fitted all of them into
+  the size of the first one, when exporting and in *Resize image*. Now width and height stay empty, and each picture
+  keeps its own size.
+
+- **Portrait RAW files no longer come out sideways.** This happened in exports and other batch functions when the setting
+  *Develop unedited RAWs in batch runs* was off. RAW files without an embedded preview, such as many DNG files from
+  phones, failed in this case; they are now developed.
+
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
 

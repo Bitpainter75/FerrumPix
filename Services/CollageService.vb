@@ -342,13 +342,14 @@ Namespace Services
                         ' danach würde das Bild ein zweites Mal drehen.
                         ' Die Vorschau (ohne RAW-Entwicklung) nimmt die verkleinerte Fassung aus
                         ' dem Zwischenspeicher, statt bei jedem Reglerschritt jede Datei zu lesen.
+                        ' Eine RAW ohne eingebettete Vorschau bliebe leer und wird auch hier entwickelt.
                         Dim applyPending = options.ApplyPendingBakedOperations
                         Dim refuses = developRaw AndAlso Not options.AllowUnreadableRecipes
                         Using source = If(developRaw,
                                           ImageProcessor.DecodeDevelopedForOutput(path, True, applyPending, withDeep:=deepSurface IsNot Nothing,
                                                                                   refuseUnreadable:=refuses),
                                           PreviewImageCache.GetCopy(path, $"raw=False;pending={applyPending}", cacheGeneration,
-                                              Function() ImageProcessor.DecodeDevelopedForOutput(path, False, applyPending))),
+                                              Function() ImageProcessor.DecodeDevelopedForOutput(path, Not ImageProcessor.HasUndevelopedSource(path), applyPending))),
                               sourceDeepGuard = ImageProcessor.DeepGuard(source)
                             If source Is Nothing Then
                                 DiagnosticLogService.LogAlways("Collage", $"Nicht dekodierbar, Kachel bleibt leer: {path}")

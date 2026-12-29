@@ -16187,7 +16187,10 @@ Namespace ViewModels
             ' Lineares Licht (EXR, Radiance, TIFF mit Gleitkomma) hat keine Vorschau zum Ausweichen.
             If RawDecodeService.IsLinearLightSource(sourcePath) Then Return True
             If RawSidecarService.Exists(sourcePath) Then Return True
-            Return AppSettingsService.Load().DevelopRawInBatch
+            If AppSettingsService.Load().DevelopRawInBatch Then Return True
+            ' Ohne eingebettete Vorschau (viele DNG aus Telefonen) gibt es nichts zum Ausweichen:
+            ' der Stapel meldete sie sonst als fehlgeschlagen, obwohl sie sich entwickeln lassen.
+            Return Not ImageProcessor.HasUndevelopedSource(sourcePath)
         End Function
 
         ''' <summary>Was Exportieren und Stapel-Konvertieren auslassen: Video und SVG. Die Bilder aus
