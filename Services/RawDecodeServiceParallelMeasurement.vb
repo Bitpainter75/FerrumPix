@@ -101,6 +101,8 @@ Namespace Services
             ''' Die Matrix der Tonstufe in ProPhoto zu den Daten im Zwischenspeicher, oder Nothing (alter Weg).
             Public RawToneMatrix As Single()
             Public RawPath As String = ""
+            ''' Die Daten gehoeren zur Fassung 0 einer Schwarzweisskamera (RawDecodeServiceMonochrome.vb).
+            Public RawLegacyMonochrome As Boolean = False
             Public RawWriteTime As DateTime
             Public RawDemosaic As Integer = -1
             Public RawUnclip As Boolean = True

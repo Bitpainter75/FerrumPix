@@ -132,6 +132,14 @@
   files are now developed whenever you ask for noise reduction, or when a preset brings a camera profile for the camera. A
   RAW file that cannot be developed is reported instead of being saved without noise reduction.
 
+- **You are told when noise reduction fails in a batch.** If the model is missing or there is not enough memory, new files
+  are still saved, and FerrumPix names the pictures that were saved without noise reduction. An original that was to be
+  overwritten stays as it is. This applies to exporting, converting and applying adjustments, and also to FerrumPix
+  projects (.fpx), which batch functions do not denoise.
+
+- **Noise reduction saved with a RAW file is applied when you ask for noise reduction.** Batch functions skipped it for
+  such files if you had not also chosen to include the saved steps.
+
 - **Resizing by percent no longer distorts pictures.** When exporting with 75%, 50% or 25%, portrait, rotated and
   cropped pictures came out stretched, and RAW files slightly off. The size is now always taken from the finished
   picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
@@ -198,6 +206,10 @@
   new HDR pictures can look a little different. If you had edited the reference photo, the picture now also starts with
   the exposure its camera asks for, as it does without edits.
 
+- **HDR pictures no longer open darker than their photos.** Some RAW files, for example from the Fujifilm X-T1 or
+  several phones, ask for a brighter exposure themselves. The automatic settings of HDR pictures now take this into
+  account, as the editor does. All other HDR pictures stay the same.
+
 - **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
   many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.
 
@@ -249,6 +261,10 @@
 - **RAW pictures from the camera app of Samsung phones are no longer too dark.** This applies to DNG files made without
   *Expert RAW*. Edited pictures look the same as before.
 
+- **RAW files from the Pentax K-3 Mark III Monochrome open with the right brightness.** They came out too bright, with
+  blown-out highlights and, as PEF, with a red tint. This applies to PEF and DNG files. Edited pictures look the same as
+  before.
+
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.
@@ -262,11 +278,21 @@
 - **ESC discards the drag you are in the middle of.** While you hold the mouse button in the editor, ESC now takes back
   exactly this drag, whether you are moving an object, painting, retouching, cropping, warping or drawing a selection
   or gradient. Before, half a stroke or a half drawn gradient could stay behind, or an object ended up apart from its
-  mask.
+  mask. In the workspace for HDR, focus stacking and panorama, ESC left the workspace in the middle of a drag; there too
+  it now takes back the drag first.
 
 - **The mask of a group moves with the group.** Moving, resizing, rotating or flipping a group left its mask where it
-  was, also in groups from Photoshop and Affinity files. The mask of a single object now also follows it
+  was, also in groups from Photoshop and Affinity files. If only part of the group moves because other members are
+  locked, the mask stays. The mask of a single object now also follows it
   correctly in a rotated, flipped or straightened picture.
+
+- **Flipping several objects at once mirrors what you see.** With several objects or a group selected, tilted objects kept
+  their angle and only changed places, and in a rotated picture they flipped along the wrong axis.
+
+- **Rotating or flipping an object is one step.** After a click on rotate or flip you had to undo twice.
+
+- **Undo and redo keep the preview of an open warp.** While a grid, envelope or line warp was not applied yet, undoing a
+  step showed the picture without any warp, although the earlier steps still counted.
 
 - **Clicking a gradient mask no longer counts as a change.** A click without dragging left an empty undo step and cleared
   redo. A step is now added only once the gradient really moves. The same in the workspace for HDR, focus stacking and

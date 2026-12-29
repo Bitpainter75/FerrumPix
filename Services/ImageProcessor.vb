@@ -669,7 +669,7 @@ Namespace Services
         ''' einer der Vorgaenge ab, wird der GANZE Nachzug verworfen: ein Bild mit dem Entfernen,
         ''' aber ohne die Retusche waere ein Zustand, den niemand bestellt hat.</param>
         ''' <param name="outcome">Wer speichert, erfaehrt hier, dass ein vermerktes Hochskalieren
-        ''' ausgefallen ist (SaveOutcome.UpscaleFailed).</param>
+        ''' oder Entrauschen ausgefallen ist (SaveOutcome.UpscaleFailed, DenoiseFailed).</param>
         Friend Shared Function ApplyPendingBakedOperations(source As SKBitmap, adj As ImageAdjustments,
                                                            Optional cancel As Threading.CancellationToken = Nothing,
                                                            Optional outcome As SaveOutcome = Nothing) As SKBitmap
@@ -687,7 +687,9 @@ Namespace Services
                             Return Nothing
                         End If
                         If IsDenoiseOperation(op) Then
-                            current = ReplaceBitmapOwned(current, RunBakedDenoise(current, op, cancel), owned)
+                            Dim cleaned = RunBakedDenoise(current, op, cancel)
+                            If cleaned Is Nothing AndAlso outcome IsNot Nothing AndAlso Not cancel.IsCancellationRequested Then outcome.DenoiseFailed = True
+                            current = ReplaceBitmapOwned(current, cleaned, owned)
                         ElseIf String.Equals(op.Kind, BakedOperation.KindObjectRemoval, StringComparison.OrdinalIgnoreCase) Then
                             current = ReplaceBitmapOwned(current, RunBakedObjectRemoval(current, op, cancel), owned)
                         ElseIf String.Equals(op.Kind, BakedOperation.KindUpscale, StringComparison.OrdinalIgnoreCase) Then
@@ -757,6 +759,7 @@ Namespace Services
                     outcome.FailedUpscales.AddRange(Enumerable.Range(0, adj.BakedOperations.Count).
                         Where(Function(i) IsUpscaleOperation(adj.BakedOperations(i))))
                     If outcome.FailedUpscales.Count > 0 Then outcome.UpscaleFailed = True
+                    If adj.BakedOperations.Any(Function(o) IsDenoiseOperation(o)) Then outcome.DenoiseFailed = True
                 End If
                 If owned Then current.Dispose()
                 Return Nothing
@@ -861,38 +864,40 @@ Namespace Services
         ''' Deflate bemerkt), rechnet das Modell nach, wenn es da ist. Die Rueckfrage vor dem Druck
         ''' ist ja gerade deshalb entfallen, weil die Datei genuegen sollte
         ''' (<see cref="NeedsModelDenoiseRun"/>); ihr Bruch darf dann nicht still ein unentrauschtes
-        ''' Bild ergeben. Der Fall ist selten, die Wartezeit der kleinere Schaden.</summary>
-        Friend Shared Sub LoadRecipeModelDenoiseFile(path As String, adj As ImageAdjustments,
-                                                     Optional cancel As Threading.CancellationToken = Nothing)
-            If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return
-            If Not RawPreviewService.IsSupportedRaw(path) Then Return
-            If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return
+        ''' Bild ergeben. Der Fall ist selten, die Wartezeit der kleinere Schaden. False, wenn auch das
+        ''' Nachrechnen scheiterte; eine fehlende .fpdnz ist kein Fehlschlag.</summary>
+        Friend Shared Function LoadRecipeModelDenoiseFile(path As String, adj As ImageAdjustments,
+                                                          Optional cancel As Threading.CancellationToken = Nothing) As Boolean
+            If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return True
+            If Not RawPreviewService.IsSupportedRaw(path) Then Return True
+            If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return True
             Dim promised = RawDecodeService.HasMatchingModelDenoiseFile(path, adj.ModelDenoiseMethod())
-            If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return
-            If Not promised Then Return
+            If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return True
+            If Not promised Then Return True
             DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(path)}: .fpdnz passte im Kopf, liess sich aber nicht lesen - Modell rechnet nach")
-            PrepareRecipeModelDenoise(path, adj, cancel)
-        End Sub
+            Return PrepareRecipeModelDenoise(path, adj, cancel)
+        End Function
 
         ''' <summary>Fuer einen Ausgabeweg, der auf das Ergebnis warten darf (Speichern, Stapel,
         ''' Druck, Collage): traegt das Rezept ein Entrauschen mit Modell, das Modell ueber diese
         ''' Datei laufen lassen, damit der folgende Decode es enthaelt. Der Decode selbst rechnet es
         ''' nie (RawDecodeServiceModelDenoise.vb). Fehlt das Modell, passt die Datei nicht oder wird
-        ''' abgebrochen, bleibt sie unentrauscht; das Protokoll sagt, warum.</summary>
-        Friend Shared Sub PrepareRecipeModelDenoise(path As String, adj As ImageAdjustments,
-                                                    Optional cancel As Threading.CancellationToken = Nothing)
-            If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return
-            If Not RawPreviewService.IsSupportedRaw(path) Then Return
-            If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return
+        ''' abgebrochen, bleibt sie unentrauscht; das Protokoll sagt, warum, und die Rueckgabe ist
+        ''' False. True heisst: das Ergebnis liegt bereit, oder das Rezept verlangt keines.</summary>
+        Friend Shared Function PrepareRecipeModelDenoise(path As String, adj As ImageAdjustments,
+                                                         Optional cancel As Threading.CancellationToken = Nothing) As Boolean
+            If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return True
+            If Not RawPreviewService.IsSupportedRaw(path) Then Return True
+            If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return True
             ' Eine passende .fpdnz neben der RAW ersetzt das Modell, auch wenn es fehlt.
-            If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return
+            If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return True
             If Not DenoiseModelService.AvailableFor(adj.ModelDenoiseMethod()) Then
                 DiagnosticLogService.LogAlways("Entrauschen",
                     $"{IO.Path.GetFileName(path)}: Modell {adj.ModelDenoiseMethod()} fehlt - ohne Entrauschen")
-                Return
+                Return False
             End If
-            RawDecodeService.PrepareModelDenoise(path, cancel, adj.ModelDenoiseMethod())
-        End Sub
+            Return RawDecodeService.PrepareModelDenoise(path, cancel, adj.ModelDenoiseMethod())
+        End Function
 
         ''' <summary>Ein vermerktes Objektentfernen. Ohne Maske gibt es nichts nachzuziehen - sie IST
         ''' der Auftrag.</summary>

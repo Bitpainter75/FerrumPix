@@ -2150,6 +2150,9 @@ Namespace Services
         ''' Weisspunkt kennt: 0 entwickelt mit LibRaws festem Hoechstwert, 1 mit dem des Modells
         ''' (RawDecodeServiceCanonSmallRaw.vb).
         '''
+        ''' Und die RAW einer SCHWARZWEISSKAMERA: 0 entwickelt mit der Farbmatrix, die LibRaw ihr irrtuemlich
+        ''' gibt, 1 ohne sie und immer durch die Basisstufe (RawDecodeServiceMonochrome.vb).
+        '''
         ''' WER WELCHE FASSUNG BEKOMMT: eine Datei ohne Rezept entwickelt immer in der aktuellen
         ''' (ForUneditedRaw setzt sie, und ein Decode ohne Wahl nimmt sie), ebenso ein neues Rezept und
         ''' das Zuruecksetzen aller Bearbeitungen im Editor. Ein geladenes Rezept behaelt, was darin

@@ -914,6 +914,37 @@ Namespace ViewModels
             RaiseCropChanged()
         End Sub
 
+        ' Der Stand vor einem Zug auf der Buehne, auf den ESC zurueckfuehrt. Aendern kann ein Zug hier nur
+        ' den Zuschnitt des gezeigten Ergebnisses.
+        Private _gestureResult As PanoramaStageResult
+        Private _gestureCropRect As Avalonia.Rect?
+        Private _gestureSavedPath As String = ""
+
+        ''' <summary>Ein Druck auf der Buehne.</summary>
+        Friend Sub BeginGesture()
+            _gestureResult = _result
+            _gestureCropRect = _result?.CropRect
+            _gestureSavedPath = If(_result?.SavedPath, "")
+        End Sub
+
+        ''' <summary>Losgelassen: der Zug gilt.</summary>
+        Friend Sub CompleteGesture()
+            _gestureResult = Nothing
+        End Sub
+
+        ''' <summary>Verwirft den laufenden Zug.</summary>
+        Friend Sub CancelGesture()
+            Dim before = _gestureResult
+            _gestureResult = Nothing
+            If before Is Nothing OrElse Not Object.ReferenceEquals(before, _result) Then Return
+            before.CropRect = _gestureCropRect
+            If before.SavedPath <> _gestureSavedPath Then
+                before.SavedPath = _gestureSavedPath
+                RaiseRunState()
+            End If
+            RaiseCropChanged()
+        End Sub
+
         ''' <summary>Zurueck auf den gedeckten Bereich.</summary>
         Public Sub ResetCropFrame()
             If _result Is Nothing OrElse _isSaving OrElse _isRunning Then Return

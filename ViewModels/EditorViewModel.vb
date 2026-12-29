@@ -16571,6 +16571,10 @@ Namespace ViewModels
                     SetAnnotationDisplayRect(a, r.X, 2 * box.Y + box.Height - r.Y - r.Height, r.Width, r.Height)
                     a.FlipVertical = Not a.FlipVertical
                 End If
+                ' Ein gespiegelter Winkel laeuft andersherum. Gerechnet wird der SICHTBARE: ein im
+                ' Bild gerades Objekt steht im gedrehten Bild schraeg.
+                a.RotationDegrees = CSng(DisplayAnnotationRotationToStored(
+                    NormalizeAnnotationKind(a.Kind), a.Anchor, -StoredAnnotationRotationToDisplay(a)))
             Next
             ' Die Masken spiegeln an derselben Mittelachse.
             If maskFollow IsNot Nothing Then
@@ -26427,7 +26431,10 @@ Namespace ViewModels
                 ' NUR loeschen, wenn seit dem Start nichts Neues angemeldet wurde. Sonst bleibt die
                 ' Marke stehen, und RegisterPreviewRenderEnd zieht die Kette weiter - genau der
                 ' Fall, in dem waehrend dieses Renders am Regler weitergezogen wurde.
-                If Threading.Volatile.Read(_previewChangeId) = changeIdAtStart Then _previewPending = False
+                If Threading.Volatile.Read(_previewChangeId) = changeIdAtStart Then
+                    _previewPending = False
+                    RefreshWarpPreviewAfterRender()
+                End If
                 ' Wie lange die aelteste gezeigte Aenderung gewartet hat. Das ist, was man beim
                 ' Ziehen als Nachhinken spuert - die Renderzeit allein sagt es nicht, weil Drosselung
                 ' und Warteschlange dazukommen. Kam waehrend des Renders Neues dazu, wartet das
@@ -29198,6 +29205,7 @@ Namespace ViewModels
             Dim selectedTextIndex = SelectedStraightTextAnnotationIndex()
             Dim idsBeforeStep = CurrentAnnotationIds()
             Dim selectionBeforeStep = CaptureObjectSelectionForHistoryStep()
+            Dim shownWarpBase = WarpPreviewBaseKey()
             Dim entry = _undoStack.Pop()
             ' Der Patch wandert in den Redo-Eintrag: RevertPatch tauscht die Region und hält
             ' danach die Wiederholen-Pixel im selben Objekt (Tausch-Schema im Service).
@@ -29252,6 +29260,7 @@ Namespace ViewModels
             ' lesen danach aus einer anderen Maske.
             RaiseGradientPropertiesChanged()
             ForgetSubjectObjectsAfterHistoryStep()
+            RestoreWarpPreviewAfterHistoryStep(shownWarpBase)
             Me.RaisePropertyChanged(NameOf(CanUndo))
             Me.RaisePropertyChanged(NameOf(CanRedo))
         End Sub
@@ -29464,6 +29473,7 @@ Namespace ViewModels
             Dim selectedTextIndex = SelectedStraightTextAnnotationIndex()
             Dim idsBeforeStep = CurrentAnnotationIds()
             Dim selectionBeforeStep = CaptureObjectSelectionForHistoryStep()
+            Dim shownWarpBase = WarpPreviewBaseKey()
             Dim entry = _redoStack.Pop()
             ' Spiegelbildlich zum Rueckgaengig: das Arbeitsbild von jetzt geht in den
             ' Rueckgaengig-Eintrag, das des Schritts wird uebernommen.
@@ -29509,6 +29519,7 @@ Namespace ViewModels
             ' lesen danach aus einer anderen Maske.
             RaiseGradientPropertiesChanged()
             ForgetSubjectObjectsAfterHistoryStep()
+            RestoreWarpPreviewAfterHistoryStep(shownWarpBase)
             Me.RaisePropertyChanged(NameOf(CanUndo))
             Me.RaisePropertyChanged(NameOf(CanRedo))
         End Sub
@@ -30158,20 +30169,33 @@ Namespace ViewModels
             End Try
         End Sub
 
+        ''' <summary>Ein Klick ist ein Schritt. Die Eigenschaften des Objekts sichern ihren Stand sonst
+        ''' selbst, und nach einem Klick brauchte es zweimal STRG+Z.</summary>
+        Private Sub ChangeSelectedObjectsInOneStep(change As Action, label As String)
+            PushUndo()
+            Dim suppressedBefore = _suppressUndoCapture
+            _suppressUndoCapture = True
+            Try
+                change()
+            Finally
+                _suppressUndoCapture = suppressedBefore
+            End Try
+            NameHistoryStep(label)
+        End Sub
+
         ''' <summary>Drehen/Spiegeln wirkt auf das MARKIERTE OBJEKT, wenn eines markiert ist - Text, Bild,
         ''' Form, eine aus der Auswahl kopierte Fläche, alles gleichermaßen. Die Anfasser am Objekt können
         ''' nur frei drehen und skalieren; exakte 90°-Schritte und Spiegeln gibt es nur hier. Ohne markiertes
         ''' Objekt bleibt es beim bisherigen Verhalten: das ganze Bild dreht/spiegelt sich.</summary>
         Private Async Function DoRotateAsync(degrees As Integer) As Task
             If HasSelectedAnnotation Then
-                PushUndo()
                 ' Objektdrehung läuft in [-180, 180]; nach 180 kippt sie auf -180 (identische Lage).
                 Dim rotated = ((_annotationRotation + degrees + 180.0) Mod 360.0 + 360.0) Mod 360.0 - 180.0
-                AnnotationRotation = rotated
                 ' Jeder Text als eigenes T("..."): ein T(If(...)) sieht der Sammler der Sprachpruefung
                 ' nicht, beide Texte hatten deshalb nie einen Schluessel und standen ueberall deutsch da.
-                NameHistoryStep(If(degrees < 0, LocalizationService.T("Objekt links gedreht"),
-                                                LocalizationService.T("Objekt rechts gedreht")))
+                ChangeSelectedObjectsInOneStep(Sub() AnnotationRotation = rotated,
+                                               If(degrees < 0, LocalizationService.T("Objekt links gedreht"),
+                                                               LocalizationService.T("Objekt rechts gedreht")))
                 Return
             End If
             CaptureUndoState("Drehen")
@@ -30202,17 +30226,14 @@ Namespace ViewModels
             ' Gesperrte Auswahl: keine Geometrieänderung, genau wie Ziehen und Drehen am Anfasser.
             If IsSelectionGeometryLocked Then Return False
             If Math.Abs(_annotationRotation) < 0.05 Then Return False
-            PushUndo()
-            AnnotationRotation = 0
-            NameHistoryStep(LocalizationService.T("Objekt-Drehung zurückgesetzt"))
+            ChangeSelectedObjectsInOneStep(Sub() AnnotationRotation = 0, LocalizationService.T("Objekt-Drehung zurückgesetzt"))
             Return True
         End Function
 
         Private Async Function DoFlipHAsync() As Task
             If HasSelectedAnnotation Then
-                PushUndo()
-                AnnotationFlipHorizontal = Not _annotationFlipH
-                NameHistoryStep(LocalizationService.T("Objekt horizontal gespiegelt"))
+                ChangeSelectedObjectsInOneStep(Sub() AnnotationFlipHorizontal = Not _annotationFlipH,
+                                               LocalizationService.T("Objekt horizontal gespiegelt"))
                 Return
             End If
             CaptureUndoState("Horizontal spiegeln")
@@ -30227,9 +30248,8 @@ Namespace ViewModels
 
         Private Async Function DoFlipVAsync() As Task
             If HasSelectedAnnotation Then
-                PushUndo()
-                AnnotationFlipVertical = Not _annotationFlipV
-                NameHistoryStep(LocalizationService.T("Objekt vertikal gespiegelt"))
+                ChangeSelectedObjectsInOneStep(Sub() AnnotationFlipVertical = Not _annotationFlipV,
+                                               LocalizationService.T("Objekt vertikal gespiegelt"))
                 Return
             End If
             CaptureUndoState("Vertikal spiegeln")

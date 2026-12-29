@@ -15994,4 +15994,22 @@
   <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
     <value>Het filter verbergt alle afbeeldingen</value>
   </data>
+  <data name="0_Datei_en_ohne_Entrauschen_gespeichert_a2ebd7ac" xml:space="preserve">
+    <value>{0} bestand(en) opgeslagen zonder ontruisen.</value>
+  </data>
+  <data name="0_Datei_en_nicht_ge_ndert_Entrauschen_fehlgeschl_93d0d5e4" xml:space="preserve">
+    <value>{0} bestand(en) niet gewijzigd, ontruisen mislukt.</value>
+  </data>
+  <data name="Entrauschen_fehlgeschlagen_Das_Bild_wurde_nicht__de6cb644" xml:space="preserve">
+    <value>Ontruisen mislukt. De afbeelding is niet gewijzigd: {0}</value>
+  </data>
+  <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_b4d51e41" xml:space="preserve">
+    <value>Ontruisen mislukt voor {0} afbeeldingen. Ze zijn niet gewijzigd:</value>
+  </data>
+  <data name="Entrauschen_fehlgeschlagen_Das_Bild_wurde_ohne_E_73a39bf1" xml:space="preserve">
+    <value>Ontruisen mislukt. De afbeelding is zonder ontruisen opgeslagen: {0}</value>
+  </data>
+  <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
+    <value>Ontruisen mislukt voor {0} afbeeldingen. Ze zijn zonder ontruisen opgeslagen:</value>
+  </data>
 </root>

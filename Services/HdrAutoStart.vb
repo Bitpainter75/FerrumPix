@@ -17,8 +17,10 @@ Namespace Services
     '''
     ''' Danach, an der gerenderten DNG gemessen:
     ''' <list type="number">
-    ''' <item>Ziel ist die DNG nur mit der Belichtung der Automatik: das ist die Bezugsaufnahme in dieser
-    ''' Belichtung, das Zusammenfuegen trifft ihre Mitten.</item>
+    ''' <item>Die Belichtung ist die der Automatik, mindestens aber der Startwert, mit dem das Rezept
+    ''' hereinkommt (<see cref="BaseExposure"/>): sonst oeffnete das HDR dunkler als seine Aufnahmen.</item>
+    ''' <item>Ziel ist die DNG nur mit dieser Belichtung: das ist die Bezugsaufnahme in ihr, das
+    ''' Zusammenfuegen trifft ihre Mitten.</item>
     ''' <item>Kopfraum sind die Punkte ueber dem Weiss der Bezugsaufnahme (Wert ueber 1 in einem Kanal).
     ''' Ohne Kopfraum bleibt es bei Belichtung und Tiefen.</item>
     ''' <item>Gesucht wird die Stellung von Lichtern und Belichtung mit den kleinsten Kosten: der mittlere
@@ -37,8 +39,8 @@ Namespace Services
         ''' Mitteltoene zum Ziel.</summary>
         Public Const ClippedCost As Double = 0.5
 
-        ''' <summary>Schritt der Belichtung (Reglerpunkte) und wie weit sie sich hoechstens vom Wert der
-        ''' Automatik entfernt.</summary>
+        ''' <summary>Schritt der Belichtung (Reglerpunkte) und wie weit sie sich hoechstens von
+        ''' <see cref="BaseExposure"/> entfernt.</summary>
         Public Const ExposureStep As Single = 5.0F
         Public Const MaxExposureOffset As Single = 15.0F
 
@@ -63,7 +65,7 @@ Namespace Services
             Public Midtone As Double
         End Structure
 
-        ''' <summary>Das Startrezept: Belichtung und Tiefen der Automatik des Editors, dann Lichter und
+        ''' <summary>Das Startrezept: Belichtung (<see cref="BaseExposure"/>) und Tiefen der Automatik des Editors, dann Lichter und
         ''' Belichtung nach dem Kopfraum der DNG (<paramref name="image"/>, die geschriebenen Werte), siehe
         ''' Kopf der Klasse. Alles andere in <paramref name="adj"/> bleibt; eigene Tiefen und staerkere
         ''' eigene Lichter eines Rezepts der Bezugsaufnahme auch, samt ihren Fassungen
@@ -81,12 +83,12 @@ Namespace Services
             editor.Highlights = 0.0F
             Dim measured = ImageProcessor.ApplyAutoAdjustmentsTo(editor, dngPath, region)
             ' Ohne Messung bleibt die Belichtung des Startrezepts.
-            Dim autoExposure = If(measured, editor.Exposure, adj.Exposure)
+            Dim baseLevel = If(measured, BaseExposure(own.Exposure, editor.Exposure), adj.Exposure)
             Dim shadowsLift = If(own.ShadowsLevel = 0.0F, editor.ShadowsLevel, own.ShadowsLevel)
-            SetLight(adj, own, autoExposure, own.Highlights, own.ShadowsLevel)
+            SetLight(adj, own, baseLevel, own.Highlights, own.ShadowsLevel)
             ' LibRaw laeuft fuer alle Stellungen nur einmal.
             Using halfSizeData = RawDecodeService.KeepHalfSizeData(dngPath), target = Render(adj, dngPath)
-                SetLight(adj, own, autoExposure, own.Highlights, shadowsLift)
+                SetLight(adj, own, baseLevel, own.Highlights, shadowsLift)
                 If target Is Nothing OrElse image?.Pixels Is Nothing Then Return
                 If Double.IsNaN(MeasureRendered(target, image, region).ClippedHeadroomShare) Then Return
 
@@ -94,7 +96,7 @@ Namespace Services
                 Dim costOf = Function(offset As Single, highlights As Single) As Double
                                  Dim known As Double
                                  If costs.TryGetValue((offset, highlights), known) Then Return known
-                                 SetLight(adj, own, autoExposure + offset, highlights, shadowsLift)
+                                 SetLight(adj, own, baseLevel + offset, highlights, shadowsLift)
                                  Dim cost = Double.MaxValue
                                  Using rendered = Render(adj, dngPath)
                                      If rendered IsNot Nothing Then
@@ -131,9 +133,19 @@ Namespace Services
                     Loop
                     If improved Then Exit For
                 Next
-                SetLight(adj, own, autoExposure + bestOffset, steps(bestStep), shadowsLift)
+                SetLight(adj, own, baseLevel + bestOffset, steps(bestStep), shadowsLift)
             End Using
         End Sub
+
+        ''' <summary>Die Belichtung, von der die Suche ausgeht. <paramref name="fileStart"/> ist der Startwert,
+        ''' den der Editor der Datei gibt (ImageAdjustments.ForUneditedRaw, im Startrezept schon enthalten),
+        ''' <paramref name="measured"/> der Wert der Automatik, gezaehlt ab Belichtung 0. Hellt die Automatik
+        ''' auf, gilt der hoehere von beiden; dunkelt sie ab, dann vom Startwert der Datei aus. Mit einem
+        ''' Startwert von 0 oder darunter gilt allein die Automatik.</summary>
+        Friend Shared Function BaseExposure(fileStart As Single, measured As Single) As Single
+            If fileStart <= 0.0F Then Return measured
+            Return If(measured >= 0.0F, Math.Max(measured, fileStart), fileStart + measured)
+        End Function
 
         ''' <summary>Setzt Belichtung, Lichter und Tiefen samt ihren Fassungen nach derselben Regel wie die
         ''' Automatik des Editors (ImageAdjustments.AdoptToneVersions): was in <paramref name="own"/>, dem
