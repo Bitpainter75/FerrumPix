@@ -77,6 +77,7 @@ Namespace ViewModels
         Public Property CopyRating As Boolean = True
         Public Property CopyFavorite As Boolean = True
         Public Property CopyColorLabel As Boolean = True
+        Public Property CopyPickState As Boolean = True
         Public Property CopyKeywords As Boolean = True
 
         ''' <summary>Dateinamen-Muster für die Zieldateien (leer = Originalname behalten).</summary>
@@ -88,6 +89,7 @@ Namespace ViewModels
                     .CopyRating = CopyRating,
                     .CopyFavorite = CopyFavorite,
                     .CopyColorLabel = CopyColorLabel,
+                    .CopyPickState = CopyPickState,
                     .CopyKeywords = CopyKeywords
                 }
             End Get

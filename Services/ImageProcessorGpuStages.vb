@@ -1070,9 +1070,10 @@ float lumaOf(float3 c) {
 
         ''' <summary>Das angepasste Verfahren auf dem aufgefuellten Bild (ImageProcessorTransparentEdge.vb):
         ''' das Rauschprofil misst nur, wo das Original deckt.</summary>
-        Private Shared Function AdaptiveGuidedOnFilledGpu(amount As Single, detail As Single, area As SKRectI) As Func(Of GRContext, SKImage, SKSurface)
+        Private Shared Function AdaptiveGuidedOnFilledGpu(amount As Single, detail As Single, area As TransparentEdgeArea) As Func(Of GRContext, SKImage, SKSurface)
             If Not GpuStageAllowed(GpuStageNoiseReduction) Then Return Nothing
-            Return OnFilledGpuCovered(Function(gr, filled, original) MultiScaleGuidedOnGpu(gr, filled, original, amount, detail, True), area)
+            Return OnCropGpu(OnFilledGpuCovered(Function(gr, filled, original) MultiScaleGuidedOnGpu(gr, filled, original, amount, detail, True),
+                                                area.OnOwnCrop().Bounds), area.Bounds)
         End Function
 
         ''' <summary>ApplyMultiScaleGuidedNoiseReduction. <paramref name="coverage"/>: das Bild, dessen
@@ -1489,21 +1490,21 @@ half4 main(float2 p) {
         ''' <summary>ApplyClarity: das verkleinerte Helligkeitsraster entsteht auf der Karte, die
         ''' Geraden darauf rechnet ClarityCoefficients wie fuer den Prozessor, angewandt wird wieder
         ''' auf der Karte.</summary>
-        Private Shared Function ClarityOnGpu(amount As Single) As Func(Of GRContext, SKImage, SKSurface)
+        Private Shared Function ClarityOnGpu(amount As Single, Optional shortEdge As Double = 0) As Func(Of GRContext, SKImage, SKSurface)
             If Not GpuStageAllowed(GpuStageClarity) Then Return Nothing
             Dim strength = Clamp(amount, -1, 1)
             If Math.Abs(strength) <= 0.001F Then Return Nothing
             Dim gain = If(strength > 0, strength * ClarityPositiveGain, strength)
             Return Function(gr, image)
                        Dim width = image.Width, height = image.Height
-                       Dim radius = Math.Max(1.0, Math.Min(width, height) * ClarityRadiusShare)
+                       Dim radius = ClarityRadius(width, height, shortEdge)
                        Dim factor = Math.Max(1, CInt(Math.Floor(radius / 4.0)))
                        Dim smallWidth = (width + factor - 1) \ factor
                        Dim smallHeight = (height + factor - 1) \ factor
                        Dim small = CellLumaMeansOnGpu(gr, image, factor, smallWidth, smallHeight)
                        If small Is Nothing Then Return Nothing
                        Dim coefA As Single() = Nothing, coefB As Single() = Nothing
-                       ClarityCoefficients(small, smallWidth, smallHeight, Math.Max(1, CInt(Math.Round(radius / factor))), coefA, coefB)
+                       ClarityCoefficients(small, smallWidth, smallHeight, ClarityBoxRadius(radius, factor, shortEdge), coefA, coefB)
                        Using coefImage = PairImage(coefA, coefB, smallWidth, smallHeight)
                            Dim effect = StageEffect("Klarheit", FloatShaderCommon & ClarityShader)
                            Dim u = New SKRuntimeEffectUniforms(effect)
@@ -1570,14 +1571,15 @@ half4 main(float2 p) {
         ''' letzten Stellen ab, das Bild um hoechstens eine Stufe. Der Bilddienst nimmt weiter
         ''' ClarityOnGpu (Geraden auf dem Prozessor, bytegleich zu ihm). Nothing, wenn die Groesse
         ''' des Bilds den Rahmen der Shader sprengt.</summary>
-        Friend Shared Function ClarityOnGpuWithoutReadback(width As Integer, height As Integer, amount As Single) As Func(Of GRContext, SKImage, SKSurface)
+        Friend Shared Function ClarityOnGpuWithoutReadback(width As Integer, height As Integer, amount As Single,
+                                                             Optional shortEdge As Double = 0) As Func(Of GRContext, SKImage, SKSurface)
             If Not GpuStageAllowed(GpuStageClarity) Then Return Nothing
             Dim strength = Clamp(amount, -1, 1)
             If Math.Abs(strength) <= 0.001F Then Return Nothing
             Dim gain = If(strength > 0, strength * ClarityPositiveGain, strength)
-            Dim radius = Math.Max(1.0, Math.Min(width, height) * ClarityRadiusShare)
+            Dim radius = ClarityRadius(width, height, shortEdge)
             Dim factor = Math.Max(1, CInt(Math.Floor(radius / 4.0)))
-            Dim boxRadius = Math.Max(1, CInt(Math.Round(radius / factor)))
+            Dim boxRadius = ClarityBoxRadius(radius, factor, shortEdge)
             If factor > CellLumaMaxFactor OrElse boxRadius > ClarityBoxMaxRadius Then Return Nothing
             Return Function(gr, image)
                        If image.Width <> width OrElse image.Height <> height Then Return Nothing
@@ -1619,7 +1621,8 @@ half4 main(float2 p) {
                    End Function
         End Function
 
-        ' Fenstermittel der Klarheit in einer Richtung, am Rand gekuerzt wie BoxMean. Je Feld zwei
+        ' Fenstermittel der Klarheit in einer Richtung, am Rand gekuerzt wie BoxMean, mit einem
+        ' Bruchteil im Radius wie FractionalBoxMean. Je Feld zwei
         ' Werte (grob und Rest); mit squareIn aus dem Feldmittel I die beiden Werte I und I^2.
         Private Const ClarityBoxShader As String = "
 uniform shader data;
@@ -1631,13 +1634,14 @@ half4 main(float2 p) {
     float first = 0.0; float second = 0.0; float count = 0.0;
     for (int i = -16; i <= 16; i++) {
         float2 q = p + direction * float(i);
-        if (abs(float(i)) <= radius && q.x > 0.0 && q.y > 0.0 && q.x < size.x && q.y < size.y) {
+        float w = min(1.0, radius + 1.0 - abs(float(i)));
+        if (w > 0.0 && q.x > 0.0 && q.y > 0.0 && q.x < size.x && q.y < size.y) {
             half4 t = data.eval(q);
             float v1 = joinValue(t.xy);
             float v2 = squareIn > 0.5 ? v1 * v1 : joinValue(t.zw);
-            first += v1;
-            second += v2;
-            count += 1.0;
+            first += v1 * w;
+            second += v2 * w;
+            count += w;
         }
     }
     float2 a = splitValue(first / count);
@@ -1821,12 +1825,14 @@ half4 main(float2 p) {
         ''' Schaetzung von Dunstlicht und Durchlaessigkeit rechnet DehazeTransmission wie fuer den
         ''' Prozessor, zurueckgerechnet wird auf der Karte.</summary>
         Private Shared Function DehazeOnGpu(amount As Single, Optional inputKey As String = Nothing,
-                                            Optional covered As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
+                                            Optional area As TransparentEdgeArea = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(-amount, 0, 1))))
             If strength <= 0.001 Then Return Nothing
             Dim stateKey = HazeStateKey(inputKey, "-", onGpu:=True)
-            Return Function(gr, image)
-                       Dim cells = HazeCellGrid(image.Width, image.Height)
+            Dim covered = Not area.IsEmpty
+            Dim stage As Func(Of GRContext, SKImage, SKSurface) =
+                   Function(gr, image)
+                       Dim cells = HazeCellGrid(image.Width, image.Height, area)
                        Dim lw = cells.Width, lh = cells.Height
                        If lw = 0 Then Return Nothing
                        ' Liegt der Zwischenstand fuer dieses Eingangsbild vor, liest die Stufe nichts zurueck.
@@ -1836,13 +1842,14 @@ half4 main(float2 p) {
                            Dim coverage = If(covered, New Double(lw * lh - 1) {}, Nothing)
                            If Not If(covered, CoveredHazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, New Double(lw * lh - 1) {}, coverage),
                                      DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB)) Then Return Nothing
-                           state = BuildDehazeState(lowR, lowG, lowB, lw, lh, coverage)
+                           state = BuildDehazeState(lowR, lowG, lowB, lw, lh, If(covered, NewHazeCoverage(coverage, image.Width, image.Height, area), Nothing))
                            RememberHazeState(stateKey, state)
                        End If
                        Using tImage = SingleMapImage(DehazeTransmission(state, strength), lw, lh)
                            Return DrawDehaze(gr, image, state, tImage, strength)
                        End Using
                    End Function
+            Return If(covered, OnCropGpu(stage, area.Bounds), stage)
         End Function
 
         ''' <summary>Ein Feld als Bild fuer den Shader (joinValue ueber die ersten zwei Kanaele).</summary>
@@ -2166,8 +2173,8 @@ half4 main(float2 p) {
                            End Using
                        End Function
             End If
-            Dim width = source.Width, height = source.Height
             Return Function(gr, image)
+                       Dim width = image.Width, height = image.Height
                        Dim surface = NewStageSurface(gr, width, height)
                        If surface Is Nothing Then Return Nothing
                        Using copyPaint = New SKPaint With {.BlendMode = SKBlendMode.Src}
@@ -3577,12 +3584,15 @@ half4 main(float2 p) {
         ''' Karte. Die Farbe des Schleiers kommt aus
         ''' AddedHazeMap und geht als Uniform "veil" an den Shader.</summary>
         Private Shared Function HazeOnGpu(amount As Single,
-                                          Optional inputKey As String = Nothing, Optional covered As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
+                                          Optional inputKey As String = Nothing,
+                                          Optional area As TransparentEdgeArea = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(amount, -1, 1))))
             If strength <= 0.001 OrElse Not GpuStageAllowed(GpuStageHaze) Then Return Nothing
             Dim stateKey = HazeStateKey(inputKey, "+", onGpu:=True)
-            Return Function(gr, image)
-                       Dim cells = HazeCellGrid(image.Width, image.Height)
+            Dim covered = Not area.IsEmpty
+            Dim stage As Func(Of GRContext, SKImage, SKSurface) =
+                   Function(gr, image)
+                       Dim cells = HazeCellGrid(image.Width, image.Height, area)
                        Dim lw = cells.Width, lh = cells.Height
                        If lw = 0 Then Return Nothing
                        Dim count = lw * lh
@@ -3594,13 +3604,15 @@ half4 main(float2 p) {
                            Dim coverage = If(covered, New Double(count - 1) {}, Nothing)
                            If Not If(covered, CoveredHazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, lowOwn, coverage),
                                      DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, lowOwn)) Then Return Nothing
-                           state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, lw, lh, coverage)
+                           state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, lw, lh,
+                                                       If(covered, NewHazeCoverage(coverage, image.Width, image.Height, area), Nothing))
                            RememberHazeState(stateKey, state)
                        End If
                        Using mapImage = SingleMapImage(state.Map, state.Width, state.Height)
                            Return DrawAddedHaze(gr, image, state, mapImage, strength)
                        End Using
                    End Function
+            Return If(covered, OnCropGpu(stage, area.Bounds), stage)
         End Function
 
         ''' <summary>Das Mischen auf voller Aufloesung mit fertiger Karte; auch fuer die Kartenanzeige,

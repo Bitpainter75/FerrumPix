@@ -79,6 +79,14 @@ Namespace Services
             If String.IsNullOrEmpty(path) Then Return Nothing
             If path.EndsWith(".cr2", StringComparison.OrdinalIgnoreCase) Then Return ReadColorDataCr2(path)
             If Not path.EndsWith(".cr3", StringComparison.OrdinalIgnoreCase) Then Return Nothing
+            Dim sample = ReadMetadataSample(path)
+            Return If(sample Is Nothing, Nothing, FindColorData(sample))
+        End Function
+
+        ''' <summary>Die erste Probe der Metadatenspur (CTMD) einer CR3, oder Nothing. Sie traegt neben
+        ''' ColorData auch die Kennlinien des Objektivs (<see cref="CanonLensCurve"/>).</summary>
+        Friend Shared Function ReadMetadataSample(path As String) As Byte()
+            If String.IsNullOrEmpty(path) OrElse Not path.EndsWith(".cr3", StringComparison.OrdinalIgnoreCase) Then Return Nothing
             Try
                 Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
                     Dim moov = ReadTopLevelBox(stream, "moov")
@@ -91,7 +99,7 @@ Namespace Services
                     Dim sample(CInt(size) - 1) As Byte
                     stream.Position = offset
                     stream.ReadExactly(sample, 0, sample.Length)
-                    Return FindColorData(sample)
+                    Return sample
                 End Using
             Catch
                 Return Nothing

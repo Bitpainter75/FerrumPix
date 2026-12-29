@@ -55,12 +55,23 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
+- **Kept and rejected marks travel into new files.** The new button *Pick mark* under *Carry over* takes them along when
+  you export, convert, resize, add a watermark, apply adjustments or use *Save as*. It is on by default and remembers its
+  setting like the other buttons.
+
+- **A note when the filter hides everything.** If a folder contains pictures but none of them match the filter, the
+  gallery now says so and offers a button to reset all filters.
+
 - **Clean edges around cut-out subjects.** Clarity, structure, sharpening, noise reduction and haze no longer leave a
   light or dark rim where a picture or an object becomes transparent. Dust and scratches stay on the subject instead of
   also appearing beside it. Edits you have already saved keep their look.
 
 - **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
   with the 1.4x extender.
+
+- **Brighter corners for new Canon lenses.** RAW files from the EOS R5 Mark II, R6 Mark III, R8 Mark II and R50 V say how
+  much light the lens loses towards the corners. FerrumPix now uses this when it has no such data for the lens itself,
+  for example for the RF 14mm F1.4, RF 50mm F1.4 or RF 20-50mm F4. Edits you have already saved keep their look.
 
 - **Very old edits can look slightly different.** For edits made with versions before 0.9.95, FerrumPix now uses newer
   calculations for added haze, grain, the white balance of RAW files, film negatives, the shadows of light sources, and
@@ -86,6 +97,10 @@
 
 - **No outdated picture after a change to the picture itself.** If you changed a part of the picture while a mask layer
   was hidden and then showed the layer again, the editor could display the picture from before the change.
+
+- **Haze and clarity on an object stay as you set them.** Their effect depended on the size of the area around the object,
+  so it could change when you painted over the object, moved it past the edge of the picture or cropped the picture.
+  Edits you have already saved keep their look.
 
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
@@ -191,6 +206,9 @@
 
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
+
+- **Removed rejections stay removed.** Some programs store "rejected" as a rating of -1. Removing the mark in FerrumPix
+  left that rating in the file, and the picture came back as rejected.
 
 - **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
   with an unedited thumbnail or without its edited mark.

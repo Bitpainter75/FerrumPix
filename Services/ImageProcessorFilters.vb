@@ -2275,6 +2275,17 @@ Namespace Services
         ''' nicht in Bildpunkten, damit Vorschau und Export dieselbe Wirkung zeigen.</summary>
         Private Const ClarityRadiusShare As Double = 0.015
 
+        Private Shared Function ClarityRadius(width As Integer, height As Integer, shortEdge As Double) As Double
+            Return Math.Max(1.0, If(shortEdge > 0, shortEdge, Math.Min(width, height)) * ClarityRadiusShare)
+        End Function
+
+        ''' <summary>Der Radius der Fenstermittel in Feldern. Bei einem Bild mit Transparenz nicht gerundet:
+        ''' jeder Strich aendert dort die gedeckte Flaeche ein wenig, und die Klarheit spraenge mit dem
+        ''' naechsten ganzen Radius im ganzen Bild.</summary>
+        Private Shared Function ClarityBoxRadius(radius As Double, factor As Integer, shortEdge As Double) As Double
+            Return Math.Max(1.0, If(shortEdge > 0, radius / factor, Math.Round(radius / factor)))
+        End Function
+
         ''' <summary>Schwelle des Fuehrungsfilters, als Varianz auf der Skala 0 bis 1. Kleiner schont
         ''' harte Kanten staerker, hebt aber auch weniger an. Gemessen bei Klarheit +50 an einer Kante
         ''' 50 gegen 190: 0,01 ergab einen Lichthof von 4 Tonwerten, 0,02 von 6,7, 0,05 von 13.</summary>
@@ -2302,8 +2313,11 @@ Namespace Services
         '''
         ''' Die Reichweite von mehreren Dutzend Bildpunkten passt nicht in den Rand des
         ''' Ausschnittwegs der Maskenebenen; LayerAdjustmentsAreCropSafe nimmt die Klarheit deshalb
-        ''' aus.</summary>
-        Private Shared Function ApplyClarity(source As SKBitmap, amount As Single) As SKBitmap
+        ''' aus.
+        '''
+        ''' <paramref name="shortEdge"/>: die kurze Kante der gedeckten Flaeche bei einem Bild mit
+        ''' Transparenz (ImageProcessorTransparentExtent.vb), 0 nimmt die des Bilds.</summary>
+        Private Shared Function ApplyClarity(source As SKBitmap, amount As Single, Optional shortEdge As Double = 0) As SKBitmap
             Dim strength = Clamp(amount, -1, 1)
             If Math.Abs(strength) <= 0.001F Then Return source
             Dim gain = If(strength > 0, strength * ClarityPositiveGain, strength)
@@ -2320,7 +2334,7 @@ Namespace Services
 
                 ' Verkleinern: je Feld der Mittelwert der Helligkeit (0 bis 1). Der Faktor haelt
                 ' rund vier Felder im Radius, das reicht fuer eine glatte Basis.
-                Dim radius = Math.Max(1.0, Math.Min(width, height) * ClarityRadiusShare)
+                Dim radius = ClarityRadius(width, height, shortEdge)
                 Dim factor = Math.Max(1, CInt(Math.Floor(radius / 4.0)))
                 Dim smallWidth = (width + factor - 1) \ factor
                 Dim smallHeight = (height + factor - 1) \ factor
@@ -2346,7 +2360,7 @@ Namespace Services
                     End Sub)
 
                 Dim coefA As Single() = Nothing, coefB As Single() = Nothing
-                ClarityCoefficients(small, smallWidth, smallHeight, Math.Max(1, CInt(Math.Round(radius / factor))), coefA, coefB)
+                ClarityCoefficients(small, smallWidth, smallHeight, ClarityBoxRadius(radius, factor, shortEdge), coefA, coefB)
 
                 ForEachRow(width, height,
                     Sub(y)
@@ -2394,17 +2408,24 @@ Namespace Services
         ''' gemittelt. Eigene Funktion, weil der Weg ueber die Grafikkarte das Raster dort mittelt und
         ''' hier weiterrechnet.</summary>
         Friend Shared Sub ClarityCoefficients(small As Single(), smallWidth As Integer, smallHeight As Integer,
-                                              boxRadius As Integer, ByRef coefA As Single(), ByRef coefB As Single())
+                                              boxRadius As Double, ByRef coefA As Single(), ByRef coefB As Single())
                 ' Fuehrungsfilter mit sich selbst als Fuehrung: a = Varianz / (Varianz + eps).
                 Dim cellCount = small.Length
                 Dim scratch(cellCount - 1) As Single
                 Dim meanI(cellCount - 1) As Single
                 Dim corrI(cellCount - 1) As Single
-                BoxMean(small, meanI, scratch, smallWidth, smallHeight, boxRadius)
+                Dim mean = Sub(values As Single(), target As Single())
+                               If boxRadius = Math.Floor(boxRadius) Then
+                                   BoxMean(values, target, scratch, smallWidth, smallHeight, CInt(boxRadius))
+                               Else
+                                   FractionalBoxMean(values, smallWidth, smallHeight, boxRadius).CopyTo(target, 0)
+                               End If
+                           End Sub
+                mean(small, meanI)
                 For k = 0 To cellCount - 1
                     corrI(k) = small(k) * small(k)
                 Next
-                BoxMean(corrI, corrI, scratch, smallWidth, smallHeight, boxRadius)
+                mean(corrI, corrI)
                 coefA = New Single(cellCount - 1) {}
                 coefB = New Single(cellCount - 1) {}
                 For k = 0 To cellCount - 1
@@ -2412,8 +2433,8 @@ Namespace Services
                     coefA(k) = variance / (variance + ClarityEdgeEpsilon)
                     coefB(k) = meanI(k) - coefA(k) * meanI(k)
                 Next
-                BoxMean(coefA, coefA, scratch, smallWidth, smallHeight, boxRadius)
-                BoxMean(coefB, coefB, scratch, smallWidth, smallHeight, boxRadius)
+                mean(coefA, coefA)
+                mean(coefB, coefB)
         End Sub
 
         ''' Anders als Clarity (breiter, kantenerhaltender Mitteltonkontrast): Structure
@@ -2432,14 +2453,19 @@ Namespace Services
         ''' <summary>Dunst: positiv fuegt Dunst hinzu (<see cref="ApplyAddedHaze"/>), negativ entfernt
         ''' ihn (<see cref="ApplyDehaze"/>). Beide wirken oertlich.
         ''' <paramref name="inputKey"/> nennt das Eingangsbild (HazeInputKey, ImageProcessorHazeState.vb),
-        ''' Nothing rechnet alles neu. <paramref name="covered"/>: das Bild hat Transparenz, und nur
-        ''' was deckt, zaehlt (ImageProcessorTransparentHaze.vb).</summary>
+        ''' Nothing rechnet alles neu. <paramref name="area"/>: nicht leer, wenn das Bild Transparenz hat;
+        ''' dann zaehlt nur, was deckt (ImageProcessorTransparentHaze.vb).</summary>
         Private Shared Function ApplyHaze(source As SKBitmap, amount As Single,
-                                          Optional inputKey As String = Nothing, Optional covered As Boolean = False) As SKBitmap
+                                          Optional inputKey As String = Nothing,
+                                          Optional area As TransparentEdgeArea = Nothing) As SKBitmap
             Dim strength = Clamp(amount, -1, 1)
+            ' Mit Transparenz auf dem Ausschnitt um das, was deckt; die Kanten bleiben die der Flaeche.
+            If Not area.IsEmpty AndAlso Not CoversWholeImage(area.Bounds, source.Width, source.Height) Then
+                Return ApplyOnCrop(source, area.Bounds, Function(crop) ApplyHaze(crop, amount, inputKey, area.OnOwnCrop()))
+            End If
             If Math.Abs(strength) <= 0.001F Then Return source
-            If strength < 0 Then Return ApplyDehaze(source, -strength, inputKey, covered)
-            Return ApplyAddedHaze(source, strength, inputKey, covered)
+            If strength < 0 Then Return ApplyDehaze(source, -strength, inputKey, area)
+            Return ApplyAddedHaze(source, strength, inputKey, area)
         End Function
 
         ' ── Dunst hinzufuegen ──────────────────────────────────────────────────────────────────
@@ -2499,7 +2525,7 @@ Namespace Services
         Private Const AddedHazeMedianPatchFraction As Double = 0.005
 
         Private Shared Function ApplyAddedHaze(source As SKBitmap, amount As Single,
-                                               inputKey As String, covered As Boolean) As SKBitmap
+                                               inputKey As String, area As TransparentEdgeArea) As SKBitmap
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(amount)))
             If strength <= 0.001 Then Return source
             Dim width = source.Width, height = source.Height
@@ -2522,9 +2548,9 @@ Namespace Services
                     Dim cellsWide, cellsHigh As Integer
                     Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
                     Dim lowOwn As Double() = Nothing
-                    Dim coverage As Double() = Nothing
-                    If covered Then
-                        CoveredHazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn, coverage)
+                    Dim coverage As HazeCoverage = Nothing
+                    If Not area.IsEmpty Then
+                        CoveredHazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, area, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn, coverage)
                     Else
                         HazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn)
                     End If
@@ -2590,13 +2616,14 @@ Namespace Services
         ''' die Zellmittel dort bildet und hier weiterrechnet.
         ''' <paramref name="coverage"/>: die Deckung je Zelle bei einem Bild mit Transparenz, sonst
         ''' Nothing (ImageProcessorTransparentHaze.vb).</summary>
-        Friend Shared Function AddedHazeMap(lowR As Double(), lowG As Double(), lowB As Double(), lowOwn As Double(),
+        Private Shared Function AddedHazeMap(lowR As Double(), lowG As Double(), lowB As Double(), lowOwn As Double(),
                                             lw As Integer, lh As Integer, ByRef veil As Double(),
-                                            ByRef lightFactor As Double, Optional coverage As Double() = Nothing) As Double()
+                                            ByRef lightFactor As Double, Optional coverage As HazeCoverage = Nothing) As Double()
             Dim count = lw * lh
             Dim weight = HazeCellWeights(coverage)
+            Dim shortCells = If(coverage Is Nothing, Math.Min(lw, lh), coverage.ShortCells)
             Dim atmR, atmG, atmB As Double
-            DehazeAtmosphere(lowR, lowG, lowB, lw, lh, atmR, atmG, atmB, weight)
+            DehazeAtmosphere(lowR, lowG, lowB, lw, lh, atmR, atmG, atmB, weight, shortCells)
             Dim linR = SrgbToLinear(atmR), linG = SrgbToLinear(atmG), linB = SrgbToLinear(atmB)
             ' Der kleinste Kanal je Zelle relativ zum Dunstlicht, im Licht gerechnet.
             Dim darkest = Math.Max(0.0001, Math.Min(linR, Math.Min(linG, linB)))
@@ -2609,9 +2636,9 @@ Namespace Services
                 End Sub)
             ExcludeFromMinimum(relative, weight)
             Dim map = MinFilter(relative, lw, lh, AddedHazePatch)
-            Dim sigma = AddedHazeBlurFraction * Math.Min(lw, lh)
+            Dim sigma = AddedHazeBlurFraction * shortCells
             If sigma >= 0.5 Then
-                Dim blurRadius = Math.Max(1, CInt(Math.Round(sigma)))
+                Dim blurRadius = HazeRadius(sigma, weight)
                 Dim weightMean = If(weight Is Nothing, Nothing, BoxMean(weight, lw, lh, blurRadius))
                 For pass = 1 To 3
                     map = WeightedBoxMean(map, weight, weightMean, lw, lh, blurRadius)
@@ -2628,7 +2655,8 @@ Namespace Services
             ' Der Schleier in der Farbe des gemessenen Dunstlichts, auf die Helligkeit des
             ' Dunstlichts (Mittel der dunstigsten 0,1 Prozent) gebracht.
             Dim tone = If(AddedHazeVeilOverride = AddedHazeVeilMean, New Double() {linR, linG, linB},
-                          AddedHazeMedianAtmosphere(lowR, lowG, lowB, lw, lh, weight))
+                          AddedHazeMedianAtmosphere(lowR, lowG, lowB, lw, lh, weight,
+                                                    If(coverage Is Nothing, Math.Max(lw, lh), coverage.LongCells)))
             Dim toneScale = brightness / Math.Max(0.0001, (tone(0) + tone(1) + tone(2)) / 3.0)
             Dim linearVeil(2) As Double
             For c = 0 To 2
@@ -2646,7 +2674,8 @@ Namespace Services
         ''' Median je Kanal der dunstigsten Zellen (hoechster dunkelster Kanal, erodiert ueber
         ''' AddedHazeMedianPatchFraction der langen Kante, Anteil AddedHazeMedianFraction).</summary>
         Private Shared Function AddedHazeMedianAtmosphere(lowR As Double(), lowG As Double(), lowB As Double(),
-                                                          lw As Integer, lh As Integer, weight As Double()) As Double()
+                                                          lw As Integer, lh As Integer, weight As Double(),
+                                                          longCells As Double) As Double()
             Dim count = lw * lh
             Dim linear(2)() As Double
             For c = 0 To 2
@@ -2663,9 +2692,9 @@ Namespace Services
                     Next
                 End Sub)
             ExcludeFromMinimum(minChannel, weight)
-            Dim patch = Math.Max(1, CInt(Math.Round(Math.Max(lw, lh) * AddedHazeMedianPatchFraction)))
+            Dim patch = HazeRadius(longCells * AddedHazeMedianPatchFraction, weight)
             Dim dark = MinFilter(minChannel, lw, lh, patch)
-            Dim taken = Math.Max(1, CInt(Math.Ceiling(count * AddedHazeMedianFraction)))
+            Dim taken = Math.Max(1, CInt(Math.Ceiling(CountedHazeCells(count, weight) * AddedHazeMedianFraction)))
             Dim order = HaziestCells(dark, taken, weight)
             Dim result(2) As Double
             For c = 0 To 2
@@ -2773,7 +2802,7 @@ Namespace Services
         ' Schwaeche des Verfahrens, und ohne diese Grenze fiele genau sie in die Tiefen.
         Private Const DehazeDarkeningFloor As Double = 0.6
 
-        Private Shared Function ApplyDehaze(source As SKBitmap, amount As Single, inputKey As String, covered As Boolean) As SKBitmap
+        Private Shared Function ApplyDehaze(source As SKBitmap, amount As Single, inputKey As String, area As TransparentEdgeArea) As SKBitmap
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(amount)))
             If strength <= 0.001 Then Return source
             Dim width = source.Width, height = source.Height
@@ -2797,9 +2826,9 @@ Namespace Services
                     Dim cellsWide, cellsHigh As Integer
                     Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
                     Dim lowOwn As Double() = Nothing
-                    Dim coverage As Double() = Nothing
-                    If covered Then
-                        CoveredHazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn, coverage)
+                    Dim coverage As HazeCoverage = Nothing
+                    If Not area.IsEmpty Then
+                        CoveredHazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, area, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn, coverage)
                     Else
                         HazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn)
                     End If
@@ -2857,9 +2886,9 @@ Namespace Services
         ''' <summary>Schritte 2 bis 5 von ApplyDehaze auf der verkleinerten Kopie: dunkelster Kanal,
         ''' Dunstlicht, Durchlaessigkeit, kantenerhaltend geglaettet. In zwei Haelften: alles, was nicht
         ''' an der Staerke haengt (<see cref="BuildDehazeState"/>), und die Durchlaessigkeit daraus.</summary>
-        Friend Shared Function DehazeTransmission(lowR As Double(), lowG As Double(), lowB As Double(), lw As Integer, lh As Integer,
+        Private Shared Function DehazeTransmission(lowR As Double(), lowG As Double(), lowB As Double(), lw As Integer, lh As Integer,
                                                   strength As Double, ByRef atmR As Double, ByRef atmG As Double,
-                                                  ByRef atmB As Double, Optional coverage As Double() = Nothing) As Double()
+                                                  ByRef atmB As Double, Optional coverage As HazeCoverage = Nothing) As Double()
             Dim state = BuildDehazeState(lowR, lowG, lowB, lw, lh, coverage)
             atmR = state.AtmR : atmG = state.AtmG : atmB = state.AtmB
             Return DehazeTransmission(state, strength)
@@ -2869,12 +2898,13 @@ Namespace Services
         ''' Filters, die nur am Bild haengt. Der Weg ueber die Grafikkarte mittelt die Zellen dort und
         ''' rechnet hier weiter. <paramref name="coverage"/> wie bei <see cref="AddedHazeMap"/>.</summary>
         Private Shared Function BuildDehazeState(lowR As Double(), lowG As Double(), lowB As Double(),
-                                                 lw As Integer, lh As Integer, Optional coverage As Double() = Nothing) As DehazeState
+                                                 lw As Integer, lh As Integer, Optional coverage As HazeCoverage = Nothing) As DehazeState
             Dim count = lw * lh
             Dim state As New DehazeState With {.Width = lw, .Height = lh}
             Dim weight = HazeCellWeights(coverage)
+            Dim shortCells = If(coverage Is Nothing, Math.Min(lw, lh), coverage.ShortCells)
             Dim atmR, atmG, atmB As Double
-            Dim patch = DehazeAtmosphere(lowR, lowG, lowB, lw, lh, atmR, atmG, atmB, weight)
+            Dim patch = DehazeAtmosphere(lowR, lowG, lowB, lw, lh, atmR, atmG, atmB, weight, shortCells)
             state.AtmR = atmR : state.AtmG = atmG : state.AtmB = atmB
 
             ' 4. Durchlaessigkeit aus dem dunkelsten Kanal relativ zum Dunstlicht.
@@ -2888,7 +2918,7 @@ Namespace Services
             For i = 0 To count - 1
                 guide(i) = (lowR(i) + lowG(i) + lowB(i)) / 3.0
             Next
-            state.Radius = Math.Max(1, CInt(Math.Round(Math.Min(lw, lh) * DehazeGuideFraction)))
+            state.Radius = HazeRadius(shortCells * DehazeGuideFraction, weight)
             state.Guide = New GuidedFilterGuide(guide, lw, lh, state.Radius, weight)
             Return state
         End Function
@@ -2911,16 +2941,16 @@ Namespace Services
         ''' dunstigsten Stellen. Gibt den Radius der Umgebung zurueck.</summary>
         Private Shared Function DehazeAtmosphere(lowR As Double(), lowG As Double(), lowB As Double(), lw As Integer, lh As Integer,
                                                  ByRef atmR As Double, ByRef atmG As Double, ByRef atmB As Double,
-                                                 weight As Double()) As Integer
+                                                 weight As Double(), shortCells As Double) As Double
             Dim count = lw * lh
-            Dim patch = Math.Max(1, CInt(Math.Round(Math.Min(lw, lh) * DehazePatchFraction)))
+            Dim patch = HazeRadius(shortCells * DehazePatchFraction, weight)
             Dim minChannel(count - 1) As Double
             For i = 0 To count - 1
                 minChannel(i) = Math.Min(lowR(i), Math.Min(lowG(i), lowB(i)))
             Next
             ExcludeFromMinimum(minChannel, weight)
             Dim dark = MinFilter(minChannel, lw, lh, patch)
-            Dim brightest = Math.Max(1, CInt(Math.Ceiling(count * DehazeBrightestFraction)))
+            Dim brightest = Math.Max(1, CInt(Math.Ceiling(CountedHazeCells(count, weight) * DehazeBrightestFraction)))
             Dim order = HaziestCells(dark, brightest, weight)
             atmR = Math.Max(0.05, order.Average(Function(i) lowR(i)))
             atmG = Math.Max(0.05, order.Average(Function(i) lowG(i)))
@@ -2950,7 +2980,21 @@ Namespace Services
 
         ''' <summary>Minimum in einem Quadrat mit Radius <paramref name="radius"/>, getrennt nach
         ''' Zeilen und Spalten. Am Rand schrumpft das Fenster.</summary>
-        Private Shared Function MinFilter(values As Double(), width As Integer, height As Integer, radius As Integer) As Double()
+        Private Shared Function MinFilter(values As Double(), width As Integer, height As Integer, radius As Double) As Double()
+            Dim whole = CInt(Math.Floor(radius))
+            Dim smaller = MinFilterWhole(values, width, height, whole)
+            If whole = radius Then Return smaller
+            ' Zwischen zwei ganzen Radien gemischt (HazeRadius); das groessere Fenster ist nie heller.
+            ' Es ist das Minimum der Nachbarfenster und kommt deshalb aus dem schon gerechneten.
+            Dim larger = MinFilterWhole(smaller, width, height, 1)
+            Dim share = radius - whole
+            For i = 0 To smaller.Length - 1
+                If larger(i) < smaller(i) AndAlso smaller(i) < Double.MaxValue Then smaller(i) += (larger(i) - smaller(i)) * share
+            Next
+            Return smaller
+        End Function
+
+        Private Shared Function MinFilterWhole(values As Double(), width As Integer, height As Integer, radius As Integer) As Double()
             Dim horizontal(values.Length - 1) As Double
             ForEachRow(width, height,
                 Sub(y)
@@ -2978,9 +3022,22 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Mittel in einem Quadrat mit Radius <paramref name="radius"/>, getrennt nach
+        ''' <summary>Das Mittel der Werte a bis b aus ihren laufenden Summen, dazu je Seite der naechste Wert
+        ''' mit dem Gewicht <paramref name="edge"/>, soweit es ihn gibt.</summary>
+        Private Shared Function MeanWithEdges(prefix As Double(), a As Integer, b As Integer, length As Integer, edge As Double) As Double
+            Dim sum = prefix(b + 1) - prefix(a)
+            Dim count = CDbl(b - a + 1)
+            If a > 0 Then sum += (prefix(a) - prefix(a - 1)) * edge : count += edge
+            If b < length - 1 Then sum += (prefix(b + 2) - prefix(b + 1)) * edge : count += edge
+            Return sum / count
+        End Function
+
+        ''' <summary>Mittel in einem Quadrat mit Radius <paramref name="exactRadius"/>, getrennt nach
         ''' Zeilen und Spalten ueber laufende Summen. Am Rand schrumpft das Fenster.</summary>
-        Private Shared Function BoxMean(values As Double(), width As Integer, height As Integer, radius As Integer) As Double()
+        Private Shared Function BoxMean(values As Double(), width As Integer, height As Integer, exactRadius As Double) As Double()
+            Dim radius = CInt(Math.Floor(exactRadius))
+            ' Ein Bruchteil zaehlt die beiden Randzellen des Fensters anteilig (HazeRadius).
+            Dim edge = exactRadius - radius
             Dim horizontal(values.Length - 1) As Double
             ForEachRow(width, height,
                 Sub(y)
@@ -2991,7 +3048,8 @@ Namespace Services
                     Next
                     For x = 0 To width - 1
                         Dim a = Math.Max(0, x - radius), b = Math.Min(width - 1, x + radius)
-                        horizontal(row + x) = (prefix(b + 1) - prefix(a)) / (b - a + 1)
+                        horizontal(row + x) = If(edge = 0, (prefix(b + 1) - prefix(a)) / (b - a + 1),
+                                                 MeanWithEdges(prefix, a, b, width, edge))
                     Next
                 End Sub)
             Dim result(values.Length - 1) As Double
@@ -3004,7 +3062,8 @@ Namespace Services
                     Next
                     For y = 0 To height - 1
                         Dim a = Math.Max(0, y - radius), b = Math.Min(height - 1, y + radius)
-                        result(y * width + x) = (column(b + 1) - column(a)) / (b - a + 1)
+                        result(y * width + x) = If(edge = 0, (column(b + 1) - column(a)) / (b - a + 1),
+                                                   MeanWithEdges(column, a, b, height, edge))
                     Next
                 End Sub)
             Return result
@@ -3015,13 +3074,13 @@ Namespace Services
         ''' Fuehrungsbildes folgt das Ergebnis der Kante. Mit <paramref name="weight"/> zaehlen Zellen
         ''' nach ihrem Gewicht; der Wert einer Zelle ohne Gewicht ist dann nicht brauchbar.</summary>
         Private Shared Function GuidedFilter(guide As Double(), input As Double(), width As Integer, height As Integer,
-                                             radius As Integer, epsilon As Double, Optional weight As Double() = Nothing) As Double()
+                                             radius As Double, epsilon As Double, Optional weight As Double() = Nothing) As Double()
             Return GuidedFilter(New GuidedFilterGuide(guide, width, height, radius, weight), input, width, height, radius, epsilon)
         End Function
 
         ''' <summary>Dasselbe mit einer fertig gemittelten Fuehrung.</summary>
         Private Shared Function GuidedFilter(prepared As GuidedFilterGuide, input As Double(), width As Integer, height As Integer,
-                                             radius As Integer, epsilon As Double) As Double()
+                                             radius As Double, epsilon As Double) As Double()
             Dim guide = prepared.Values
             Dim n = guide.Length
             Dim guideInput(n - 1) As Double

@@ -15967,4 +15967,10 @@
   <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
     <value>Cuts the largest matching section from the center of each picture. Portrait or landscape follows the picture.</value>
   </data>
+  <data name="Behalten_oder_Verworfen_in_die_neue_Datei_berneh_3ab74d69" xml:space="preserve">
+    <value>Carry Keep or Rejected over to the new file</value>
+  </data>
+  <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
+    <value>The filter hides all pictures</value>
+  </data>
 </root>
