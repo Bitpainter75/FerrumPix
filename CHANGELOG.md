@@ -42,6 +42,9 @@
 - **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
   with its name and path. Search results from the whole catalog show at a glance where the pictures are.
 
+- **Ascending and descending come first in the sort menu.** You no longer have to scroll past all the sort orders to
+  reverse the order in the gallery.
+
 ### Fixes
 
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right

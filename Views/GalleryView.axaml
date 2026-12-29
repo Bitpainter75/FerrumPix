@@ -1256,9 +1256,32 @@
                                     VerticalOffset="2"
                                     Opened="OnLocalizedFlyoutOpened">
                                 <StackPanel Spacing="1" MinWidth="188">
-                                    <TextBlock Text="SORTIEREN NACH" FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
+                                    <TextBlock Text="REIHENFOLGE" FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
                                                Foreground="{DynamicResource FP.Text.Muted}"
                                                Margin="10,8,10,4"/>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetSortDirectionCommand}" CommandParameter="Ascending">
+                                        <Grid ColumnDefinitions="*,20">
+                                            <TextBlock Text="Aufsteigend" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsSortAscending}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch" Padding="10,8"
+                                            Command="{Binding SetSortDirectionCommand}" CommandParameter="Descending">
+                                        <Grid ColumnDefinitions="*,20">
+                                            <TextBlock Text="Absteigend" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsSortDescending}"
+                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                        </Grid>
+                                    </Button>
+
+                                    <Separator Margin="4,6"/>
+                                    <TextBlock Text="SORTIEREN NACH" FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource FP.Text.Muted}"
+                                               Margin="10,4,10,4"/>
                                     <Button Classes="ghost" HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Stretch" Padding="10,8"
                                             Command="{Binding SetSortCommand}" CommandParameter="Name">
@@ -1403,30 +1426,6 @@
                                         <Grid ColumnDefinitions="*,20">
                                             <TextBlock Text="Favorit" VerticalAlignment="Center"/>
                                             <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsSortFavorite}"
-                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
-                                        </Grid>
-                                    </Button>
-
-                                    <Separator Margin="4,6"/>
-
-                                    <TextBlock Text="REIHENFOLGE" FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource FP.Text.Muted}"
-                                               Margin="10,4,10,4"/>
-                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Stretch" Padding="10,8"
-                                            Command="{Binding SetSortDirectionCommand}" CommandParameter="Ascending">
-                                        <Grid ColumnDefinitions="*,20">
-                                            <TextBlock Text="Aufsteigend" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsSortAscending}"
-                                                       Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
-                                        </Grid>
-                                    </Button>
-                                    <Button Classes="ghost" HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Stretch" Padding="10,8"
-                                            Command="{Binding SetSortDirectionCommand}" CommandParameter="Descending">
-                                        <Grid ColumnDefinitions="*,20">
-                                            <TextBlock Text="Absteigend" VerticalAlignment="Center"/>
-                                            <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsSortDescending}"
                                                        Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
                                         </Grid>
                                     </Button>
