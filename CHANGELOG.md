@@ -50,6 +50,9 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
+- **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
+  with the 1.4x extender.
+
 ### Fixes
 
 - **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
