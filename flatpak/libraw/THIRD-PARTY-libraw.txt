@@ -7,10 +7,10 @@ redistributes it. LibRaw provides true RAW development in the editor without it 
 Bundled version:
 
   LibRaw snapshot 202611 (reports itself as 0.23.0-Snapshot202611)
-    Source URL (fixed commit 5c2033c0284a39072cb5d918955309c04c9db301):
-      https://github.com/LibRaw/LibRaw/archive/5c2033c0284a39072cb5d918955309c04c9db301.tar.gz
+    Source URL (fixed commit a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3):
+      https://github.com/LibRaw/LibRaw/archive/a8f6488f4403ea3bd8d7ec6b16e904b2e82b89b3.tar.gz
     SHA-256:
-      460e78bf44ad5c457b3be473576ccc4255505465a2690dae44f072cf1214245e
+      7e01918f571d3a8275015825eeb01fa6c6db4b948475f165d6e8de35ace60c85
     Build steps:
       autoreconf -fi (the snapshot ships no configure script)
     Modifications (all four installed next to this file):
