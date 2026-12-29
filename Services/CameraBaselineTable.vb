@@ -90,7 +90,7 @@ Namespace Services
             ''' Modell der EXIF-Daten), siehe RawDecodeServiceCanonSmallRaw.vb.
             Public ReadOnly CanonSmallRawWhites As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             ''' ISO-Stufen der Grundbelichtung je Modell (Schluessel wie offsets), aufsteigend nach der
-            ''' ISO, ab der sie gelten, fuer die Stufe der Datei (RawDecodeService.CanonIsoStepStops).
+            ''' ISO, ab der sie gelten, fuer die Stufe der Datei (RawDecodeService.IsoStepStops).
             Public ReadOnly IsoExposureSteps As New Dictionary(Of String, (FromIso As Integer, Ev As Double)())(StringComparer.Ordinal)
             ''' Generation des Referenzprofils je Modell, nur wo sie vom Standard abweicht.
             Public ReadOnly ProfileGenerations As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
@@ -456,7 +456,7 @@ Namespace Services
 
         ''' <summary>Die Stufe, um die dieses Modell bei dieser ISO vom Wert seines Eintrags in offsets
         ''' abweicht, aus dem Abschnitt isoExposureSteps: die der hoechsten Schwelle, die die ISO
-        ''' erreicht. 0 ohne Eintrag und ohne ISO-Angabe; siehe RawDecodeService.CanonIsoStepStops.</summary>
+        ''' erreicht. 0 ohne Eintrag und ohne ISO-Angabe; siehe RawDecodeService.IsoStepStops.</summary>
         Public Shared Function IsoExposureStepFor(maker As String, model As String, iso As Double) As Double
             Dim k = Key(maker, model)
             Dim steps As (FromIso As Integer, Ev As Double)() = Nothing

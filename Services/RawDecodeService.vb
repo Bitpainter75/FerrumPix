@@ -6393,10 +6393,10 @@ Namespace Services
         ''' Versatz ihrer Rohdaten (siehe <see cref="FujiRawExposureStops"/>), bei Modellen ohne Grundwert
         ''' der DR-Modus (siehe <see cref="FujiDynamicRangePercent"/>), bei einer Canon-CR2 oder -CR3 die
         ''' Tonwertpriorität (siehe <see cref="CanonHighlightTonePriority"/>) und dazu die Stufe ihres
-        ''' Weisspegels (siehe <see cref="CanonWhiteLevelStops"/>) und die ihrer ISO (siehe
-        ''' <see cref="CanonIsoStepStops"/>), bei einer Pentax-PEF
+        ''' Weisspegels (siehe <see cref="CanonWhiteLevelStops"/>), bei einer Pentax-PEF
         ''' die Lichterkorrektur (siehe <see cref="PentaxHighlightCorrection"/>), bei einer Nikon-NEF
-        ''' oder -NRW eine Lo-Stufe unter der Grund-ISO (siehe <see cref="NikonLowIsoStops"/>), bei
+        ''' oder -NRW eine Lo-Stufe unter der Grund-ISO (siehe <see cref="NikonLowIsoStops"/>), bei Canon,
+        ''' Pentax, Nikon und Samsung dazu die Stufe nach der ISO (siehe <see cref="IsoStepStops"/>), bei
         ''' einer Sony-ARW die Stufen unter der Grund-ISO (siehe <see cref="SonyStopsAboveBaseIso"/>,
         ''' bei vier aelteren Alpha <see cref="SonyAlphaLowIsoStops"/>)
         ''' und bei einer Olympus- oder OM-ORF die Einstellung Low (siehe
@@ -6419,8 +6419,8 @@ Namespace Services
         Public Shared Function BaselineExposureStops(path As String,
                                                      Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As Double
             If String.IsNullOrEmpty(path) Then Return 0.0
-            ' Nur DNG, RAF, Canons CR2/CR3, Pentax' PEF, Nikons NEF/NRW, Sonys ARW, Olympus' ORF und
-            ' Hasselblads 3FR/FFF sagen etwas. Die Abkuerzung spart den Metadatenlauf fuer alle anderen Formate.
+            ' Nur DNG, RAF, Canons CR2/CR3, Pentax' PEF, Nikons NEF/NRW, Sonys ARW, Olympus' ORF,
+            ' Hasselblads 3FR/FFF und Samsungs SRW sagen etwas. Die Abkuerzung spart den Metadatenlauf fuer alle anderen Formate.
             Dim isRaf = path.EndsWith(".raf", StringComparison.OrdinalIgnoreCase)
             Dim isCanon = path.EndsWith(".cr2", StringComparison.OrdinalIgnoreCase) OrElse
                           path.EndsWith(".cr3", StringComparison.OrdinalIgnoreCase)
@@ -6431,7 +6431,8 @@ Namespace Services
             Dim isOrf = path.EndsWith(".orf", StringComparison.OrdinalIgnoreCase)
             Dim isHasselblad = path.EndsWith(".3fr", StringComparison.OrdinalIgnoreCase) OrElse
                                path.EndsWith(".fff", StringComparison.OrdinalIgnoreCase)
-            If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso Not isNikon AndAlso Not isArw AndAlso Not isOrf AndAlso Not isHasselblad AndAlso
+            Dim isSrw = path.EndsWith(".srw", StringComparison.OrdinalIgnoreCase)
+            If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso Not isNikon AndAlso Not isArw AndAlso Not isOrf AndAlso Not isHasselblad AndAlso Not isSrw AndAlso
                Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return 0.0
 
             ' Die alte Fassung hat einen eigenen Eintrag, aber nur bei einer CHDK-DNG: fuer jede
@@ -6474,14 +6475,15 @@ Namespace Services
                     ' tieferen Weisspegel (60D und 550D bei ISO 200: Adobe +0,66, eine Stufe ueber den
                     ' -0,34 der Aufnahmen mit demselben Pegel).
                     stops = If(priority >= 1, 1.0, 0.0) + CanonFileWhiteLevelStops(path, canon, ifd0Canon) +
-                            CanonIsoStepStops(path, ifd0Canon, CaptureIso(verzeichnisse), priority)
+                            IsoStepStops(path, ifd0Canon, CaptureIso(verzeichnisse), priority)
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
                     Return stops
                 End If
                 If isPef Then
-                    stops = If(PentaxHighlightCorrection(PentaxDynamicRangeExpansion(verzeichnisse)) = 1, 1.0, 0.0)
+                    stops = If(PentaxHighlightCorrection(PentaxDynamicRangeExpansion(verzeichnisse)) = 1, 1.0, 0.0) +
+                            IsoStepStops(path, verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault(), CaptureIso(verzeichnisse))
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6489,7 +6491,8 @@ Namespace Services
                 End If
                 If isNikon Then
                     Dim nikon = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.NikonType2MakernoteDirectory)().FirstOrDefault()
-                    stops = -NikonLowIsoStops(ByteArray(nikon?.GetObject(NikonIsoInfoTag)))
+                    stops = -NikonLowIsoStops(ByteArray(nikon?.GetObject(NikonIsoInfoTag))) +
+                            IsoStepStops(path, verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault(), CaptureIso(verzeichnisse))
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6520,6 +6523,13 @@ Namespace Services
                     stops = -OlympusLowIsoStops(diagonal,
                                                 processing IsNot Nothing AndAlso processing.ContainsTag(OlympusSensorCalibrationTag),
                                                 iso)
+                    SyncLock BaselineExposuresLock
+                        BaselineExposures(cacheKey) = stops
+                    End SyncLock
+                    Return stops
+                End If
+                If isSrw Then
+                    stops = IsoStepStops(path, verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault(), CaptureIso(verzeichnisse))
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6813,7 +6823,7 @@ Namespace Services
         ''' Diagnostics/Grundbelichtung/canon_weisspegel.py). Er legt nur fest, welche Aufnahmen 0 im
         ''' Regler zeigen; der Eintrag des Modells in offsets ist mit derselben Regel gesetzt. Den
         ''' Sprung einiger Modelle ab einer ISO-Schwelle bei gleichem Pegel deckt
-        ''' <see cref="CanonIsoStepStops"/>.</para></summary>
+        ''' <see cref="IsoStepStops"/>.</para></summary>
         Public Shared Function CanonWhiteLevelStops(normalWhiteLevel As Integer, reference As Integer) As Double
             If normalWhiteLevel <= 0 OrElse reference <= 0 Then Return 0.0
             Return Math.Log(normalWhiteLevel / CDbl(reference), 2.0)
@@ -6866,23 +6876,24 @@ Namespace Services
             Return CanonWhiteLevelStops(normal.Value, reference)
         End Function
 
-        ''' <summary>Die Stufe, um die das Referenzprogramm dieses Canon-Modell bei der ISO dieser
-        ''' Aufnahme anders aufhellt als im Mittel, bei gleichem Weisspegel; 0 ohne Eintrag in der
-        ''' Kameratabelle (isoExposureSteps) und ohne ISO-Angabe.
+        ''' <summary>Die Stufe, um die das Referenzprogramm dieses Modell bei der ISO dieser Aufnahme anders
+        ''' aufhellt als im Mittel, bei gleichem Weisspegel; 0 ohne Eintrag in der Kameratabelle
+        ''' (isoExposureSteps) und ohne ISO-Angabe. Kommt zu den uebrigen Stufen der Datei dazu.
         '''
-        ''' <para>WOFUER: die R6 senkt es ab ISO 250 um eine Viertelstufe, R5, R5 Mark II, R7, R10 und
-        ''' R50 weniger, die 1000D nur bei ISO 100. Ein Wert je Modell traf keine der beiden Seiten; die R6 kam unter ISO 250 rund
-        ''' 0,2 Stufen zu dunkel heraus. Die Stufen stehen RELATIV zum Eintrag des Modells in offsets, der
-        ''' bleibt, wie er ist: ein gespeichertes Rezept entwickelt damit unveraendert.</para>
+        ''' <para>WOFUER: die R6 senkt es ab ISO 250 um eine Viertelstufe, die Pentax KP ab 4000 um eine
+        ''' Drittel- und ab 32000 um eine ganze Stufe, andere hebt es an. Ein Wert je Modell traf nur eine
+        ''' Seite; die R6 kam unter ISO 250 rund 0,2 Stufen zu dunkel heraus. Die Stufen stehen RELATIV zum
+        ''' Eintrag des Modells in offsets, der bleibt, wie er ist: ein gespeichertes Rezept entwickelt
+        ''' damit unveraendert.</para>
         '''
-        ''' <para>MIT TONWERTPRIORITAET (<paramref name="priority"/> ab 1) zaehlt die halbe ISO. Die Kamera
-        ''' nimmt eine Stufe knapper auf, als sie angibt, und das Referenzprogramm schaltet dort eine
+        ''' <para>MIT CANONS TONWERTPRIORITAET (<paramref name="priority"/> ab 1) zaehlt die halbe ISO. Die
+        ''' Kamera nimmt eine Stufe knapper auf, als sie angibt, und das Referenzprogramm schaltet dort eine
         ''' Stufe spaeter: R5 Mark II bei 800 statt 400, RP bei 12800 statt 6400 (Kopien mit geaenderter
-        ''' EXIF-ISO).</para></summary>
-        Private Shared Function CanonIsoStepStops(path As String,
-                                                  ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
-                                                  iso As Integer,
-                                                  priority As Integer) As Double
+        ''' EXIF-ISO). Pentax' Lichterkorrektur verschiebt die Schwelle nicht (KP, ebenso gemessen).</para></summary>
+        Private Shared Function IsoStepStops(path As String,
+                                             ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
+                                             iso As Integer,
+                                             Optional priority As Integer = 0) As Double
             If iso <= 0 Then Return 0.0
             Dim effectiveIso = If(priority >= 1, iso / 2.0, CDbl(iso))
             Dim facts = ReadFileMetadata(path)

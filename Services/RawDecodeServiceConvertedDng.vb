@@ -7,8 +7,8 @@ Namespace Services
     ' DIE STUFE DER AUFNAHME IN EINER UMGEWANDELTEN DNG.
     '
     ' Eine RAW bekommt zum Wert ihres Modells (Kameratabelle) die Stufe der einzelnen Aufnahme
-    ' (BaselineExposureStops): Fujifilms Versatz der Rohdaten, Canons Tonwertprioritaet, Weisspegel und
-    ' ISO-Stufe, Pentax' Lichterkorrektur, Nikon, Sony und Olympus unter der Grund-ISO. Die Rohdaten einer aus ihr
+    ' (BaselineExposureStops): Fujifilms Versatz der Rohdaten, Canons Tonwertprioritaet und Weisspegel,
+    ' Pentax' Lichterkorrektur, Nikon, Sony und Olympus unter der Grund-ISO, die Stufe nach der ISO. Die Rohdaten einer aus ihr
     ' umgewandelten DNG sind dieselben, also braucht sie dieselbe Stufe; ohne sie kam eine Fujifilm mit
     ' DR200 rund anderthalb Stufen zu dunkel heraus.
     '
@@ -64,13 +64,16 @@ Namespace Services
                     Dim small = settings IsNot Nothing AndAlso settings.Length > CanonSRawQualityIndex AndAlso settings(CanonSRawQualityIndex) <> 0L
                     Return If(priority >= 1, 1.0, 0.0) +
                            If(small, 0.0, CanonWhiteLevelStopsFor(path, ifd0, CanonNormalWhiteLevelFromWords(UShortArray(maker.Integers(CanonColorDataTag))))) +
-                           CanonIsoStepStops(path, ifd0, CaptureIso(directories), priority)
+                           IsoStepStops(path, ifd0, CaptureIso(directories), priority)
                 Case ".pef"
                     If maker Is Nothing Then Return 0.0
-                    Return If(PentaxHighlightCorrection(maker.Integers(PentaxDynamicRangeExpansionTag)) = 1, 1.0, 0.0)
+                    Return If(PentaxHighlightCorrection(maker.Integers(PentaxDynamicRangeExpansionTag)) = 1, 1.0, 0.0) +
+                           IsoStepStops(path, ifd0, CaptureIso(directories))
                 Case ".nef", ".nrw"
                     If maker Is Nothing Then Return 0.0
-                    Return -NikonLowIsoStops(ByteArray(maker.Integers(NikonIsoInfoTag)))
+                    Return -NikonLowIsoStops(ByteArray(maker.Integers(NikonIsoInfoTag))) + IsoStepStops(path, ifd0, CaptureIso(directories))
+                Case ".srw"
+                    Return IsoStepStops(path, ifd0, CaptureIso(directories))
                 Case ".arw"
                     Return SonyFileStops(model,
                                          ByteArray(maker?.Integers(SonyTag9416)),

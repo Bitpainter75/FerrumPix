@@ -93,10 +93,10 @@
   could turn too colorful when *Highlights* darkened them a lot. This applies to new edits; existing edits look the same
   as before.
 
-- **RAW files from some Canon cameras open with a more accurate brightness.** Depending on the ISO, pictures from the EOS
-  R6, R5, R5 Mark II, R7, R10, R50 and 1000D were a little too dark or too bright, most visibly those from the R6 below
-  ISO 250. The *Exposure* slider of an unedited picture can therefore start at a value other than 0. Edited pictures look
-  the same as before.
+- **RAW files from some cameras open with a more accurate brightness.** With several models, mostly from Canon, pictures
+  were a little too dark or too bright depending on the ISO, most visibly those from the EOS R6 below ISO 250 and the
+  Pentax KP at high ISO. The *Exposure* slider of an unedited picture can therefore start at a value other than 0.
+  Edited pictures look the same as before.
 
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
