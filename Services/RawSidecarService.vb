@@ -407,7 +407,7 @@ Namespace Services
         '''
         ''' TransparentEdgeModel: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern, und
         ''' am Rand eines freigestellten Motivs stuende danach wieder ein Saum. Gespeichert wird es nur
-        ''' mit Klarheit, Struktur, Schaerfe, Rauschminderung oder Farbflecken.
+        ''' mit Klarheit, Struktur, Schaerfe, Rauschminderung, Farbflecken, Dunst oder Staub.
         '''
         ''' Midtones und MidtonesVersion: ebenso. Eine aeltere Fassung verloere den Regler beim
         ''' naechsten Stern, und das Bild saehe danach ohne die Mitteltoene aus. Beides steht nur mit

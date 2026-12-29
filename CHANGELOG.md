@@ -55,8 +55,9 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
-- **Clean edges around cut-out subjects.** Clarity, structure, sharpening and noise reduction no longer leave a light or
-  dark rim where a picture or an object becomes transparent. Edits you have already saved keep their look.
+- **Clean edges around cut-out subjects.** Clarity, structure, sharpening, noise reduction and haze no longer leave a
+  light or dark rim where a picture or an object becomes transparent. Dust and scratches stay on the subject instead of
+  also appearing beside it. Edits you have already saved keep their look.
 
 - **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
   with the 1.4x extender.
@@ -78,6 +79,9 @@
   you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
   removes exactly that, for paths only the selected points, and in a gradient the selected color stop. Holding the key
   down no longer deletes one thing after another.
+
+- **No outdated picture after a change to the picture itself.** If you changed a part of the picture while a mask layer
+  was hidden and then showed the layer again, the editor could display the picture from before the change.
 
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
@@ -200,6 +204,11 @@
 - **Warm bright tones keep a natural color when you lower the highlights.** Lamplight, sunsets and skin in dark pictures
   could turn too colorful when *Highlights* darkened them a lot. This applies to new edits; existing edits look the same
   as before.
+
+- **RAW files from some cameras open with a more accurate brightness.** With several models, mostly from Canon, pictures
+  were a little too dark or too bright depending on the ISO, most visibly those from the EOS R6 below ISO 250 and the
+  Pentax KP at high ISO. The *Exposure* slider of an unedited picture can therefore start at a value other than 0.
+  Edited pictures look the same as before.
 
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask

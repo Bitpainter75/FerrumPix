@@ -4456,11 +4456,13 @@ Namespace Services
                 ' Der Name des Bilds an dieser Stelle, solange es nur am Rezept davor haengt: dann
                 ' bleiben Zellmittel, Dunstlicht und Karte im Zug liegen (ImageProcessorHazeState.vb).
                 Dim hazeInput = HazeInputKey(adj)
+                ' Mit Transparenz schaetzt der Dunst nur aus dem, was deckt (ImageProcessorTransparentHaze.vb).
+                Dim hazeCovered = Not fillArea.IsEmpty
                 processed = RunDetailStage(session, processed, owned, "Pixel: Dunst",
-                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput),
-                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput)),
-                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, hazeInput),
-                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F))
+                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput, hazeCovered),
+                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput, hazeCovered)),
+                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, hazeInput, hazeCovered),
+                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, hazeCovered))
             End If
 
             If adj.NoiseReduction > 0 Then
@@ -4529,7 +4531,8 @@ Namespace Services
                                            Function(d) ApplyColorNoiseAddDeep(d, adj.ColorNoiseAdd / 100.0F))
             End If
             If adj.DustScratches <> 0 Then
-                processed = RunDetailStage(session, processed, owned, "Pixel: Staub/Kratzer", DustScratchesOnGpu(processed, adj.DustScratches / 100.0F),
+                ' Auch das Hinzufuegen: gezeichnet wird sonst ins Leere, und die Deckkraft aendert sich.
+                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Staub/Kratzer", DustScratchesOnGpu(processed, adj.DustScratches / 100.0F),
                                            Function(s) ApplyDustScratches(s, adj.DustScratches / 100.0F),
                                            Function(d) ApplyDustScratchesDeep(d, adj.DustScratches / 100.0F))
             End If
@@ -6436,12 +6439,7 @@ Namespace Services
         End Sub
 
         Private Shared Sub ClearBaseCacheLocked()
-            If _preMaskBitmap IsNot Nothing AndAlso Not Object.ReferenceEquals(_preMaskBitmap, _baseCacheBitmap) Then _preMaskBitmap.Dispose()
-            _preMaskBitmap = Nothing
-            _preMaskKey = Nothing
-            _toneCacheBitmap?.Dispose()
-            _toneCacheBitmap = Nothing
-            _toneCacheKey = Nothing
+            DropStatesBeforeMasksLocked()
             ClearColorNoiseStates()
             ' Schwelle und Maske vor der Kette leben so lange wie der Stand des Farbrauschens.
             ClearNoiseBeforeChainCache()
@@ -6484,8 +6482,25 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Entsorgt den Tonstand und den Stand vor den Masken; gerufen unter _baseCacheLock.</summary>
+        Private Shared Sub DropStatesBeforeMasksLocked()
+            If _preMaskBitmap IsNot Nothing AndAlso Not Object.ReferenceEquals(_preMaskBitmap, _baseCacheBitmap) Then _preMaskBitmap.Dispose()
+            _preMaskBitmap = Nothing
+            _preMaskKey = Nothing
+            _toneCacheBitmap?.Dispose()
+            _toneCacheBitmap = Nothing
+            _toneCacheKey = Nothing
+        End Sub
+
         Private Shared Function GetOrComputeBaseWithLayerKeyLocked(source As SKBitmap, adj As ImageAdjustments, key As String,
                                                                    stamp As Long, sameSource As Boolean, preKey As String) As SKBitmap
+            ' DIE QUELLE IST EINE ANDERE ODER TRAEGT ANDERE BILDPUNKTE: der Tonstand und der Stand vor den
+            ' Masken gelten nicht mehr und gehen sofort weg. Nur der Basis-Cache fuehrt Quelle und
+            ' Stempel mit; blieben die beiden liegen, wenn dieser Lauf sie nicht ersetzt (Tonstand auf
+            ' der Karte, keine wirkende Ebene), hielte der naechste Lauf mit ihrem Rezept sie fuer
+            ' gueltig und zeigte das Bild von vor der Aenderung.
+            If Not sameSource Then DropStatesBeforeMasksLocked()
+
             Dim preMask As SKBitmap = Nothing
             Dim preMaskIsCached = False
             If sameSource AndAlso _preMaskBitmap IsNot Nothing AndAlso
