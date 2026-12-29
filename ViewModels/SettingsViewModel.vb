@@ -287,6 +287,7 @@ Namespace ViewModels
         Private _savedTileMarks As Dictionary(Of String, String) = TileMarks.Read(New AppSettings())
         Private _savedGalleryStacks As Boolean = False
         Private _savedGalleryIncludeSubfolders As Boolean = False
+        Private _savedGallerySubfolderSortScope As String = FolderSortScope.None
         Private _savedGalleryViewMode As String = "Grid"
         Private _savedGalleryStartupFolderMode As String = "Pictures"
         Private _savedGalleryTimelineMode As String = "All"
@@ -2588,7 +2589,13 @@ Namespace ViewModels
 
         ' Wird von der Galerie gerufen, wenn die Unterordner ueber den Schalter in ihrer Fusszeile
         ' umgelegt werden. Gespeichert hat die Galerie schon, hier wird nur der Stand nachgezogen.
+        ' Auch in der Vergleichsgrundlage: sonst hielte das naechste Schreiben einer anderen
+        ' Einstellung den Schalter fuer hier geaendert und schriebe ihn ohne den Merker der
+        ' Sortierung (AppSettings.GalleryFolderSortScope) ueber den Stand einer zweiten Instanz.
         Public Sub SyncGalleryIncludeSubfolders(value As Boolean)
+            SyncLock _knownSettings
+                _knownSettings.GalleryIncludeSubfolders = value
+            End SyncLock
             If _galleryIncludeSubfolders = value Then Return
             _galleryIncludeSubfolders = value
             Me.RaisePropertyChanged(NameOf(GalleryIncludeSubfolders))
@@ -6622,6 +6629,7 @@ Namespace ViewModels
             _savedTileMarks = New Dictionary(Of String, String)(_tileMarks, StringComparer.Ordinal)
             _savedGalleryStacks = _galleryStacks
             _savedGalleryIncludeSubfolders = _galleryIncludeSubfolders
+            _savedGallerySubfolderSortScope = If(_mainVm?.Gallery?.SubfolderSortScope, FolderSortScope.None)
             _savedGalleryViewMode = _galleryViewMode
             _savedGalleryStartupFolderMode = _galleryStartupFolderMode
             _savedGalleryTimelineMode = _galleryTimelineMode
@@ -6879,7 +6887,12 @@ Namespace ViewModels
             GalleryShowParentFolder = _savedGalleryShowParentFolder
             ApplyTileMarks(_savedTileMarks)
             GalleryStacks = _savedGalleryStacks
-            GalleryIncludeSubfolders = _savedGalleryIncludeSubfolders
+            If _mainVm?.Gallery IsNot Nothing Then
+                ' Mit dem Merker der Sortierung; den Schalter hier zieht SyncGalleryIncludeSubfolders nach.
+                _mainVm.Gallery.RestoreSubfolders(_savedGalleryIncludeSubfolders, _savedGallerySubfolderSortScope)
+            Else
+                GalleryIncludeSubfolders = _savedGalleryIncludeSubfolders
+            End If
             GalleryViewMode = _savedGalleryViewMode
             GalleryStartupFolderMode = _savedGalleryStartupFolderMode
             GalleryTimelineMode = _savedGalleryTimelineMode

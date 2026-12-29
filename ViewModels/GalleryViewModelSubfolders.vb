@@ -76,6 +76,29 @@ Namespace ViewModels
         ''' <summary>Einer der Staende aus <see cref="FolderSortScope"/>.</summary>
         Private _folderSortScope As String = FolderSortScope.None
 
+        ''' <summary>Der Merker zum Schalter, fuer den Schnappschuss des Einstellungsdialogs.</summary>
+        Friend ReadOnly Property SubfolderSortScope As String
+            Get
+                Return _folderSortScope
+            End Get
+        End Property
+
+        ''' <summary>"Abbrechen" im Einstellungsdialog: Schalter und Merker zusammen auf den Stand beim
+        ''' Oeffnen. Ueber <see cref="IncludeSubfolders"/> gaelte das Zuruecksetzen als eigene Wahl des
+        ''' Nutzers, und die Sortierung naehme die Unterordner danach nicht mehr zurueck.</summary>
+        Friend Sub RestoreSubfolders(value As Boolean, scope As String)
+            If _sortMode <> "Folder" Then
+                If scope = FolderSortScope.Switched Then value = False
+                scope = FolderSortScope.None
+            End If
+            Dim changed = _includeSubfolders <> value
+            If Not changed AndAlso _folderSortScope = scope Then Return
+            _folderSortScope = scope
+            If changed Then SwitchSubfolders(value)
+            SaveFileBrowserSettings()
+            If changed AndAlso CanIncludeSubfolders Then LoadCurrentFolder()
+        End Sub
+
         ''' <summary>Zieht die Unterordner nach einem Wechsel der Sortierung nach. True, wenn der
         ''' offene Ordner dadurch neu geladen gehoert.</summary>
         Private Function FollowFolderSort() As Boolean
@@ -114,6 +137,12 @@ Namespace ViewModels
                 Where(Function(i) i IsNot Nothing AndAlso Not String.IsNullOrEmpty(i.ItemPath)).
                 Select(Function(i) i.ItemPath).ToHashSet(PathIdentity.Comparer)
             Dim active = _selectedItem?.ItemPath
+            ' Ein zweiter Wechsel, bevor der erste wieder Bilder zeigte: dann gilt noch, was der
+            ' erste sich gemerkt hat. Nicht, wenn der Nutzer inzwischen etwas anderes gewaehlt hat.
+            If _selectionAcrossReload IsNot Nothing AndAlso selected.All(Function(p) _selectionAcrossReload.Contains(p)) Then
+                selected = _selectionAcrossReload
+                active = _activeAcrossReload
+            End If
             LoadCurrentFolder()
             If selected.Count = 0 Then Return
             _selectionAcrossReload = selected
@@ -138,9 +167,14 @@ Namespace ViewModels
                 OrderBy(Function(i) String.Equals(i.ItemPath, _activeAcrossReload, PathIdentity.Comparison)).ToList()
             If found.Count = wanted.Count Then _selectionAcrossReload = Nothing
             If found.Count = 0 OrElse found.Count = SelectedItems.Count Then Return
+            ' Eine einzelne ueber SelectOnly: ".." wird dort nur angesteuert und nie ausgewaehlt.
+            If found.Count = 1 Then
+                SelectOnly(found(0))
+                Return
+            End If
             ' Die zuletzt angewaehlte Kachel steht hinten: ReplaceSelection macht die letzte zur
             ' aktiven.
-            ReplaceSelection(found)
+            ReplaceSelection(found.Where(Function(i) i.IsSelectableEntry))
         End Sub
 
         ''' <summary>Steht die Galerie in einem Ordner auf der Platte? Nur dort gibt es
