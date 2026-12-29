@@ -15952,4 +15952,22 @@
   <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
     <value>筛选条件隐藏了所有图片</value>
   </data>
+  <data name="0_Datei_en_ohne_Entrauschen_gespeichert_a2ebd7ac" xml:space="preserve">
+    <value>{0} 个文件未降噪即已保存。</value>
+  </data>
+  <data name="0_Datei_en_nicht_ge_ndert_Entrauschen_fehlgeschl_93d0d5e4" xml:space="preserve">
+    <value>{0} 个文件未更改，降噪失败。</value>
+  </data>
+  <data name="Entrauschen_fehlgeschlagen_Das_Bild_wurde_nicht__de6cb644" xml:space="preserve">
+    <value>降噪失败。图片未更改：{0}</value>
+  </data>
+  <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_b4d51e41" xml:space="preserve">
+    <value>{0} 张图片降噪失败。它们未更改：</value>
+  </data>
+  <data name="Entrauschen_fehlgeschlagen_Das_Bild_wurde_ohne_E_73a39bf1" xml:space="preserve">
+    <value>降噪失败。图片未降噪即已保存：{0}</value>
+  </data>
+  <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
+    <value>{0} 张图片降噪失败。它们未降噪即已保存：</value>
+  </data>
 </root>

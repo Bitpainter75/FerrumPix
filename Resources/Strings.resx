@@ -15973,4 +15973,22 @@
   <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
     <value>The filter hides all pictures</value>
   </data>
+  <data name="0_Datei_en_ohne_Entrauschen_gespeichert_a2ebd7ac" xml:space="preserve">
+    <value>{0} file(s) saved without denoising.</value>
+  </data>
+  <data name="0_Datei_en_nicht_ge_ndert_Entrauschen_fehlgeschl_93d0d5e4" xml:space="preserve">
+    <value>{0} file(s) not changed, denoising failed.</value>
+  </data>
+  <data name="Entrauschen_fehlgeschlagen_Das_Bild_wurde_nicht__de6cb644" xml:space="preserve">
+    <value>Denoising failed. The picture was not changed: {0}</value>
+  </data>
+  <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_b4d51e41" xml:space="preserve">
+    <value>Denoising failed for {0} pictures. They were not changed:</value>
+  </data>
+  <data name="Entrauschen_fehlgeschlagen_Das_Bild_wurde_ohne_E_73a39bf1" xml:space="preserve">
+    <value>Denoising failed. The picture was saved without denoising: {0}</value>
+  </data>
+  <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
+    <value>Denoising failed for {0} pictures. They were saved without denoising:</value>
+  </data>
 </root>

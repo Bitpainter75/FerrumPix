@@ -18178,7 +18178,7 @@ Namespace ViewModels
 
         ''' <summary>Die Schlussmeldung eines Stapels. Nach einem Abbruch sagt sie das auch: eine
         ''' blosse Zahl liest sich dort wie ein Fehlschlag.</summary>
-        ''' <param name="notUpscaled">Die Quellen dieses Laufs, deren Hochskalieren ausfiel, getrennt
+        ''' <param name="notUpscaled">Die Quellen dieses Laufs, deren Hochskalieren oder Entrauschen ausfiel, getrennt
         ''' nach gespeicherten und unveraendert gelassenen. Die Statuszeile nennt die Zahl, die Warnung
         ''' des Fensters die Namen: sie bleibt stehen, bis man sie schliesst.</param>
         Private Function BatchResultText(template As String, done As Integer, total As Integer,
@@ -18207,6 +18207,14 @@ Namespace ViewModels
             If notUpscaled IsNot Nothing AndAlso notUpscaled.Unchanged.Count > 0 Then
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) nicht geändert, Hochskalieren fehlgeschlagen."), notUpscaled.Unchanged.Count)
                 _mainVm.ReportFileWarning(NotReplacedMessage(notUpscaled.Unchanged))
+            End If
+            If notUpscaled IsNot Nothing AndAlso notUpscaled.SavedNoisy.Count > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} Datei(en) ohne Entrauschen gespeichert."), notUpscaled.SavedNoisy.Count)
+                _mainVm.ReportFileWarning(NotDenoisedMessage(notUpscaled.SavedNoisy))
+            End If
+            If notUpscaled IsNot Nothing AndAlso notUpscaled.UnchangedNoisy.Count > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} Datei(en) nicht geändert, Entrauschen fehlgeschlagen."), notUpscaled.UnchangedNoisy.Count)
+                _mainVm.ReportFileWarning(NotReplacedNoisyMessage(notUpscaled.UnchangedNoisy))
             End If
             Dim failureNote = SaveFailures.BatchNote(DrainBatchQueue(_batchFailures))
             If failureNote.Length > 0 Then note &= " " & failureNote
@@ -18255,7 +18263,7 @@ Namespace ViewModels
 
         ''' <summary>Vermerkt den Fehlschlag einer Datei fuer die Schlussmeldung und reicht
         ''' <paramref name="wasSaved"/> durch. Nicht vermerkt werden ein Abbruch und ein Original, das
-        ''' wegen des Hochskalierens blieb: das meldet UpscaleFailures.</summary>
+        ''' wegen des Hochskalierens oder Entrauschens blieb: das meldet UpscaleFailures.</summary>
         Private Shared Function NoteBatchFailure(wasSaved As Boolean, outcome As ImageProcessor.SaveOutcome) As Boolean
             If Not wasSaved AndAlso Not outcome.OriginalKept AndAlso outcome.Failure <> SaveFailureKind.None Then _batchFailures.Enqueue(outcome.Failure)
             Return wasSaved
@@ -18367,7 +18375,7 @@ Namespace ViewModels
             End If
         End Sub
 
-        ''' <summary>Die Quellen EINES Stapels, deren Hochskalieren ausfiel. Der Schreiber meldet jedes
+        ''' <summary>Die Quellen EINES Stapels, deren Hochskalieren oder Entrauschen ausfiel. Der Schreiber meldet jedes
         ''' Bild mit seinem Ergebnis, auch aus mehreren Faeden.</summary>
         Friend NotInheritable Class UpscaleFailures
             ''' <summary>Ohne Vergroesserung in eine neue Datei gespeichert (SaveOutcome.UpscaleFailed).</summary>
@@ -18375,12 +18383,20 @@ Namespace ViewModels
             ''' <summary>Das Ziel war das Original, es blieb unveraendert (SaveOutcome.OriginalKept).</summary>
             Public ReadOnly Unchanged As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
 
+            ''' <summary>Ohne das verlangte Entrauschen in eine neue Datei gespeichert (SaveOutcome.DenoiseFailed).</summary>
+            Public ReadOnly SavedNoisy As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+            ''' <summary>Das Ziel war das Original, es blieb wegen des Entrauschens unveraendert.</summary>
+            Public ReadOnly UnchangedNoisy As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+
+            ''' Fallen bei einem Bild beide aus, nennen beide Meldungen es; ein Original, das blieb, nur eine.
             Public Sub Note(source As String, wasSaved As Boolean, outcome As ImageProcessor.SaveOutcome)
                 If outcome.OriginalKept Then
-                    Unchanged.Enqueue(source)
-                ElseIf wasSaved AndAlso outcome.UpscaleFailed Then
-                    Saved.Enqueue(source)
+                    If outcome.UpscaleFailed Then Unchanged.Enqueue(source) Else UnchangedNoisy.Enqueue(source)
+                    Return
                 End If
+                If Not wasSaved Then Return
+                If outcome.UpscaleFailed Then Saved.Enqueue(source)
+                If outcome.DenoiseFailed Then SavedNoisy.Enqueue(source)
             End Sub
         End Class
 
@@ -18410,6 +18426,28 @@ Namespace ViewModels
             End If
             Return String.Join(ControlChars.Lf,
                 {String.Format(LocalizationService.T("Hochskalieren bei {0} Bildern fehlgeschlagen. Sie wurden ohne Vergrößerung gespeichert:"), sources.Count)}.
+                Concat(names))
+        End Function
+
+        ''' <summary>Wie <see cref="NotReplacedMessage"/>, wenn das Entrauschen ausfiel.</summary>
+        Private Shared Function NotReplacedNoisyMessage(sources As IReadOnlyCollection(Of String)) As String
+            Dim names = FirstFileNames(sources)
+            If sources.Count = 1 Then
+                Return String.Format(LocalizationService.T("Entrauschen fehlgeschlagen. Das Bild wurde nicht geändert: {0}"), names(0))
+            End If
+            Return String.Join(ControlChars.Lf,
+                {String.Format(LocalizationService.T("Entrauschen bei {0} Bildern fehlgeschlagen. Sie wurden nicht geändert:"), sources.Count)}.
+                Concat(names))
+        End Function
+
+        ''' <summary>Wie <see cref="NotUpscaledMessage"/>, wenn das Entrauschen ausfiel.</summary>
+        Private Shared Function NotDenoisedMessage(sources As IReadOnlyCollection(Of String)) As String
+            Dim names = FirstFileNames(sources)
+            If sources.Count = 1 Then
+                Return String.Format(LocalizationService.T("Entrauschen fehlgeschlagen. Das Bild wurde ohne Entrauschen gespeichert: {0}"), names(0))
+            End If
+            Return String.Join(ControlChars.Lf,
+                {String.Format(LocalizationService.T("Entrauschen bei {0} Bildern fehlgeschlagen. Sie wurden ohne Entrauschen gespeichert:"), sources.Count)}.
                 Concat(names))
         End Function
 
@@ -19786,7 +19824,9 @@ Namespace ViewModels
                                      .Denoise = result.Denoise,
                                      .Outcome = New ImageProcessor.SaveOutcome()}
                                  Dim converted = LinearDngConversionService.Convert(source, target, options, cancel)
-                                 Return NoteBatchFailure(options.Outcome.Settle(converted, cancel), options.Outcome)
+                                 Dim settled = options.Outcome.Settle(converted, cancel)
+                                 notUpscaled.Note(source, settled, options.Outcome)
+                                 Return NoteBatchFailure(settled, options.Outcome)
                              End If
                              ' Unbearbeitete JPEG nach JPEG XL werden umgepackt statt neu kodiert.
                              ' Geht das nicht (siehe TryTranscodeJpegToJxl), faellt der Weg auf das
