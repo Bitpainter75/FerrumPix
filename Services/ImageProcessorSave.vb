@@ -948,6 +948,12 @@ Namespace Services
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: lineare DNG mit eingerechnetem Entrauschen - ausgelassen")
                     ElseIf bakedDenoiseInPixels Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon am fertigen Bild entrauscht - ausgelassen")
+                    ElseIf developRaw AndAlso Not cancel.IsCancellationRequested AndAlso Not RawDecodeService.WarmRawCache(sourcePath) Then
+                        ' Die RAW liess sich nicht entwickeln, decoded ist die eingebettete Vorschau. Das
+                        ' Entrauschen braucht die Sensordaten: lieber keine Datei als still eine ohne.
+                        outcome.NoteRefusal($"refused: Entrauschen verlangt, die RAW laesst sich aber nicht entwickeln source={sourceName}")
+                        decoded.Dispose()
+                        Return False
                     Else
                         Dim method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath)
                         Dim strength = DenoiseModelService.StrengthForRequest(decoded, denoise, sourceName, rawStage:=True, method:=method)
