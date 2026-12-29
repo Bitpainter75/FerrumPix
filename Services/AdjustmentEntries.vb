@@ -152,7 +152,10 @@ Namespace Services
                        "NegativeEnabled", "NegativeMonochrome", "NegativeBaseColor", "NegativeDensityColor",
                        "NegativeGamma", "NegativeModel", "NegativeGrayBalance"))
 
-            list.Add(E("clarity", "details", "Klarheit", "Clarity"))
+            ' Die Fassung der Raender zur Transparenz haengt an mehreren Reglern
+            ' (ImageAdjustments.TransparentEdgeMatters); als Feld steht sie hier, mitgenommen wird sie
+            ' mit jedem von ihnen (TouchesTransparentEdge).
+            list.Add(E("clarity", "details", "Klarheit", "Clarity", "TransparentEdgeModel"))
             list.Add(E("structure", "details", "Struktur", "Structure"))
             ' Die Fassung des Dunstes geht mit dem Dunst: eingefuegt sieht er aus wie in der Quelle.
             list.Add(E("haze", "details", "Dunst", "Haze", "HazeModel"))
@@ -326,9 +329,12 @@ Namespace Services
                 If TouchesToneRestore(entry) Then result.ToneRestoreVersion = recipe.ToneRestoreVersion
                 ' Ebenso die Fassung des Farbmischers mit jedem Band.
                 If TouchesMixer(entry) Then result.MixerVersion = recipe.MixerVersion
+                ' Und die der Raender zur Transparenz.
+                If TouchesTransparentEdge(entry) Then result.TransparentEdgeModel = recipe.TransparentEdgeModel
             Next
             If Not result.ToneRestoreMatters() Then result.ToneRestoreVersion = 0
             If Not result.MixerMatters() Then result.MixerVersion = 0
+            If Not result.TransparentEdgeMatters() Then result.TransparentEdgeModel = 0
             Return result
         End Function
 
@@ -337,6 +343,14 @@ Namespace Services
         Private Shared Function TouchesMixer(entry As AdjustmentEntry) As Boolean
             Return entry IsNot Nothing AndAlso Not entry.IsFrame AndAlso String.Equals(entry.GroupKey, "hsl", StringComparison.Ordinal) AndAlso
                    entry.Fields.Any(Function(f) f.EndsWith("Hue", StringComparison.Ordinal))
+        End Function
+
+        ''' <summary>Traegt dieser Eintrag einen Regler, an dem die Fassung der Raender zur Transparenz
+        ''' haengt (ImageAdjustments.TransparentEdgeMatters)?</summary>
+        Private Shared Function TouchesTransparentEdge(entry As AdjustmentEntry) As Boolean
+            Return entry IsNot Nothing AndAlso Not entry.IsFrame AndAlso
+                   entry.Fields.Any(Function(f) f = "Clarity" OrElse f = "Structure" OrElse f = "Sharpness" OrElse
+                                                f = "NoiseReduction" OrElse f = "FarbrauschGrob")
         End Function
 
         ''' <summary>Die Felder, an denen die Fassung des Restores der Tonstufe haengt
@@ -392,6 +406,9 @@ Namespace Services
             Dim mixerChosen = False
             Dim mixerMatteredBefore = target.MixerMatters()
             Dim mixerVersionBefore = target.MixerVersion
+            Dim edgeChosen = False
+            Dim edgeMatteredBefore = target.TransparentEdgeMatters()
+            Dim edgeModelBefore = target.TransparentEdgeModel
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
                 If entry.IsFrame Then
@@ -402,6 +419,7 @@ Namespace Services
                 If entry.IsCameraProfile Then Continue For
                 If TouchesToneRestore(entry) Then restoreChosen = True
                 If TouchesMixer(entry) Then mixerChosen = True
+                If TouchesTransparentEdge(entry) Then edgeChosen = True
                 For Each field In entry.Fields
                     Dim p = PropertyOf(field)
                     If p IsNot Nothing Then p.SetValue(target, p.GetValue(source))
@@ -536,6 +554,17 @@ Namespace Services
             Else
                 target.MixerVersion = mixerVersionBefore
             End If
+            ' Die Fassung der Raender zur Transparenz (ImageAdjustments.TransparentEdgeModel) ebenso, mit
+            ' jedem Regler, an dem sie haengt.
+            If Not target.TransparentEdgeMatters() Then
+                target.TransparentEdgeModel = 0
+            ElseIf edgeChosen AndAlso source.TransparentEdgeMatters() Then
+                target.TransparentEdgeModel = source.TransparentEdgeModel
+            ElseIf Not edgeMatteredBefore Then
+                target.TransparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
+            Else
+                target.TransparentEdgeModel = edgeModelBefore
+            End If
         End Sub
 
         ''' <summary>Welche Eintraege in <paramref name="recipe"/> vom Neutralwert abweichen: die
@@ -585,6 +614,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                     ' Und die Fassung des Farbmischers beim Eintrag Rot.
                     If field = NameOf(ImageAdjustments.MixerVersion) Then Continue For
+                    ' Und die Fassung der Raender zur Transparenz beim Eintrag Klarheit.
+                    If field = NameOf(ImageAdjustments.TransparentEdgeModel) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     ' Und ihre Fassung.

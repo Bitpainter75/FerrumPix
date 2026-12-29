@@ -50,6 +50,9 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
+- **Clean edges around cut-out subjects.** Clarity, structure, sharpening and noise reduction no longer leave a light or
+  dark rim where a picture or an object becomes transparent. Edits you have already saved keep their look.
+
 ### Fixes
 
 - **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
