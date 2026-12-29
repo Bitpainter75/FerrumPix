@@ -919,12 +919,8 @@ Namespace Services
                 Dim sourceName = IO.Path.GetFileName(sourcePath)
                 Dim batchRawDenoised = False
                 Dim batchDenoiseMethod As RawDenoiseMethod = Nothing
-                ' Die Fassung der Entwicklung, in der die Quelle eben entwickelt wurde: die des Rezepts,
-                ' ohne Rezept die aktuelle. Bei einer CHDK-DNG entscheidet sie den Weg (Fassung 0 am
-                ' fertigen Bild, Fassung 1 in der RAW-Stufe).
-                Dim chdkVersion = If(adj Is Nothing, ImageAdjustments.CurrentChdkDevelopmentVersion, adj.ChdkDevelopmentVersion)
                 ' Ein vermerktes Entrauschen am Bild, das schon in den Pixeln steckt. Bei einer CHDK-DNG
-                ' in der Fassung 1 kann es neben der RAW-Stufe stehen (aus der Zeit, als sie am fertigen
+                ' kann es neben der RAW-Stufe stehen (aus der Zeit, als sie am fertigen
                 ' Bild entrauscht wurde, DenoiseModelService.MigrateLegacyRecipe); ein zweites Entrauschen
                 ' in der RAW-Stufe waere doppelt.
                 Dim bakedDenoiseInPixels = adj IsNot Nothing AndAlso
@@ -933,7 +929,7 @@ Namespace Services
                 If decoded IsNot Nothing AndAlso denoise IsNot Nothing AndAlso workingFull Is Nothing Then
                     If isFpxSource OrElse fpxTarget Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Projektbuendel als Quelle oder Ziel - im Stapel nicht entrauscht")
-                    ElseIf Not DenoiseModelService.UsesRawStageForDevelopment(sourcePath, chdkVersion) Then
+                    ElseIf Not DenoiseModelService.UsesRawStage(sourcePath) Then
                         Dim alreadyDenoised = Not denoise.Automatic AndAlso bakedDenoiseInPixels
                         If alreadyDenoised Then
                             DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon im Editor entrauscht - ausgelassen")
@@ -951,11 +947,11 @@ Namespace Services
                     ElseIf bakedDenoiseInPixels Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon am fertigen Bild entrauscht - ausgelassen")
                     Else
-                        Dim method = ImageAdjustments.ModelDenoiseMethodForDevelopment(sourcePath, chdkVersion)
+                        Dim method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath)
                         Dim strength = DenoiseModelService.StrengthForRequest(decoded, denoise, sourceName, rawStage:=True, method:=method)
                         If strength.HasValue Then
                             ' Ohne Rezept die Fassung, in der eben entwickelt wurde (ohne Wahl: die aktuelle);
-                            ' ein leeres Rezept truege 0 und entwickelte eine CHDK-DNG auf dem alten Weg.
+                            ' ein leeres Rezept truege 0 und entwickelte eine Telefon-DNG auf dem alten Weg.
                             Dim withDenoise = If(adj, New ImageAdjustments() With {
                                 .ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(sourcePath)}).Clone()
                             withDenoise.EnableModelDenoise(CSng(strength.Value), method)

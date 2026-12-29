@@ -272,6 +272,9 @@ Namespace Services
             StripTransientSelectionState(adj)
             DropRecipeGeometryFields(adj)
             NormalizeColorNames(adj)
+            ' Abgeloeste Fassungen, die es als Rechnung nicht mehr gibt, auf die aktuelle. Vor dem
+            ' Angleichen der Ebenen, das die Fassung des Bildes weitergibt.
+            adj.LiftSupersededVersions()
             ' Die Maskenebenen tragen danach die Fassungen des Bildes, mit denen sie ohnehin rechnen
             ' (ImageAdjustments.AdoptImageRecipeVersions). Nach der Auswahl-Migration oben, damit
             ' eine uebernommene Ebene mitkommt.
@@ -282,7 +285,8 @@ Namespace Services
         ''' <summary>Das Weißabgleichsmodell eines geladenen Rezepts oder einer Maskenebene: ohne
         ''' Modell, aber mit Weißabgleich, Modell 1 (die alte Rechnung, bitgleich); Modell 2 auf
         ''' denselben Weißpunkt in Zahlen des heutigen Modells (ImageProcessor.UpgradeWhiteBalanceModel),
-        ''' weil Modell 2 Kelvin und Tönung noch nicht nach der DNG-Spezifikation rechnete.</summary>
+        ''' weil Modell 2 Kelvin und Tönung noch nicht nach der DNG-Spezifikation rechnete. Modell 3,
+        ''' das hinter der Tonkurve abglich, hebt danach ImageAdjustments.LiftSupersededVersions.</summary>
         Private Shared Sub PinLoadedWhiteBalanceModel(adj As ImageAdjustments)
             If adj.WhiteBalanceModel <= 0 AndAlso (adj.Temperature <> 0.0F OrElse adj.Tint <> 0.0F) Then
                 adj.WhiteBalanceModel = 1
@@ -659,6 +663,7 @@ Namespace Services
                     ' Ein Projekt ist immer eine Bearbeitung: entstand es am ganzen Sensor einer ORF mit
                     ' anderem Seitenverhaeltnis, behaelt es diesen Rahmen, wie eine Begleitdatei.
                     RawSidecarService.KeepFullFrameOfEarlierRecipe(basePath, recipe.Adjustments)
+                    RawSidecarService.LiftChdkDevelopment(basePath, recipe.Adjustments)
 
                     ' Objekt-Bildpfade von bündel-relativ auf die entpackten Temp-Dateien umschreiben.
                     If recipe.Adjustments.Annotations IsNot Nothing Then

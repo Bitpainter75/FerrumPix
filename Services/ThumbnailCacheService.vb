@@ -646,6 +646,7 @@ Namespace Services
             Return $"{imageHash}_{lastWriteTicksUtc}_{fileSize}_q{quality}_w{width}" &
                    $"{SidecarRotationSuffix(filePath)}{developedSuffix}{ChdkTileSuffix(filePath, developedSuffix)}" &
                    $"{HighlightColorTileSuffix(filePath, developedSuffix)}{CameraProfileTileSuffix(filePath, developedSuffix)}" &
+                   $"{LiftedRecipeTileSuffix(filePath, developedSuffix)}" &
                    $"{StartValuesTileSuffix(filePath, developedSuffix)}" &
                    $"{CameraAspectTileSuffix(filePath, developedSuffix)}" &
                    $"{DemosaicSuffix(filePath)}{TiffTileSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
@@ -665,7 +666,7 @@ Namespace Services
         ''' RawDecodeService.TryRenderPreviewBitmap) oder mit einem Rezept, das gelesen die aktuelle
         ''' Fassung traegt. Das gilt auch fuer eine Begleitdatei von vorher, die nur Sterne oder
         ''' Stichwoerter traegt (RawSidecarService.ApplyChdkVersionOnRead): ihr Zeitstempel im Namen
-        ''' aendert sich dabei nicht, ohne diesen Teil bliebe ihre alte Kachel stehen. Eine Bearbeitung
+        ''' aendert sich dabei nicht, ohne diesen Teil bliebe ihre alte Kachel stehen. Die Bearbeitung einer Telefon-DNG
         ''' in der alten Fassung und jede andere Datei behalten ihren Namen.</summary>
         Private Shared Function ChdkTileSuffix(filePath As String, developedSuffix As String) As String
             If Not RawPreviewService.IsSupportedRaw(filePath) OrElse Not RawDecodeService.HasDevelopmentVersion(filePath) Then Return ""
@@ -689,6 +690,17 @@ Namespace Services
             Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
             If adj Is Nothing OrElse adj.HighlightColorVersion <= 0 Then Return ""
             Return "_hc" & adj.HighlightColorVersion.ToString(Globalization.CultureInfo.InvariantCulture)
+        End Function
+
+        ''' <summary>Teil des Namens fuer eine gerechnete Kachel, deren Rezept beim Lesen aus einer
+        ''' abgeloesten Fassung gehoben wird (ImageAdjustments.LiftSupersededVersions). Der Zeitstempel
+        ''' der Begleitdatei aendert sich dabei nicht; ohne diesen Teil bliebe die Kachel der alten
+        ''' Rechnung stehen. Jedes andere Rezept behaelt seinen Namen, ebenso das gehobene, sobald es neu
+        ''' gespeichert ist.</summary>
+        Private Shared Function LiftedRecipeTileSuffix(filePath As String, developedSuffix As String) As String
+            If String.IsNullOrEmpty(developedSuffix) Then Return ""
+            Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
+            Return If(adj IsNot Nothing AndAlso adj.SupersededVersionLifted, "_lift1", "")
         End Function
 
         ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer RAW, deren Begleitdatei kein Rezept

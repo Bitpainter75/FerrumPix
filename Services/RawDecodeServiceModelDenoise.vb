@@ -73,29 +73,13 @@ Namespace Services
         ''' filters: 0 heisst kein Muster, 9 ist X-Trans, kleine Zahlen sind Sondermuster (Leaf), alles
         ''' ueber 999 ist ein Bayer-Muster (dieselbe Grenze wie in dcraw).
         '''
-        ''' Gefragt fuer eine Datei ohne Rezept, also in der aktuellen Fassung der Entwicklung
-        ''' (<see cref="ReadSensorPatternForDevelopment"/>). Der Name bleibt: Pruefstand und
-        ''' Messprogramme holen die Funktion per Reflexion.</summary>
-        Public Shared Function ReadSensorPattern(path As String) As SensorPattern
-            Return ReadSensorPatternForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
-        End Function
-
-        ''' <summary>Das Farbmuster der Datei fuer eine Entwicklung in dieser Fassung
-        ''' (ImageAdjustments.ChdkDevelopmentVersion des Rezepts).
-        '''
-        ''' EINE CHDK-DNG haengt an der Fassung: in der Fassung 0 laeuft sie am 8-Bit-Weg an der
-        ''' Basisstufe vorbei und gilt als fertiges Bild (Bildmodell); ein Ergebnis eines Modells in der
-        ''' RAW-Stufe kaeme dort nicht an. In der Fassung 1 laeuft sie durch die RAW-Stufe, und ihr
-        ''' Mosaik ist ein gewoehnliches Bayer-Muster, auf dem FerrumDenoise und TreeNet rechnen.
-        '''
-        ''' JEDE ANDERE DATEI wird wie bisher in der Fassung 0 gefragt, auch eine Telefon-DNG: deren
+        ''' EINE TELEFON-DNG wird in der Fassung 0 ihrer Entwicklung gefragt
+        ''' (ImageAdjustments.ChdkDevelopmentVersion) und gilt damit als fertiges Bild: ihre
         ''' lineare, schon demosaikierte Daten bleiben beim Bildmodell; ob TreeNet auf ihnen richtig
         ''' rechnete, ist nicht gemessen.</summary>
-        Public Shared Function ReadSensorPatternForDevelopment(path As String, chdkVersion As Integer) As SensorPattern
+        Public Shared Function ReadSensorPattern(path As String) As SensorPattern
             If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable OrElse _getIparams Is Nothing Then Return SensorPattern.Unknown
-            Dim askedVersion = If(chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsChdkDngFile(path),
-                                  chdkVersion, 0)
-            If IsFinishedRgb(path, askedVersion) Then Return SensorPattern.Finished
+            If IsFinishedRgb(path, 0) Then Return SensorPattern.Finished
             If Not _reentrant Then
                 SyncLock _nativeLock
                     Return ReadSensorPatternCore(path)

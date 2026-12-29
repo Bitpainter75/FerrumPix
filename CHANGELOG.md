@@ -61,6 +61,11 @@
 - **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
   with the 1.4x extender.
 
+- **Very old edits can look slightly different.** For edits made with versions before 0.9.95, FerrumPix now uses newer
+  calculations for added haze, grain, the white balance of RAW files, film negatives, the shadows of light sources, and
+  highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which
+  become noticeably brighter. Your files stay as they are until you save them again.
+
 ### Fixes
 
 - **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad

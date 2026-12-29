@@ -3536,7 +3536,7 @@ Namespace Services
         ''' <summary>KEIN Knie, sondern die Anweisung, linear zu entwickeln: ohne Grundbelichtung,
         ''' ohne ACR3-Kurve, ohne Lichterschulter und ohne Daempfung der Tiefen. Der Weisspunkt des
         ''' Sensors landet auf 1, das Ergebnis ist lineares Licht in sRGB-Kodierung. Gebraucht vom
-        ''' Filmnegativ im Modell 1 (ImageAdjustments.NegativeDevelopsLinear): die Umkehr rechnet
+        ''' Filmnegativ (ImageAdjustments.NegativeDevelopsLinear): die Umkehr rechnet
         ''' mit der Durchlaessigkeit des Films, und jede Kurve davor verbiegt das Verhaeltnis
         ''' zwischen Filmbasis und dichtem Bereich je Kanal anders.
         '''
@@ -4238,7 +4238,7 @@ Namespace Services
             ' <cameraProfile>: das gewaehlte Kameraprofil; es wirkt beim Umsetzen, die linearen
             ' Daten sind fuer jedes Profil dieselben (RawDecodeServiceCameraProfile.vb).
             ' Die linearen Daten des Zwischenspeichers gelten nur fuer den Weg durch die Stufe. Eine
-            ' CHDK-DNG oder Telefon-DNG kann beides sein, je nach Fassung im Rezept (ImageAdjustments.
+            ' Telefon-DNG kann beides sein, je nach Fassung im Rezept (ImageAdjustments.
             ' ChdkDevelopmentVersion); liegen ihre Daten aus der aktuellen Fassung im Speicher, darf
             ' eine alte Bearbeitung sie nicht nehmen. Jede andere fertige DNG legt dort nie etwas ab,
             ' fuer sie bleibt die Frage, wie bisher, hinter dem Speicher (IsFinishedRgb unten).
@@ -5931,11 +5931,12 @@ Namespace Services
         End Function
 
         ''' <summary>Entwickelt diese Datei in dieser Fassung (ImageAdjustments.ChdkDevelopmentVersion 0)
-        ''' auf dem alten Weg: eine CHDK-DNG oder Telefon-DNG an der Basisstufe vorbei, eine verkleinerte
-        ''' Canon-RAW mit LibRaws Hoechstwert? Fuer jede andere Datei False:
+        ''' auf dem alten Weg: eine Telefon-DNG an der Basisstufe vorbei, eine verkleinerte
+        ''' Canon-RAW mit LibRaws Hoechstwert? Fuer jede andere Datei False, auch fuer eine CHDK-DNG:
         ''' dort aendert die Fassung nichts, und ein Schluessel, der sie truege, verfehlte grundlos.</summary>
         Friend Shared Function ChdkOnLegacyPath(path As String, chdkVersion As Integer) As Boolean
-            Return chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso HasDevelopmentVersion(path)
+            Return chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso HasDevelopmentVersion(path) AndAlso
+                   Not IsChdkDngFile(path)
         End Function
 
         ''' <summary>Die Fassung der CHDK-Entwicklung, die eine Wahl traegt; ohne Wahl die aktuelle,
@@ -5992,10 +5993,9 @@ Namespace Services
         ''' keine Erkenntnis: ein echtes lineares DNG waere damit ebenfalls zu flau entwickelt,
         ''' und um die beiden zu trennen fehlt eine Datei, an der man es zeigen koennte.</para>
         '''
-        ''' <para><paramref name="chdkVersion"/>: die Fassung der Entwicklung einer CHDK-DNG
-        ''' (ImageAdjustments.ChdkDevelopmentVersion). Nur in der Fassung 0 gilt sie als fertiges
-        ''' Bild. Dasselbe gilt fuer eine Telefon-DNG (<see cref="IsPhoneDng"/>); fuer jede andere
-        ''' Datei ist die Zahl ohne Bedeutung.</para></summary>
+        ''' <para><paramref name="chdkVersion"/>: die Fassung der Entwicklung einer Telefon-DNG
+        ''' (ImageAdjustments.ChdkDevelopmentVersion, <see cref="IsPhoneDng"/>). Nur in der Fassung 0
+        ''' gilt sie als fertiges Bild; fuer jede andere Datei ist die Zahl ohne Bedeutung.</para></summary>
         Private Shared Function IsFinishedRgb(path As String, chdkVersion As Integer) As Boolean
             Try
                 ' DIESE ZEILE TRAEGT DIE RICHTIGKEIT, sie ist keine Abkuerzung zum Zeitsparen.
@@ -6017,39 +6017,9 @@ Namespace Services
                 ' in OFFENE_PUNKTE.md.
                 Dim directories = ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False)
 
-                ' AUSNAHME FUER CHDK, und zwar eine bewusst enge.
-                '
-                ' Bis 0.9.47 lief JEDE DNG an der Basisstufe vorbei: die Erkennung unten sah damals
-                ' jedes Verzeichnis an, und der 128x96-Anhang, den eine DNG immer mitbringt, steht
-                ' auf RGB. Seit 0.9.48 zaehlt nur noch das Hauptbild, und das ist hier ein
-                ' Sensormuster - die Basisstufe laeuft also, und das ist fuer alle anderen Kameras
-                ' richtig so.
-                '
-                ' Fuer CHDK ist es das nicht. Die Firmware schreibt die DNG selbst, nicht die
-                ' Kamera, und ihre Pegel passen nicht zu einer Grundentwicklung, die an
-                ' Herstellerdateien geeicht ist: gemessen entwickelt die Basisstufe diese Dateien
-                ' rund eine halbe Blendenstufe zu hell (Mittelwert 110 auf 130 bei CRW_2101).
-                ' Gemeldet aus dem Feld, mit Beispieldateien belegt.
-                '
-                ' Sie bekommen deshalb den Weg von 0.9.47 zurueck - und NUR sie. Der Rest bleibt
-                ' bei der heutigen Entwicklung.
-                '
-                ' SEIT DER FASSUNG 1 NUR NOCH FUER ALTE BEARBEITUNGEN (ImageAdjustments.
-                ' ChdkDevelopmentVersion). Gegen das Referenzprogramm war dieser Weg an allen elf
-                ' CHDK-DNGs des Bestands 0,37 bis 0,82 EV zu dunkel; die Pegel der Dateien sind
-                ' richtig, zu hell wurde es oben nur mit der festen Grundbelichtung. In der Fassung 1
-                ' laufen sie deshalb durch die Basisstufe, mit dem BaselineExposure der Datei und dem
-                ' Versatz fuer CHDK (ChdkBaseExposureShiftEv). Ein Rezept ohne das Feld bleibt hier.
-                If IsChdkDng(directories) Then
-                    If chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion Then
-                        DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
-                            $"{IO.Path.GetFileName(path)}: CHDK-DNG in Fassung {chdkVersion}, laeuft wie bis 0.9.47 an der Basisstufe vorbei")
-                        Return True
-                    End If
-                    DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
-                        $"{IO.Path.GetFileName(path)}: CHDK-DNG in Fassung {chdkVersion}, laeuft durch die Basisstufe")
-                End If
-
+                ' EINE CHDK-DNG IST EIN SENSORMUSTER WIE JEDE ANDERE KAMERA-DNG: die Pegel, die die
+                ' Zusatzfirmware schreibt, sind richtig, zu hell wurde sie nur mit der festen
+                ' Grundbelichtung. Den Ausgleich traegt der Versatz (ChdkBaseExposureShiftEv).
                 Dim decisive = MainImageInterpretation(directories)
                 If decisive < 0 Then Return False
                 ' Sensormuster heisst roh; alles andere behaelt LibRaws Gammaausgabe.
@@ -6194,7 +6164,7 @@ Namespace Services
             Return BaseExposureForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
         End Function
 
-        ''' <summary>Der Versatz der Grundbelichtung fuer CHDK-DNGs in der Fassung 1, in Stufen
+        ''' <summary>Der Versatz der Grundbelichtung fuer CHDK-DNGs, in Stufen
         ''' relativ zum Anker der Kameratabelle wie deren Eintraege (abgezogen von
         ''' <see cref="BaseExposureEv"/>, siehe CameraBaselineTable.BaseExposureFor).
         '''
@@ -6222,9 +6192,7 @@ Namespace Services
         Private Const PhoneDngBaseExposureEv As Double = 0.0
 
         ''' <summary>Die Grundbelichtung fuer diese Datei, entwickelt in der Fassung
-        ''' <paramref name="chdkVersion"/> der CHDK-Entwicklung (ImageAdjustments.
-        ''' ChdkDevelopmentVersion). Fuer jede Datei ausser einer CHDK-DNG in der Fassung 1 dieselbe
-        ''' wie bisher; die alte Fassung nimmt sie ohnehin nicht, ihr 8-Bit-Weg kennt keine. Bei einer
+        ''' <paramref name="chdkVersion"/> (ImageAdjustments.ChdkDevelopmentVersion). Bei einer
         ''' verkleinerten Canon-RAW kommt in der Fassung 1 dazu, was LibRaws Hoechstwert an ihrem
         ''' Weisspunkt verfehlt (<see cref="CanonSmallRawLevelEv"/>), unabhaengig von der Einstellung zur
         ''' Kameratabelle: das behebt einen Pegel und gleicht keine Kamera an.</summary>
@@ -6267,10 +6235,10 @@ Namespace Services
             End If
             Try
                 If Not assumeTable AndAlso Not AppSettingsService.Load().UseCameraBaselineTable Then Return BaseExposureEv
-                ' CHDK IN DER FASSUNG 1: ein Wert fuer alle Modelle, vor der Tabelle (siehe
+                ' CHDK: ein Wert fuer alle Modelle, vor der Tabelle (siehe
                 ' ChdkBaseExposureShiftEv). Ohne Tabelle bleibt es wie bei jeder Kamera beim festen
                 ' Wert; der Schalter gilt der ganzen Grundbelichtung.
-                If chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsChdkDngFile(path) Then
+                If IsChdkDngFile(path) Then
                     Return BaseExposureEv - ChdkBaseExposureShiftEv
                 End If
                 ' ZUERST LIBRAWS NAMEN: die Tabelle ist nach ihnen geschluesselt, und nur sie reichen
@@ -6411,10 +6379,8 @@ Namespace Services
         ''' <para>Gelesen wird EINMAL je Pfad. Der Betrachter fragt beim Blaettern fuer jedes Bild,
         ''' und ein Metadatenlauf ueber eine 30-MB-Datei ist zu teuer, um ihn zu wiederholen.</para>
         '''
-        ''' <para><paramref name="chdkVersion"/>: die Fassung der Entwicklung, falls die Datei eine
-        ''' CHDK-DNG ist (ImageAdjustments.ChdkDevelopmentVersion). In der alten Fassung laeuft sie an
-        ''' der Basisstufe vorbei und sagt 0, in der aktuellen gilt ihr Feld wie bei jeder anderen
-        ''' Kamera-DNG. Vorgabe ist die aktuelle, die einer Datei ohne Rezept.</para></summary>
+        ''' <para><paramref name="chdkVersion"/>: die Fassung der Entwicklung einer Telefon-DNG oder
+        ''' verkleinerten Canon-RAW (ImageAdjustments.ChdkDevelopmentVersion). Vorgabe ist die aktuelle, die einer Datei ohne Rezept.</para></summary>
         Public Shared Function BaselineExposureStops(path As String,
                                                      Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As Double
             If String.IsNullOrEmpty(path) Then Return 0.0
@@ -6433,7 +6399,7 @@ Namespace Services
             If Not isRaf AndAlso Not isCanon AndAlso Not isPef AndAlso Not isNikon AndAlso Not isArw AndAlso Not isOrf AndAlso Not isHasselblad AndAlso
                Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return 0.0
 
-            ' Die alte Fassung hat einen eigenen Eintrag, aber nur bei einer CHDK-DNG: fuer jede
+            ' Die alte Fassung hat einen eigenen Eintrag, aber nur wo sie etwas aendert: fuer jede
             ' andere Datei ist die Zahl bedeutungslos, und ein zweiter Eintrag kostete einen zweiten
             ' Metadatenlauf.
             Dim legacyChdk = ChdkOnLegacyPath(path, chdkVersion)
@@ -6548,9 +6514,8 @@ Namespace Services
                 ' Pentax K-3 III (-0,5) rueckt von +0,33 auf +0,10 Stufen. Gemessen am 2026-11-09 mit
                 ' Diagnostics/DngJxlProbe --messen --grundbelichtung.
                 '
-                ' Eine CHDK-DNG faellt nur in der alten Fassung hierher (ImageAdjustments.
-                ' ChdkDevelopmentVersion); in der aktuellen laeuft sie durch die Basisstufe, und ihr
-                ' Feld gilt wie bei jeder anderen Kamera-DNG.
+                ' Eine CHDK-DNG laeuft durch die Basisstufe, und ihr Feld gilt wie bei jeder anderen
+                ' Kamera-DNG.
                 If IsFinishedRgb(path, chdkVersion) AndAlso
                    MainImageInterpretation(verzeichnisse) <> LinearRawInterpretation Then
                     SyncLock BaselineExposuresLock
