@@ -6393,7 +6393,8 @@ Namespace Services
         ''' Versatz ihrer Rohdaten (siehe <see cref="FujiRawExposureStops"/>), bei Modellen ohne Grundwert
         ''' der DR-Modus (siehe <see cref="FujiDynamicRangePercent"/>), bei einer Canon-CR2 oder -CR3 die
         ''' Tonwertpriorität (siehe <see cref="CanonHighlightTonePriority"/>) und dazu die Stufe ihres
-        ''' Weisspegels (siehe <see cref="CanonWhiteLevelStops"/>), bei einer Pentax-PEF
+        ''' Weisspegels (siehe <see cref="CanonWhiteLevelStops"/>) und die ihrer ISO (siehe
+        ''' <see cref="CanonIsoStepStops"/>), bei einer Pentax-PEF
         ''' die Lichterkorrektur (siehe <see cref="PentaxHighlightCorrection"/>), bei einer Nikon-NEF
         ''' oder -NRW eine Lo-Stufe unter der Grund-ISO (siehe <see cref="NikonLowIsoStops"/>), bei
         ''' einer Sony-ARW die Stufen unter der Grund-ISO (siehe <see cref="SonyStopsAboveBaseIso"/>,
@@ -6468,11 +6469,12 @@ Namespace Services
                     Dim canon = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory)().FirstOrDefault()
                     Dim priority = CanonHighlightTonePriority(IntegerArray(canon?.GetObject(CanonLightingOptTag)),
                                                               IntegerArray(canon?.GetObject(CanonCustomFunctions2Tag)))
-                    ' Beide Stufen zaehlen zusammen: eine Aufnahme mit Tonwertprioritaet traegt auch den
+                    Dim ifd0Canon = verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault()
+                    ' Die Stufen zaehlen zusammen: eine Aufnahme mit Tonwertprioritaet traegt auch den
                     ' tieferen Weisspegel (60D und 550D bei ISO 200: Adobe +0,66, eine Stufe ueber den
                     ' -0,34 der Aufnahmen mit demselben Pegel).
-                    stops = If(priority >= 1, 1.0, 0.0) + CanonFileWhiteLevelStops(path, canon,
-                        verzeichnisse.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault())
+                    stops = If(priority >= 1, 1.0, 0.0) + CanonFileWhiteLevelStops(path, canon, ifd0Canon) +
+                            CanonIsoStepStops(path, ifd0Canon, CaptureIso(verzeichnisse), priority)
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6809,8 +6811,9 @@ Namespace Services
         ''' <para>DER BEZUG ist der Pegel, bei dem das Referenzprogramm das Modell nicht absenkt, je
         ''' Modell in der Kameratabelle (canonNormalWhiteLevels, gebaut mit
         ''' Diagnostics/Grundbelichtung/canon_weisspegel.py). Er legt nur fest, welche Aufnahmen 0 im
-        ''' Regler zeigen; der Eintrag des Modells in offsets ist mit derselben Regel gesetzt. Nicht
-        ''' gedeckt: der Sprung der R6, R7 und R5 Mark II ab einer ISO-Schwelle bei gleichem Pegel.</para></summary>
+        ''' Regler zeigen; der Eintrag des Modells in offsets ist mit derselben Regel gesetzt. Den
+        ''' Sprung einiger Modelle ab einer ISO-Schwelle bei gleichem Pegel deckt
+        ''' <see cref="CanonIsoStepStops"/>.</para></summary>
         Public Shared Function CanonWhiteLevelStops(normalWhiteLevel As Integer, reference As Integer) As Double
             If normalWhiteLevel <= 0 OrElse reference <= 0 Then Return 0.0
             Return Math.Log(normalWhiteLevel / CDbl(reference), 2.0)
@@ -6861,6 +6864,35 @@ Namespace Services
                     ifd0.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel))
             End If
             Return CanonWhiteLevelStops(normal.Value, reference)
+        End Function
+
+        ''' <summary>Die Stufe, um die das Referenzprogramm dieses Canon-Modell bei der ISO dieser
+        ''' Aufnahme anders aufhellt als im Mittel, bei gleichem Weisspegel; 0 ohne Eintrag in der
+        ''' Kameratabelle (isoExposureSteps) und ohne ISO-Angabe.
+        '''
+        ''' <para>WOFUER: die R6 senkt es ab ISO 250 um eine Viertelstufe, R5, R5 Mark II, R7, R10 und
+        ''' R50 weniger, die 1000D nur bei ISO 100. Ein Wert je Modell traf keine der beiden Seiten; die R6 kam unter ISO 250 rund
+        ''' 0,2 Stufen zu dunkel heraus. Die Stufen stehen RELATIV zum Eintrag des Modells in offsets, der
+        ''' bleibt, wie er ist: ein gespeichertes Rezept entwickelt damit unveraendert.</para>
+        '''
+        ''' <para>MIT TONWERTPRIORITAET (<paramref name="priority"/> ab 1) zaehlt die halbe ISO. Die Kamera
+        ''' nimmt eine Stufe knapper auf, als sie angibt, und das Referenzprogramm schaltet dort eine
+        ''' Stufe spaeter: R5 Mark II bei 800 statt 400, RP bei 12800 statt 6400 (Kopien mit geaenderter
+        ''' EXIF-ISO).</para></summary>
+        Private Shared Function CanonIsoStepStops(path As String,
+                                                  ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
+                                                  iso As Integer,
+                                                  priority As Integer) As Double
+            If iso <= 0 Then Return 0.0
+            Dim effectiveIso = If(priority >= 1, iso / 2.0, CDbl(iso))
+            Dim facts = ReadFileMetadata(path)
+            If facts IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(facts.NormalizedModel) Then
+                Return CameraBaselineTable.IsoExposureStepFor(facts.NormalizedMake, facts.NormalizedModel, effectiveIso)
+            End If
+            If ifd0 Is Nothing Then Return 0.0
+            Return CameraBaselineTable.IsoExposureStepFor(
+                ifd0.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagMake),
+                ifd0.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel), effectiveIso)
         End Function
 
         ''' <summary>FocalPlaneDiagonal (0x0103) im Verzeichnis Equipment des Olympus-Herstellerblocks,

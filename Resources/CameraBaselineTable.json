@@ -1591,5 +1591,32 @@
     "CANONEOS7D": 11058,
     "CANONEOS7DMARKII": 10183
   },
-  "canonSmallRawWhitesDescription": "White level of sRAW and mRAW files per Canon model, keyed by EXIF maker and model; LibRaw develops them all with a fixed maximum of 16383. The value is WhiteLevel of the converted DNG times 2^(BaselineExposure of the full raw of the model, without its own file stop, minus BaselineExposure of the small raw), taken at the ordinary ISO steps; the reference program moves both together from ISO to ISO, so one value per model is enough (checked with copies at 22 ISO settings). EOS-1D X Mark II has no full raw in stock and uses its WhiteLevel as it is. Models without an entry keep LibRaw's maximum. Applied in RawDecodeServiceCanonSmallRaw.vb from development version 1 on."
+  "canonSmallRawWhitesDescription": "White level of sRAW and mRAW files per Canon model, keyed by EXIF maker and model; LibRaw develops them all with a fixed maximum of 16383. The value is WhiteLevel of the converted DNG times 2^(BaselineExposure of the full raw of the model, without its own file stop, minus BaselineExposure of the small raw), taken at the ordinary ISO steps; the reference program moves both together from ISO to ISO, so one value per model is enough (checked with copies at 22 ISO settings). EOS-1D X Mark II has no full raw in stock and uses its WhiteLevel as it is. Models without an entry keep LibRaw's maximum. Applied in RawDecodeServiceCanonSmallRaw.vb from development version 1 on.",
+  "isoExposureSteps": {
+    "CANONEOS1000D": {
+      "0": -0.1,
+      "125": 0.0
+    },
+    "CANONEOSR10": {
+      "200": -0.04
+    },
+    "CANONEOSR5": {
+      "250": -0.17
+    },
+    "CANONEOSR50": {
+      "200": -0.04
+    },
+    "CANONEOSR5MARKII": {
+      "0": 0.08,
+      "400": -0.07
+    },
+    "CANONEOSR6": {
+      "0": 0.19,
+      "250": -0.06
+    },
+    "CANONEOSR7": {
+      "400": -0.09
+    }
+  },
+  "isoExposureStepsDescription": "Exposure steps per model in EV relative to its entry in offsets, keyed by the ISO from which each one applies: Adobe brightens these cameras differently from an ISO threshold on, at the same white level. Threshold measured with copies of one raw file per model with a changed EXIF ISO, size checked on real shots from both sides. Shown as the start value of the exposure slider, so saved edits keep their brightness. With highlight tone priority half the ISO counts."
 }

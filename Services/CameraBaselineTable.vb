@@ -89,6 +89,9 @@ Namespace Services
             ''' Weisspunkt von sRAW und mRAW je Canon-Modell (Schluessel wie offsets, aus Marke und
             ''' Modell der EXIF-Daten), siehe RawDecodeServiceCanonSmallRaw.vb.
             Public ReadOnly CanonSmallRawWhites As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            ''' ISO-Stufen der Grundbelichtung je Modell (Schluessel wie offsets), aufsteigend nach der
+            ''' ISO, ab der sie gelten, fuer die Stufe der Datei (RawDecodeService.CanonIsoStepStops).
+            Public ReadOnly IsoExposureSteps As New Dictionary(Of String, (FromIso As Integer, Ev As Double)())(StringComparer.Ordinal)
             ''' Generation des Referenzprofils je Modell, nur wo sie vom Standard abweicht.
             Public ReadOnly ProfileGenerations As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Public DefaultProfileGeneration As Integer = 1
@@ -146,6 +149,7 @@ Namespace Services
             Dim canonNormalWhite As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim fujiBases As New Dictionary(Of String, Double)(StringComparer.Ordinal)
             Dim canonSmallRaw As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            Dim isoSteps As New Dictionary(Of String, (FromIso As Integer, Ev As Double)())(StringComparer.Ordinal)
             Dim defaultCalibration As ColorCalibration = Nothing
             Dim generations As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim defaultGeneration = 1
@@ -248,6 +252,15 @@ Namespace Services
                                 canonSmallRaw(entry.Name) = entry.Value.GetInt32()
                             Next
                         End If
+                        ' Die ISO-Stufen der Grundbelichtung je Modell: ab welcher ISO welche Stufe gilt.
+                        Dim isoStepEntries As JsonElement
+                        If root.TryGetProperty("isoExposureSteps", isoStepEntries) Then
+                            For Each entry In isoStepEntries.EnumerateObject()
+                                isoSteps(entry.Name) = entry.Value.EnumerateObject().
+                                    Select(Function(s) (FromIso:=Integer.Parse(s.Name, Globalization.CultureInfo.InvariantCulture), Ev:=s.Value.GetDouble())).
+                                    OrderBy(Function(s) s.FromIso).ToArray()
+                            Next
+                        End If
                         ' Die Generation des Referenzprofils und die Daempfung der Tiefen, die nur an
                         ' einer Generation gilt (siehe ShadowSaturationFor).
                         Dim generationEntries, generationDefault, shadowEntry As JsonElement
@@ -291,6 +304,7 @@ Namespace Services
                 canonNormalWhite.Clear()
                 fujiBases.Clear()
                 canonSmallRaw.Clear()
+                isoSteps.Clear()
                 generations.Clear()
                 defaultGeneration = 1
                 shadowSaturation = Nothing
@@ -318,6 +332,9 @@ Namespace Services
             Next
             For Each pair In canonSmallRaw
                 result.CanonSmallRawWhites(pair.Key) = pair.Value
+            Next
+            For Each pair In isoSteps
+                result.IsoExposureSteps(pair.Key) = pair.Value
             Next
             For Each pair In generations
                 result.ProfileGenerations(pair.Key) = pair.Value
@@ -435,6 +452,20 @@ Namespace Services
             Dim level As Integer
             If k.Length = 0 OrElse Not Resource.CanonNormalWhiteLevels.TryGetValue(k, level) Then Return 0
             Return level
+        End Function
+
+        ''' <summary>Die Stufe, um die dieses Modell bei dieser ISO vom Wert seines Eintrags in offsets
+        ''' abweicht, aus dem Abschnitt isoExposureSteps: die der hoechsten Schwelle, die die ISO
+        ''' erreicht. 0 ohne Eintrag und ohne ISO-Angabe; siehe RawDecodeService.CanonIsoStepStops.</summary>
+        Public Shared Function IsoExposureStepFor(maker As String, model As String, iso As Double) As Double
+            Dim k = Key(maker, model)
+            Dim steps As (FromIso As Integer, Ev As Double)() = Nothing
+            If iso <= 0.0 OrElse k.Length = 0 OrElse Not Resource.IsoExposureSteps.TryGetValue(k, steps) Then Return 0.0
+            Dim ev = 0.0
+            For Each isoStep In steps
+                If iso >= isoStep.FromIso Then ev = isoStep.Ev
+            Next
+            Return ev
         End Function
 
         ''' <summary>Der Grundwert von RawExposureBias fuer dieses Fujifilm-Modell aus dem Abschnitt
