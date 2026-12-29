@@ -4347,24 +4347,25 @@ Namespace ViewModels
 
         ''' <summary>WAS DIE ENTF-TASTE BEDEUTET - die EINE Stelle dafuer.
         '''
-        ''' Die Reihenfolge ist die ganze Regel:
+        ''' Die Reihenfolge ist die ganze Regel. ZUERST, was auf der BUEHNE markiert oder in Arbeit
+        ''' ist (<see cref="TryDeleteStageTarget"/>), danach:
         ''' 1. Laufameisen auf dem Bild: Entf loescht den INHALT der Auswahl, sie bleibt stehen. Das
         '''    steht VOR der markierten Ebene, und das ist der Punkt - wer eine Ebene markiert und
         '''    darauf eine Auswahl aufzieht, meint mit Entf diese Auswahl und nicht die Ebene.
         ''' 2. Sonst die markierte Ebene (auch ein auf dem BILD markiertes Objekt ohne Panelzeile).
         ''' 3. Eine Maske ist zwar eine Auswahl, aber keine, deren Inhalt man loescht - sie wird
         '''    aufgehoben.
-        ''' 4. Erst ganz zuletzt die BILDDATEI.
+        ''' 4. Erst ganz zuletzt die BILDDATEI. Ist ein Pfad angefangen, bleiben Ebene und Datei stehen.
         '''
-        ''' SIE STEHT IM VIEWMODEL UND NICHT IN DER ANSICHT, weil es zwei Tastaturwege gibt: den der
-        ''' Buehne und den der Ebenenliste. Der zweite hatte seine eigene, kuerzere Fassung - er
-        ''' loeschte immer die Ebene und meldete die Taste als behandelt. Wer im Panel gearbeitet
-        ''' hatte und danach Entf drueckte, bekam damit nie den Auswahlinhalt geloescht
-        ''' (Nutzerbefund: "die Entf-Taste auf der Pfad-Auswahl geht nicht"). Zwei
-        ''' Fassungen derselben Regel laufen auseinander; jetzt ist es eine.</summary>
+        ''' SIE STEHT IM VIEWMODEL UND NICHT IN DER ANSICHT: das Fenster faengt die Taste vor jeder
+        ''' Ansicht ab (MainWindowDeleteKey.vb), ein eigener ENTF-Zweig in der Buehne oder in der
+        ''' Ebenenliste liefe also nie, und zwei Fassungen derselben Regel liefen auseinander.</summary>
         Public Sub ApplyDeleteShortcut()
+            If TryDeleteStageTarget() Then Return
             If HasPixelSelectionScope Then
                 EraseSelection()
+            ElseIf IsAwaitingPathPoints Then
+                Return
             ElseIf HasSelectedPanelLayer OrElse HasSelectedAnnotation Then
                 DeleteSelectedAnnotationCommand.Execute(Nothing)
             ElseIf HasActiveSelection Then
@@ -4373,6 +4374,26 @@ Namespace ViewModels
                 DeleteCurrentCommand.Execute(Nothing)
             End If
         End Sub
+
+        ''' <summary>ENTF fuer das, was auf der Buehne markiert oder in Arbeit ist: der letzte Punkt
+        ''' eines Pfad-Entwurfs, das markierte Licht, die gefasste oder zuletzt gesetzte
+        ''' Perspektivlinie, die markierten Punkte eines Pfads. True heisst: die Taste ist verbraucht,
+        ''' auch mitten in einem Zug, in dem sie nichts wegnimmt.</summary>
+        Public Function TryDeleteStageTarget() As Boolean
+            If HasPathDraft Then
+                RemoveLastPathDraftPoint()
+                Return True
+            End If
+            If _currentTool = EditorTool.Light AndAlso HasSelectedLight Then
+                If Not _lightEditActive Then RemoveSelectedLight()
+                Return True
+            End If
+            If IsPerspectiveGuideActive AndAlso HasPerspectiveGuides Then
+                If _perspectiveGuideDragIndex < 0 Then DeleteSelectedPerspectiveGuide()
+                Return True
+            End If
+            Return TryDeleteMarkedPathNodes()
+        End Function
 
         ''' <summary>Fasst die markierten Objekte zu einer Gruppe zusammen. Die Mitglieder werden dabei
         ''' ZUSAMMENHÄNGEND einsortiert - an die Z-Position des obersten markierten Objekts, in ihrer
@@ -27203,7 +27224,9 @@ Namespace ViewModels
                                                     Dim deepWorking = psdWorking
                                                     psdWorking = Nothing
                                                     Return ImageProcessor.ExportLayeredPsdDeep(psdTarget, psdSourcePath, adj, deepWorking,
-                                                                                               preserveMetadata, outcome:=saveOutcome)
+                                                                                               preserveMetadata, outcome:=saveOutcome,
+                                                                                               metadataParts:=metadataParts,
+                                                                                               copyrightText:=copyrightText)
                                                 End If
                                                 ' Beide Bilder aus EINEM Decode (RenderLayeredExportPair).
                                                 Dim background As SKBitmap = Nothing
@@ -27212,6 +27235,8 @@ Namespace ViewModels
                                                     If composite Is Nothing Then Return False
                                                     Return ImageProcessor.ExportLayeredPsd(psdTarget, composite, background, adj,
                                                                                            psdSourcePath, preserveMetadata,
+                                                                                           metadataParts:=metadataParts,
+                                                                                           copyrightText:=copyrightText,
                                                                                            outcome:=saveOutcome)
                                                 Finally
                                                     composite?.Dispose()
@@ -27239,7 +27264,8 @@ Namespace ViewModels
                 If ok AndAlso deviceDownloadFolder Is Nothing AndAlso
                    (isFpxSave OrElse isPsdSave OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
                     Dim recordSource = If(String.IsNullOrEmpty(_currentFpxPath), RenderSourcePath, _currentFpxPath)
-                    Await Task.Run(Sub() KeywordFileWriter.CarryRecord(recordSource, targetPath))
+                    ' In eine PSD gingen die KI-Woerter ueber ein Zwischenbild hinein, ohne Vermerk.
+                    Await Task.Run(Sub() KeywordFileWriter.CarryRecord(recordSource, targetPath, written:=isPsdSave))
                 End If
                 If deviceDownloadFolder IsNot Nothing Then
                     ' Ziel "Herunterladen": angeboten wird genau diese eine Datei, der Download

@@ -171,7 +171,6 @@ Namespace ViewModels
         ' ── Liste, Auswahl, Anlegen, Entfernen ──────────────────────────────────
 
         Public ReadOnly Property AddLightCommand As ICommand = ReactiveCommand.Create(Sub() AddLightAt(50, 40))
-        Public ReadOnly Property RemoveLightCommand As ICommand = ReactiveCommand.Create(Sub() RemoveSelectedLight())
         ' Die Befehle der Zeilen sind einfache DelegateCommands: der Parameter kommt aus der Bindung
         ' der Zeile als Object und wird hier zur Kennung.
         Public ReadOnly Property RemoveLightByIdCommand As ICommand = New DelegateCommand(Sub(p) RemoveLight(TryCast(p, String)))
