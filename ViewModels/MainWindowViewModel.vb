@@ -104,6 +104,13 @@ Namespace ViewModels
             End Try
         End Sub
 
+        ''' <summary>Das Arbeitsbild eines Projekts passt nicht zu seinem Original
+        ''' (<see cref="FpxService.StageFitsBase"/>): was darin eingerechnet ist, fehlt im Bild.</summary>
+        Private Sub ReportUnfittingWorkingImage(path As String)
+            ReportFileWarning(String.Format(LocalizationService.T("Im Projekt {0} passen die eingerechneten Bearbeitungen (zum Beispiel Retusche) nicht zum Originalbild und werden nicht gezeigt. Beim Speichern bleiben sie im Projekt erhalten."),
+                                            IO.Path.GetFileName(path)))
+        End Sub
+
         ''' <summary>Steht <paramref name="block"/> als zusammenhaengende Folge GANZER Zeilen in
         ''' <paramref name="text"/>? Die Meldungen der Stapel sind mehrzeilig (Kopfzeile und Pfade);
         ''' ein Vergleich Zeile gegen ganze Meldung faende sie nie und haengte sie bei jedem Lauf
@@ -903,6 +910,7 @@ Namespace ViewModels
             ' Fenster oder in einem frueheren Lauf entstand, liegt vermerkt bereit und kommt mit
             ' dem ersten Durchgang; was spaeter entsteht, meldet SetAsideFileNotices hierher.
             SetAsideFileNotices.SetListener(Sub() Dispatcher.UIThread.Post(AddressOf ReportSetAsideFiles))
+            FpxService.SetUnfittingStageListener(Sub(path) Dispatcher.UIThread.Post(Sub() ReportUnfittingWorkingImage(path)))
             Dispatcher.UIThread.Post(AddressOf ReportSetAsideFiles)
 
             ' Ein Stapel-Umbenennen, das ein Absturz oder eine getrennte Freigabe unterbrach: im

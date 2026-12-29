@@ -15972,4 +15972,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Error al reducir el ruido de {0} imágenes. Se guardaron sin reducir el ruido:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>En el proyecto {0}, las ediciones calculadas en la imagen (por ejemplo, el retoque) no coinciden con la imagen original y no se muestran. Al guardar se conservan en el proyecto.</value>
+  </data>
 </root>

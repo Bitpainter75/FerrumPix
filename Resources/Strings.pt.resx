@@ -15971,4 +15971,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Falha ao reduzir ruído de {0} imagens. Elas foram salvas sem redução de ruído:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>No projeto {0}, as edições calculadas na imagem (por exemplo, retoque) não correspondem à imagem original e não são mostradas. Ao salvar, elas são mantidas no projeto.</value>
+  </data>
 </root>

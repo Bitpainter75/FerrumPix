@@ -15972,4 +15972,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Riduzione rumore non riuscita per {0} immagini. Sono state salvate senza riduzione rumore:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>Nel progetto {0} le modifiche calcolate nell’immagine (ad esempio il ritocco) non corrispondono all’immagine originale e non vengono mostrate. Al salvataggio restano conservate nel progetto.</value>
+  </data>
 </root>

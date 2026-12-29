@@ -16016,4 +16016,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>การลดสัญญาณรบกวนล้มเหลวสำหรับ {0} ภาพ บันทึกโดยไม่ได้ลดสัญญาณรบกวน:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>ในโปรเจกต์ {0} การแก้ไขที่คำนวณรวมไว้ในภาพ (เช่น การรีทัช) ไม่ตรงกับภาพต้นฉบับจึงไม่แสดง เมื่อบันทึก การแก้ไขเหล่านี้จะยังคงอยู่ในโปรเจกต์</value>
+  </data>
 </root>

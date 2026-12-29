@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Støjreduktionen mislykkedes for {0} billeder. De blev gemt uden støjreduktion:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>I projektet {0} passer de redigeringer, der er regnet ind i billedet (for eksempel retouchering), ikke til originalbilledet og vises ikke. De bevares i projektet, når du gemmer.</value>
+  </data>
 </root>

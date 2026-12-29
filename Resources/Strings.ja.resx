@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>{0} 枚の画像のノイズ除去に失敗しました。ノイズ除去せずに保存されました:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>プロジェクト {0} では、画像に反映済みの編集 (レタッチなど) が元の画像と一致しないため、表示されません。保存してもプロジェクト内に保持されます。</value>
+  </data>
 </root>

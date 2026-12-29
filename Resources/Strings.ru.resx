@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Не удалось подавить шум на изображениях: {0}. Они сохранены без шумоподавления:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>В проекте {0} правки, внесённые в пиксели изображения (например, ретушь), не соответствуют исходному изображению и не показываются. При сохранении они остаются в проекте.</value>
+  </data>
 </root>

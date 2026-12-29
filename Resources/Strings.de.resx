@@ -15990,4 +15990,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Entrauschen bei {0} Bildern fehlgeschlagen. Sie wurden ohne Entrauschen gespeichert:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>Im Projekt {0} passen die eingerechneten Bearbeitungen (zum Beispiel Retusche) nicht zum Originalbild und werden nicht gezeigt. Beim Speichern bleiben sie im Projekt erhalten.</value>
+  </data>
 </root>

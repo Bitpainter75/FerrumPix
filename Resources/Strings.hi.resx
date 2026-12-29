@@ -16016,4 +16016,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>{0} चित्रों का शोर हटाना विफल रहा। वे बिना शोर हटाए सहेजे गए:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>प्रोजेक्ट {0} में चित्र में शामिल किए गए संपादन (जैसे रीटचिंग) मूल चित्र से मेल नहीं खाते और दिखाए नहीं जाते। सहेजने पर वे प्रोजेक्ट में बने रहते हैं।</value>
+  </data>
 </root>

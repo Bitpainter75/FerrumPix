@@ -16016,4 +16016,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>이미지 {0}개의 노이즈 제거에 실패했습니다. 노이즈 제거 없이 저장했습니다:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>프로젝트 {0}에서 이미지에 계산되어 들어간 편집(예: 리터칭)이 원본 이미지와 맞지 않아 표시되지 않습니다. 저장해도 프로젝트에 그대로 유지됩니다.</value>
+  </data>
 </root>

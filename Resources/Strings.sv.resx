@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Brusreduceringen misslyckades för {0} bilder. De sparades utan brusreducering:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>I projektet {0} stämmer de redigeringar som räknats in i bilden (till exempel retuschering) inte med originalbilden och visas inte. De behålls i projektet när du sparar.</value>
+  </data>
 </root>

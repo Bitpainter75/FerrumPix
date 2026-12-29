@@ -1588,16 +1588,12 @@ Namespace Services
             Try
                 ' Gebackenes Arbeitsbild (voll aufgelöstes retouch.png) als Pipeline-Eingang -
                 ' Pinsel-/Radiererstriche stehen seit Stufe D NUR noch dort, nicht mehr im Rezept.
-                ' Ein Vorschauauflösungs-Altbestand (Seed) wird ignoriert (Maße-Check).
+                ' Ob es zur Basis passt, hat FpxService.Load entschieden (StageFitsBase).
                 Dim inputPath = loaded.BaseImagePath
                 Dim fromStage = False
                 If Not String.IsNullOrWhiteSpace(loaded.RetouchStagePath) AndAlso File.Exists(loaded.RetouchStagePath) Then
-                    Dim baseSize = GetOrientedImageSize(loaded.BaseImagePath)
-                    Dim stageSize = GetOrientedImageSize(loaded.RetouchStagePath)
-                    If baseSize.Width > 0 AndAlso stageSize.Width = baseSize.Width AndAlso stageSize.Height = baseSize.Height Then
-                        inputPath = loaded.RetouchStagePath
-                        fromStage = True
-                    End If
+                    inputPath = loaded.RetouchStagePath
+                    fromStage = True
                 End If
                 ' Das eingebackene Arbeitsbild traegt die Belichtung, die beim Speichern darin stak
                 ' (WorkingImageExposure); die Basis wird frisch entwickelt, mit der Belichtung in

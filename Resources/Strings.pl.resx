@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Nie udało się odszumić obrazów: {0}. Zapisano je bez odszumiania:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>W projekcie {0} zmiany naniesione na obraz (na przykład retusz) nie pasują do oryginalnego obrazu i nie są pokazywane. Przy zapisie pozostają zachowane w projekcie.</value>
+  </data>
 </root>

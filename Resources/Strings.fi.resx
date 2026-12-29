@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>{0} kuvan kohinanpoisto epäonnistui. Ne tallennettiin ilman kohinanpoistoa:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>Projektissa {0} kuvaan lasketut muokkaukset (esimerkiksi retusointi) eivät vastaa alkuperäistä kuvaa, eikä niitä näytetä. Ne säilyvät projektissa tallennettaessa.</value>
+  </data>
 </root>

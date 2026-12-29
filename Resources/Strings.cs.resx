@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Potlačení šumu se nezdařilo, počet obrázků: {0}. Byly uloženy bez potlačení šumu:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>V projektu {0} úpravy započítané do obrázku (například retuš) neodpovídají původnímu obrázku a nezobrazují se. Při ukládání zůstanou v projektu zachovány.</value>
+  </data>
 </root>

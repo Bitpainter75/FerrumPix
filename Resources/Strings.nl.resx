@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Ontruisen mislukt voor {0} afbeeldingen. Ze zijn zonder ontruisen opgeslagen:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>In project {0} passen de bewerkingen die in de afbeelding zijn verwerkt (bijvoorbeeld retouche) niet bij de originele afbeelding en worden ze niet getoond. Bij het opslaan blijven ze in het project bewaard.</value>
+  </data>
 </root>

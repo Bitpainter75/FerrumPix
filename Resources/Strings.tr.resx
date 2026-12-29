@@ -16016,4 +16016,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>{0} resim için gürültü giderme başarısız oldu. Gürültü giderilmeden kaydedildiler:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>{0} projesinde görüntüye işlenmiş düzenlemeler (örneğin rötuş) özgün görüntüyle eşleşmiyor ve gösterilmiyor. Kaydederken projede korunur.</value>
+  </data>
 </root>

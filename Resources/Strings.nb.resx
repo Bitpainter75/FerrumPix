@@ -16012,4 +16012,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Støyreduksjonen mislyktes for {0} bilder. De ble lagret uten støyreduksjon:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>I prosjektet {0} passer ikke redigeringene som er regnet inn i bildet (for eksempel retusjering), til originalbildet, og de vises ikke. De beholdes i prosjektet når du lagrer.</value>
+  </data>
 </root>

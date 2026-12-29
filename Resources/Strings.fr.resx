@@ -15972,4 +15972,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Échec du débruitage de {0} images. Elles ont été enregistrées sans débruitage :</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>Dans le projet {0}, les modifications calculées dans l’image (par exemple la retouche) ne correspondent pas à l’image d’origine et ne sont pas affichées. Elles sont conservées dans le projet lors de l’enregistrement.</value>
+  </data>
 </root>

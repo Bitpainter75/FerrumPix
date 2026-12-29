@@ -15970,4 +15970,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>{0} 张图片降噪失败。它们未降噪即已保存：</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>项目 {0} 中已计入图像的编辑（例如修饰）与原始图像不匹配，因此不会显示。保存时它们会保留在项目中。</value>
+  </data>
 </root>

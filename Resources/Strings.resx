@@ -15991,4 +15991,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Denoising failed for {0} pictures. They were saved without denoising:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>In project {0} the edits calculated into the picture (for example retouching) do not match the original picture and are not shown. They are kept in the project when you save.</value>
+  </data>
 </root>

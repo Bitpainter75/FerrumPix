@@ -16016,4 +16016,7 @@
   <data name="Entrauschen_bei_0_Bildern_fehlgeschlagen_Sie_wur_4f99b462" xml:space="preserve">
     <value>Penghilangan derau gagal untuk {0} gambar. Gambar disimpan tanpa penghilangan derau:</value>
   </data>
+  <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
+    <value>Dalam proyek {0}, suntingan yang sudah dihitung ke dalam gambar (misalnya retus) tidak cocok dengan gambar asli dan tidak ditampilkan. Saat disimpan, suntingan itu tetap ada di proyek.</value>
+  </data>
 </root>

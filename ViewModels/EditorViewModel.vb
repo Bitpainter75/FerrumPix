@@ -862,8 +862,11 @@ Namespace ViewModels
 
         ''' .fpx mit voll aufgelöstem retouch.png (= gebackenes Arbeitsbild): Pfad-Override für den
         ''' Arbeitsbild-Decode in PreparePreviewSource (statt des Basisbilds) plus Alpha-Flag aus dem
-        ''' Rezept. Leer bei normalen Bildern; die Maße-Prüfung gegen die Basis passiert beim Decode.
+        ''' Rezept. Leer bei normalen Bildern; ob es zur Basis passt, entscheidet FpxService.Load.
         Private _workingImageOverridePath As String = ""
+        ''' Arbeitsbilder des offenen Projekts, die sich nicht zeigen lassen (FpxLoadResult.KeptStages):
+        ''' das Speichern traegt sie weiter. Sie liegen im Ordner des Projekts und enden mit ihm.
+        Private _keptWorkingStages As New List(Of String)()
         Private _workingImageOverrideHasAlpha As Boolean = False
         ''' Die Belichtung (Punkte), die im Buendel-Arbeitsbild steckt (WorkingImageExposure).
         Private _workingImageOverrideExposure As Single = 0.0F
@@ -22723,6 +22726,7 @@ Namespace ViewModels
             Dim newWorkingOverridePath = ""
             Dim newWorkingOverrideHasAlpha = False
             Dim newWorkingOverrideExposure = 0.0F
+            Dim newKeptStages As New List(Of String)()
             ' Die Farbfakten einer RAW vor allem, was sie liest (Rezept, Startwerte, Anker), ohne
             ' den Anzeigefaden warten zu lassen (PrepareCaptureColorFactsAsync).
             Await PrepareCaptureColorFactsAsync(path)
@@ -22748,8 +22752,9 @@ Namespace ViewModels
                 ' deshalb ist direktes Speichern hier ausdrücklich sicher und gewollt.
                 newForceSaveAsOnly = False
                 ' Gebackenes Arbeitsbild (voll aufgelöstes retouch.png): PreparePreviewSource
-                ' dekodiert es statt des Basisbilds (Maße-Prüfung passiert dort).
+                ' dekodiert es statt des Basisbilds.
                 newWorkingOverridePath = If(loaded.RetouchStagePath, "")
+                newKeptStages = loaded.KeptStages
                 newWorkingOverrideHasAlpha = loaded.Adjustments.WorkingImageHasTransparency
                 newWorkingOverrideExposure = loaded.Adjustments.WorkingImageExposure
             ElseIf PsdPreviewService.IsSupportedPsd(path) Then
@@ -22818,6 +22823,7 @@ Namespace ViewModels
             _workingImageOverridePath = newWorkingOverridePath
             _workingImageOverrideHasAlpha = newWorkingOverrideHasAlpha
             _workingImageOverrideExposure = newWorkingOverrideExposure
+            _keptWorkingStages = newKeptStages
             ' Immich-Kontext gehoert zum ALTEN Bild: der SERVER-Dateiname des
             ' vorherigen Assets darf nie am naechsten Bild kleben (SaveBackToImmich haette unter
             ' fremdem Namen hochgeladen). Die Album-Zuordnung bleibt nur, solange die Navigation
@@ -23317,6 +23323,7 @@ Namespace ViewModels
             Dim newWorkingOverridePath = ""
             Dim newWorkingOverrideHasAlpha = False
             Dim newWorkingOverrideExposure = 0.0F
+            Dim newKeptStages As New List(Of String)()
             ' Die Farbfakten einer RAW vor allem, was sie liest (Rezept, Startwerte, Anker), ohne
             ' den Anzeigefaden warten zu lassen (PrepareCaptureColorFactsAsync).
             Await PrepareCaptureColorFactsAsync(imagePath)
@@ -23340,8 +23347,9 @@ Namespace ViewModels
                 ' atomar ersetzbares Projektziel. Direktspeichern erhält Rezept und Ebenen.
                 forceSaveAsOnly = False
                 ' Gebackenes Arbeitsbild (voll aufgelöstes retouch.png): PreparePreviewSource
-                ' dekodiert es statt des Basisbilds (Maße-Prüfung passiert dort).
+                ' dekodiert es statt des Basisbilds.
                 newWorkingOverridePath = If(loaded.RetouchStagePath, "")
+                newKeptStages = loaded.KeptStages
                 newWorkingOverrideHasAlpha = loaded.Adjustments.WorkingImageHasTransparency
                 newWorkingOverrideExposure = loaded.Adjustments.WorkingImageExposure
                 ' Ein Textobjekt behält seine Familie, auch wenn sie hier fehlt, und wird dann mit
@@ -23430,6 +23438,7 @@ Namespace ViewModels
             _workingImageOverridePath = newWorkingOverridePath
             _workingImageOverrideHasAlpha = newWorkingOverrideHasAlpha
             _workingImageOverrideExposure = newWorkingOverrideExposure
+            _keptWorkingStages = newKeptStages
             ' Vor dem Setzen von CurrentImagePath, damit dessen PropertyChanged CanSaveInPlace korrekt neu bewertet.
             ' Pfadbasierte Erkennung ergänzt das Flag: eine Immich-Temp-Kopie ist IMMER nur „Speichern
             ' unter", egal ob aus Galerie (Flag gesetzt) oder aus dem Viewer (Flag nicht durchgereicht).
@@ -24773,8 +24782,8 @@ Namespace ViewModels
         ''' deshalb im Hintergrund laufen - bei RAW steckt hier die komplette Entwicklung.
         '''
         ''' Bei einer .fpx mit voll aufgelöstem retouch.png ist DAS BÜNDEL-Arbeitsbild der Decode
-        ''' (Striche/Retusche bereits eingebacken); ein Vorschauauflösungs-Altbestand
-        ''' (Seed) fällt über die Maße-Prüfung sauber auf das Basisbild zurück.</summary>
+        ''' (Striche/Retusche bereits eingebacken). Laesst es sich nicht lesen, entsteht das Bild aus
+        ''' der Basis, und OverrideUnreadable sagt es.</summary>
         ''' <param name="lensChoice">Die Objektivkorrektur dieses Bildes. Sie MUSS hier ankommen:
         ''' sie veraendert den DECODE, nicht die Reglerkette - ohne sie taeten die Schalter und
         ''' Regler der Gruppe schlicht nichts.</param>
@@ -24788,25 +24797,18 @@ Namespace ViewModels
                                                        Optional knee As Double = RawDecodeService.HighlightRecoveryKnee) As DecodedSource
             Dim fullDecode As SKBitmap = Nothing
             Dim bakedFromFpx = False
+            Dim overrideUnreadable = False
             Dim appliedEv = 0.0
             Dim appliedKnee = RawDecodeService.HighlightRecoveryKnee
             Dim rawDeveloped = False
             Dim rawStage = False
             If Not String.IsNullOrEmpty(overridePath) AndAlso File.Exists(overridePath) Then
                 fullDecode = ImageProcessor.DecodeWorkingImage(overridePath, lensChoice, recoverHighlights)
+                overrideUnreadable = fullDecode Is Nothing
                 If fullDecode IsNot Nothing Then
-                    Dim baseSize = ImageProcessor.GetOrientedImageSize(imagePath)
-                    If baseSize.Width > 0 AndAlso (fullDecode.Width <> baseSize.Width OrElse fullDecode.Height <> baseSize.Height) Then
-                        ' NIE hochskalieren - lieber Basis dekodieren (Striche älterer Dateien fehlen dann).
-                        DiagnosticLogService.LogAlways("Editor.WorkingImage",
-                            $"fpxOverride rejected stage={fullDecode.Width}x{fullDecode.Height} base={baseSize.Width}x{baseSize.Height}")
-                        fullDecode.Dispose()
-                        fullDecode = Nothing
-                    Else
-                        bakedFromFpx = True
-                        DiagnosticLogService.LogAlways("Editor.WorkingImage",
-                            $"fpxOverride used size={fullDecode.Width}x{fullDecode.Height}")
-                    End If
+                    bakedFromFpx = True
+                    DiagnosticLogService.LogAlways("Editor.WorkingImage",
+                        $"fpxOverride used size={fullDecode.Width}x{fullDecode.Height}")
                 End If
             End If
             ' Das Bild, das der Betrachter gerade gezeigt hat, falls er es uebergeben hat und es voll
@@ -24834,7 +24836,7 @@ Namespace ViewModels
                 $"baked={bakedFromFpx}; developed={rawDeveloped}; exposureEv={appliedEv:F2}; result={If(fullDecode Is Nothing, "<none>", $"{fullDecode.Width}x{fullDecode.Height}")}")
             Return New DecodedSource With {.Full = fullDecode, .Baked = bakedFromFpx, .AppliedEv = appliedEv,
                                            .AppliedKnee = appliedKnee, .RawDeveloped = rawDeveloped, .RawStage = rawStage,
-                                           .FromRawStage = fromRawStage}
+                                           .FromRawStage = fromRawStage, .OverrideUnreadable = overrideUnreadable}
         End Function
 
         ''' <summary>Was der Decode fuer das Arbeitsbild liefert: das Vollbild, ob es ein eingebackenes
@@ -24843,6 +24845,8 @@ Namespace ViewModels
         Private Structure DecodedSource
             Public Full As SKBitmap
             Public Baked As Boolean
+            ''' Das Arbeitsbild des Buendels liess sich nicht lesen; das Bild kommt aus der Basis.
+            Public OverrideUnreadable As Boolean
             Public AppliedEv As Double
             ''' Das Knie der Lichterschulter im Bild (ab Werk, wenn LibRaw nicht entwickelt hat).
             Public AppliedKnee As Double
@@ -24873,6 +24877,7 @@ Namespace ViewModels
             Public Prepared As WorkingImageService.PreparedImage
             Public Display As Bitmap
             Public Baked As Boolean
+            Public OverrideUnreadable As Boolean
             ''' Die Belichtung in Blendenstufen, die der Decode in die RAW-Stufe gelegt hat.
             Public AppliedEv As Double
             ''' Das Knie der Lichterschulter, mit dem der Decode entwickelt hat.
@@ -24917,7 +24922,8 @@ Namespace ViewModels
             Return New PreparedSource With {.Prepared = prepared, .Display = display, .Baked = decoded.Baked,
                                             .AppliedEv = decoded.AppliedEv, .AppliedKnee = decoded.AppliedKnee,
                                             .RawDeveloped = decoded.RawDeveloped, .RawStage = decoded.RawStage,
-                                            .FromRawStage = decoded.FromRawStage}
+                                            .FromRawStage = decoded.FromRawStage,
+                                            .OverrideUnreadable = decoded.OverrideUnreadable}
         End Function
 
         ''' <summary>Ist der Quellwechsel dieser Marke ueberholt? Dann NICHT entsperren: der neue
@@ -24933,6 +24939,11 @@ Namespace ViewModels
                 Return False
             End If
             SetWorkingImagePending(False)
+            ' Ein nicht lesbares Arbeitsbild bleibt dem Projekt beim Speichern erhalten.
+            If source.OverrideUnreadable AndAlso Not _keptWorkingStages.Contains(_workingImageOverridePath) Then
+                _keptWorkingStages.Insert(0, _workingImageOverridePath)
+                FpxService.ReportUnfittingStage(_currentFpxPath)
+            End If
             ' Welche Belichtung im neuen Arbeitsbild steckt: beim Buendel die gespeicherte, sonst die
             ' des Decodes. VOR dem Einsetzen, denn der Aufwaermrender rechnet schon damit.
             _workingImageExposure = If(source.Baked, _workingImageOverrideExposure,
@@ -25180,6 +25191,7 @@ Namespace ViewModels
         Private Sub CleanupCurrentFpxTempDir()
             Dim tempDir = _currentFpxTempDir
             _currentFpxTempDir = ""
+            _keptWorkingStages = New List(Of String)()
             If String.IsNullOrWhiteSpace(tempDir) Then Return
             Try
                 If Directory.Exists(tempDir) Then Directory.Delete(tempDir, True)
@@ -26879,6 +26891,7 @@ Namespace ViewModels
                             _currentFpxTempDir = reloaded.TempDir
                             _renderSourcePathOverride = reloaded.BaseImagePath
                             _workingImageOverridePath = If(reloaded.RetouchStagePath, "")
+                            _keptWorkingStages = reloaded.KeptStages
                             sourcePath = reloaded.BaseImagePath
                         End If
                     End If
@@ -26901,6 +26914,7 @@ Namespace ViewModels
                     preparedComposite = SaveCurrentPreviewImageToPngStream(FpxCompositeMaxDimension)
                     encodeMs = swEncode.ElapsedMilliseconds
                     Dim retouchStageIncluded As Boolean = False
+                    Dim keptStages = _keptWorkingStages.ToList()
                     ok = Await Task.Run(Function() As Boolean
                                             Dim sw = Diagnostics.Stopwatch.StartNew()
                                             Dim composite As IO.MemoryStream = Nothing
@@ -26932,7 +26946,7 @@ Namespace ViewModels
                                             retouchStageIncluded = retouchStage IsNot Nothing
                                             Try
                                                 sw.Restart()
-                                                FpxService.Save(targetPath, adj, sourcePath, composite, retouchStage)
+                                                FpxService.Save(targetPath, adj, sourcePath, composite, retouchStage, keptStages)
                                                 packageMs = sw.ElapsedMilliseconds
                                             Catch ex As Exception When SaveFailures.HasNamedReason(ex)
                                                 ' Rechte, Platz und Speicher meldet der Fehlerzweig unten wie

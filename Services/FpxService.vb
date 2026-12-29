@@ -22,8 +22,10 @@ Namespace Services
     '''                    anzeigen können, ohne das Rezept neu berechnen zu müssen.
     '''   retouch.png    - optional: das ARBEITSBILD in VOLLER Auflösung (Original + eingebackene
     '''                    Retusche/Striche/gerasterte Ebenen). Ist es vorhanden und maßgleich zur
-    '''                    Basis, ist ES der Pipeline-Eingang beim Laden; andere Maße (alter
-    '''                    Vorschau-Seed) werden verworfen.
+    '''                    Basis, ist ES der Pipeline-Eingang beim Laden (StageFitsBase); eines,
+    '''                    das nicht passt, wird gemeldet und beim Speichern erhalten.
+    '''   kept/N.png     - optional: Arbeitsbilder, die nicht zur Basis passten und beim Speichern
+    '''                    einem neuen Platz gemacht haben. Gelesen werden sie nur zum Weitertragen.
     '''
     ''' Weil die Pipeline deterministisch ist (siehe Golden-Hash-Prüfung der Diagnose), ergibt das
     ''' wieder angewandte Rezept exakt dasselbe Bild.
@@ -39,6 +41,7 @@ Namespace Services
         Private Const RecipeEntry As String = "recipe.json"
         Private Const CompositeEntry As String = "composite.png"
         Private Const RetouchEntry As String = "retouch.png"
+        Private Const KeptStagesDir As String = "kept/"
         Private Const BasePrefix As String = "base"
         Private Const AssetsDir As String = "assets/"
 
@@ -451,8 +454,12 @@ Namespace Services
         ''' fertig gerenderte Ergebnis (für die Anzeige); es wird als composite.png eingebettet.
         ''' <paramref name="retouchStagePng"/> ist optional die fertig retuschierte Stufe (retouch.png),
         ''' die das Laden vom Neu-Abspielen aller Retusche-Spots befreit.</summary>
+        ''' <param name="keptStages">Arbeitsbilder des geladenen Buendels, die nicht zur Basis passen
+        ''' (<see cref="FpxLoadResult.KeptStages"/>). Sie werden unveraendert weitergetragen: ohne neues
+        ''' Arbeitsbild bleibt das bisherige an seinem Platz, sonst liegt es daneben.</param>
         Public Shared Sub Save(fpxPath As String, adjustments As ImageAdjustments, baseImagePath As String, compositePng As Stream,
-                               Optional retouchStagePng As Stream = Nothing)
+                               Optional retouchStagePng As Stream = Nothing,
+                               Optional keptStages As IReadOnlyList(Of String) = Nothing)
             If String.IsNullOrWhiteSpace(fpxPath) OrElse adjustments Is Nothing Then Throw New ArgumentException("fpxPath/adjustments")
             If String.IsNullOrWhiteSpace(baseImagePath) OrElse Not File.Exists(baseImagePath) Then Throw New FileNotFoundException("Basisbild fehlt", baseImagePath)
 
@@ -514,7 +521,7 @@ Namespace Services
             Dim tempPath = ImageProcessor.AtomicSiblingPath(finalPath)
             Dim created = False
             Try
-                WriteBundle(tempPath, baseImagePath, baseExt, assetMap, compositePng, retouchStagePng, recipe, created)
+                WriteBundle(tempPath, baseImagePath, baseExt, assetMap, compositePng, retouchStagePng, keptStages, recipe, created)
                 ImageProcessor.CarryOverFileMode(finalPath, tempPath)
                 File.Move(tempPath, finalPath, overwrite:=True)
             Catch
@@ -532,7 +539,7 @@ Namespace Services
         ''' <summary>Schreibt das Buendel in eine neue Datei; sie darf noch nicht bestehen.</summary>
         Private Shared Sub WriteBundle(tempPath As String, baseImagePath As String, baseExt As String,
                                        assetMap As Dictionary(Of String, String), compositePng As Stream,
-                                       retouchStagePng As Stream, recipe As FpxRecipe,
+                                       retouchStagePng As Stream, keptStages As IReadOnlyList(Of String), recipe As FpxRecipe,
                                        ByRef created As Boolean)
             ' ZipArchiveMode.Create oeffnet mit CreateNew: liegt unter dem Zufallsnamen schon eine
             ' Datei (die eines anderen Auftrags), wirft schon das Oeffnen, und created bleibt False.
@@ -560,6 +567,18 @@ Namespace Services
                         retouchStagePng.CopyTo(es)
                     End Using
                 End If
+                ' Fehlt hier eine Datei, wirft es, und das alte Buendel bleibt stehen.
+                Dim stageWritten = retouchStagePng IsNot Nothing
+                Dim keptCount = 0
+                For Each kept In If(keptStages, Array.Empty(Of String)())
+                    If Not stageWritten AndAlso String.Equals(Path.GetFileName(kept), RetouchEntry, StringComparison.OrdinalIgnoreCase) Then
+                        zip.CreateEntryFromFile(kept, RetouchEntry, CompressionLevel.NoCompression)
+                        stageWritten = True
+                    Else
+                        zip.CreateEntryFromFile(kept, KeptStagesDir & keptCount.ToString(Globalization.CultureInfo.InvariantCulture) & ".png", CompressionLevel.NoCompression)
+                        keptCount += 1
+                    End If
+                Next
                 ' Das Rezept ist Text und komprimiert gut -> weiter komprimieren.
                 Dim recipeZip = zip.CreateEntry(RecipeEntry, CompressionLevel.Optimal)
                 Using es = recipeZip.Open()
@@ -575,9 +594,55 @@ Namespace Services
             Public Property Adjustments As ImageAdjustments
             Public Property TempDir As String = ""
             ''' <summary>Entpackte retouch.png (fertig retuschierte Stufe) oder "" bei älteren
-            ''' Bündeln ohne den Eintrag - dann spielt der erste Render die Spots neu ab.</summary>
+            ''' Bündeln ohne den Eintrag - dann spielt der erste Render die Spots neu ab. Leer auch,
+            ''' wenn die Stufe nicht zur Basis passt; sie steht dann in <see cref="KeptStages"/>.</summary>
             Public Property RetouchStagePath As String = ""
+            ''' <summary>Entpackte Arbeitsbilder, die nicht gezeigt werden koennen. Wer das Buendel
+            ''' wieder schreibt, gibt sie an <see cref="Save"/> weiter.</summary>
+            Public Property KeptStages As New List(Of String)()
         End Class
+
+        Private Shared _unfittingStageListener As Action(Of String)
+
+        ''' <summary>Meldet das Fenster an, das ein nicht passendes Arbeitsbild meldet; ein spaeteres
+        ''' ersetzt ein frueheres. Gerufen mit dem Pfad des Projekts, auf jedem Faden.</summary>
+        Friend Shared Sub SetUnfittingStageListener(listener As Action(Of String))
+            Threading.Volatile.Write(_unfittingStageListener, listener)
+        End Sub
+
+        ''' <summary>Ein Arbeitsbild mit eingerechneten Bearbeitungen wird nicht gezeigt: ins Protokoll
+        ''' und an das Fenster. Fuer jeden Leser derselbe Weg, denn still darf das nie geschehen.</summary>
+        Friend Shared Sub ReportUnfittingStage(fpxPath As String)
+            DiagnosticLogService.LogAlways("Fpx.WorkingImage", $"{Path.GetFileName(fpxPath)}: das Arbeitsbild passt nicht zur Basis oder ist nicht lesbar")
+            Threading.Volatile.Read(_unfittingStageListener)?.Invoke(fpxPath)
+        End Sub
+
+        ''' <summary>Ist die Stufe das voll aufgeloeste Arbeitsbild zu dieser Basis? DIE EINE Frage aller
+        ''' Leser (Editor, Export, Druck, Collage, Betrachter), gestellt in <see cref="Load"/>.
+        '''
+        ''' Verglichen wird mit den Massen der ENTWICKLUNG: bei einer RAW nennt der Dateikopf das ganze
+        ''' Sensorbild, die Entwicklung schneidet Sensorrand oder Kameraformat ab. Ebenso passt ein
+        ''' Bild in den Massen, die das Rezept als seine Quelle nennt: es ist das Bild, mit dem das
+        ''' Rezept gespeichert wurde, auch hochskaliert oder von einer anderen Fassung der Entwicklung.
+        ''' Nicht passt nur, was deutlich kleiner als die Entwicklung ist (alte Stufen in Aufloesung
+        ''' der Vorschau).</summary>
+        Friend Shared Function StageFitsBase(stagePath As String, basePath As String, recipe As ImageAdjustments) As Boolean
+            Dim stage = ImageProcessor.GetOrientedImageSize(stagePath)
+            If stage.Width <= 0 OrElse stage.Height <= 0 Then Return False
+            Dim header = ImageProcessor.GetOrientedImageSize(basePath)
+            If header.Width <= 0 OrElse header.Height <= 0 Then Return True
+            If stage.Width = header.Width AndAlso stage.Height = header.Height Then Return True
+            Dim developed = header
+            If RawPreviewService.IsSupportedRaw(basePath) AndAlso RawDecodeService.CanDevelop(basePath) Then
+                Dim edge = RawDecodeService.SensorEdgeCropFor(basePath, ImageProcessor.LensChoiceFrom(recipe))
+                If edge.HasValue Then
+                    developed = (header.Width - edge.Value.Left - edge.Value.Right, header.Height - edge.Value.Top - edge.Value.Bottom)
+                End If
+            End If
+            If stage.Width = developed.Width AndAlso stage.Height = developed.Height Then Return True
+            Return recipe IsNot Nothing AndAlso stage.Width = recipe.SourceWidthPixels AndAlso stage.Height = recipe.SourceHeightPixels AndAlso
+                   CLng(stage.Width) * stage.Height * 10 >= CLng(developed.Width) * developed.Height * 9
+        End Function
 
         ''' <summary>Der Ordner, unter dem <see cref="Load"/> je Bündel einen eigenen Ordner anlegt.
         ''' Was dort liegt, stammt aus einem Bündel selbst (Basis, Objekt-Assets); RecipeReferences
@@ -674,6 +739,15 @@ Namespace Services
                         If Not String.IsNullOrEmpty(retouchPath) Then retouchZip.ExtractToFile(retouchPath, True)
                     End If
 
+                    Dim keptStages As New List(Of String)()
+                    For Each e In zip.Entries.Where(Function(x) x.FullName.StartsWith(KeptStagesDir, StringComparison.OrdinalIgnoreCase) AndAlso Not String.IsNullOrEmpty(x.Name))
+                        Dim keptPath = SafeExtractPath(tempDir, e.FullName)
+                        If String.IsNullOrEmpty(keptPath) Then Return Nothing
+                        Directory.CreateDirectory(Path.GetDirectoryName(keptPath))
+                        e.ExtractToFile(keptPath, True)
+                        keptStages.Add(keptPath)
+                    Next
+
                     Dim recipeZip = zip.GetEntry(RecipeEntry)
                     If recipeZip Is Nothing Then Return Nothing
                     Dim recipe As FpxRecipe
@@ -701,8 +775,16 @@ Namespace Services
                         Next
                     End If
 
+                    ' Nach allem, was die Wahl des Zuschnitts im Rezept noch aendert.
+                    If retouchPath.Length > 0 AndAlso Not StageFitsBase(retouchPath, basePath, recipe.Adjustments) Then
+                        keptStages.Insert(0, retouchPath)
+                        retouchPath = ""
+                        ReportUnfittingStage(fpxPath)
+                    End If
+
                     success = True
-                    Return New FpxLoadResult With {.BaseImagePath = basePath, .Adjustments = recipe.Adjustments, .TempDir = tempDir, .RetouchStagePath = retouchPath}
+                    Return New FpxLoadResult With {.BaseImagePath = basePath, .Adjustments = recipe.Adjustments, .TempDir = tempDir,
+                                                   .RetouchStagePath = retouchPath, .KeptStages = keptStages}
                 End Using
             Catch
                 Return Nothing
