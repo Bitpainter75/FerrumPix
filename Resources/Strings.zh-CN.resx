@@ -15946,4 +15946,10 @@
   <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
     <value>从每张图像的中央裁出符合比例的最大区域。横向或纵向取决于图像。</value>
   </data>
+  <data name="Behalten_oder_Verworfen_in_die_neue_Datei_berneh_3ab74d69" xml:space="preserve">
+    <value>将保留或已拒绝标记带入新文件</value>
+  </data>
+  <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
+    <value>筛选条件隐藏了所有图片</value>
+  </data>
 </root>

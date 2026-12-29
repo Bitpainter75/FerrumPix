@@ -15992,4 +15992,10 @@
   <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
     <value>ตัดส่วนที่ใหญ่ที่สุดที่พอดีจากกึ่งกลางของแต่ละภาพ แนวตั้งหรือแนวนอนจะเป็นไปตามภาพ</value>
   </data>
+  <data name="Behalten_oder_Verworfen_in_die_neue_Datei_berneh_3ab74d69" xml:space="preserve">
+    <value>นำเครื่องหมายเก็บไว้หรือปฏิเสธแล้วไปยังไฟล์ใหม่</value>
+  </data>
+  <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
+    <value>ฟิลเตอร์ซ่อนภาพทั้งหมดอยู่</value>
+  </data>
 </root>

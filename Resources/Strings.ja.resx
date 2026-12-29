@@ -15988,4 +15988,10 @@
   <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
     <value>各画像の中央から、比率に合う最大の範囲を切り抜きます。縦向きか横向きかは画像に従います。</value>
   </data>
+  <data name="Behalten_oder_Verworfen_in_die_neue_Datei_berneh_3ab74d69" xml:space="preserve">
+    <value>「残す」または「不採用」のマークを新しいファイルに引き継ぐ</value>
+  </data>
+  <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
+    <value>フィルターによってすべての画像が非表示になっています</value>
+  </data>
 </root>

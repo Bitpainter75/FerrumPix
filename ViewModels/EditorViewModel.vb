@@ -27425,7 +27425,8 @@ Namespace ViewModels
                         Dim metaSource = If(Not String.IsNullOrEmpty(_currentFpxPath), _currentFpxPath, _currentImagePath)
                         LibraryService.Instance.CopyEntryMeta(metaSource, targetPath,
                                                               saveAsResult.CopyRating, saveAsResult.CopyFavorite,
-                                                              saveAsResult.CopyColorLabel, saveAsResult.CopyKeywords)
+                                                              saveAsResult.CopyColorLabel, saveAsResult.CopyKeywords,
+                                                              saveAsResult.CopyPickState)
                     End If
                     ExifService.Invalidate(targetPath)
                     _mainVm?.Gallery?.RefreshChangedFiles({targetPath})

@@ -671,7 +671,7 @@
                                         Padding="8,6"
                                         HorizontalAlignment="Left"
                                         IsVisible="{Binding DialogShowsSaveAsMetaOptions}">
-                                    <!-- UMBRECHEND: acht Knoepfe passen in manchen Sprachen nicht
+                                    <!-- UMBRECHEND: neun Knoepfe passen in manchen Sprachen nicht
                                          mehr in eine Zeile des Dialogs. -->
                                     <WrapPanel ItemSpacing="8" LineSpacing="8">
                                         <Button Classes="segmented"
@@ -686,6 +686,11 @@
                                                 Classes.active="{Binding DialogSaveAsCopyColorLabel}"
                                                 Click="OnDialogMetaCopyToggleClick"
                                                 Tag="Label">Etikett</Button>
+                                        <Button Classes="segmented"
+                                                Classes.active="{Binding DialogSaveAsCopyPickState}"
+                                                Click="OnDialogMetaCopyToggleClick"
+                                                ToolTip.Tip="Behalten oder Verworfen in die neue Datei übernehmen"
+                                                Tag="PickState">Markierung</Button>
                                         <Button Classes="segmented"
                                                 Classes.active="{Binding DialogSaveAsCopyKeywords}"
                                                 Click="OnDialogMetaCopyToggleClick"
