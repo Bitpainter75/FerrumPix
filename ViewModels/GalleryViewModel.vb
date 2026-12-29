@@ -1859,16 +1859,25 @@ Namespace ViewModels
         End Property
 
         ''' Dateinamen zu den Bildern (CollageOptions.ShowFileNames). Im Zufallsmodus ohne Wirkung,
-        ''' die Wahl bleibt dort aber fuer die anderen Layouts stehen.
+        ''' die Wahl bleibt dort aber fuer die anderen Layouts stehen. Gemerkt wird sie wie die
+        ''' Farbtiefe sofort beim Umschalten.
         Public Property CollageShowFileNames As Boolean
             Get
                 Return _collageShowFileNames
             End Get
             Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_collageShowFileNames, value)
+                AppSettingsService.SaveLastCollageShowFileNames(value)
                 ScheduleCollagePreviewUpdate()
             End Set
         End Property
+
+        ''' <summary>Beim Oeffnen des Collage-Dialogs: die gemerkte Wahl, ohne sie neu zu
+        ''' schreiben.</summary>
+        Private Sub LoadCollageShowFileNames()
+            Me.RaiseAndSetIfChanged(_collageShowFileNames, AppSettingsService.Load().LastCollageShowFileNames,
+                                    NameOf(CollageShowFileNames))
+        End Sub
 
         Public Property CollagePreviewZoom As Double
             Get
@@ -15586,7 +15595,7 @@ Namespace ViewModels
             CollageHeight = 1600
             CollageRandomPrintSize = 100
             CollageRandomSizeVariation = 15
-            CollageShowFileNames = False
+            LoadCollageShowFileNames()
             CollagePreviewZoom = 1.0
             SetCollageDeepSource(Await Task.Run(Function() paths.Any(Function(p) BatchSourceCanGoDeep(p))))
             IsCollageDialogOpen = True

@@ -1359,6 +1359,9 @@ Namespace Services
         ''' Kanal. Sie kommt beim naechsten Mal wieder; gelten tut sie nur, wo der Dialog die Zeile
         ''' anbietet (Format mit 16 Bit und eine Quelle, die sie hergibt).</summary>
         Public Property LastSaveBitDepth As Integer = 8
+        ''' <summary>Die zuletzt gewaehlte Stellung des Haekchens fuer die Dateinamen in der Collage.
+        ''' Der Druckdialog hat sein eigenes.</summary>
+        Public Property LastCollageShowFileNames As Boolean = False
         ''' <summary>Namensvorlage fuer „Speichern unter" im Editor. Sie spricht dieselben
         ''' Platzhalter wie das Stapel-Umbenennen; die Vorgabe markiert bearbeitete Kopien klar.</summary>
         Public Property EditorSaveAsNamePattern As String = "{name}_fx"
@@ -4065,6 +4068,12 @@ Namespace Services
             Dim normalized = If(bitDepth = 16, 16, 8)
             If Load().LastSaveBitDepth = normalized Then Return
             Update(Sub(s) s.LastSaveBitDepth = normalized)
+        End Sub
+
+        ''' <summary>Das Haekchen fuer die Dateinamen im Collage-Dialog.</summary>
+        Public Shared Sub SaveLastCollageShowFileNames(showFileNames As Boolean)
+            If Load().LastCollageShowFileNames = showFileNames Then Return
+            Update(Sub(s) s.LastCollageShowFileNames = showFileNames)
         End Sub
 
         Public Shared Function NormalizeTargetNamePattern(value As String) As String

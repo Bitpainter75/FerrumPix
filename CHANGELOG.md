@@ -47,7 +47,8 @@
   reverse the order in the gallery.
 
 - **File names in the collage.** Turn on *Show file names below the images* in the collage dialog. In the grid, each
-  name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default.
+  name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
+  FerrumPix remembers your choice.
 
 ### Fixes
 
