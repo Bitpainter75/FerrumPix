@@ -98,10 +98,13 @@ Namespace Services
         ''' Betrachter, Kacheln und einen Stapel, der RAWs nicht entwickelt
         ''' (ImageProcessor.HasUndevelopedSource).</summary>
         ''' <param name="small">Ohne grosse Vorschau die groesste kleine, wenn es eine lesbare gibt.</param>
-        Friend Shared Function ExtractDisplayPreview(filePath As String, ByRef small As MemoryStream) As MemoryStream
+        ''' <param name="largest">False: die erste, die reicht (Betrachter, Kacheln). True: die groesste
+        ''' brauchbare, fuer eine Ausgabe (<see cref="PreferLargerThumbnail"/>).</param>
+        Friend Shared Function ExtractDisplayPreview(filePath As String, ByRef small As MemoryStream,
+                                                     Optional largest As Boolean = False) As MemoryStream
             small = Nothing
             Dim scanned = ExtractPreview(filePath)
-            If IsBigEnoughForDisplay(scanned) Then Return scanned
+            If IsBigEnoughForDisplay(scanned) Then Return If(largest, PreferLargerThumbnail(filePath, scanned), scanned)
 
             Dim thumb = RawDecodeService.TryExtractThumbnail(filePath)
             If IsBigEnoughForDisplay(thumb) Then
@@ -132,6 +135,29 @@ Namespace Services
             Return Nothing
         End Function
 
+        ''' <summary>Die Vorschau, die LibRaw nennt, wenn sie groesser ist als die gefundene und dasselbe
+        ''' Bild zeigt; sonst die gefundene. Eine CR3 traegt ihr Bild in voller Groesse in einer eigenen
+        ''' Spur, die der Leser der Kaesten nicht ansieht: er liefert 1620 x 1080.
+        '''
+        ''' Nur JPEG. HEVC (Aufnahmen in HDR PQ) gibt LibRaw nicht als Bild heraus (TryExtractThumbnail),
+        ''' es bleibt dann bei der gefundenen. Ein anderes Seitenverhaeltnis heisst anderer Ausschnitt
+        ''' oder schwarze Balken und bleibt aussen vor.</summary>
+        Private Shared Function PreferLargerThumbnail(filePath As String, found As MemoryStream) As MemoryStream
+            Dim foundSize = HeaderSize(found)
+            ' Schon so gross wie das Bild der Datei: LibRaw gar nicht erst das ganze JPEG holen lassen.
+            Dim facts = RawDecodeService.ReadFileMetadata(filePath)
+            If facts Is Nothing OrElse Math.Max(facts.Width, facts.Height) <= foundSize.LongEdge * 1.1 Then Return found
+            Dim thumb = RawDecodeService.TryExtractThumbnail(filePath)
+            Dim thumbSize = HeaderSize(thumb)
+            If Not thumbSize.IsJpeg OrElse thumbSize.LongEdge <= foundSize.LongEdge OrElse
+               Math.Abs(thumbSize.Ratio / foundSize.Ratio - 1.0) > 0.02 Then
+                thumb?.Dispose()
+                Return found
+            End If
+            found.Dispose()
+            Return thumb
+        End Function
+
         ''' <summary>Ab dieser Kantenlaenge gilt eine eingebettete Vorschau als anzeigetauglich.
         ''' Darunter wird lieber entwickelt, auch im Stapel. Bewusst nicht hoeher: die allermeisten Kameras betten
         ''' eine nahezu vollaufgeloeste Vorschau ein (gemessen: PENTAX 3872, Sony 8640) - die soll
@@ -146,17 +172,23 @@ Namespace Services
         ''' Ueber eine Kopie der Bytes, weil SKCodec.Create den Strom sonst uebernimmt und schliesst -
         ''' der Aufrufer braucht ihn danach aber noch (dieselbe Falle wie in DecodeOriented).</summary>
         Private Shared Function LongestEdge(stream As MemoryStream) As Integer
-            If stream Is Nothing OrElse stream.Length = 0 Then Return 0
+            Return HeaderSize(stream).LongEdge
+        End Function
+
+        ''' Dasselbe samt Seitenverhaeltnis (Breite durch Hoehe, 1 wenn unlesbar) und Format.
+        Private Shared Function HeaderSize(stream As MemoryStream) As (LongEdge As Integer, Ratio As Double, IsJpeg As Boolean)
+            If stream Is Nothing OrElse stream.Length = 0 Then Return (0, 1.0, False)
             Try
                 stream.Position = 0
                 Using data = SKData.CreateCopy(stream.ToArray())
                     Using codec = SKCodec.Create(data)
-                        If codec Is Nothing Then Return 0
-                        Return Math.Max(codec.Info.Width, codec.Info.Height)
+                        If codec Is Nothing Then Return (0, 1.0, False)
+                        Return (Math.Max(codec.Info.Width, codec.Info.Height), codec.Info.Width / CDbl(codec.Info.Height),
+                                codec.EncodedFormat = SKEncodedImageFormat.Jpeg)
                     End Using
                 End Using
             Catch
-                Return 0
+                Return (0, 1.0, False)
             Finally
                 Try
                     stream.Position = 0

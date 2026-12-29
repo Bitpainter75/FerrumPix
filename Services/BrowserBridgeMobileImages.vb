@@ -664,7 +664,7 @@ Namespace Services
                 End If
                 If bitmap Is Nothing Then
                     Try
-                        bitmap = ImageProcessor.DecodeDevelopedForOutput(path, developRaw:=False)
+                        bitmap = ImageProcessor.DecodeDevelopedForDisplay(path, developRaw:=False)
                     Catch ex As Exception When TypeOf ex IsNot OutOfMemoryException
                         bitmap = Nothing
                     End Try

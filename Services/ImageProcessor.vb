@@ -424,12 +424,15 @@ Namespace Services
         '''
         ''' Unverändert gilt: die RAW-Datei wird nie als Schreibziel berührt - Speichern schreibt
         ''' immer in eine neue Zieldatei, Reglerstände gehen in das .fpxmp-Sidecar.
-        Private Shared Function OpenSourceStream(path As String) As Stream
+        '''
+        ''' largestPreview: bei einer RAW die groesste eingebettete Vorschau statt der schnellen, fuer
+        ''' eine Ausgabe ohne Entwicklung.
+        Private Shared Function OpenSourceStream(path As String, Optional largestPreview As Boolean = False) As Stream
             If RawPreviewService.IsSupportedRaw(path) Then
                 ' Hier ist LibRaw schon gescheitert (DecodeOriented); ein gewoehnliches TIFF unter
                 ' RAW-Endung liest dann der TIFF-Leser (siehe RawPreviewService.PlainImageKind).
                 Dim small As MemoryStream = Nothing
-                Dim preview = If(RawPreviewService.ExtractDisplayPreview(path, small), small)
+                Dim preview = If(RawPreviewService.ExtractDisplayPreview(path, small, largestPreview), small)
                 Return If(preview Is Nothing, RawPreviewService.PlainTiffFallback(path), UprightUnlessJpeg(path, preview))
             End If
             ' ICO ist ein Container, den SkiaSharp nicht kennt - hier als PNG hereingereicht.
@@ -554,6 +557,19 @@ Namespace Services
                     End If
                 End Try
             End Using
+        End Function
+
+        ''' <summary>Wie <see cref="DecodeDevelopedForOutput"/>, aber nur zum Ansehen in klein (Vorschau
+        ''' der Collage, Telefon): eine RAW ohne Rezept kommt mit ihrer schnellen Vorschau statt der
+        ''' groessten.</summary>
+        Friend Shared Function DecodeDevelopedForDisplay(path As String, developRaw As Boolean,
+                                                         Optional applyPendingBaked As Boolean = False) As SKBitmap
+            Dim recipe As ImageAdjustments = Nothing
+            If Not developRaw AndAlso RawPreviewService.IsSupportedRaw(path) Then
+                RawSidecarService.ReadRecipeBeside(path, recipe)
+                If recipe Is Nothing Then Return DecodeFastPreview(path)
+            End If
+            Return DecodeDevelopedForOutput(path, developRaw, applyPendingBaked)
         End Function
 
         ''' <summary>Wie viele dieser Dateien tragen einen offenen Vorgang? Fuer die Frage vor dem
@@ -971,7 +987,7 @@ Namespace Services
         ''' <param name="developRaw">False = eine RAW-Quelle NICHT entwickeln, sondern ihre
         ''' eingebettete JPEG-Vorschau nehmen. Fuer Stapellaeufe, in denen Geschwindigkeit vor
         ''' Aufloesung geht (Einstellung "RAWs ohne Rezept im Stapel entwickeln"). Auf alles
-        ''' andere hat der Schalter keine Wirkung.</param>
+        ''' andere hat der Schalter keine Wirkung. Es ist die groesste brauchbare Vorschau der Datei.</param>
         ''' <param name="lensChoice">Welche Objektivkorrekturen fuer DIESES Bild gelten. Nothing =
         ''' wie in den Einstellungen vorgegeben. Sie gehoert hierher und nicht in die Reglerkette:
         ''' sie veraendert den DECODE, nicht die Nachbearbeitung.</param>
@@ -980,6 +996,20 @@ Namespace Services
         Friend Shared Function DecodeOriented(path As String, Optional developRaw As Boolean = True,
                                               Optional lensChoice As LensDataService.Wahl = Nothing,
                                               Optional recoverHighlights As Boolean = True) As SKBitmap
+            Return DecodeOrientedCore(path, developRaw, lensChoice, recoverHighlights, largestPreview:=Not developRaw)
+        End Function
+
+        ''' <summary>Eine RAW ohne Entwickeln, mit der schnellen Vorschau wie im Betrachter statt der
+        ''' groessten: wo nur klein gezeigt wird, und immer, wenn sich die RAW nicht entwickeln laesst.
+        ''' Eine gespeicherte Bearbeitung rechnet dort mit den Massen dieser Vorschau.</summary>
+        Private Shared Function DecodeFastPreview(path As String) As SKBitmap
+            Return DecodeOrientedCore(path, False, Nothing, True, largestPreview:=False)
+        End Function
+
+        Private Shared Function DecodeOrientedCore(path As String, developRaw As Boolean,
+                                                   lensChoice As LensDataService.Wahl,
+                                                   recoverHighlights As Boolean,
+                                                   largestPreview As Boolean) As SKBitmap
             ' Echte RAW-Entwicklung, wenn das System-libraw da ist: voll aufgelöstes Demosaic mit
             ' Kamera-Weißabgleich statt der eingebetteten JPEG-Vorschau. Liefert der Decode nichts
             ' (defekte Datei, exotisches Format), greift darunter der bisherige Vorschau-Weg.
@@ -1012,7 +1042,7 @@ Namespace Services
             ' ObjectDisposedException - WebP-Quellen ließen sich deshalb weder öffnen noch konvertieren.
             ' Den Inhalt daher einmal in SKData puffern und alle Decode-Pfade daraus bedienen.
             Dim data As SKData
-            Using stream = OpenSourceStream(path)
+            Using stream = OpenSourceStream(path, largestPreview)
                 If stream Is Nothing Then Return Nothing
                 data = SKData.Create(stream)
             End Using
@@ -1334,7 +1364,7 @@ Namespace Services
                 If RawDecodeService.IsAbandoned() Then Return Nothing
                 ' LibRaw kann die Datei nicht entwickeln: die eingebettete Vorschau, ohne zweiten
                 ' Versuch (DecodeOriented faellt mit developRaw auf denselben Weg zurueck).
-                Return DecodeOriented(path, False, lensChoice, recoverHighlights)
+                Return DecodeFastPreview(path)
             End If
             Return DecodeOriented(path, developRaw, lensChoice, recoverHighlights)
         End Function
@@ -3545,7 +3575,7 @@ Namespace Services
                         data = SKData.Create(stream)
                     End Using
                 Else
-                    Using stream = OpenSourceStream(path)
+                    Using stream = OpenSourceStream(path, largestPreview:=Not developRaw)
                         If stream Is Nothing Then Return (0, 0)
                         data = SKData.Create(stream)
                     End Using

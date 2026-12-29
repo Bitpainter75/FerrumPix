@@ -349,7 +349,7 @@ Namespace Services
                                           ImageProcessor.DecodeDevelopedForOutput(path, True, applyPending, withDeep:=deepSurface IsNot Nothing,
                                                                                   refuseUnreadable:=refuses),
                                           PreviewImageCache.GetCopy(path, $"raw=False;pending={applyPending}", cacheGeneration,
-                                              Function() ImageProcessor.DecodeDevelopedForOutput(path, Not ImageProcessor.HasUndevelopedSource(path), applyPending))),
+                                              Function() ImageProcessor.DecodeDevelopedForDisplay(path, Not ImageProcessor.HasUndevelopedSource(path), applyPending))),
                               sourceDeepGuard = ImageProcessor.DeepGuard(source)
                             If source Is Nothing Then
                                 DiagnosticLogService.LogAlways("Collage", $"Nicht dekodierbar, Kachel bleibt leer: {path}")

@@ -122,6 +122,10 @@
   phones, failed in this case; they are now developed. So are RAW files whose embedded preview is very small, instead of
   coming out as a tiny picture.
 
+- **Canon CR3 files come out in full size without developing.** With *Develop unedited RAWs in batch runs* switched off,
+  exports, *Resize image* and uploads used a small preview of 1620 x 1080 pixels, although most of these files also
+  contain one in full size. FerrumPix now uses the largest usable preview.
+
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
 
