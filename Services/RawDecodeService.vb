@@ -6897,10 +6897,9 @@ Namespace Services
         ''' Stufe spaeter: R5 Mark II bei 800 statt 400, RP bei 12800 statt 6400 (Kopien mit geaenderter
         ''' EXIF-ISO). Pentax' Lichterkorrektur verschiebt die Schwelle nicht (KP, ebenso gemessen).</para>
         '''
-        ''' <para>EOS 40D UND A7R IV gleichen hier aus, dass ihr WEISSPUNKT mit der ISO springt, unserer oder
-        ''' der des Referenzprogramms. Der Weisspunkt selbst bleibt: die 40D klemmt bei ISO 100 und 200 bei
-        ''' 13825 und bei ISO 400 bei 16224, beides steht richtig da, und ein tieferer schnitte Zeichnung
-        ''' ab. Eine umgewandelte DNG bringt den Weisspunkt des Referenzprogramms schon mit; wo das etwas
+        ''' <para>DIE A7R IV gleicht hier aus, dass der WEISSPUNKT des Referenzprogramms bei ISO 160 springt.
+        ''' Unserer bleibt: ob der Sensor dort frueher klemmt, zeigt keine Aufnahme, und ein tieferer koennte
+        ''' Zeichnung abschneiden. Eine umgewandelte DNG bringt den Weisspunkt des Referenzprogramms schon mit; wo das etwas
         ''' aendert, gelten fuer sie (<paramref name="converted"/>) eigene Stufen.</para></summary>
         Private Shared Function IsoStepStops(path As String,
                                              ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
