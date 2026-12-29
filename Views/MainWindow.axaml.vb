@@ -117,6 +117,7 @@ Namespace Views
             AddHandler PointerPressed, AddressOf OnWindowPointerPressed
             ' Das Anmeldefenster: Zeit ohne Eingabe (MainWindowLock.vb).
             InstallAppLockHooks()
+            InstallDeleteKeyHooks()
             WireWindowChrome()
         End Sub
 
@@ -1359,6 +1360,8 @@ Namespace Views
                 If HandleLockedKey(vm, e) Then Return
                 ' STRG+L sperrt in jedem Modus, auch wenn ein Dialog offen ist; er wartet darunter.
                 If HandleLockShortcut(vm, e) Then Return
+                ' Vor jedem anderen Zweig: eine gehaltene ENTF-Taste loescht nur einmal.
+                If SwallowsHeldDelete(vm, e) Then Return
 
                 ' Waehrend ein Modell geladen oder ein Download abgebrochen wird, erreicht KEINE Taste
                 ' die Ansichten: hinter der Anzeige startete sonst STRG+R einen zweiten Ablauf, und X
@@ -1635,13 +1638,7 @@ Namespace Views
                 ' gemeldet - die Regel selbst war da laengst richtig, sie wurde nur nie gefragt).
                 '
                 ' WAS die Taste bedeutet, steht weiterhin an einer einzigen Stelle im ViewModel.
-                ' Ein Eingabefeld behaelt sie: dort loescht sie Zeichen.
-                If e.Key = Key.Delete AndAlso vm.CurrentMode = AppMode.Editor AndAlso
-                   vm.Editor IsNot Nothing AndAlso Not PlatformShortcutService.IsInputFieldSource(e.Source) Then
-                    vm.Editor.ApplyDeleteShortcut()
-                    e.Handled = True
-                    Return
-                End If
+                If HandleEditorDelete(vm, e) Then Return
 
                 ' F1 zeigt die Tastenkuerzel, in jedem Modus und auch im Vollbild - aus demselben
                 ' Grund wie F11 darunter hier oben im Tunnel.
