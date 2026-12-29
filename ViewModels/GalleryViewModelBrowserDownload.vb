@@ -41,7 +41,8 @@ Namespace ViewModels
 
             ''' <summary>Keine Katalogdaten fuer eine Datei, die nur bis zum Download liegt.</summary>
             Public Shared ReadOnly Property NoMetaCopy As CatalogMetaCopyOptions =
-                New CatalogMetaCopyOptions With {.CopyRating = False, .CopyFavorite = False, .CopyColorLabel = False, .CopyKeywords = False}
+                New CatalogMetaCopyOptions With {.CopyRating = False, .CopyFavorite = False, .CopyColorLabel = False,
+                                                  .CopyPickState = False, .CopyKeywords = False}
 
             ''' <summary>Bietet an, was entstanden ist, und gibt den Ordner an das Angebot ab; ohne
             ''' Ergebnis wird er geloescht.</summary>

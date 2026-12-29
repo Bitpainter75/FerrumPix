@@ -55,6 +55,13 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
+- **Kept and rejected marks travel into new files.** The new button *Pick mark* under *Carry over* takes them along when
+  you export, convert, resize, add a watermark, apply adjustments or use *Save as*. It is on by default and remembers its
+  setting like the other buttons.
+
+- **A note when the filter hides everything.** If a folder contains pictures but none of them match the filter, the
+  gallery now says so and offers a button to reset all filters.
+
 - **Clean edges around cut-out subjects.** Clarity, structure, sharpening, noise reduction and haze no longer leave a
   light or dark rim where a picture or an object becomes transparent. Dust and scratches stay on the subject instead of
   also appearing beside it. Edits you have already saved keep their look.
@@ -199,6 +206,9 @@
 
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
+
+- **Removed rejections stay removed.** Some programs store "rejected" as a rating of -1. Removing the mark in FerrumPix
+  left that rating in the file, and the picture came back as rejected.
 
 - **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
   with an unedited thumbnail or without its edited mark.

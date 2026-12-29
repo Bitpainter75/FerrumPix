@@ -15992,4 +15992,10 @@
   <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
     <value>각 이미지의 가운데에서 비율에 맞는 가장 큰 영역을 잘라냅니다. 세로 또는 가로 방향은 이미지를 따릅니다.</value>
   </data>
+  <data name="Behalten_oder_Verworfen_in_die_neue_Datei_berneh_3ab74d69" xml:space="preserve">
+    <value>유지 또는 거부됨 표시를 새 파일로 가져가기</value>
+  </data>
+  <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
+    <value>필터가 모든 이미지를 숨기고 있습니다</value>
+  </data>
 </root>

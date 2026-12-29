@@ -194,13 +194,15 @@ Namespace ViewModels
         Public Property CopyRating As Boolean = True
         Public Property CopyFavorite As Boolean = True
         Public Property CopyColorLabel As Boolean = True
+        Public Property CopyPickState As Boolean = True
         Public Property CopyKeywords As Boolean = True
 
         Public ReadOnly Property MetaCopy As CatalogMetaCopyOptions
             Get
                 Return New CatalogMetaCopyOptions With {
                     .CopyRating = CopyRating, .CopyFavorite = CopyFavorite,
-                    .CopyColorLabel = CopyColorLabel, .CopyKeywords = CopyKeywords}
+                    .CopyColorLabel = CopyColorLabel, .CopyPickState = CopyPickState,
+                    .CopyKeywords = CopyKeywords}
             End Get
         End Property
 
@@ -274,6 +276,7 @@ Namespace ViewModels
         Public Property CopyRating As Boolean = True
         Public Property CopyFavorite As Boolean = True
         Public Property CopyColorLabel As Boolean = True
+        Public Property CopyPickState As Boolean = True
         Public Property CopyKeywords As Boolean = True
     End Class
 
@@ -321,6 +324,7 @@ Namespace ViewModels
         Public Property CopyRating As Boolean = True
         Public Property CopyFavorite As Boolean = True
         Public Property CopyColorLabel As Boolean = True
+        Public Property CopyPickState As Boolean = True
         Public Property CopyKeywords As Boolean = True
 
         ''' <summary>Dateinamen-Muster für die Zieldateien (leer = Originalname behalten).</summary>
@@ -332,6 +336,7 @@ Namespace ViewModels
                     .CopyRating = CopyRating,
                     .CopyFavorite = CopyFavorite,
                     .CopyColorLabel = CopyColorLabel,
+                    .CopyPickState = CopyPickState,
                     .CopyKeywords = CopyKeywords
                 }
             End Get
@@ -379,6 +384,7 @@ Namespace ViewModels
         Public Property CopyRating As Boolean = True
         Public Property CopyFavorite As Boolean = True
         Public Property CopyColorLabel As Boolean = True
+        Public Property CopyPickState As Boolean = True
         Public Property CopyKeywords As Boolean = True
 
         Public ReadOnly Property MetaCopy As CatalogMetaCopyOptions
@@ -387,6 +393,7 @@ Namespace ViewModels
                     .CopyRating = CopyRating,
                     .CopyFavorite = CopyFavorite,
                     .CopyColorLabel = CopyColorLabel,
+                    .CopyPickState = CopyPickState,
                     .CopyKeywords = CopyKeywords
                 }
             End Get

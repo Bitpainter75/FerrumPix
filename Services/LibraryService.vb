@@ -838,7 +838,7 @@ Namespace Services
             End Using
         End Function
 
-        ''' <summary>Übernimmt Bewertung, Favorit, Farbetikett und Stichworte eines Eintrags auf
+        ''' <summary>Übernimmt Bewertung, Favorit, Farbetikett, Markierung und Stichworte eines Eintrags auf
         ''' eine NEUE Datei - für „Speichern unter" und „Konvertieren nach":
         ''' das Katalog-Wissen wandert zur Kopie mit, das Original behält seins.
         ''' Die Flags kommen aus den Einzeloptionen des Speichern-unter-/Konvertieren-Dialogs.</summary>
@@ -846,7 +846,8 @@ Namespace Services
                                  Optional copyRating As Boolean = True,
                                  Optional copyFavorite As Boolean = True,
                                  Optional copyColorLabel As Boolean = True,
-                                 Optional copyKeywords As Boolean = True)
+                                 Optional copyKeywords As Boolean = True,
+                                 Optional copyPickState As Boolean = True)
             If String.IsNullOrWhiteSpace(sourcePath) OrElse String.IsNullOrWhiteSpace(targetPath) Then Return
             If String.Equals(sourcePath, targetPath, PathIdentity.Comparison) Then Return
             Try
@@ -858,6 +859,10 @@ Namespace Services
                 If copyColorLabel Then
                     Dim label = GetColorLabel(sourcePath)
                     If Not String.IsNullOrEmpty(label) Then SetColorLabelForMany({targetPath}, label)
+                End If
+                If copyPickState Then
+                    Dim pick = GetPickState(sourcePath)
+                    If pick <> 0 Then SetPickStateForMany({targetPath}, pick)
                 End If
                 If copyKeywords Then
                     Dim tags = GetTags(sourcePath)

@@ -2118,6 +2118,18 @@
         <Setter Property="Padding" Value="0"/>
         <Setter Property="BoxShadow" Value="0 4 16 0 #80000000"/>
     </Style>
+    <!-- DER FILTER BLENDET ALLES AUS: mittig in der leeren Galerie, mit Unterordnern unten und dort
+         ueber der Leiste der Offline-Ansicht. -->
+    <Style Selector="Border.filter-hint">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="16"/>
+    </Style>
+    <Style Selector="Border.filter-hint.low">
+        <Setter Property="VerticalAlignment" Value="Bottom"/>
+    </Style>
+    <Style Selector="Border.filter-hint.low.offline">
+        <Setter Property="Margin" Value="16,0,16,72"/>
+    </Style>
     <Style Selector="Button.stack-focus-click">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
