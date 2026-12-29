@@ -77,6 +77,10 @@
 - **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
   many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.
 
+- **Single shots match the reference when merging.** In the workspace for HDR and panorama, a shot shown on its own and
+  the difference view barely evened out the exposure of the shots. They now appear as bright as the reference shot, and
+  so do the layers exported as PSD or TIFF.
+
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 
