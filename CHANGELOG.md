@@ -102,8 +102,14 @@
 - **The white balance list shows what applies.** After pasting, applying a preset, undo, redo and reopening, it could say
   *As shot* although the picture had another white balance. It now names the matching setting, otherwise *Custom*.
 
-- **Presets with a relative white balance work the same for several pictures as in the editor.** Applied to RAW files that
-  already had their own white balance, in the gallery or during an export, both were mixed.
+- **XMP presets give the same result everywhere.** In the editor, a preset switched off the exposure stored in a RAW, the
+  color calibration of its camera and the default sharpening and noise reduction, which could make the picture much too
+  dark. What a preset does not mention now stays as it was when you opened the picture, and its exposure is added to the
+  one stored in the file. A white balance in Kelvin is now exact for several RAW files too, in the gallery and during an
+  export, and a preset with only a tint works in the editor. Pictures you have already edited stay as they are.
+
+- **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
+  that could not be saved.
 
 - **New HDR pictures follow the editor.** The automatic settings of an HDR picture from RAW files still calculated
   highlights and shadows the way older versions did. They now use the same calculation as the sliders in the editor, so

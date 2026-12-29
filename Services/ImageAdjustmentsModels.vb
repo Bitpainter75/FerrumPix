@@ -2764,7 +2764,7 @@ Namespace Services
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple", "ForeignMasksSkipped",
-            "UnknownFields", "StartValueFields",
+            "UnknownFields", "StartValueFields", "ExposureOnStartValue", "KelvinHasRelativeForm",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
             "BakedOperations", "BakedOperationsApplied",
@@ -3768,6 +3768,19 @@ Namespace Services
         <System.Text.Json.Serialization.JsonIgnore(Condition:=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
         Public Property StartValueFields As List(Of String)
 
+        ''' <summary>Nur im Look eines XMP-Presets (XmpPresetService.LoadBatchLook): seine Belichtung kommt
+        ''' auf den Startwert des Zielbilds obendrauf, statt ihn zu ersetzen (AdjustmentTransfer). Nie
+        ''' gespeichert, nie im Rezept eines Bildes.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property ExposureOnStartValue As Boolean
+
+        ''' <summary>Nur im Look eines XMP-Presets mit Kelvin-Zahl (XmpPresetService.LoadBatchLook): er
+        ''' traegt den Weissabgleich in beiden Formen, Kelvin und Toenung fuer eine RAW mit
+        ''' Aufnahme-Weisspunkt, Temperatur und Toenung fuer jedes andere Bild. Das Ziel entscheidet
+        ''' (AdjustmentTransfer). Nie gespeichert, nie im Rezept eines Bildes.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property KelvinHasRelativeForm As Boolean
+
         ''' <summary>Die Felder eines Rezepts, die DIESE Fassung nicht kennt, so wie sie in der Datei
         ''' standen. Sie stammen aus einer neueren Fassung (zweiter Rechner, Freigabe, Flathub-Paket
         ''' hinter dem eigenen) und werden beim Schreiben unveraendert zurueckgeschrieben. Ohne sie
@@ -3783,6 +3796,8 @@ Namespace Services
                 .UnknownFields = If(UnknownFields Is Nothing, Nothing,
                                     New Dictionary(Of String, System.Text.Json.JsonElement)(UnknownFields, StringComparer.Ordinal)),
                 .StartValueFields = If(StartValueFields Is Nothing, Nothing, New List(Of String)(StartValueFields)),
+                .ExposureOnStartValue = ExposureOnStartValue,
+                .KelvinHasRelativeForm = KelvinHasRelativeForm,
                 .Exposure = Exposure,
                 .SourceWidthPixels = SourceWidthPixels,
                 .SourceHeightPixels = SourceHeightPixels,

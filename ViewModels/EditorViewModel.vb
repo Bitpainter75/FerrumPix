@@ -36564,6 +36564,7 @@ Namespace ViewModels
                 ' Der Stand VOR dem Preset, fuer die Preset-Staerke (nach PushUndo: das beendet eine
                 ' laufende Staerke des vorigen Presets).
                 Dim beforePreset = GetCurrentAdjustments()
+                FitXmpPresetToImage(look, xmpPath)
                 _suppressUndoCapture = True
                 Dim profileNotice = ""
                 Dim masksLeftOut = ""
@@ -36610,6 +36611,26 @@ Namespace ViewModels
             Catch ex As Exception
                 StatusText = LocalizationService.T("XMP-Preset konnte nicht geladen werden: ") & ex.Message
             End Try
+        End Sub
+
+        ''' <summary>Startwerte, Belichtung und Weissabgleich eines XMP-Presets fuer das offene Bild, nach
+        ''' derselben Regel wie Galerie, Stapel und Export (AdjustmentTransfer.FitPresetToImage). Zeigen
+        ''' die Regler auf ein Objekt oder eine Auswahl, sind die Startwerte neutral: sie gehoeren der
+        ''' Datei (wie ExposureStartValue).</summary>
+        Private Sub FitXmpPresetToImage(look As ImageAdjustments, xmpPath As String)
+            Dim fitted = XmpPresetService.LoadBatchLook(xmpPath)
+            If fitted Is Nothing Then Return
+            look.WhiteBalanceKelvin = fitted.WhiteBalanceKelvin
+            look.WhiteBalanceKelvinTint = fitted.WhiteBalanceKelvinTint
+            look.Temperature = fitted.Temperature
+            look.Tint = fitted.Tint
+            look.KelvinHasRelativeForm = fitted.KelvinHasRelativeForm
+            Dim start = If(IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive(), New ImageAdjustments(),
+                           AdjustmentTransfer.StartValuesOf(RenderSourcePath, ImageNegativeEnabled(), _chdkDevelopmentVersion, _cameraProfile))
+            AdjustmentTransfer.FitPresetToImage(look, New ImageAdjustments With {
+                .WhiteBalanceModel = _whiteBalanceModel,
+                .WhiteBalanceAnchorX = _whiteBalanceAnchorX,
+                .WhiteBalanceAnchorY = _whiteBalanceAnchorY}, start)
         End Sub
 
         ''' <summary>Ein XMP-Preset mit Feldliste (XmpPresetWriter): derselbe Schritt wie beim
@@ -37207,9 +37228,10 @@ Namespace ViewModels
                 ' alten Verstaerkung und ist offen, die Richtung stimmt.
                 ' Mit Kelvin-Zahl ist die Tönung absolut und setzt auf die der Aufnahme auf; ohne
                 ' bleibt sie ein Versatz zur Aufnahme (ImageProcessor.ClaimedWhitePointOf).
+                ' Ein XMP-Preset bringt sie schon in dieser Form mit (AdjustmentTransfer.FitPresetToImage).
                 If look.Temperature = 0.0F Then
                     _whiteBalanceKelvin = 0.0
-                    _whiteBalanceKelvinTint = look.Tint
+                    _whiteBalanceKelvinTint = If(look.WhiteBalanceKelvinTint <> 0.0, look.WhiteBalanceKelvinTint, look.Tint)
                 Else
                     _whiteBalanceKelvin = MiredShiftToKelvin(look.Temperature)
                     _whiteBalanceKelvinTint = CaptureTint() + look.Tint

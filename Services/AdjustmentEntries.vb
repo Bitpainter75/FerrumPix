@@ -292,6 +292,9 @@ Namespace Services
             If recipe Is Nothing Then Return result
             ' Der Vermerk der Startwerte geht mit (AdjustmentTransfer).
             If recipe.StartValueFields IsNot Nothing Then result.StartValueFields = New List(Of String)(recipe.StartValueFields)
+            ' Ebenso, wie ein XMP-Preset Belichtung und Weissabgleich meint.
+            result.ExposureOnStartValue = recipe.ExposureOnStartValue
+            result.KelvinHasRelativeForm = recipe.KelvinHasRelativeForm
             Dim chosen = ToSet(entries)
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
