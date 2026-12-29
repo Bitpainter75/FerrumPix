@@ -282,7 +282,8 @@
   it now takes back the drag first.
 
 - **The mask of a group moves with the group.** Moving, resizing, rotating or flipping a group left its mask where it
-  was, also in groups from Photoshop and Affinity files. The mask of a single object now also follows it
+  was, also in groups from Photoshop and Affinity files. If only part of the group moves because other members are
+  locked, the mask stays. The mask of a single object now also follows it
   correctly in a rotated, flipped or straightened picture.
 
 - **Flipping several objects at once mirrors what you see.** With several objects or a group selected, tilted objects kept
