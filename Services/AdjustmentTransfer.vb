@@ -32,9 +32,17 @@ Namespace Services
     ''' "wie aufgenommen" zu einem verschobenen Bild. Kelvin auf ein Bild ohne Aufnahme-Weisspunkt hat
     ''' dort keine Bedeutung und bleibt weg, mit Vermerk im Ergebnis.
     '''
+    ''' EIN XMP-PRESET (XmpPresetService.LoadBatchLook) gehoert zu keinem Bild. Was es nicht nennt,
+    ''' laesst den Startwert der Aufnahme stehen; eine Belichtung kommt auf ihn obendrauf, immer auf den
+    ''' Startwert und nie auf den Stand des Reglers, sonst zaehlte sie beim zweiten Anwenden doppelt.
+    ''' Seine Kelvin-Zahl gilt an einer RAW, wie sie ist, an jedem anderen Bild als Versatz. Der Stapel
+    ''' legt es auf (<see cref="Overlay"/>), der Editor wechselt den ganzen Look
+    ''' (<see cref="FitPresetToImage"/>).
+    '''
     ''' NICHT HIERHER gehoert alles am SELBEN Bild (Verlauf, Varianten, Oeffnen, Zuruecksetzen,
-    ''' Masken) und kein Look, der nicht von einem Bild kommt (XMP-Preset, eingebauter Look, LUT):
-    ''' er traegt kein StartValueFields und geht unveraendert durch.</summary>
+    ''' Masken) und kein Look ohne Bild und ohne Preset (eingebauter Look, LUT): er traegt kein
+    ''' StartValueFields und geht unveraendert durch. Ebenso die Entwicklung aus einer
+    ''' XMP-Beistelldatei: sie ist das Rezept ihres Bildes (RawSidecarService).</summary>
     Public NotInheritable Class AdjustmentTransfer
 
         Private Sub New()
@@ -193,8 +201,18 @@ Namespace Services
             End If
             Dim own = look.Clone()
             SetStartValues(own, New ImageAdjustments())
+            Dim setsExposure = own.ExposureOnStartValue AndAlso own.Exposure <> 0.0F
+            If setsExposure AndAlso developsRaw Then
+                RaiseExposureFrom(own, StartValuesOf(path, target.NegativeEnabled, target.ChdkDevelopmentVersion, target.CameraProfile))
+            End If
             Dim converted = AdaptWhiteBalance(own, target, path, developsRaw, outcome)
             target.MergeNonDefaultPixelAdjustmentsFrom(own)
+            If setsExposure AndAlso own.Exposure = 0.0F Then
+                ' Startwert und Preset heben sich auf: die Null ist gemeint und kein Neutralwert.
+                target.Exposure = 0.0F
+                target.ExposureShapeVersion = 0
+                target.ToneRuleVersion = 0
+            End If
             If converted Then
                 ' Der Weissabgleich ist EINE Angabe: eine umgerechnete Null ist gemeint und darf nicht
                 ' als Neutralwert uebergangen werden, sonst bliebe die halbe des Ziels stehen.
@@ -205,6 +223,44 @@ Namespace Services
             End If
             Return outcome
         End Function
+
+        ''' <summary>Macht aus dem Look eines XMP-Presets den ganzen Look fuer ein Bild, wie der Editor ihn
+        ''' setzt: Regler, die das Preset nicht nennt, stehen auf dem Startwert der Aufnahme, die
+        ''' Belichtung kommt auf ihn obendrauf, der Weissabgleich steht in der Form des Bildes. Dieselben
+        ''' Werte, die <see cref="Overlay"/> einem Bild ohne Bearbeitung gibt.</summary>
+        ''' <param name="look">Aus XmpPresetService.LoadBatchLook; wird veraendert.</param>
+        ''' <param name="target">Das Rezept des Bildes, nur gelesen.</param>
+        ''' <param name="start">Die Startwerte des Bildes (<see cref="StartValuesOf"/>), nur gelesen.</param>
+        Public Shared Sub FitPresetToImage(look As ImageAdjustments, target As ImageAdjustments, start As ImageAdjustments)
+            If look Is Nothing OrElse target Is Nothing OrElse start Is Nothing Then Return
+            RaiseExposureFrom(look, start, unsetToo:=True)
+            Dim neutral As New ImageAdjustments()
+            look.StartValueFields = StartFields.Where(
+                Function(name) name <> NameOf(ImageAdjustments.Exposure) AndAlso
+                               Equals(StartProperties(name).GetValue(look), StartProperties(name).GetValue(neutral))).ToList()
+            SetStartValues(look, start)
+            look.StartValueFields = New List(Of String)()
+            ' Der Editor hat den Weisspunkt der Aufnahme beim Oeffnen eingetragen; hier wird keiner gesucht.
+            AdaptWhiteBalance(look, target, Nothing, developsRaw:=False, New AdjustmentTransferOutcome())
+        End Sub
+
+        ''' <summary>Setzt die Belichtung eines XMP-Presets auf den Startwert der Aufnahme obendrauf,
+        ''' begrenzt auf den Bereich des Reglers, in der aktuellen Fassung.</summary>
+        ''' <param name="unsetToo">Auch ohne Belichtung im Preset: dann ist es der Startwert selbst.</param>
+        Private Shared Sub RaiseExposureFrom(look As ImageAdjustments, start As ImageAdjustments, Optional unsetToo As Boolean = False)
+            If start.Exposure = 0.0F OrElse (look.Exposure = 0.0F AndAlso Not unsetToo) Then Return
+            Dim named = look.Exposure <> 0.0F
+            Dim toneRuleMattered = look.ToneRuleMatters()
+            Dim limit = CSng(ImageAdjustments.ExposurePointsPerStop * 5.0)
+            look.Exposure = Math.Max(-limit, Math.Min(limit, start.Exposure + look.Exposure))
+            look.ExposureShapeVersion = If(Not look.ExposureShapeMatters(), 0,
+                                           If(named, ImageAdjustments.CurrentExposureShapeVersion, start.ExposureShapeVersion))
+            If Not look.ToneRuleMatters() Then
+                look.ToneRuleVersion = 0
+            ElseIf Not toneRuleMattered Then
+                look.ToneRuleVersion = ImageAdjustments.CurrentToneRuleVersion
+            End If
+        End Sub
 
         Private Shared Function Includes(entries As IEnumerable(Of AdjustmentEntry), field As String) As Boolean
             Return entries.Any(Function(e) e.Fields.Contains(field))
@@ -247,14 +303,17 @@ Namespace Services
         ''' <summary>Bringt den Weissabgleich des Looks in die Form des Ziels. Traegt eine RAW noch
         ''' keinen Aufnahme-Weisspunkt im Rezept, wird er dafuer eingetragen, wie beim Oeffnen im
         ''' Editor (CaptureWhiteBalanceService.EnsureAnchor).</summary>
-        ''' <returns>True, wenn aus dem relativen Versatz Kelvin und Toenung wurden.</returns>
+        ''' <returns>True, wenn Kelvin und Toenung als EINE Angabe gelten, auch mit einer Null: aus einem
+        ''' relativen Versatz umgerechnet oder die Kelvin-Zahl eines XMP-Presets.</returns>
         Private Shared Function AdaptWhiteBalance(look As ImageAdjustments, target As ImageAdjustments, path As String,
                                                   developsRaw As Boolean, outcome As AdjustmentTransferOutcome) As Boolean
             Dim absolute = look.WhiteBalanceKelvin <> 0.0 OrElse look.WhiteBalanceKelvinTint <> 0.0
             Dim relative = Not absolute AndAlso (look.Temperature <> 0.0F OrElse look.Tint <> 0.0F)
             If Not absolute AndAlso Not relative Then Return False
             If Not TakesKelvin(target, path, developsRaw) Then
-                If absolute Then
+                If absolute AndAlso look.KelvinHasRelativeForm Then
+                    look.WhiteBalanceKelvin = 0.0 : look.WhiteBalanceKelvinTint = 0.0
+                ElseIf absolute Then
                     ' Ein relativer Rest daneben wirkte in der Quelle nicht (Kelvin gewinnt).
                     look.WhiteBalanceKelvin = 0.0 : look.WhiteBalanceKelvinTint = 0.0
                     look.Temperature = 0.0F : look.Tint = 0.0F
@@ -268,12 +327,13 @@ Namespace Services
                 Else
                     look.WhiteBalanceKelvin = WhiteBalanceAdaptation.MiredShiftToKelvin(
                         WhiteBalanceAdaptation.CaptureKelvinOf(target.WhiteBalanceAnchorX, target.WhiteBalanceAnchorY), look.Temperature)
-                    look.WhiteBalanceKelvinTint = WhiteBalanceAdaptation.CaptureTintOf(target.WhiteBalanceAnchorX, target.WhiteBalanceAnchorY) + look.Tint
+                    look.WhiteBalanceKelvinTint = Math.Max(-150.0, Math.Min(150.0,
+                        WhiteBalanceAdaptation.CaptureTintOf(target.WhiteBalanceAnchorX, target.WhiteBalanceAnchorY) + look.Tint))
                 End If
             End If
             look.Temperature = 0.0F
             look.Tint = 0.0F
-            Return relative
+            Return relative OrElse look.KelvinHasRelativeForm
         End Function
 
         ''' <summary>Rechnet das Ziel mit Kelvin und Toenung (EditorViewModel.HasAbsoluteWhiteBalance)?</summary>

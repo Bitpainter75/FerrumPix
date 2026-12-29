@@ -15982,4 +15982,10 @@
   <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
     <value>{0} afbeelding(en) zonder de witbalans in Kelvin: die past er niet bij.</value>
   </data>
+  <data name="Zuschneiden_auf_Seitenverh_ltnis_00628675" xml:space="preserve">
+    <value>Uitsnijden op beeldverhouding</value>
+  </data>
+  <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
+    <value>Snijdt uit het midden van elke afbeelding de grootste passende uitsnede. Staand of liggend volgt de afbeelding.</value>
+  </data>
 </root>

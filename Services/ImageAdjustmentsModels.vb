@@ -2810,7 +2810,7 @@ Namespace Services
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple", "ForeignMasksSkipped",
-            "UnknownFields", "StartValueFields",
+            "UnknownFields", "StartValueFields", "ExposureOnStartValue", "KelvinHasRelativeForm",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
             "BakedOperations", "BakedOperationsApplied",
@@ -3821,14 +3821,28 @@ Namespace Services
         ''' <summary>Nur in Ablage und eigener Vorlage: die Regler, die beim Kopieren oder Speichern auf
         ''' dem Startwert des Quellbilds standen (AdjustmentTransfer.StartFields). Beim Uebertragen
         ''' bekommt das Ziel dort seinen eigenen Startwert. Leer heisst: von einem Bild, aber nichts
-        ''' davon bekannt (Ablage oder Vorlage aus einer Fassung ohne den Vermerk). Nothing heisst: kein
-        ''' uebertragener Look, also das Rezept eines Bildes, ein XMP-Preset, ein eingebauter Look.
+        ''' davon bekannt (Ablage oder Vorlage aus einer Fassung ohne den Vermerk); ebenso ein XMP-Preset
+        ''' mit relativem Weissabgleich im Stapel (XmpPresetService.LoadBatchLook). Nothing heisst: kein
+        ''' uebertragener Look, also das Rezept eines Bildes, jedes andere Preset, ein eingebauter Look.
         '''
         ''' Geschrieben wird das Feld nur, wenn es etwas traegt; im Rezept eines Bildes steht es nie.
         ''' Eine aeltere Fassung fuehrt es als unbekanntes Feld und uebertraegt wie bisher.
         ''' Strukturell: es wandert mit keinem Look ins Ziel.</summary>
         <System.Text.Json.Serialization.JsonIgnore(Condition:=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
         Public Property StartValueFields As List(Of String)
+
+        ''' <summary>Nur im Look eines XMP-Presets (XmpPresetService.LoadBatchLook): seine Belichtung kommt
+        ''' auf den Startwert des Zielbilds obendrauf, statt ihn zu ersetzen (AdjustmentTransfer). Nie
+        ''' gespeichert, nie im Rezept eines Bildes.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property ExposureOnStartValue As Boolean
+
+        ''' <summary>Nur im Look eines XMP-Presets mit Kelvin-Zahl (XmpPresetService.LoadBatchLook): er
+        ''' traegt den Weissabgleich in beiden Formen, Kelvin und Toenung fuer eine RAW mit
+        ''' Aufnahme-Weisspunkt, Temperatur und Toenung fuer jedes andere Bild. Das Ziel entscheidet
+        ''' (AdjustmentTransfer). Nie gespeichert, nie im Rezept eines Bildes.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property KelvinHasRelativeForm As Boolean
 
         ''' <summary>Die Felder eines Rezepts, die DIESE Fassung nicht kennt, so wie sie in der Datei
         ''' standen. Sie stammen aus einer neueren Fassung (zweiter Rechner, Freigabe, Flathub-Paket
@@ -3845,6 +3859,8 @@ Namespace Services
                 .UnknownFields = If(UnknownFields Is Nothing, Nothing,
                                     New Dictionary(Of String, System.Text.Json.JsonElement)(UnknownFields, StringComparer.Ordinal)),
                 .StartValueFields = If(StartValueFields Is Nothing, Nothing, New List(Of String)(StartValueFields)),
+                .ExposureOnStartValue = ExposureOnStartValue,
+                .KelvinHasRelativeForm = KelvinHasRelativeForm,
                 .Exposure = Exposure,
                 .SourceWidthPixels = SourceWidthPixels,
                 .SourceHeightPixels = SourceHeightPixels,

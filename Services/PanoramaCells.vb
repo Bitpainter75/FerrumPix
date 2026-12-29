@@ -19,7 +19,8 @@ Namespace Services
             Public Top As Integer
             Public Width As Integer
             Public Height As Integer
-            ''' <summary>Lineares Licht, drei Werte je Zelle, wie die Datei es liefert.</summary>
+            ''' <summary>Lineares Licht, drei Werte je Zelle, wie die Datei es liefert; die Karten je Kanal
+            ''' (<see cref="PanoramaLens.PlaneGainsAt"/>) sind eingerechnet.</summary>
             Public Values As Single()
             ''' <summary>0 ausserhalb der Aufnahme, 1 darin, 2 darin und am Anschlag.</summary>
             Public State As Byte()
@@ -93,6 +94,13 @@ Namespace Services
                             layer.Values(i * 3 + k) = CSng((thumbnail.Pixels(a * 3 + k) * (1 - tx) + thumbnail.Pixels(b * 3 + k) * tx) * (1 - ty) +
                                                            (thumbnail.Pixels(c * 3 + k) * (1 - tx) + thumbnail.Pixels(d * 3 + k) * tx) * ty)
                         Next
+                        If lens.HasPlaneGains Then
+                            Dim red = 1.0F, green = 1.0F, blue = 1.0F
+                            lens.PlaneGainsAt(p.X, p.Y, red, green, blue)
+                            layer.Values(i * 3) *= red
+                            layer.Values(i * 3 + 1) *= green
+                            layer.Values(i * 3 + 2) *= blue
+                        End If
                         layer.State(i) = If((thumbnail.Clipped(a) Or thumbnail.Clipped(b) Or thumbnail.Clipped(c) Or thumbnail.Clipped(d)) <> 0, CByte(2), CByte(1))
                         layer.RadiusSquared(i) = CSng(lens.RadiusSquared(p.X, p.Y))
                         layer.Reach(i) = CSng(Math.Max(Math.Abs(2.0 * p.X / (camera.Width - 1) - 1.0), Math.Abs(2.0 * p.Y / (camera.Height - 1) - 1.0)))

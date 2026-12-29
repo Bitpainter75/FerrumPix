@@ -2769,6 +2769,7 @@ Namespace ViewModels
                 _whiteBalanceKelvin = values(9)
                 _whiteBalanceKelvinTint = values(10)
             End If
+            ShowWhiteBalanceName()
             RaiseLightPropertiesChanged()
             Me.RaisePropertyChanged(NameOf(Vibrance))
             Me.RaisePropertyChanged(NameOf(Temperature))
@@ -2863,6 +2864,7 @@ Namespace ViewModels
                     Temperature = measured.Temperature
                     Tint = measured.Tint
                 End If
+                ShowWhiteBalanceName()
             Finally
                 _suppressUndoCapture = False
             End Try
@@ -7345,6 +7347,54 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' Die Beleuchtungsarten der Weissabgleich-Liste bei einem Bild mit Aufnahme-Weisspunkt, in
+        ''' Kelvin auf der Tageslichtkurve (Toenung 0).
+        Private Shared ReadOnly WhiteBalanceKelvinPresets As (Name As String, Kelvin As Double)() = {
+            ("Tageslicht", 5500.0), ("Bewölkt", 6500.0), ("Schatten", 7500.0),
+            ("Glühlampe", 2850.0), ("Leuchtstoff", 3800.0), ("Blitz", 5500.0)}
+
+        ''' Dieselben als relativer Versatz, bei jedem anderen Bild. "Automatisch" schreibt ihn auch
+        ''' bei einem Bild mit Aufnahme-Weisspunkt.
+        Private Shared ReadOnly WhiteBalanceShiftPresets As (Name As String, Temperature As Double, Tint As Double)() = {
+            ("Automatisch", 6.0, 0.0), ("Tageslicht", 8.0, 0.0), ("Bewölkt", 18.0, 2.0), ("Schatten", 28.0, 4.0),
+            ("Glühlampe", -28.0, -2.0), ("Leuchtstoff", -12.0, 8.0), ("Blitz", 10.0, 1.0)}
+
+        ''' <summary>Der Eintrag der Weissabgleich-Liste, der zu den Werten des Bildes gehoert: "Wie
+        ''' Aufnahme" nur, wenn nichts davon wegfuehrt, eine Beleuchtungsart bei genau ihren Zahlen,
+        ''' sonst "Benutzerdefiniert". Zwei Arten tragen dieselbe Zahl (Tageslicht und Blitz, 5500 K):
+        ''' dann bleibt die, die schon dasteht.</summary>
+        Private Function WhiteBalanceNameForValues() As String
+            Dim same = Function(a As Double, b As Double) Math.Abs(a - b) < 0.0001
+            Dim names As New List(Of String)()
+            If HasAbsoluteWhiteBalance AndAlso _whiteBalanceKelvin >= WhiteBalanceAdaptation.MinKelvin Then
+                Dim pair = WhiteBalanceAdaptation.RecipePairOf(_whiteBalanceAnchorX, _whiteBalanceAnchorY,
+                                                               _whiteBalanceKelvin, _whiteBalanceKelvinTint)
+                If pair.Kelvin = 0.0 Then Return "Wie Aufnahme"
+                If same(_whiteBalanceKelvinTint, 0.0) Then
+                    names.AddRange(WhiteBalanceKelvinPresets.Where(Function(p) same(p.Kelvin, _whiteBalanceKelvin)).Select(Function(p) p.Name))
+                End If
+            ElseIf Not HasAbsoluteWhiteBalance OrElse same(_whiteBalanceKelvinTint, 0.0) Then
+                ' Kelvin und Toenung ohne Aufnahme-Weisspunkt wirken nicht und zaehlen nicht mit. Mit
+                ' ihm wirkt ein relativer Versatz nur, solange keine Kelvin-Zahl steht.
+                If same(_temperature, 0.0) AndAlso same(_tint, 0.0) Then Return "Wie Aufnahme"
+                names.AddRange(WhiteBalanceShiftPresets.
+                    Where(Function(p) same(p.Temperature, _temperature) AndAlso same(p.Tint, _tint) AndAlso
+                                      (Not HasAbsoluteWhiteBalance OrElse p.Name = "Automatisch")).Select(Function(p) p.Name))
+            End If
+            If names.Contains(_whiteBalance) Then Return _whiteBalance
+            Return If(names.FirstOrDefault(), "Benutzerdefiniert")
+        End Function
+
+        ''' <summary>Stellt die Liste auf das, was gilt, nachdem Werte geladen oder uebertragen wurden
+        ''' (Oeffnen, Verlauf, Einfuegen, Vorlage, Preset, Automatik). Setzt nur das FELD: kein
+        ''' Weissabgleich, kein Verlaufsschritt, keine Vorschau.</summary>
+        Private Sub ShowWhiteBalanceName()
+            Dim name = WhiteBalanceNameForValues()
+            If String.Equals(_whiteBalance, name, StringComparison.Ordinal) Then Return
+            _whiteBalance = name
+            Me.RaisePropertyChanged(NameOf(WhiteBalance))
+        End Sub
+
         ''' <summary>Die Auswahlliste auf „Benutzerdefiniert" stellen, weil jemand von Hand an
         ''' einem der drei Weissabgleichsregler gedreht hat.
         '''
@@ -7451,6 +7501,7 @@ Namespace ViewModels
             _whiteBalanceAnchorY = adj.WhiteBalanceAnchorY
             _whiteBalanceCamera = adj.WhiteBalanceCamera
             _whiteBalanceBakedGains = adj.WhiteBalanceBakedGains
+            ShowWhiteBalanceName()
             RaiseWhiteBalanceModeChanged()
         End Sub
 
@@ -18493,15 +18544,10 @@ Namespace ViewModels
                 ' Bild und ist ein eigener Weg (siehe ImageProcessorAutoAdjust).
                 If HasAbsoluteWhiteBalance Then
                     Dim targetKelvin As Double = -1.0
-                    Select Case value
-                        Case "Wie Aufnahme" : targetKelvin = 0.0
-                        Case "Tageslicht" : targetKelvin = 5500.0
-                        Case "Bewölkt" : targetKelvin = 6500.0
-                        Case "Schatten" : targetKelvin = 7500.0
-                        Case "Glühlampe" : targetKelvin = 2850.0
-                        Case "Leuchtstoff" : targetKelvin = 3800.0
-                        Case "Blitz" : targetKelvin = 5500.0
-                    End Select
+                    If String.Equals(value, "Wie Aufnahme", StringComparison.Ordinal) Then targetKelvin = 0.0
+                    For Each preset In WhiteBalanceKelvinPresets
+                        If String.Equals(preset.Name, value, StringComparison.Ordinal) Then targetKelvin = preset.Kelvin
+                    Next
                     If targetKelvin >= 0.0 Then
                         _whiteBalanceKelvin = targetKelvin
                         _whiteBalanceKelvinTint = 0.0
@@ -18515,29 +18561,11 @@ Namespace ViewModels
 
                 Dim targetTemperature = _temperature
                 Dim targetTint = _tint
-                Select Case value
-                    Case "Automatisch"
-                        targetTemperature = 6
-                        targetTint = 0
-                    Case "Tageslicht"
-                        targetTemperature = 8
-                        targetTint = 0
-                    Case "Bewölkt"
-                        targetTemperature = 18
-                        targetTint = 2
-                    Case "Schatten"
-                        targetTemperature = 28
-                        targetTint = 4
-                    Case "Glühlampe"
-                        targetTemperature = -28
-                        targetTint = -2
-                    Case "Leuchtstoff"
-                        targetTemperature = -12
-                        targetTint = 8
-                    Case "Blitz"
-                        targetTemperature = 10
-                        targetTint = 1
-                End Select
+                For Each preset In WhiteBalanceShiftPresets
+                    If Not String.Equals(preset.Name, value, StringComparison.Ordinal) Then Continue For
+                    targetTemperature = preset.Temperature
+                    targetTint = preset.Tint
+                Next
                 If Math.Abs(_temperature - targetTemperature) >= 0.0001 Then
                     _temperature = targetTemperature
                     Me.RaisePropertyChanged(NameOf(Temperature))
@@ -29953,6 +29981,9 @@ Namespace ViewModels
             _whiteBalanceBakedGains = If(adj.WhiteBalanceBakedGains, "")
             _whiteBalanceKelvin = adj.WhiteBalanceKelvin
             _whiteBalanceKelvinTint = adj.WhiteBalanceKelvinTint
+            ' Der gespeicherte Name (oben) entscheidet nur noch zwischen zwei gleichen Zahlen: beim
+            ' Uebertragen bleibt er der des Ziels und passte nicht mehr zu den Werten.
+            _whiteBalance = WhiteBalanceNameForValues()
             _exposure = adj.Exposure
             _sharpness = adj.Sharpness
             _sharpenRadius = adj.SharpenRadius
@@ -36543,6 +36574,7 @@ Namespace ViewModels
                 ' Der Stand VOR dem Preset, fuer die Preset-Staerke (nach PushUndo: das beendet eine
                 ' laufende Staerke des vorigen Presets).
                 Dim beforePreset = GetCurrentAdjustments()
+                FitXmpPresetToImage(look, xmpPath)
                 _suppressUndoCapture = True
                 Dim profileNotice = ""
                 Dim masksLeftOut = ""
@@ -36589,6 +36621,26 @@ Namespace ViewModels
             Catch ex As Exception
                 StatusText = LocalizationService.T("XMP-Preset konnte nicht geladen werden: ") & ex.Message
             End Try
+        End Sub
+
+        ''' <summary>Startwerte, Belichtung und Weissabgleich eines XMP-Presets fuer das offene Bild, nach
+        ''' derselben Regel wie Galerie, Stapel und Export (AdjustmentTransfer.FitPresetToImage). Zeigen
+        ''' die Regler auf ein Objekt oder eine Auswahl, sind die Startwerte neutral: sie gehoeren der
+        ''' Datei (wie ExposureStartValue).</summary>
+        Private Sub FitXmpPresetToImage(look As ImageAdjustments, xmpPath As String)
+            Dim fitted = XmpPresetService.LoadBatchLook(xmpPath)
+            If fitted Is Nothing Then Return
+            look.WhiteBalanceKelvin = fitted.WhiteBalanceKelvin
+            look.WhiteBalanceKelvinTint = fitted.WhiteBalanceKelvinTint
+            look.Temperature = fitted.Temperature
+            look.Tint = fitted.Tint
+            look.KelvinHasRelativeForm = fitted.KelvinHasRelativeForm
+            Dim start = If(IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive(), New ImageAdjustments(),
+                           AdjustmentTransfer.StartValuesOf(RenderSourcePath, ImageNegativeEnabled(), _chdkDevelopmentVersion, _cameraProfile))
+            AdjustmentTransfer.FitPresetToImage(look, New ImageAdjustments With {
+                .WhiteBalanceModel = _whiteBalanceModel,
+                .WhiteBalanceAnchorX = _whiteBalanceAnchorX,
+                .WhiteBalanceAnchorY = _whiteBalanceAnchorY}, start)
         End Sub
 
         ''' <summary>Ein XMP-Preset mit Feldliste (XmpPresetWriter): derselbe Schritt wie beim
@@ -37198,9 +37250,10 @@ Namespace ViewModels
                 ' alten Verstaerkung und ist offen, die Richtung stimmt.
                 ' Mit Kelvin-Zahl ist die Tönung absolut und setzt auf die der Aufnahme auf; ohne
                 ' bleibt sie ein Versatz zur Aufnahme (ImageProcessor.ClaimedWhitePointOf).
+                ' Ein XMP-Preset bringt sie schon in dieser Form mit (AdjustmentTransfer.FitPresetToImage).
                 If look.Temperature = 0.0F Then
                     _whiteBalanceKelvin = 0.0
-                    _whiteBalanceKelvinTint = look.Tint
+                    _whiteBalanceKelvinTint = If(look.WhiteBalanceKelvinTint <> 0.0, look.WhiteBalanceKelvinTint, look.Tint)
                 Else
                     _whiteBalanceKelvin = MiredShiftToKelvin(look.Temperature)
                     _whiteBalanceKelvinTint = CaptureTint() + look.Tint
@@ -37213,6 +37266,7 @@ Namespace ViewModels
                 _temperature = look.Temperature
                 _tint = look.Tint
             End If
+            ShowWhiteBalanceName()
             Me.RaisePropertyChanged(NameOf(Temperature))
             Me.RaisePropertyChanged(NameOf(KelvinTemperature))
             Me.RaisePropertyChanged(NameOf(Tint))

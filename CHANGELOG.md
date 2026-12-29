@@ -37,7 +37,12 @@
 
 - **Your own aspect ratios for cropping.** Add any ratio, such as 16:10 or 65:24, below the fixed buttons in the editor.
   Each one becomes a button of its own that you can use in the editor and in the viewer, and is still there after a
-  restart. Right-click a button to remove it.
+  restart. Right-click a button to remove it. The collage offers them too.
+
+- **Crop pictures to an aspect ratio during export.** Turn on *Crop to aspect ratio* in the export dialog and choose a
+  ratio, one of your own too. FerrumPix cuts the largest matching section from the center of each picture; portrait
+  pictures stay portrait. Resizing and the watermark apply to the cropped picture. Off by default, your choice is
+  remembered.
 
 - **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
   with its name and path. Search results from the whole catalog show at a glance where the pictures are. In a folder,
@@ -53,7 +58,13 @@
 - **Clean edges around cut-out subjects.** Clarity, structure, sharpening and noise reduction no longer leave a light or
   dark rim where a picture or an object becomes transparent. Edits you have already saved keep their look.
 
+- **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
+  with the 1.4x extender.
+
 ### Fixes
+
+- **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad
+  drones could come out with corners that were too dark or slightly tinted. They now look like the pictures in the editor.
 
 - **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
   you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
@@ -63,6 +74,10 @@
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
   as well.
+
+- **Pictures from cameras whose clock was never set show a useful date.** Such files carry a capture time made of
+  zeros. FerrumPix now treats an unreadable capture time as missing and uses the next best date in the file, also for
+  renaming and for importing by date. Pictures already in the catalog follow once they are read again.
 
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
   after changing the sort order or a filter could show the pictures of the folder you had just left.
@@ -81,6 +96,11 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **Resizing by percent no longer distorts pictures.** When exporting with 75%, 50% or 25%, portrait, rotated and
+  cropped pictures came out stretched, and RAW files slightly off. The size is now always taken from the finished
+  picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
+  came out smaller, even if you changed nothing.
+
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
 
@@ -97,6 +117,34 @@
 - **White balance between JPEG and RAW.** Transferred from a JPEG to a RAW, it now appears in the *Temperature* and
   *Tint* sliders of the RAW. A white balance set on a RAW cannot be used for a JPEG; FerrumPix now says so in the
   status line.
+
+- **The white balance list shows what applies.** After pasting, applying a preset, undo, redo and reopening, it could say
+  *As shot* although the picture had another white balance. It now names the matching setting, otherwise *Custom*.
+
+- **XMP presets give the same result everywhere.** In the editor, a preset switched off the exposure stored in a RAW, the
+  color calibration of its camera and the default sharpening and noise reduction, which could make the picture much too
+  dark. What a preset does not mention now stays as it was when you opened the picture, and its exposure is added to the
+  one stored in the file. A white balance in Kelvin is now exact for several RAW files too, in the gallery and during an
+  export, and a preset with only a tint works in the editor. Pictures you have already edited stay as they are.
+
+- **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
+  that could not be saved.
+
+- **New HDR pictures follow the editor.** The automatic settings of an HDR picture from RAW files still calculated
+  highlights and shadows the way older versions did. They now use the same calculation as the sliders in the editor, so
+  new HDR pictures can look a little different. If you had edited the reference photo, the picture now also starts with
+  the exposure its camera asks for, as it does without edits.
+
+- **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
+  many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.
+
+- **Single shots match the reference when merging.** In the workspace for HDR and panorama, a shot shown on its own and
+  the difference view barely evened out the exposure of the shots. They now appear as bright as the reference shot, and
+  so do the layers exported as PSD or TIFF.
+
+- **Merging respects the lens correction of the photo.** If you had switched the lens correction on for the reference
+  photo while it is off in the settings, panoramas left it out, and HDR pictures and focus stacks could miss it when the
+  camera supplies the correction itself. The photo now has priority, as in the editor.
 
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.

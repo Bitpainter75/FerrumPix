@@ -112,7 +112,7 @@ Namespace Services
             Dim frames = ordered.Select(Function(src) New HdrMergeFrame With {
                 .Path = src.Path, .ExposureSeconds = src.ExposureSeconds, .Aperture = src.Aperture, .Iso = src.Iso,
                 .Load = Function()
-                            Dim whole = RawDecodeService.TryDecodeCameraRgb(src.Path)
+                            Dim whole = RawDecodeService.DecodeCameraRgb(src.Path, throwWithoutMemory:=False, sensorLevels:=True)
                             Dim part = CenterCrop(whole, HdrCropWidth, HdrCropHeight)
                             ' Ein kleines Bild IST sein Ausschnitt und gehoert dann dem Kern.
                             If Not Object.ReferenceEquals(whole, part) Then store?.Keep(src.Path, whole)
@@ -155,7 +155,8 @@ Namespace Services
                 .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
                 .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
                 .CameraBaseOffset = image.CameraBaseOffset, .SourceLevelEv = image.SourceLevelEv,
-                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath}
+                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath,
+                .Shading = image.Shading?.Cropped(rect.Left, rect.Top)}
         End Function
 
         ''' <summary>Ein Ausschnitt aus der Mitte eines Kamera-RGB samt seinen Angaben; das ganze Bild, wenn
@@ -174,7 +175,8 @@ Namespace Services
                 .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
                 .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
                 .CameraBaseOffset = image.CameraBaseOffset, .SourceLevelEv = image.SourceLevelEv,
-                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath}
+                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath,
+                .Shading = image.Shading?.Cropped(left, top)}
         End Function
 
         ''' <summary>Entrauscht eine gelesene Aufnahme mit der Staerke der Reihe. Zurueck der Vermerk

@@ -60,6 +60,9 @@ Namespace Services
             Public BlackDeltaH As Double()
             Public BlackDeltaV As Double()
             Public White As Double = 65535
+            ''' <summary>Die Farben (0 Rot, 1 Gruen, 2 Blau) der vier Stellen des Farbfilters, Zeile fuer Zeile ab
+            ''' der ActiveArea; Nothing bei einem anderen Muster.</summary>
+            Public CfaPattern As Integer()
         End Class
 
         Private Const TagNewSubfileType As Integer = 254
@@ -67,6 +70,8 @@ Namespace Services
         Private Const TagImageLength As Integer = 257
         Private Const TagPhotometric As Integer = 262
         Private Const TagSubIfds As Integer = 330
+        Private Const TagCfaRepeatPatternDim As Integer = 33421
+        Private Const TagCfaPattern As Integer = 33422
         Private Const TagLinearizationTable As Integer = 50712
         Private Const TagBlackLevelRepeatDim As Integer = 50713
         Private Const TagBlackLevel As Integer = 50714
@@ -138,6 +143,15 @@ Namespace Services
                     If raw.TryGetValue(TagWhiteLevel, entry) Then
                         Dim white = reader.ReadNumbers(entry)
                         If white.Length > 0 AndAlso white(0) > 0 Then result.White = white(0)
+                    End If
+
+                    Dim cfaDims As TiffEntry = Nothing
+                    If raw.TryGetValue(TagCfaRepeatPatternDim, cfaDims) AndAlso raw.TryGetValue(TagCfaPattern, entry) AndAlso
+                       reader.ReadNumbers(cfaDims).SequenceEqual({2.0, 2.0}) Then
+                        Dim pattern = reader.ReadBytes(entry)
+                        If pattern IsNot Nothing AndAlso pattern.Length = 4 AndAlso pattern.All(Function(color) color <= 2) Then
+                            result.CfaPattern = pattern.Select(Function(color) CInt(color)).ToArray()
+                        End If
                     End If
 
                     For Each map In ParseOpcodeList(reader.ReadBytes(opcodeEntry))
@@ -424,6 +438,20 @@ Namespace Services
                 End If
                 Return New PlaneGainSampler(Me, w0, h0, strength)
             End Function
+
+            ''' <summary>Wie <see cref="SamplerFor"/>, auch fuer ein beliebig verkleinertes Bild der ganzen
+            ''' Aufnahme (Vorschau des Panoramas). Nothing, wenn das Seitenverhaeltnis nicht passt.</summary>
+            Friend Function SamplerForReduced(width As Integer, height As Integer, strength As Double) As PlaneGainSampler
+                If Maps.Count = 0 OrElse width < 2 OrElse height < 2 Then Return Nothing
+                Dim swap = (Flip And 4) <> 0
+                Dim w0 = If(swap, height, width), h0 = If(swap, width, height)
+                If Math.Abs(ActiveWidth / CDbl(w0) / (ActiveHeight / CDbl(h0)) - 1.0) > 0.03 Then
+                    DiagnosticLogService.LogAlways("DngGainMap.Stage3",
+                        $"Seitenverhaeltnis von {width}x{height} passt nicht zur ActiveArea {ActiveWidth}x{ActiveHeight}, Karten nicht angewandt")
+                    Return Nothing
+                End If
+                Return New PlaneGainSampler(Me, w0, h0, strength)
+            End Function
         End Class
 
         ''' <summary>Rechnet die Verstaerkung je Ebene fuer einen Bildpunkt der Ausgabe nach der Regel
@@ -451,11 +479,12 @@ Namespace Services
                 _strength = strength
             End Sub
 
-            ''' <summary>Die Verstaerkung je Ebene am Bildpunkt (x, y) der gedrehten Ausgabe, die
-            ''' Staerke der Vignettierung eingerechnet (1 + (Gain - 1) * Staerke).</summary>
-            Friend Sub GainsAt(x As Integer, y As Integer, ByRef red As Single, ByRef green As Single, ByRef blue As Single)
+            ''' <summary>Die Verstaerkung je Ebene am Bildpunkt (x, y) der gedrehten Ausgabe, auch
+            ''' zwischen zwei Bildpunkten, die Staerke der Vignettierung eingerechnet
+            ''' (1 + (Gain - 1) * Staerke).</summary>
+            Friend Sub GainsAt(x As Double, y As Double, ByRef red As Single, ByRef green As Single, ByRef blue As Single)
                 ' Zurueck in die Lage des Sensors, wie LibRaws flip_index.
-                Dim row, col As Integer
+                Dim row, col As Double
                 If (_flip And 4) <> 0 Then
                     row = x : col = y
                 Else
@@ -502,7 +531,7 @@ Namespace Services
 
         ''' <summary>Wie <see cref="Bilinear"/>, fuer eine bestimmte Kartenebene und ohne Lambda, weil
         ''' es je Bildpunkt laeuft.</summary>
-        Private Shared Function BilinearAt(map As GainMap, fv As Double, fh As Double, mapPlane As Integer) As Double
+        Friend Shared Function BilinearAt(map As GainMap, fv As Double, fh As Double, mapPlane As Integer) As Double
             Dim v0 = CInt(Math.Floor(fv)), h0 = CInt(Math.Floor(fh))
             Dim v1 = Math.Min(map.PointsV - 1, v0 + 1), h1 = Math.Min(map.PointsH - 1, h0 + 1)
             Dim tv = fv - v0, th = fh - h0
@@ -517,7 +546,7 @@ Namespace Services
         End Function
 
         ''' <summary>Stelle in der Karte als Gleitkommaindex, auf die Karte begrenzt.</summary>
-        Private Shared Function MapIndex(relative As Double, origin As Double, spacing As Double, points As Integer) As Double
+        Friend Shared Function MapIndex(relative As Double, origin As Double, spacing As Double, points As Integer) As Double
             If points <= 1 Then Return 0
             Dim index = (relative - origin) / spacing
             Return Math.Max(0.0, Math.Min(points - 1, index))

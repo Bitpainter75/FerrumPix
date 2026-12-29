@@ -49,6 +49,44 @@
             </StackPanel>
         </Border>
 
+        <!-- Vor der Bildgroesse, weil in dieser Reihenfolge gerechnet wird. Eigene Verhaeltnisse
+             werden nur beim Zuschneiden im Editor und Betrachter angelegt und entfernt. -->
+        <Border Classes="adjustment-group">
+            <StackPanel Spacing="10">
+                <CheckBox IsChecked="{Binding DialogExportUseCrop, Mode=TwoWay}"
+                          ToolTip.Tip="Schneidet aus der Mitte jedes Bildes den größten passenden Ausschnitt. Hoch oder quer richtet sich nach dem Bild.">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/crop.svg"
+                                       Width="18" Height="18" VerticalAlignment="Center"/>
+                        <TextBlock Text="Zuschneiden auf Seitenverhältnis" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </CheckBox>
+                <Border Classes="adjustment-group" IsVisible="{Binding DialogExportUseCrop}">
+                    <Grid ColumnSpacing="14" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="DialogLabelColumn"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Seitenverhältnis"
+                                   Foreground="{DynamicResource FP.Text.Secondary}"
+                                   VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" TextWrapping="Wrap"/>
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding DialogExportCropAspects}"
+                                  SelectedItem="{Binding DialogExportCropAspect}"
+                                  FontSize="{DynamicResource FP.Font.Small}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Classes="no-translate" Text="{Binding Converter={StaticResource CropAspectNameConverter}}"
+                                               VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+
         <Border Classes="adjustment-group">
             <StackPanel Spacing="10">
                 <CheckBox IsChecked="{Binding DialogExportUseResize, Mode=TwoWay}">

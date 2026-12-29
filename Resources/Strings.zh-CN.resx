@@ -15940,4 +15940,10 @@
   <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
     <value>{0} 张图片未应用以开尔文表示的白平衡：不适用于这些图片。</value>
   </data>
+  <data name="Zuschneiden_auf_Seitenverh_ltnis_00628675" xml:space="preserve">
+    <value>按宽高比裁剪</value>
+  </data>
+  <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
+    <value>从每张图像的中央裁出符合比例的最大区域。横向或纵向取决于图像。</value>
+  </data>
 </root>

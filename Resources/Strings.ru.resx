@@ -15982,4 +15982,10 @@
   <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
     <value>Снимков без баланса белого в кельвинах: {0}. Он к ним не подходит.</value>
   </data>
+  <data name="Zuschneiden_auf_Seitenverh_ltnis_00628675" xml:space="preserve">
+    <value>Кадрировать по соотношению сторон</value>
+  </data>
+  <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
+    <value>Вырезает из середины каждого изображения наибольший подходящий фрагмент. Вертикальная или горизонтальная ориентация зависит от изображения.</value>
+  </data>
 </root>

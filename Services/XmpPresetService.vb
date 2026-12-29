@@ -874,16 +874,47 @@ Namespace Services
 
         ''' <summary>Der Look fuer den Stapel der Galerie: bei einem Preset mit Feldliste nur die
         ''' gewaehlten Regler, alles andere neutral (wie eine gespeicherte Anpassung,
-        ''' AdjustmentEntries.LoadPresetLook); sonst der ganze Look wie bisher.</summary>
+        ''' AdjustmentEntries.LoadPresetLook); sonst der ganze Look wie bisher.
+        '''
+        ''' DER LOOK ENTSTEHT EINMAL FUER DIE GANZE AUSWAHL, ohne die Aufnahme des einzelnen Bildes.
+        ''' Was von ihr abhaengt, rechnet erst das Uebertragen je Bild (AdjustmentTransfer.Overlay, im
+        ''' Editor FitPresetToImage); die leere Liste der Startwerte gibt den Look dafuer frei:
+        ''' - ein relativer Weissabgleich wird an einer RAW Kelvin und Toenung;
+        ''' - eine Kelvin-Zahl steht hier in beiden Formen (KelvinHasRelativeForm): die RAW nimmt sie,
+        '''   wie sie ist, jedes andere Bild die Naeherung ueber D65;
+        ''' - die Belichtung kommt auf den Startwert der Aufnahme (ExposureOnStartValue), ausser bei
+        '''   einem Preset mit Feldliste: dort ist sie der Reglerstand der gespeicherten Anpassung.</summary>
         Public Shared Function LoadBatchLook(xmpPath As String) As ImageAdjustments
             Dim look = LoadLook(xmpPath)
             If look Is Nothing Then Return Nothing
+            look.StartValueFields = New List(Of String)()
+            AddKelvinForm(look, File.ReadAllText(xmpPath))
             Dim fields = LoadPresetFields(xmpPath)
-            If fields Is Nothing Then Return look
+            If fields Is Nothing Then
+                look.ExposureOnStartValue = True
+                Return look
+            End If
             ' Mit dem Eintrag Kameraprofil, aber ohne crs:CameraProfile stand die Quelle auf Standard.
             If AdjustmentEntries.IncludesCameraProfile(fields) AndAlso Not look.CameraProfileKnown Then look.CameraProfile = ""
             Return AdjustmentEntries.Extract(look, AdjustmentEntries.EntriesForFields(fields))
         End Function
+
+        ''' <summary>Nennt das Preset eine Kelvin-Zahl (crs:Temperature), kommt sie mit ihrer Toenung
+        ''' zusaetzlich zur relativen Form in den Look. Dieselbe Regel wie in
+        ''' <see cref="LoadLookFromText"/> fuer ein Bild mit Aufnahme-Weisspunkt: "As Shot" sperrt, und
+        ''' die Kelvin-Zahl geht vor einem Versatz.</summary>
+        Private Shared Sub AddKelvinForm(look As ImageAdjustments, rawText As String)
+            Dim values = ParseXmpValues(StripNestedCrsBlocks(rawText))
+            If GetXmpString(values, "WhiteBalance").Replace(" ", "").Equals("AsShot", StringComparison.OrdinalIgnoreCase) Then Return
+            Dim kelvin As Double
+            If Not TryGetXmpDouble(values, "Temperature", kelvin) OrElse kelvin < 1000 Then Return
+            look.WhiteBalanceKelvin = Math.Max(WhiteBalanceAdaptation.MinKelvin, Math.Min(WhiteBalanceAdaptation.MaxKelvin, kelvin))
+            Dim tintPoints As Double
+            If TryGetXmpDouble(values, "Tint", tintPoints) OrElse TryGetXmpDouble(values, "IncrementalTint", tintPoints) Then
+                look.WhiteBalanceKelvinTint = Clamp(tintPoints, -150, 150)
+            End If
+            look.KelvinHasRelativeForm = True
+        End Sub
 
         ''' <summary>Das Kuerzel, unter dem der Text den eigenen Namensraum der Presets bindet
         ''' (XmpPresetWriter.PresetNamespace); Nothing, wenn er ihn nicht nennt. Gesucht wird die

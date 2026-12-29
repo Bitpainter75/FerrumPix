@@ -735,6 +735,10 @@ Namespace Services
                     End Sub)
             End If
 
+            ' Die Abschattungskarte einer DNG: gemischt wurde in den Werten des Sensors (DngShading), hier kommt sie
+            ' einmal auf das Ergebnis, das in der Lage der Bezugsaufnahme steht.
+            reference.Shading?.Apply(sums, width, height, parallel, drawn:=valid)
+
             Dim image As New LinearDngImage With {
                 .Width = width, .Height = height, .Pixels = sums,
                 .ColorMatrix = reference.ColorMatrix, .AsShotNeutral = reference.AsShotNeutral,
@@ -743,7 +747,7 @@ Namespace Services
                 .CameraBaseOffset = reference.CameraBaseOffset, .SourceLevelEv = reference.SourceLevelEv,
                 .CameraName = reference.CameraName,
                 .MetadataSourcePath = reference.MetadataSourcePath,
-                .Origin = "hdr"}
+                .Drawn = valid, .Origin = "hdr"}
             Dim result As New HdrMergeResult With {.Image = image, .AllSaturatedPixels = allSaturated.Sum(), .ReferenceScale = referenceScale,
                                                    .CommonAreaFraction = commonCount / CDbl(pixelCount),
                                                    .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),

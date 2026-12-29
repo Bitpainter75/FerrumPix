@@ -121,7 +121,10 @@ Namespace Services
         ''' RemoveDistortion): Mitte des Bildes, Radius ueber LensDataService.NormScaleFor, die
         ''' Vignettierung durch Teilen (hoechstens drei Blenden), der Farbquerfehler durch Abtasten an
         ''' der Stelle Radius mal Faktor, die Verzeichnung rueckwaerts vom Ziel mit der Vergroesserung,
-        ''' die jede Abtastung ins Bild legt (RawDecodeService.DistortionFillScale), Lanczos-3.</summary>
+        ''' die jede Abtastung ins Bild legt (RawDecodeService.DistortionFillScale), Lanczos-3.
+        ''' Die Verstaerkungskarten einer DNG (OpcodeList3) gehoeren zur Vignettierung und wirken je
+        ''' Kanal. Wo <see cref="LinearDngImage.Drawn"/> 0 ist, steigen alle Kanaele gleich, wie bei
+        ''' <see cref="DngShading"/>.</summary>
         Friend Shared Sub ApplyLensCorrection(image As LinearDngImage, lens As LensDataService.Korrektur)
             Dim width = image.Width, height = image.Height
             Dim source = image.Pixels
@@ -131,6 +134,9 @@ Namespace Services
             Dim cornerScale = lens.CornerScale
             Dim vignette = lens.HasVignetting
             Dim fringe = lens.HasChromaticAberration
+            Dim planeGains = If(vignette AndAlso lens.GainMaps IsNot Nothing,
+                                lens.GainMaps.SamplerFor(width, height, lens.VignettingStrength), Nothing)
+            Dim drawn = image.Drawn
             If vignette OrElse fringe Then
                 Dim result(source.Length - 1) As Single
                 Parallel.For(0, height,
@@ -153,6 +159,15 @@ Namespace Services
                                 If falloff < 0.125 Then falloff = 0.125
                                 Dim gain = CSng(1.0 / falloff)
                                 r *= gain : g *= gain : b *= gain
+                                If planeGains IsNot Nothing Then
+                                    Dim gainR = 1.0F, gainG = 1.0F, gainB = 1.0F
+                                    planeGains.GainsAt(x, y, gainR, gainG, gainB)
+                                    If drawn IsNot Nothing AndAlso drawn(y * width + x) = 0 Then
+                                        gainR = gainG
+                                        gainB = gainG
+                                    End If
+                                    r *= gainR : g *= gainG : b *= gainB
+                                End If
                             End If
                             result(o) = r : result(o + 1) = g : result(o + 2) = b
                         Next

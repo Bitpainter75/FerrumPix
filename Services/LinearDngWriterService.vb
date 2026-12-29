@@ -92,10 +92,20 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Die Abschattungskarte der DNG, die noch NICHT in den Bildpunkten steckt; Nothing, wenn keine
+        ''' aussteht. Nur bei Aufnahmen fuer HDR (RawDecodeService.DecodeCameraRgb mit sensorLevels), der
+        ''' Rechenkern rechnet sie aufs Ergebnis. Der Schreiber kennt sie nicht.</summary>
+        Friend Property Shading As DngShading
+
+        ''' <summary>Je Bildpunkt 0, wo keine Aufnahme gezeichnet hat; Nothing, wenn unbekannt. Steht nur
+        ''' zwischen dem Mischen zu HDR und der Objektivkorrektur.</summary>
+        Friend Property Drawn As Byte()
+
         ''' <summary>Alle Angaben ohne die Bildpunkte, damit diese frei werden koennen.</summary>
         Friend Function WithoutPixels() As LinearDngImage
             Dim copy = CType(MemberwiseClone(), LinearDngImage)
             copy.Pixels = Nothing
+            copy.Drawn = Nothing
             copy.Keywords = New List(Of String)(Keywords)
             Return copy
         End Function
