@@ -134,7 +134,8 @@
 
 - **You are told when noise reduction fails in a batch.** If the model is missing or there is not enough memory, new files
   are still saved, and FerrumPix names the pictures that were saved without noise reduction. An original that was to be
-  overwritten stays as it is. This applies to exporting, converting and applying adjustments.
+  overwritten stays as it is. This applies to exporting, converting and applying adjustments, and also to FerrumPix
+  projects (.fpx), which batch functions do not denoise.
 
 - **Noise reduction saved with a RAW file is applied when you ask for noise reduction.** Batch functions skipped it for
   such files if you had not also chosen to include the saved steps.
