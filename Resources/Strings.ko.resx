@@ -15977,4 +15977,7 @@
   <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
     <value>저장하기에 메모리가 부족합니다. 다른 프로그램을 닫고 다시 시도하세요.</value>
   </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
 </root>

@@ -15951,4 +15951,7 @@
   <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
     <value>Der Arbeitsspeicher reicht zum Speichern nicht aus. Schließe andere Programme und versuche es noch einmal.</value>
   </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
 </root>

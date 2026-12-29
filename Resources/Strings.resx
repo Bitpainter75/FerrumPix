@@ -15952,4 +15952,7 @@
   <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
     <value>There is not enough memory to save. Close other programs and try again.</value>
   </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
 </root>

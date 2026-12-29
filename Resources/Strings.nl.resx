@@ -15973,4 +15973,7 @@
   <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
     <value>Er is niet genoeg geheugen om op te slaan. Sluit andere programma's en probeer het opnieuw.</value>
   </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
 </root>

@@ -15977,4 +15977,7 @@
   <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
     <value>Kaydetmek için bellek yetmiyor. Diğer programları kapat ve yeniden dene.</value>
   </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
 </root>

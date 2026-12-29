@@ -15931,4 +15931,7 @@
   <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
     <value>内存不足，无法保存。请关闭其他程序后重试。</value>
   </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}。{1}</value>
+  </data>
 </root>

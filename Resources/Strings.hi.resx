@@ -15977,4 +15977,7 @@
   <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
     <value>सहेजने के लिए मेमोरी पर्याप्त नहीं है। दूसरे प्रोग्राम बंद करें और फिर कोशिश करें।</value>
   </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}। {1}</value>
+  </data>
 </root>

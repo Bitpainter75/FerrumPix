@@ -18127,9 +18127,16 @@ Namespace ViewModels
             Dim recipeNotices = DrainBatchQueue(_batchRecipeNotices)
             If recipeNotices.Count > 0 Then _mainVm.ReportFileWarning(String.Join(ControlChars.Lf, recipeNotices.Take(10)))
             If BatchWasCancelled() Then
-                Return String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total) & note
+                Return JoinBatchNote(String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total), note)
             End If
-            Return String.Format(template, done, total) & note
+            Return JoinBatchNote(String.Format(template, done, total), note)
+        End Function
+
+        ''' <summary>Haengt die Zusaetze an die Schlussmeldung. Die steht allein ohne Punkt am Ende; mit
+        ''' Zusaetzen braucht sie einen, je Sprache einen anderen.</summary>
+        Private Shared Function JoinBatchNote(result As String, note As String) As String
+            If String.IsNullOrWhiteSpace(note) Then Return result
+            Return String.Format(LocalizationService.T("{0}. {1}"), result, note.Trim())
         End Function
 
         ' Was der laufende Stapel ausliess (Datei oder Schluessel einer Variante): Bearbeitung da, aber
