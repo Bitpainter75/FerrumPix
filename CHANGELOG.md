@@ -48,6 +48,10 @@
 
 ### Fixes
 
+- **Pictures from cameras whose clock was never set show a useful date.** Such files carry a capture time made of
+  zeros. FerrumPix now treats an unreadable capture time as missing and uses the next best date in the file, also for
+  renaming and for importing by date. Pictures already in the catalog follow once they are read again.
+
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
   after changing the sort order or a filter could show the pictures of the folder you had just left.
 
