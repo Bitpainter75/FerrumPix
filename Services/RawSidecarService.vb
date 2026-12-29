@@ -807,11 +807,13 @@ Namespace Services
         End Function
 
         ''' <summary>Ein Rezept so, wie es in die Datei ginge: gebackene Vorgaenge noch anzuwenden
-        ''' (siehe TryWriteCore), als JSON.</summary>
+        ''' (siehe TryWriteCore), als JSON. Ohne den Namen aus der Weissabgleich-Liste: er folgt den
+        ''' Werten, und der Editor berichtigt ihn schon beim Oeffnen. Das ist keine Aenderung.</summary>
         Private Shared Function NormalizedRecipe(adjustments As ImageAdjustments) As String
             If adjustments Is Nothing Then Return Nothing
             Dim copy = adjustments.Clone()
             copy.BakedOperationsApplied = False
+            copy.WhiteBalanceMode = "Wie Aufnahme"
             Return FpxService.SerializeAdjustments(copy)
         End Function
 

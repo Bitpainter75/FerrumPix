@@ -86,6 +86,12 @@
   *Tint* sliders of the RAW. A white balance set on a RAW cannot be used for a JPEG; FerrumPix now says so in the
   status line.
 
+- **The white balance list shows what applies.** After pasting, applying a preset, undo, redo and reopening, it could say
+  *As shot* although the picture had another white balance. It now names the matching setting, otherwise *Custom*.
+
+- **Presets with a relative white balance work the same for several pictures as in the editor.** Applied to RAW files that
+  already had their own white balance, in the gallery or during an export, both were mixed.
+
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 

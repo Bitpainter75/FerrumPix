@@ -3758,8 +3758,9 @@ Namespace Services
         ''' <summary>Nur in Ablage und eigener Vorlage: die Regler, die beim Kopieren oder Speichern auf
         ''' dem Startwert des Quellbilds standen (AdjustmentTransfer.StartFields). Beim Uebertragen
         ''' bekommt das Ziel dort seinen eigenen Startwert. Leer heisst: von einem Bild, aber nichts
-        ''' davon bekannt (Ablage oder Vorlage aus einer Fassung ohne den Vermerk). Nothing heisst: kein
-        ''' uebertragener Look, also das Rezept eines Bildes, ein XMP-Preset, ein eingebauter Look.
+        ''' davon bekannt (Ablage oder Vorlage aus einer Fassung ohne den Vermerk); ebenso ein XMP-Preset
+        ''' mit relativem Weissabgleich im Stapel (XmpPresetService.LoadBatchLook). Nothing heisst: kein
+        ''' uebertragener Look, also das Rezept eines Bildes, jedes andere Preset, ein eingebauter Look.
         '''
         ''' Geschrieben wird das Feld nur, wenn es etwas traegt; im Rezept eines Bildes steht es nie.
         ''' Eine aeltere Fassung fuehrt es als unbekanntes Feld und uebertraegt wie bisher.
