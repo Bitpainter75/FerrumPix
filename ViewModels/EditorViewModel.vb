@@ -20469,17 +20469,22 @@ Namespace ViewModels
             RaiseResetButtonStateChanged()
             NameHistoryStep(LocalizationService.T("Anpassung angewendet"))
             SchedulePreviewUpdate()
-            StatusText = String.Format(LocalizationService.T("Anpassung angewendet: {0}"), name) & WhiteBalanceDroppedNote(outcome)
+            StatusText = WithWhiteBalanceNote(String.Format(LocalizationService.T("Anpassung angewendet: {0}"), name), outcome)
             ' Die eben geplante Vorschau ueberschreibt die Zeile; der Hinweis steht danach noch da.
             _noticeAfterPreview = If(outcome.WhiteBalanceDropped, StatusText, "")
             Return True
         End Function
 
-        ''' <summary>Der Zusatz in der Statuszeile, wenn der Weissabgleich der Quelle hier nicht ankam
-        ''' (AdjustmentTransferOutcome.WhiteBalanceDropped), sonst leer.</summary>
-        Private Shared Function WhiteBalanceDroppedNote(outcome As AdjustmentTransferOutcome) As String
-            If outcome Is Nothing OrElse Not outcome.WhiteBalanceDropped Then Return ""
-            Return ". " & LocalizationService.T("Der Weißabgleich in Kelvin passt nicht zu diesem Bild und wurde nicht übernommen.")
+        ''' <summary>Haengt an die Meldung, dass der Weissabgleich der Quelle hier nicht ankam
+        ''' (AdjustmentTransferOutcome.WhiteBalanceDropped), sonst bleibt sie, wie sie ist.</summary>
+        ''' <param name="endsWithStop">Die Meldung ist schon ein Satz mit Punkt. Die uebrigen stehen
+        ''' ohne; der Trenner ist je Sprache ein anderer.</param>
+        Private Shared Function WithWhiteBalanceNote(message As String, outcome As AdjustmentTransferOutcome,
+                                                     Optional endsWithStop As Boolean = False) As String
+            If outcome Is Nothing OrElse Not outcome.WhiteBalanceDropped Then Return message
+            Dim note = LocalizationService.T("Der Weißabgleich in Kelvin passt nicht zu diesem Bild und wurde nicht übernommen.")
+            If endsWithStop Then Return message & " " & note
+            Return String.Format(LocalizationService.T("{0}. {1}"), message, note)
         End Function
 
         ''' <summary>Die Ablage als Rezept, oder Nothing, wenn sie leer oder beschaedigt ist (von
@@ -20576,9 +20581,11 @@ Namespace ViewModels
             RaiseResetButtonStateChanged()
             NameHistoryStep(LocalizationService.T("Anpassungen eingefügt"))
             SchedulePreviewUpdate()
-            StatusText = If(geometryOutcome IsNot Nothing AndAlso geometryOutcome.CropSkipped,
+            Dim cropSkipped = geometryOutcome IsNot Nothing AndAlso geometryOutcome.CropSkipped
+            Dim message = If(cropSkipped,
                             LocalizationService.T("Anpassungen eingefügt, ohne Zuschnitt: das Bild steht hoch, wo das kopierte quer stand, oder umgekehrt."),
-                            LocalizationService.T("Anpassungen eingefügt")) & WhiteBalanceDroppedNote(outcome)
+                            LocalizationService.T("Anpassungen eingefügt"))
+            StatusText = WithWhiteBalanceNote(message, outcome, endsWithStop:=cropSkipped)
             ' Die eben geplante Vorschau ueberschreibt die Zeile; der Hinweis steht danach noch da.
             _noticeAfterPreview = If(outcome.WhiteBalanceDropped, StatusText, "")
             If geometryOutcome IsNot Nothing AndAlso geometryOutcome.Applied <> GeometryTransferParts.None Then
