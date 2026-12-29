@@ -14,7 +14,8 @@ Namespace Services
     '
     ' NUR DIESE ORIGINALE, an denen gemessen ist (SourceExtensions). Eine aus einer anderen DNG umgewandelte
     ' sagt ihre Grundbelichtung nicht (IsPhoneDng), eine lineare ohne den Namen des Originals kann ein schon
-    ' tonwertkorrigiertes Bild sein, und einkanalige (Monochrome) traf die Basisstufe nicht.
+    ' tonwertkorrigiertes Bild sein, und eine mit einem Kanal kommt aus einer Schwarzweisskamera
+    ' (RawDecodeServiceMonochrome.vb).
     '
     ' DER EINGERECHNETE ABGLEICH. Bei Canon, Sony und Nikon stecken die Multiplikatoren der Kamera schon in
     ' den Daten; die DNG nennt sie in AnalogBalance, und AsShotNeutral steht auf fast 1/1/1. Die Kameraantwort

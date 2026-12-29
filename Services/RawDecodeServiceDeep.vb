@@ -62,7 +62,8 @@ Namespace Services
                 If deep Is Nothing Then
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,
                                                  halfSize:=False, modelDenoise:=modelDenoise, modelDenoiseMethod:=denoiseMethod, deep:=True,
-                                                 highlightColorVersion:=colorVersion, cameraProfile:=profile)
+                                                 highlightColorVersion:=colorVersion, cameraProfile:=profile,
+                                                 legacyMonochrome:=IsMonochromeLegacy(path, chdkVersion))
                 End If
                 If deep Is Nothing Then
                     ' Die linearen Daten liegen nicht mehr da: einmal fuellen, dann noch einmal.
@@ -75,7 +76,8 @@ Namespace Services
                     End If
                     deep = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, exposureEv,
                                                  halfSize:=False, modelDenoise:=modelDenoise, modelDenoiseMethod:=denoiseMethod, deep:=True,
-                                                 highlightColorVersion:=colorVersion, cameraProfile:=profile)
+                                                 highlightColorVersion:=colorVersion, cameraProfile:=profile,
+                                                 legacyMonochrome:=IsMonochromeLegacy(path, chdkVersion))
                 End If
                 If deep Is Nothing Then Return Nothing
                 Return WithDistortionDeep(WithSensorEdgeCrop(deep, path, lensChoice), lens)

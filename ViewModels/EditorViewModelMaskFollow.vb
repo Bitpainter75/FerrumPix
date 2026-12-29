@@ -83,9 +83,10 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Die Gruppen, die mit <paramref name="moving"/> als Ganzes wandern und eine eigene
-        ''' Maske tragen: alle freien Objekte der Gruppe samt Untergruppen sind dabei. Bewegt sich nur
-        ''' ein Teil der Gruppe, bleibt ihre Maske liegen, denn die übrigen Objekte bleiben es auch.
-        ''' Eine gesperrte Gruppe und eine mit anderen geteilte Maske bleiben ebenfalls liegen.</summary>
+        ''' Maske tragen: alle Objekte der Gruppe samt Untergruppen sind dabei und frei. Bewegt sich nur
+        ''' ein Teil der Gruppe, auch weil die übrigen gesperrt sind, bleibt ihre Maske liegen: sie gilt
+        ''' auch für die, die stehen bleiben. Eine gesperrte Gruppe und eine mit anderen geteilte Maske
+        ''' bleiben ebenfalls liegen.</summary>
         Private Function MaskedGroupsMovingWith(moving As ICollection(Of ImageAnnotation)) As List(Of AnnotationGroup)
             Dim result As New List(Of AnnotationGroup)()
             If moving Is Nothing OrElse moving.Count = 0 Then Return result
@@ -97,10 +98,10 @@ Namespace ViewModels
                    _annotations.Any(Function(a) a IsNot Nothing AndAlso String.Equals(a.MaskId, maskId, StringComparison.Ordinal)) OrElse
                    _annotationGroups.Any(Function(g) g IsNot Nothing AndAlso g.Id <> groupId AndAlso
                                              String.Equals(g.MaskId, maskId, StringComparison.Ordinal)) Then Continue For
-                Dim free = _annotations.Where(Function(a) ParticipatesInGroupTransform(a) AndAlso
-                                                  Not String.IsNullOrEmpty(a.GroupId) AndAlso
-                                                  AnnotationGroupChain(a.GroupId).Any(Function(g) g.Id = groupId)).ToList()
-                If free.Count > 0 AndAlso free.All(Function(a) moving.Contains(a)) Then result.Add(grp)
+                Dim members = _annotations.Where(Function(a) a IsNot Nothing AndAlso Not String.IsNullOrEmpty(a.GroupId) AndAlso
+                                                     AnnotationGroupChain(a.GroupId).Any(Function(g) g.Id = groupId)).ToList()
+                If members.Count > 0 AndAlso
+                   members.All(Function(a) moving.Contains(a) AndAlso ParticipatesInGroupTransform(a)) Then result.Add(grp)
             Next
             Return result
         End Function
@@ -225,7 +226,7 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Nimmt die Masken EINES Objekts bei einer Änderung über Panel oder Tasten mit: seine
-        ''' Ebenenmaske und die Maske der Gruppe, wenn es deren einziges freies Objekt ist.
+        ''' Ebenenmaske und die Maske der Gruppe, wenn es deren einziges Objekt ist.
         '''
         ''' Bei TEXT bleibt die GRÖSSE außen vor: seine Box folgt laufend dem gemessenen Textkasten,
         ''' und jeder Tastendruck skalierte sonst die Maske mit; der bewusste Zug am Rahmen läuft

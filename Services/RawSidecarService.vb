@@ -2975,12 +2975,12 @@ Namespace Services
                 Return
             End If
             ' Gebraucht werden nur Fassung und Belichtung, keine Farbfakten. Nur an einer umgewandelten
-            ' linearen DNG aendert die Fassung auch das Aufnahmeweiss: ein Anker von vorher gehoert zum
+            ' linearen DNG und einer Schwarzweisskamera aendert die Fassung auch das Aufnahmeweiss: ein Anker von vorher gehoert zum
             ' alten Weg und wird neu gelesen.
             Dim start = ImageAdjustments.ForUneditedRaw(file, withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
             adjustments.ChdkDevelopmentVersion = start.ChdkDevelopmentVersion
             adjustments.Exposure = start.Exposure
-            If RawDecodeService.IsConvertedLinearDngFile(file) AndAlso adjustments.WhiteBalanceAnchorX > 0.0 Then
+            If (RawDecodeService.IsConvertedLinearDngFile(file) OrElse RawDecodeService.IsMonochromeRawFile(file)) AndAlso adjustments.WhiteBalanceAnchorX > 0.0 Then
                 adjustments.WhiteBalanceAnchorX = 0.0
                 adjustments.WhiteBalanceAnchorY = 0.0
                 adjustments.WhiteBalanceCamera = ""

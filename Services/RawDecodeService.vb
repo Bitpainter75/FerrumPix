@@ -2592,11 +2592,13 @@ Namespace Services
             ' das Bild entwickelt; sonst passten Kelvin-Zahl und Bild nicht zueinander.
             Dim illuminant = If(IlluminantMatricesEnabled AndAlso AreUsableMultipliers(camMul),
                                 IlluminantSolution(handle, SceneMultipliers(camMul, path, chdkVersion)), Nothing)
+            ' Eine Schwarzweisskamera hat weder Matrix noch Tageslicht (RawDecodeServiceMonochrome.vb).
+            Dim monochrome = IsMonochromeInVersion(path, chdkVersion)
             Return New CameraColorFacts With {
                 .CamMul = camMul,
                 .SceneMul = SceneMultipliers(camMul, path, chdkVersion),
-                .PreMul = If(own?.DaylightMultipliers, ReadFourMultipliers(_getPreMul, handle)),
-                .RgbCam = If(own?.RgbFromCamera, ReadRgbCamMatrix(handle)),
+                .PreMul = If(monochrome, New Single() {1.0F, 1.0F, 1.0F, 1.0F}, If(own?.DaylightMultipliers, ReadFourMultipliers(_getPreMul, handle))),
+                .RgbCam = If(monochrome, New Single() {1.0F, 0.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, 0.0F, 1.0F}, If(own?.RgbFromCamera, ReadRgbCamMatrix(handle))),
                 .IlluminantWhite = If(illuminant Is Nothing, Nothing, New Double() {illuminant.WhiteX, illuminant.WhiteY}),
                 .IlluminantCamera = If(illuminant Is Nothing, Nothing, IlluminantCameraKey(handle)),
                 .BakedGains = If(SonyBakedWhiteBalanceGains(handle, path), ConvertedBakedGains(path, chdkVersion))
@@ -3122,7 +3124,8 @@ Namespace Services
         ''' <paramref name="bytes"/> darf sich danach nicht mehr aendern.</summary>
         Private Shared Sub StoreRawBits(path As String, bytes As Byte(), fraction As Byte(), width As Integer, height As Integer,
                                         normalization As Double, toneMatrix As Single(), writeTime As DateTime, demosaic As Integer,
-                                        half As Boolean, cameraClip As Double(), pullClip As Double(), profileNeutral As Single())
+                                        half As Boolean, cameraClip As Double(), pullClip As Double(), profileNeutral As Single(),
+                                        Optional legacyMonochrome As Boolean = False)
             SyncLock _cacheLock
                 Cache.RawBytes = bytes
                 Cache.RawFraction = fraction
@@ -3137,6 +3140,7 @@ Namespace Services
                 Cache.RawUnclip = ConfiguredHighlightUnclip()
                 Cache.RawColorPath = ColorPathState()
                 Cache.RawHalf = half
+                Cache.RawLegacyMonochrome = legacyMonochrome
                 Cache.RawCameraClip = cameraClip
                 Cache.RawPullClip = pullClip
                 Cache.RawProfileNeutral = profileNeutral
@@ -3361,7 +3365,10 @@ Namespace Services
                                                       Optional deep As Boolean = False,
                                                       Optional highlightColorVersion As Integer = 0,
                                                       Optional cameraProfile As CameraProfileStage = Nothing,
-                                                      Optional modelDenoiseMethod As RawDenoiseMethod = Nothing) As SKBitmap
+                                                      Optional modelDenoiseMethod As RawDenoiseMethod = Nothing,
+                                                      Optional legacyMonochrome As Boolean = False) As SKBitmap
+            ' <legacyMonochrome>: die Fassung 0 einer Schwarzweisskamera (RawDecodeServiceMonochrome.vb);
+            ' Normierung und Matrix der beiden Fassungen sind verschieden, fuer jede andere Datei immer False.
             ' <deep>: statt des 8-Bit-Bilds das tiefe fuer die 16-Bit-Ausgabe (RawDecodeServiceDeep.vb).
             ' <highlightColorVersion>: Fassung der Farbe heller Flaechen; sie wirkt beim Umsetzen, die
             ' gesicherten Daten sind fuer jede Fassung dieselben.
@@ -3375,7 +3382,7 @@ Namespace Services
             Dim profileNeutral As Single() = Nothing
             SyncLock _cacheLock
                 If Cache.RawBytes Is Nothing Then Return Nothing
-                If Cache.RawHalf <> halfSize Then Return Nothing
+                If Cache.RawHalf <> halfSize OrElse Cache.RawLegacyMonochrome <> legacyMonochrome Then Return Nothing
                 If Not String.Equals(Cache.RawPath, path, StringComparison.Ordinal) Then Return Nothing
                 If Cache.RawWriteTime <> writeTime OrElse Cache.RawDemosaic <> demosaic Then Return Nothing
                 If Cache.RawUnclip <> ConfiguredHighlightUnclip() Then Return Nothing
@@ -4251,6 +4258,8 @@ Namespace Services
             ' Bei einer verkleinerten Canon-RAW liegt der Unterschied der Fassungen allein in der
             ' Grundbelichtung; ihre linearen Daten sind dieselben.
             Dim legacyChdk = ChdkOnLegacyPath(path, chdkVersion) AndAlso Not IsCanonSmallRawWithLevels(path)
+            ' Eine Schwarzweisskamera traegt am Speicher, zu welcher Fassung seine Daten gehoeren.
+            Dim legacyMonochrome = IsMonochromeLegacy(path, chdkVersion)
             ' ZUERST DER 16-BIT-ZWISCHENSPEICHER. Alles, was die Rampe steuert, wird erst in
             ' Convert16 angewandt; liegen die linearen Daten noch da, ist ein LibRaw-Lauf
             ' vergeudet. Die halbe Kantenlaenge bleibt aussen vor: sie hat eine andere Groesse
@@ -4265,13 +4274,13 @@ Namespace Services
             Dim demosaic = ConfiguredDemosaic()
             Dim keepRaw = Not useHalfSize OrElse HalfSizeRawCacheForMeasurement OrElse
                           String.Equals(Threading.Volatile.Read(_keepHalfSizePath), path, StringComparison.Ordinal)
-            If keepRaw AndAlso Not legacyChdk AndAlso mosaicStage Is Nothing Then
+            If keepRaw AndAlso (Not legacyChdk OrElse legacyMonochrome) AndAlso mosaicStage Is Nothing Then
                 Try
                     writeTime = File.GetLastWriteTimeUtc(path)
                     Dim reused = TryBuildFromCachedRaw(path, writeTime, demosaic, lens, baseEv, wantedKnee, sliderEv, useHalfSize,
                                                        If(useHalfSize, -1.0, modelDenoise),
                                                        highlightColorVersion:=highlightColorVersion, cameraProfile:=cameraProfile,
-                                                       modelDenoiseMethod:=modelDenoiseMethod)
+                                                       modelDenoiseMethod:=modelDenoiseMethod, legacyMonochrome:=legacyMonochrome)
                     If reused IsNot Nothing Then
                         Threading.Interlocked.Increment(RawCacheHits)
                         DiagnosticLogService.LogAlways("RawDecodeService.RawCache", "Treffer, LibRaw uebersprungen")
@@ -4438,7 +4447,16 @@ Namespace Services
                 ' auf. Nur ohne gueltige cam_mul gilt pre_mul, weil dcraw dann bei seinen eigenen
                 ' Werten bleibt. Bei schon angewandtem Weissabgleich rechnet LibRaw mit 1/1/1/1
                 ' (HasBakedWhiteBalance), und der Faktor ist 1.
-                Dim scaling = If(bakedWhiteBalance, New Single() {1.0F, 1.0F, 1.0F, 1.0F},
+                '
+                ' EINE SCHWARZWEISSKAMERA hat nichts abzugleichen: LibRaws Farbmatrix und Multiplikatoren
+                ' gehoeren zu einem Farbmodell mit aehnlichem Namen (RawDecodeServiceMonochrome.vb).
+                Dim monochrome = IsMonochromeInVersion(path, chdkVersion)
+                If monochrome Then
+                    For i = 0 To 3
+                        _setUserMul.Invoke(handle, i, 1.0F)
+                    Next
+                End If
+                Dim scaling = If(bakedWhiteBalance OrElse monochrome, New Single() {1.0F, 1.0F, 1.0F, 1.0F},
                                  If(usingCamMul, camMul, ReadFourMultipliers(_getPreMul, handle)))
                 Dim normalization = If(linearMoeglich AndAlso _setHighlight IsNot Nothing AndAlso
                                        ConfiguredHighlightUnclip(),
@@ -4498,7 +4516,7 @@ Namespace Services
                 End If
                 ' LibRaws eigene Matrix ebenfalls selbst anwenden, wenn die Rekonstruktion oder die
                 ' Tonstufe in ProPhoto die Daten im Kameraraum braucht.
-                If cameraMatrix Is Nothing AndAlso (HighlightReconstruction OrElse WideToneStage) AndAlso linearMoeglich AndAlso
+                If cameraMatrix Is Nothing AndAlso Not monochrome AndAlso (HighlightReconstruction OrElse WideToneStage) AndAlso linearMoeglich AndAlso
                    _getRgbCam IsNot Nothing Then
                     Dim libRawMatrix = ReadRgbCamMatrix(handle)
                     If IsUsableCameraMatrix(libRawMatrix) Then
@@ -4682,7 +4700,7 @@ Namespace Services
                         Try
                             Dim keep = BulkCopy.ToArray(pixels, CInt(pixelCount * 3L * 2L))
                             StoreRawBits(path, keep, fraction, width, height, normalization, toneMatrix, writeTime, demosaic,
-                                         useHalfSize, cameraClipForVersion, pullClipForVersion, profileNeutral)
+                                         useHalfSize, cameraClipForVersion, pullClipForVersion, profileNeutral, legacyMonochrome)
                             kept = keep
                         Catch ex As OutOfMemoryException
                             ' Kein Speicher fuer den Zwischenspeicher ist kein Grund, den Decode
@@ -5854,40 +5872,46 @@ Namespace Services
             Return False
         End Function
 
-        ''' <summary>Je DNG gemerkt, ob sie eine aus CHDK, eine Telefon-DNG oder eine umgewandelte lineare
-        ''' (RawDecodeServiceConvertedLinearDng.vb) ist, mit der
+        ''' <summary>Je DNG gemerkt, ob sie eine aus CHDK, eine Telefon-DNG, eine umgewandelte lineare
+        ''' (RawDecodeServiceConvertedLinearDng.vb) oder die einer Schwarzweisskamera
+        ''' (RawDecodeServiceMonochrome.vb, auch als PEF) ist, mit der
         ''' Aenderungszeit, unter der das galt. Gefragt wird bei jedem Decode und fuer jede Kachel einer
         ''' DNG; ein Metadatenlauf je Frage waere zu teuer, und alle Antworten kommen aus demselben.</summary>
-        Private Shared ReadOnly _dngOriginByPath As New Concurrent.ConcurrentDictionary(Of String, (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng))(StringComparer.Ordinal)
+        Private Shared ReadOnly _dngOriginByPath As New Concurrent.ConcurrentDictionary(Of String, (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng, IsMonochrome As Boolean))(StringComparer.Ordinal)
 
         ''' <summary>Liest die Metadaten wie <see cref="IsFinishedRgb"/>, ohne den Rueckweg fuer leere
         ''' XMP-Eintraege, damit beide dieselbe Antwort geben; eine unlesbare Datei ist nichts
         ''' davon.</summary>
-        Private Shared Function DngOriginOf(path As String) As (IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng)
-            If String.IsNullOrEmpty(path) OrElse Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return (False, False, Nothing)
+        Private Shared Function DngOriginOf(path As String) As (IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng, IsMonochrome As Boolean)
+            If String.IsNullOrEmpty(path) Then Return (False, False, Nothing, False)
+            Dim isDng = path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase)
+            If Not isDng AndAlso Not path.EndsWith(".pef", StringComparison.OrdinalIgnoreCase) Then Return (False, False, Nothing, False)
             Dim writeTime As DateTime
             Try
                 writeTime = File.GetLastWriteTimeUtc(path)
             Catch
-                Return (False, False, Nothing)
+                Return (False, False, Nothing, False)
             End Try
-            Dim known As (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng) = Nothing
-            If _dngOriginByPath.TryGetValue(path, known) AndAlso known.WriteTime = writeTime Then Return (known.IsChdk, known.IsPhone, known.Converted)
+            Dim known As (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng, IsMonochrome As Boolean) = Nothing
+            If _dngOriginByPath.TryGetValue(path, known) AndAlso known.WriteTime = writeTime Then Return (known.IsChdk, known.IsPhone, known.Converted, known.IsMonochrome)
             Dim chdk = False
             Dim phone = False
             Dim converted As ConvertedLinearDng = Nothing
+            Dim monochrome = False
             Try
                 Dim directories = ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False)
-                chdk = IsChdkDng(directories)
-                phone = Not chdk AndAlso IsPhoneDng(path, directories)
-                If Not chdk AndAlso Not phone Then converted = ReadConvertedLinearDng(path, directories)
+                chdk = isDng AndAlso IsChdkDng(directories)
+                phone = isDng AndAlso Not chdk AndAlso IsPhoneDng(path, directories)
+                If isDng AndAlso Not chdk AndAlso Not phone Then converted = ReadConvertedLinearDng(path, directories)
+                If Not chdk AndAlso Not phone AndAlso converted Is Nothing Then monochrome = IsMonochromeRaw(path, directories)
             Catch
                 chdk = False
                 phone = False
                 converted = Nothing
+                monochrome = False
             End Try
-            _dngOriginByPath(path) = (writeTime, chdk, phone, converted)
-            Return (chdk, phone, converted)
+            _dngOriginByPath(path) = (writeTime, chdk, phone, converted, monochrome)
+            Return (chdk, phone, converted, monochrome)
         End Function
 
         ''' <summary>Ist diese Datei eine DNG aus CHDK (<see cref="IsChdkDng"/>)? Dann zaehlt die Fassung
@@ -5954,11 +5978,12 @@ Namespace Services
         ''' liefen frueher an der Basisstufe vorbei und laufen heute hindurch. Und bei einer verkleinerten
         ''' Canon-RAW (sRAW, mRAW) eines bekannten Modells: sie entwickelt seit der Fassung 1 mit ihrem
         ''' eigenen Weisspunkt (RawDecodeServiceCanonSmallRaw.vb). Ebenso bei einer umgewandelten linearen
-        ''' DNG (RawDecodeServiceConvertedLinearDng.vb), die vorher als fertiges Bild galt. Bei jeder anderen
+        ''' DNG (RawDecodeServiceConvertedLinearDng.vb), die vorher als fertiges Bild galt, und bei der RAW
+        ''' einer Schwarzweisskamera (RawDecodeServiceMonochrome.vb). Bei jeder anderen
         ''' Datei ist die Zahl ohne Bedeutung.</summary>
         Public Shared Function HasDevelopmentVersion(path As String) As Boolean
             Dim origin = DngOriginOf(path)
-            Return origin.IsChdk OrElse origin.IsPhone OrElse origin.Converted IsNot Nothing OrElse IsCanonSmallRawWithLevels(path)
+            Return origin.IsChdk OrElse origin.IsPhone OrElse origin.Converted IsNot Nothing OrElse origin.IsMonochrome OrElse IsCanonSmallRawWithLevels(path)
         End Function
 
         ''' <summary>Entwickelt diese Datei in dieser Fassung (ImageAdjustments.ChdkDevelopmentVersion 0)
@@ -6044,8 +6069,8 @@ Namespace Services
                 ' sie aussehen. Die Leica M Monochrom (Typ 246) traegt ein LinearRaw-Vollbild mit
                 ' einem Kanal und galt so als RAW; ueber den Rueckweg gelesen waere sie ein fertiges
                 ' Bild wie die Pentax K-3 III Monochrome, mit LibRaws Gammaausgabe und dem Bildmodell
-                ' statt TreeNet. Welche Einordnung fuer einkanalige LinearRaw die richtige ist, steht
-                ' in OFFENE_PUNKTE.md.
+                ' statt TreeNet. Ohne Bearbeitung laufen beide durch die Basisstufe
+                ' (RawDecodeServiceMonochrome.vb); an gespeicherten Bearbeitungen der Leica haengt es noch.
                 Dim directories = ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False)
 
                 ' EINE CHDK-DNG IST EIN SENSORMUSTER WIE JEDE ANDERE KAMERA-DNG: die Pegel, die die
@@ -6085,6 +6110,15 @@ Namespace Services
                 If ConvertedLinearFor(path, chdkVersion) IsNot Nothing Then
                     DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
                         $"{IO.Path.GetFileName(path)}: umgewandelte lineare DNG in Fassung {chdkVersion}, laeuft durch die Basisstufe")
+                    Return False
+                End If
+
+                ' AUSNAHME FUER SCHWARZWEISSKAMERAS: ein Kanal heisst, dass nichts demosaikiert wurde. Siehe
+                ' RawDecodeServiceMonochrome.vb; eine gespeicherte Bearbeitung von vorher (Fassung 0) behaelt
+                ' den alten Weg.
+                If IsMonochromeInVersion(path, chdkVersion) Then
+                    DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
+                        $"{IO.Path.GetFileName(path)}: Schwarzweisskamera in Fassung {chdkVersion}, laeuft durch die Basisstufe")
                     Return False
                 End If
 
@@ -6567,7 +6601,8 @@ Namespace Services
                 ' ihre Vorschau, mit ihm 1,5 bis 2,4 Stufen bzw. bis auf 0,1 Stufen heran; den Rest
                 ' traegt ihre ProfileGainTableMap, die nicht ausgewertet wird. Die Monochrome der
                 ' Pentax K-3 III (-0,5) rueckt von +0,33 auf +0,10 Stufen. Gemessen am 2026-11-09 mit
-                ' Diagnostics/DngJxlProbe --messen --grundbelichtung.
+                ' Diagnostics/DngJxlProbe --messen --grundbelichtung; fuer die Pentax gilt das nur noch in der
+                ' Fassung 0 (RawDecodeServiceMonochrome.vb).
                 '
                 ' Eine CHDK-DNG laeuft durch die Basisstufe, und ihr Feld gilt wie bei jeder anderen
                 ' Kamera-DNG.
@@ -6592,7 +6627,8 @@ Namespace Services
                     Dim linear = ConvertedLinearFor(path, chdkVersion)
                     If linear IsNot Nothing AndAlso linear.SourceExtension = ".x3f" Then
                         stops = DeclaredBaselineExposure(ifd0)
-                    ElseIf linear Is Nothing AndAlso MainImageInterpretation(verzeichnisse) = LinearRawInterpretation Then
+                    ElseIf linear Is Nothing AndAlso Not IsMonochromeInVersion(path, chdkVersion) AndAlso
+                           MainImageInterpretation(verzeichnisse) = LinearRawInterpretation Then
                         stops = 0.0
                     Else
                         stops = ConvertedDngStops(path, verzeichnisse, ifd0)
@@ -6601,6 +6637,14 @@ Namespace Services
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
                     Return stops
+                End If
+                ' EINE SCHWARZWEISSKAMERA MIT TABELLENEINTRAG: das Feld ist der Wert des Modells, und der
+                ' steckt schon im Eintrag. Die DNG aus der Kamera entwickelt so wie die PEF derselben Kamera.
+                If IsMonochromeInVersion(path, chdkVersion) AndAlso HasBaselineEntry(path, ifd0) Then
+                    SyncLock BaselineExposuresLock
+                        BaselineExposures(cacheKey) = 0.0
+                    End SyncLock
+                    Return 0.0
                 End If
                 ' EINE EIGENE LINEARE DNG (LinearDngWriterService) traegt im Feld auch ihren Kopfraum.
                 ' Den rechnet der Decode ueber die Normierung (OwnLinearDngHeadroomStops); in den Regler

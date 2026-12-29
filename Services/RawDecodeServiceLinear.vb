@@ -231,6 +231,7 @@ Namespace Services
                         Cache.RawNormalization = normalization
                         Cache.RawToneMatrix = toneMatrix
                         Cache.RawPath = path
+                        Cache.RawLegacyMonochrome = False
                         Cache.RawWriteTime = writeTime
                         Cache.RawDemosaic = demosaic
                         Cache.RawUnclip = ConfiguredHighlightUnclip()

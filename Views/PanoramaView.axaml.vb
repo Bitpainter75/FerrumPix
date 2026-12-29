@@ -38,6 +38,11 @@ Namespace Views
         Private _dragCenterX, _dragCenterY As Double
         Private _cropDragMode As CropDragMode = CropDragMode.None
         Private _cropDragInitial As Rect
+        ''' <summary>Der Zeiger des laufenden Zugs, fuer die Freigabe des Fangs beim Abbruch.</summary>
+        Private _gesturePointer As IPointer
+        ''' <summary>ESC hat eben einen Zug verworfen und ist noch gedrueckt; die Wiederholungen der
+        ''' gehaltenen Taste verliessen sonst die Ansicht.</summary>
+        Private _escapeCancelledGesture As Boolean
 
         Public Sub New()
             AvaloniaXamlLoader.Load(Me)
@@ -246,6 +251,10 @@ Namespace Views
             Dim properties = e.GetCurrentPoint(_viewport).Properties
             If Not properties.IsLeftButtonPressed AndAlso Not properties.IsMiddleButtonPressed Then Return
             Me.Focus()
+            ' Eine zweite Taste waehrend eines Zugs beginnt keinen neuen.
+            If IsDragRunning() Then Return
+            _gesturePointer = e.Pointer
+            _model.BeginGesture()
             If Not properties.IsMiddleButtonPressed AndAlso TryStartCropDrag(e) Then Return
             _isPanning = True
             _dragStart = e.GetPosition(_viewport)
@@ -291,10 +300,34 @@ Namespace Views
 
         ''' <summary>Beendet den laufenden Zug. True, wenn es einen gab.</summary>
         Private Function FinishDrag() As Boolean
-            Dim active = _isPanning OrElse _cropDragMode <> CropDragMode.None
+            Dim active = IsDragRunning()
             _isPanning = False
             _cropDragMode = CropDragMode.None
+            ' Beim Abbruch kommt der Verlust des Fangs hier an, bevor der Stand davor zurueck ist.
+            If active Then _model?.CompleteGesture()
             Return active
+        End Function
+
+        Private Function IsDragRunning() As Boolean
+            Return _isPanning OrElse _cropDragMode <> CropDragMode.None
+        End Function
+
+        ''' <summary>ESC waehrend eines Zugs verwirft genau ihn, wie in <see cref="MergeView"/> und im
+        ''' Editor. True: die Taste ist verbraucht.</summary>
+        Private Function CancelDragOnEscape() As Boolean
+            If _escapeCancelledGesture Then Return True
+            If Not IsDragRunning() Then Return False
+            Dim panned = _isPanning
+            ' Zuerst die Merker, dann der Fang: sein Verlust und das Loslassen finden so keinen Zug mehr.
+            _isPanning = False
+            _cropDragMode = CropDragMode.None
+            Dim pointer = _gesturePointer
+            _gesturePointer = Nothing
+            pointer?.Capture(Nothing)
+            If panned Then _model.SetView(_model.ZoomFactor, _dragCenterX, _dragCenterY)
+            _model.CancelGesture()
+            _escapeCancelledGesture = True
+            Return True
         End Function
 
         ''' <summary>Doppelklick: vom Einpassen auf 100 % und zurueck, an der Stelle unter dem Zeiger.</summary>
@@ -306,7 +339,8 @@ Namespace Views
 
         ' ── Tasten ────────────────────────────────────────────────────────────
 
-        ''' <summary>Dieselben Tasten wie in <see cref="MergeView"/>, soweit es das Werkzeug hier gibt: ESC zurueck,
+        ''' <summary>Dieselben Tasten wie in <see cref="MergeView"/>, soweit es das Werkzeug hier gibt: ESC zurueck
+        ''' (waehrend eines Zugs verwirft es nur ihn),
         ''' BILD HOCH und BILD RUNTER die Aufnahme, C Zuschnitt, O Naehte, X gehalten die Aufnahme allein, 0 und F
         ''' einpassen, Z 100 %, STRG+E Editor; dazu H die Hand. In einem Eingabefeld gehoeren die Tasten dem
         ''' Feld, bis auf ESC.</summary>
@@ -317,7 +351,7 @@ Namespace Views
             Dim isPlain = e.KeyModifiers = KeyModifiers.None
             Select Case e.Key
                 Case Key.Escape
-                    model.BackCommand.Execute(Nothing)
+                    If Not CancelDragOnEscape() Then model.BackCommand.Execute(Nothing)
                 Case Key.PageDown
                     If model.IsIdle Then model.SelectNeighborShot(1)
                 Case Key.PageUp
@@ -351,10 +385,13 @@ Namespace Views
 
         ''' <summary>Loslassen von X (oder Fokus weg) zeigt wieder das Panorama.</summary>
         Private Sub OnPanoramaKeyUp(sender As Object, e As KeyEventArgs)
+            If e.Key = Key.Escape Then _escapeCancelledGesture = False
             If e.Key = Key.X AndAlso _model IsNot Nothing Then _model.HoldShot = False
         End Sub
 
         Private Sub OnPanoramaLostFocus(sender As Object, e As RoutedEventArgs)
+            ' Ohne Fokus kommt das Loslassen von ESC hier nicht mehr an.
+            If Not IsKeyboardFocusWithin Then _escapeCancelledGesture = False
             If _model IsNot Nothing AndAlso Not IsKeyboardFocusWithin Then _model.HoldShot = False
         End Sub
 
