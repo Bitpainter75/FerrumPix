@@ -69,6 +69,11 @@
   an export, it now sets the same values as *Auto* in the editor. Pictures can look a little different than before; in
   RAW files that already had their own white balance, it is now adjusted too.
 
+- **New HDR pictures follow the editor.** The automatic settings of an HDR picture from RAW files still calculated
+  highlights and shadows the way older versions did. They now use the same calculation as the sliders in the editor, so
+  new HDR pictures can look a little different. If you had edited the reference photo, the picture now also starts with
+  the exposure its camera asks for, as it does without edits.
+
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 
