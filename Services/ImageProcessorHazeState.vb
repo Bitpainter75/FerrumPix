@@ -70,7 +70,8 @@ Namespace Services
             Dim route = If(GpuImageService.Enabled AndAlso Not _gpuForcedOffOnThisThread, "Karte", "Prozessor")
             Return String.Join("#", detailKey, route, If(soft, adj.FilterStrength, 0.0F).ToString("R", CultureInfo.InvariantCulture),
                                adj.Clarity.ToString("R", CultureInfo.InvariantCulture),
-                               adj.[Structure].ToString("R", CultureInfo.InvariantCulture))
+                               adj.[Structure].ToString("R", CultureInfo.InvariantCulture),
+                               If(adj.UsesTransparentEdgeModel1(), 1, 0))
         End Function
 
         ''' <summary>Dazu Richtung und der Weg, auf dem die Stufe selbst rechnet.</summary>

@@ -75,6 +75,7 @@ Namespace Services
                                If(soft, adj.FilterStrength, 0.0F).ToString("R", CultureInfo.InvariantCulture),
                                adj.Clarity.ToString("R", CultureInfo.InvariantCulture),
                                adj.[Structure].ToString("R", CultureInfo.InvariantCulture),
+                               If(adj.UsesTransparentEdgeModel1(), "1", "0"),
                                If(adj.Haze > 0, "+", "-"),
                                AddedHazeVeilOverride.ToString(CultureInfo.InvariantCulture), If(onGpu, "k", "p"))
         End Function

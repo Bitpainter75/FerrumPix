@@ -1140,7 +1140,11 @@ Namespace Services
         ''' Verkleinern mittelt.</summary>
         Friend Shared Function EstimateNoiseProfile(buf As Byte(), stride As Integer,
                                                     ri As Integer, gi As Integer, bi As Integer, ai As Integer,
-                                                    width As Integer, height As Integer) As Single()
+                                                    width As Integer, height As Integer,
+                                                    Optional coverage As Byte() = Nothing,
+                                                    Optional coverageStride As Integer = 0) As Single()
+            ' <coverage>: ein Bild derselben Groesse, dessen vierter Kanal sagt, wo gemessen wird; ein
+            ' Block zaehlt dann nur, wenn er dort ganz deckt (ImageProcessorTransparentEdge.vb).
             Dim blocksX = width \ NoiseProfileBlock
             Dim blocksY = height \ NoiseProfileBlock
             If blocksX < 1 OrElse blocksY < 1 Then Return Nothing
@@ -1166,6 +1170,10 @@ Namespace Services
                     For column = 0 To usedX - 1
                         Dim left = column * stepSize * NoiseProfileBlock
                         Dim top = row * stepSize * NoiseProfileBlock
+                        If coverage IsNot Nothing AndAlso Not BlockIsCovered(coverage, coverageStride, left, top) Then
+                            sigmas(row * usedX + column) = NoiseBlockSkipped
+                            Continue For
+                        End If
                         Dim sum = 0.0, sumSquares = 0.0, sumX = 0.0, sumY = 0.0
                         For y = 0 To NoiseProfileBlock - 1
                             Dim o = (top + y) * stride + left * 4
@@ -1191,6 +1199,18 @@ Namespace Services
             Return NoiseProfileFromBlocks(sigmas, levels)
         End Function
 
+        ''' <summary>Streuung eines Blocks, der im Rauschprofil nicht zaehlt.</summary>
+        Private Const NoiseBlockSkipped As Single = -1.0F
+
+        Private Shared Function BlockIsCovered(coverage As Byte(), stride As Integer, left As Integer, top As Integer) As Boolean
+            For y = top To top + NoiseProfileBlock - 1
+                For x = left To left + NoiseProfileBlock - 1
+                    If coverage(y * stride + x * 4 + 3) <> 255 Then Return False
+                Next
+            Next
+            Return True
+        End Function
+
         ''' <summary>Die Auswertung der Bloecke zu einem Rauschprofil, getrennt von ihrer Messung:
         ''' auf der Grafikkarte entstehen Streuung und Helligkeit je Block dort (ImageProcessorGpuStages),
         ''' ausgewertet wird hier wie fuer den Prozessor.</summary>
@@ -1200,6 +1220,7 @@ Namespace Services
             Dim histogram = New Integer(NoiseProfileBins * NoiseHistogramBuckets - 1) {}
             Dim counts = New Integer(NoiseProfileBins - 1) {}
             For i = 0 To sigmas.Length - 1
+                If sigmas(i) < 0 Then Continue For
                 Dim bin = (CInt(levels(i)) * NoiseProfileBins) \ 256
                 Dim bucket = Math.Min(NoiseHistogramBuckets - 1, CInt(Math.Floor(sigmas(i) * NoiseHistogramScale)))
                 histogram(bin * NoiseHistogramBuckets + bucket) += 1
@@ -1498,8 +1519,9 @@ Namespace Services
         ''' Flaechen werden kaum weniger geglaettet.</para></summary>
         Private Shared Function ApplyGuidedNoiseReduction(source As SKBitmap, amount As Single,
                                                           Optional detail As Single = 0,
-                                                          Optional adaptive As Boolean = False) As SKBitmap
-            Dim srcBuf As Byte() = Nothing, dstBuf As Byte() = Nothing
+                                                          Optional adaptive As Boolean = False,
+                                                          Optional coverage As SKBitmap = Nothing) As SKBitmap
+            Dim srcBuf As Byte() = Nothing, dstBuf As Byte() = Nothing, coverBuf As Byte() = Nothing
             Dim stride, ri, gi, bi, ai As Integer
             Dim sLen = 0
             Dim result = New SKBitmap(source.Width, source.Height, source.ColorType, source.AlphaType)
@@ -1513,7 +1535,12 @@ Namespace Services
                 ' und die Rechnung bleibt bitgleich mit der Zeit vor der Tabelle.
                 Dim epsTable As Single() = Nothing
                 If adaptive Then
-                    Dim profile = EstimateNoiseProfile(srcBuf, stride, ri, gi, bi, ai, w, h)
+                    Dim coverStride = 0
+                    If coverage IsNot Nothing Then
+                        Dim coverLength, cr, cg, cb, ca As Integer
+                        TryRentRgbaLikeBuffer(coverage, coverBuf, coverLength, coverStride, cr, cg, cb, ca)
+                    End If
+                    Dim profile = EstimateNoiseProfile(srcBuf, stride, ri, gi, bi, ai, w, h, coverBuf, coverStride)
                     If profile IsNot Nothing Then epsTable = AdaptiveNoiseEpsilonTable(profile, amount)
                 End If
                 If epsTable Is Nothing Then
@@ -1548,6 +1575,7 @@ Namespace Services
             Finally
                 ReturnPooledBuffer(srcBuf)
                 ReturnPooledBuffer(dstBuf)
+                ReturnPooledBuffer(coverBuf)
             End Try
         End Function
 
@@ -1613,8 +1641,11 @@ Namespace Services
         ''' bleibt der Filter auf jeder Stufe kantenerhaltend: wo die Umgebung eine Kante traegt,
         ''' aendert er nichts, und die Korrektur ist dort null.</summary>
         Private Shared Function ApplyMultiScaleGuidedNoiseReduction(source As SKBitmap, amount As Single,
-                                                                    detail As Single) As SKBitmap
+                                                                    detail As Single,
+                                                                    Optional coverage As SKBitmap = Nothing) As SKBitmap
             Dim pyramid = New List(Of SKBitmap) From {source}
+            ' Die Deckkraft des Originals je Stufe, wenn <source> aufgefuellt ist (ApplyOnFilled).
+            Dim covers = New List(Of SKBitmap) From {coverage}
             Try
                 For level = 1 To MultiScaleGuidedLevels
                     Dim previous = pyramid(level - 1)
@@ -1622,6 +1653,7 @@ Namespace Services
                     Dim half = DownsampleHalf(previous)
                     If half Is Nothing Then Exit For
                     pyramid.Add(half)
+                    covers.Add(If(coverage Is Nothing, Nothing, DownsampleHalf(covers(level - 1))))
                 Next
 
                 Dim denoised As SKBitmap = Nothing
@@ -1638,7 +1670,7 @@ Namespace Services
                         ' Der Detail-Regler gilt auf jeder Stufe: auch eine grobe Wolke ist auf der
                         ' kleinsten Stufe Zeichnung, wenn ihre Umgebung mehr streut als das Rauschen.
                         denoised = ApplyGuidedNoiseReduction(input, If(level = 0, amount, amount * MultiScaleCoarseWeight),
-                                                             detail, adaptive:=True)
+                                                             detail, adaptive:=True, coverage:=covers(level))
                     Finally
                         corrected?.Dispose()
                     End Try
@@ -1647,6 +1679,7 @@ Namespace Services
             Finally
                 For i = 1 To pyramid.Count - 1
                     pyramid(i).Dispose()
+                    If i < covers.Count Then covers(i)?.Dispose()
                 Next
             End Try
         End Function
