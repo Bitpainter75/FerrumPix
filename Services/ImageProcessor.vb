@@ -3414,7 +3414,9 @@ Namespace Services
         ''' <summary>ORIENTIERTE Bildmaße (wie DecodeOriented sie liefert) ohne Voll-Decode - zum
         ''' Abgleich, ob ein retouch.png wirklich das voll aufgelöste Arbeitsbild ist. (0,0) wenn
         ''' nicht bestimmbar; der Aufrufer behandelt das als „Prüfung nicht möglich".</summary>
-        Public Shared Function GetOrientedImageSize(path As String) As (Width As Integer, Height As Integer)
+        ''' <param name="developRaw">Wie bei <see cref="DecodeOriented"/>: False nennt bei einer RAW die
+        ''' Masse der eingebetteten Vorschau.</param>
+        Public Shared Function GetOrientedImageSize(path As String, Optional developRaw As Boolean = True) As (Width As Integer, Height As Integer)
             Try
                 ' RAW mit warmem Entwicklungs-Cache: dessen Maße sind die des echten Decodes.
                 ' Kalter Cache -> die Maße, die LibRaw beim Öffnen meldet, gedreht wie der Decode.
@@ -3422,7 +3424,7 @@ Namespace Services
                 ' einzige Weg und ist bei vielen Kameras kleiner (ARW: 1616 x 1080): beim schnellen
                 ' Blättern stand im Infopanel mal die eine, mal die andere Größe, je nachdem, ob
                 ' der Decode des Bildes schon fertig war.
-                If RawPreviewService.IsSupportedRaw(path) AndAlso RawDecodeService.CanDevelop(path) Then
+                If developRaw AndAlso RawPreviewService.IsSupportedRaw(path) AndAlso RawDecodeService.CanDevelop(path) Then
                     Dim cached = RawDecodeService.TryGetCachedSize(path)
                     If cached.Width > 0 Then Return cached
                     Dim facts = RawDecodeService.ReadFileMetadata(path)

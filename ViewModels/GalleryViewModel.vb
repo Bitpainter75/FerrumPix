@@ -16163,6 +16163,22 @@ Namespace ViewModels
                 .Adjustments = GeometryOperation.CloneGeometryAdjustments("resize", resizeFields)})
         End Sub
 
+        ''' <summary>Die Masse, auf die sich eine Ausgabegroesse des Stapels bezieht, fuer die Felder
+        ''' im Dialog: das Bild nach der Drehung der Kamera, mit der Geometrie seines Rezepts, aber
+        ''' ohne dessen Groessenschritt, denn den ersetzt der Stapel (<see cref="SetBatchResizeStep"/>).
+        ''' (0, 0), wenn nichts zu haben ist.</summary>
+        Friend Shared Function BatchResizeBaseSize(sourcePath As String) As (Width As Integer, Height As Integer)
+            Dim size = ImageProcessor.GetOrientedImageSize(sourcePath, developRaw:=BatchDevelopsRaw(sourcePath))
+            If size.Width <= 0 OrElse size.Height <= 0 Then Return (0, 0)
+            Dim recipe As ImageAdjustments = Nothing
+            If RawSidecarService.ReadRecipeBeside(sourcePath, recipe) <> RawSidecarService.SidecarReadResult.Read OrElse
+               recipe?.GeometryOperations Is Nothing Then Return size
+            recipe.GeometryOperations.RemoveAll(Function(operation) String.Equals(operation?.Kind, "resize", StringComparison.OrdinalIgnoreCase))
+            Dim shown = ImageProcessor.ComputeGeometryOutputSize(size.Width, size.Height, recipe)
+            If shown.Width <= 0 OrElse shown.Height <= 0 Then Return size
+            Return (shown.Width, shown.Height)
+        End Function
+
         ''' <summary>Darf diese Quelle im Stapel voll entwickelt werden? Mit Rezept IMMER - die
         ''' eingebettete Vorschau waere dort schlicht das falsche Bild. Ohne Rezept entscheidet die
         ''' Einstellung; da geht es um Geschwindigkeit gegen Aufloesung.</summary>
@@ -19414,8 +19430,8 @@ Namespace ViewModels
                 Return
             End If
             If result.ResizeScalePercent > 0 Then
-                ' Prozentuale Skalierung: die Zielmasse haengen am EINZELNEN Bild, deshalb erst im
-                ' Writer (unten) je Quelle ausgerechnet.
+                ' Prozentuale Skalierung: die Zielmasse haengen am EINZELNEN Bild, der Prozentwert
+                ' geht deshalb im Writer (unten) unveraendert in den Groessenschritt.
                 template.LockResizeAspect = result.LockAspect
                 template.NoResizeUpscale = result.NoUpscale
                 template.ResizeInterpolation = result.ResizeInterpolation
@@ -19492,17 +19508,9 @@ Namespace ViewModels
                                  Next
                              End If
                              If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
-                             If result.ResizeScalePercent > 0 AndAlso result.CropAspect.Length > 0 Then
-                                 ' Prozent vom zugeschnittenen Bild; aus den Massen der Datei
-                                 ' gerechnet, wuerde der Ausschnitt gestreckt.
-                                 resizeFields.ResizeScalePercent = result.ResizeScalePercent
-                             ElseIf result.ResizeScalePercent > 0 Then
-                                 Dim size = ImageProcessor.GetImageSize(source)
-                                 If size.Width > 0 AndAlso size.Height > 0 Then
-                                     resizeFields.ResizeWidth = Math.Max(1, CInt(Math.Round(size.Width * result.ResizeScalePercent / 100.0)))
-                                     resizeFields.ResizeHeight = Math.Max(1, CInt(Math.Round(size.Height * result.ResizeScalePercent / 100.0)))
-                                 End If
-                             End If
+                             ' Prozent rechnet die Engine am fertigen Bild, nach Drehung und
+                             ' Beschnitt; aus den Massen der Datei gerechnet, wuerde es gestreckt.
+                             If result.ResizeScalePercent > 0 Then resizeFields.ResizeScalePercent = result.ResizeScalePercent
                              SetBatchResizeStep(adj, resizeFields)
                              ' Export schreibt immer neue Dateien: fehlt die Quelle beim Lesen der
                              ' Aufnahmedaten, entsteht die Datei ohne sie.
