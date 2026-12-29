@@ -583,8 +583,9 @@ Namespace Services
         ''' <summary>Ab welcher Abweichung ein Wert als auffaellig zaehlt.</summary>
         Private Const GpuStageCheckStepLimit As Integer = 2
         ''' <summary>So viel Prozent der Werte duerfen um mehr als <see cref="GpuStageCheckStepLimit"/>
-        ''' abweichen.</summary>
-        Private Const GpuStageCheckShareTolerance As Double = 1.0
+        ''' abweichen. Gesunde Karten haben in keiner Stufe einen solchen Wert
+        ''' (Diagnostics/Kartenselbsttest).</summary>
+        Private Const GpuStageCheckShareTolerance As Double = 0.25
 
         ''' <summary>Die Rezepte der Selbstpruefung fuer die Punktkette. Zusammen erreichen sie jeden
         ''' Regler der Kette, der eine Fassung traegt, in der Fassung, die eine neue Bearbeitung bekommt
@@ -778,6 +779,7 @@ Namespace Services
         Private Shared Function BuildGpuStageCheckImage() As SKBitmap
             Const W = 256, H = 160
             Dim bmp As New SKBitmap(New SKImageInfo(W, H, SKColorType.Bgra8888, SKAlphaType.Premul))
+            Dim pixels(W * H - 1) As SKColor
             Dim rnd As New Random(17)
             For y = 0 To H - 1
                 For x = 0 To W - 1
@@ -794,9 +796,10 @@ Namespace Services
                     End If
                     Dim alpha = If(y >= 128, CByte(60 + (x Mod 180)), CByte(255))
                     If y >= 140 AndAlso x >= 200 Then alpha = 0
-                    bmp.SetPixel(x, y, c.WithAlpha(alpha))
+                    pixels(y * W + x) = c.WithAlpha(alpha)
                 Next
             Next
+            bmp.Pixels = pixels
             Return bmp
         End Function
 
@@ -808,20 +811,23 @@ Namespace Services
             Const W = 240, H = 160, BandRows = 16
             Dim tints = {(R:=1.0, G:=0.72, B:=0.42), (R:=1.0, G:=0.8, B:=0.68), (R:=0.62, G:=0.78, B:=1.0)}
             Dim bmp As New SKBitmap(New SKImageInfo(W, H, SKColorType.Bgra8888, SKAlphaType.Premul))
+            Dim pixels(W * H - 1) As SKColor
             For y = 0 To H - 1
                 For x = 0 To W - 1
                     Dim dark = y \ BandRows >= tints.Length
                     Dim tint = If(dark, (R:=1.0, G:=0.9, B:=0.8), tints(Math.Min(tints.Length - 1, y \ BandRows)))
                     Dim v = If(dark, 4 + (x * 7 + y * 13) Mod 24, 20 + 235.0 * x / (W - 1))
-                    bmp.SetPixel(x, y, New SKColor(CByte(v * tint.R), CByte(v * tint.G), CByte(v * tint.B)))
+                    pixels(y * W + x) = New SKColor(CByte(v * tint.R), CByte(v * tint.G), CByte(v * tint.B))
                 Next
             Next
+            bmp.Pixels = pixels
             Return bmp
         End Function
 
         Private Shared Function BuildGpuCheckImage() As SKBitmap
             Const W = 360, H = 200
             Dim bmp As New SKBitmap(New SKImageInfo(W, H, SKColorType.Bgra8888, SKAlphaType.Premul))
+            Dim pixels(W * H - 1) As SKColor
             For y = 0 To H - 1
                 For x = 0 To W - 1
                     Dim light = 4 + (y \ 50) * 22 + (y Mod 7)
@@ -829,9 +835,10 @@ Namespace Services
                     If y < 50 AndAlso x >= 240 Then light = 1 + (y Mod 4)
                     Dim c = SKColor.FromHsl(x, 15 + (y Mod 50) * 1.7F, light)
                     Dim alpha = If(y >= 150, CByte(40 + (x Mod 200)), CByte(255))
-                    bmp.SetPixel(x, y, c.WithAlpha(alpha))
+                    pixels(y * W + x) = c.WithAlpha(alpha)
                 Next
             Next
+            bmp.Pixels = pixels
             Return bmp
         End Function
 

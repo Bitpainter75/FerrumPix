@@ -66,6 +66,10 @@
   highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which
   become noticeably brighter. Your files stay as they are until you save them again.
 
+- **The graphics card is tested more thoroughly.** Before FerrumPix edits pictures on your graphics card, it now compares
+  more tools with the processor, among them structure, haze and grain, always the way new edits use them. If the card
+  gets one of them wrong, the processor does the work.
+
 ### Fixes
 
 - **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad

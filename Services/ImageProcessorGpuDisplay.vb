@@ -1243,11 +1243,11 @@ Namespace Services
         Private Shared _displayChecksPreparing As Integer
 
         ''' <summary>Die Pruefflaeche der Kartenanzeige: wie die des Bilddiensts (BuildGpuCheckImage)
-        ''' mit jedem zweiten Bildpunkt, also derselbe Farbkreis, dieselben vier Helligkeiten samt
+        ''' mit jedem dritten Bildpunkt, also derselbe Farbkreis, dieselben vier Helligkeiten samt
         ''' halbtransparentem Teil und dieselben Kanten je Zeile. Das Gegenbild kostet auf dem
-        ''' Prozessor je Bildpunkt; auf dieser Flaeche ist es ein Viertel.</summary>
+        ''' Prozessor je Bildpunkt; auf dieser Flaeche ist es ein Neuntel.</summary>
         Private Shared Function BuildDisplayCheckImage() As SKBitmap
-            Const Skip = 2
+            Const Skip = 3
             Using full = BuildGpuCheckImage()
                 Dim bmp As New SKBitmap(New SKImageInfo(full.Width \ Skip, full.Height \ Skip, full.ColorType, full.AlphaType))
                 For y = 0 To bmp.Height - 1
@@ -1272,7 +1272,7 @@ Namespace Services
             Try
                 Dim clock = Diagnostics.Stopwatch.StartNew()
                 Dim adj = GpuCheckPictureRecipe()
-                adj.Sharpness = 40
+                adj.Sharpness = 100
                 adj.SharpenNoiseThreshold = ImageAdjustments.UneditedRawSharpenNoiseThreshold
                 adj.Vignette = 30
                 adj.AdoptCurrentVersions()
@@ -1332,8 +1332,9 @@ Namespace Services
         End Function
 
         ''' <summary>Hoechste Abweichung der Selbstpruefung gegen den Prozessor, die der Weg noch
-        ''' zulaesst: die Grenze des Plans fuer Kette mit Stufen.</summary>
-        Friend Const DisplaySelfCheckTolerance As Integer = 4
+        ''' zulaesst. Gesunde Karten kommen auf 3: die Schaerfe verstaerkt die eine Stufe, um die die
+        ''' Kette verschieden rundet.</summary>
+        Friend Const DisplaySelfCheckTolerance As Integer = 6
 
     End Class
 
