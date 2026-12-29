@@ -313,6 +313,7 @@ Namespace Services
         ''' Fassungen, die an ihnen haengen.</summary>
         Private Shared Sub SetStartValues(look As ImageAdjustments, start As ImageAdjustments)
             Dim toneRuleMattered = look.ToneRuleMatters()
+            Dim edgeMattered = look.TransparentEdgeMatters()
             For Each name In look.StartValueFields
                 Dim p As Reflection.PropertyInfo = Nothing
                 ' Ein Name aus einer neueren Fassung oder von Hand: uebergehen.
@@ -333,6 +334,12 @@ Namespace Services
                 look.ToneRuleVersion = 0
             ElseIf Not toneRuleMattered Then
                 look.ToneRuleVersion = ImageAdjustments.CurrentToneRuleVersion
+            End If
+            ' Ebenso die Fassung der Raender zur Transparenz, an Schaerfe und Rauschminderung.
+            If Not look.TransparentEdgeMatters() Then
+                look.TransparentEdgeModel = 0
+            ElseIf Not edgeMattered Then
+                look.TransparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
             End If
         End Sub
 

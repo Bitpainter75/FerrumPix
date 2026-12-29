@@ -1051,58 +1051,80 @@ float lumaOf(float3 c) {
             If Not multiScale Then
                 Return Function(gr, image) GuidedLevelOnGpu(gr, image, amount, detail, adaptive)
             End If
-            Return Function(gr, image)
-                       Dim pyramid = New List(Of SKImage) From {image}
-                       Try
-                           For level = 1 To MultiScaleGuidedLevels
-                               Dim previous = pyramid(level - 1)
-                               If Math.Min(previous.Width, previous.Height) < 2 * MultiScaleGuidedMinEdge Then Exit For
-                               Using half = DownsampleHalfOnGpu(gr, previous)
-                                   If half Is Nothing Then Exit For
-                                   pyramid.Add(half.Snapshot())
-                               End Using
-                           Next
-                           Dim denoised As SKSurface = Nothing
-                           For level = pyramid.Count - 1 To 0 Step -1
-                               Dim input = pyramid(level)
-                               Dim corrected As SKImage = Nothing
-                               If denoised IsNot Nothing Then
-                                   Using denoisedImage = denoised.Snapshot()
-                                       Using correction = CoarseCorrectionOnGpu(gr, input, denoisedImage, pyramid(level + 1))
-                                           If correction Is Nothing Then Return Nothing
-                                           corrected = correction.Snapshot()
-                                       End Using
-                                   End Using
-                                   denoised.Dispose()
-                                   denoised = Nothing
-                                   input = corrected
-                               End If
-                               Try
-                                   denoised = GuidedLevelOnGpu(gr, input, If(level = 0, amount, amount * MultiScaleCoarseWeight),
-                                                               detail, adaptive)
-                                   If denoised Is Nothing Then Return Nothing
-                               Finally
-                                   corrected?.Dispose()
-                               End Try
-                           Next
-                           Return denoised
-                       Finally
-                           For i = 1 To pyramid.Count - 1
-                               pyramid(i).Dispose()
-                           Next
-                       End Try
-                   End Function
+            Return Function(gr, image) MultiScaleGuidedOnGpu(gr, image, Nothing, amount, detail, adaptive)
+        End Function
+
+        ''' <summary>Das angepasste Verfahren auf dem aufgefuellten Bild (ImageProcessorTransparentEdge.vb):
+        ''' das Rauschprofil misst nur, wo das Original deckt.</summary>
+        Private Shared Function AdaptiveGuidedOnFilledGpu(amount As Single, detail As Single, area As SKRectI) As Func(Of GRContext, SKImage, SKSurface)
+            If Not GpuStageAllowed(GpuStageNoiseReduction) Then Return Nothing
+            Return OnFilledGpuCovered(Function(gr, filled, original) MultiScaleGuidedOnGpu(gr, filled, original, amount, detail, True), area)
+        End Function
+
+        ''' <summary>ApplyMultiScaleGuidedNoiseReduction. <paramref name="coverage"/>: das Bild, dessen
+        ''' Deckkraft sagt, wo das Rauschprofil misst, oder Nothing.</summary>
+        Private Shared Function MultiScaleGuidedOnGpu(gr As GRContext, image As SKImage, coverage As SKImage,
+                                                      amount As Single, detail As Single, adaptive As Boolean) As SKSurface
+            Dim pyramid = New List(Of SKImage) From {image}
+            Dim covers = New List(Of SKImage) From {coverage}
+            Try
+                For level = 1 To MultiScaleGuidedLevels
+                    Dim previous = pyramid(level - 1)
+                    If Math.Min(previous.Width, previous.Height) < 2 * MultiScaleGuidedMinEdge Then Exit For
+                    Using half = DownsampleHalfOnGpu(gr, previous)
+                        If half Is Nothing Then Exit For
+                        pyramid.Add(half.Snapshot())
+                    End Using
+                    If coverage Is Nothing Then
+                        covers.Add(Nothing)
+                    Else
+                        Using half = DownsampleHalfOnGpu(gr, covers(level - 1))
+                            If half Is Nothing Then Return Nothing
+                            covers.Add(half.Snapshot())
+                        End Using
+                    End If
+                Next
+                Dim denoised As SKSurface = Nothing
+                For level = pyramid.Count - 1 To 0 Step -1
+                    Dim input = pyramid(level)
+                    Dim corrected As SKImage = Nothing
+                    If denoised IsNot Nothing Then
+                        Using denoisedImage = denoised.Snapshot()
+                            Using correction = CoarseCorrectionOnGpu(gr, input, denoisedImage, pyramid(level + 1))
+                                If correction Is Nothing Then Return Nothing
+                                corrected = correction.Snapshot()
+                            End Using
+                        End Using
+                        denoised.Dispose()
+                        denoised = Nothing
+                        input = corrected
+                    End If
+                    Try
+                        denoised = GuidedLevelOnGpu(gr, input, If(level = 0, amount, amount * MultiScaleCoarseWeight),
+                                                    detail, adaptive, covers(level))
+                        If denoised Is Nothing Then Return Nothing
+                    Finally
+                        corrected?.Dispose()
+                    End Try
+                Next
+                Return denoised
+            Finally
+                For i = 1 To pyramid.Count - 1
+                    pyramid(i).Dispose()
+                    If i < covers.Count Then covers(i)?.Dispose()
+                Next
+            End Try
         End Function
 
         ''' <summary>Eine Groesse des Fuehrungsfilters, wie ApplyGuidedNoiseReduction samt GuidedTile.
         ''' Die Kacheln dort haben einen Rand von zwei Radien; fuer jeden inneren Bildpunkt sind die
         ''' Fenstermittel damit dieselben wie ueber das ganze Bild, und so rechnet es die Karte.</summary>
         Private Shared Function GuidedLevelOnGpu(gr As GRContext, image As SKImage, amount As Single, detail As Single,
-                                                 adaptive As Boolean) As SKSurface
+                                                 adaptive As Boolean, Optional coverage As SKImage = Nothing) As SKSurface
             Dim w = image.Width, h = image.Height
             Dim epsTable As Single() = Nothing
             If adaptive Then
-                Dim profile = NoiseProfileOnGpu(gr, image)
+                Dim profile = NoiseProfileOnGpu(gr, image, coverage)
                 If profile IsNot Nothing Then epsTable = AdaptiveNoiseEpsilonTable(profile, amount)
             End If
             If epsTable Is Nothing Then
@@ -1179,7 +1201,7 @@ float lumaOf(float3 c) {
         ''' <summary>Das Rauschprofil wie EstimateNoiseProfile: Streuung und Helligkeit je
         ''' Stichprobenblock auf der Karte, zurueckgelesen als kleines Feld, ausgewertet mit
         ''' NoiseProfileFromBlocks.</summary>
-        Private Shared Function NoiseProfileOnGpu(gr As GRContext, image As SKImage) As Single()
+        Private Shared Function NoiseProfileOnGpu(gr As GRContext, image As SKImage, Optional coverage As SKImage = Nothing) As Single()
             Dim blocksX = image.Width \ NoiseProfileBlock
             Dim blocksY = image.Height \ NoiseProfileBlock
             If blocksX < 1 OrElse blocksY < 1 Then Return Nothing
@@ -1189,7 +1211,8 @@ float lumaOf(float3 c) {
             Dim effect = StageEffect("Rauschprofil Bloecke", FloatShaderCommon & NoiseBlockShader)
             Dim u = New SKRuntimeEffectUniforms(effect)
             u("stepPixels") = CSng(stepSize * NoiseProfileBlock)
-            Using stats = DrawInto(NewFloatSurface(gr, usedX, usedY), usedX, usedY, effect, u, ("src", image))
+            u("useCoverage") = If(coverage Is Nothing, 0.0F, 1.0F)
+            Using stats = DrawInto(NewFloatSurface(gr, usedX, usedY), usedX, usedY, effect, u, ("src", image), ("coverage", If(coverage, image)))
                 If stats Is Nothing Then Return Nothing
                 Dim values = New Single(usedX * usedY * 4 - 1) {}
                 Dim handle = Runtime.InteropServices.GCHandle.Alloc(values, Runtime.InteropServices.GCHandleType.Pinned)
@@ -1230,11 +1253,23 @@ float lumaOf(float3 c) {
         ' Je Stichprobenblock: Streuung nach Abzug der schiefen Ebene und Helligkeit, wie in
         ' EstimateNoiseProfile. Die Werte sind um 128 verschoben summiert; Streuung und Neigung
         ' haengen davon nicht ab, die Rundungsfehler der Summen werden aber kleiner.
+        ' Mit useCoverage zaehlt ein Block nur, wenn er im Bild coverage ganz deckt (NoiseBlockSkipped).
         Private Const NoiseBlockShader As String = "
 uniform shader src;
+uniform shader coverage;
+uniform float useCoverage;
 uniform float stepPixels;
 half4 main(float2 p) {
     float2 origin = floor(p) * stepPixels;
+    if (useCoverage > 0.5) {
+        float open = 0.0;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                if (toBytes(coverage.eval(origin + float2(float(x) + 0.5, float(y) + 0.5))).a < 255.0) open = 1.0;
+            }
+        }
+        if (open > 0.5) return half4(-1.0, 0.0, 0.0, 1.0);
+    }
     float sum = 0.0; float sumSquares = 0.0; float sumX = 0.0; float sumY = 0.0;
     for (int y = 0; y < 8; y++) {
         for (int x = 0; x < 8; x++) {

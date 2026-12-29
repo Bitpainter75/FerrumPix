@@ -408,7 +408,7 @@ Namespace ViewModels
                 "Vignette", "VignetteTransition", "VignetteRoundness", "VignetteFeather", "VignetteCenterX",
                 "VignetteCenterY", "VignetteStyle",
                 "Grain", "GrainSize", "GrainFrequency", "GrainColor", "GrainModel", "ColorNoiseAdd", "DustScratches",
-                "PointColors", "LutPath", "LutStrength", "FilterPreset", "FilterStrength", "MixerVersion"
+                "PointColors", "LutPath", "LutStrength", "FilterPreset", "FilterStrength", "MixerVersion", "TransparentEdgeModel"
             }
             names.AddRange(HslPropertyNames())
             Dim groups = {"ColorGrade", "Calibration", "Curve", "ChannelMixer", "GradientMap", "Posterize", "Threshold", "TiltShift"}
@@ -429,7 +429,7 @@ Namespace ViewModels
                 "PointColors",
                 "CalibrationRedHue", "CalibrationRedSaturation", "CalibrationGreenHue", "CalibrationGreenSaturation",
                 "CalibrationBlueHue", "CalibrationBlueSaturation", "CalibrationShadowTint",
-                "CurveRgbPoints", "CurveRedPoints", "CurveGreenPoints", "CurveBluePoints", "MixerVersion"
+                "CurveRgbPoints", "CurveRedPoints", "CurveGreenPoints", "CurveBluePoints", "MixerVersion", "TransparentEdgeModel"
             }
             names.AddRange(HslPropertyNames())
             For Each p In GetType(ImageAdjustments).GetProperties(BindingFlags.Public Or BindingFlags.Instance)

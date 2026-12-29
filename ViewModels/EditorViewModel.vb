@@ -320,6 +320,9 @@ Namespace ViewModels
         ''' Fassung des Farbmischers der Sitzung (ImageAdjustments.MixerVersion), nach derselben Regel;
         ''' ins Rezept nur mit einem Band des Farbmischers.
         Private _mixerVersion As Integer = ImageAdjustments.CurrentMixerVersion
+        ''' Fassung der Raender zur Transparenz der Sitzung (ImageAdjustments.TransparentEdgeModel), nach
+        ''' derselben Regel; ins Rezept nur mit einem Regler, an dem sie haengt.
+        Private _transparentEdgeModel As Integer = ImageAdjustments.CurrentTransparentEdgeModel
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -2631,6 +2634,7 @@ Namespace ViewModels
             If look.ExposureShapeMatters() Then look.ExposureShapeVersion = _exposureShapeVersion
             If look.ToneRestoreMatters() Then look.ToneRestoreVersion = _toneRestoreVersion
             If look.MixerMatters() Then look.MixerVersion = _mixerVersion
+            If look.TransparentEdgeMatters() Then look.TransparentEdgeModel = _transparentEdgeModel
         End Sub
 
         ''' Sagt dieses Feld, in welcher Fassung ein Regler rechnet, und nicht, wie er steht?
@@ -28417,6 +28421,8 @@ Namespace ViewModels
             ' Ebenso die Fassung des Farbmischers, sobald eines seiner Baender wirkt
             ' (ImageAdjustments.MixerMatters).
             adj.MixerVersion = If(adj.MixerMatters(), _mixerVersion, 0)
+            ' Ebenso die Fassung der Raender zur Transparenz (ImageAdjustments.TransparentEdgeMatters).
+            adj.TransparentEdgeModel = If(adj.TransparentEdgeMatters(), _transparentEdgeModel, 0)
 
             ' Editor-Arbeitsmodus: Objekt-Layer werden als UI-Overlays gezeichnet und bleiben aus dem
             ' teuren Pixel-Preview-Render heraus. Pinsel/Radierer bleiben vorerst in der Pixelpipeline,
@@ -29952,6 +29958,9 @@ Namespace ViewModels
             ' Ebenso die Fassung des Farbmischers.
             Dim loadedMixer = ImageAdjustments.MixerVersionOfImage(adj)
             If loadedMixer.HasValue Then _mixerVersion = loadedMixer.Value
+            ' Ebenso die Fassung der Raender zur Transparenz.
+            Dim loadedTransparentEdge = ImageAdjustments.TransparentEdgeModelOfImage(adj)
+            If loadedTransparentEdge.HasValue Then _transparentEdgeModel = loadedTransparentEdge.Value
             _shadowsLevel = adj.ShadowsLevel
             _midtones = adj.MidtonesStops()
             _whites = adj.Whites
@@ -30748,6 +30757,7 @@ Namespace ViewModels
             _exposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
             _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
             _mixerVersion = ImageAdjustments.CurrentMixerVersion
+            _transparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
             _addNoise = 0
             _structure = 0
             _glow = 0
@@ -36804,6 +36814,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                 ' Und die Fassung des Farbmischers, unten nach seinen Baendern.
                 If p.Name = NameOf(ImageAdjustments.MixerVersion) Then Continue For
+                ' Und die Fassung der Raender zur Transparenz, unten nach ihren Reglern.
+                If p.Name = NameOf(ImageAdjustments.TransparentEdgeModel) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 ' Und die Fassung der Rauschschwelle, unten mit der Schwelle.
@@ -36948,6 +36960,14 @@ Namespace ViewModels
                 result.MixerVersion = after.MixerVersion
             Else
                 result.MixerVersion = ImageAdjustments.MixerVersionOnOpen(before)
+            End If
+            ' Die Fassung der Raender zur Transparenz nach derselben Regel.
+            If Not result.TransparentEdgeMatters() Then
+                result.TransparentEdgeModel = 0
+            ElseIf after.TransparentEdgeMatters() AndAlso k > 0.005 Then
+                result.TransparentEdgeModel = after.TransparentEdgeModel
+            Else
+                result.TransparentEdgeModel = ImageAdjustments.TransparentEdgeModelOnOpen(before)
             End If
             Return result
         End Function
@@ -37189,6 +37209,8 @@ Namespace ViewModels
             End If
             ' Ebenso die Fassung des Farbmischers, wenn der Look eines seiner Baender setzt.
             If look.MixerMatters() Then _mixerVersion = ImageAdjustments.MixerVersionOnOpen(look)
+            ' Ebenso die Fassung der Raender zur Transparenz.
+            If look.TransparentEdgeMatters() Then _transparentEdgeModel = ImageAdjustments.TransparentEdgeModelOnOpen(look)
             Exposure = look.Exposure
             Brightness = look.Brightness
             Contrast = look.Contrast
