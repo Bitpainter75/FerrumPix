@@ -880,7 +880,8 @@ Namespace Services
                     ' Ohne Zustimmung kein Modell, eine passende .fpdnz aber schon: das ist nur Lesen.
                     outcome.DenoiseFailed = Not LoadRecipeModelDenoiseFile(sourcePath, adj, cancel) AndAlso Not cancel.IsCancellationRequested
                 End If
-                Dim decoded = If(workingFull, If(isFpxSource, RenderFpxFullResolution(sourcePath), DecodeForRender(sourcePath, adj, renderAdj, developRaw)))
+                Dim fpxDenoised = False
+                Dim decoded = If(workingFull, If(isFpxSource, RenderFpxFullResolution(sourcePath, fpxDenoised), DecodeForRender(sourcePath, adj, renderAdj, developRaw)))
                 ' Fuer die Ausgabe in 16 Bit: das Bild, wie es aus der RAW-Stufe kam, und das Rezept
                 ' dazu. Ersetzt ein spaeterer Schritt die Bildpunkte (gebackene Vorgaenge, Entrauschen
                 ' am fertigen Bild, Hochskalieren), ist es nicht mehr dasselbe Bild, und es bleibt bei
@@ -945,6 +946,9 @@ Namespace Services
                 If decoded IsNot Nothing AndAlso denoise IsNot Nothing AndAlso workingFull Is Nothing Then
                     If isFpxSource OrElse fpxTarget Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Projektbuendel als Quelle oder Ziel - im Stapel nicht entrauscht")
+                        ' Der Auftrag bleibt unerfuellt, das ist ein Ausfall wie der des Modells.
+                        If Not (isFpxSource AndAlso fpxTarget) AndAlso
+                           BundleMissesDenoise(decoded, denoise, sourcePath, adj, isFpxSource, fpxDenoised) Then outcome.DenoiseFailed = True
                     ElseIf Not DenoiseModelService.UsesRawStage(sourcePath) Then
                         Dim alreadyDenoised = Not denoise.Automatic AndAlso bakedDenoiseInPixels
                         If alreadyDenoised Then
@@ -1496,8 +1500,29 @@ Namespace Services
             Return flattened
         End Function
 
+        ''' <summary>Fehlt einem Projektbuendel als Quelle oder Ziel das Entrauschen, das der Stapel
+        ''' verlangt? Nein, wenn das Bild es schon traegt (als Quelle in den Pixeln, als Ziel im
+        ''' Rezept, das mit ins Buendel geht) oder die Automatik es fuer unnoetig haelt.</summary>
+        Private Shared Function BundleMissesDenoise(developed As SKBitmap, request As DenoiseModelService.DenoiseRequest,
+                                                    sourcePath As String, adj As ImageAdjustments,
+                                                    isFpxSource As Boolean, fpxDenoised As Boolean) As Boolean
+            Dim sourceName = IO.Path.GetFileName(sourcePath)
+            If isFpxSource Then
+                Return Not fpxDenoised AndAlso DenoiseModelService.StrengthForRequest(developed, request, sourceName).HasValue
+            End If
+            If adj IsNot Nothing AndAlso (adj.RawModelDenoise OrElse
+               (adj.BakedOperations IsNot Nothing AndAlso adj.BakedOperations.Any(Function(o) IsDenoiseOperation(o)))) Then Return False
+            If RawDecodeService.OwnLinearDngDenoised(sourcePath) Then Return False
+            Dim rawStage = DenoiseModelService.UsesRawStage(sourcePath)
+            Dim method As RawDenoiseMethod = Nothing
+            If rawStage Then method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath)
+            Return DenoiseModelService.StrengthForRequest(developed, request, sourceName, rawStage:=rawStage, method:=method).HasValue
+        End Function
+
         ''' <summary>Rendert ein .fpx-Bündel in voller Basisauflösung. Der Aufrufer übernimmt das SKBitmap.</summary>
-        Private Shared Function RenderFpxFullResolution(fpxPath As String) As SKBitmap
+        ''' <param name="denoised">Kommt zurueck: ein Entrauschen des Projekts steckt in den Pixeln.</param>
+        Private Shared Function RenderFpxFullResolution(fpxPath As String, Optional ByRef denoised As Boolean = False) As SKBitmap
+            denoised = False
             Dim loaded = FpxService.Load(fpxPath)
             If loaded Is Nothing OrElse String.IsNullOrWhiteSpace(loaded.BaseImagePath) OrElse Not File.Exists(loaded.BaseImagePath) Then Return Nothing
             Try
@@ -1518,6 +1543,12 @@ Namespace Services
                 ' (WorkingImageExposure); die Basis wird frisch entwickelt, mit der Belichtung in
                 ' der RAW-Stufe.
                 Dim recipe = If(loaded.Adjustments, New ImageAdjustments())
+                ' Ohne eingebackenes Arbeitsbild wird das Basisbild frisch entwickelt, und das
+                ' Modell laeuft dabei nicht: dann traegt nur eine lineare DNG es schon in sich.
+                denoised = If(fromStage,
+                              recipe.RawModelDenoise OrElse (recipe.BakedOperationsApplied AndAlso recipe.BakedOperations IsNot Nothing AndAlso
+                                                             recipe.BakedOperations.Any(Function(o) IsDenoiseOperation(o))),
+                              RawDecodeService.OwnLinearDngDenoised(loaded.BaseImagePath))
                 Dim renderAdj = recipe
                 Dim baseBitmap As SKBitmap
                 If fromStage Then
