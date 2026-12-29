@@ -93,6 +93,11 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **Resizing by percent no longer distorts pictures.** When exporting with 75%, 50% or 25%, portrait, rotated and
+  cropped pictures came out stretched, and RAW files slightly off. The size is now always taken from the finished
+  picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
+  came out smaller, even if you changed nothing.
+
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
 

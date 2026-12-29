@@ -3114,7 +3114,7 @@ Namespace ViewModels
             _dialogBatchResizeSourceHeight = 0
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
                 Try
-                    Dim size = ImageProcessor.GetImageSize(samplePath)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch
@@ -6866,7 +6866,7 @@ Namespace ViewModels
 
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
                 Try
-                    Dim size = ImageProcessor.GetImageSize(samplePath)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch
