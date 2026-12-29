@@ -635,7 +635,7 @@ Namespace Services
         ''' <summary>Wo die Ebene zu Beginn des laufenden ZUGES stand. Nothing außerhalb eines Zuges -
         ''' der Vermerk lebt nur zwischen Anfassen und Loslassen und wird nicht gespeichert.
         '''
-        ''' Die Maskendaten wandern erst beim Loslassen mit (ApplyDeferredGroupMaskTransform), denn
+        ''' Die Maskendaten wandern erst beim Loslassen mit (EditorViewModelMaskFollow), denn
         ''' ein gemaltes Raster je Mausbewegung neu zu rastern wäre zu teuer. Bis dahin überträgt der
         ''' Renderer die Deckung von dieser Lage auf die aktuelle (<c>ImageProcessor.TryMaskFollowMatrix</c>).
         ''' Vorher blieb eine gemalte Maske während des Zuges stehen und stanzte ihr Loch in alles,
@@ -1806,6 +1806,13 @@ Namespace Services
         ''' jedes Mitglied einzeln. Leer = keine.</summary>
         Public Property MaskId As String = ""
 
+        ''' <summary>Nur während eines Zuges gesetzt und nie gespeichert: die bisherige Bewegung der
+        ''' Gruppe im Quellraum. Der Renderer bildet die Deckung der Gruppenmaske damit live ab, die
+        ''' Daten der Maske gehen erst beim Loslassen mit. Das Gegenstück zu
+        ''' <see cref="ImageAnnotation.MaskAnchor"/>.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property MaskFollow As SkiaSharp.SKMatrix?
+
         ''' <summary>Wirkt die Gruppe als eigener Renderschritt? Die EINE Stelle, an der das
         ''' entschieden wird - Renderer, Kompositor-Grenze und Panel fragen sie alle.
         '''
@@ -1826,6 +1833,7 @@ Namespace Services
                 .Id = Id, .Name = Name, .IsVisible = IsVisible, .IsLocked = IsLocked, .IsCollapsed = IsCollapsed,
                 .Opacity = Opacity, .BlendMode = BlendMode, .MaskId = MaskId,
                 .ParentGroupId = ParentGroupId,
+                .MaskFollow = MaskFollow,
                 .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }
         End Function

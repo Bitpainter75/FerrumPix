@@ -3114,9 +3114,10 @@ Namespace ViewModels
             _dialogBatchResizeScalePercent = settings.LastBatchResizeScalePercent
             _dialogBatchResizeSourceWidth = 0
             _dialogBatchResizeSourceHeight = 0
+            _dialogExportSamplePath = If(samplePath, "")
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
                 Try
-                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath, _dialogExportUseDenoise)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch
@@ -3403,6 +3404,8 @@ Namespace ViewModels
         End Property
 
         Private _dialogExportUseDenoise As Boolean = False
+        ''' <summary>Das Bild, dessen Groesse die Felder im Export nennen; leer in den anderen Dialogen.</summary>
+        Private _dialogExportSamplePath As String = ""
 
         ''' <summary>Die Gruppe "Entrauschen" in "Exportieren nach". Eingeschaltet steht die
         ''' Stellung nie auf aus - sonst waere die Gruppe an und taete nichts; ausgeschaltet wirkt
@@ -3417,8 +3420,24 @@ Namespace ViewModels
                 _dialogExportUseDenoise = v
                 If v AndAlso _dialogBatchDenoiseMode = BatchDenoiseOff Then DialogBatchDenoiseMode = BatchDenoiseAuto
                 Me.RaisePropertyChanged(NameOf(DialogExportUseDenoise))
+                RefreshDialogExportBaseSize()
             End Set
         End Property
+
+        ''' <summary>Mit Entrauschen wird eine RAW entwickelt, ohne kommt sie je nach Einstellung aus der
+        ''' eingebetteten Vorschau: die Groesse, auf die sich die Prozentwerte im Export beziehen,
+        ''' wechselt mit dem Haken.</summary>
+        Private Sub RefreshDialogExportBaseSize()
+            If String.IsNullOrWhiteSpace(_dialogExportSamplePath) OrElse Not File.Exists(_dialogExportSamplePath) Then Return
+            Dim size = GalleryViewModel.BatchResizeBaseSize(_dialogExportSamplePath, _dialogExportUseDenoise)
+            If size.Width = _dialogBatchResizeSourceWidth AndAlso size.Height = _dialogBatchResizeSourceHeight Then Return
+            _dialogBatchResizeSourceWidth = size.Width
+            _dialogBatchResizeSourceHeight = size.Height
+            If _dialogBatchResizeScalePercent <= 0 Then Return
+            SetDialogBatchResizeTextsFromScale(_dialogBatchResizeScalePercent)
+            If _dialogBatchResizeLongEdge Then CollapseBatchResizeToLongEdge()
+            RaiseDialogBatchResizeProperties()
+        End Sub
 
         Public ReadOnly Property DialogExportDenoiseHint As String
             Get
@@ -3528,6 +3547,7 @@ Namespace ViewModels
             _dialogBatchDenoiseBlockedCount = 0
             _dialogDenoiseOffAllowed = True
             _dialogExportUseDenoise = False
+            _dialogExportSamplePath = ""
             _dialogDenoiseInExport = False
             _dialogBatchDenoiseNoteInRecipe = False
             _dialogBatchDenoiseStrength =CInt(Math.Round(EditorViewModel.ClampDenoiseStrength(settings.BatchDenoiseStrength)))
@@ -6887,7 +6907,7 @@ Namespace ViewModels
 
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
                 Try
-                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath, denoises:=False)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch

@@ -127,6 +127,11 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **Noise reduction always works in batch functions.** With *Develop unedited RAWs in batch runs* turned off, exporting,
+  converting or applying adjustments to unedited RAW files ignored the requested noise reduction without a word. These
+  files are now developed whenever you ask for noise reduction, or when a preset brings a camera profile for the camera. A
+  RAW file that cannot be developed is reported instead of being saved without noise reduction.
+
 - **Resizing by percent no longer distorts pictures.** When exporting with 75%, 50% or 25%, portrait, rotated and
   cropped pictures came out stretched, and RAW files slightly off. The size is now always taken from the finished
   picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
@@ -253,6 +258,15 @@
 
 - **Object selection notices changes to layers.** After you moved, changed, hid or deleted a layer, the *Object* tool kept
   working with the picture from before.
+
+- **ESC discards the drag you are in the middle of.** While you hold the mouse button in the editor, ESC now takes back
+  exactly this drag, whether you are moving an object, painting, retouching, cropping, warping or drawing a selection
+  or gradient. Before, half a stroke or a half drawn gradient could stay behind, or an object ended up apart from its
+  mask.
+
+- **The mask of a group moves with the group.** Moving, resizing, rotating or flipping a group left its mask where it
+  was, also in groups from Photoshop and Affinity files. The mask of a single object now also follows it
+  correctly in a rotated, flipped or straightened picture.
 
 - **Clicking a gradient mask no longer counts as a change.** A click without dragging left an empty undo step and cleared
   redo. A step is now added only once the gradient really moves. The same in the workspace for HDR, focus stacking and
