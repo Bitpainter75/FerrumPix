@@ -127,6 +127,14 @@
   one stored in the file. A white balance in Kelvin is now exact for several RAW files too, in the gallery and during an
   export, and a preset with only a tint works in the editor. Pictures you have already edited stay as they are.
 
+- **Built-in looks no longer switch off the start values of a RAW.** In the editor, they set the exposure stored in the
+  file, the color calibration of its camera and the default sharpening and noise reduction to zero, which could make the
+  picture much too dark or shift its colors. The same look now gives the same picture in the editor, for several
+  pictures and during an export. Pictures you have already edited stay as they are.
+
+- **Saved adjustments also apply a tint of zero.** Applied to several pictures or during an export, saved adjustments
+  with a color temperature but a tint of 0 left the tint of the other picture as it was.
+
 - **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
   that could not be saved.
 
