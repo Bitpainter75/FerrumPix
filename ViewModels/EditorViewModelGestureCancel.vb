@@ -254,10 +254,30 @@ Namespace ViewModels
             End If
             If reverted Then RebuildHistorySteps()
             SchedulePreviewUpdate(markDirty:=False)
+            RestoreOpenWarpPreview()
             _hasChanges = gesture.HasChanges
             RaiseSaveAvailabilityChanged()
             Me.RaisePropertyChanged(NameOf(CanUndo))
             Me.RaisePropertyChanged(NameOf(CanRedo))
+        End Sub
+
+        ''' <summary>Eine Verzerrung am Bild, die vor dem Zug schon offen war, zeigt nur ihre Vorschau.
+        ''' Erst nach dem Anstossen des Renders, denn der raeumt jede Vorschau ab.</summary>
+        Private Sub RestoreOpenWarpPreview()
+            If _currentTool <> EditorTool.Warp OrElse WarpsTheObject Then Return
+            If IsWarpLiquify AndAlso HasLiquifyChanges Then
+                PrepareWarpPreview(LiquifySteps, LiquifySteps, AddressOf GridPointToDisplay)
+                RefreshLiquifyPreview()
+            ElseIf IsWarpGrid AndAlso HasWarpGridChanges Then
+                PrepareGridPreview()
+                RefreshGridPreview()
+            ElseIf IsWarpEnvelope AndAlso HasEnvelopeChanges Then
+                PrepareEnvelopePreview()
+                RefreshEnvelopePreview()
+            ElseIf IsWarpLines AndAlso HasLineChanges Then
+                PrepareLinePreview()
+                RefreshLinePreview()
+            End If
         End Sub
 
         ''' <summary>Was nicht im Rezept steht: welche Maske geoeffnet ist, welche Ebene und welches
