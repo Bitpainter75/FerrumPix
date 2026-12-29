@@ -141,6 +141,7 @@ Namespace ViewModels
         Private _collageHeight As Integer = 1600
         Private _collageRandomPrintSize As Integer = 100
         Private _collageRandomSizeVariation As Integer = 15
+        Private _collageShowFileNames As Boolean = False
         Private _collagePreviewZoom As Double = 1.0
         Private _collagePreviewImage As Avalonia.Media.Imaging.Bitmap
         Private _collagePreviewRequestId As Integer
@@ -1853,6 +1854,18 @@ Namespace ViewModels
             End Get
             Set(value As Integer)
                 Me.RaiseAndSetIfChanged(_collageRandomSizeVariation, Math.Max(0, Math.Min(100, value)))
+                ScheduleCollagePreviewUpdate()
+            End Set
+        End Property
+
+        ''' Dateinamen zu den Bildern (CollageOptions.ShowFileNames). Im Zufallsmodus ohne Wirkung,
+        ''' die Wahl bleibt dort aber fuer die anderen Layouts stehen.
+        Public Property CollageShowFileNames As Boolean
+            Get
+                Return _collageShowFileNames
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_collageShowFileNames, value)
                 ScheduleCollagePreviewUpdate()
             End Set
         End Property
@@ -15573,6 +15586,7 @@ Namespace ViewModels
             CollageHeight = 1600
             CollageRandomPrintSize = 100
             CollageRandomSizeVariation = 15
+            CollageShowFileNames = False
             CollagePreviewZoom = 1.0
             SetCollageDeepSource(Await Task.Run(Function() paths.Any(Function(p) BatchSourceCanGoDeep(p))))
             IsCollageDialogOpen = True
@@ -15637,7 +15651,8 @@ Namespace ViewModels
                     .Portrait = CollagePortrait,
                     .Height = CollageHeight,
                     .RandomPrintSize = CollageRandomPrintSize,
-                    .RandomSizeVariation = CollageRandomSizeVariation
+                    .RandomSizeVariation = CollageRandomSizeVariation,
+                    .ShowFileNames = CollageShowFileNames
                 }
 
                 ' 1200 Punkte: der Dialog waechst mit dem Fenster, die Vorschau mit ihm.
@@ -15694,7 +15709,8 @@ Namespace ViewModels
                     .Portrait = CollagePortrait,
                     .Height = CollageHeight,
                     .RandomPrintSize = CollageRandomPrintSize,
-                    .RandomSizeVariation = CollageRandomSizeVariation
+                    .RandomSizeVariation = CollageRandomSizeVariation,
+                    .ShowFileNames = CollageShowFileNames
                 }
 
                 ' Dieselbe Frage wie vor dem Drucken, aus demselben Grund: was hier gerechnet wird,
