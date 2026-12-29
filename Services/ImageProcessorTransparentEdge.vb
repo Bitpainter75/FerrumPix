@@ -26,6 +26,9 @@ Namespace Services
     ' PROZESSOR UND KARTE RECHNEN GANZZAHLIG DASSELBE; wer eine Formel aendert, aendert die andere mit.
     ' Das tiefe Bild rechnet dieselben Formeln in Gleitkomma. Ein deckendes Bild laeuft nie hier durch.
     '
+    ' Gerechnet wird auf dem Ausschnitt um das, was deckt, und Stufen mit einer Reichweite nach der
+    ' Bildkante messen sie an der gedeckten Flaeche (ImageProcessorTransparentExtent.vb).
+    '
     ' DER DUNST geht nicht diesen Weg, er schaetzt aus den gedeckten Zellen
     ' (ImageProcessorTransparentHaze.vb).
     Partial Public Class ImageProcessor
@@ -35,16 +38,26 @@ Namespace Services
         Private Delegate Function CoveredGpuStage(gr As GRContext, filled As SKImage, original As SKImage) As SKSurface
 
         ''' <summary>Wie RunDetailStage, auf dem aufgefuellten Bild, wenn <paramref name="fillArea"/>
-        ''' nicht leer ist (NeedsTransparentEdgeFill).</summary>
+        ''' nicht leer ist (NeedsTransparentEdgeFill). <paramref name="onCrop"/>: auf dem Ausschnitt um
+        ''' das, was deckt; nur ohne ihn sieht die Stufe das Bild in seiner Groesse (Schaerfe: ihre
+        ''' Rauschmaske hat sie auch).</summary>
         Private Shared Function RunSurroundStage(session As GpuDetailSession, processed As SKBitmap, ByRef owned As Boolean,
-                                                 fillArea As SKRectI, measureName As String,
+                                                 fillArea As TransparentEdgeArea, measureName As String,
                                                  gpu As Func(Of GRContext, SKImage, SKSurface),
                                                  cpu As Func(Of SKBitmap, SKBitmap),
-                                                 deepStage As Func(Of SKBitmap, SKBitmap)) As SKBitmap
+                                                 deepStage As Func(Of SKBitmap, SKBitmap),
+                                                 Optional onCrop As Boolean = True) As SKBitmap
             If fillArea.IsEmpty Then Return RunDetailStage(session, processed, owned, measureName, gpu, cpu, deepStage)
-            Return RunDetailStage(session, processed, owned, measureName, OnFilledGpu(gpu, fillArea),
-                                  Function(s) ApplyOnFilled(s, fillArea, Function(filled, original) cpu(filled)),
-                                  Function(d) ApplyOnFilledDeep(d, fillArea, Function(filled, original) deepStage(filled)))
+            Dim bounds = fillArea.Bounds
+            If Not onCrop Then
+                Return RunDetailStage(session, processed, owned, measureName, OnFilledGpu(gpu, bounds),
+                                      Function(s) ApplyOnFilled(s, bounds, Function(filled, original) cpu(filled)),
+                                      Function(d) ApplyOnFilledDeep(d, bounds, Function(filled, original) deepStage(filled)))
+            End If
+            Dim whole = fillArea.OnOwnCrop().Bounds
+            Return RunDetailStage(session, processed, owned, measureName, OnCropGpu(OnFilledGpu(gpu, whole), bounds),
+                                  Function(s) ApplyOnCrop(s, bounds, Function(c) ApplyOnFilled(c, whole, Function(filled, original) cpu(filled))),
+                                  Function(d) ApplyOnCrop(d, bounds, Function(c) ApplyOnFilledDeep(c, whole, Function(filled, original) deepStage(filled))))
         End Function
 
         ' ── Hat das Bild Transparenz? ────────────────────────────────────────────
@@ -55,16 +68,16 @@ Namespace Services
         <ThreadStatic> Private Shared _transparencyKey As String
 
         Private Const TransparencyAnswersKept As Integer = 6
-        Private Shared ReadOnly _transparencyAnswers As New List(Of KeyValuePair(Of String, SKRectI))()
+        Private Shared ReadOnly _transparencyAnswers As New List(Of KeyValuePair(Of String, TransparentEdgeArea))()
 
-        ''' <summary>Das Rechteck, aus dem die Stufen dieses Laufs auffuellen (TransparentEdgeFillArea),
+        ''' <summary>Die gedeckte Flaeche, auf der die Stufen dieses Laufs rechnen (TransparentEdgeFillArea),
         ''' oder leer, wenn sie es nicht muessen: Fassung 0 oder keine Transparenz im Bild. Unter
         ''' _transparencyKey gemerkt; ein ausstehendes Bild misst die Karte, es bleibt dort.</summary>
         Private Shared Function NeedsTransparentEdgeFill(session As GpuDetailSession, ByRef processed As SKBitmap,
-                                                         ByRef owned As Boolean, adj As ImageAdjustments) As SKRectI
-            If processed Is Nothing OrElse Not adj.UsesTransparentEdgeModel1() Then Return SKRectI.Empty
-            If processed.ColorType <> SKColorType.Rgba8888 AndAlso processed.ColorType <> SKColorType.Bgra8888 Then Return SKRectI.Empty
-            If processed.AlphaType = SKAlphaType.Opaque Then Return SKRectI.Empty
+                                                         ByRef owned As Boolean, adj As ImageAdjustments) As TransparentEdgeArea
+            If processed Is Nothing OrElse Not adj.UsesTransparentEdgeModel1() Then Return Nothing
+            If processed.ColorType <> SKColorType.Rgba8888 AndAlso processed.ColorType <> SKColorType.Bgra8888 Then Return Nothing
+            If processed.AlphaType = SKAlphaType.Opaque Then Return Nothing
             Dim key = _transparencyKey
             If key IsNot Nothing Then
                 SyncLock _transparencyAnswers
@@ -73,15 +86,15 @@ Namespace Services
                     Next
                 End SyncLock
             End If
-            Dim area = SKRectI.Empty
+            Dim area As TransparentEdgeArea = Nothing
             If Not (IsGpuPending(processed) AndAlso session IsNot Nothing AndAlso
-                    session.TryMeasure(processed, AddressOf TransparentEdgeFillAreaOnGpu, area)) Then
+                    session.TryMeasure(processed, Function(gr, image) MeasureTransparentEdgeAreaOnGpu(gr, image, TransparentEdgeFillAreaOnGpu(gr, image)), area)) Then
                 processed = BringDetailSessionHome(session, processed, owned)
-                area = TransparentEdgeFillArea(processed)
+                area = MeasureTransparentEdgeArea(processed, TransparentEdgeFillArea(processed))
             End If
             If key IsNot Nothing Then
                 SyncLock _transparencyAnswers
-                    _transparencyAnswers.Add(New KeyValuePair(Of String, SKRectI)(key, area))
+                    _transparencyAnswers.Add(New KeyValuePair(Of String, TransparentEdgeArea)(key, area))
                     If _transparencyAnswers.Count > TransparencyAnswersKept Then _transparencyAnswers.RemoveAt(0)
                 End SyncLock
             End If

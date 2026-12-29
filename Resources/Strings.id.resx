@@ -15992,4 +15992,10 @@
   <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
     <value>Memotong bagian terbesar yang sesuai dari tengah setiap gambar. Orientasi potret atau lanskap mengikuti gambar.</value>
   </data>
+  <data name="Behalten_oder_Verworfen_in_die_neue_Datei_berneh_3ab74d69" xml:space="preserve">
+    <value>Bawa tanda Pertahankan atau Ditolak ke berkas baru</value>
+  </data>
+  <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
+    <value>Filter menyembunyikan semua gambar</value>
+  </data>
 </root>

@@ -11,7 +11,8 @@ Namespace Services
     '''
     ''' <para>Sony, Olympus/OM, Panasonic, Fujifilm und Nikon Z. Olympus siehe <see cref="ReadOlympus"/>,
     ''' Panasonic <see cref="ReadPanasonic"/>, Fujifilm <see cref="ReadFujifilm"/>, Nikon
-    ''' <see cref="ReadNikon"/>. Dazu OpcodeList3 einiger DNGs (<see cref="TryCreateFromStage3"/>),
+    ''' <see cref="ReadNikon"/>. Canon nur mit dem Randabfall und nur, wo das Profil keinen kennt
+    ''' (<see cref="CanonLensCurve"/>). Dazu OpcodeList3 einiger DNGs (<see cref="TryCreateFromStage3"/>),
     ''' die anders als die uebrigen Quellen dem Profil vorgeht.</para>
     '''
     ''' <para>Sony: ARW-Dateien tragen im Feld 0x7037 die Verzeichnung und in 0x7035
@@ -53,6 +54,9 @@ Namespace Services
             ' Die Vignettierung kennen Fujifilm und Nikon; sie steht auch in Dateien, deren
             ' Verzeichnungstabelle leer ist.
             Dim vignettingKnots = If(ReadFujifilmVignetting(path, width, height), nikon.Vignetting)
+            ' Canon meldet den Randabfall in der CR3; die uebrigen Kurven daraus bleiben ungenutzt.
+            Dim canonCurve = If(vignettingKnots Is Nothing, CanonLensCurve.RemainingLight(path), Nothing)
+            If canonCurve IsNot Nothing Then vignettingKnots = canonCurve
             If distortionKnots Is Nothing AndAlso redKnots Is Nothing AndAlso vignettingKnots Is Nothing Then Return Nothing
 
             ' Normiert wird wie bei einem Profil, das genau an diesem Bild gemessen wurde: das
@@ -71,6 +75,7 @@ Namespace Services
                 .TcaBlueKnots = blueKnots,
                 .HasChromaticAberration = redKnots IsNot Nothing,
                 .VignettingKnots = vignettingKnots,
+                .VignettingFillsGap = canonCurve IsNot Nothing,
                 .HasVignetting = vignettingKnots IsNot Nothing
             }
             k.NormScale = LensDataService.NormScaleFor(k, width, height)

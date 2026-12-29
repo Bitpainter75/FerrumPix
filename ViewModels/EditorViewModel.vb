@@ -8458,6 +8458,9 @@ Namespace ViewModels
         ''' Rezept oder der eines neuen Rezepts der Datei, neu nur mit dem Zuruecksetzen aller
         ''' Bearbeitungen. Fuer eine Datei ohne RAW-Stufe 0.
         Private _highlightColorVersion As Integer = 0
+        ''' Die Fassung des Randabfalls aus den Kameradaten einer CR3 (ImageAdjustments.CameraVignettingVersion),
+        ''' ebenfalls im Decode und ohne Regler, nach derselben Regel.
+        Private _cameraVignettingVersion As Integer = 0
         ''' Mit Modell entrauschen (ImageAdjustments.RawModelDenoise) und wie stark. Ebenfalls im
         ''' Decode, siehe RawDecodeServiceModelDenoise.vb.
         Private _rawModelDenoise As Boolean = False
@@ -9142,6 +9145,7 @@ Namespace ViewModels
                 .ModelDenoiseMethod = _rawModelDenoiseMethod,
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .HighlightColorVersion = _highlightColorVersion,
+                .CameraVignettingVersion = _cameraVignettingVersion,
                 .CameraProfile = _cameraProfile,
                 .CameraProfileName = _cameraProfileName,
                 .CameraProfileDigest = _cameraProfileDigest,
@@ -9337,7 +9341,8 @@ Namespace ViewModels
                     Dim data = ExifService.ReadExif(sourcePath)
                     _objektivExifName = If(data?.Lens, "")
                     _objektivKamera = ("", If(data?.Camera, ""))
-                    _objektivKorrektur = LensDataService.FindCorrectionForFile(sourcePath, _lensModel)
+                    _objektivKorrektur = LensDataService.ForVignettingVersion(
+                        LensDataService.FindCorrectionForFile(sourcePath, _lensModel), _cameraVignettingVersion)
                     If _objektivKorrektur Is Nothing Then
                         _objektivErkannterName = LensDataService.ResolveLensNameForFile(sourcePath, _lensModel)
                     End If
@@ -25994,7 +25999,8 @@ Namespace ViewModels
                 .CropSensorEdge = _rawSensorEdgeCrop,
                 .CropCameraAspect = _rawCameraAspectCrop,
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
-                .HighlightColorVersion = _highlightColorVersion}
+                .HighlightColorVersion = _highlightColorVersion,
+                .CameraVignettingVersion = _cameraVignettingVersion}
         End Function
 
         ''' <summary>Der Schluessel eines zwischengespeicherten Original-Decodes: Pfad UND Beschnitte,
@@ -26005,7 +26011,8 @@ Namespace ViewModels
             If String.IsNullOrEmpty(path) Then Return ""
             Return path & If(_rawSensorEdgeCrop, "|rand", "") & If(_rawCameraAspectCrop, "|format", "") &
                    If(RawDecodeService.ChdkOnLegacyPath(path, _chdkDevelopmentVersion), "|chdk0", "") &
-                   If(_highlightColorVersion <> 0, "|hc" & _highlightColorVersion.ToString(Globalization.CultureInfo.InvariantCulture), "")
+                   If(_highlightColorVersion <> 0, "|hc" & _highlightColorVersion.ToString(Globalization.CultureInfo.InvariantCulture), "") &
+                   If(_cameraVignettingVersion <> 0, "|cv" & _cameraVignettingVersion.ToString(Globalization.CultureInfo.InvariantCulture), "")
         End Function
 
         ''' <summary>Die Original-Datei auf <paramref name="maxDimension"/>, beschnitten wie das
@@ -27426,7 +27433,8 @@ Namespace ViewModels
                         Dim metaSource = If(Not String.IsNullOrEmpty(_currentFpxPath), _currentFpxPath, _currentImagePath)
                         LibraryService.Instance.CopyEntryMeta(metaSource, targetPath,
                                                               saveAsResult.CopyRating, saveAsResult.CopyFavorite,
-                                                              saveAsResult.CopyColorLabel, saveAsResult.CopyKeywords)
+                                                              saveAsResult.CopyColorLabel, saveAsResult.CopyKeywords,
+                                                              saveAsResult.CopyPickState)
                     End If
                     ExifService.Invalidate(targetPath)
                     _mainVm?.Gallery?.RefreshChangedFiles({targetPath})
@@ -28170,6 +28178,7 @@ Namespace ViewModels
                 .RawCameraAspectCrop = _rawCameraAspectCrop,
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .HighlightColorVersion = _highlightColorVersion,
+                .CameraVignettingVersion = _cameraVignettingVersion,
                 .CameraProfile = _cameraProfile,
                 .CameraProfileName = _cameraProfileName,
                 .CameraProfileDigest = _cameraProfileDigest,
@@ -29800,6 +29809,7 @@ Namespace ViewModels
             If _rawCameraAspectCrop <> adj.RawCameraAspectCrop Then note("RawCameraAspectCrop", _rawCameraAspectCrop, adj.RawCameraAspectCrop)
             If _chdkDevelopmentVersion <> adj.ChdkDevelopmentVersion Then note("ChdkDevelopmentVersion", _chdkDevelopmentVersion, adj.ChdkDevelopmentVersion)
             If _highlightColorVersion <> adj.HighlightColorVersion Then note("HighlightColorVersion", _highlightColorVersion, adj.HighlightColorVersion)
+            If _cameraVignettingVersion <> adj.CameraVignettingVersion Then note("CameraVignettingVersion", _cameraVignettingVersion, adj.CameraVignettingVersion)
             If Not String.Equals(_cameraProfile, If(adj.CameraProfile, ""), StringComparison.Ordinal) OrElse
                Not String.Equals(_cameraProfileDigest, If(adj.CameraProfileDigest, ""), StringComparison.Ordinal) OrElse
                _cameraProfileToneCurve <> adj.CameraProfileToneCurve Then
@@ -29828,6 +29838,7 @@ Namespace ViewModels
             _rawCameraAspectCrop = adj.RawCameraAspectCrop
             _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
             _highlightColorVersion = adj.HighlightColorVersion
+            _cameraVignettingVersion = adj.CameraVignettingVersion
             TakeCameraProfileFrom(adj)
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
@@ -29949,6 +29960,7 @@ Namespace ViewModels
             _rawCameraAspectCrop = adj.RawCameraAspectCrop
             _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
             _highlightColorVersion = adj.HighlightColorVersion
+            _cameraVignettingVersion = adj.CameraVignettingVersion
             TakeCameraProfileFrom(adj)
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
@@ -30516,6 +30528,7 @@ Namespace ViewModels
             Dim modelDenoiseBefore = _rawModelDenoise
             Dim chdkVersionBefore = _chdkDevelopmentVersion
             Dim highlightColorBefore = _highlightColorVersion
+            Dim cameraVignettingBefore = _cameraVignettingVersion
             Dim cameraProfileBefore = _cameraProfile
             Dim tcaRedBefore = _lensTcaRed
             Dim tcaBlueBefore = _lensTcaBlue
@@ -30548,12 +30561,15 @@ Namespace ViewModels
             ' Die Fassung der Farbe heller Flaechen geht wie die der CHDK-Entwicklung (oben) auf die
             ' einer Datei ohne Rezept.
             _highlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(RenderSourcePath)
+            ' Und die des Randabfalls aus den Kameradaten; die Statuszeile nennt dann die neue Quelle.
+            _cameraVignettingVersion = ImageAdjustments.CameraVignettingVersionForNewRecipe(RenderSourcePath)
+            If cameraVignettingBefore <> _cameraVignettingVersion Then RefreshLensCorrection()
             ' Der Sensorrand sitzt im Decode: war er abgeschaltet, muss neu entwickelt werden, sonst
             ' steht der Haken wieder an und das Bild bleibt unbeschnitten. Dasselbe fuer das
             ' Entrauschen mit Modell und die Fassung der CHDK-Entwicklung.
             If sensorEdgeBefore <> _rawSensorEdgeCrop OrElse cameraAspectBefore <> _rawCameraAspectCrop OrElse
                modelDenoiseBefore <> _rawModelDenoise OrElse chdkVersionBefore <> _chdkDevelopmentVersion OrElse
-               highlightColorBefore <> _highlightColorVersion OrElse
+               highlightColorBefore <> _highlightColorVersion OrElse cameraVignettingBefore <> _cameraVignettingVersion OrElse
                Not String.Equals(cameraProfileBefore, _cameraProfile, StringComparison.Ordinal) OrElse
                tcaRedBefore <> _lensTcaRed OrElse tcaBlueBefore <> _lensTcaBlue Then
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropEnabled))
@@ -30756,6 +30772,8 @@ Namespace ViewModels
             If resetEditorUi Then _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
             ' Ebenso die Fassung der Farbe heller Flaechen.
             If resetEditorUi Then _highlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(RenderSourcePath)
+            ' Und die des Randabfalls aus den Kameradaten.
+            If resetEditorUi Then _cameraVignettingVersion = ImageAdjustments.CameraVignettingVersionForNewRecipe(RenderSourcePath)
             ' Das Kameraprofil nur beim Oeffnen auf Standard; ein Rezept setzt danach seines
             ' (TakeDecodeFieldsFrom). Das Zuruecksetzen aller Bearbeitungen setzt es selbst und
             ' entwickelt neu (ResetAllAdjustmentsAsync).

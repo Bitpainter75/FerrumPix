@@ -428,7 +428,7 @@ Namespace Services
         ''' WhiteBalanceBakedGains: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und ein eigener Weissabgleich an Sonys Groessen M und S kaeme danach ohne die
         ''' Helligkeit von Weissabgleich Modell 5. Es steht nur in Rezepten solcher Dateien.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "HighlightsChromaVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "TransparentEdgeModel", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains"}
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "HighlightsChromaVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "CameraVignettingVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "TransparentEdgeModel", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -806,7 +806,7 @@ Namespace Services
             Dim storedAspectCrop = adjustments.RawCameraAspectCrop
             ApplyChdkVersionOnRead(rawPath, adjustments, editedMark)
             If adjustments.ChdkDevelopmentVersion <> 0 OrElse adjustments.HighlightColorVersion <> 0 OrElse
-               adjustments.RawCameraAspectCrop <> storedAspectCrop Then key = NormalizedRecipe(adjustments)
+               adjustments.CameraVignettingVersion <> 0 OrElse adjustments.RawCameraAspectCrop <> storedAspectCrop Then key = NormalizedRecipe(adjustments)
             Return key
         End Function
 
@@ -2965,6 +2965,7 @@ Namespace Services
         ''' Speichern.</summary>
         Private Shared Sub ApplyChdkVersionOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
             ApplyHighlightColorVersionOnRead(rawPath, adjustments, editedMark)
+            ApplyCameraVignettingVersionOnRead(rawPath, adjustments, editedMark)
             ApplyCameraAspectOnRead(rawPath, adjustments, editedMark)
             If adjustments Is Nothing OrElse adjustments.ChdkDevelopmentVersion <> 0 Then Return
             Dim file = VariantKey.FileOf(rawPath)
@@ -3015,6 +3016,16 @@ Namespace Services
             If Not RawPreviewService.IsSupportedRaw(file) Then Return
             If IsEditedByRule(rawPath, adjustments, editedMark) Then Return
             adjustments.HighlightColorVersion = ImageAdjustments.CurrentHighlightColorVersion
+        End Sub
+
+        ''' <summary>Die Fassung des Randabfalls eines GELESENEN Rezepts
+        ''' (ImageAdjustments.CameraVignettingVersion), nach derselben Regel wie
+        ''' <see cref="ApplyHighlightColorVersionOnRead"/>: nur eine Bearbeitung behaelt ihre.</summary>
+        Private Shared Sub ApplyCameraVignettingVersionOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
+            If adjustments Is Nothing OrElse adjustments.CameraVignettingVersion <> 0 Then Return
+            Dim version = ImageAdjustments.CameraVignettingVersionForNewRecipe(VariantKey.FileOf(rawPath))
+            If version = 0 OrElse IsEditedByRule(rawPath, adjustments, editedMark) Then Return
+            adjustments.CameraVignettingVersion = version
         End Sub
 
         ''' <summary>Das Seitenverhaeltnis der Kamera eines GELESENEN Rezepts an einer ORF

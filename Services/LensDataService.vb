@@ -160,6 +160,10 @@ Namespace Services
             ''' (1 = kein Abfall) an gleichmaessig verteilten Stellen von der Mitte bis zur ECKE.
             ''' Belegt, ersetzt sie Vk1 bis Vk3. Kommt aus den Kameradaten (Fujifilm).
             Public Property VignettingKnots As Double()
+            ''' Die Stuetzwerte der Vignettierung stammen aus der Kennlinie einer CR3 (CanonLensCurve)
+            ''' und fuellen nur eine Luecke: ein Profil mit eigenem Randabfall geht ihnen vor, und ein
+            ''' Rezept der Fassung 0 (ImageAdjustments.CameraVignettingVersion) rechnet ohne sie.
+            Public Property VignettingFillsGap As Boolean
             ''' Massstab der Achse fuer die Stuetzwerte von Farbquerfehler und Vignettierung: die Lage
             ''' auf ihr ist der Radius mit 1 in der Ecke DIESES Bildes. Allein aus Kameradaten ist er 1;
             ''' stehen Kamerastuetzwerte in einem Profil, rechnet das Profil seine Achse mit dem
@@ -1129,7 +1133,10 @@ Namespace Services
                         ' Herstellern ihre Werte. Gegen dessen DNGs am Bestand: Farbquerfehler im Median
                         ' 0,01 bis 0,19 Pixel gegen 0,56 bis 1,09 mit dem Profil, Vignettierung 0,01
                         ' gegen 0,4 bis 0,6 Blenden (RAW_UND_FARBE.md, „Weitere Kameradaten“).
+                        ' Anders die Kennlinie einer CR3: sie gilt nur, wenn das Profil keinen Randabfall
+                        ' kennt (VignettingFillsGap).
                         Dim camera = CameraLensCorrectionService.TryCreate(directories, width, height, path)
+                        If camera IsNot Nothing AndAlso camera.VignettingFillsGap AndAlso result.HasVignetting Then camera = Nothing
                         If camera IsNot Nothing AndAlso (camera.TcaRedKnots IsNot Nothing OrElse camera.VignettingKnots IsNot Nothing) Then
                             result.KnotAxisScale = If(result.CropRatio > 0.0, 1.0 / result.CropRatio, 1.0)
                             If camera.TcaRedKnots IsNot Nothing AndAlso camera.TcaBlueKnots IsNot Nothing Then
@@ -1139,6 +1146,7 @@ Namespace Services
                             End If
                             If camera.VignettingKnots IsNot Nothing Then
                                 result.VignettingKnots = camera.VignettingKnots
+                                result.VignettingFillsGap = camera.VignettingFillsGap
                                 result.HasVignetting = True
                             End If
                         End If
@@ -1182,7 +1190,7 @@ Namespace Services
                 .TcaBb = k.TcaBb, .TcaCb = k.TcaCb, .TcaVb = k.TcaVb,
                 .TcaRedFine = k.TcaRedFine, .TcaBlueFine = k.TcaBlueFine,
                 .HasVignetting = k.HasVignetting, .Vk1 = k.Vk1, .Vk2 = k.Vk2, .Vk3 = k.Vk3,
-                .VignettingKnots = k.VignettingKnots, .KnotAxisScale = k.KnotAxisScale,
+                .VignettingKnots = k.VignettingKnots, .VignettingFillsGap = k.VignettingFillsGap, .KnotAxisScale = k.KnotAxisScale,
                 .GainMaps = k.GainMaps,
                 .CameraCorrectedShading = k.CameraCorrectedShading,
                 .DistortionStrength = k.DistortionStrength,
@@ -1246,6 +1254,9 @@ Namespace Services
             ''' Die Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion), aus
             ''' demselben Grund an der Wahl; die Vorgabe ist die aktuelle, wie ohne Wahl.
             Public Property HighlightColorVersion As Integer = ImageAdjustments.CurrentHighlightColorVersion
+            ''' Die Fassung des Randabfalls aus den Kameradaten (ImageAdjustments.CameraVignettingVersion);
+            ''' die Vorgabe ist die aktuelle, wie ohne Wahl.
+            Public Property CameraVignettingVersion As Integer = ImageAdjustments.CurrentCameraVignettingVersion
             ''' Das Kameraprofil (ImageAdjustments.CameraProfile, Pfad unter dem Profilordner), sein
             ''' Name und Fingerabdruck, aus demselben Grund an der Wahl. Leer: Standard.
             Public Property CameraProfile As String = ""
@@ -1274,10 +1285,24 @@ Namespace Services
             Return If(feld.HasValue, feld.Value, vorgabe)
         End Function
 
+        ''' <summary>Die Korrektur, wie ein Rezept dieser Fassung sie kennt
+        ''' (ImageAdjustments.CameraVignettingVersion): in der Fassung 0 ohne den Randabfall aus einer
+        ''' CR3, und Nothing, wenn danach nichts uebrig ist. Aendert das uebergebene Objekt.</summary>
+        Public Shared Function ForVignettingVersion(k As Korrektur, version As Integer) As Korrektur
+            If k Is Nothing OrElse version >= 1 OrElse Not k.VignettingFillsGap Then Return k
+            k.VignettingKnots = Nothing
+            k.VignettingFillsGap = False
+            k.HasVignetting = False
+            ' Der Massstab gilt nur den Stuetzwerten; ohne sie steht er wie vor der Kennlinie auf 1.
+            If k.TcaRedKnots Is Nothing Then k.KnotAxisScale = 1.0
+            Return If(k.HasAnything, k, Nothing)
+        End Function
+
         ''' <summary>Streicht aus einem Ergebnis, was fuer dieses Bild abgeschaltet ist. Rueckgabe
         ''' Nothing, wenn danach nichts mehr uebrig ist - dann laeuft im Decode auch keine der
         ''' teuren Schleifen an.</summary>
         Public Shared Function Filtere(k As Korrektur, wahl As Wahl, vorgabe As Boolean) As Korrektur
+            If wahl IsNot Nothing Then k = ForVignettingVersion(k, wahl.CameraVignettingVersion)
             ' Die Feinkorrektur von Hand braucht kein Profil: ohne gefundenes Objektiv entsteht
             ' eine Korrektur, die nur sie traegt.
             Dim redFine = FineChromaticAberrationFactor(If(wahl Is Nothing, 0.0, wahl.ChromaticAberrationRed))

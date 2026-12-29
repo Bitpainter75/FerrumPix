@@ -336,8 +336,10 @@ Namespace ViewModels
         ''' selbst wartet nicht darauf: wer navigiert, soll den Ordner sofort bedienen koennen.</summary>
         Private Sub StartSubfolderLoad(folderPath As String, thumbnailToken As CancellationToken,
                                        Optional folderState As FolderState = FolderState.Present)
-            AppendSubfolderImagesAsync(folderPath, thumbnailToken, folderState).ContinueWith(
-                Sub(run) DiagnosticLogService.LogException("Gallery.Subfolders", run.Exception),
+            Dim run = AppendSubfolderImagesAsync(folderPath, thumbnailToken, folderState)
+            HoldFilterHintDuring(run)
+            run.ContinueWith(
+                Sub(failed) DiagnosticLogService.LogException("Gallery.Subfolders", failed.Exception),
                 CancellationToken.None,
                 TaskContinuationOptions.OnlyOnFaulted,
                 TaskScheduler.Default)

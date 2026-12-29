@@ -16,6 +16,7 @@ Namespace Services
             Dim removal = MetadataRemovalFields.None
             If (parts And SavedMetadataParts.Rating) = 0 Then removal = removal Or MetadataRemovalFields.Rating
             If (parts And SavedMetadataParts.ColorLabel) = 0 Then removal = removal Or MetadataRemovalFields.ColorLabel
+            If (parts And SavedMetadataParts.PickState) = 0 Then removal = removal Or MetadataRemovalFields.PickState
             If (parts And SavedMetadataParts.Keywords) = 0 Then removal = removal Or MetadataRemovalFields.Keywords
             If (parts And SavedMetadataParts.Description) = 0 Then removal = removal Or MetadataRemovalFields.Description
             If (parts And SavedMetadataParts.Copyright) = 0 Then removal = removal Or MetadataRemovalFields.Copyright

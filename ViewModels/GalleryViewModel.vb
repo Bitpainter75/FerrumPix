@@ -2114,6 +2114,7 @@ Namespace ViewModels
                 If isMap Then _viewModeBeforeMap = _viewMode
                 Me.RaiseAndSetIfChanged(_viewMode, value)
                 Me.RaisePropertyChanged(NameOf(IsMapView))
+                Me.RaisePropertyChanged(NameOf(IsFilteredEmptyHintVisible))
                 Me.RaisePropertyChanged(NameOf(IsGridView))
                 Me.RaisePropertyChanged(NameOf(IsListView))
                 Me.RaisePropertyChanged(NameOf(IsGroupView))
@@ -2380,6 +2381,7 @@ Namespace ViewModels
             End Get
             Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_isLoading, value)
+                UpdateFilteredEmptyHint()
             End Set
         End Property
 
@@ -5311,7 +5313,7 @@ Namespace ViewModels
             Catch ex As Exception
                 StatusText = ConnectionErrorText.ForRunningConnection(ex)
             Finally
-                IsLoading = False
+                If Not thumbnailToken.IsCancellationRequested Then IsLoading = False
             End Try
         End Function
 
@@ -10796,6 +10798,14 @@ Namespace ViewModels
         ''' inzwischen aktuelle Ordner geprüft.
         ''' </summary>
         Public Async Function LoadFolderImagesAsync(folderPath As String) As Task
+            ' Der Anfang bis zum ersten Warten laeuft gleich hier und hat die neue Ansicht begonnen;
+            ' erst danach zaehlt der Lauf fuer sie (GalleryViewModelFilterHint).
+            Dim run = LoadFolderImagesCoreAsync(folderPath)
+            HoldFilterHintDuring(run)
+            Await run
+        End Function
+
+        Private Async Function LoadFolderImagesCoreAsync(folderPath As String) As Task
             ' Mit festen Fotoordnern wird nichts ausserhalb geladen, gleich auf welchem Weg der
             ' Ordner kam; die Wurzel tritt an seine Stelle (wie im Setter von CurrentFolder).
             If FolderRoots.IsLocalFolderPath(folderPath) Then folderPath = FolderRoots.ClampToRoots(folderPath)
@@ -11230,7 +11240,7 @@ Namespace ViewModels
             Dim degreeOfParallelism = IoConcurrencyService.RecommendedReaders(
                 folderForDisk, Math.Max(1, Environment.ProcessorCount \ 2))
 
-            Task.Run(Async Function()
+            HoldFilterHintDuring(Task.Run(Async Function()
                          Try
                              Await Task.Delay(MetaRefreshStartupDelayMs, cancellationToken)
                          Catch ex As OperationCanceledException
@@ -11379,7 +11389,7 @@ Namespace ViewModels
                                                                     ' weiter den Stand von vor dem Einlesen.
                                                                     ScheduleMapRefresh()
                                                                 End Sub)
-                     End Function)
+                     End Function))
         End Sub
 
         ' ── Was im Hintergrund noch laeuft ──────────────────────────────────────
@@ -12076,6 +12086,7 @@ Namespace ViewModels
             ParkLoadedThumbnails()
             _thumbnailLoadCts.Dispose()
             _thumbnailLoadCts = New CancellationTokenSource()
+            ResetFilteredEmptyHint()
             Return _thumbnailLoadCts.Token
         End Function
 
@@ -12575,7 +12586,7 @@ Namespace ViewModels
                     Sub()
                         Dim filteredList = PerformanceTraceService.Measure("Galerie: sieben",
                             Function() ApplySimilarView(ApplyStackFocus(ComputeFilteredList(_allItems))))
-                        FinishFilterAndSort(filteredList, SortItems(filteredList))
+                        FinishFilterAndSort(filteredList, SortItems(filteredList), FilterHidesAllImages(_allItems, filteredList))
                     End Sub)
             Finally
                 ReleaseAwaitedSections()
@@ -12681,7 +12692,8 @@ Namespace ViewModels
             Dim snapshot = _allItems.ToList()
             Task.Run(Function()
                          Dim filteredList = ComputeFilteredList(snapshot)
-                         Return (Filtered:=filteredList, Sorted:=SortItems(filteredList).ToList())
+                         Return (Filtered:=filteredList, Sorted:=SortItems(filteredList).ToList(),
+                                 HidesAllImages:=FilterHidesAllImages(snapshot, filteredList))
                      End Function).ContinueWith(
                 Sub(run)
                     If run.IsFaulted Then
@@ -12701,7 +12713,7 @@ Namespace ViewModels
                     Dispatcher.UIThread.Post(Sub()
                                                  If version <> _filterSortVersion Then Return
                                                  Try
-                                                     FinishFilterAndSort(result.Filtered, result.Sorted)
+                                                     FinishFilterAndSort(result.Filtered, result.Sorted, result.HidesAllImages)
                                                  Finally
                                                      ReleaseAwaitedSections()
                                                  End Try
@@ -12747,13 +12759,7 @@ Namespace ViewModels
             ' Regeln, die dieser einfache Vergleich nicht kennt (siehe _catalogTextQuery).
             ' Es gelten dieselben Regeln wie dort (ParseSearchText): mehrere Wörter als ODER-Liste,
             ' +Wort muss vorkommen, -Wort darf nicht. Zerlegt wird einmal, nicht je Bild.
-            If Not String.IsNullOrWhiteSpace(_searchText) AndAlso _catalogTextQuery.Length = 0 Then
-                Dim parsedSearch = ParseSearchText(_searchText)
-                ' Der Wortvorrat wie bei jedem Suchweg (SearchVocabulary): was das Element selbst
-                ' traegt, dazu KI-Begriffe und Personennamen aus dem Katalog.
-                filtered = filtered.Where(Function(i) MatchesParsedSearchText(parsedSearch, i.FileName,
-                                                                              i.SearchText & " " & SearchVocabulary.CatalogWordsFor(i.FilePath, allowSingleLookups:=False)))
-            End If
+            filtered = PassingSearchText(filtered)
 
             ' Stichwort, Person und Ort im Favoriten-Tab (siehe _favoriteButtonFilterPaths). Einmal
             ' gelesen: ein Lauf im Hintergrund soll mit genau einer Menge sieben.
@@ -12819,6 +12825,17 @@ Namespace ViewModels
             Return filtered.ToList()
         End Function
 
+        ''' <summary>Die Elemente, die zum Text des Suchfelds passen; alle, wenn dort nichts steht oder
+        ''' der Text als Katalogsuche laeuft (siehe _catalogTextQuery).</summary>
+        Private Function PassingSearchText(items As IEnumerable(Of ImageItem)) As IEnumerable(Of ImageItem)
+            If String.IsNullOrWhiteSpace(_searchText) OrElse _catalogTextQuery.Length > 0 Then Return items
+            Dim parsedSearch = ParseSearchText(_searchText)
+            ' Der Wortvorrat wie bei jedem Suchweg (SearchVocabulary): was das Element selbst
+            ' traegt, dazu KI-Begriffe und Personennamen aus dem Katalog.
+            Return items.Where(Function(i) MatchesParsedSearchText(parsedSearch, i.FileName,
+                                                                   i.SearchText & " " & SearchVocabulary.CatalogWordsFor(i.FilePath, allowSingleLookups:=False)))
+        End Function
+
         ''' <summary>Die Elemente, die beim letzten Lauf Haelfte eines Live Photos waren.</summary>
         Private _livePaired As New List(Of ImageItem)()
 
@@ -12857,7 +12874,8 @@ Namespace ViewModels
         ''' <summary>Der zweite Teil eines Laufs, immer auf dem Anzeigefaden: aus der gesiebten Liste
         ''' und ihrer sortierten Folge die Stapel bilden, die Liste der Ansicht austauschen,
         ''' Anzeigefenster, Zaehler und Statuszeile nachziehen.</summary>
-        Private Sub FinishFilterAndSort(filteredList As List(Of ImageItem), sorted As IEnumerable(Of ImageItem))
+        Private Sub FinishFilterAndSort(filteredList As List(Of ImageItem), sorted As IEnumerable(Of ImageItem),
+                                        hidesAllImages As Boolean)
             PerformanceTraceService.Measure("Galerie: Live Photos paaren", AddressOf ApplyLivePairs)
             Dim formerLeads = SelectedStackLeads()
             Dim stacked = PerformanceTraceService.Measure("Galerie: sortieren und Stapel bilden",
@@ -12889,6 +12907,7 @@ Namespace ViewModels
             MoveSelectionToNewLeads(formerLeads)
             Me.RaisePropertyChanged(NameOf(FooterStatusText))
             RaiseFilterScopeState()
+            NoteFilterResult(hidesAllImages)
 
             ' Ein Durchlauf für beide Zahlen statt zweier. Gezaehlt wird ueber die gefilterte Liste
             ' und nicht ueber Items: ein zugeklappter Stapel ist EINE Kachel, aber mehrere Bilder.
@@ -19048,13 +19067,14 @@ Namespace ViewModels
                         Dim target = pair.Value
                         If WriteOverBatchTarget(sourcePath, target, Function() WriteForItemPath(sourcePath, target, writer)) Then
                             savedCount += 1
-                            ' Katalog-Metadaten (Bewertung/Favorit/Etikett/Stichworte) wandern zur
+                            ' Katalog-Metadaten (Bewertung/Favorit/Etikett/Markierung/Stichworte) wandern zur
                             ' Kopie mit - das Original behält seine.
                             LibraryService.Instance.CopyEntryMeta(sourcePath, target,
                                                                   If(metaCopy Is Nothing, True, metaCopy.CopyRating),
                                                                   If(metaCopy Is Nothing, True, metaCopy.CopyFavorite),
                                                                   If(metaCopy Is Nothing, True, metaCopy.CopyColorLabel),
-                                                                  If(metaCopy Is Nothing, True, metaCopy.CopyKeywords))
+                                                                  If(metaCopy Is Nothing, True, metaCopy.CopyKeywords),
+                                                                  If(metaCopy Is Nothing, True, metaCopy.CopyPickState))
                         End If
                         ReportBatchFileDone()
                     Next
