@@ -584,11 +584,15 @@ Namespace Services
             Next
             Dim mean = 2.0 * total / (4.0 * (x1 - x0 + 1) * (y1 - y0 + 1)) + 0.000001
             For k = 0 To 3
-                Dim layer = links(k), strength = If(k < 2, 1.0F, 0.707F)
+                Dim layer = links(k), strength = If(k < 2, 1.0F, 0.707F), sx = dx(k), sy = dy(k)
                 ImageProcessor.ForEachRow(_w, y1 - y0 + 1,
                     Sub(row)
-                        For i = (y0 + row) * _w + x0 To (y0 + row) * _w + x1
-                            If band(i) > 0.0F Then layer(i) = strength * CSng(Math.Exp(-layer(i) / mean))
+                        Dim y = y0 + row
+                        If y + sy >= _h Then Return
+                        ' Auch eine Bindung, die ausserhalb des Streifens beginnt und in ihm endet: der Punkt
+                        ' darin liest sie von der anderen Seite.
+                        For i = y * _w + Math.Max(x0, -sx) To y * _w + Math.Min(x1, _w - 1 - Math.Max(0, sx))
+                            If band(i) > 0.0F OrElse band(i + sy * _w + sx) > 0.0F Then layer(i) = strength * CSng(Math.Exp(-layer(i) / mean))
                         Next
                     End Sub)
             Next
