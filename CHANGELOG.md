@@ -52,6 +52,11 @@
 
 ### Fixes
 
+- **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
+  you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
+  removes exactly that, for paths only the selected points, and in a gradient the selected color stop. Holding the key
+  down no longer deletes one thing after another.
+
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
   after changing the sort order or a filter could show the pictures of the folder you had just left.
 

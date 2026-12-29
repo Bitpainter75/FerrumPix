@@ -1760,18 +1760,6 @@ Namespace Views
                 End Select
             End If
 
-            ' ENTF NIMMT DIE GEFASSTE PERSPEKTIVLINIE WEG, oder die zuletzt gesetzte. Im Tunnel aus
-            ' demselben Grund wie ENTER und ESC einer offenen Verzerrung: nach einem Klick ins Panel
-            ' hat ein Knopf den Fokus, und der Weg ueber die Ansicht loeschte sonst eine Ebene.
-            If tunnelVm IsNot Nothing AndAlso e.Key = Key.Delete AndAlso tunnelVm.IsPerspectiveGuideActive AndAlso
-               tunnelVm.HasPerspectiveGuides AndAlso Not TypeOf e.Source Is TextBox AndAlso
-               Not _isPerspectiveGuideDragging Then
-                tunnelVm.DeleteSelectedPerspectiveGuide()
-                UpdateSliderLayout()
-                e.Handled = True
-                Return
-            End If
-
             ' EINE OFFENE VERZERRUNG wird ebenfalls hier abgeschlossen, und aus demselben Grund wie
             ' der Pfad-Entwurf: nach einem Klick ins Panel gehoert die Eingabetaste einem Knopf, der
             ' sie schluckt. Bis dahin ging Anwenden nur ueber den Knopf, und Escape waehlte
@@ -2387,6 +2375,8 @@ Namespace Views
                      NameOf(EditorViewModel.PreviewImage),
                      NameOf(EditorViewModel.HasPreview)
                     UpdateSliderLayout()
+                Case NameOf(EditorViewModel.PathOverlayValues)
+                    RefreshPathOverlayValues()
             End Select
         End Sub
 
@@ -6263,6 +6253,16 @@ Namespace Views
             overlay.InvalidateVisual()
         End Sub
 
+        ''' <summary>Die Punkte des sichtbaren Pfads nachziehen, ohne neu anzulegen: ENTF aendert sie
+        ''' vom Fenster aus, also ohne dass die Buehne selbst etwas getan haette.</summary>
+        Private Sub RefreshPathOverlayValues()
+            Dim overlay = Me.FindControl(Of PathOverlayControl)("PathOverlay")
+            If overlay Is Nothing OrElse Not overlay.IsVisible Then Return
+            Dim values = TryCast(DataContext, EditorViewModel)?.PathOverlayValues
+            overlay.NodeValues = values
+            If values Is Nothing Then overlay.IsVisible = False
+        End Sub
+
         ''' <summary>Liegt der Zeiger auf einer Ecke des Verzerrungsvierecks? Nur zur Frage, ob ein
         ''' Klick NEBEN dem Bild durchgelassen werden muss - gefasst wird er weiter unten.</summary>
         Private Function HitsWarpCorner(vm As EditorViewModel, canvas As Canvas,
@@ -9830,18 +9830,8 @@ Namespace Views
                             vm.NudgeSelectedAnnotationPixels(0, If(e.KeyModifiers.HasFlag(KeyModifiers.Shift), 10.0, 1.0))
                             e.Handled = True
                         End If
-                    Case Key.Delete
-                        If isInputControlFocused Then
-                            ' Der Schreibcursor steht in einem Eingabefeld: dort löscht Entf Zeichen
-                            ' und sonst nichts. Nicht als behandelt melden, sonst kommt es nie an.
-                        ElseIf vm.CurrentTool = EditorTool.Light AndAlso vm.HasSelectedLight Then
-                            ' In der Beleuchtung loescht Entf das markierte Licht, nicht eine Ebene.
-                            vm.RemoveLightCommand.Execute(Nothing)
-                            e.Handled = True
-                        Else
-                            HandleDeleteShortcut(vm)
-                            e.Handled = True
-                        End If
+                    ' ENTF steht hier nicht: sie haengt am Fenster-Tunnel (MainWindowDeleteKey.vb), und
+                    ' was sie trifft, entscheidet ApplyDeleteShortcut im ViewModel.
                     Case Key.Enter, Key.Return
                         ' Eingabe schliesst einen laufenden Pfad-Entwurf OFFEN ab. Geschlossen wird
                         ' er stattdessen mit einem Klick auf seinen ersten Punkt. In einem
@@ -9897,13 +9887,6 @@ Namespace Views
                             e.Handled = True
                         End If
             End Select
-        End Sub
-
-        ''' <summary>Die Bedeutung der Entf-Taste steht im ViewModel (<c>ApplyDeleteShortcut</c>) -
-        ''' es gibt zwei Tastaturwege dorthin, den der Bühne und den der Ebenenliste, und zwei
-        ''' Fassungen derselben Regel laufen auseinander.</summary>
-        Private Shared Sub HandleDeleteShortcut(vm As EditorViewModel)
-            vm.ApplyDeleteShortcut()
         End Sub
 
         Public Shadows Sub OnKeyUp(sender As Object, e As KeyEventArgs)
