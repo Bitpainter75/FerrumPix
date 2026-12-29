@@ -617,6 +617,31 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Traegt das Projekt etwas, das erst in die Bildpunkte gerechnet werden muss: ein Entrauschen
+        ''' mit Modell oder vermerkte Vorgaenge? Nicht mit eingebackenem Arbeitsbild, darin steckt es schon.
+        ''' Entpackt wird nichts. Fuer die Frage vor Druck, Collage und Stapel.</summary>
+        Friend Shared Function HasPendingPixelEdits(fpxPath As String) As Boolean
+            Try
+                Dim adj As ImageAdjustments = Nothing
+                Dim rawBase = False
+                Using zip = ZipFile.OpenRead(fpxPath)
+                    If zip.GetEntry(RetouchEntry) IsNot Nothing Then Return False
+                    rawBase = zip.Entries.Any(Function(e) e.FullName.StartsWith(BasePrefix & ".", StringComparison.OrdinalIgnoreCase) AndAlso
+                                                          RawPreviewService.IsSupportedRaw(e.FullName))
+                    Dim recipeZip = zip.GetEntry(RecipeEntry)
+                    If recipeZip Is Nothing Then Return False
+                    Using es = recipeZip.Open()
+                        adj = ReadRecipeJson(es)?.Adjustments
+                    End Using
+                End Using
+                If adj Is Nothing Then Return False
+                If ImageProcessor.HasPendingBakedOperations(adj) Then Return True
+                Return rawBase AndAlso adj.RawModelDenoise AndAlso DenoiseModelService.AvailableFor(adj.ModelDenoiseMethod())
+            Catch ex As Exception When TypeOf ex IsNot OutOfMemoryException
+                Return False
+            End Try
+        End Function
+
         ''' <summary>Entpackt Basisbild und Objekt-Assets in einen Temp-Ordner und liest das Rezept. Die
         ''' Objekt-Bildpfade werden auf die entpackten Temp-Dateien zurückgeschrieben, sodass der Editor die
         ''' Bearbeitung wie eine normale Bild-Bearbeitung fortsetzen kann.</summary>

@@ -504,7 +504,7 @@ Namespace Services
                                                         Optional applyPendingBaked As Boolean = False,
                                                         Optional withDeep As Boolean = False,
                                                         Optional refuseUnreadable As Boolean = False) As SKBitmap
-            If FpxService.IsFpx(path) Then Return RenderFpxFullResolution(path)
+            If FpxService.IsFpx(path) Then Return RenderFpxFullResolution(path, applyPendingBaked)
 
             Dim rezept As ImageAdjustments = Nothing
             If RawSidecarService.ReadRecipeBeside(path, rezept) = RawSidecarService.SidecarReadResult.Unreadable AndAlso
@@ -580,6 +580,10 @@ Namespace Services
             Dim count = 0
             For Each path In paths
                 If String.IsNullOrWhiteSpace(path) Then Continue For
+                If FpxService.IsFpx(path) Then
+                    If FpxService.HasPendingPixelEdits(path) Then count += 1
+                    Continue For
+                End If
                 If Not RawSidecarService.HasRecipeBeside(path) Then Continue For
                 Dim recipe = RawSidecarService.TryRead(path)
                 If HasPendingBakedOperations(recipe) OrElse NeedsModelDenoiseRun(path, recipe) Then count += 1

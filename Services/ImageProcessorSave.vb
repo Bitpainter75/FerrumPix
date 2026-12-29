@@ -881,7 +881,7 @@ Namespace Services
                     outcome.DenoiseFailed = Not LoadRecipeModelDenoiseFile(sourcePath, adj, cancel) AndAlso Not cancel.IsCancellationRequested
                 End If
                 Dim fpxDenoised = False
-                Dim decoded = If(workingFull, If(isFpxSource, RenderFpxFullResolution(sourcePath, fpxDenoised), DecodeForRender(sourcePath, adj, renderAdj, developRaw)))
+                Dim decoded = If(workingFull, If(isFpxSource, RenderFpxFullResolution(sourcePath, applyPendingBaked, denoise, cancel, outcome, fpxDenoised), DecodeForRender(sourcePath, adj, renderAdj, developRaw)))
                 ' Fuer die Ausgabe in 16 Bit: das Bild, wie es aus der RAW-Stufe kam, und das Rezept
                 ' dazu. Ersetzt ein spaeterer Schritt die Bildpunkte (gebackene Vorgaenge, Entrauschen
                 ' am fertigen Bild, Hochskalieren), ist es nicht mehr dasselbe Bild, und es bleibt bei
@@ -897,134 +897,31 @@ Namespace Services
                 ' Vorgaenge schon, und ein zweites Entfernen sieht man erst, wenn man die Bilder
                 ' nebeneinanderlegt. Und VOR der Reglerkette, weil sie zum Bild gehoeren und nicht
                 ' zu den Reglern.
-                ' Ob ein vermerktes Entrauschen am Bild dabei WIRKLICH nachgezogen wurde: fehlt das
-                ' Bildmodell, kommt das Nachziehen ohne Entrauschen zurueck.
-                Dim pendingDenoiseApplied = False
-                ' Fuer die Ausgabe in 16 Bit: das Bild nach den nachgezogenen Vorgaengen. Bleibt es
-                ' bis zum Schreiben dieses Bild, bekommt es das tiefe Bild der RAW-Stufe mit den
-                ' bearbeiteten Stellen aus sich selbst (AttachDeepEditedRawSource).
-                Dim editedRawBitmap As SKBitmap = Nothing
-                If workingFull Is Nothing AndAlso applyPendingBaked AndAlso decoded IsNot Nothing Then
-                    Dim reapplied = ApplyPendingBakedOperations(decoded, adj, cancel, outcome)
-                    If reapplied IsNot Nothing Then
-                        If ReferenceEquals(decoded, rawStageBitmap) Then editedRawBitmap = reapplied
-                        decoded.Dispose()
-                        decoded = reapplied
-                        pendingDenoiseApplied = HasRunnableDenoiseOperation(adj)
-                    End If
-                    ' Schon hier und nicht erst nach dem Entrauschen: das Ergebnis wuerde verworfen.
-                    If KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) Then
-                        decoded.Dispose()
-                        Return False
-                    End If
-                End If
-
-                ' ENTRAUSCHEN AUS DEM STAPEL, je nach Datei auf einem von zwei Wegen:
-                '
-                ' - Eine RAW, die TreeNet kann (DenoiseModelService.UsesRawStage): der Auftrag geht
-                '   in eine Kopie des Rezepts (RawModelDenoise), das Modell laeuft, und das Bild wird
-                '   aus den entrauschten linearen Daten neu umgesetzt. Die Automatik misst dafuer am
-                '   eben entwickelten, noch verrauschten Bild. Traegt das Rezept schon ein
-                '   Entrauschen, gilt dessen Staerke.
-                ' - Alles andere: das Bildmodell am entwickelten Bild, vor der Reglerkette. Steckt
-                '   ein vermerktes Entrauschen schon in den Pixeln, laesst die FESTE Staerke das Bild
-                '   aus; die Automatik misst ein entrauschtes Bild ohnehin als sauber.
-                '
-                ' NICHT BEI EINEM PROJEKTBUENDEL als Quelle oder Ziel: dessen Bild ist hier schon die
-                ' fertige Szene, und ein Buendel als Ziel speichert Original und Rezept, nicht Pixel.
+                ' Ein Projektbuendel hat beides schon hinter sich (RenderFpxFullResolution).
                 Dim fpxTarget = String.Equals(IO.Path.GetExtension(targetPath), ".fpx", StringComparison.OrdinalIgnoreCase)
-                Dim sourceName = IO.Path.GetFileName(sourcePath)
-                Dim batchRawDenoised = False
-                Dim batchDenoiseMethod As RawDenoiseMethod = Nothing
-                ' Ein vermerktes Entrauschen am Bild, das schon in den Pixeln steckt. Bei einer CHDK-DNG
-                ' kann es neben der RAW-Stufe stehen (aus der Zeit, als sie am fertigen
-                ' Bild entrauscht wurde, DenoiseModelService.MigrateLegacyRecipe); ein zweites Entrauschen
-                ' in der RAW-Stufe waere doppelt.
-                Dim bakedDenoiseInPixels = adj IsNot Nothing AndAlso
-                    adj.BakedOperations IsNot Nothing AndAlso adj.BakedOperations.Any(Function(o) IsDenoiseOperation(o)) AndAlso
-                    (adj.BakedOperationsApplied OrElse pendingDenoiseApplied)
-                If decoded IsNot Nothing AndAlso denoise IsNot Nothing AndAlso workingFull Is Nothing Then
-                    If isFpxSource OrElse fpxTarget Then
-                        DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Projektbuendel als Quelle oder Ziel - im Stapel nicht entrauscht")
-                        ' Der Auftrag bleibt unerfuellt, das ist ein Ausfall wie der des Modells.
-                        If Not (isFpxSource AndAlso fpxTarget) AndAlso
-                           BundleMissesDenoise(decoded, denoise, sourcePath, adj, isFpxSource, fpxDenoised) Then outcome.DenoiseFailed = True
-                    ElseIf Not DenoiseModelService.UsesRawStage(sourcePath) Then
-                        Dim alreadyDenoised = Not denoise.Automatic AndAlso bakedDenoiseInPixels
-                        If alreadyDenoised Then
-                            DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon im Editor entrauscht - ausgelassen")
-                        Else
-                            Dim failed = False
-                            Dim denoised = DenoiseModelService.ApplyImageRequest(decoded, denoise, sourceName, cancel, failed)
-                            If failed Then outcome.DenoiseFailed = True
-                            If denoised IsNot Nothing Then
-                                decoded.Dispose()
-                                decoded = denoised
-                            End If
-                        End If
-                    ElseIf adj IsNot Nothing AndAlso adj.RawModelDenoise Then
-                        DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Rezept traegt schon ein Entrauschen - es gilt")
-                        ' Ohne Zustimmung zu den vermerkten Vorgaengen lief dessen Modell oben nicht. Der
-                        ' Auftrag verlangt aber ein Entrauschen: dann rechnet es hier.
-                        If Not applyPendingBaked AndAlso Not outcome.DenoiseFailed AndAlso
-                           Not RawDecodeService.HasModelDenoised(sourcePath, adj.ModelDenoiseMethod()) Then
-                            If PrepareRecipeModelDenoise(sourcePath, adj, cancel) Then
-                                Dim ignoredAdj As ImageAdjustments = Nothing
-                                Dim redecoded = DecodeForRender(sourcePath, adj, ignoredAdj, developRaw)
-                                If redecoded IsNot Nothing Then
-                                    decoded.Dispose()
-                                    decoded = redecoded
-                                    rawStageBitmap = redecoded
-                                End If
-                            ElseIf Not cancel.IsCancellationRequested Then
-                                outcome.DenoiseFailed = True
-                            End If
-                        End If
-                    ElseIf RawDecodeService.OwnLinearDngDenoised(sourcePath) Then
-                        DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: lineare DNG mit eingerechnetem Entrauschen - ausgelassen")
-                    ElseIf bakedDenoiseInPixels Then
-                        DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon am fertigen Bild entrauscht - ausgelassen")
-                    ElseIf developRaw AndAlso Not cancel.IsCancellationRequested AndAlso Not RawDecodeService.WarmRawCache(sourcePath) Then
-                        ' Die RAW liess sich nicht entwickeln, decoded ist die eingebettete Vorschau. Das
-                        ' Entrauschen braucht die Sensordaten: lieber keine Datei als still eine ohne.
-                        outcome.NoteRefusal($"refused: Entrauschen verlangt, die RAW laesst sich aber nicht entwickeln source={sourceName}")
-                        decoded.Dispose()
+                Dim edits As New PixelEdits()
+                If decoded IsNot Nothing AndAlso workingFull Is Nothing AndAlso Not isFpxSource Then
+                    edits = ApplyPixelEdits(decoded, sourcePath, adj, If(fpxTarget, Nothing, denoise), applyPendingBaked, developRaw, cancel, outcome,
+                                            Function() KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource))
+                    decoded = edits.Bitmap
+                    If edits.Stopped Then
+                        decoded?.Dispose()
                         Return False
-                    Else
-                        Dim method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath)
-                        Dim strength = DenoiseModelService.StrengthForRequest(decoded, denoise, sourceName, rawStage:=True, method:=method)
-                        If strength.HasValue Then
-                            ' Ohne Rezept die Fassung, in der eben entwickelt wurde (ohne Wahl: die aktuelle);
-                            ' ein leeres Rezept truege 0 und entwickelte eine Telefon-DNG auf dem alten Weg.
-                            Dim withDenoise = If(adj, New ImageAdjustments() With {
-                                .ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(sourcePath),
-                                .CameraVignettingVersion = ImageAdjustments.CameraVignettingVersionForNewRecipe(sourcePath)}).Clone()
-                            withDenoise.EnableModelDenoise(CSng(strength.Value), method)
-                            If RawDecodeService.PrepareModelDenoise(sourcePath, cancel, withDenoise.ModelDenoiseMethod()) Then
-                                batchRawDenoised = True
-                                batchDenoiseMethod = withDenoise.ModelDenoiseMethod()
-                                ' Fuer den Aufrufer, der das Entrauschen ins Rezept der Quelle
-                                ' uebernimmt (DenoiseRequest.NoteInRecipe): genau die Werte, mit denen
-                                ' eben gerechnet wird, die Staerke so gerundet wie im Rezept.
-                                If outcome IsNot Nothing Then
-                                    outcome.ModelDenoiseStrength = CDbl(withDenoise.RawModelDenoiseStrength)
-                                    outcome.ModelDenoiseMethod = batchDenoiseMethod
-                                End If
-                                ' Dieselbe Belichtung in der RAW-Stufe wie eben, renderAdj bleibt gueltig.
-                                Dim ignoredAdj As ImageAdjustments = Nothing
-                                Dim redecoded = DecodeForRender(sourcePath, withDenoise, ignoredAdj, developRaw)
-                                If redecoded IsNot Nothing Then
-                                    decoded.Dispose()
-                                    decoded = redecoded
-                                    rawStageBitmap = redecoded
-                                    rawStageAdj = withDenoise
-                                Else
-                                    outcome.DenoiseFailed = True
-                                End If
-                            ElseIf Not cancel.IsCancellationRequested Then
-                                outcome.DenoiseFailed = True
-                            End If
-                        End If
+                    End If
+                    If edits.FromRaw IsNot Nothing Then rawStageBitmap = edits.FromRaw
+                    If edits.DenoiseRecipe IsNot Nothing Then rawStageAdj = edits.DenoiseRecipe
+                ElseIf decoded IsNot Nothing AndAlso isFpxSource AndAlso KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) Then
+                    decoded.Dispose()
+                    Return False
+                End If
+                Dim editedRawBitmap = edits.EditedFromRaw
+                If decoded IsNot Nothing AndAlso denoise IsNot Nothing AndAlso workingFull Is Nothing AndAlso (isFpxSource Xor fpxTarget) Then
+                    ' Ein Buendel als ZIEL speichert Original und Rezept, nicht die gerechneten
+                    ' Bildpunkte; als Quelle kann es den Auftrag nicht immer erfuellen. Bleibt er
+                    ' unerfuellt, ist das ein Ausfall wie der des Modells.
+                    If BundleMissesDenoise(decoded, denoise, sourcePath, adj, isFpxSource, fpxDenoised) Then
+                        DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(sourcePath)}: Projektbuendel als Quelle oder Ziel - im Stapel nicht entrauscht")
+                        outcome.DenoiseFailed = True
                     End If
                 End If
 
@@ -1042,10 +939,10 @@ Namespace Services
                 ' daneben: sonst truege das Rezept ein Entrauschen, das der Editor beim Oeffnen erst
                 ' wieder minutenlang rechnen muesste.
                 If Not isFpxSource AndAlso Not cancel.IsCancellationRequested AndAlso
-                   (batchRawDenoised OrElse (adj IsNot Nothing AndAlso adj.RawModelDenoise)) AndAlso
+                   (edits.DenoiseRecipe IsNot Nothing OrElse (adj IsNot Nothing AndAlso adj.RawModelDenoise)) AndAlso
                    RawPreviewService.IsSupportedRaw(sourcePath) Then
-                    RawDecodeService.StoreModelDenoiseFile(sourcePath, If(batchRawDenoised, batchDenoiseMethod, adj.ModelDenoiseMethod()),
-                                                           evenWithoutSetting:=batchRawDenoised AndAlso denoise.NoteInRecipe)
+                    RawDecodeService.StoreModelDenoiseFile(sourcePath, If(edits.DenoiseRecipe, adj).ModelDenoiseMethod(),
+                                                           evenWithoutSetting:=edits.DenoiseRecipe IsNot Nothing AndAlso denoise.NoteInRecipe)
                 End If
 
                 ' ABGEBROCHEN heisst: KEINE Datei. Ein Entrauschen, das der Nutzer angehalten hat,
@@ -1500,6 +1397,155 @@ Namespace Services
             Return flattened
         End Function
 
+        ''' <summary>Was <see cref="ApplyPixelEdits"/> mit dem Bild getan hat.</summary>
+        Private NotInheritable Class PixelEdits
+            ''' Das Bild danach; gehoert dem Aufrufer.
+            Public Property Bitmap As SKBitmap
+            ''' Neu aus der RAW entwickelt, weil das Entrauschen in der RAW-Stufe lief: das Bild, wie es
+            ''' dort herauskam. Nur zum Vergleichen, es kann schon freigegeben sein.
+            Public Property FromRaw As SKBitmap
+            ''' Das Bild nach den nachgezogenen Vorgaengen, wenn davor das der RAW-Stufe stand.
+            Public Property EditedFromRaw As SKBitmap
+            ''' Das Rezept mit dem Entrauschen, das der Auftrag in die RAW-Stufe gebracht hat.
+            Public Property DenoiseRecipe As ImageAdjustments
+            ''' Nicht weitermachen: der Grund steht im SaveOutcome.
+            Public Property Stopped As Boolean
+        End Class
+
+        ''' <summary>Vermerkte Vorgaenge und das Entrauschen aus dem Stapel auf ein eben entwickeltes Bild,
+        ''' vor der Reglerkette. EIN WEG fuer eine Datei und fuer die Basis eines Projektbuendels.
+        '''
+        ''' ENTRAUSCHEN, je nach Datei auf einem von zwei Wegen:
+        '''
+        ''' - Eine RAW, die TreeNet kann (DenoiseModelService.UsesRawStage): der Auftrag geht in eine
+        '''   Kopie des Rezepts (RawModelDenoise), das Modell laeuft, und das Bild wird aus den
+        '''   entrauschten linearen Daten neu umgesetzt. Die Automatik misst dafuer am eben
+        '''   entwickelten, noch verrauschten Bild. Traegt das Rezept schon ein Entrauschen, gilt
+        '''   dessen Staerke. Das steht VOR den vermerkten Vorgaengen: die Neuentwicklung verwuerfe sie.
+        ''' - Alles andere: das Bildmodell am Bild nach den vermerkten Vorgaengen. Steckt ein vermerktes
+        '''   Entrauschen schon in den Pixeln, laesst die FESTE Staerke das Bild aus; die Automatik
+        '''   misst ein entrauschtes Bild ohnehin als sauber.</summary>
+        ''' <param name="developed">Geht an diese Funktion ueber; zurueck kommt PixelEdits.Bitmap.</param>
+        ''' <param name="stopAfterPending">Gefragt nach den vermerkten Vorgaengen: True heisst, das Ergebnis
+        ''' wuerde verworfen, das Entrauschen am Bild lohnt nicht mehr.</param>
+        Private Shared Function ApplyPixelEdits(developed As SKBitmap, sourcePath As String, adj As ImageAdjustments,
+                                                denoise As DenoiseModelService.DenoiseRequest, applyPendingBaked As Boolean,
+                                                developRaw As Boolean, cancel As Threading.CancellationToken,
+                                                outcome As SaveOutcome, stopAfterPending As Func(Of Boolean)) As PixelEdits
+            Dim edits As New PixelEdits() With {.Bitmap = developed}
+            Dim sourceName = IO.Path.GetFileName(sourcePath)
+            Dim inRawStage = denoise IsNot Nothing AndAlso DenoiseModelService.UsesRawStage(sourcePath)
+            If inRawStage Then
+                DenoiseInRawStage(edits, sourcePath, sourceName, adj, denoise, applyPendingBaked, developRaw, cancel, outcome)
+                If edits.Stopped OrElse cancel.IsCancellationRequested Then Return edits
+            End If
+
+            ' Ob ein vermerktes Entrauschen am Bild dabei WIRKLICH nachgezogen wurde: fehlt das
+            ' Bildmodell, kommt das Nachziehen ohne Entrauschen zurueck.
+            Dim pendingDenoiseApplied = False
+            If applyPendingBaked Then
+                Dim reapplied = ApplyPendingBakedOperations(edits.Bitmap, adj, cancel, outcome)
+                If reapplied IsNot Nothing Then
+                    edits.EditedFromRaw = reapplied
+                    edits.Bitmap.Dispose()
+                    edits.Bitmap = reapplied
+                    pendingDenoiseApplied = HasRunnableDenoiseOperation(adj)
+                End If
+                If stopAfterPending IsNot Nothing AndAlso stopAfterPending() Then
+                    edits.Stopped = True
+                    Return edits
+                End If
+            End If
+
+            If denoise IsNot Nothing AndAlso Not inRawStage Then
+                If Not denoise.Automatic AndAlso HasDenoiseOperation(adj) AndAlso (adj.BakedOperationsApplied OrElse pendingDenoiseApplied) Then
+                    DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon im Editor entrauscht - ausgelassen")
+                Else
+                    Dim failed = False
+                    Dim cleaned = DenoiseModelService.ApplyImageRequest(edits.Bitmap, denoise, sourceName, cancel, failed)
+                    If failed Then outcome.DenoiseFailed = True
+                    If cleaned IsNot Nothing Then
+                        edits.Bitmap.Dispose()
+                        edits.Bitmap = cleaned
+                    End If
+                End If
+            End If
+            Return edits
+        End Function
+
+        ''' <summary>Das Entrauschen aus dem Stapel in der RAW-Stufe, siehe <see cref="ApplyPixelEdits"/>.</summary>
+        Private Shared Sub DenoiseInRawStage(edits As PixelEdits, sourcePath As String, sourceName As String, adj As ImageAdjustments,
+                                             denoise As DenoiseModelService.DenoiseRequest, applyPendingBaked As Boolean,
+                                             developRaw As Boolean, cancel As Threading.CancellationToken, outcome As SaveOutcome)
+            If adj IsNot Nothing AndAlso adj.RawModelDenoise Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Rezept traegt schon ein Entrauschen - es gilt")
+                ' Ohne Zustimmung zu den vermerkten Vorgaengen lief dessen Modell noch nicht. Der
+                ' Auftrag verlangt aber ein Entrauschen: dann rechnet es hier.
+                If applyPendingBaked OrElse outcome.DenoiseFailed OrElse RawDecodeService.HasModelDenoised(sourcePath, adj.ModelDenoiseMethod()) Then Return
+                If PrepareRecipeModelDenoise(sourcePath, adj, cancel) Then
+                    RedevelopInto(edits, sourcePath, adj, developRaw)
+                ElseIf Not cancel.IsCancellationRequested Then
+                    outcome.DenoiseFailed = True
+                End If
+                Return
+            End If
+            If RawDecodeService.OwnLinearDngDenoised(sourcePath) Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: lineare DNG mit eingerechnetem Entrauschen - ausgelassen")
+                Return
+            End If
+            ' Ein vermerktes Entrauschen am Bild, das in den Pixeln steckt oder gleich nachgezogen
+            ' wird. Bei einer CHDK-DNG kann es neben der RAW-Stufe stehen (aus der Zeit, als sie am
+            ' fertigen Bild entrauscht wurde, DenoiseModelService.MigrateLegacyRecipe); ein zweites
+            ' Entrauschen in der RAW-Stufe waere doppelt.
+            If HasDenoiseOperation(adj) AndAlso (adj.BakedOperationsApplied OrElse (applyPendingBaked AndAlso HasRunnableDenoiseOperation(adj))) Then
+                DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon am fertigen Bild entrauscht - ausgelassen")
+                Return
+            End If
+            If developRaw AndAlso Not cancel.IsCancellationRequested AndAlso Not RawDecodeService.WarmRawCache(sourcePath) Then
+                ' Die RAW liess sich nicht entwickeln, das Bild ist die eingebettete Vorschau. Das
+                ' Entrauschen braucht die Sensordaten: lieber keine Datei als still eine ohne.
+                outcome.NoteRefusal($"refused: Entrauschen verlangt, die RAW laesst sich aber nicht entwickeln source={sourceName}")
+                edits.Stopped = True
+                Return
+            End If
+            Dim method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath)
+            Dim strength = DenoiseModelService.StrengthForRequest(edits.Bitmap, denoise, sourceName, rawStage:=True, method:=method)
+            If Not strength.HasValue Then Return
+            ' Ohne Rezept die Fassung, in der eben entwickelt wurde (ohne Wahl: die aktuelle);
+            ' ein leeres Rezept truege 0 und entwickelte eine Telefon-DNG auf dem alten Weg.
+            Dim withDenoise = If(adj, New ImageAdjustments() With {
+                .ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(sourcePath),
+                .CameraVignettingVersion = ImageAdjustments.CameraVignettingVersionForNewRecipe(sourcePath)}).Clone()
+            withDenoise.EnableModelDenoise(CSng(strength.Value), method)
+            If RawDecodeService.PrepareModelDenoise(sourcePath, cancel, withDenoise.ModelDenoiseMethod()) Then
+                ' Fuer den Aufrufer, der das Entrauschen ins Rezept der Quelle uebernimmt
+                ' (DenoiseRequest.NoteInRecipe): genau die Werte, mit denen eben gerechnet wird, die
+                ' Staerke so gerundet wie im Rezept.
+                outcome.ModelDenoiseStrength = CDbl(withDenoise.RawModelDenoiseStrength)
+                outcome.ModelDenoiseMethod = withDenoise.ModelDenoiseMethod()
+                edits.DenoiseRecipe = withDenoise
+                If Not RedevelopInto(edits, sourcePath, withDenoise, developRaw) Then outcome.DenoiseFailed = True
+            ElseIf Not cancel.IsCancellationRequested Then
+                outcome.DenoiseFailed = True
+            End If
+        End Sub
+
+        ''' <summary>Das Bild mit dem Ergebnis des Modells neu aus der RAW entwickeln. Dieselbe Belichtung in der
+        ''' RAW-Stufe wie davor, das Rezept fuer die Kette bleibt also gueltig. False: das bisherige Bild bleibt.</summary>
+        Private Shared Function RedevelopInto(edits As PixelEdits, sourcePath As String, adj As ImageAdjustments, developRaw As Boolean) As Boolean
+            Dim ignoredAdj As ImageAdjustments = Nothing
+            Dim redeveloped = DecodeForRender(sourcePath, adj, ignoredAdj, developRaw)
+            If redeveloped Is Nothing Then Return False
+            edits.Bitmap.Dispose()
+            edits.Bitmap = redeveloped
+            edits.FromRaw = redeveloped
+            Return True
+        End Function
+
+        Private Shared Function HasDenoiseOperation(adj As ImageAdjustments) As Boolean
+            Return adj IsNot Nothing AndAlso adj.BakedOperations IsNot Nothing AndAlso adj.BakedOperations.Any(Function(o) IsDenoiseOperation(o))
+        End Function
+
         ''' <summary>Fehlt einem Projektbuendel als Quelle oder Ziel das Entrauschen, das der Stapel
         ''' verlangt? Nein, wenn das Bild es schon traegt (als Quelle in den Pixeln, als Ziel im
         ''' Rezept, das mit ins Buendel geht) oder die Automatik es fuer unnoetig haelt.</summary>
@@ -1510,8 +1556,7 @@ Namespace Services
             If isFpxSource Then
                 Return Not fpxDenoised AndAlso DenoiseModelService.StrengthForRequest(developed, request, sourceName).HasValue
             End If
-            If adj IsNot Nothing AndAlso (adj.RawModelDenoise OrElse
-               (adj.BakedOperations IsNot Nothing AndAlso adj.BakedOperations.Any(Function(o) IsDenoiseOperation(o)))) Then Return False
+            If adj IsNot Nothing AndAlso (adj.RawModelDenoise OrElse HasDenoiseOperation(adj)) Then Return False
             If RawDecodeService.OwnLinearDngDenoised(sourcePath) Then Return False
             Dim rawStage = DenoiseModelService.UsesRawStage(sourcePath)
             Dim method As RawDenoiseMethod = Nothing
@@ -1519,10 +1564,25 @@ Namespace Services
             Return DenoiseModelService.StrengthForRequest(developed, request, sourceName, rawStage:=rawStage, method:=method).HasValue
         End Function
 
-        ''' <summary>Rendert ein .fpx-Bündel in voller Basisauflösung. Der Aufrufer übernimmt das SKBitmap.</summary>
-        ''' <param name="denoised">Kommt zurueck: ein Entrauschen des Projekts steckt in den Pixeln.</param>
-        Private Shared Function RenderFpxFullResolution(fpxPath As String, Optional ByRef denoised As Boolean = False) As SKBitmap
+        ''' <summary>Rendert ein .fpx-Bündel in voller Basisauflösung. Der Aufrufer übernimmt das SKBitmap.
+        '''
+        ''' OHNE EINGEBACKENES ARBEITSBILD entsteht das Bild wie das der Basisdatei selbst: ein
+        ''' Entrauschen mit Modell und die vermerkten Vorgaenge nur mit
+        ''' <paramref name="applyPendingBaked"/>, der Auftrag <paramref name="denoise"/> des Stapels
+        ''' ueber denselben <see cref="ApplyPixelEdits"/>, und zwar vor Reglern, Ebenen und Texten. MIT Arbeitsbild
+        ''' steckt alles schon darin.
+        '''
+        ''' Der Auftrag gilt nur bei einer RAW als Basis; bei jeder anderen meldet ihn der Speicherweg als
+        ''' nicht erfuellt.</summary>
+        ''' <param name="denoised">Kommt zurueck: der Auftrag des Stapels ist abgehandelt, oder das
+        ''' Entrauschen des Projekts steckte schon in den Pixeln.</param>
+        Private Shared Function RenderFpxFullResolution(fpxPath As String, Optional applyPendingBaked As Boolean = False,
+                                                        Optional denoise As DenoiseModelService.DenoiseRequest = Nothing,
+                                                        Optional cancel As Threading.CancellationToken = Nothing,
+                                                        Optional outcome As SaveOutcome = Nothing,
+                                                        Optional ByRef denoised As Boolean = False) As SKBitmap
             denoised = False
+            outcome = If(outcome, New SaveOutcome())
             Dim loaded = FpxService.Load(fpxPath)
             If loaded Is Nothing OrElse String.IsNullOrWhiteSpace(loaded.BaseImagePath) OrElse Not File.Exists(loaded.BaseImagePath) Then Return Nothing
             Try
@@ -1543,12 +1603,9 @@ Namespace Services
                 ' (WorkingImageExposure); die Basis wird frisch entwickelt, mit der Belichtung in
                 ' der RAW-Stufe.
                 Dim recipe = If(loaded.Adjustments, New ImageAdjustments())
-                ' Ohne eingebackenes Arbeitsbild wird das Basisbild frisch entwickelt, und das
-                ' Modell laeuft dabei nicht: dann traegt nur eine lineare DNG es schon in sich.
-                denoised = If(fromStage,
-                              recipe.RawModelDenoise OrElse (recipe.BakedOperationsApplied AndAlso recipe.BakedOperations IsNot Nothing AndAlso
-                                                             recipe.BakedOperations.Any(Function(o) IsDenoiseOperation(o))),
-                              RawDecodeService.OwnLinearDngDenoised(loaded.BaseImagePath))
+                denoised = fromStage AndAlso
+                           (recipe.RawModelDenoise OrElse RawDecodeService.OwnLinearDngDenoised(loaded.BaseImagePath) OrElse
+                            (recipe.BakedOperationsApplied AndAlso HasDenoiseOperation(recipe)))
                 Dim renderAdj = recipe
                 Dim baseBitmap As SKBitmap
                 If fromStage Then
@@ -1572,7 +1629,22 @@ Namespace Services
                         RegisterRestoreOrigin(baseBitmap, DecodeRestoreOrigin(loaded.BaseImagePath, recipe))
                     End If
                 Else
+                    If applyPendingBaked AndAlso Not PrepareRecipeModelDenoise(inputPath, recipe, cancel) AndAlso
+                       Not cancel.IsCancellationRequested Then outcome.DenoiseFailed = True
                     baseBitmap = DecodeForRender(inputPath, recipe, renderAdj)
+                    If baseBitmap IsNot Nothing Then
+                        Dim request = If(RawPreviewService.IsSupportedRaw(inputPath), denoise, Nothing)
+                        Dim edits = ApplyPixelEdits(baseBitmap, inputPath, recipe, request, applyPendingBaked, True, cancel, outcome, Nothing)
+                        baseBitmap = edits.Bitmap
+                        denoised = request IsNot Nothing OrElse (applyPendingBaked AndAlso HasRunnableDenoiseOperation(recipe))
+                        ' Das Rezept des Projekts bleibt, wie es ist: der Vermerk des Auftrags gehoert
+                        ' neben eine RAW, nicht zu einem Buendel.
+                        outcome.ModelDenoiseStrength = Nothing
+                        If edits.Stopped OrElse cancel.IsCancellationRequested Then
+                            baseBitmap?.Dispose()
+                            Return Nothing
+                        End If
+                    End If
                 End If
                 Using baseBitmap
                     If baseBitmap Is Nothing Then Return Nothing

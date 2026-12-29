@@ -135,7 +135,15 @@
 - **You are told when noise reduction fails in a batch.** If the model is missing or there is not enough memory, new files
   are still saved, and FerrumPix names the pictures that were saved without noise reduction. An original that was to be
   overwritten stays as it is. This applies to exporting, converting and applying adjustments, and also to FerrumPix
-  projects (.fpx), which batch functions do not denoise.
+  projects (.fpx) that cannot be denoised in a batch.
+
+- **Projects of RAW files keep their noise reduction in a batch.** Exporting, converting or applying adjustments to a
+  FerrumPix project (.fpx) left out the noise reduction saved in it without a word. It is now calculated as it is for the
+  RAW file itself, when you choose to include saved steps. Noise reduction requested in the dialog works for these projects
+  too.
+
+- **Retouching is kept when a batch denoises a RAW file.** Requesting noise reduction and including saved steps at the same
+  time dropped the saved retouching.
 
 - **Noise reduction saved with a RAW file is applied when you ask for noise reduction.** Batch functions skipped it for
   such files if you had not also chosen to include the saved steps.
