@@ -6,7 +6,7 @@ Imports SkiaSharp
 
 Namespace Services
 
-    ' Der Graufarbausgleich der Filmnegativ-Umkehr (Modell 2, ImageAdjustments.NegativeModel).
+    ' Der Graufarbausgleich der Filmnegativ-Umkehr (ImageAdjustments.NegativeGrayBalance).
     '
     ' Die Umkehr normiert jeden Kanal fuer sich im Logarithmus zwischen Filmbasis und Dichtepunkt.
     ' Ein Grau ist damit an der Basis neutral und, wenn der Dichtepunkt grau ist, auch dort;
@@ -25,7 +25,7 @@ Namespace Services
     Partial Public Class ImageProcessor
 
         ''' <summary>Der Wert im Rezept, wenn gemessen wurde, das Bild aber zu wenig Grau traegt: die
-        ''' Umkehr bleibt dann wie im Modell 1.</summary>
+        ''' Umkehr bleibt dann ohne Ausgleich.</summary>
         Public Const FilmNegativeGrayBalanceNone As String = "none"
 
         ''' <summary>Zonen entlang der langen Seite.</summary>
@@ -50,7 +50,7 @@ Namespace Services
         ''' <summary>Dasselbe fuer die Entscheidung, ob ueberhaupt genug Grau da ist.</summary>
         Private Const GrayBalanceEvidenceSigma As Double = 0.02
         ''' <summary>So viele graue, gleichfarbige Zonen (gewichtet) muss das Bild VOR dem Ausgleich
-        ''' tragen, sonst bleibt die Umkehr wie im Modell 1. Gemessen: Motive ohne Grau 0, Wolken
+        ''' tragen, sonst bleibt die Umkehr ohne Ausgleich. Gemessen: Motive ohne Grau 0, Wolken
         ''' mit Strasse 15 bis 80, das Farbnegativ vom LS-5000 (Eichhoernchen) 6.</summary>
         Private Const GrayBalanceMinEvidence As Double = 4.0
         ''' <summary>Glaette (Strafe auf die zweite Differenz) und Zug zur Umkehr ohne Ausgleich, in
@@ -83,11 +83,11 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Braucht <paramref name="adj"/> noch einen Graufarbausgleich? Umkehr an, Modell 2,
+        ''' <summary>Braucht <paramref name="adj"/> noch einen Graufarbausgleich? Umkehr an,
         ''' kein Schwarzweiss und das Feld leer, etwa nach dem Uebertragen eines Looks
         ''' (ImageAdjustments.ForgetTransferredNegativeGrayBalance).</summary>
         Public Shared Function NeedsFilmNegativeGrayBalance(adj As ImageAdjustments) As Boolean
-            Return adj IsNot Nothing AndAlso adj.NegativeEnabled AndAlso adj.NegativeModel >= 2 AndAlso
+            Return adj IsNot Nothing AndAlso adj.NegativeEnabled AndAlso
                    Not adj.NegativeMonochrome AndAlso String.IsNullOrEmpty(adj.NegativeGrayBalance)
         End Function
 
@@ -177,7 +177,7 @@ Namespace Services
             If bmp Is Nothing OrElse Not TryBorrowBgraBuffer(bmp, buffer, stride) Then Return FilmNegativeGrayBalanceNone
 
             ' Normierte Dichte je Kanal und Byte, wortgleich mit BuildPointOpFilmNegativeTable im
-            ' Modell 1 (ohne Gradation: die wirkt nach dem Ausgleich und auf alle Kanaele gleich).
+            ' der Punktkette (ohne Gradation: die wirkt nach dem Ausgleich und auf alle Kanaele gleich).
             Dim bases = New Byte() {baseColor.Red, baseColor.Green, baseColor.Blue}
             Dim densities = New Byte() {densityColor.Red, densityColor.Green, densityColor.Blue}
             Dim tables = New Double(2)() {}

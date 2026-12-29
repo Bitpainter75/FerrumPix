@@ -67,7 +67,7 @@ Namespace Services
         End Function
 
         ''' <summary>Alles, woran der Stand des Dunsts haengt: das Rezept bis zur Punktkette und die
-        ''' Stufen davor, dazu Richtung und Fassung. Das Ausgangsbild steckt nicht darin, dort liegt der
+        ''' Stufen davor, dazu die Richtung. Das Ausgangsbild steckt nicht darin, dort liegt der
         ''' Stand. Traegt jede Stufe, die in BuildDisplayStages vor dem Dunst steht.</summary>
         Private Shared Function DisplayHazeKey(adj As ImageAdjustments, onGpu As Boolean) As String
             Dim soft = String.Equals(If(adj.FilterPreset, "").Trim(), "weich", StringComparison.OrdinalIgnoreCase)
@@ -75,7 +75,8 @@ Namespace Services
                                If(soft, adj.FilterStrength, 0.0F).ToString("R", CultureInfo.InvariantCulture),
                                adj.Clarity.ToString("R", CultureInfo.InvariantCulture),
                                adj.[Structure].ToString("R", CultureInfo.InvariantCulture),
-                               If(adj.Haze > 0, "+" & adj.HazeModel.ToString(CultureInfo.InvariantCulture), "-"),
+                               If(adj.UsesTransparentEdgeModel1(), "1", "0"),
+                               If(adj.Haze > 0, "+", "-"),
                                AddedHazeVeilOverride.ToString(CultureInfo.InvariantCulture), If(onGpu, "k", "p"))
         End Function
 
@@ -111,7 +112,7 @@ Namespace Services
                 state = PerformanceTraceService.Measure("Kartenanzeige: Dunst schaetzen",
                     Function() As Object
                         If adj.Haze > 0 Then
-                            Return BuildAddedHazeState(means.R, means.G, means.B, means.Own, means.Width, means.Height, adj.HazeModel)
+                            Return BuildAddedHazeState(means.R, means.G, means.B, means.Own, means.Width, means.Height)
                         End If
                         Return BuildDehazeState(means.R, means.G, means.B, means.Width, means.Height)
                     End Function)

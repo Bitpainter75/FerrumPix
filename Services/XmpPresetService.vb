@@ -341,7 +341,7 @@ Namespace Services
                 adj.Grain = Clamp(d, 0, 100)
                 adj.GrainModel = ImageAdjustments.GrainModelAfter(previousGrain, adj.GrainModel, adj.Grain)
             End If
-            ' crs:GrainSize/GrainFrequency sind 0..100 wie unsere Regler; in Fassung 1 der Koernung
+            ' crs:GrainSize/GrainFrequency sind 0..100 wie unsere Regler; in der Koernung
             ' sind beide Regler auf diese Werte geeicht (ImageProcessor.GrainFilmPlanFor).
             If TryGetXmpDouble(values, "GrainSize", d) Then adj.GrainSize = Clamp(d, 0, 100)
             If TryGetXmpDouble(values, "GrainFrequency", d) Then adj.GrainFrequency = Clamp(d, 0, 100)
@@ -771,6 +771,13 @@ Namespace Services
                 adj.MixerVersion = lookBefore.MixerVersion
             End If
             If Not adj.MixerMatters() Then adj.MixerVersion = 0
+            ' Ebenso die Fassung der Raender zur Transparenz (ImageAdjustments.TransparentEdgeModel).
+            If ImageAdjustments.SetsTransparentEdgeSlider(adj, lookBefore) Then
+                adj.TransparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
+            Else
+                adj.TransparentEdgeModel = lookBefore.TransparentEdgeModel
+            End If
+            If Not adj.TransparentEdgeMatters() Then adj.TransparentEdgeModel = 0
             ' Die Fassung der Rauschschwelle (ImageAdjustments.SharpenNoiseThresholdModel) kommt mit
             ' der Schwelle aus dem eigenen Namensraum. Ein aelteres eigenes Preset traegt nur die
             ' Schwelle: schaltet es sie erst ein, bekommt sie die aktuelle Fassung, sonst bleibt die
@@ -1431,6 +1438,8 @@ Namespace Services
             a.Haze = Clamp100(-read("LocalDehaze") * 127.0)
             ' Eine neue Ebene: hinzugefuegter Dunst bekommt die aktuelle Fassung.
             a.HazeModel = ImageAdjustments.HazeModelAfter(0, 0, a.Haze)
+            ' Ebenso Klarheit und Struktur an Raendern zur Transparenz.
+            a.TransparentEdgeModel = If(a.TransparentEdgeMatters(), ImageAdjustments.CurrentTransparentEdgeModel, 0)
             ' Gehobene Sättigung setzt sanft ein: 0,25 wirkt wie 9, 0,5 wie 20, 1 wie 57.
             Dim saturation = read("LocalSaturation")
             a.Saturation = Clamp100(If(saturation > 0, 57.0 * Math.Pow(saturation, 1.4), saturation * 100.0))

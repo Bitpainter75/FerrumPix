@@ -405,18 +405,16 @@ Namespace Services
             If adj.NegativeEnabled AndAlso measured IsNot Nothing Then
                 Dim stats = ResolveFilmNegativeStats(measured, adj)
                 Dim gamma = CSng(Math.Pow(2.0, adj.NegativeGamma / 100.0))
-                ' Ab Modell 1 der Logarithmus auf linearem Licht (siehe ImageAdjustments.NegativeModel).
-                Dim linearLight = adj.NegativeModel >= 1
-                ' Ab Modell 2 der Graufarbausgleich auf Rot und Blau, in dieselbe Tabelle gefaltet
+                ' Der Graufarbausgleich auf Rot und Blau, in dieselbe Tabelle gefaltet
                 ' (ImageProcessorNegativeBalance). Im Schwarzweiss-Modus bliebe davon nichts uebrig.
                 Dim balance As (Red As Double(), Blue As Double())? = Nothing
-                If adj.NegativeModel >= 2 AndAlso Not adj.NegativeMonochrome Then
+                If Not adj.NegativeMonochrome Then
                     balance = ResolveFilmNegativeGrayBalance(measured, adj, stats.BaseColor, stats.DensityColor)
                 End If
-                chain.NegR = BuildPointOpFilmNegativeTable(stats.BaseColor.Red, stats.DensityColor.Red, gamma, linearLight,
+                chain.NegR = BuildPointOpFilmNegativeTable(stats.BaseColor.Red, stats.DensityColor.Red, gamma,
                                                            If(balance.HasValue, balance.Value.Red, Nothing))
-                chain.NegG = BuildPointOpFilmNegativeTable(stats.BaseColor.Green, stats.DensityColor.Green, gamma, linearLight)
-                chain.NegB = BuildPointOpFilmNegativeTable(stats.BaseColor.Blue, stats.DensityColor.Blue, gamma, linearLight,
+                chain.NegG = BuildPointOpFilmNegativeTable(stats.BaseColor.Green, stats.DensityColor.Green, gamma)
+                chain.NegB = BuildPointOpFilmNegativeTable(stats.BaseColor.Blue, stats.DensityColor.Blue, gamma,
                                                            If(balance.HasValue, balance.Value.Blue, Nothing))
                 chain.NegMonochrome = adj.NegativeMonochrome
                 chain.IsIdentity = False
@@ -777,48 +775,33 @@ Namespace Services
         ''' Stufe streckt den Tonwertumfang am aggressivsten und rundete bisher als ERSTE, also bevor
         ''' Belichtung und Kurven ueberhaupt greifen konnten.
         '''
-        ''' <paramref name="linearLight"/> (Modell 1): Basis, Dichtepunkt und Bildpunkt werden vor dem
-        ''' Logarithmus von sRGB in lineares Licht gewandelt, die Dichte ist dann die echte
-        ''' Durchlaessigkeit des Films. Ohne das (Modell 0) laeuft er auf den kodierten Werten; ueber
-        ''' den Grossteil des Bereichs kuerzt sich die Kodierung als fester Faktor heraus, im linearen
-        ''' Fuss der sRGB-Kurve aber nicht, und genau dort liegt der Blaukanal eines Farbnegativs in
-        ''' den dichten Stellen. Das Ergebnis ist in beiden Faellen die normierte Dichte, kodiert
-        ''' weitergegeben wie bisher: Kurven, Look und Regler danach greifen auf dieselbe Art.
+        ''' Basis, Dichtepunkt und Bildpunkt werden vor dem Logarithmus von sRGB in lineares Licht
+        ''' gewandelt, die Dichte ist dann die echte Durchlaessigkeit des Films. Auf den kodierten
+        ''' Werten stimmte sie im linearen Fuss der sRGB-Kurve nicht, und genau dort liegt der
+        ''' Blaukanal eines Farbnegativs in den dichten Stellen. Das Ergebnis ist die normierte Dichte.
         '''
-        ''' <paramref name="grayBalance"/> (Modell 2, nur Rot und Blau): die Kurve des
+        ''' <paramref name="grayBalance"/> (nur Rot und Blau): die Kurve des
         ''' Graufarbausgleichs auf die normierte Dichte, VOR der Gradation, die auf alle Kanaele
-        ''' gleich wirkt. Ohne sie rechnet die Tabelle wortgleich wie im Modell 1.</summary>
+        ''' gleich wirkt.</summary>
         Private Shared Function BuildPointOpFilmNegativeTable(baseValue As Byte, densityValue As Byte,
                                                               gamma As Single,
-                                                              Optional linearLight As Boolean = False,
                                                               Optional grayBalance As Double() = Nothing) As Single()
             Dim baseLevel = Math.Max(2.0, CDbl(baseValue))
             Dim densityLevel = Math.Min(Math.Max(1.0, CDbl(densityValue)), baseLevel - 1.0)
-            Dim span = Math.Log(baseLevel / densityLevel)
             Dim invGamma = 1.0 / Math.Max(0.05, CDbl(gamma))
 
             Dim table = New Single(PointOpTableSize - 1) {}
-            If linearLight Then
-                Dim baseLinear = SrgbToLinear(baseLevel / 255.0)
-                Dim densityLinear = SrgbToLinear(densityLevel / 255.0)
-                Dim linearSpan = Math.Log(baseLinear / densityLinear)
-                ' Untergrenze fuer den Logarithmus: weit unter jeder Stufe, die ein Bild traegt.
-                Const floor As Double = 0.000001
-                For i = 0 To PointOpTableSize - 1
-                    Dim level = Math.Max(floor, SrgbToLinear(i / CDbl(PointOpTableSize - 1)))
-                    Dim t = Clamp(CSng(Math.Log(baseLinear / level) / linearSpan), 0.0F, 1.0F)
-                    If grayBalance IsNot Nothing Then
-                        t = Clamp(CSng(EvaluateGrayBalanceCurve(grayBalance, t)), 0.0F, 1.0F)
-                    End If
-                    table(i) = Clamp(CSng(Math.Pow(t, invGamma)), 0.0F, 1.0F)
-                Next
-                Return table
-            End If
+            Dim baseLinear = SrgbToLinear(baseLevel / 255.0)
+            Dim densityLinear = SrgbToLinear(densityLevel / 255.0)
+            Dim linearSpan = Math.Log(baseLinear / densityLinear)
+            ' Untergrenze fuer den Logarithmus: weit unter jeder Stufe, die ein Bild traegt.
+            Const floor As Double = 0.000001
             For i = 0 To PointOpTableSize - 1
-                ' Die Altstufe indiziert mit dem Byte i und klemmt level auf mindestens 1 - in 0..1
-                ' entspricht das v*255.
-                Dim level = Math.Max(1.0, i / CDbl(PointOpTableSize - 1) * 255.0)
-                Dim t = Clamp(CSng(Math.Log(baseLevel / level) / span), 0.0F, 1.0F)
+                Dim level = Math.Max(floor, SrgbToLinear(i / CDbl(PointOpTableSize - 1)))
+                Dim t = Clamp(CSng(Math.Log(baseLinear / level) / linearSpan), 0.0F, 1.0F)
+                If grayBalance IsNot Nothing Then
+                    t = Clamp(CSng(EvaluateGrayBalanceCurve(grayBalance, t)), 0.0F, 1.0F)
+                End If
                 table(i) = Clamp(CSng(Math.Pow(t, invGamma)), 0.0F, 1.0F)
             Next
             Return table
@@ -1048,7 +1031,7 @@ Namespace Services
         Private Const WhiteBalanceRampHeadroom As Double = 4.0
 
         ''' <summary>Rechnet der Weissabgleich (samt Kalibrierungsmatrix) auf der Rampe der RAW-Stufe,
-        ''' VOR der ACR3-Kurve? Ab Modell 4, nur mit Aufnahme-Anker (also bei einer RAW, deren Bild
+        ''' VOR der ACR3-Kurve? Nicht im Modell 1, nur mit Aufnahme-Anker (also bei einer RAW, deren Bild
         ''' die RAW-Stufe mit dieser Kurve entwickelt hat) und nicht beim Filmnegativ, dessen Umkehr
         ''' vor dem Weissabgleich steht.
         '''
@@ -1058,7 +1041,7 @@ Namespace Services
         ''' Kanalgewinne die Referenz vor der Kurve mit 3,67 dE, dahinter mit 5,08, jedes Bild
         ''' besser (wbreihenfolge.py). Oeffentlich, weil die Pipette dieselbe Entscheidung braucht.</summary>
         Public Shared Function WhiteBalanceOnRamp(adj As ImageAdjustments) As Boolean
-            If adj Is Nothing OrElse adj.WhiteBalanceModel < 4 OrElse adj.NegativeEnabled Then Return False
+            If adj Is Nothing OrElse adj.WhiteBalanceModel < 2 OrElse adj.NegativeEnabled Then Return False
             Return adj.WhiteBalanceAnchorX > 0.0 AndAlso adj.WhiteBalanceAnchorY > 0.0
         End Function
 
@@ -1066,7 +1049,7 @@ Namespace Services
         ''' entwickelt ist: das des Quellbilds, solange die Kette keinem anderen vorgreift, sonst das
         ''' neue (der Vorgriff der RAW-Stufe laeuft vor dem Weissabgleich).</summary>
         Private Shared Function WhiteBalanceRampKnee(adj As ImageAdjustments) As Double
-            ' Ein linear entwickeltes Quellbild (Filmnegativ im Modell 1, gerade ausgeschaltet) hat
+            ' Ein linear entwickeltes Quellbild (Filmnegativ, gerade ausgeschaltet) hat
             ' kein Knie; bis zum Neuaufbau gilt das, mit dem es gleich entsteht.
             If adj.SourceFollowsRawExposure AndAlso Not adj.ChainFollowsRawKnee() AndAlso
                adj.KneeInSource <> RawDecodeService.LinearToneKnee Then Return adj.KneeInSource
@@ -1206,10 +1189,10 @@ Namespace Services
         End Function
 
         ''' <summary>Die beiden Kameramatrizen, mit denen der Anker bestimmt ist, oder Nothing: nur
-        ''' ab Weissabgleich Modell 3 und nur, wenn die Tabelle die Kamera kennt. Oeffentlich, weil
+        ''' in der Adaption (nicht im Modell 1) und nur, wenn die Tabelle die Kamera kennt. Oeffentlich, weil
         ''' die Pipette dieselbe Entscheidung braucht.</summary>
         Public Shared Function WhiteBalanceCameraOf(adj As ImageAdjustments) As CameraIlluminantMatrixTable.Entry
-            If adj Is Nothing OrElse adj.WhiteBalanceModel < 3 Then Return Nothing
+            If adj Is Nothing OrElse adj.WhiteBalanceModel < 2 Then Return Nothing
             ' Mit Kameraprofil die Matrizen des Profils: mit ihnen hat der Decode entwickelt. Fehlt
             ' es, entwickelt der Decode im Standard, und es gilt die eigene Tabelle wie ohne.
             If Not String.IsNullOrWhiteSpace(adj.CameraProfile) Then

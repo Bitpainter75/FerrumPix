@@ -829,7 +829,7 @@ Namespace Services
         ''' (<see cref="LoadRecipeModelDenoiseFile"/>).</summary>
         Friend Shared Function NeedsModelDenoiseRun(path As String, adj As ImageAdjustments) As Boolean
             Return adj IsNot Nothing AndAlso adj.RawModelDenoise AndAlso DenoiseModelService.AvailableFor(adj.ModelDenoiseMethod()) AndAlso
-                   DenoiseModelService.SupportsFileForDevelopment(path, adj.ChdkDevelopmentVersion) AndAlso
+                   DenoiseModelService.SupportsFile(path) AndAlso
                    Not RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) AndAlso
                    Not RawDecodeService.HasMatchingModelDenoiseFile(path, adj.ModelDenoiseMethod())
         End Function
@@ -865,9 +865,6 @@ Namespace Services
                                                     Optional cancel As Threading.CancellationToken = Nothing)
             If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return
             If Not RawPreviewService.IsSupportedRaw(path) Then Return
-            ' Eine Entwicklung, die an der RAW-Stufe vorbeigeht (eine CHDK-DNG in der Fassung 0), nimmt
-            ' kein Ergebnis aus ihr; dann gar nicht erst rechnen.
-            If adj.ChdkDevelopmentVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso RawDecodeService.IsChdkDngFile(path) Then Return
             If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return
             ' Eine passende .fpdnz neben der RAW ersetzt das Modell, auch wenn es fehlt.
             If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return
@@ -1024,7 +1021,8 @@ Namespace Services
                     ' Ein JPEG, dessen Rahmen mehr Bildpunkte verspricht, als seine Bytes tragen
                     ' koennen, wird gar nicht erst angelegt (IsImplausibleJpegFrame).
                     If IsImplausibleJpegFrame(codec, data.Size) Then Return Nothing
-                    If codec Is Nothing OrElse codec.EncodedOrigin = SKEncodedOrigin.TopLeft Then
+                    Dim origin = SourceOrigin(path, codec)
+                    If origin = SKEncodedOrigin.TopLeft Then
                         ' SKBitmap.Decode nimmt das Profil der Datei in die Bitmap mit. Fehlt dort
                         ' eines, fragt EffectiveProfile das EXIF - sonst liefe ein Adobe-RGB-Bild
                         ' ohne eingebettetes Profil weiter als sRGB durch.
@@ -1049,11 +1047,37 @@ Namespace Services
                         Return ToManagedSrgb(SKBitmap.Decode(data), sourceProfile)
                     End If
 
-                    Dim corrected = ImageOrientationService.ApplyOrientation(original, codec.EncodedOrigin)
+                    Dim corrected = ImageOrientationService.ApplyOrientation(original, origin)
                     If Not Object.ReferenceEquals(corrected, original) Then original.Dispose()
                     Return ToManagedSrgb(corrected, sourceProfile)
                 End Using
             End Using
+        End Function
+
+        ''' <summary>Gibt es ohne Entwickeln ein Bild dieser Datei? Falsch bei einer RAW, in der keine
+        ''' lesbare Vorschau steckt; wer sie ausgeben oder zeigen will, muss sie entwickeln.</summary>
+        Friend Shared Function HasUndevelopedSource(path As String) As Boolean
+            If Not RawPreviewService.IsSupportedRaw(path) Then Return True
+            Try
+                Using stream = OpenSourceStream(path)
+                    If stream Is Nothing Then Return False
+                    Using data = SKData.Create(stream), codec = SKCodec.Create(data)
+                        Return codec IsNot Nothing
+                    End Using
+                End Using
+            Catch
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Die Ausrichtung, nach der ein Bild aus <see cref="OpenSourceStream"/> zu drehen ist.
+        ''' Die Vorschau einer RAW traegt oft selbst keine; dann gilt die der RAW, wie im Betrachter und
+        ''' in den Kacheln (ImageOrientationService.RawPreviewOrigin). Was unter RAW-Endung nicht als JPEG
+        ''' kommt, hat ein eigener Leser schon aufgerichtet.</summary>
+        Private Shared Function SourceOrigin(path As String, codec As SKCodec) As SKEncodedOrigin
+            If codec Is Nothing Then Return SKEncodedOrigin.TopLeft
+            If codec.EncodedFormat <> SKEncodedImageFormat.Jpeg OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return codec.EncodedOrigin
+            Return ImageOrientationService.RawPreviewOrigin(path, codec.EncodedOrigin, codec.Info.Width, codec.Info.Height)
         End Function
 
         ''' <summary>Wie oft <see cref="DecodeCodecReduced"/> auf diesem Faden kleiner als die Datei
@@ -1195,7 +1219,7 @@ Namespace Services
         ''' <see cref="DecodeForRender"/>, das die Belichtung in die RAW-Stufe legt.</remarks>
         Friend Shared Function DecodeForAdjustments(path As String, adj As ImageAdjustments,
                                                     Optional developRaw As Boolean = True) As SKBitmap
-            ' Ein Negativ im Modell 1 entwickelt die RAW-Stufe linear (ImageAdjustments.NegativeDevelopsLinear);
+            ' Ein Negativ entwickelt die RAW-Stufe linear (ImageAdjustments.NegativeDevelopsLinear);
             ' die Belichtung gehoert beim Negativ ohnehin nicht in die RAW-Stufe.
             If adj IsNot Nothing AndAlso adj.NegativeDevelopsLinear() Then
                 Dim applied = 0.0
@@ -3414,7 +3438,9 @@ Namespace Services
         ''' <summary>ORIENTIERTE Bildmaße (wie DecodeOriented sie liefert) ohne Voll-Decode - zum
         ''' Abgleich, ob ein retouch.png wirklich das voll aufgelöste Arbeitsbild ist. (0,0) wenn
         ''' nicht bestimmbar; der Aufrufer behandelt das als „Prüfung nicht möglich".</summary>
-        Public Shared Function GetOrientedImageSize(path As String) As (Width As Integer, Height As Integer)
+        ''' <param name="developRaw">Wie bei <see cref="DecodeOriented"/>: False nennt bei einer RAW die
+        ''' Masse der eingebetteten Vorschau.</param>
+        Public Shared Function GetOrientedImageSize(path As String, Optional developRaw As Boolean = True) As (Width As Integer, Height As Integer)
             Try
                 ' RAW mit warmem Entwicklungs-Cache: dessen Maße sind die des echten Decodes.
                 ' Kalter Cache -> die Maße, die LibRaw beim Öffnen meldet, gedreht wie der Decode.
@@ -3422,7 +3448,7 @@ Namespace Services
                 ' einzige Weg und ist bei vielen Kameras kleiner (ARW: 1616 x 1080): beim schnellen
                 ' Blättern stand im Infopanel mal die eine, mal die andere Größe, je nachdem, ob
                 ' der Decode des Bildes schon fertig war.
-                If RawPreviewService.IsSupportedRaw(path) AndAlso RawDecodeService.CanDevelop(path) Then
+                If developRaw AndAlso RawPreviewService.IsSupportedRaw(path) AndAlso RawDecodeService.CanDevelop(path) Then
                     Dim cached = RawDecodeService.TryGetCachedSize(path)
                     If cached.Width > 0 Then Return cached
                     Dim facts = RawDecodeService.ReadFileMetadata(path)
@@ -3464,7 +3490,7 @@ Namespace Services
                     Using codec = SKCodec.Create(data)
                         If codec Is Nothing Then Return (0, 0)
                         Dim info = codec.Info
-                        Select Case codec.EncodedOrigin
+                        Select Case SourceOrigin(path, codec)
                             Case SKEncodedOrigin.LeftTop, SKEncodedOrigin.RightTop, SKEncodedOrigin.RightBottom, SKEncodedOrigin.LeftBottom
                                 ' 90°/270°-Orientierungen tauschen Breite und Höhe.
                                 Return (info.Height, info.Width)
@@ -3988,6 +4014,8 @@ Namespace Services
                 ' zusagt; dann bleibt seine Textur auf der Karte liegen (GpuDetailSession).
                 _detailSourceKey = If(useColorNoiseCache,
                     $"{SourceIdentity(source)}|{processed.Width}x{processed.Height}|{stampAtStart}|{ComputeToneCacheKey(adj)}", Nothing)
+                _transparencyKey = If(useColorNoiseCache AndAlso adj.UsesTransparentEdgeModel1(),
+                    $"{SourceIdentity(source)}|{processed.Width}x{processed.Height}|{stampAtStart}|{ComputeColorNoiseCacheKey(adj)}", Nothing)
                 ' Wer den Tonspeicher fuehrt, bekommt ihn auf dem Kartenweg als Textur (TakeGpuToneState).
                 _toneTextureWanted = keepBuiltTone AndAlso selectionBaseline Is Nothing AndAlso useColorNoiseCache
                 ' Folgen Korrekturebenen (GetOrComputeBaseLocked setzt den Namen), bleibt das Ergebnis
@@ -4000,6 +4028,7 @@ Namespace Services
                     processed = MaterializeGpuPending(processed, owned)
                 Finally
                     _detailSourceKey = Nothing
+                    _transparencyKey = Nothing
                     _toneTextureWanted = False
                     _layerSourceKeyAfterDetail = Nothing
                 End Try
@@ -4243,7 +4272,7 @@ Namespace Services
             Dim lights = adj.LightSources
             Dim ambient = adj.LightAmbient
             Dim token = adj.LightDepthToken
-            ' Ein linear entwickeltes Quellbild (Filmnegativ im Modell 1) traegt keine Schulter.
+            ' Ein linear entwickeltes Quellbild (Filmnegativ) traegt keine Schulter.
             Dim knee = If(adj.SourceFollowsRawExposure AndAlso adj.KneeInSource <> RawDecodeService.LinearToneKnee,
                           adj.KneeInSource, 1.0)
             Return ReplaceBitmapOwned(source, PerformanceTraceService.Measure(
@@ -4324,6 +4353,10 @@ Namespace Services
             Dim noiseBeforeChainInUse As SharpenNoiseBeforeChain = Nothing
             Try
 
+            ' Lesen Stufen dieses Laufs ihre Nachbarn und hat das Bild Transparenz, rechnen sie in der
+            ' Fassung 1 auf einem aufgefuellten Bild (ImageProcessorTransparentEdge.vb).
+            Dim fillArea = NeedsTransparentEdgeFill(session, processed, owned, adj)
+
             ' "weich" steht im selben Select Case wie die 15 Farbpresets, ist aber als einziges KEINE
             ' Punktoperation, sondern eine echte räumliche Unschärfe. BuildFilterPresetMatrix liefert
             ' dafür bewusst Nothing; die Stufe läuft hier getrennt.
@@ -4345,12 +4378,12 @@ Namespace Services
             ' laesst das Bild fuer die naechste dort liegen. Eine Stufe, die direkt auf `processed`
             ' rechnete, saehe dann einen veralteten Stand - deshalb keine Abkuerzung daran vorbei.
             If adj.Clarity <> 0 Then
-                processed = RunDetailStage(session, processed, owned, "Pixel: Klarheit", ClarityOnGpu(adj.Clarity / 100.0F),
+                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Klarheit", ClarityOnGpu(adj.Clarity / 100.0F),
                                            Function(s) ApplyClarity(s, adj.Clarity / 100.0F),
                                            Function(d) ApplyClarityDeep(d, adj.Clarity / 100.0F))
             End If
             If adj.[Structure] <> 0 Then
-                processed = RunDetailStage(session, processed, owned, "Pixel: Struktur", StructureOnGpu(adj.[Structure] / 100.0F),
+                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Struktur", StructureOnGpu(adj.[Structure] / 100.0F),
                                            Function(s) ApplyStructure(s, adj.[Structure] / 100.0F),
                                            Function(d) ApplyStructureDeep(d, adj.[Structure] / 100.0F))
             End If
@@ -4359,21 +4392,21 @@ Namespace Services
                 ' bleiben Zellmittel, Dunstlicht und Karte im Zug liegen (ImageProcessorHazeState.vb).
                 Dim hazeInput = HazeInputKey(adj)
                 processed = RunDetailStage(session, processed, owned, "Pixel: Dunst",
-                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, adj.HazeModel, hazeInput),
+                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput),
                                               DehazeOnGpu(adj.Haze / 100.0F, hazeInput)),
-                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, adj.HazeModel, hazeInput),
-                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, adj.HazeModel))
+                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, hazeInput),
+                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F))
             End If
 
             If adj.NoiseReduction > 0 Then
                 Select Case adj.NoiseReductionMethod
                     Case NoiseReductionMethod.Median
-                        processed = RunDetailStage(session, processed, owned, "Pixel: Rauschen (Median)",
+                        processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Rauschen (Median)",
                                                    MedianOnGpu(processed, adj.NoiseReduction / 100.0F),
                                                    Function(s) ApplyMedianBlur(s, adj.NoiseReduction / 100.0F),
                                                    Function(d) ApplyMedianBlurDeep(d, adj.NoiseReduction / 100.0F))
                     Case NoiseReductionMethod.Guided
-                        processed = RunDetailStage(session, processed, owned, "Pixel: Rauschen (Fuehrung)",
+                        processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Rauschen (Fuehrung)",
                                                    GuidedNoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F,
                                                                              adaptive:=False, multiScale:=False),
                                                    Function(s) ApplyGuidedNoiseReduction(
@@ -4381,13 +4414,22 @@ Namespace Services
                                                    Function(d) ApplyGuidedNoiseReductionDeep(
                                                        d, adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F))
                     Case NoiseReductionMethod.AdaptiveGuided
-                        processed = RunDetailStage(session, processed, owned, "Pixel: Rauschen (Fuehrung angepasst)",
-                                                   GuidedNoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F,
-                                                                             adaptive:=True, multiScale:=True),
-                                                   Function(s) ApplyMultiScaleGuidedNoiseReduction(
-                                                       s, adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F),
-                                                   Function(d) ApplyMultiScaleGuidedNoiseReductionDeep(
-                                                       d, adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F))
+                        Dim noiseAmount = adj.NoiseReduction / 100.0F, noiseDetail = adj.NoiseReductionDetail / 100.0F
+                        If Not fillArea.IsEmpty Then
+                            ' Das Rauschprofil misst nur, wo das Original deckt: die aufgefuellte Flaeche
+                            ' ist glatt und zoege die Schwelle herunter.
+                            processed = RunDetailStage(session, processed, owned, "Pixel: Rauschen (Fuehrung angepasst)",
+                                                       AdaptiveGuidedOnFilledGpu(noiseAmount, noiseDetail, fillArea),
+                                                       Function(s) ApplyOnFilled(s, fillArea, Function(filled, original) ApplyMultiScaleGuidedNoiseReduction(
+                                                           filled, noiseAmount, noiseDetail, original)),
+                                                       Function(d) ApplyOnFilledDeep(d, fillArea, Function(filled, original) ApplyMultiScaleGuidedNoiseReductionDeep(
+                                                           filled, noiseAmount, noiseDetail, original)))
+                        Else
+                            processed = RunDetailStage(session, processed, owned, "Pixel: Rauschen (Fuehrung angepasst)",
+                                                       GuidedNoiseReductionOnGpu(noiseAmount, noiseDetail, adaptive:=True, multiScale:=True),
+                                                       Function(s) ApplyMultiScaleGuidedNoiseReduction(s, noiseAmount, noiseDetail),
+                                                       Function(d) ApplyMultiScaleGuidedNoiseReductionDeep(d, noiseAmount, noiseDetail))
+                        End If
                     Case Else
                         processed = RunDetailStage(session, processed, owned, "Pixel: Rauschen",
                                                    NoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F),
@@ -4409,7 +4451,7 @@ Namespace Services
             ' Punktkette (ApplyToneAdjustmentStagesCore); die groben Farbflecken kommen danach, auf
             ' einem Bild, dessen feines Farbkorn schon weg ist.
             If adj.FarbrauschGrob > 0 Then
-                processed = RunDetailStage(session, processed, owned, "Pixel: Farbrauschen grob",
+                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Farbrauschen grob",
                                            MultiScaleDenoiseOnGpu(adj.FarbrauschGrob / 100.0F, adj.ColorNoiseCoarseScale / 100.0F),
                                            Function(s) ApplyMultiScaleDenoise(
                                                s, adj.FarbrauschGrob / 100.0F, adj.ColorNoiseCoarseScale / 100.0F),
@@ -4471,7 +4513,7 @@ Namespace Services
                     noiseLimit *= SharpenNoiseThresholdFactor(adj)
                 End If
                 If beforeChain Is Nothing Then
-                    processed = RunDetailStage(session, processed, owned, "Pixel: Schaerfe",
+                    processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Schaerfe",
                                                SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
                                                               adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
                                                Function(s) ApplySharpness(s, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F, adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
@@ -4483,7 +4525,7 @@ Namespace Services
                     Dim entry = beforeChain
                     Dim limit = noiseLimit
                     Dim gpuMask As Func(Of GRContext, SKImage) = If(limit > 0, Function(gr As GRContext) NoiseMaskImageFor(entry, limit, gr), Nothing)
-                    processed = RunDetailStage(session, processed, owned, "Pixel: Schaerfe",
+                    processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Schaerfe",
                                                SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
                                                               adj.SharpenMasking / 100.0F, adj.SharpenMethod, limit, gpuMask),
                                                Function(s)
@@ -4529,17 +4571,12 @@ Namespace Services
             ' das Ergebnis gekoernt, dahinter rechnet die Erweiterung das Korn mit (etwa beim Tonen).
             processed = ApplyExtensionStages(session, processed, owned, adj, ExtensionStages.BeforeGrain)
 
-            If adj.Grain > 0 AndAlso adj.GrainModel >= 1 Then
-                ' Fassung 1 (ImageAdjustments.GrainModel): weiches Korn am Bild, nach der Helligkeit.
+            If adj.Grain > 0 Then
+                ' Weiches Korn am Bild, nach der Helligkeit.
                 processed = RunDetailStage(session, processed, owned, "Pixel: Koernung",
                                            GrainFilmOnGpu(adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F),
                                            Function(s) ApplyGrainFilm(s, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F),
                                            Function(d) ApplyGrainFilmDeep(d, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F))
-            ElseIf adj.Grain > 0 Then
-                processed = RunDetailStage(session, processed, owned, "Pixel: Koernung",
-                                           GrainOnGpu(processed, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F),
-                                           Function(s) ApplyGrain(s, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F),
-                                           Function(d) ApplyGrainDeep(d, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F))
             End If
 
             processed = ApplyExtensionStages(session, processed, owned, adj, ExtensionStages.AfterGrain)
@@ -5244,7 +5281,10 @@ Namespace Services
                             Dim scopeRect As SKRectI? = Nothing
                             ' Der Weg im Rechteck aendert processed AN ORT UND STELLE. Mit tiefem Bild
                             ' bliebe dessen Begleiter dabei veraltet haengen, deshalb dann der ganze Weg.
-                            If owned AndAlso DeepOf(processed) Is Nothing AndAlso LayerAdjustmentsAreCropSafe(layerPixelAdjustments) Then
+                            ' Ebenso mit Transparenz in der Fassung 1 der Raender (TransparentEdgeModel): das
+                            ' Auffuellen liest ueber den Rand des Rechtecks hinaus.
+                            If owned AndAlso DeepOf(processed) Is Nothing AndAlso LayerAdjustmentsAreCropSafe(layerPixelAdjustments) AndAlso
+                               (Not layerPixelAdjustments.UsesTransparentEdgeModel1() OrElse IsFullyOpaque(processed)) Then
                                 scopeRect = TryGetMaskScopeRect(effectMask, processed.Width, processed.Height)
                             End If
 
@@ -6505,6 +6545,7 @@ Namespace Services
             tone.SharpenNoiseThreshold = neutral.SharpenNoiseThreshold
             tone.SharpenNoiseThresholdModel = neutral.SharpenNoiseThresholdModel
             tone.SharpenDeconvolutionModel = neutral.SharpenDeconvolutionModel
+            tone.TransparentEdgeModel = neutral.TransparentEdgeModel
             tone.Vignette = neutral.Vignette : tone.VignetteTransition = neutral.VignetteTransition
             tone.VignetteRoundness = neutral.VignetteRoundness : tone.VignetteFeather = neutral.VignetteFeather
             tone.VignetteCenterX = neutral.VignetteCenterX : tone.VignetteCenterY = neutral.VignetteCenterY
@@ -6736,6 +6777,7 @@ Namespace Services
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera, adj.WhiteBalanceBakedGains,
                 adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint,
                 adj.SharpenMasking, adj.SharpenMethod, adj.SharpenNoiseThreshold, adj.SharpenNoiseThresholdModel, adj.SharpenDeconvolutionModel,
+                adj.TransparentEdgeModel,
                 adj.NoiseReduction, adj.NoiseReductionMethod, adj.NoiseReductionDetail, adj.Blur, adj.ColorNoiseReduction,
                 adj.ColorNoiseModel, adj.FarbrauschGrob, adj.ColorNoiseCoarseScale,
                 adj.ColorNoiseAdd,
@@ -7005,7 +7047,8 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 used(Function(a) a.ColorNoiseReduction > 0, AddressOf ImageAdjustments.ColorNoiseModelOfImage),
                 used(Function(a) a.Haze > 0, AddressOf ImageAdjustments.HazeModelOfImage),
                 used(Function(a) a.Grain > 0, AddressOf ImageAdjustments.GrainModelOfImage),
-                used(Function(a) a.SharpenMethod = SharpenMethod.Deconvolution, AddressOf ImageAdjustments.SharpenDeconvolutionModelOfImage)})
+                used(Function(a) a.SharpenMethod = SharpenMethod.Deconvolution, AddressOf ImageAdjustments.SharpenDeconvolutionModelOfImage),
+                used(Function(a) a.TransparentEdgeMatters(), AddressOf ImageAdjustments.TransparentEdgeModelOfImage)})
         End Function
 
         ''' <summary>Stabiler Fingerabdruck der Auswahlmaske für den Basis-Cache-Schlüssel.
@@ -9074,6 +9117,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
             unsharpened.SharpenNoiseThreshold = 0
             unsharpened.SharpenNoiseThresholdModel = 0
             unsharpened.SharpenDeconvolutionModel = 0
+            If Not unsharpened.TransparentEdgeMatters() Then unsharpened.TransparentEdgeModel = 0
             unsharpened.Vignette = 0
             unsharpened.TiltShiftAmount = 0
             unsharpened.ExtensionSettings = ""

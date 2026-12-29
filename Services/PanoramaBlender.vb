@@ -366,7 +366,7 @@ Namespace Services
             Dim lifted = gain.Select(Function(g) Math.Max(1.0F, g)).ToArray()
             Dim result = PyramidLevel.Create(place.Right - place.Left, place.Bottom - place.Top, 3)
             Dim values = result.Values
-            Dim fringe = lens.HasFringe
+            Dim fringe = lens.HasFringe, planeGains = lens.HasPlaneGains
             System.Threading.Tasks.Parallel.For(0, result.Height, _parallel,
                 Function() New PanoramaSampler(image, _projection.RelativeScale),
                 Function(y, state, sampler)
@@ -384,6 +384,13 @@ Namespace Services
                         End If
                         Dim t = Math.Max(0.0F, Math.Min(1.0F, (Math.Max(r, Math.Max(g, b)) - ClipStart) / (1.0F - ClipStart)))
                         t = t * t * (3.0F - 2.0F * t)
+                        If planeGains Then
+                            Dim red = 1.0F, green = 1.0F, blue = 1.0F
+                            lens.PlaneGainsAt(px, py, red, green, blue)
+                            ' Am Anschlag steigen alle Kanaele gleich, sonst bekaeme das ergaenzte Weiss einen
+                            ' Farbstich (wie LinearDngConversionService.ApplyLensCorrection bei HDR).
+                            r *= red + t * (green - red) : g *= green : b *= blue + t * (green - blue)
+                        End If
                         Dim light = lens.Brightening(px, py)
                         Dim o = (y * result.Width + x) * 3
                         values(o) = CSng(Math.Pow(r * light * (gain(0) + t * (lifted(0) - gain(0))), InverseGamma))

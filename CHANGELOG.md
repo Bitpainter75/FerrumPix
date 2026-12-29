@@ -37,7 +37,12 @@
 
 - **Your own aspect ratios for cropping.** Add any ratio, such as 16:10 or 65:24, below the fixed buttons in the editor.
   Each one becomes a button of its own that you can use in the editor and in the viewer, and is still there after a
-  restart. Right-click a button to remove it.
+  restart. Right-click a button to remove it. The collage offers them too.
+
+- **Crop pictures to an aspect ratio during export.** Turn on *Crop to aspect ratio* in the export dialog and choose a
+  ratio, one of your own too. FerrumPix cuts the largest matching section from the center of each picture; portrait
+  pictures stay portrait. Resizing and the watermark apply to the cropped picture. Off by default, your choice is
+  remembered.
 
 - **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
   with its name and path. Search results from the whole catalog show at a glance where the pictures are. In a folder,
@@ -50,10 +55,24 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
+- **Clean edges around cut-out subjects.** Clarity, structure, sharpening and noise reduction no longer leave a light or
+  dark rim where a picture or an object becomes transparent. Edits you have already saved keep their look.
+
 - **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
   with the 1.4x extender.
 
+- **Very old edits can look slightly different.** For edits made with versions before 0.9.95, FerrumPix now uses newer
+  calculations for added haze, grain, the white balance of RAW files, film negatives, the shadows of light sources, and
+  highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which
+  become noticeably brighter. Your files stay as they are until you save them again.
+
+- **The comparison shows the reference shot you choose.** When you pick another reference shot for HDR or a focus stack,
+  it now also appears on the left of the comparison. Click any other shot in the list to compare that one instead.
+
 ### Fixes
+
+- **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad
+  drones could come out with corners that were too dark or slightly tinted. They now look like the pictures in the editor.
 
 - **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
   you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
@@ -85,6 +104,19 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **Resizing by percent no longer distorts pictures.** When exporting with 75%, 50% or 25%, portrait, rotated and
+  cropped pictures came out stretched, and RAW files slightly off. The size is now always taken from the finished
+  picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
+  came out smaller, even if you changed nothing.
+
+- **Original size keeps every picture at its own size.** With several pictures selected, *Original* fitted all of them into
+  the size of the first one, when exporting and in *Resize image*. Now width and height stay empty, and each picture
+  keeps its own size.
+
+- **Portrait RAW files no longer come out sideways.** This happened in exports and other batch functions when the setting
+  *Develop unedited RAWs in batch runs* was off. RAW files without an embedded preview, such as many DNG files from
+  phones, failed in this case; they are now developed.
+
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
 
@@ -110,6 +142,14 @@
   dark. What a preset does not mention now stays as it was when you opened the picture, and its exposure is added to the
   one stored in the file. A white balance in Kelvin is now exact for several RAW files too, in the gallery and during an
   export, and a preset with only a tint works in the editor. Pictures you have already edited stay as they are.
+
+- **Built-in looks no longer switch off the start values of a RAW.** In the editor, they set the exposure stored in the
+  file, the color calibration of its camera and the default sharpening and noise reduction to zero, which could make the
+  picture much too dark or shift its colors. The same look now gives the same picture in the editor, for several
+  pictures and during an export. Pictures you have already edited stay as they are.
+
+- **Saved adjustments also apply a tint of zero.** Applied to several pictures or during an export, saved adjustments
+  with a color temperature but a tint of 0 left the tint of the other picture as it was.
 
 - **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
   that could not be saved.

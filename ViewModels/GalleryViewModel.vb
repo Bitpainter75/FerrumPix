@@ -1802,8 +1802,11 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' Die waehlbaren Seitenverhaeltnisse; A4 steht fuer jedes A-Format (Wurzel 2).
-        Public ReadOnly Property CollageAspectRatioOptions As New ObservableCollection(Of String) From {"3:2", "4:3", "16:9", "5:4", "1:1", "A4"}
+        Private Shared ReadOnly CollageFixedAspectRatios As String() = {"3:2", "4:3", "16:9", "5:4", "1:1", "A4"}
+
+        ''' Die waehlbaren Seitenverhaeltnisse; A4 steht fuer jedes A-Format (Wurzel 2). Dahinter die
+        ''' eigenen aus dem Zuschneiderahmen, abgeglichen beim Oeffnen des Dialogs.
+        Public ReadOnly Property CollageAspectRatioOptions As New ObservableCollection(Of String)(CollageFixedAspectRatios)
 
         Public Property CollageAspectRatio As String
             Get
@@ -15591,6 +15594,7 @@ Namespace ViewModels
             CollageOrderSeed = Nothing
             CollageSizeMode = "Auto"
             CollageAspectRatio = "3:2"
+            CropAspectRatios.SyncChoices(CollageAspectRatioOptions, CollageFixedAspectRatios)
             CollagePortrait = False
             CollageHeight = 1600
             CollageRandomPrintSize = 100
@@ -16159,6 +16163,22 @@ Namespace ViewModels
                 .Adjustments = GeometryOperation.CloneGeometryAdjustments("resize", resizeFields)})
         End Sub
 
+        ''' <summary>Die Masse, auf die sich eine Ausgabegroesse des Stapels bezieht, fuer die Felder
+        ''' im Dialog: das Bild nach der Drehung der Kamera, mit der Geometrie seines Rezepts, aber
+        ''' ohne dessen Groessenschritt, denn den ersetzt der Stapel (<see cref="SetBatchResizeStep"/>).
+        ''' (0, 0), wenn nichts zu haben ist.</summary>
+        Friend Shared Function BatchResizeBaseSize(sourcePath As String) As (Width As Integer, Height As Integer)
+            Dim size = ImageProcessor.GetOrientedImageSize(sourcePath, developRaw:=BatchDevelopsRaw(sourcePath))
+            If size.Width <= 0 OrElse size.Height <= 0 Then Return (0, 0)
+            Dim recipe As ImageAdjustments = Nothing
+            If RawSidecarService.ReadRecipeBeside(sourcePath, recipe) <> RawSidecarService.SidecarReadResult.Read OrElse
+               recipe?.GeometryOperations Is Nothing Then Return size
+            recipe.GeometryOperations.RemoveAll(Function(operation) String.Equals(operation?.Kind, "resize", StringComparison.OrdinalIgnoreCase))
+            Dim shown = ImageProcessor.ComputeGeometryOutputSize(size.Width, size.Height, recipe)
+            If shown.Width <= 0 OrElse shown.Height <= 0 Then Return size
+            Return (shown.Width, shown.Height)
+        End Function
+
         ''' <summary>Darf diese Quelle im Stapel voll entwickelt werden? Mit Rezept IMMER - die
         ''' eingebettete Vorschau waere dort schlicht das falsche Bild. Ohne Rezept entscheidet die
         ''' Einstellung; da geht es um Geschwindigkeit gegen Aufloesung.</summary>
@@ -16167,7 +16187,10 @@ Namespace ViewModels
             ' Lineares Licht (EXR, Radiance, TIFF mit Gleitkomma) hat keine Vorschau zum Ausweichen.
             If RawDecodeService.IsLinearLightSource(sourcePath) Then Return True
             If RawSidecarService.Exists(sourcePath) Then Return True
-            Return AppSettingsService.Load().DevelopRawInBatch
+            If AppSettingsService.Load().DevelopRawInBatch Then Return True
+            ' Ohne eingebettete Vorschau (viele DNG aus Telefonen) gibt es nichts zum Ausweichen:
+            ' der Stapel meldete sie sonst als fehlgeschlagen, obwohl sie sich entwickeln lassen.
+            Return Not ImageProcessor.HasUndevelopedSource(sourcePath)
         End Function
 
         ''' <summary>Was Exportieren und Stapel-Konvertieren auslassen: Video und SVG. Die Bilder aus
@@ -16411,7 +16434,7 @@ Namespace ViewModels
                     ' Erst danach, sonst passte der Stand oben nie zur Messung.
                     If denoiseStrength.HasValue AndAlso Not adj.RawModelDenoise Then
                         adj.EnableModelDenoise(CSng(denoiseStrength.Value),
-                                               ImageAdjustments.ModelDenoiseMethodForDevelopment(VariantKey.FileOf(recipeKey), adj.ChdkDevelopmentVersion))
+                                               ImageAdjustments.ModelDenoiseMethodForNewRecipe(VariantKey.FileOf(recipeKey)))
                     End If
                 End Sub,
                 developedThumbnail:=True,
@@ -16430,10 +16453,7 @@ Namespace ViewModels
                                                            denoise As DenoiseModelService.DenoiseRequest) As Double?
             If denoise Is Nothing Then Return Nothing
             Dim name = IO.Path.GetFileName(source)
-            ' Die Fassung der Entwicklung des Rezepts: eine CHDK-DNG in der Fassung 0 geht an der
-            ' RAW-Stufe vorbei, in der Fassung 1 hindurch.
-            Dim chdkVersion = If(recipe Is Nothing, ImageAdjustments.CurrentChdkDevelopmentVersion, recipe.ChdkDevelopmentVersion)
-            If Not DenoiseModelService.UsesRawStageForDevelopment(source, chdkVersion) Then
+            If Not DenoiseModelService.UsesRawStage(source) Then
                 DiagnosticLogService.LogAlways("Entrauschen", $"{name}: fertiges Bild ohne RAW-Stufe, das Rezept nimmt kein Entrauschen auf - ausgelassen")
                 Return Nothing
             End If
@@ -16453,7 +16473,7 @@ Namespace ViewModels
             Using developed = ImageProcessor.DecodeForRender(source, recipe, ignored, True)
                 If developed Is Nothing Then Return Nothing
                 Return DenoiseModelService.StrengthForRequest(developed, denoise, name, rawStage:=True,
-                                                                method:=ImageAdjustments.ModelDenoiseMethodForDevelopment(source, chdkVersion))
+                                                                method:=ImageAdjustments.ModelDenoiseMethodForNewRecipe(source))
             End Using
         End Function
 
@@ -16483,10 +16503,9 @@ Namespace ViewModels
             If String.IsNullOrWhiteSpace(source) OrElse Not RawPreviewService.IsSupportedRaw(source) Then Return Nothing
             If PathIdentity.IsAncestorOrSelf(PathIdentity.Normalize(IO.Path.GetTempPath()), source) Then Return Nothing
             Dim recipeKey = BatchRecipeSource(source)
-            ' Nur in ein Rezept, das durch die RAW-Stufe entwickelt; eine CHDK-DNG in der Fassung 0
-            ' bekaeme das Ergebnis nie zu sehen. Der Speicherweg hat dann ohnehin am fertigen Bild
+            ' Nur in ein Rezept, das durch die RAW-Stufe entwickelt. Der Speicherweg hat dann ohnehin am fertigen Bild
             ' entrauscht und kein Ergebnis gemeldet; das hier ist das Netz darunter.
-            If Not DenoiseModelService.UsesRawStageForDevelopment(source, DenoiseModelService.StoredDevelopmentVersion(recipeKey)) Then Return Nothing
+            If Not DenoiseModelService.UsesRawStage(source) Then Return Nothing
             Dim strength = CSng(outcome.ModelDenoiseStrength.Value)
             Dim method = outcome.ModelDenoiseMethod
             RawSidecarService.TryImportFromXmpSidecar(source)
@@ -16940,8 +16959,8 @@ Namespace ViewModels
             ' Beim Ueberschreiben nimmt jede RAW, die LibRaw in die RAW-Stufe entwickelt, das
             ' Entrauschen ins Rezept; eine Photoshop-Datei und eine DNG-Huelle um ein fertiges Bild
             ' koennen das nicht und sperren es (MainWindowViewModel.IsDialogBatchDenoiseLockedByRecipes), statt
-            ' spaeter still ausgelassen zu werden; ebenso eine CHDK-DNG, deren Rezept in der Fassung 0
-            ' entwickelt oder schon am fertigen Bild entrauscht ist. Dafuer wird der Kopf jeder RAW
+            ' spaeter still ausgelassen zu werden; ebenso eine CHDK-DNG, deren Rezept
+            ' schon am fertigen Bild entrauscht ist. Dafuer wird der Kopf jeder RAW
             ' ueber LibRaw gelesen (kein Decode), bei einer CHDK-DNG auch ihre Begleitdatei
             ' (StoredRecipeTakesRawStageDenoise); im Hintergrund, damit eine grosse Auswahl die
             ' Oberflaeche nicht anhaelt.
@@ -17158,7 +17177,7 @@ Namespace ViewModels
                 Case Else
                     If String.IsNullOrWhiteSpace(result.DisplayName) Then Return Nothing
                     If ImageAdjustments.IsBuiltInLook(result.DisplayName) Then
-                        Return ImageAdjustments.CreateBuiltInLook(result.DisplayName, result.Strength)
+                        Return AdjustmentTransfer.BuiltInLook(result.DisplayName, result.Strength)
                     End If
                     Return New ImageAdjustments With {
                         .FilterPreset = result.DisplayName,
@@ -19395,7 +19414,7 @@ Namespace ViewModels
                                  Nothing)
                 Case BatchFilterDialogResult.SourceFilter
                     template = If(ImageAdjustments.IsBuiltInLook(result.LookName),
-                                  ImageAdjustments.CreateBuiltInLook(result.LookName, result.LookStrength),
+                                  AdjustmentTransfer.BuiltInLook(result.LookName, result.LookStrength),
                                   New ImageAdjustments With {.FilterPreset = result.LookName, .FilterStrength = result.LookStrength})
                 Case BatchFilterDialogResult.SourceAuto
                     ' Die Auto-Verbesserung kommt als result.AutoEnhance herein (der Dialog setzt
@@ -19410,8 +19429,8 @@ Namespace ViewModels
                 Return
             End If
             If result.ResizeScalePercent > 0 Then
-                ' Prozentuale Skalierung: die Zielmasse haengen am EINZELNEN Bild, deshalb erst im
-                ' Writer (unten) je Quelle ausgerechnet.
+                ' Prozentuale Skalierung: die Zielmasse haengen am EINZELNEN Bild, der Prozentwert
+                ' geht deshalb im Writer (unten) unveraendert in den Groessenschritt.
                 template.LockResizeAspect = result.LockAspect
                 template.NoResizeUpscale = result.NoUpscale
                 template.ResizeInterpolation = result.ResizeInterpolation
@@ -19488,13 +19507,9 @@ Namespace ViewModels
                                  Next
                              End If
                              If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
-                             If result.ResizeScalePercent > 0 Then
-                                 Dim size = ImageProcessor.GetImageSize(source)
-                                 If size.Width > 0 AndAlso size.Height > 0 Then
-                                     resizeFields.ResizeWidth = Math.Max(1, CInt(Math.Round(size.Width * result.ResizeScalePercent / 100.0)))
-                                     resizeFields.ResizeHeight = Math.Max(1, CInt(Math.Round(size.Height * result.ResizeScalePercent / 100.0)))
-                                 End If
-                             End If
+                             ' Prozent rechnet die Engine am fertigen Bild, nach Drehung und
+                             ' Beschnitt; aus den Massen der Datei gerechnet, wuerde es gestreckt.
+                             If result.ResizeScalePercent > 0 Then resizeFields.ResizeScalePercent = result.ResizeScalePercent
                              SetBatchResizeStep(adj, resizeFields)
                              ' Export schreibt immer neue Dateien: fehlt die Quelle beim Lesen der
                              ' Aufnahmedaten, entsteht die Datei ohne sie.
@@ -19507,7 +19522,8 @@ Namespace ViewModels
                                                              denoise:=result.Denoise,
                                                              missingSource:=ImageProcessor.MissingSourceMetadata.SaveWithoutMetadata,
                                                              metadataParts:=result.MetadataParts,
-                                                             bitDepth:=result.BitDepth, outcome:=outcome)
+                                                             bitDepth:=result.BitDepth, outcome:=outcome,
+                                                             cropAspect:=result.CropAspect)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
                              If saved Then NoteBatchWhiteBalance(source, transfer)
                              notUpscaled.Note(source, saved, outcome)

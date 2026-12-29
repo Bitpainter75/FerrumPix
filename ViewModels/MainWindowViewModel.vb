@@ -217,6 +217,8 @@ Namespace ViewModels
         Private _dialogBatchResizeLockAspect As Boolean = True
         Private _dialogBatchResizeInterpolation As ResizeInterpolationMode = ResizeInterpolationMode.Bilinear
         Private _dialogBatchResizeScalePercent As Integer = 0
+        ''' Mehrere Bilder: "Original" heisst dann, dass jedes seine eigene Groesse behaelt.
+        Private _dialogBatchResizeManyImages As Boolean = False
         Private _dialogBatchResizeSourceWidth As Integer = 0
         Private _dialogBatchResizeSourceHeight As Integer = 0
         Private _dialogBatchResizeOverwrite As Boolean = True
@@ -3005,6 +3007,45 @@ Namespace ViewModels
             End Set
         End Property
 
+        Private _dialogExportUseCrop As Boolean
+        Private _dialogExportCropAspect As String = ""
+
+        Public Property DialogExportUseCrop As Boolean
+            Get
+                Return _dialogExportUseCrop
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_dialogExportUseCrop, value)
+            End Set
+        End Property
+
+        ''' <summary>Die Verhaeltnisse des Zuschneiderahmens samt den eigenen, jedes einmal: hoch oder quer
+        ''' folgt beim Export dem Bild.</summary>
+        Public ReadOnly Property DialogExportCropAspects As New ObservableCollection(Of String)(
+            CropAspectRatios.WithoutOrientation(CropAspectRatios.FixedNames, Array.Empty(Of String)()))
+
+        Public Property DialogExportCropAspect As String
+            Get
+                Return _dialogExportCropAspect
+            End Get
+            Set(value As String)
+                ' Faellt der gewaehlte Eintrag aus der Liste, meldet das Auswahlfeld Nothing.
+                If String.IsNullOrEmpty(value) Then Return
+                Me.RaiseAndSetIfChanged(_dialogExportCropAspect, value)
+            End Set
+        End Property
+
+        ''' <summary>Fuellt die Liste und stellt die gemerkte Wahl wieder her. Gibt es ein gemerktes eigenes
+        ''' Verhaeltnis nicht mehr, ist der Zuschnitt aus.</summary>
+        Private Sub PrepareDialogExportCrop(settings As AppSettings)
+            DialogExportCropAspect = CropAspectRatios.FixedNames(0)
+            CropAspectRatios.SyncChoices(DialogExportCropAspects, CropAspectRatios.FixedNames)
+            Dim remembered = DialogExportCropAspects.FirstOrDefault(
+                Function(name) CropAspectRatios.AreSame(name, CropAspectRatios.LongSideFirst(settings.ExportToCropAspect)))
+            DialogExportUseCrop = settings.ExportToUseCrop AndAlso remembered IsNot Nothing
+            DialogExportCropAspect = If(remembered, CropAspectRatios.FixedNames(0))
+        End Sub
+
         Public Property DialogExportUseResize As Boolean
             Get
                 Return _dialogExportUseResize
@@ -3075,7 +3116,7 @@ Namespace ViewModels
             _dialogBatchResizeSourceHeight = 0
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
                 Try
-                    Dim size = ImageProcessor.GetImageSize(samplePath)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch
@@ -3119,6 +3160,7 @@ Namespace ViewModels
             DialogExportUseFilter = settings.ExportToUseFilter
             DialogExportUseWatermark = settings.ExportToUseWatermark
             DialogExportUseResize = settings.ExportToUseResize
+            PrepareDialogExportCrop(settings)
             DialogWatermarkKeepSize = settings.ExportToWatermarkKeepSize
             DialogTargetNamePattern = AppSettingsService.Load().LastTargetNamePattern
             FillDialogSaveAsNameChoices("", LocalizationService.T("Name der Quelle"), DialogTargetNamePattern)
@@ -3133,6 +3175,7 @@ Namespace ViewModels
             DialogJpgQuality = DefaultJpgQuality()
             ResetDialogSaveAsTarget()
             InitDialogTargetFolder(currentFolder)
+            _dialogBatchResizeManyImages = fileCount > 1
             PrepareDialogExportForms(settings, samplePath)
             Me.RaisePropertyChanged(NameOf(IsSaveAsImmichAvailable))
 
@@ -3149,7 +3192,7 @@ Namespace ViewModels
             PersistDialogTargetNamePattern()
             PersistDialogTakeOverOptions()
             AppSettingsService.SaveExportToSections(_dialogExportUseFilter, _dialogExportUseWatermark, _dialogExportUseResize,
-                                                    _dialogWatermarkKeepSize)
+                                                    _dialogWatermarkKeepSize, _dialogExportUseCrop, _dialogExportCropAspect)
 
             ' Nur AKTIVE Sektionen fliessen ins Ergebnis - was der Dialog verbirgt, wirkt auch nicht.
             ' Die automatische Bildverbesserung ist die vierte QUELLE des Filter-Formulars, kein
@@ -3179,7 +3222,7 @@ Namespace ViewModels
                 width = ParseResizeDimension(_dialogBatchResizeWidthText)
                 height = ParseResizeDimension(_dialogBatchResizeHeightText)
                 scalePercent = _dialogBatchResizeScalePercent
-                If width > 0 OrElse height > 0 Then
+                If width > 0 OrElse height > 0 OrElse scalePercent > 0 Then
                     AppSettingsService.SaveLastBatchResizeSettings(width, height, scalePercent,
                                                                    _dialogBatchResizeLockAspect, _dialogBatchResizeInterpolation,
                                                                    _dialogBatchResizeNoUpscale, _dialogBatchResizeLongEdge)
@@ -3218,6 +3261,7 @@ Namespace ViewModels
                                           Function(pr) String.Equals(pr.Name, DialogSelectedWatermarkPresetName, StringComparison.OrdinalIgnoreCase))),
                                       Nothing),
                 .WatermarkKeepSize = keepWatermarkSize,
+                .CropAspect = If(_dialogExportUseCrop, _dialogExportCropAspect, ""),
                 .ResizeWidth = width,
                 .ResizeHeight = height,
                 .ResizeScalePercent = scalePercent,
@@ -5898,13 +5942,10 @@ Namespace ViewModels
             _dialogBatchResizeScalePercent = 0
             Select Case If(preset, "")
                 Case "Original"
-                    If _dialogBatchResizeSourceWidth > 0 AndAlso _dialogBatchResizeSourceHeight > 0 Then
-                        _dialogBatchResizeWidthText = _dialogBatchResizeSourceWidth.ToString(CultureInfo.InvariantCulture)
-                        _dialogBatchResizeHeightText = _dialogBatchResizeSourceHeight.ToString(CultureInfo.InvariantCulture)
-                    Else
-                        _dialogBatchResizeWidthText = ""
-                        _dialogBatchResizeHeightText = ""
-                    End If
+                    ' Als Anteil gemerkt, nicht als Masse: die Masse des ersten Bildes waeren fuer die
+                    ' anderen ein Kasten, ebenso fuer das naechste, wenn der Dialog wieder aufgeht.
+                    _dialogBatchResizeScalePercent = 100
+                    SetDialogBatchResizeTextsFromScale(_dialogBatchResizeScalePercent)
                 Case "75%"
                     _dialogBatchResizeScalePercent = 75
                     SetDialogBatchResizeTextsFromScale(_dialogBatchResizeScalePercent)
@@ -5980,7 +6021,9 @@ Namespace ViewModels
 
 
         Private Sub SetDialogBatchResizeTextsFromScale(scalePercent As Integer)
-            If _dialogBatchResizeSourceWidth <= 0 OrElse _dialogBatchResizeSourceHeight <= 0 OrElse scalePercent <= 0 Then
+            ' "Original" bei mehreren Bildern: keine Groesse gilt fuer alle, die Felder bleiben leer.
+            If (scalePercent = 100 AndAlso _dialogBatchResizeManyImages) OrElse
+               _dialogBatchResizeSourceWidth <= 0 OrElse _dialogBatchResizeSourceHeight <= 0 OrElse scalePercent <= 0 Then
                 _dialogBatchResizeWidthText = ""
                 _dialogBatchResizeHeightText = ""
                 Return
@@ -6811,6 +6854,7 @@ Namespace ViewModels
             If _dialogBatchResizeLongEdge Then _dialogBatchResizeLockAspect = True
             _dialogBatchResizeInterpolation = ParseResizeInterpolationMode(settings.LastBatchResizeInterpolation)
             _dialogBatchResizeScalePercent = settings.LastBatchResizeScalePercent
+            _dialogBatchResizeManyImages = Not singleImage
             _dialogBatchResizeSourceWidth = 0
             _dialogBatchResizeSourceHeight = 0
             _dialogBatchResizeOverwrite = allowOverwrite AndAlso settings.BatchResizeOverwriteOriginals
@@ -6825,7 +6869,7 @@ Namespace ViewModels
 
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
                 Try
-                    Dim size = ImageProcessor.GetImageSize(samplePath)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch

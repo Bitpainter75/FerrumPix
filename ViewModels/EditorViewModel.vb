@@ -320,6 +320,9 @@ Namespace ViewModels
         ''' Fassung des Farbmischers der Sitzung (ImageAdjustments.MixerVersion), nach derselben Regel;
         ''' ins Rezept nur mit einem Band des Farbmischers.
         Private _mixerVersion As Integer = ImageAdjustments.CurrentMixerVersion
+        ''' Fassung der Raender zur Transparenz der Sitzung (ImageAdjustments.TransparentEdgeModel), nach
+        ''' derselben Regel; ins Rezept nur mit einem Regler, an dem sie haengt.
+        Private _transparentEdgeModel As Integer = ImageAdjustments.CurrentTransparentEdgeModel
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -342,7 +345,7 @@ Namespace ViewModels
         ''' Die Fassung der Koernung, bevor der Regler auf 0 ging; -1 ohne. Holt der Regler von dort
         ''' wieder Korn, gilt sie weiter (Grain). Jedes Laden eines Rezepts vergisst sie.
         Private _grainModelBeforeZero As Integer = -1
-        ''' Groesse und Rauheit, mit denen neues Korn in Fassung 1 beginnt (Grain).
+        ''' Groesse und Rauheit, mit denen neues Korn beginnt (Grain).
         Private Const FreshGrainSize As Double = 25
         Private Const FreshGrainRoughness As Double = 50
         Private _clarity As Double = 0
@@ -366,7 +369,7 @@ Namespace ViewModels
         ''' Rechenweg der Umkehr (ImageAdjustments.NegativeModel): beim Einschalten das aktuelle
         ''' Modell, beim Ausschalten 0; ein geladenes Rezept bringt seins mit.
         Private _negativeModel As Integer = 0
-        ''' Graufarbausgleich der Umkehr ab Modell 2 (ImageAdjustments.NegativeGrayBalance), gemessen
+        ''' Graufarbausgleich der Umkehr (ImageAdjustments.NegativeGrayBalance), gemessen
         ''' zusammen mit Basis und Dichtepunkt (MeasureFilmNegativeGrayBalance).
         Private _negativeGrayBalance As String = ""
         ''' Ein geladenes oder eingefuegtes Rezept bringt eine Umkehr im Modell 2 ohne Ausgleich mit
@@ -2572,15 +2575,21 @@ Namespace ViewModels
             Return ImageAdjustments.IsBuiltInLook(id)
         End Function
 
-        ''' <paramref name="grainModel"/>: die Fassung des Korns, siehe ImageAdjustments.CreateBuiltInLook.
-        ''' Ein neu aufgelegter Look bekommt die aktuelle; der Stärkeregler gibt die stehende weiter.
-        ''' <paramref name="keepToneVersions"/>: ebenso für die Fassungen der Ton- und Farbregler.
+        ''' <paramref name="keepToneVersions"/>: ein neu aufgelegter Look bekommt die aktuellen Fassungen
+        ''' der Ton- und Farbregler; der Stärkeregler gibt die stehenden weiter.
         Private Sub ApplyBuiltInLook(id As String, Optional strengthPercent As Double = 50,
-                                     Optional grainModel As Integer = ImageAdjustments.CurrentGrainModel,
                                      Optional keepToneVersions As Boolean = False)
             Dim normalizedStrength = Math.Max(0, Math.Min(100, strengthPercent))
-            Dim look = ImageAdjustments.CreateBuiltInLook(id, normalizedStrength, grainModel)
+            Dim look = ImageAdjustments.CreateBuiltInLook(id, normalizedStrength)
             If look Is Nothing Then Return
+            ' Was der Look nicht nennt, steht auf dem Startwert der Aufnahme, seine Belichtung kommt auf
+            ' ihn obendrauf, wie bei einem XMP-Preset und wie in Stapel und Export.
+            Dim start = FileStartValues()
+            If keepToneVersions Then
+                start = AdjustmentTransfer.StartValuesUnderLook(
+                    ImageAdjustments.CreateBuiltInLook(_filterPreset, _filterStrength), BuildAdjustmentsFromFields(), start)
+            End If
+            FitLookToImage(look, start)
             If keepToneVersions Then KeepSessionToneVersions(look)
             ' Der Filterplatz wird unten direkt gesetzt. Über ApplyLookAdjustments liefe er durch
             ' die Eigenschaft, deren Stärke-Setter den Look erneut anwenden würde.
@@ -2623,6 +2632,7 @@ Namespace ViewModels
             If look.ExposureShapeMatters() Then look.ExposureShapeVersion = _exposureShapeVersion
             If look.ToneRestoreMatters() Then look.ToneRestoreVersion = _toneRestoreVersion
             If look.MixerMatters() Then look.MixerVersion = _mixerVersion
+            If look.TransparentEdgeMatters() Then look.TransparentEdgeModel = _transparentEdgeModel
         End Sub
 
         ''' Sagt dieses Feld, in welcher Fassung ein Regler rechnet, und nicht, wie er steht?
@@ -2649,24 +2659,26 @@ Namespace ViewModels
             ' der gespeicherten Stärke. Sonst leerte der Pfeil nur den Namen.
             If applied Is Nothing OrElse Not String.Equals(applied.FilterPreset, current.FilterPreset, StringComparison.Ordinal) Then
                 applied = FilterPreviewAdjustments(current, current.FilterPreset, current.FilterStrength)
-                ' Eine aeltere Bearbeitung traegt das Korn des Looks in Fassung 0, mit dessen alten
-                ' Werten (ImageAdjustments.BuiltInLookGrainFilm). Verglichen wird dann mit diesen,
-                ' sonst bliebe das Korn beim Zuruecksetzen stehen.
-                If applied IsNot Nothing AndAlso current.Grain > 0 AndAlso current.GrainModel = 0 Then
-                    Dim legacy = ImageAdjustments.CreateBuiltInLook(current.FilterPreset, current.FilterStrength, 0)
-                    If legacy IsNot Nothing Then
-                        applied.Grain = legacy.Grain : applied.GrainSize = legacy.GrainSize
-                        applied.GrainFrequency = legacy.GrainFrequency : applied.GrainModel = 0
-                    End If
-                End If
             End If
             Dim target = current.Clone()
             If applied IsNot Nothing AndAlso String.Equals(applied.FilterPreset, current.FilterPreset, StringComparison.Ordinal) Then
                 Dim start = FilterResetValues()
                 Dim type = GetType(ImageAdjustments)
+                ' Der Look allein, ohne Startwerte: so steht er in einer aelteren Bearbeitung.
+                Dim plain = ImageAdjustments.CreateBuiltInLook(current.FilterPreset, current.FilterStrength)
+                Dim neutral As New ImageAdjustments()
                 Dim untouched = Function(name As String) As Boolean
                                     Dim p = type.GetProperty(name)
-                                    Return p IsNot Nothing AndAlso SameRecipeValue(p.GetValue(current), p.GetValue(applied))
+                                    If p Is Nothing Then Return False
+                                    Dim value = p.GetValue(current)
+                                    If AdjustmentTransfer.StartFields.Contains(name) AndAlso plain IsNot Nothing Then
+                                        ' Schaerfe und Rauschminderung nennt der Look nicht: sie stehen auf dem
+                                        ' Startwert der Aufnahme und bleiben, wie sie sind.
+                                        If name <> NameOf(ImageAdjustments.Exposure) AndAlso Not name.StartsWith("Calibration", StringComparison.Ordinal) AndAlso
+                                           SameRecipeValue(p.GetValue(plain), p.GetValue(neutral)) Then Return False
+                                        If SameRecipeValue(value, p.GetValue(plain)) Then Return True
+                                    End If
+                                    Return SameRecipeValue(value, p.GetValue(applied))
                                 End Function
                 ' Die Fassungen nicht einzeln: ein von Hand verstellter Regler behielte sonst seinen
                 ' Wert und bekaeme eine andere Rechnung.
@@ -9473,14 +9485,14 @@ Namespace ViewModels
                 ElseIf _grain > 0 Then
                     _grainModelBeforeZero = _grainModel
                 End If
-                ' STARTWERTE FUER NEUES KORN: entsteht Korn in Fassung 1 aus null heraus und stehen
+                ' STARTWERTE FUER NEUES KORN: entsteht Korn aus null heraus und stehen
                 ' Groesse und Rauheit beide noch auf 0, beginnt es bei Groesse 25 und Rauheit 50. Auf
-                ' Groesse 0 waere es in Fassung 1 so fein, dass es sich in der eingepassten Ansicht
+                ' Groesse 0 waere es so fein, dass es sich in der eingepassten Ansicht
                 ' fast wegmittelt. Ein Look oder ein Preset setzt Groesse und Rauheit gleich danach
                 ' selbst (ApplyLookAdjustments), geladene Rezepte laufen nicht ueber diesen Setter.
                 ' EIN Schritt fuer Rueckgaengig: der Stand wird vor allen drei Werten gesichert, und
                 ' SetUndoableDouble legt fuer dieselbe Eigenschaft keinen zweiten an.
-                If freshGrain AndAlso _grainModel >= 1 AndAlso _grainSize = 0 AndAlso _grainFrequency = 0 Then
+                If freshGrain AndAlso _grainSize = 0 AndAlso _grainFrequency = 0 Then
                     CaptureUndoState(NameOf(Grain))
                     _grainSize = FreshGrainSize
                     _grainFrequency = FreshGrainRoughness
@@ -11133,13 +11145,8 @@ Namespace ViewModels
                 If IsBuiltInLook(_filterPreset) Then
                     If Math.Abs(_filterStrength - normalized) < 0.0001 Then Return
                     CaptureUndoState(NameOf(FilterStrength))
-                    ' Die Stärke legt denselben Look neu auf und ändert damit nur die Menge: steht
-                    ' schon Korn, bleibt seine Fassung (ImageAdjustments.GrainModelAfter). Eine ältere
-                    ' Bearbeitung behielte sonst bei jedem Schritt das Korn der alten Rechnung nicht,
-                    ' sondern spränge auf die neue samt deren Werten.
-                    ApplyBuiltInLook(_filterPreset, normalized,
-                                     If(_grain > 0, _grainModel, ImageAdjustments.CurrentGrainModel),
-                                     keepToneVersions:=True)
+                    ' Die Stärke legt denselben Look neu auf und ändert damit nur die Menge.
+                    ApplyBuiltInLook(_filterPreset, normalized, keepToneVersions:=True)
                     Return
                 End If
                 SetUndoableDouble(_filterStrength, normalized, NameOf(FilterStrength))
@@ -13179,11 +13186,11 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Rechnet das Entrauschen fuer DIESES Bild in der RAW-Stufe (TreeNet)? Sonst am
-        ''' fertigen Bild mit dem Bildmodell, eingebacken. Entscheidet die Datei, bei einer CHDK-DNG
-        ''' mit der Fassung der Entwicklung des offenen Rezepts (DenoiseModelService.UsesRawStageForDevelopment).</summary>
+        ''' fertigen Bild mit dem Bildmodell, eingebacken. Entscheidet die Datei
+        ''' (DenoiseModelService.UsesRawStage).</summary>
         Private ReadOnly Property ModelDenoiseUsesRawStage As Boolean
             Get
-                Return DenoiseModelService.UsesRawStageForDevelopment(RenderSourcePath, _chdkDevelopmentVersion)
+                Return DenoiseModelService.UsesRawStage(RenderSourcePath)
             End Get
         End Property
 
@@ -13194,7 +13201,7 @@ Namespace ViewModels
         Private ReadOnly Property ModelDenoiseMethodInUse As RawDenoiseMethod
             Get
                 Return If(_rawModelDenoise, _rawModelDenoiseMethod,
-                          ImageAdjustments.ModelDenoiseMethodForDevelopment(RenderSourcePath, _chdkDevelopmentVersion))
+                          ImageAdjustments.ModelDenoiseMethodForNewRecipe(RenderSourcePath))
             End Get
         End Property
 
@@ -13938,7 +13945,7 @@ Namespace ViewModels
             ' obwohl er es gar nicht braucht.
             Dim method = _rawModelDenoiseMethod
             If RawDecodeService.HasModelDenoised(path, method) Then Return
-            If Not DenoiseModelService.SupportsFileForDevelopment(path, _chdkDevelopmentVersion) Then Return
+            If Not DenoiseModelService.SupportsFile(path) Then Return
             If Not DenoiseModelService.AvailableFor(method) Then
                 AskForMissingDenoiseModel(path)
                 Return
@@ -15638,18 +15645,11 @@ Namespace ViewModels
             MeasureFilmNegativeGrayBalance(committedGeometry)
         End Sub
 
-        ''' <summary>Misst den Graufarbausgleich (Modell 2) zu Basis und Dichtepunkt, wie sie gerade
+        ''' <summary>Misst den Graufarbausgleich zu Basis und Dichtepunkt, wie sie gerade
         ''' stehen, und legt ihn ins Rezept, damit Vorschau und Export gleich rechnen. Gemessen wird
-        ''' fuer eine Umkehr, die das Modell 2 hat oder es beim Einschalten gleich bekommt (Haken,
-        ''' Pipette und "Automatisch" schalten erst nach der Messung ein). Ein geladenes Rezept mit
-        ''' aelterem Modell behaelt seinen Weg und bekommt keinen Ausgleich.</summary>
+        ''' auch fuer eine Umkehr, die gleich erst eingeschaltet wird (Haken,
+        ''' Pipette und "Automatisch" schalten erst nach der Messung ein).</summary>
         Private Sub MeasureFilmNegativeGrayBalance(Optional committedGeometry As Boolean = False)
-            Dim model = If(_negativeEnabled, _negativeModel, ImageAdjustments.CurrentNegativeModel)
-            If model < 2 Then
-                _negativeGrayBalance = ""
-                _negativeGrayBalancePending = False
-                Return
-            End If
             Dim source = GetPreviewSource()
             If source Is Nothing Then Return
             _negativeGrayBalance = ImageProcessor.MeasureFilmNegativeGrayBalance(source, GetCurrentAdjustments(forPreview:=Not committedGeometry))
@@ -28397,6 +28397,8 @@ Namespace ViewModels
             ' Ebenso die Fassung des Farbmischers, sobald eines seiner Baender wirkt
             ' (ImageAdjustments.MixerMatters).
             adj.MixerVersion = If(adj.MixerMatters(), _mixerVersion, 0)
+            ' Ebenso die Fassung der Raender zur Transparenz (ImageAdjustments.TransparentEdgeMatters).
+            adj.TransparentEdgeModel = If(adj.TransparentEdgeMatters(), _transparentEdgeModel, 0)
 
             ' Editor-Arbeitsmodus: Objekt-Layer werden als UI-Overlays gezeichnet und bleiben aus dem
             ' teuren Pixel-Preview-Render heraus. Pinsel/Radierer bleiben vorerst in der Pixelpipeline,
@@ -29932,6 +29934,9 @@ Namespace ViewModels
             ' Ebenso die Fassung des Farbmischers.
             Dim loadedMixer = ImageAdjustments.MixerVersionOfImage(adj)
             If loadedMixer.HasValue Then _mixerVersion = loadedMixer.Value
+            ' Ebenso die Fassung der Raender zur Transparenz.
+            Dim loadedTransparentEdge = ImageAdjustments.TransparentEdgeModelOfImage(adj)
+            If loadedTransparentEdge.HasValue Then _transparentEdgeModel = loadedTransparentEdge.Value
             _shadowsLevel = adj.ShadowsLevel
             _midtones = adj.MidtonesStops()
             _whites = adj.Whites
@@ -30728,6 +30733,7 @@ Namespace ViewModels
             _exposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
             _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
             _mixerVersion = ImageAdjustments.CurrentMixerVersion
+            _transparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
             _addNoise = 0
             _structure = 0
             _glow = 0
@@ -36625,8 +36631,18 @@ Namespace ViewModels
             look.Temperature = fitted.Temperature
             look.Tint = fitted.Tint
             look.KelvinHasRelativeForm = fitted.KelvinHasRelativeForm
-            Dim start = If(IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive(), New ImageAdjustments(),
-                           AdjustmentTransfer.StartValuesOf(RenderSourcePath, ImageNegativeEnabled(), _chdkDevelopmentVersion, _cameraProfile))
+            FitLookToImage(look, FileStartValues())
+        End Sub
+
+        ''' <summary>Die Startwerte der offenen Datei, nur gelesen. Zeigen die Regler auf ein Objekt oder
+        ''' eine Auswahl, sind sie neutral.</summary>
+        Private Function FileStartValues() As ImageAdjustments
+            If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return New ImageAdjustments()
+            Return AdjustmentTransfer.StartValuesOf(RenderSourcePath, ImageNegativeEnabled(), _chdkDevelopmentVersion, _cameraProfile)
+        End Function
+
+        ''' <summary>AdjustmentTransfer.FitPresetToImage mit dem Weisspunkt des offenen Bildes.</summary>
+        Private Sub FitLookToImage(look As ImageAdjustments, start As ImageAdjustments)
             AdjustmentTransfer.FitPresetToImage(look, New ImageAdjustments With {
                 .WhiteBalanceModel = _whiteBalanceModel,
                 .WhiteBalanceAnchorX = _whiteBalanceAnchorX,
@@ -36774,6 +36790,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.ToneRestoreVersion) Then Continue For
                 ' Und die Fassung des Farbmischers, unten nach seinen Baendern.
                 If p.Name = NameOf(ImageAdjustments.MixerVersion) Then Continue For
+                ' Und die Fassung der Raender zur Transparenz, unten nach ihren Reglern.
+                If p.Name = NameOf(ImageAdjustments.TransparentEdgeModel) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 ' Und die Fassung der Rauschschwelle, unten mit der Schwelle.
@@ -36918,6 +36936,14 @@ Namespace ViewModels
                 result.MixerVersion = after.MixerVersion
             Else
                 result.MixerVersion = ImageAdjustments.MixerVersionOnOpen(before)
+            End If
+            ' Die Fassung der Raender zur Transparenz nach derselben Regel.
+            If Not result.TransparentEdgeMatters() Then
+                result.TransparentEdgeModel = 0
+            ElseIf after.TransparentEdgeMatters() AndAlso k > 0.005 Then
+                result.TransparentEdgeModel = after.TransparentEdgeModel
+            Else
+                result.TransparentEdgeModel = ImageAdjustments.TransparentEdgeModelOnOpen(before)
             End If
             Return result
         End Function
@@ -37159,6 +37185,8 @@ Namespace ViewModels
             End If
             ' Ebenso die Fassung des Farbmischers, wenn der Look eines seiner Baender setzt.
             If look.MixerMatters() Then _mixerVersion = ImageAdjustments.MixerVersionOnOpen(look)
+            ' Ebenso die Fassung der Raender zur Transparenz.
+            If look.TransparentEdgeMatters() Then _transparentEdgeModel = ImageAdjustments.TransparentEdgeModelOnOpen(look)
             Exposure = look.Exposure
             Brightness = look.Brightness
             Contrast = look.Contrast

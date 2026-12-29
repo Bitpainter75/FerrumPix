@@ -701,16 +701,12 @@ Namespace Services
         ''' Die Stärke mischt jede Einstellung gegen ihre neutrale Stellung; Farbtöne von Tönung und
         ''' Graumischung bleiben stehen, es mischt ihre Sättigung.
         '''
-        ''' <paramref name="grainModel"/>: die Fassung, in der das Korn des Looks rechnet. Ab Werk die
-        ''' aktuelle, mit den Werten aus <see cref="BuiltInLookGrainFilm"/>; 0 gibt die Werte von
-        ''' BuiltInLookValues in der alten Rechnung, wie sie in gespeicherten Bearbeitungen stehen
-        ''' (der Zuruecksetzer der Filtergruppe vergleicht damit).</summary>
-        Public Shared Function CreateBuiltInLook(name As String, strengthPercent As Double,
-                                                 Optional grainModel As Integer = CurrentGrainModel) As ImageAdjustments
+        ''' Das Korn traegt die Werte aus <see cref="BuiltInLookGrainFilm"/>.</summary>
+        Public Shared Function CreateBuiltInLook(name As String, strengthPercent As Double) As ImageAdjustments
             Dim look = BuiltInLookValues(name)
             If look Is Nothing Then Return Nothing
             Dim film As (Grain As Single, Size As Single, Roughness As Single) = Nothing
-            If grainModel >= 1 AndAlso look.Grain > 0 AndAlso BuiltInLookGrainFilm.TryGetValue(name.Trim(), film) Then
+            If look.Grain > 0 AndAlso BuiltInLookGrainFilm.TryGetValue(name.Trim(), film) Then
                 look.Grain = film.Grain : look.GrainSize = film.Size : look.GrainFrequency = film.Roughness
             End If
 
@@ -741,8 +737,8 @@ Namespace Services
             look.CurveBluePoints = ScaleLookCurve(look.CurveBluePoints, strength)
             ' Ein Look setzt den Dunst neu: hinzugefuegter Dunst bekommt die aktuelle Fassung.
             look.HazeModel = HazeModelAfter(0, 0, look.Haze)
-            ' Ebenso das Korn: ein Look mit Koernung bekommt die aktuelle Fassung (oder die verlangte 0).
-            look.GrainModel = If(grainModel >= 1, GrainModelAfter(0, 0, look.Grain), 0)
+            ' Ebenso das Korn: ein Look mit Koernung bekommt die aktuelle Fassung.
+            look.GrainModel = GrainModelAfter(0, 0, look.Grain)
             ' Und die Farbrauschminderung, falls ein Look sie setzt.
             look.ColorNoiseModel = ColorNoiseModelAfter(0, 0, look.ColorNoiseReduction)
             ' Ein Look ist eine neue Einstellung: die aktuelle Tonfassung, gespeichert nur, wo sie wirkt.
@@ -767,17 +763,21 @@ Namespace Services
             look.ToneRestoreVersion = If(look.ToneRestoreMatters(), CurrentToneRestoreVersion, 0)
             ' Ebenso die Fassung des Farbmischers.
             look.MixerVersion = If(look.MixerMatters(), CurrentMixerVersion, 0)
+            ' Ebenso die Fassung der Raender zur Transparenz.
+            look.TransparentEdgeModel = If(look.TransparentEdgeMatters(), CurrentTransparentEdgeModel, 0)
             look.FilterPreset = name.Trim()
             look.FilterStrength = CSng(Math.Max(0, Math.Min(100, strengthPercent)))
             Return look
         End Function
 
-        ''' <summary>Staerke (bei Look-Staerke 100), Groesse und Rauheit des Korns der eingebauten Looks
-        ''' in Fassung 1. Geeicht auf das Korn, das derselbe Look in Fassung 0 hatte, an einem grauen
+        ''' <summary>Staerke (bei Look-Staerke 100), Groesse und Rauheit des Korns der eingebauten Looks.
+        ''' Geeicht auf das Korn, das derselbe Look in der abgeloesten Fassung 0 hatte, an einem grauen
         ''' Bild mit kurzer Kante 4000 bei Helligkeit 0,35 (Kornmessung looks, Werte in
         ''' Audit RENDERPIPELINE, "Körnung"): Groesse und Rauheit nach Halbwert und Korrelation, die Staerke so,
         ''' dass die Streuung bei Look-Staerke 100 und 50 zusammen am naechsten liegt (Fassung 0 hat
-        ''' einen hoeheren Sockel, beides zugleich geht nicht). Ein Look mit Korn, der hier fehlt,
+        ''' einen hoeheren Sockel, beides zugleich geht nicht). Die Werte von Fassung 0 stehen weiter in
+        ''' BuiltInLookValues: daran erkennt <see cref="LiftSupersededVersions"/> das Korn eines Looks in
+        ''' einer alten Bearbeitung und setzt die Werte von hier ein. Ein Look mit Korn, der hier fehlt,
         ''' behaelt seine Werte aus BuiltInLookValues; die Pruefung "Koernung Fassung 1: eingebaute
         ''' Looks ..." meldet ihn.</summary>
         Public Shared ReadOnly BuiltInLookGrainFilm As New Dictionary(Of String, (Grain As Single, Size As Single, Roughness As Single))(StringComparer.Ordinal) From {
@@ -811,9 +811,8 @@ Namespace Services
         ''' von 3 umgeschrieben (<c>ImageProcessor.UpgradeWhiteBalanceModel</c>); gerechnet wird
         ''' ab 2 immer die heutige Rechnung. 4 = wie 3, bei einer RAW aber auf der Rampe der
         ''' RAW-Stufe VOR der ACR3-Kurve, samt der Matrix der Kamerakalibrierung
-        ''' (<c>ImageProcessor.WhiteBalanceOnRamp</c>). Ein Rezept mit 3 bleibt bei 3, solange
-        ''' Weissabgleich oder Kalibrierung verstellt sind; sonst rechnen beide gleich, und der
-        ''' Editor hebt es auf 4. 5 = wie 4, bei Daten mit schon eingerechnetem Weißabgleich
+        ''' (<c>ImageProcessor.WhiteBalanceOnRamp</c>). 3 ist abgeloest und wird beim Laden auf 4
+        ''' gehoben (<see cref="LiftSupersededVersions"/>). 5 = wie 4, bei Daten mit schon eingerechnetem Weißabgleich
         ''' (<see cref="WhiteBalanceBakedGains"/>, Sonys Größen M und S) aber mit der Helligkeit der
         ''' DNG-Spezifikation bei einem eigenen Weißabgleich. Ein Rezept mit 4 bleibt bei 4, solange
         ''' der Weißabgleich verstellt ist; sonst rechnen beide gleich, und der Editor hebt es auf 5.
@@ -854,7 +853,7 @@ Namespace Services
         ''' Schulter holt damit mehr der Reserve ueber Weiss ins Bild. Der Regler wirkt danach
         ''' trotzdem voll in der Kette; so ist er gemessen. Angehobene Lichter lassen das Knie
         ''' stehen, ein Filmnegativ ebenso (dort sind die Lichter der Datei die Tiefen des Bildes).
-        ''' Ein Filmnegativ im Modell 1 bekommt statt eines Knies die Anweisung, linear zu entwickeln
+        ''' Ein Filmnegativ bekommt statt eines Knies die Anweisung, linear zu entwickeln
         ''' (<see cref="RawDecodeService.LinearToneKnee"/>, siehe <see cref="NegativeDevelopsLinear"/>);
         ''' sie laeuft ueber dieselben Wege wie das Knie, bis in den Schluessel des Zwischenspeichers
         ''' und den Neuaufbau des Arbeitsbilds im Editor.</summary>
@@ -1174,6 +1173,50 @@ Namespace Services
                    Not ChainExposureInRawStage() AndAlso Not SourceFromRawStage AndAlso Brightness = 0.0F
         End Function
 
+        ''' <summary>Fassung der Raender zur Transparenz, eine fuer alle Stufen, die ihre Nachbarn lesen:
+        ''' Klarheit, Struktur, Schaerfe (jedes Verfahren), Rauschminderung (Median und beide
+        ''' Fuehrungsfilter) und grobe Farbflecken. 0 gilt fuer jedes Rezept ohne das Feld:
+        ''' durchsichtige Nachbarn zaehlen als Schwarz, am Rand eines freigestellten Motivs entsteht ein
+        ''' Saum. 1 (<see cref="CurrentTransparentEdgeModel"/>): die Stufen rechnen auf einem Bild,
+        ''' dessen durchsichtige Stellen mit der Farbe der Umgebung gefuellt sind
+        ''' (ImageProcessorTransparentEdge.vb). Ein deckendes Bild rechnet in beiden Fassungen gleich.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="MixerVersion"/>. Sie wirkt mit
+        ''' jedem dieser Regler (<see cref="TransparentEdgeMatters"/>) und wird nur dann gespeichert; als
+        ''' Feld steht sie beim Eintrag Klarheit (AdjustmentEntries) und wandert mit jedem von ihnen.
+        ''' Allein zaehlt das Feld nie als Bearbeitung.</summary>
+        Public Property TransparentEdgeModel As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="TransparentEdgeModel"/>).</summary>
+        Public Const CurrentTransparentEdgeModel As Integer = 1
+
+        ''' <summary>Wirkt die Fassung der Raender zur Transparenz in diesem Rezept?</summary>
+        Public Function TransparentEdgeMatters() As Boolean
+            Return Clarity <> 0.0F OrElse [Structure] <> 0.0F OrElse Sharpness > 0.0F OrElse FarbrauschGrob > 0.0F OrElse
+                   (NoiseReduction > 0.0F AndAlso NoiseReductionMethod <> NoiseReductionMethod.Gaussian)
+        End Function
+
+        ''' <summary>Die Fassung der Raender fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
+        ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="MixerVersionOnOpen"/>.</summary>
+        Public Shared Function TransparentEdgeModelOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.TransparentEdgeMatters() Then Return loaded.TransparentEdgeModel
+            Return CurrentTransparentEdgeModel
+        End Function
+
+        ''' <summary>Setzt <paramref name="look"/> einen Regler, an dem die Fassung der Raender haengt,
+        ''' anders als <paramref name="neutral"/>?</summary>
+        Public Shared Function SetsTransparentEdgeSlider(look As ImageAdjustments, neutral As ImageAdjustments) As Boolean
+            If look Is Nothing Then Return False
+            If neutral Is Nothing Then Return look.TransparentEdgeMatters()
+            Return look.Clarity <> neutral.Clarity OrElse look.[Structure] <> neutral.[Structure] OrElse
+                   look.Sharpness <> neutral.Sharpness OrElse look.FarbrauschGrob <> neutral.FarbrauschGrob OrElse
+                   look.NoiseReduction <> neutral.NoiseReduction
+        End Function
+
+        ''' <summary>Rechnen die Stufen dieses Rezepts an Raendern zur Transparenz in der Fassung 1?</summary>
+        Public Function UsesTransparentEdgeModel1() As Boolean
+            Return TransparentEdgeModel >= 1 AndAlso TransparentEdgeMatters()
+        End Function
+
         ''' <summary>Fassung des Farbmischers (HSL-Baender). 0 ist der Weg bis 0.9.97 und gilt fuer jedes
         ''' Rezept ohne das Feld: das Tor der Bandluminanz ist unter L 0,5 das S-Tor mal einem dunklen
         ''' C-Tor und darueber das C-Tor (an L 0,5 springt die Wirkung), die Staerken der Luminanz sind
@@ -1404,7 +1447,7 @@ Namespace Services
         End Function
 
         ''' <summary>Der Lichter-Wert, mit dem die Kette rechnet (Kennlinien, Struktur, Buntheit der
-        ''' Lichter). In Fassung 0, mit angehobenen Lichtern und ohne Belichtung in der RAW-Stufe
+        ''' Lichter). Mit angehobenen Lichtern und ohne Belichtung in der RAW-Stufe
         ''' genau <see cref="Highlights"/>; sonst abgesenkte Lichter mal einem Faktor, der von 1 bei
         ''' Lichter 0 linear bis <see cref="HighlightsExposureScale"/> bei Lichter -100 laeuft, nach der
         ''' Belichtung, die das Quellbild in der RAW-Stufe traegt oder die die Kette ihr vorgreift.
@@ -1412,7 +1455,6 @@ Namespace Services
         ''' Wert.</summary>
         Public Function ChainHighlights() As Single
             If Highlights >= 0.0F OrElse Not SourceFromRawStage OrElse Not ExposureBelongsToRawStage() Then Return Highlights
-            If ToneRuleVersion < 1 AndAlso Double.IsNaN(HighlightsExposureScaleOverride) Then Return Highlights
             Dim inRawStage = If(ChainExposureInRawStage(), Exposure, ExposureInSource)
             If inRawStage <= 0.0F Then Return Highlights
             Dim lowered = Math.Min(1.0, -Highlights / 100.0)
@@ -1427,12 +1469,10 @@ Namespace Services
         End Function
 
         ''' <summary>Entwickelt die RAW-Stufe fuer die Umkehr LINEAR, also ohne Grundbelichtung,
-        ''' ACR3-Kurve und Lichterschulter? Nur bei eingeschaltetem Negativ im Modell 1
-        ''' (<see cref="NegativeModel"/>). Die Umkehr rechnet dann auf der Durchlaessigkeit des Films
-        ''' statt auf einem Bild, dem schon der Look der Kamera aufgepraegt ist. Alte Rezepte (Modell
-        ''' 0) entwickeln weiter wie zuvor.</summary>
+        ''' ACR3-Kurve und Lichterschulter? Nur bei eingeschaltetem Negativ. Die Umkehr rechnet dann auf der Durchlaessigkeit des Films
+        ''' statt auf einem Bild, dem schon der Look der Kamera aufgepraegt ist.</summary>
         Public Function NegativeDevelopsLinear() As Boolean
-            Return NegativeEnabled AndAlso NegativeModel >= 1
+            Return NegativeEnabled
         End Function
 
         ''' <summary>Wie viel Belichtung, in Punkten des Reglers, schon im QUELLBILD steckt. Die
@@ -1492,7 +1532,7 @@ Namespace Services
         ''' <summary>Rechnet die Kette ihre Belichtung wie die RAW-Stufe?
         ''' Siehe <see cref="SourceFollowsRawExposure"/>.</summary>
         Public Function ChainExposureInRawStage() As Boolean
-            ' Ein linear entwickeltes Quellbild (Filmnegativ im Modell 1, gerade ausgeschaltet) traegt
+            ' Ein linear entwickeltes Quellbild (Filmnegativ, gerade ausgeschaltet) traegt
             ' weder Kurve noch Grundbelichtung; der Vorgriff kann es nicht nachbilden. Bis der
             ' Neuaufbau kommt, rechnet die Kette die Belichtung als Faktor.
             Return SourceFollowsRawExposure AndAlso ExposureBelongsToRawStage() AndAlso
@@ -1773,19 +1813,18 @@ Namespace Services
         Public Property ColorNoiseAdd As Single = 0
         Public Property DustScratches As Single = 0
         Public Property Haze As Single = 0
-        ''' <summary>Fassung des hinzugefuegten Dunstes (<see cref="Haze"/> positiv). 0 ist der Weg
-        ''' bis 0.9.91 und gilt fuer jedes Rezept ohne das Feld: der Schleier hat die Helligkeit des
-        ''' Dunstlichts und eine feste, leicht kuehle Toenung. 1 (<see cref="CurrentHazeModel"/>): der
-        ''' Schleier nimmt die FARBE des gemessenen Dunstlichts an, als Median der dunstigsten
-        ''' 0,17 Prozent (ImageProcessor.AddedHazeMap); unter warmem Licht wird er warm wie beim
-        ''' Referenzprogramm. Dunst entfernen kennt keine Fassung.
+        ''' <summary>Fassung des hinzugefuegten Dunstes (<see cref="Haze"/> positiv). Gerechnet wird
+        ''' nur noch 1 (<see cref="CurrentHazeModel"/>): der Schleier nimmt die FARBE des gemessenen
+        ''' Dunstlichts an, als Median der dunstigsten 0,17 Prozent (ImageProcessor.AddedHazeMap);
+        ''' unter warmem Licht wird er warm wie beim Referenzprogramm. 0 (feste, leicht kuehle Toenung)
+        ''' ist abgeloest und wird beim Laden gehoben (<see cref="LiftSupersededVersions"/>). Dunst
+        ''' entfernen kennt keine Fassung.
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: sobald hinzugefuegter Dunst NEU entsteht, also
         ''' das Rezept vorher keinen hatte (<see cref="HazeModelAfter"/>): der Regler im Editor, ein
         ''' XMP-Preset oder eine Beistelldatei beim Einlesen, ein eingebauter Look. Steht schon Dunst
         ''' im Rezept, bleibt seine Fassung, auch wenn der Regler weiter verstellt wird; zurueck auf
-        ''' null oder ins Entfernen geht sie auf 0. Gespeicherte Bearbeitungen sehen so bitgleich aus
-        ''' wie zuvor.
+        ''' null oder ins Entfernen geht sie auf 0.
         '''
         ''' EIN PIXELREGLER, gehoert also zum Look und wandert mit dem Dunst: Kopieren und Einfuegen,
         ''' Vorlagen (Eintrag Dunst, AdjustmentEntries), Korrekturebenen und Objekte, Stapel. Sonst
@@ -2028,16 +2067,9 @@ Namespace Services
         ''' das Netz fuer den Sensor der Datei, Bayer oder X-Trans; ohne einen von beiden bleibt nur
         ''' TreeNet.</summary>
         Public Shared Function ModelDenoiseMethodForNewRecipe(path As String) As RawDenoiseMethod
-            Return ModelDenoiseMethodForDevelopment(path, CurrentChdkDevelopmentVersion)
-        End Function
-
-        ''' <summary>Dasselbe fuer ein Rezept, das in dieser Fassung der Entwicklung entwickelt
-        ''' (<see cref="ChdkDevelopmentVersion"/>); zaehlt nur bei einer CHDK-DNG. Der Name oben bleibt fuer
-        ''' Pruefstand und Messprogramme.</summary>
-        Public Shared Function ModelDenoiseMethodForDevelopment(path As String, chdkVersion As Integer) As RawDenoiseMethod
             Dim preferred = AppSettingsService.NormalizePreferredRawDenoise(AppSettingsService.Load().PreferredRawDenoise)
             If String.Equals(preferred, RawDenoiseMethod.MosaicName, StringComparison.Ordinal) Then
-                Return DenoiseModelService.MosaicMethodForDevelopment(path, chdkVersion)
+                Return DenoiseModelService.MosaicMethodFor(path)
             End If
             Return RawDenoiseMethod.TreeNet
         End Function
@@ -2076,16 +2108,15 @@ Namespace Services
         ''' (RawDecodeService.HasDevelopmentVersion). Der Name steht so in den gespeicherten Rezepten und
         ''' bleibt deshalb, auch seit er beide Arten meint.
         '''
-        ''' 0 ist der Weg seit 0.9.48 und gilt fuer jedes Rezept ohne das Feld: LibRaws eigene
-        ''' 8-Bit-Ausgabe an der Basisstufe vorbei, ohne Grundbelichtung und ohne Tonkurve, und die
-        ''' Datei startet mit Belichtung 0. 1 (<see cref="CurrentChdkDevelopmentVersion"/>): durch die
-        ''' Basisstufe wie jede andere RAW, mit dem BaselineExposure der Datei als Startwert der
-        ''' Belichtung und dem festen Versatz fuer CHDK in der Grundbelichtung
-        ''' (RawDecodeService.ChdkBaseExposureShiftEv). Gegen das Referenzprogramm lag der alte Weg an
-        ''' allen elf CHDK-DNGs des Bestands 0,37 bis 0,82 EV zu dunkel, der neue trifft sie.
+        ''' Eine CHDK-DNG laeuft immer durch die Basisstufe wie jede andere RAW, mit dem
+        ''' BaselineExposure der Datei als Startwert der Belichtung und dem festen Versatz fuer CHDK in
+        ''' der Grundbelichtung (RawDecodeService.ChdkBaseExposureShiftEv). Ihre Fassung 0 ist
+        ''' abgeloest; sie sagt nur noch, dass die Belichtung im Rezept von 0 statt vom Startwert aus
+        ''' zaehlt, und wird beim Lesen gehoben (RawSidecarService.LiftChdkDevelopment).
         '''
-        ''' Bei einer TELEFON-DNG ist 0 derselbe alte Weg, aber mit dem BaselineExposure der Datei als
-        ''' Startwert (zwei bis drei Stufen bei Samsung), und 1 geht durch die Basisstufe ganz ohne feste
+        ''' Bei einer TELEFON-DNG ist 0 LibRaws eigene 8-Bit-Ausgabe an der Basisstufe vorbei, mit dem
+        ''' BaselineExposure der Datei als Startwert (zwei bis drei Stufen bei Samsung), und 1
+        ''' (<see cref="CurrentChdkDevelopmentVersion"/>) geht durch die Basisstufe ganz ohne feste
         ''' Grundbelichtung (RawDecodeService.PhoneDngBaseExposureEv).
         '''
         ''' Auch eine VERKLEINERTE CANON-RAW (sRAW, mRAW) traegt sie, wenn die Kameratabelle ihren
@@ -2261,16 +2292,11 @@ Namespace Services
         ''' <summary>Laenge des Uebergangs von scharf nach voll unscharf, 0 bis 100.</summary>
         Public Property TiltShiftTransition As Single = 40
         Public Property Grain As Single = 0
-        ''' <summary>Körnungsgröße, 0-100. 0 = feinstes Korn (1 px, bisheriges Verhalten); höher =
-        ''' gröberes Korn (das Rauschen wird zellenweise über größere Blöcke konstant gehalten).
-        ''' Bei 0 UND GrainFrequency 0 rechnet ApplyGrain bitgenau wie zuvor. So in Fassung 0; in
-        ''' Fassung 1 (<see cref="GrainModel"/>) ist die Groesse ein Anteil der kurzen Kante des
-        ''' Bildes, geeicht auf crs:GrainSize.</summary>
+        ''' <summary>Körnungsgröße, 0-100: ein Anteil der kurzen Kante des Bildes, 0 = feinstes Korn,
+        ''' geeicht auf crs:GrainSize.</summary>
         Public Property GrainSize As Single = 0
         ''' <summary>Körnungsfrequenz/Unregelmäßigkeit, 0-100. 0 = gleichmäßiges Korn; höher = eine
-        ''' feine zweite Lage wird eingemischt, das Korn wirkt unruhiger. In Fassung 1
-        ''' (<see cref="GrainModel"/>) eine zweite, doppelt so grobe Lage, geeicht auf
-        ''' crs:GrainFrequency.</summary>
+        ''' zweite, doppelt so grobe Lage wird eingemischt, geeicht auf crs:GrainFrequency.</summary>
         Public Property GrainFrequency As Single = 0
         ''' <summary>Farbigkeit des Korns, 0-100. 0 = monochromes Korn (derselbe Rauschwert auf R, G
         ''' und B, bisheriges Verhalten und bitgenau unveraendert); hoeher = die drei Kanaele driften
@@ -2278,21 +2304,19 @@ Namespace Services
         ''' KEIN Adobe-Gegenstueck: crs:Grain* kennt nur Staerke, Groesse und Frequenz. Der Wert
         ''' steht deshalb nur in .fpxmp und .fpx, ein XMP-Import kann ihn nicht setzen.</summary>
         Public Property GrainColor As Single = 0
-        ''' <summary>Fassung der Koernung (<see cref="Grain"/> ueber 0). 0 ist der Weg bis 0.9.91 und
-        ''' gilt fuer jedes Rezept ohne das Feld: gleichverteilter Streuwert je Zelle von 1 bis 6
-        ''' Bildpunkten, auf jedem Tonwert gleich stark, Groesse und Rauheit in Bildpunkten. 1
+        ''' <summary>Fassung der Koernung (<see cref="Grain"/> ueber 0). Gerechnet wird nur noch 1
         ''' (<see cref="CurrentGrainModel"/>): ein weiches Rauschfeld, dessen Korngroesse ein Anteil
         ''' der kurzen Kante des Bildes ist, mit einer zweiten, groeberen Lage fuer die Rauheit, in
         ''' den Mitten am staerksten und zu Schwarz und Weiss hin auslaufend, die Farbe aus drei
         ''' eigenen Feldern (ImageProcessor.ApplyGrainFilm). Vorschau, Export in jeder Groesse und
-        ''' Druck zeigen damit dasselbe Korn.
+        ''' Druck zeigen damit dasselbe Korn. 0 (gleichverteilter Streuwert je Zelle von Bildpunkten)
+        ''' ist abgeloest und wird beim Laden gehoben (<see cref="LiftSupersededVersions"/>).
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie beim Dunst (<see cref="HazeModel"/>), sobald
         ''' Korn NEU entsteht, das Rezept vorher also keines hatte (<see cref="GrainModelAfter"/>):
         ''' der Regler im Editor aus null heraus, ein XMP-Preset oder eine Beistelldatei beim
         ''' Einlesen, ein eingebauter Look. Steht schon Korn im Rezept, bleibt seine Fassung, auch
-        ''' wenn der Regler weiter verstellt wird; zurueck auf null geht sie auf 0. Gespeicherte
-        ''' Bearbeitungen sehen so bitgleich aus wie zuvor.
+        ''' wenn der Regler weiter verstellt wird; zurueck auf null geht sie auf 0.
         '''
         ''' EIN PIXELREGLER, wandert also mit dem Korn: Kopieren und Einfuegen, Vorlagen (Eintrag
         ''' Staerke der Koernung, AdjustmentEntries), Korrekturebenen und Objekte, Stapel. Allein
@@ -2327,24 +2351,25 @@ Namespace Services
         Public Property NegativeDensityColor As String = ""
         ''' <summary>Gradation der Dichtekurve, -100..100 (0 = neutral), wirkt als Gamma 2^(v/100).</summary>
         Public Property NegativeGamma As Single = 0
-        ''' <summary>Rechenweg der Umkehr. 0 ist der Weg bis 0.9.88 und gilt fuer jedes Rezept ohne das
-        ''' Feld: der Logarithmus laeuft auf den KODIERTEN Werten des Arbeitsbilds, und eine RAW kommt
-        ''' mit Grundbelichtung, ACR3-Kurve und Lichterschulter in die Umkehr. 1: der Logarithmus
-        ''' laeuft auf linearem Licht in Gleitkomma, und eine RAW entwickelt die RAW-Stufe dafuer
-        ''' linear (<see cref="NegativeDevelopsLinear"/>). 2 (<see cref="CurrentNegativeModel"/>):
-        ''' wie 1, danach der Graufarbausgleich aus <see cref="NegativeGrayBalance"/>. Der Editor
-        ''' setzt es beim Einschalten der Umkehr und nimmt es beim Ausschalten auf 0 zurueck;
-        ''' gespeicherte Bearbeitungen behalten so ihren Weg und sehen bitgleich aus wie zuvor.</summary>
+        ''' <summary>Rechenweg der Umkehr. Gerechnet wird nur noch 2
+        ''' (<see cref="CurrentNegativeModel"/>): der Logarithmus laeuft auf linearem Licht in
+        ''' Gleitkomma, eine RAW entwickelt die RAW-Stufe dafuer linear
+        ''' (<see cref="NegativeDevelopsLinear"/>), danach kommt der Graufarbausgleich aus
+        ''' <see cref="NegativeGrayBalance"/>. 0 (Logarithmus auf den kodierten Werten) und 1 (ohne
+        ''' Graufarbausgleich) sind abgeloest und werden beim Laden gehoben, mit dem Ausgleich "none":
+        ''' so sieht eine Bearbeitung im Modell 1 bitgleich aus wie zuvor
+        ''' (<see cref="LiftSupersededVersions"/>). Der Editor setzt es beim Einschalten der Umkehr und
+        ''' nimmt es beim Ausschalten auf 0 zurueck.</summary>
         Public Property NegativeModel As Integer = 0
         ''' <summary>Das Modell, das eine neu eingeschaltete Umkehr bekommt (siehe <see cref="NegativeModel"/>).</summary>
         Public Const CurrentNegativeModel As Integer = 2
-        ''' <summary>Graufarbausgleich der Umkehr ab Modell 2: je eine streng steigende Kurve fuer Rot
+        ''' <summary>Graufarbausgleich der Umkehr: je eine streng steigende Kurve fuer Rot
         ''' und Blau nach der Umkehr, "r0,...,rK|b0,...,bK" als Stuetzstellen bei k/K; Gruen bleibt.
         ''' Gemessen wie Basis und Dichtepunkt einmal im Editor
         ''' (<see cref="ImageProcessor.MeasureFilmNegativeGrayBalance"/>), damit Vorschau und Export
         ''' gleich rechnen. "none": gemessen, aber das Bild traegt zu wenig Grau, die Umkehr bleibt
-        ''' wie im Modell 1. Leer: wird beim Verarbeiten aus dem Bild gemessen. Unter Modell 0 und
-        ''' 1 und im Schwarzweiss-Modus ohne Wirkung. Gehoert dem Motiv und wandert beim Uebertragen
+        ''' ohne Ausgleich. Leer: wird beim Verarbeiten aus dem Bild gemessen. Im
+        ''' Schwarzweiss-Modus ohne Wirkung. Gehoert dem Motiv und wandert beim Uebertragen
         ''' auf ein anderes Bild nicht mit (<see cref="ExtractTransferableAdjustments"/>,
         ''' <see cref="ForgetTransferredNegativeGrayBalance"/>); Clone behaelt ihn.</summary>
         Public Property NegativeGrayBalance As String = ""
@@ -2879,6 +2904,8 @@ Namespace Services
             ' die Leuchtdichte bleibt. Mit 0 in den Einstellungen bleibt auch die Fassung 0; der Regler
             ' im Editor setzt sie dann beim Aufziehen.
             values.ColorNoiseModel = ColorNoiseModelAfter(0, 0, values.ColorNoiseReduction)
+            ' Ebenso Schaerfe und Rauschminderung an Raendern zur Transparenz (TransparentEdgeModel).
+            values.TransparentEdgeModel = If(values.TransparentEdgeMatters(), CurrentTransparentEdgeModel, 0)
             ' Die Rauschschwelle der Unschaerfemaske steht bei jeder RAW ohne Rezept, auch wenn die
             ' Schaerfe in den Einstellungen auf 0 steht: wer sie im Editor aufzieht, bekommt den
             ' neuen Stand. Ein gespeichertes Rezept ohne das Feld schaerft wie zuvor.
@@ -2899,7 +2926,10 @@ Namespace Services
             If Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.HasDevelopmentVersion(path) Then
                 values.ChdkDevelopmentVersion = If(chdkVersion < 0, CurrentChdkDevelopmentVersion, chdkVersion)
             End If
-            Dim stops = If(forNegative, 0.0, RawDecodeService.BaselineExposureStops(path, values.ChdkDevelopmentVersion))
+            ' In der abgeloesten Fassung 0 einer CHDK-DNG zaehlt die Belichtung von 0 aus.
+            Dim fromZero = forNegative OrElse
+                           (chdkVersion = 0 AndAlso Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.IsChdkDngFile(path))
+            Dim stops = If(fromZero, 0.0, RawDecodeService.BaselineExposureStops(path, values.ChdkDevelopmentVersion))
             If stops <> 0.0 Then values.Exposure = CSng(stops * ExposurePointsPerStop)
             ' Das Kameraprofil, das der Nutzer fuer dieses Kameramodell als Vorgabe gewaehlt hat
             ' (CameraProfileDefaults). Nur hier, also nur ohne Rezept; ohne Vorgabe bleibt es beim
@@ -3014,6 +3044,7 @@ Namespace Services
                 If p.Name = NameOf(ExposureShapeVersion) Then Continue For
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 If p.Name = NameOf(MixerVersion) Then Continue For
+                If p.Name = NameOf(TransparentEdgeModel) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 If p.Name = NameOf(SharpenNoiseThresholdModel) Then Continue For
                 Dim value = p.GetValue(look)
@@ -3056,8 +3087,10 @@ Namespace Services
             ' Ebenso die Fassung des Farbmischers, mit jedem Band.
             If SetsMixerSlider(look, neutral) Then MixerVersion = MixerVersionOnOpen(look)
             If Not MixerMatters() Then MixerVersion = 0
-            ' Setzt der Look den Dunst, bringt er seine Fassung mit; eine Fassung 0 des Looks waere
-            ' sonst als Neutralwert uebergangen und der Dunst rechnete in der Fassung des Ziels.
+            ' Ebenso die Fassung der Raender zur Transparenz, mit jedem Regler, an dem sie haengt.
+            If SetsTransparentEdgeSlider(look, neutral) Then TransparentEdgeModel = TransparentEdgeModelOnOpen(look)
+            If Not TransparentEdgeMatters() Then TransparentEdgeModel = 0
+            ' Setzt der Look den Dunst, bringt er seine Fassung mit.
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
             ' Dasselbe fuer das Korn und seine Fassung.
             If look.Grain <> neutral.Grain Then GrainModel = If(look.Grain > 0, look.GrainModel, 0)
@@ -3120,7 +3153,8 @@ Namespace Services
         ''' Betroffen sind die Fassungen, die mit einem Regler wandern und in der Kette einer Ebene
         ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, Buntheit abgesenkter Lichter,
         ''' gehobene Tiefen, Mitteltoene, Weiss, Restore der Tonstufe, Farbrauschminderung, Dunst, Korn,
-        ''' Zurueckrechnen und die Rauschschwelle der Schaerfe. Den Drehpunkt des Kontrasts
+        ''' Zurueckrechnen, die Raender zur Transparenz und die Rauschschwelle der Schaerfe. Den
+        ''' Drehpunkt des Kontrasts
         ''' (<see cref="ContrastPivotInSource"/>) reicht der Aufrufer dazu herein; die Tonfassung
         ''' wirkt in einer Ebene nicht, weil sie keine Belichtung in der RAW-Stufe hat, und folgt nur
         ''' mit. Die Fassungen der Entwicklung
@@ -3145,6 +3179,7 @@ Namespace Services
             GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
             SharpenDeconvolutionModel = If(SharpenMethod = SharpenMethod.Deconvolution,
                                            If(SharpenDeconvolutionModelOfImage(image), CurrentSharpenDeconvolutionModel), 0)
+            TransparentEdgeModel = If(TransparentEdgeMatters(), If(TransparentEdgeModelOfImage(image), CurrentTransparentEdgeModel), 0)
             SharpenNoiseThreshold = If(Sharpness > 0, image.SharpenNoiseThreshold, 0)
             ' Die Fassung der Schwelle kommt mit ihr aus dem Grundrezept.
             SharpenNoiseThresholdModel = If(SharpenNoiseThreshold > 0, image.SharpenNoiseThresholdModel, 0)
@@ -3169,6 +3204,89 @@ Namespace Services
             ExposureShapeVersion = If(ExposureShapeMatters(), If(ExposureShapeVersionOfImage(image), CurrentExposureShapeVersion), 0)
             ToneRestoreVersion =If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
             MixerVersion = If(MixerMatters(), If(MixerVersionOfImage(image), CurrentMixerVersion), 0)
+        End Sub
+
+        ''' <summary>Trug dieses Rezept beim Lesen eine abgeloeste Fassung, die
+        ''' <see cref="LiftSupersededVersions"/> gehoben hat? Nicht gespeichert und nicht geklont: der
+        ''' Zeitstempel der Begleitdatei aendert sich dabei nicht, und die Kachel braucht einen eigenen
+        ''' Namen (ThumbnailCacheService).</summary>
+        Friend SupersededVersionLifted As Boolean
+
+        ''' <summary>HEBT ABGELOESTE FASSUNGEN, die nicht mehr gerechnet werden, auf die aktuelle:
+        ''' Tonfassung 0, Dunst 0, Koernung 0, Weissabgleich Modell 3, Filmnegativ Modell 0 und 1 und
+        ''' Schatten 0 eines Lichts, im Rezept selbst, in seinen Maskenebenen und Objekten. Die alte
+        ''' Entwicklung einer CHDK-DNG braucht die Datei und wird daneben gehoben
+        ''' (RawSidecarService.LiftChdkDevelopment).
+        ''' Nur wo der Regler wirkt; sonst bleibt das Feld 0, und ein unbearbeitetes Rezept gilt nicht
+        ''' als bearbeitet. Aufgerufen auf dem einen Leseweg aller Rezepte
+        ''' (FpxService.NormalizeLoadedAdjustments). Die Kette fragt nach diesen Fassungen nicht
+        ''' mehr; die Felder bleiben, damit ein aelteres Programm eine neue Datei genauso rechnet.
+        '''
+        ''' Das Korn eines eingebauten Looks steht in Fassung 0 mit eigenen Werten; stehen sie noch
+        ''' unveraendert da, kommen die dafuer geeichten (<see cref="BuiltInLookGrainFilm"/>). Jeder
+        ''' andere Wert bleibt, wie er ist.</summary>
+        Friend Sub LiftSupersededVersions()
+            Dim lifted = LiftOwnSupersededVersions()
+            If MaskedAdjustmentLayers IsNot Nothing Then
+                For Each layer In MaskedAdjustmentLayers
+                    If layer?.Adjustments IsNot Nothing Then lifted = layer.Adjustments.LiftOwnSupersededVersions() OrElse lifted
+                Next
+            End If
+            If Annotations IsNot Nothing Then
+                For Each annotation In Annotations
+                    If annotation?.Adjustments IsNot Nothing Then lifted = annotation.Adjustments.LiftOwnSupersededVersions() OrElse lifted
+                Next
+            End If
+            SupersededVersionLifted = lifted
+        End Sub
+
+        Private Function LiftOwnSupersededVersions() As Boolean
+            Dim lifted = False
+            If ToneRuleMatters() AndAlso ToneRuleVersion < 1 Then
+                ToneRuleVersion = 1
+                lifted = True
+            End If
+            If Haze > 0 AndAlso HazeModel < 1 Then
+                HazeModel = 1
+                lifted = True
+            End If
+            If Grain > 0 AndAlso GrainModel < 1 Then
+                TakeFilmGrainOfLook()
+                GrainModel = 1
+                lifted = True
+            End If
+            If WhiteBalanceModel = 3 Then
+                WhiteBalanceModel = 4
+                lifted = True
+            End If
+            If NegativeEnabled AndAlso NegativeModel < 2 Then
+                NegativeModel = 2
+                NegativeGrayBalance = ImageProcessor.FilmNegativeGrayBalanceNone
+                lifted = True
+            End If
+            If LightSources IsNot Nothing Then
+                For Each light In LightSources
+                    If light IsNot Nothing AndAlso light.CastShadows AndAlso light.ShadowModel < 1 Then
+                        light.ShadowModel = 1
+                        lifted = True
+                    End If
+                Next
+            End If
+            Return lifted
+        End Function
+
+        Private Sub TakeFilmGrainOfLook()
+            Dim name = If(FilterPreset, "").Trim()
+            Dim film As (Grain As Single, Size As Single, Roughness As Single) = Nothing
+            If Not BuiltInLookGrainFilm.TryGetValue(name, film) Then Return
+            Dim old = BuiltInLookValues(name)
+            If old Is Nothing Then Return
+            Dim strength = CSng(Math.Max(0.0F, Math.Min(100.0F, FilterStrength)) / 100.0)
+            If Math.Abs(Grain - old.Grain * strength) > 0.01F OrElse Math.Abs(GrainSize - old.GrainSize) > 0.01F OrElse
+               Math.Abs(GrainFrequency - old.GrainFrequency) > 0.01F Then Return
+            Grain = film.Grain * strength
+            GrainSize = film.Size
+            GrainFrequency = film.Roughness
         End Sub
 
         ''' <summary>Gleicht nach dem Laden die Fassungen aller Maskenebenen an die des Bildes an
@@ -3251,6 +3369,11 @@ Namespace Services
         ''' <summary>Fassung des Farbmischers von Bild und Maskenebenen.</summary>
         Public Shared Function MixerVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.MixerMatters(), Function(a) a.MixerVersion)
+        End Function
+
+        ''' <summary>Fassung der Raender zur Transparenz von Bild und Maskenebenen.</summary>
+        Public Shared Function TransparentEdgeModelOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.TransparentEdgeMatters(), Function(a) a.TransparentEdgeModel)
         End Function
 
         ''' <summary>Fassung der Farbrauschminderung von Bild und Maskenebenen.</summary>
@@ -3619,6 +3742,8 @@ Namespace Services
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 ' Ebenso die Fassung des Farbmischers; mit ihr zaehlen seine Baender.
                 If p.Name = NameOf(MixerVersion) Then Continue For
+                ' Ebenso die Fassung der Raender zur Transparenz; mit ihr zaehlen ihre Regler.
+                If p.Name = NameOf(TransparentEdgeModel) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
@@ -3731,6 +3856,8 @@ Namespace Services
             ' eine RAW mit gespeichertem Rezept der Fassung 0 gegen die Startwerte der Fassung 1 so
             ' wenig wie umgekehrt.
             own.ColorNoiseModel = reference.ColorNoiseModel
+            ' Ebenso die Fassung der Raender zur Transparenz (TransparentEdgeModel).
+            own.TransparentEdgeModel = reference.TransparentEdgeModel
             ' Die Fassung des Zurueckrechnens zaehlt nur mit dem Zurueckrechnen; dort ist sie Teil
             ' der Wahl des Verfahrens (SharpenDeconvolutionModel).
             If own.SharpenMethod <> SharpenMethod.Deconvolution Then own.SharpenDeconvolutionModel = 0
@@ -3759,8 +3886,9 @@ Namespace Services
         ''' dem Startwert des Quellbilds standen (AdjustmentTransfer.StartFields). Beim Uebertragen
         ''' bekommt das Ziel dort seinen eigenen Startwert. Leer heisst: von einem Bild, aber nichts
         ''' davon bekannt (Ablage oder Vorlage aus einer Fassung ohne den Vermerk); ebenso ein XMP-Preset
-        ''' mit relativem Weissabgleich im Stapel (XmpPresetService.LoadBatchLook). Nothing heisst: kein
-        ''' uebertragener Look, also das Rezept eines Bildes, jedes andere Preset, ein eingebauter Look.
+        ''' (XmpPresetService.LoadBatchLook) und ein eingebauter Look (AdjustmentTransfer.BuiltInLook) im
+        ''' Stapel. Nothing heisst: kein uebertragener Look, also das Rezept eines Bildes, ein Filter mit
+        ''' eigener Matrix, eine LUT.
         '''
         ''' Geschrieben wird das Feld nur, wenn es etwas traegt; im Rezept eines Bildes steht es nie.
         ''' Eine aeltere Fassung fuehrt es als unbekanntes Feld und uebertraegt wie bisher.
@@ -3768,8 +3896,9 @@ Namespace Services
         <System.Text.Json.Serialization.JsonIgnore(Condition:=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
         Public Property StartValueFields As List(Of String)
 
-        ''' <summary>Nur im Look eines XMP-Presets (XmpPresetService.LoadBatchLook): seine Belichtung kommt
-        ''' auf den Startwert des Zielbilds obendrauf, statt ihn zu ersetzen (AdjustmentTransfer). Nie
+        ''' <summary>Nur im Look eines XMP-Presets (XmpPresetService.LoadBatchLook) und in einem eingebauten
+        ''' Look im Stapel (AdjustmentTransfer.BuiltInLook): seine Belichtung kommt auf den Startwert
+        ''' des Zielbilds obendrauf, statt ihn zu ersetzen (AdjustmentTransfer). Nie
         ''' gespeichert, nie im Rezept eines Bildes.</summary>
         <System.Text.Json.Serialization.JsonIgnore>
         Public Property ExposureOnStartValue As Boolean
@@ -3900,6 +4029,7 @@ Namespace Services
                 .ExposureShapeVersion = ExposureShapeVersion,
                 .ToneRestoreVersion = ToneRestoreVersion,
                 .MixerVersion = MixerVersion,
+                .TransparentEdgeModel = TransparentEdgeModel,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],
                 .Glow = Glow,

@@ -668,7 +668,9 @@ Namespace Services
                                          Optional missingSource As MissingSourceMetadata = MissingSourceMetadata.FailWhenSameFile,
                                          Optional metadataParts As SavedMetadataParts? = Nothing,
                                          Optional bitDepth As Integer = 8,
-                                         Optional outcome As SaveOutcome = Nothing) As Boolean
+                                         Optional outcome As SaveOutcome = Nothing,
+                                         Optional cropAspect As String = "") As Boolean
+            ' <cropAspect>: Zuschnitt auf ein Seitenverhaeltnis beim Export, siehe AddAspectCropStep.
             ' Der Rahmen der Ausgabe fuer den Vorrat der bildgrossen Felder (PlanePool): solange
             ' er steht, bekommen die Filterstufen ihre Ebenen in genauer Laenge und reichen sie
             ' von Stufe zu Stufe weiter; mit seinem Ende wird der Vorrat geleert.
@@ -686,10 +688,37 @@ Namespace Services
                     Return outcome.Settle(
                         SaveImageCore(sourcePath, targetPath, adj, quality, preserveMetadata, workingFull, developRaw,
                                       applyPendingBaked, copyrightText, cancel, denoise, missingSource, metadataParts,
-                                      bitDepth, outcome), cancel)
+                                      bitDepth, outcome, cropAspect), cancel)
                 End Using
             End Using
         End Function
+
+        ''' <summary>Haengt den Zuschnitt auf ein Seitenverhaeltnis als gewoehnlichen Beschnitt an das
+        ''' Rezept: hinter alle Schritte des Bilds, aber VOR eine Groessenaenderung am Ende, denn die
+        ''' gehoert dem Export. Masken, Objekte, Gesichtsrahmen und Wasserzeichen folgen damit
+        ''' denselben Wegen wie bei jedem anderen Beschnitt. Ein Bild, das das Verhaeltnis schon hat,
+        ''' bekommt keinen Schritt.</summary>
+        Friend Shared Sub AddAspectCropStep(adj As ImageAdjustments, sourceWidth As Integer, sourceHeight As Integer, aspectName As String)
+            If adj Is Nothing Then Return
+            If adj.GeometryOperations Is Nothing Then adj.GeometryOperations = New List(Of GeometryOperation)()
+            Dim steps = adj.GeometryOperations
+            Dim position = steps.Count
+            If position > 0 AndAlso String.Equals(steps(position - 1)?.Kind, "resize", StringComparison.OrdinalIgnoreCase) Then position -= 1
+
+            Dim before = ComputeGeometryOutputSize(sourceWidth, sourceHeight, New ImageAdjustments With {
+                .SourceWidthPixels = adj.SourceWidthPixels,
+                .SourceHeightPixels = adj.SourceHeightPixels,
+                .GeometryOperations = steps.Take(position).ToList()})
+            Dim area = CropAspectRatios.CenteredCrop(before.Width, before.Height, aspectName)
+            If area.IsEmpty OrElse (area.Width = before.Width AndAlso area.Height = before.Height) Then Return
+            steps.Insert(position, New GeometryOperation With {
+                .Kind = "crop",
+                .Adjustments = New ImageAdjustments With {
+                    .CropLeftPercent = CSng(area.Left * 100.0 / before.Width),
+                    .CropTopPercent = CSng(area.Top * 100.0 / before.Height),
+                    .CropRightPercent = CSng((before.Width - area.Right) * 100.0 / before.Width),
+                    .CropBottomPercent = CSng((before.Height - area.Bottom) * 100.0 / before.Height)}})
+        End Sub
 
         ''' <summary>Ersetzt das Ergebnis dieses Speicherns seine Quelle? Ja bei demselben Pfad, bei
         ''' derselben Datei auf der Platte (Verweis auf Datei oder Ordner, andere Schreibweise,
@@ -728,7 +757,8 @@ Namespace Services
                                               missingSource As MissingSourceMetadata,
                                               metadataParts As SavedMetadataParts?,
                                               bitDepth As Integer,
-                                              outcome As SaveOutcome) As Boolean
+                                              outcome As SaveOutcome,
+                                              cropAspect As String) As Boolean
             ' <metadataParts>: die Schalter "Uebernehmen" des Dialogs. Ohne Angabe gilt, was vorher
             ' galt: mit Aufnahmedaten alles, ohne nichts.
             ' <bitDepth>: 16 verlangt eine Datei mit 16 Bit je Kanal. Geschrieben wird sie nur, wenn
@@ -889,12 +919,8 @@ Namespace Services
                 Dim sourceName = IO.Path.GetFileName(sourcePath)
                 Dim batchRawDenoised = False
                 Dim batchDenoiseMethod As RawDenoiseMethod = Nothing
-                ' Die Fassung der Entwicklung, in der die Quelle eben entwickelt wurde: die des Rezepts,
-                ' ohne Rezept die aktuelle. Bei einer CHDK-DNG entscheidet sie den Weg (Fassung 0 am
-                ' fertigen Bild, Fassung 1 in der RAW-Stufe).
-                Dim chdkVersion = If(adj Is Nothing, ImageAdjustments.CurrentChdkDevelopmentVersion, adj.ChdkDevelopmentVersion)
                 ' Ein vermerktes Entrauschen am Bild, das schon in den Pixeln steckt. Bei einer CHDK-DNG
-                ' in der Fassung 1 kann es neben der RAW-Stufe stehen (aus der Zeit, als sie am fertigen
+                ' kann es neben der RAW-Stufe stehen (aus der Zeit, als sie am fertigen
                 ' Bild entrauscht wurde, DenoiseModelService.MigrateLegacyRecipe); ein zweites Entrauschen
                 ' in der RAW-Stufe waere doppelt.
                 Dim bakedDenoiseInPixels = adj IsNot Nothing AndAlso
@@ -903,7 +929,7 @@ Namespace Services
                 If decoded IsNot Nothing AndAlso denoise IsNot Nothing AndAlso workingFull Is Nothing Then
                     If isFpxSource OrElse fpxTarget Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: Projektbuendel als Quelle oder Ziel - im Stapel nicht entrauscht")
-                    ElseIf Not DenoiseModelService.UsesRawStageForDevelopment(sourcePath, chdkVersion) Then
+                    ElseIf Not DenoiseModelService.UsesRawStage(sourcePath) Then
                         Dim alreadyDenoised = Not denoise.Automatic AndAlso bakedDenoiseInPixels
                         If alreadyDenoised Then
                             DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon im Editor entrauscht - ausgelassen")
@@ -921,11 +947,11 @@ Namespace Services
                     ElseIf bakedDenoiseInPixels Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon am fertigen Bild entrauscht - ausgelassen")
                     Else
-                        Dim method = ImageAdjustments.ModelDenoiseMethodForDevelopment(sourcePath, chdkVersion)
+                        Dim method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath)
                         Dim strength = DenoiseModelService.StrengthForRequest(decoded, denoise, sourceName, rawStage:=True, method:=method)
                         If strength.HasValue Then
                             ' Ohne Rezept die Fassung, in der eben entwickelt wurde (ohne Wahl: die aktuelle);
-                            ' ein leeres Rezept truege 0 und entwickelte eine CHDK-DNG auf dem alten Weg.
+                            ' ein leeres Rezept truege 0 und entwickelte eine Telefon-DNG auf dem alten Weg.
                             Dim withDenoise = If(adj, New ImageAdjustments() With {
                                 .ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(sourcePath)}).Clone()
                             withDenoise.EnableModelDenoise(CSng(strength.Value), method)
@@ -1009,6 +1035,14 @@ Namespace Services
                     If original Is Nothing Then
                         outcome.NoteRefusal($"refused: die Quelle liess sich nicht dekodieren source={IO.Path.GetFileName(sourcePath)}")
                         Return False
+                    End If
+                    ' Erst hier steht die Groesse fest, von der der Zuschnitt ausgeht: entwickelt,
+                    ' gebacken und hochskaliert ist das Bild jetzt.
+                    If Not String.IsNullOrEmpty(cropAspect) Then
+                        AddAspectCropStep(adj, original.Width, original.Height, cropAspect)
+                        If renderAdj IsNot adj AndAlso renderAdj.GeometryOperations IsNot adj.GeometryOperations Then
+                            AddAspectCropStep(renderAdj, original.Width, original.Height, cropAspect)
+                        End If
                     End If
                     Dim attachDeep = wantsDeep OrElse deepForPointChain
                     If attachDeep AndAlso ReferenceEquals(decoded, rawStageBitmap) Then

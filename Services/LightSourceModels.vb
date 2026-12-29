@@ -83,13 +83,13 @@ Namespace Services
         ''' <summary>Wie weich der Rand des geworfenen Schattens ist, 0 bis 100: bei 0 scharf, darueber
         ''' laeuft er zunehmend weich aus. Kommt zur Weiche des Lichts hinzu.</summary>
         Public Property ShadowSoftness As Double = 40
-        ''' <summary>Rechenweg des geworfenen Schattens. 0 ist der Weg bis 0.9.90 und gilt fuer jedes
-        ''' Licht ohne das Feld: was vor der Quelle steht, ist massiv bis zum Grund. 1
+        ''' <summary>Rechenweg des geworfenen Schattens. Gerechnet wird nur noch 1
         ''' (<see cref="CurrentShadowModel"/>): ein Gegenstand ist so dick, wie er an der Stelle
         ''' schmal ist, ein Strahl, der tiefer unter ihm durchlaeuft, ist frei. Ein Zaun, ein Ast oder
         ''' ein Arm weit vor dem Hintergrund wirft so einen schmalen Schatten statt einer Wand bis
         ''' zum Grund. Der Editor setzt es, wenn ein Licht angelegt oder sein Schatten eingeschaltet
-        ''' wird; gespeicherte Lichter behalten ihren Weg und sehen bitgleich aus wie zuvor.</summary>
+        ''' wird; 0 (massiv bis zum Grund) ist abgeloest und wird beim Laden gehoben
+        ''' (ImageAdjustments.LiftSupersededVersions).</summary>
         Public Property ShadowModel As Integer = 0
         ''' <summary>Das Modell, das ein neu eingeschalteter Schatten bekommt (siehe <see cref="ShadowModel"/>).</summary>
         Public Const CurrentShadowModel As Integer = 1

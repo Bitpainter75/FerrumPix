@@ -15982,4 +15982,10 @@
   <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
     <value>{0} kuva(a) ilman kelvineinä annettua valkotasapainoa: se ei sovi niihin.</value>
   </data>
+  <data name="Zuschneiden_auf_Seitenverh_ltnis_00628675" xml:space="preserve">
+    <value>Rajaa kuvasuhteeseen</value>
+  </data>
+  <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
+    <value>Leikkaa jokaisen kuvan keskeltä suurimman sopivan alueen. Pysty- tai vaakasuunta määräytyy kuvan mukaan.</value>
+  </data>
 </root>

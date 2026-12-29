@@ -44,6 +44,20 @@ Namespace Converters
         End Function
     End Class
 
+    ''' <summary>Zeigt ein Seitenverhaeltnis mit dem Dezimalzeichen der Region; der Wert bleibt sein
+    ''' Name (Services.CropAspectRatios).</summary>
+    Public Class CropAspectNameConverter
+        Implements IValueConverter
+
+        Public Function Convert(value As Object, targetType As Type, parameter As Object, culture As CultureInfo) As Object Implements IValueConverter.Convert
+            Return Services.CropAspectRatios.DisplayName(TryCast(value, String))
+        End Function
+
+        Public Function ConvertBack(value As Object, targetType As Type, parameter As Object, culture As CultureInfo) As Object Implements IValueConverter.ConvertBack
+            Return BindingOperations.DoNothing
+        End Function
+    End Class
+
     ''' <summary>Zeigt den uebersetzten Anzeigetext zu einem SUCHFELD-Namen.
     '''
     ''' Die Auswahlliste im Suchdialog fuehrt die Feldnamen als Wert - "Width", "Person", "Place".
