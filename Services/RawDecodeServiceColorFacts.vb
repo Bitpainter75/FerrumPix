@@ -63,10 +63,10 @@ Namespace Services
                 ' Decode die ganze Zeit haelt. Dann liest auch der schnelle Weg im Hintergrund, und
                 ' ReadCameraColorFacts merkt sich in diesem Fall auch die schnelle Antwort.
                 If _reentrant Then
-                    Dim quick = ReadCameraColorFactsQuick(path)
+                    Dim quick = ReadCameraColorFactsQuick(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
                     If Not quick.NeedsUnpack Then Return Task.CompletedTask
                 End If
-                Dim stamp = ColorFactsStamp(path)
+                Dim stamp = ColorFactsStamp(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
                 SyncLock _colorFactsLock
                     _preparedColorFactsPath = path
                     Dim remembered As RememberedColorFacts = Nothing
@@ -109,15 +109,16 @@ Namespace Services
         End Sub
 
         ''' <summary>Laenge, Schreibzeit und der Schalter, von dem der Farbort abhaengt
-        ''' (IlluminantMatricesEnabled). Nothing, wenn die Datei nicht lesbar ist; dann wird nichts
+        ''' (IlluminantMatricesEnabled), bei einer umgewandelten linearen DNG auch die Fassung. Nothing, wenn die Datei nicht lesbar ist; dann wird nichts
         ''' gemerkt.</summary>
-        Private Shared Function ColorFactsStamp(path As String) As String
+        Private Shared Function ColorFactsStamp(path As String, chdkVersion As Integer) As String
             Try
                 Dim info As New FileInfo(path)
                 If Not info.Exists Then Return Nothing
                 Return info.Length.ToString(CultureInfo.InvariantCulture) & "|" &
                        info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture) & "|" &
-                       If(IlluminantMatricesEnabled, "1", "0")
+                       If(IlluminantMatricesEnabled, "1", "0") &
+                       If(chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsConvertedLinearDngFile(path), "|0", "")
             Catch
                 Return Nothing
             End Try

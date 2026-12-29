@@ -2114,6 +2114,7 @@ Namespace ViewModels
                 If isMap Then _viewModeBeforeMap = _viewMode
                 Me.RaiseAndSetIfChanged(_viewMode, value)
                 Me.RaisePropertyChanged(NameOf(IsMapView))
+                Me.RaisePropertyChanged(NameOf(IsFilteredEmptyHintVisible))
                 Me.RaisePropertyChanged(NameOf(IsGridView))
                 Me.RaisePropertyChanged(NameOf(IsListView))
                 Me.RaisePropertyChanged(NameOf(IsGroupView))
@@ -2380,6 +2381,7 @@ Namespace ViewModels
             End Get
             Set(value As Boolean)
                 Me.RaiseAndSetIfChanged(_isLoading, value)
+                UpdateFilteredEmptyHint()
             End Set
         End Property
 
@@ -5311,7 +5313,7 @@ Namespace ViewModels
             Catch ex As Exception
                 StatusText = ConnectionErrorText.ForRunningConnection(ex)
             Finally
-                IsLoading = False
+                If Not thumbnailToken.IsCancellationRequested Then IsLoading = False
             End Try
         End Function
 
@@ -10796,6 +10798,14 @@ Namespace ViewModels
         ''' inzwischen aktuelle Ordner geprüft.
         ''' </summary>
         Public Async Function LoadFolderImagesAsync(folderPath As String) As Task
+            ' Der Anfang bis zum ersten Warten laeuft gleich hier und hat die neue Ansicht begonnen;
+            ' erst danach zaehlt der Lauf fuer sie (GalleryViewModelFilterHint).
+            Dim run = LoadFolderImagesCoreAsync(folderPath)
+            HoldFilterHintDuring(run)
+            Await run
+        End Function
+
+        Private Async Function LoadFolderImagesCoreAsync(folderPath As String) As Task
             ' Mit festen Fotoordnern wird nichts ausserhalb geladen, gleich auf welchem Weg der
             ' Ordner kam; die Wurzel tritt an seine Stelle (wie im Setter von CurrentFolder).
             If FolderRoots.IsLocalFolderPath(folderPath) Then folderPath = FolderRoots.ClampToRoots(folderPath)
@@ -11230,7 +11240,7 @@ Namespace ViewModels
             Dim degreeOfParallelism = IoConcurrencyService.RecommendedReaders(
                 folderForDisk, Math.Max(1, Environment.ProcessorCount \ 2))
 
-            Task.Run(Async Function()
+            HoldFilterHintDuring(Task.Run(Async Function()
                          Try
                              Await Task.Delay(MetaRefreshStartupDelayMs, cancellationToken)
                          Catch ex As OperationCanceledException
@@ -11379,7 +11389,7 @@ Namespace ViewModels
                                                                     ' weiter den Stand von vor dem Einlesen.
                                                                     ScheduleMapRefresh()
                                                                 End Sub)
-                     End Function)
+                     End Function))
         End Sub
 
         ' ── Was im Hintergrund noch laeuft ──────────────────────────────────────
@@ -12076,6 +12086,7 @@ Namespace ViewModels
             ParkLoadedThumbnails()
             _thumbnailLoadCts.Dispose()
             _thumbnailLoadCts = New CancellationTokenSource()
+            ResetFilteredEmptyHint()
             Return _thumbnailLoadCts.Token
         End Function
 
@@ -12575,7 +12586,7 @@ Namespace ViewModels
                     Sub()
                         Dim filteredList = PerformanceTraceService.Measure("Galerie: sieben",
                             Function() ApplySimilarView(ApplyStackFocus(ComputeFilteredList(_allItems))))
-                        FinishFilterAndSort(filteredList, SortItems(filteredList))
+                        FinishFilterAndSort(filteredList, SortItems(filteredList), FilterHidesAllImages(_allItems, filteredList))
                     End Sub)
             Finally
                 ReleaseAwaitedSections()
@@ -12681,7 +12692,8 @@ Namespace ViewModels
             Dim snapshot = _allItems.ToList()
             Task.Run(Function()
                          Dim filteredList = ComputeFilteredList(snapshot)
-                         Return (Filtered:=filteredList, Sorted:=SortItems(filteredList).ToList())
+                         Return (Filtered:=filteredList, Sorted:=SortItems(filteredList).ToList(),
+                                 HidesAllImages:=FilterHidesAllImages(snapshot, filteredList))
                      End Function).ContinueWith(
                 Sub(run)
                     If run.IsFaulted Then
@@ -12701,7 +12713,7 @@ Namespace ViewModels
                     Dispatcher.UIThread.Post(Sub()
                                                  If version <> _filterSortVersion Then Return
                                                  Try
-                                                     FinishFilterAndSort(result.Filtered, result.Sorted)
+                                                     FinishFilterAndSort(result.Filtered, result.Sorted, result.HidesAllImages)
                                                  Finally
                                                      ReleaseAwaitedSections()
                                                  End Try
@@ -12747,13 +12759,7 @@ Namespace ViewModels
             ' Regeln, die dieser einfache Vergleich nicht kennt (siehe _catalogTextQuery).
             ' Es gelten dieselben Regeln wie dort (ParseSearchText): mehrere Wörter als ODER-Liste,
             ' +Wort muss vorkommen, -Wort darf nicht. Zerlegt wird einmal, nicht je Bild.
-            If Not String.IsNullOrWhiteSpace(_searchText) AndAlso _catalogTextQuery.Length = 0 Then
-                Dim parsedSearch = ParseSearchText(_searchText)
-                ' Der Wortvorrat wie bei jedem Suchweg (SearchVocabulary): was das Element selbst
-                ' traegt, dazu KI-Begriffe und Personennamen aus dem Katalog.
-                filtered = filtered.Where(Function(i) MatchesParsedSearchText(parsedSearch, i.FileName,
-                                                                              i.SearchText & " " & SearchVocabulary.CatalogWordsFor(i.FilePath, allowSingleLookups:=False)))
-            End If
+            filtered = PassingSearchText(filtered)
 
             ' Stichwort, Person und Ort im Favoriten-Tab (siehe _favoriteButtonFilterPaths). Einmal
             ' gelesen: ein Lauf im Hintergrund soll mit genau einer Menge sieben.
@@ -12819,6 +12825,17 @@ Namespace ViewModels
             Return filtered.ToList()
         End Function
 
+        ''' <summary>Die Elemente, die zum Text des Suchfelds passen; alle, wenn dort nichts steht oder
+        ''' der Text als Katalogsuche laeuft (siehe _catalogTextQuery).</summary>
+        Private Function PassingSearchText(items As IEnumerable(Of ImageItem)) As IEnumerable(Of ImageItem)
+            If String.IsNullOrWhiteSpace(_searchText) OrElse _catalogTextQuery.Length > 0 Then Return items
+            Dim parsedSearch = ParseSearchText(_searchText)
+            ' Der Wortvorrat wie bei jedem Suchweg (SearchVocabulary): was das Element selbst
+            ' traegt, dazu KI-Begriffe und Personennamen aus dem Katalog.
+            Return items.Where(Function(i) MatchesParsedSearchText(parsedSearch, i.FileName,
+                                                                   i.SearchText & " " & SearchVocabulary.CatalogWordsFor(i.FilePath, allowSingleLookups:=False)))
+        End Function
+
         ''' <summary>Die Elemente, die beim letzten Lauf Haelfte eines Live Photos waren.</summary>
         Private _livePaired As New List(Of ImageItem)()
 
@@ -12857,7 +12874,8 @@ Namespace ViewModels
         ''' <summary>Der zweite Teil eines Laufs, immer auf dem Anzeigefaden: aus der gesiebten Liste
         ''' und ihrer sortierten Folge die Stapel bilden, die Liste der Ansicht austauschen,
         ''' Anzeigefenster, Zaehler und Statuszeile nachziehen.</summary>
-        Private Sub FinishFilterAndSort(filteredList As List(Of ImageItem), sorted As IEnumerable(Of ImageItem))
+        Private Sub FinishFilterAndSort(filteredList As List(Of ImageItem), sorted As IEnumerable(Of ImageItem),
+                                        hidesAllImages As Boolean)
             PerformanceTraceService.Measure("Galerie: Live Photos paaren", AddressOf ApplyLivePairs)
             Dim formerLeads = SelectedStackLeads()
             Dim stacked = PerformanceTraceService.Measure("Galerie: sortieren und Stapel bilden",
@@ -12889,6 +12907,7 @@ Namespace ViewModels
             MoveSelectionToNewLeads(formerLeads)
             Me.RaisePropertyChanged(NameOf(FooterStatusText))
             RaiseFilterScopeState()
+            NoteFilterResult(hidesAllImages)
 
             ' Ein Durchlauf für beide Zahlen statt zweier. Gezaehlt wird ueber die gefilterte Liste
             ' und nicht ueber Items: ein zugeklappter Stapel ist EINE Kachel, aber mehrere Bilder.
@@ -16103,6 +16122,12 @@ Namespace ViewModels
         ''' lesen laesst. Der Stapel laesst das Bild dann aus und nennt es am Ende
         ''' (<see cref="NoteBatchUnreadable"/>), statt es still ohne die Bearbeitung auszugeben.</summary>
         Private Shared Function BatchBaseAdjustments(sourcePath As String) As ImageAdjustments
+            Return BatchBaseAdjustmentsFor(sourcePath, BatchDevelopsRaw(sourcePath))
+        End Function
+
+        ''' <summary>Wie <see cref="BatchBaseAdjustments"/>, wenn der Auftrag selbst entscheidet, ob
+        ''' entwickelt wird (<see cref="BatchDevelopsRawFor"/>).</summary>
+        Private Shared Function BatchBaseAdjustmentsFor(sourcePath As String, developsRaw As Boolean) As ImageAdjustments
             Dim source = BatchRecipeSource(sourcePath)
             Dim recipe As ImageAdjustments = Nothing
             Select Case RawSidecarService.ReadRecipeBeside(source, recipe)
@@ -16112,15 +16137,19 @@ Namespace ViewModels
                     NoteBatchUnreadable(source)
                     Return Nothing
             End Select
-            Return BatchStartAdjustments(sourcePath)
+            Return BatchStartAdjustmentsFor(sourcePath, developsRaw)
         End Function
 
         ''' <summary>Die Startwerte einer Quelle ohne Bearbeitung im Stapel.</summary>
         Private Shared Function BatchStartAdjustments(sourcePath As String) As ImageAdjustments
+            Return BatchStartAdjustmentsFor(sourcePath, BatchDevelopsRaw(sourcePath))
+        End Function
+
+        Private Shared Function BatchStartAdjustmentsFor(sourcePath As String, developsRaw As Boolean) As ImageAdjustments
             ' Eine RAW ohne Rezept kommt mit denselben Startwerten aus dem Stapel wie aus dem Editor -
             ' aber nur, wenn der Stapel sie auch ENTWICKELT. Die eingebettete Vorschau hat die Kamera
             ' schon entrauscht.
-            If RawPreviewService.IsSupportedRaw(sourcePath) AndAlso BatchDevelopsRaw(sourcePath) Then
+            If RawPreviewService.IsSupportedRaw(sourcePath) AndAlso developsRaw Then
                 Return ImageAdjustments.ForUneditedRaw(sourcePath)
             End If
             Return New ImageAdjustments()
@@ -16167,8 +16196,9 @@ Namespace ViewModels
         ''' im Dialog: das Bild nach der Drehung der Kamera, mit der Geometrie seines Rezepts, aber
         ''' ohne dessen Groessenschritt, denn den ersetzt der Stapel (<see cref="SetBatchResizeStep"/>).
         ''' (0, 0), wenn nichts zu haben ist.</summary>
-        Friend Shared Function BatchResizeBaseSize(sourcePath As String) As (Width As Integer, Height As Integer)
-            Dim size = ImageProcessor.GetOrientedImageSize(sourcePath, developRaw:=BatchDevelopsRaw(sourcePath))
+        ''' <param name="denoises">Der Lauf entrauscht: dann wird die RAW in jedem Fall entwickelt.</param>
+        Friend Shared Function BatchResizeBaseSize(sourcePath As String, denoises As Boolean) As (Width As Integer, Height As Integer)
+            Dim size = ImageProcessor.GetOrientedImageSize(sourcePath, developRaw:=denoises OrElse BatchDevelopsRaw(sourcePath))
             If size.Width <= 0 OrElse size.Height <= 0 Then Return (0, 0)
             Dim recipe As ImageAdjustments = Nothing
             If RawSidecarService.ReadRecipeBeside(sourcePath, recipe) <> RawSidecarService.SidecarReadResult.Read OrElse
@@ -16191,6 +16221,21 @@ Namespace ViewModels
             ' Ohne brauchbare Vorschau (viele DNG aus Telefonen, winzige bei manchen Kameras) gibt es
             ' nichts zum Ausweichen: es kaeme sonst gar kein Bild oder ein briefmarkengrosses heraus.
             Return Not ImageProcessor.HasUndevelopedSource(sourcePath)
+        End Function
+
+        ''' <summary>Wie <see cref="BatchDevelopsRaw"/>, dazu der Auftrag selbst: was erst in der RAW-Stufe
+        ''' wirkt, entwickelt die RAW auch bei ausgeschalteter Einstellung. Auf der eingebetteten Vorschau
+        ''' bliebe es ohne Wirkung und ohne Meldung. Das sind das Entrauschen mit Modell (auch bei der
+        ''' Automatik, die ein sauberes Bild auslaesst: gemessen wird am entwickelten Bild, und die Dateien
+        ''' eines Laufs sollen gleich aussehen) und ein Kameraprofil aus der Vorlage, das es fuer die
+        ''' Kamera des Bildes gibt.</summary>
+        ''' <param name="look">Die Vorlage des Laufs, Nothing ohne.</param>
+        Private Shared Function BatchDevelopsRawFor(sourcePath As String, denoise As DenoiseModelService.DenoiseRequest,
+                                                    Optional look As ImageAdjustments = Nothing) As Boolean
+            If denoise IsNot Nothing OrElse BatchDevelopsRaw(sourcePath) Then Return True
+            If look Is Nothing OrElse Not look.CameraProfileKnown OrElse String.IsNullOrWhiteSpace(look.CameraProfile) Then Return False
+            ' Nur ein Profil, das es fuer diese Kamera gibt: fehlt es, haette das Entwickeln keinen Anlass.
+            Return New ImageAdjustments().ApplyTransferredCameraProfileFrom(look, sourcePath) = ImageAdjustments.CameraProfileTransfer.Transferred
         End Function
 
         ''' <summary>Was Exportieren und Stapel-Konvertieren auslassen: Video und SVG. Die Bilder aus
@@ -17007,10 +17052,11 @@ Namespace ViewModels
             Dim writer = Function(source As String, target As String)
                              ' Rezept als Grundlage, der Look kommt oben drauf - und zwar nur mit
                              ' den Reglern, die er wirklich setzt (siehe MergeNonDefault...).
-                             Dim adj = BatchBaseAdjustments(source)
+                             Dim developsRaw = BatchDevelopsRawFor(source, result.Denoise, adjustmentsTemplate)
+                             Dim adj = BatchBaseAdjustmentsFor(source, developsRaw)
                              If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                             Dim transfer = AdjustmentTransfer.Overlay(adj, adjustmentsTemplate, source, BatchDevelopsRaw(source))
+                             Dim transfer = AdjustmentTransfer.Overlay(adj, adjustmentsTemplate, source, developsRaw)
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts.
                              adj.ApplyTransferredFrameFrom(adjustmentsTemplate)
@@ -17018,13 +17064,13 @@ Namespace ViewModels
                              ' Graufarbausgleich einmal an diesem Bild, nicht der des Quellbilds.
                              adj.ForgetTransferredNegativeGrayBalance(adjustmentsTemplate)
                              ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
-                             If isAutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
+                             If isAutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=developsRaw, previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
                              ' Das Entrauschen misst bei der Automatik JE BILD, und zwar erst im
                              ' Speicherweg am frisch entwickelten Bild - hier gibt es noch keine Pixel.
                              ' Fehlende Quelle: siehe ResizeImageItemsCoreAsync.
                              Dim outcome As New ImageProcessor.SaveOutcome()
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, preserveMetadata,
-                                                             developRaw:=BatchDevelopsRaw(source),
+                                                             developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,
                                                              copyrightText:=result.Copyright,
                                                              cancel:=cancel,
@@ -19048,13 +19094,14 @@ Namespace ViewModels
                         Dim target = pair.Value
                         If WriteOverBatchTarget(sourcePath, target, Function() WriteForItemPath(sourcePath, target, writer)) Then
                             savedCount += 1
-                            ' Katalog-Metadaten (Bewertung/Favorit/Etikett/Stichworte) wandern zur
+                            ' Katalog-Metadaten (Bewertung/Favorit/Etikett/Markierung/Stichworte) wandern zur
                             ' Kopie mit - das Original behält seine.
                             LibraryService.Instance.CopyEntryMeta(sourcePath, target,
                                                                   If(metaCopy Is Nothing, True, metaCopy.CopyRating),
                                                                   If(metaCopy Is Nothing, True, metaCopy.CopyFavorite),
                                                                   If(metaCopy Is Nothing, True, metaCopy.CopyColorLabel),
-                                                                  If(metaCopy Is Nothing, True, metaCopy.CopyKeywords))
+                                                                  If(metaCopy Is Nothing, True, metaCopy.CopyKeywords),
+                                                                  If(metaCopy Is Nothing, True, metaCopy.CopyPickState))
                         End If
                         ReportBatchFileDone()
                     Next
@@ -19484,10 +19531,11 @@ Namespace ViewModels
                              ' Wie beim Filter: Rezept als Grundlage, die Export-Vorlage darueber.
                              ' Groesse und Objekte gehoeren dem Export und werden gesetzt statt
                              ' zusammengefuehrt.
-                             Dim adj = BatchBaseAdjustments(source)
+                             Dim developsRaw = BatchDevelopsRawFor(source, result.Denoise, template)
+                             Dim adj = BatchBaseAdjustmentsFor(source, developsRaw)
                              If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                             Dim transfer = AdjustmentTransfer.Overlay(adj, template, source, BatchDevelopsRaw(source))
+                             Dim transfer = AdjustmentTransfer.Overlay(adj, template, source, developsRaw)
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              Dim resizeFields = GeometryOperation.CloneGeometryAdjustments("resize", template)
                              ' Gehoert zur GROESSE und wird deshalb gesetzt wie die Felder darueber,
@@ -19506,7 +19554,7 @@ Namespace ViewModels
                                      If item IsNot Nothing AndAlso Not ImageAdjustments.IsFrameAnnotation(item) Then adj.Annotations.Add(item.Clone())
                                  Next
                              End If
-                             If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
+                             If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=developsRaw, previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
                              ' Prozent rechnet die Engine am fertigen Bild, nach Drehung und
                              ' Beschnitt; aus den Massen der Datei gerechnet, wuerde es gestreckt.
                              If result.ResizeScalePercent > 0 Then resizeFields.ResizeScalePercent = result.ResizeScalePercent
@@ -19515,7 +19563,7 @@ Namespace ViewModels
                              ' Aufnahmedaten, entsteht die Datei ohne sie.
                              Dim outcome As New ImageProcessor.SaveOutcome()
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, result.PreserveMetadata,
-                                                             developRaw:=BatchDevelopsRaw(source),
+                                                             developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,
                                                              copyrightText:=result.Copyright,
                                                              cancel:=cancel,
@@ -19748,13 +19796,14 @@ Namespace ViewModels
                              If losslessJpegToJxl AndAlso result.Denoise Is Nothing AndAlso Not cancel.IsCancellationRequested AndAlso
                                 ImageProcessor.TryTranscodeJpegToJxl(source, target, preserveMetadata, result.Copyright,
                                                                      result.MetadataParts) Then Return True
-                             Dim adj = BatchBaseAdjustments(source)
+                             Dim developsRaw = BatchDevelopsRawFor(source, result.Denoise)
+                             Dim adj = BatchBaseAdjustmentsFor(source, developsRaw)
                              If adj Is Nothing Then Return False
                              ' Konvertieren schreibt immer neue Dateien: fehlt die Quelle beim Lesen
                              ' der Aufnahmedaten, entsteht die Datei ohne sie.
                              Dim outcome As New ImageProcessor.SaveOutcome()
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, preserveMetadata,
-                                                             developRaw:=BatchDevelopsRaw(source),
+                                                             developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,
                                                              copyrightText:=result.Copyright,
                                                              cancel:=cancel,

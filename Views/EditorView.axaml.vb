@@ -1445,6 +1445,12 @@ Namespace Views
                           RoutingStrategies.Tunnel, handledEventsToo:=True)
             Me.AddHandler(InputElement.PointerPressedEvent, AddressOf OnPointerPressedReleaseInputFocus,
                           RoutingStrategies.Tunnel, handledEventsToo:=True)
+            ' Jeder Druck auf der Buehne merkt den Stand, auf den ESC zurueckfuehrt
+            ' (EditorViewGestureCancel.vb).
+            Me.AddHandler(InputElement.PointerPressedEvent, AddressOf OnStageGesturePressed,
+                          RoutingStrategies.Tunnel, handledEventsToo:=True)
+            Me.AddHandler(InputElement.PointerReleasedEvent, AddressOf OnStageGestureReleased,
+                          RoutingStrategies.Tunnel, handledEventsToo:=True)
             Me.AddHandler(InputElement.PointerReleasedEvent, AddressOf OnRoundSliderPreviewReleased,
                           RoutingStrategies.Tunnel, handledEventsToo:=True)
             Me.AddHandler(InputElement.PointerCaptureLostEvent, AddressOf OnRoundSliderPreviewCaptureLost,
@@ -1708,6 +1714,12 @@ Namespace Views
         Private Sub OnEditorKeyDownTunnel(sender As Object, e As KeyEventArgs)
             If e.Handled Then Return
             Dim tunnelVm = TryCast(DataContext, EditorViewModel)
+
+            ' ESC MITTEN IM ZUG verwirft genau diesen Zug, vor jeder anderen Bedeutung der Taste.
+            If e.Key = Key.Escape AndAlso CancelGestureOnEscape(tunnelVm) Then
+                e.Handled = True
+                Return
+            End If
 
             ' LEERTASTE schwenkt auch, wenn der letzte Klick einem Knopf galt: der Knopf bekaeme sie
             ' sonst und loeste noch einmal aus. Auch die Wiederholungen der gehaltenen Taste gehoeren
@@ -6722,7 +6734,7 @@ Namespace Views
             If dx * dx + dy * dy >= 16.0 Then _selectionGestureMoved = True
         End Sub
 
-        ''' <summary>Bricht ein laufendes Aufziehen/Lasso/Verschieben ab (Esc), ohne es zu übernehmen: die
+        ''' <summary>Bricht ein laufendes Aufziehen/Lasso/Verschieben ab, ohne es zu übernehmen: die
         ''' Kandidatenform wird verworfen und die bestehende Auswahl steht wieder da, wie sie war. Ein
         ''' Verschieben ist zu diesem Zeitpunkt schon im ViewModel angekommen - dafür ist Rückgängig da.</summary>
         Private Sub CancelSelectionDrag()
@@ -9852,10 +9864,6 @@ Namespace Views
                             ' nicht gleich den Editor. Übernommen wird er mit Eingabe.
                             vm.FinishPathDraft(keep:=False)
                             UpdateSliderLayout()
-                        ElseIf _isSelectionDragging OrElse _isLassoDrawing OrElse _isSelectionMoveDragging Then
-                            ' Ein laufendes Aufziehen/Ziehen abbrechen, ohne es zu übernehmen - vorher
-                            ' verließ Esc mitten im Zug den Editor.
-                            CancelSelectionDrag()
                         ElseIf vm.IsMaskTargetOpen Then
                             ' Eine geöffnete Ebenenmaske besteht aus Zeile PLUS Arbeitsmaske. Nur
                             ' die Zeile abzuwählen ließe das rote Overlay ohne Ziel stehen; Esc
@@ -9890,6 +9898,7 @@ Namespace Views
         End Sub
 
         Public Shadows Sub OnKeyUp(sender As Object, e As KeyEventArgs)
+            If e.Key = Key.Escape Then _escapeCancelledGesture = False
             If e.Key = Key.Space AndAlso _spacePanActive Then
                 EndSpacePan()
                 e.Handled = True

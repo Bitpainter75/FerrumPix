@@ -3114,9 +3114,10 @@ Namespace ViewModels
             _dialogBatchResizeScalePercent = settings.LastBatchResizeScalePercent
             _dialogBatchResizeSourceWidth = 0
             _dialogBatchResizeSourceHeight = 0
+            _dialogExportSamplePath = If(samplePath, "")
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
                 Try
-                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath, _dialogExportUseDenoise)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch
@@ -3282,6 +3283,7 @@ Namespace ViewModels
                 .CopyRating = _dialogSaveAsCopyRating,
                 .CopyFavorite = _dialogSaveAsCopyFavorite,
                 .CopyColorLabel = _dialogSaveAsCopyColorLabel,
+                .CopyPickState = _dialogSaveAsCopyPickState,
                 .CopyKeywords = _dialogSaveAsCopyKeywords
             }
             ' ERST der Auftrag, DANN die Rueckfrage: waehrend des Downloads bleibt die Anwendung
@@ -3402,6 +3404,8 @@ Namespace ViewModels
         End Property
 
         Private _dialogExportUseDenoise As Boolean = False
+        ''' <summary>Das Bild, dessen Groesse die Felder im Export nennen; leer in den anderen Dialogen.</summary>
+        Private _dialogExportSamplePath As String = ""
 
         ''' <summary>Die Gruppe "Entrauschen" in "Exportieren nach". Eingeschaltet steht die
         ''' Stellung nie auf aus - sonst waere die Gruppe an und taete nichts; ausgeschaltet wirkt
@@ -3416,8 +3420,24 @@ Namespace ViewModels
                 _dialogExportUseDenoise = v
                 If v AndAlso _dialogBatchDenoiseMode = BatchDenoiseOff Then DialogBatchDenoiseMode = BatchDenoiseAuto
                 Me.RaisePropertyChanged(NameOf(DialogExportUseDenoise))
+                RefreshDialogExportBaseSize()
             End Set
         End Property
+
+        ''' <summary>Mit Entrauschen wird eine RAW entwickelt, ohne kommt sie je nach Einstellung aus der
+        ''' eingebetteten Vorschau: die Groesse, auf die sich die Prozentwerte im Export beziehen,
+        ''' wechselt mit dem Haken.</summary>
+        Private Sub RefreshDialogExportBaseSize()
+            If String.IsNullOrWhiteSpace(_dialogExportSamplePath) OrElse Not File.Exists(_dialogExportSamplePath) Then Return
+            Dim size = GalleryViewModel.BatchResizeBaseSize(_dialogExportSamplePath, _dialogExportUseDenoise)
+            If size.Width = _dialogBatchResizeSourceWidth AndAlso size.Height = _dialogBatchResizeSourceHeight Then Return
+            _dialogBatchResizeSourceWidth = size.Width
+            _dialogBatchResizeSourceHeight = size.Height
+            If _dialogBatchResizeScalePercent <= 0 Then Return
+            SetDialogBatchResizeTextsFromScale(_dialogBatchResizeScalePercent)
+            If _dialogBatchResizeLongEdge Then CollapseBatchResizeToLongEdge()
+            RaiseDialogBatchResizeProperties()
+        End Sub
 
         Public ReadOnly Property DialogExportDenoiseHint As String
             Get
@@ -3527,6 +3547,7 @@ Namespace ViewModels
             _dialogBatchDenoiseBlockedCount = 0
             _dialogDenoiseOffAllowed = True
             _dialogExportUseDenoise = False
+            _dialogExportSamplePath = ""
             _dialogDenoiseInExport = False
             _dialogBatchDenoiseNoteInRecipe = False
             _dialogBatchDenoiseStrength =CInt(Math.Round(EditorViewModel.ClampDenoiseStrength(settings.BatchDenoiseStrength)))
@@ -3637,6 +3658,7 @@ Namespace ViewModels
                 .CopyRating = _dialogSaveAsCopyRating,
                 .CopyFavorite = _dialogSaveAsCopyFavorite,
                 .CopyColorLabel = _dialogSaveAsCopyColorLabel,
+                .CopyPickState = _dialogSaveAsCopyPickState,
                 .CopyKeywords = _dialogSaveAsCopyKeywords,
                 .NamePattern = If(_dialogTargetNamePattern, "").Trim(),
                 .PreserveMetadata = _dialogSaveAsPreserveExif,
@@ -4152,6 +4174,7 @@ Namespace ViewModels
         Private _dialogSaveAsCopyRating As Boolean = True
         Private _dialogSaveAsCopyFavorite As Boolean = True
         Private _dialogSaveAsCopyColorLabel As Boolean = True
+        Private _dialogSaveAsCopyPickState As Boolean = True
         Private _dialogSaveAsCopyKeywords As Boolean = True
         Private _dialogSaveAsCopyDescription As Boolean = True
         Private _dialogSaveAsCopyCopyright As Boolean = True
@@ -4189,12 +4212,13 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Die Schalter der Zeile "Uebernehmen" als Auftrag an SaveImage: was die neue
-        ''' Datei selbst traegt. Bewertung, Etikett und Stichworte gelten zugleich fuer den
+        ''' Datei selbst traegt. Bewertung, Etikett, Markierung und Stichworte gelten zugleich fuer den
         ''' Katalogeintrag (MetaCopy), der Favorit nur dort.</summary>
         Friend Function DialogSaveAsMetadataParts() As ImageProcessor.SavedMetadataParts
             Dim parts = ImageProcessor.SavedMetadataParts.None
             If _dialogSaveAsCopyRating Then parts = parts Or ImageProcessor.SavedMetadataParts.Rating
             If _dialogSaveAsCopyColorLabel Then parts = parts Or ImageProcessor.SavedMetadataParts.ColorLabel
+            If _dialogSaveAsCopyPickState Then parts = parts Or ImageProcessor.SavedMetadataParts.PickState
             If _dialogSaveAsCopyKeywords Then parts = parts Or ImageProcessor.SavedMetadataParts.Keywords
             If _dialogSaveAsCopyDescription Then parts = parts Or ImageProcessor.SavedMetadataParts.Description
             If _dialogSaveAsCopyCopyright Then parts = parts Or ImageProcessor.SavedMetadataParts.Copyright
@@ -4229,6 +4253,16 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' <summary>Die Markierung (Behalten, Verworfen) der Quelle fuer die Zieldatei.</summary>
+        Public Property DialogSaveAsCopyPickState As Boolean
+            Get
+                Return _dialogSaveAsCopyPickState
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_dialogSaveAsCopyPickState, value)
+            End Set
+        End Property
+
         Public Property DialogSaveAsCopyKeywords As Boolean
             Get
                 Return _dialogSaveAsCopyKeywords
@@ -4247,6 +4281,8 @@ Namespace ViewModels
                     DialogSaveAsCopyFavorite = Not DialogSaveAsCopyFavorite
                 Case "Label"
                     DialogSaveAsCopyColorLabel = Not DialogSaveAsCopyColorLabel
+                Case "PickState"
+                    DialogSaveAsCopyPickState = Not DialogSaveAsCopyPickState
                 Case "Keywords"
                     DialogSaveAsCopyKeywords = Not DialogSaveAsCopyKeywords
                 Case "Exif"
@@ -4311,13 +4347,15 @@ Namespace ViewModels
             _dialogSaveAsCopyRating = settings.LastTakeOverRating
             _dialogSaveAsCopyFavorite = settings.LastTakeOverFavorite
             _dialogSaveAsCopyColorLabel = settings.LastTakeOverColorLabel
+            _dialogSaveAsCopyPickState = settings.LastTakeOverPickState
             _dialogSaveAsCopyKeywords = settings.LastTakeOverKeywords
             _dialogSaveAsCopyDescription = settings.LastTakeOverDescription
             _dialogSaveAsCopyCopyright = settings.LastTakeOverCopyright
             _dialogSaveAsCopyPlace = settings.LastTakeOverPlace
             _dialogSaveAsPreserveExif = settings.PreserveMetadataOnSave
             For Each name In {NameOf(DialogSaveAsCopyRating), NameOf(DialogSaveAsCopyFavorite),
-                              NameOf(DialogSaveAsCopyColorLabel), NameOf(DialogSaveAsCopyKeywords),
+                              NameOf(DialogSaveAsCopyColorLabel), NameOf(DialogSaveAsCopyPickState),
+                              NameOf(DialogSaveAsCopyKeywords),
                               NameOf(DialogSaveAsCopyDescription), NameOf(DialogSaveAsCopyCopyright),
                               NameOf(DialogSaveAsCopyPlace), NameOf(DialogSaveAsPreserveExif),
                               NameOf(DialogShowsSaveAsMetaOptions)}
@@ -6869,7 +6907,7 @@ Namespace ViewModels
 
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
                 Try
-                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath, denoises:=False)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch
@@ -6952,6 +6990,7 @@ Namespace ViewModels
                 .CopyRating = _dialogSaveAsCopyRating,
                 .CopyFavorite = _dialogSaveAsCopyFavorite,
                 .CopyColorLabel = _dialogSaveAsCopyColorLabel,
+                .CopyPickState = _dialogSaveAsCopyPickState,
                 .CopyKeywords = _dialogSaveAsCopyKeywords,
                 .NamePattern = If(_dialogTargetNamePattern, "").Trim(),
                 .PreserveMetadata = _dialogSaveAsPreserveExif,
@@ -7038,6 +7077,7 @@ Namespace ViewModels
                 .CopyRating = _dialogSaveAsCopyRating,
                 .CopyFavorite = _dialogSaveAsCopyFavorite,
                 .CopyColorLabel = _dialogSaveAsCopyColorLabel,
+                .CopyPickState = _dialogSaveAsCopyPickState,
                 .CopyKeywords = _dialogSaveAsCopyKeywords
             }
         End Function
@@ -7302,6 +7342,7 @@ Namespace ViewModels
                 .CopyRating = _dialogSaveAsCopyRating,
                 .CopyFavorite = _dialogSaveAsCopyFavorite,
                 .CopyColorLabel = _dialogSaveAsCopyColorLabel,
+                .CopyPickState = _dialogSaveAsCopyPickState,
                 .CopyKeywords = _dialogSaveAsCopyKeywords,
                 .PreserveMetadata = _dialogSaveAsPreserveExif,
                 .MetadataParts = DialogSaveAsMetadataParts(),
@@ -7363,6 +7404,7 @@ Namespace ViewModels
                 .CopyRating = _dialogSaveAsCopyRating,
                 .CopyFavorite = _dialogSaveAsCopyFavorite,
                 .CopyColorLabel = _dialogSaveAsCopyColorLabel,
+                .CopyPickState = _dialogSaveAsCopyPickState,
                 .CopyKeywords = _dialogSaveAsCopyKeywords,
                 .NamePattern = If(_dialogTargetNamePattern, "").Trim(),
                 .PreserveMetadata = _dialogSaveAsPreserveExif,
@@ -7411,7 +7453,8 @@ Namespace ViewModels
         Private Sub PersistDialogTakeOverOptions()
             AppSettingsService.SaveLastTakeOver(_dialogSaveAsCopyRating, _dialogSaveAsCopyFavorite, _dialogSaveAsCopyColorLabel,
                                                 _dialogSaveAsCopyKeywords, _dialogSaveAsCopyDescription,
-                                                _dialogSaveAsCopyCopyright, _dialogSaveAsCopyPlace)
+                                                _dialogSaveAsCopyCopyright, _dialogSaveAsCopyPlace,
+                                                _dialogSaveAsCopyPickState)
         End Sub
 
         Private Sub PersistDialogTargetFolderIfLocal()

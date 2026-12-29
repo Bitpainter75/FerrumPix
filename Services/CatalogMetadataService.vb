@@ -427,6 +427,12 @@ Namespace Services
             For Each name In XmpNamesFor(what)
                 changed = RemoveEverywhere(all, name) Or changed
             Next
+            ' Eine Bewertung unter 0 ist keine Bewertung, sondern "abgelehnt": ohne diesen Schritt
+            ' kaeme die entfernte Markierung beim naechsten Einlesen aus ihr zurueck.
+            If (what And MetadataRemovalFields.PickState) <> 0 AndAlso
+               XmpSidecarService.CarriesRejectRating(all.SelectMany(Function(d) d.DescendantsAndSelf())) Then
+                changed = RemoveEverywhere(all, XmpNs + "Rating") Or changed
+            End If
             If (what And (MetadataRemovalFields.Place Or MetadataRemovalFields.Everything)) <> 0 Then
                 changed = RemoveCoordinatesFromXmp(all) Or changed
             End If

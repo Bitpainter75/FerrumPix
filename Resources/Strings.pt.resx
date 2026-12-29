@@ -15947,4 +15947,10 @@
   <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
     <value>Corta do centro de cada imagem a maior área possível. A orientação vertical ou horizontal segue a imagem.</value>
   </data>
+  <data name="Behalten_oder_Verworfen_in_die_neue_Datei_berneh_3ab74d69" xml:space="preserve">
+    <value>Levar a marcação Manter ou Rejeitada para o novo ficheiro</value>
+  </data>
+  <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
+    <value>O filtro oculta todas as imagens</value>
+  </data>
 </root>

@@ -2131,7 +2131,7 @@ Namespace Services
 
         ''' <summary>Fassung der Entwicklung einer DNG, die die Zusatzfirmware CHDK geschrieben hat
         ''' (RawDecodeService.IsChdkDngFile), oder einer Telefon-DNG (RawDecodeService.IsPhoneDngFile:
-        ''' Samsung Expert RAW, Apple ProRAW). Fuer jede andere Datei bedeutungslos und dort immer 0
+        ''' Samsung, Apple ProRAW). Fuer jede andere Datei bedeutungslos und dort immer 0
         ''' (RawDecodeService.HasDevelopmentVersion). Der Name steht so in den gespeicherten Rezepten und
         ''' bleibt deshalb, auch seit er beide Arten meint.
         '''
@@ -2210,6 +2210,26 @@ Namespace Services
             If String.IsNullOrWhiteSpace(path) OrElse Not RawPreviewService.IsSupportedRaw(path) OrElse
                RawDecodeService.IsLinearLightSource(path) Then Return 0
             Return CurrentHighlightColorVersion
+        End Function
+
+        ''' <summary>Fassung des Randabfalls aus den Kameradaten einer CR3 (CanonLensCurve). Fuer jede
+        ''' Datei ohne solche Kennlinie bedeutungslos und dort immer 0.
+        '''
+        ''' 0 rechnet ohne sie und gilt fuer jedes Rezept ohne das Feld. 1: kennt das Profil des
+        ''' Objektivs keinen Randabfall oder gibt es keines, gilt die Kennlinie der Kamera.
+        '''
+        ''' Wer welche Fassung bekommt, dass sie der Datei gehoert und wie sie durch die Decode-Wege
+        ''' reist: wie bei <see cref="HighlightColorVersion"/>
+        ''' (LensDataService.Wahl.CameraVignettingVersion).</summary>
+        Public Property CameraVignettingVersion As Integer = 0
+        ''' <summary>Die Fassung, die eine CR3 mit Kennlinie ohne Rezept und jedes neue Rezept einer
+        ''' solchen Datei bekommt (siehe <see cref="CameraVignettingVersion"/>).</summary>
+        Public Const CurrentCameraVignettingVersion As Integer = 1
+
+        ''' <summary>Die Fassung des Randabfalls fuer ein NEUES Rezept dieser Datei: mit Kennlinie in
+        ''' den Kameradaten die aktuelle, sonst 0.</summary>
+        Public Shared Function CameraVignettingVersionForNewRecipe(path As String) As Integer
+            Return If(CanonLensCurve.IsPresent(path), CurrentCameraVignettingVersion, 0)
         End Function
 
         ''' <summary>Das Kameraprofil (DCP) der RAW-Stufe: Pfad unter dem Profilordner mit "/"
@@ -2810,7 +2830,7 @@ Namespace Services
         Private Shared ReadOnly StructuralPropertyNames As New HashSet(Of String)(StringComparer.Ordinal) From {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
-            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion",
+            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion",
             "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
@@ -2948,6 +2968,8 @@ Namespace Services
             ' Die Farbe heller Flaechen in der aktuellen Fassung (HighlightColorVersion); ein Rezept
             ' ohne das Feld rechnet in der Fassung 0 weiter.
             values.HighlightColorVersion = CurrentHighlightColorVersion
+            ' Der Randabfall aus den Kameradaten, nur bei einer CR3 mit Kennlinie (CameraVignettingVersion).
+            values.CameraVignettingVersion = CameraVignettingVersionForNewRecipe(path)
             ' Die Fassung einer CHDK-DNG oder Telefon-DNG steht im Rezept, weil sie den Decode aendert; bei jeder
             ' anderen Datei bleibt das Feld 0 und wird nicht geschrieben.
             If Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.HasDevelopmentVersion(path) Then
@@ -2992,7 +3014,7 @@ Namespace Services
             ' zaehlen nicht als Bearbeitung (FileOwnedPropertyNames).
             If withCaptureWhiteBalance AndAlso Not String.IsNullOrWhiteSpace(path) Then
                 Try
-                    Dim capture = CaptureWhiteBalanceService.ForRawFile(path)
+                    Dim capture = CaptureWhiteBalanceService.ForRawFile(path, values.ChdkDevelopmentVersion)
                     If capture IsNot Nothing Then
                         values.WhiteBalanceAnchorX = capture.X
                         values.WhiteBalanceAnchorY = capture.Y
@@ -3807,7 +3829,7 @@ Namespace Services
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure", "BakedOperationsApplied",
-            "ChdkDevelopmentVersion", "HighlightColorVersion", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
+            "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "SelectionScopeEnabled", "HasActiveSelection", "ActiveSelectionIsMask",
             "SelectionXPercent", "SelectionYPercent", "SelectionWidthPercent", "SelectionHeightPercent",
             "SelectionShapeMode", "SelectionShapePointsX", "SelectionShapePointsY",
@@ -3994,6 +4016,7 @@ Namespace Services
                 .RawCameraAspectCrop = RawCameraAspectCrop,
                 .ChdkDevelopmentVersion = ChdkDevelopmentVersion,
                 .HighlightColorVersion = HighlightColorVersion,
+                .CameraVignettingVersion = CameraVignettingVersion,
                 .CameraProfile = CameraProfile,
                 .CameraProfileName = CameraProfileName,
                 .CameraProfileDigest = CameraProfileDigest,

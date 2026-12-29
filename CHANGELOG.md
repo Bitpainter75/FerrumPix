@@ -55,12 +55,23 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
+- **Kept and rejected marks travel into new files.** The new button *Pick mark* under *Carry over* takes them along when
+  you export, convert, resize, add a watermark, apply adjustments or use *Save as*. It is on by default and remembers its
+  setting like the other buttons.
+
+- **A note when the filter hides everything.** If a folder contains pictures but none of them match the filter, the
+  gallery now says so and offers a button to reset all filters.
+
 - **Clean edges around cut-out subjects.** Clarity, structure, sharpening, noise reduction and haze no longer leave a
   light or dark rim where a picture or an object becomes transparent. Dust and scratches stay on the subject instead of
   also appearing beside it. Edits you have already saved keep their look.
 
 - **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
   with the 1.4x extender.
+
+- **Brighter corners for new Canon lenses.** RAW files from the EOS R5 Mark II, R6 Mark III, R8 Mark II and R50 V say how
+  much light the lens loses towards the corners. FerrumPix now uses this when it has no such data for the lens itself,
+  for example for the RF 14mm F1.4, RF 50mm F1.4 or RF 20-50mm F4. Edits you have already saved keep their look.
 
 - **Very old edits can look slightly different.** For edits made with versions before 0.9.95, FerrumPix now uses newer
   calculations for added haze, grain, the white balance of RAW files, film negatives, the shadows of light sources, and
@@ -115,6 +126,11 @@
 
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
+
+- **Noise reduction always works in batch functions.** With *Develop unedited RAWs in batch runs* turned off, exporting,
+  converting or applying adjustments to unedited RAW files ignored the requested noise reduction without a word. These
+  files are now developed whenever you ask for noise reduction, or when a preset brings a camera profile for the camera. A
+  RAW file that cannot be developed is reported instead of being saved without noise reduction.
 
 - **Resizing by percent no longer distorts pictures.** When exporting with 75%, 50% or 25%, portrait, rotated and
   cropped pictures came out stretched, and RAW files slightly off. The size is now always taken from the finished
@@ -196,6 +212,9 @@
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 
+- **Removed rejections stay removed.** Some programs store "rejected" as a rating of -1. Removing the mark in FerrumPix
+  left that rating in the file, and the picture came back as rejected.
+
 - **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
   with an unedited thumbnail or without its edited mark.
 
@@ -222,6 +241,14 @@
   Pentax KP at high ISO. The *Exposure* slider of an unedited picture can therefore start at a value other than 0.
   Edited pictures look the same as before.
 
+- **DNG files converted from reduced or special RAW formats are no longer too dark.** This applies to DNGs that another
+  program made from Canon and Nikon sRAW or mRAW, Sony RAW files in the sizes M and S, Pentax Pixel Shift or Sigma X3F
+  files. They now look like the original RAW file, with correct colors too, and HDR pictures, focus stacks and panoramas
+  made from them do as well. Edited pictures look the same as before.
+
+- **RAW pictures from the camera app of Samsung phones are no longer too dark.** This applies to DNG files made without
+  *Expert RAW*. Edited pictures look the same as before.
+
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.
@@ -231,6 +258,15 @@
 
 - **Object selection notices changes to layers.** After you moved, changed, hid or deleted a layer, the *Object* tool kept
   working with the picture from before.
+
+- **ESC discards the drag you are in the middle of.** While you hold the mouse button in the editor, ESC now takes back
+  exactly this drag, whether you are moving an object, painting, retouching, cropping, warping or drawing a selection
+  or gradient. Before, half a stroke or a half drawn gradient could stay behind, or an object ended up apart from its
+  mask.
+
+- **The mask of a group moves with the group.** Moving, resizing, rotating or flipping a group left its mask where it
+  was, also in groups from Photoshop and Affinity files. The mask of a single object now also follows it
+  correctly in a rotated, flipped or straightened picture.
 
 - **Clicking a gradient mask no longer counts as a change.** A click without dragging left an empty undo step and cleared
   redo. A step is now added only once the gradient really moves. The same in the workspace for HDR, focus stacking and

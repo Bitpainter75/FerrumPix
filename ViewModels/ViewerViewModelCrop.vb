@@ -485,6 +485,7 @@ Namespace ViewModels
             Dim parts = ImageProcessor.SavedMetadataParts.None
             If settings.LastTakeOverRating Then parts = parts Or ImageProcessor.SavedMetadataParts.Rating
             If settings.LastTakeOverColorLabel Then parts = parts Or ImageProcessor.SavedMetadataParts.ColorLabel
+            If settings.LastTakeOverPickState Then parts = parts Or ImageProcessor.SavedMetadataParts.PickState
             If settings.LastTakeOverKeywords Then parts = parts Or ImageProcessor.SavedMetadataParts.Keywords
             If settings.LastTakeOverDescription Then parts = parts Or ImageProcessor.SavedMetadataParts.Description
             If settings.LastTakeOverCopyright Then parts = parts Or ImageProcessor.SavedMetadataParts.Copyright
@@ -515,7 +516,8 @@ Namespace ViewModels
                                     KeywordFileWriter.MoveWithRecord(temp, target, Sub() File.Move(temp, target))
                                     LibraryService.Instance.CopyEntryMeta(catalogSource, target,
                                                                           settings.LastTakeOverRating, settings.LastTakeOverFavorite,
-                                                                          settings.LastTakeOverColorLabel, settings.LastTakeOverKeywords)
+                                                                          settings.LastTakeOverColorLabel, settings.LastTakeOverKeywords,
+                                                                          settings.LastTakeOverPickState)
                                     Return target
                                 Catch ex As IOException When File.Exists(target) AndAlso File.Exists(temp)
                                     ' Den Namen hat gerade jemand anderes vergeben: der naechste freie.

@@ -252,12 +252,12 @@ Namespace Services
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
             Dim stage = CameraProfileStageOf(choice, path)
             If stage Is Nothing Then
-                Dim capture = CaptureWhiteBalanceService.ForRawFile(path)
+                Dim capture = CaptureWhiteBalanceService.ForRawFile(path, ChdkVersionOf(choice))
                 Return If(capture Is Nothing, Nothing, New Double() {capture.X, capture.Y})
             End If
-            Dim facts = ReadCameraColorFacts(path)
-            If facts Is Nothing OrElse Not AreUsableMultipliers(facts.CamMul) Then Return Nothing
-            Dim solution = CameraIlluminantMatrixTable.Solve(stage.Entry, facts.CamMul)
+            Dim facts = ReadCameraColorFacts(path, chdkVersion:=ChdkVersionOf(choice))
+            If facts Is Nothing OrElse Not AreUsableMultipliers(facts.SceneMul) Then Return Nothing
+            Dim solution = CameraIlluminantMatrixTable.Solve(stage.Entry, facts.SceneMul)
             Return If(solution Is Nothing, Nothing, New Double() {solution.WhiteX, solution.WhiteY})
         End Function
 

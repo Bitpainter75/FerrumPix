@@ -637,7 +637,7 @@ Namespace Services
             add(DisplayFieldSource,
                 "WhiteBalanceMode,LensDistortion,LensTca,LensVignetting,LensModel,LensDistortionAmount,LensTcaAmount," &
                 "LensVignettingAmount,LensTcaRed,LensTcaBlue,RawHighlightRecovery,RawModelDenoise,RawModelDenoiseStrength,RawModelDenoiseMethod,RawModelDenoiseNetwork," &
-                "RawSensorEdgeCrop,RawCameraAspectCrop,ChdkDevelopmentVersion,HighlightColorVersion," &
+                "RawSensorEdgeCrop,RawCameraAspectCrop,ChdkDevelopmentVersion,HighlightColorVersion,CameraVignettingVersion," &
                 "CameraProfile,CameraProfileName,CameraProfileDigest,CameraProfileToneCurve,CameraProfileXmpDigest,CameraProfileSourcePath,UpscaleModel,WorkingImageHasTransparency,WorkingImageExposure," &
                 "BakedOperationsApplied,PixelLayerHidden")
             add(DisplayFieldRejected, "BackgroundHidden")

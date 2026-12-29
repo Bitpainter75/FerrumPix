@@ -261,6 +261,21 @@ Namespace Controls
             Vm?.EndLightEdit()
         End Sub
 
+        ''' <summary>Wird gerade ein Licht gezogen?</summary>
+        Friend ReadOnly Property IsDragging As Boolean
+            Get
+                Return _dragHandle <> Handle.None
+            End Get
+        End Property
+
+        ''' <summary>Beendet den Zug, ohne ihn zu uebernehmen (ESC). Den Stand der Lichter nimmt das
+        ''' ViewModel zurueck.</summary>
+        Friend Sub DropDrag()
+            _dragHandle = Handle.None
+            _dragId = ""
+            InvalidateVisual()
+        End Sub
+
         Private Function HitsAnything(p As Point) As Boolean
             Dim vm = Me.Vm
             If vm Is Nothing Then Return False

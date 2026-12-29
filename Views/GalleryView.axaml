@@ -2607,6 +2607,38 @@
                     </StackPanel>
                 </Border>
 
+                <!-- DER FILTER BLENDET ALLES AUS (GalleryViewModelFilterHint): mitten in der leeren
+                     Flaeche, mit Unterordnern am unteren Rand, damit ihre Kacheln frei bleiben, und
+                     dort ueber der Leiste der Offline-Ansicht. Derselbe Befehl wie im Filtermenue. -->
+                <Border Classes="stack-focus-bar filter-hint"
+                        Classes.low="{Binding IsFilteredEmptyHintLow}"
+                        Classes.offline="{Binding IsOfflineView}"
+                        IsVisible="{Binding IsFilteredEmptyHintVisible}"
+                        HorizontalAlignment="Center">
+                    <WrapPanel ItemSpacing="12" LineSpacing="6" Margin="16,8">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/funnel.svg"
+                                           Width="18" Height="18"
+                                           IconBrush="{DynamicResource FP.Accent}"
+                                           VerticalAlignment="Center"/>
+                            <TextBlock Text="Der Filter blendet alle Bilder aus"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button x:Name="FilterHintResetButton"
+                                Classes="ghost" Padding="10,4"
+                                Command="{Binding ClearFiltersCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/arrow-counter-clockwise.svg"
+                                               Width="18" Height="18"
+                                               IconBrush="{DynamicResource FP.Accent}"
+                                               VerticalAlignment="Center"/>
+                                <TextBlock Text="Alle Filter zurücksetzen" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </Border>
+
                 <!-- DIE GRUPPENANSICHT VIRTUALISIERT WIE DAS RASTER, nur ueber eine eigene
                      Anordnung: sie schiebt Kopfzeilen mit voller Zeilenbreite zwischen die Kacheln,
                      und mit gemischten Breiten kommt keine der mitgelieferten Anordnungen zurecht

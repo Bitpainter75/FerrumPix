@@ -1348,6 +1348,7 @@ Namespace Services
         Public Property LastTakeOverRating As Boolean = True
         Public Property LastTakeOverFavorite As Boolean = True
         Public Property LastTakeOverColorLabel As Boolean = True
+        Public Property LastTakeOverPickState As Boolean = True
         Public Property LastTakeOverKeywords As Boolean = True
         Public Property LastTakeOverDescription As Boolean = True
         Public Property LastTakeOverCopyright As Boolean = True
@@ -4050,7 +4051,8 @@ Namespace Services
         ''' <summary>Merkt die Stellung der Schalter "Uebernehmen" (ohne EXIF, siehe
         ''' LastTakeOverRating).</summary>
         Public Shared Sub SaveLastTakeOver(rating As Boolean, favorite As Boolean, colorLabel As Boolean, keywords As Boolean,
-                                           description As Boolean, copyright As Boolean, place As Boolean)
+                                           description As Boolean, copyright As Boolean, place As Boolean,
+                                           pickState As Boolean)
             Update(Sub(s)
                        s.LastTakeOverRating = rating
                        s.LastTakeOverFavorite = favorite
@@ -4059,6 +4061,7 @@ Namespace Services
                        s.LastTakeOverDescription = description
                        s.LastTakeOverCopyright = copyright
                        s.LastTakeOverPlace = place
+                       s.LastTakeOverPickState = pickState
                    End Sub)
         End Sub
 

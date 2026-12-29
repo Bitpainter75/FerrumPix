@@ -627,7 +627,9 @@ Namespace Services
             Copyright = 16
             ''' Koordinate.
             Place = 32
-            All = 63
+            ''' Behalten oder verworfen.
+            PickState = 64
+            All = 127
         End Enum
 
         ''' <summary>Was SaveImage tut, wenn die Aufnahmedaten mitgenommen werden sollen, die Quelle
@@ -946,6 +948,12 @@ Namespace Services
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: lineare DNG mit eingerechnetem Entrauschen - ausgelassen")
                     ElseIf bakedDenoiseInPixels Then
                         DiagnosticLogService.LogAlways("Entrauschen", $"{sourceName}: schon am fertigen Bild entrauscht - ausgelassen")
+                    ElseIf developRaw AndAlso Not cancel.IsCancellationRequested AndAlso Not RawDecodeService.WarmRawCache(sourcePath) Then
+                        ' Die RAW liess sich nicht entwickeln, decoded ist die eingebettete Vorschau. Das
+                        ' Entrauschen braucht die Sensordaten: lieber keine Datei als still eine ohne.
+                        outcome.NoteRefusal($"refused: Entrauschen verlangt, die RAW laesst sich aber nicht entwickeln source={sourceName}")
+                        decoded.Dispose()
+                        Return False
                     Else
                         Dim method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(sourcePath)
                         Dim strength = DenoiseModelService.StrengthForRequest(decoded, denoise, sourceName, rawStage:=True, method:=method)
@@ -953,7 +961,8 @@ Namespace Services
                             ' Ohne Rezept die Fassung, in der eben entwickelt wurde (ohne Wahl: die aktuelle);
                             ' ein leeres Rezept truege 0 und entwickelte eine Telefon-DNG auf dem alten Weg.
                             Dim withDenoise = If(adj, New ImageAdjustments() With {
-                                .ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(sourcePath)}).Clone()
+                                .ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(sourcePath),
+                                .CameraVignettingVersion = ImageAdjustments.CameraVignettingVersionForNewRecipe(sourcePath)}).Clone()
                             withDenoise.EnableModelDenoise(CSng(strength.Value), method)
                             If RawDecodeService.PrepareModelDenoise(sourcePath, cancel, withDenoise.ModelDenoiseMethod()) Then
                                 batchRawDenoised = True
@@ -1536,7 +1545,7 @@ Namespace Services
         ''' Dann je gewaehlter Angabe:
         ''' - Beschreibende Felder in JPEG, PNG und WebP, nur Felder mit Wert, die im Ziel noch anders
         '''   stehen.
-        ''' - Bewertung und Etikett aus dem Katalog in JPEG, PNG und WebP, nur mit Wert.
+        ''' - Bewertung, Etikett und Markierung aus dem Katalog in JPEG, PNG und WebP, nur mit Wert.
         ''' - Copyright nur ins JPEG und nur, wenn der Dialog keinen eigenen Hinweis vorgibt (der
         '''   steht dann schon drin, ApplyCopyright).
         ''' - Aufnahmeort nur ins JPEG und nur, wenn das Ziel keinen traegt: trug die Quelldatei
@@ -1564,7 +1573,8 @@ Namespace Services
                     End If
                 End If
 
-                Dim carried = parts And (SavedMetadataParts.Rating Or SavedMetadataParts.ColorLabel Or SavedMetadataParts.Description Or
+                Dim carried = parts And (SavedMetadataParts.Rating Or SavedMetadataParts.ColorLabel Or SavedMetadataParts.PickState Or
+                                         SavedMetadataParts.Description Or
                                          SavedMetadataParts.Copyright Or SavedMetadataParts.Place)
                 If carried = SavedMetadataParts.None Then Return
                 Dim shown = ExifService.ReadExif(sourcePath)
@@ -1580,7 +1590,7 @@ Namespace Services
                         targetPath)
                 End If
 
-                CarryCatalogRatingAndLabel(sourcePath, targetPath, parts)
+                CarryCatalogMarks(sourcePath, targetPath, parts)
 
                 If Not GeotagService.IsJpegPath(targetPath) Then Return
 
@@ -1605,10 +1615,10 @@ Namespace Services
             End Try
         End Sub
 
-        ''' <summary>Bewertung und Etikett, wie der Katalog sie fuer die Quelle fuehrt, in das XMP der
+        ''' <summary>Bewertung, Etikett und Markierung, wie der Katalog sie fuer die Quelle fuehrt, in das XMP der
         ''' Zieldatei. Nur mit Wert: eine Bewertung 0 im Katalog raeumt im Ziel nichts. Nur in Formate
         ''' mit eigenem XMP-Weg (JPEG, PNG, WebP), nie in eine neue Beistelldatei.</summary>
-        Private Shared Sub CarryCatalogRatingAndLabel(sourcePath As String, targetPath As String, parts As SavedMetadataParts)
+        Private Shared Sub CarryCatalogMarks(sourcePath As String, targetPath As String, parts As SavedMetadataParts)
             If Not CanWriteKeywordsInto(targetPath) Then Return
             Dim values = CatalogMetadataService.ReadCatalog(sourcePath)
             Dim fields = CatalogField.None
@@ -1616,6 +1626,7 @@ Namespace Services
             If (parts And SavedMetadataParts.ColorLabel) <> 0 AndAlso XmpSidecarService.LabelToXmpWord(values.ColorLabel).Length > 0 Then
                 fields = fields Or CatalogField.ColorLabel
             End If
+            If (parts And SavedMetadataParts.PickState) <> 0 AndAlso values.PickState <> 0 Then fields = fields Or CatalogField.PickState
             If fields = CatalogField.None Then Return
             If EditXmpInFile(targetPath, createPacket:=True,
                              edit:=Function(descriptions, target) CatalogMetadataService.ApplyToXmp(descriptions, target, values, fields),

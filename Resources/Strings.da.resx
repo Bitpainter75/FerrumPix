@@ -15988,4 +15988,10 @@
   <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
     <value>Skærer det største passende udsnit ud fra midten af hvert billede. Højformat eller tværformat følger billedet.</value>
   </data>
+  <data name="Behalten_oder_Verworfen_in_die_neue_Datei_berneh_3ab74d69" xml:space="preserve">
+    <value>Overfør Behold eller Afvist til den nye fil</value>
+  </data>
+  <data name="Der_Filter_blendet_alle_Bilder_aus_0fbda067" xml:space="preserve">
+    <value>Filteret skjuler alle billeder</value>
+  </data>
 </root>
