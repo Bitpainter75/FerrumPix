@@ -1175,11 +1175,12 @@ Namespace Services
 
         ''' <summary>Fassung der Raender zur Transparenz, eine fuer alle Stufen, die ihre Nachbarn lesen:
         ''' Klarheit, Struktur, Schaerfe (jedes Verfahren), Rauschminderung (Median und beide
-        ''' Fuehrungsfilter) und grobe Farbflecken. 0 gilt fuer jedes Rezept ohne das Feld:
+        ''' Fuehrungsfilter), grobe Farbflecken, Dunst, Staub und Kratzer. 0 gilt fuer jedes Rezept ohne das Feld:
         ''' durchsichtige Nachbarn zaehlen als Schwarz, am Rand eines freigestellten Motivs entsteht ein
         ''' Saum. 1 (<see cref="CurrentTransparentEdgeModel"/>): die Stufen rechnen auf einem Bild,
         ''' dessen durchsichtige Stellen mit der Farbe der Umgebung gefuellt sind
-        ''' (ImageProcessorTransparentEdge.vb). Ein deckendes Bild rechnet in beiden Fassungen gleich.
+        ''' (ImageProcessorTransparentEdge.vb), der Dunst schaetzt nur aus dem, was deckt
+        ''' (ImageProcessorTransparentHaze.vb). Ein deckendes Bild rechnet in beiden Fassungen gleich.
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="MixerVersion"/>. Sie wirkt mit
         ''' jedem dieser Regler (<see cref="TransparentEdgeMatters"/>) und wird nur dann gespeichert; als
@@ -1192,6 +1193,7 @@ Namespace Services
         ''' <summary>Wirkt die Fassung der Raender zur Transparenz in diesem Rezept?</summary>
         Public Function TransparentEdgeMatters() As Boolean
             Return Clarity <> 0.0F OrElse [Structure] <> 0.0F OrElse Sharpness > 0.0F OrElse FarbrauschGrob > 0.0F OrElse
+                   Haze <> 0.0F OrElse DustScratches <> 0.0F OrElse
                    (NoiseReduction > 0.0F AndAlso NoiseReductionMethod <> NoiseReductionMethod.Gaussian)
         End Function
 
@@ -1209,7 +1211,8 @@ Namespace Services
             If neutral Is Nothing Then Return look.TransparentEdgeMatters()
             Return look.Clarity <> neutral.Clarity OrElse look.[Structure] <> neutral.[Structure] OrElse
                    look.Sharpness <> neutral.Sharpness OrElse look.FarbrauschGrob <> neutral.FarbrauschGrob OrElse
-                   look.NoiseReduction <> neutral.NoiseReduction
+                   look.NoiseReduction <> neutral.NoiseReduction OrElse look.Haze <> neutral.Haze OrElse
+                   look.DustScratches <> neutral.DustScratches
         End Function
 
         ''' <summary>Rechnen die Stufen dieses Rezepts an Raendern zur Transparenz in der Fassung 1?</summary>
@@ -2789,7 +2792,7 @@ Namespace Services
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple", "ForeignMasksSkipped",
-            "UnknownFields", "StartValueFields", "ExposureOnStartValue", "KelvinHasRelativeForm",
+            "UnknownFields", "StartValueFields", "ExposureOnStartValue", "KelvinHasRelativeForm", "SetsWhiteBalance",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
             "BakedOperations", "BakedOperationsApplied",
@@ -3901,8 +3904,9 @@ Namespace Services
         ''' dem Startwert des Quellbilds standen (AdjustmentTransfer.StartFields). Beim Uebertragen
         ''' bekommt das Ziel dort seinen eigenen Startwert. Leer heisst: von einem Bild, aber nichts
         ''' davon bekannt (Ablage oder Vorlage aus einer Fassung ohne den Vermerk); ebenso ein XMP-Preset
-        ''' mit relativem Weissabgleich im Stapel (XmpPresetService.LoadBatchLook). Nothing heisst: kein
-        ''' uebertragener Look, also das Rezept eines Bildes, jedes andere Preset, ein eingebauter Look.
+        ''' (XmpPresetService.LoadBatchLook) und ein eingebauter Look (AdjustmentTransfer.BuiltInLook) im
+        ''' Stapel. Nothing heisst: kein uebertragener Look, also das Rezept eines Bildes, ein Filter mit
+        ''' eigener Matrix, eine LUT.
         '''
         ''' Geschrieben wird das Feld nur, wenn es etwas traegt; im Rezept eines Bildes steht es nie.
         ''' Eine aeltere Fassung fuehrt es als unbekanntes Feld und uebertraegt wie bisher.
@@ -3910,8 +3914,9 @@ Namespace Services
         <System.Text.Json.Serialization.JsonIgnore(Condition:=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
         Public Property StartValueFields As List(Of String)
 
-        ''' <summary>Nur im Look eines XMP-Presets (XmpPresetService.LoadBatchLook): seine Belichtung kommt
-        ''' auf den Startwert des Zielbilds obendrauf, statt ihn zu ersetzen (AdjustmentTransfer). Nie
+        ''' <summary>Nur im Look eines XMP-Presets (XmpPresetService.LoadBatchLook) und in einem eingebauten
+        ''' Look im Stapel (AdjustmentTransfer.BuiltInLook): seine Belichtung kommt auf den Startwert
+        ''' des Zielbilds obendrauf, statt ihn zu ersetzen (AdjustmentTransfer). Nie
         ''' gespeichert, nie im Rezept eines Bildes.</summary>
         <System.Text.Json.Serialization.JsonIgnore>
         Public Property ExposureOnStartValue As Boolean
@@ -3922,6 +3927,13 @@ Namespace Services
         ''' (AdjustmentTransfer). Nie gespeichert, nie im Rezept eines Bildes.</summary>
         <System.Text.Json.Serialization.JsonIgnore>
         Public Property KelvinHasRelativeForm As Boolean
+
+        ''' <summary>Nur in einem Look fuer den Stapel (AdjustmentEntries.LoadPresetLook,
+        ''' XmpPresetService.LoadBatchLook): er enthaelt den Weissabgleich, auch wenn dessen Felder alle
+        ''' null sind. "Wie Aufnahme" ist sonst nicht von "enthaelt keinen" zu unterscheiden
+        ''' (AdjustmentTransfer.Overlay). Nie gespeichert, nie im Rezept eines Bildes.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property SetsWhiteBalance As Boolean
 
         ''' <summary>Die Felder eines Rezepts, die DIESE Fassung nicht kennt, so wie sie in der Datei
         ''' standen. Sie stammen aus einer neueren Fassung (zweiter Rechner, Freigabe, Flathub-Paket
@@ -3940,6 +3952,7 @@ Namespace Services
                 .StartValueFields = If(StartValueFields Is Nothing, Nothing, New List(Of String)(StartValueFields)),
                 .ExposureOnStartValue = ExposureOnStartValue,
                 .KelvinHasRelativeForm = KelvinHasRelativeForm,
+                .SetsWhiteBalance = SetsWhiteBalance,
                 .Exposure = Exposure,
                 .SourceWidthPixels = SourceWidthPixels,
                 .SourceHeightPixels = SourceHeightPixels,

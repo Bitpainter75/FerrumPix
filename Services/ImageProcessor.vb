@@ -428,7 +428,9 @@ Namespace Services
             If RawPreviewService.IsSupportedRaw(path) Then
                 ' Hier ist LibRaw schon gescheitert (DecodeOriented); ein gewoehnliches TIFF unter
                 ' RAW-Endung liest dann der TIFF-Leser (siehe RawPreviewService.PlainImageKind).
-                Return If(RawPreviewService.ExtractPreview(path), RawPreviewService.PlainTiffFallback(path))
+                Dim small As MemoryStream = Nothing
+                Dim preview = If(RawPreviewService.ExtractDisplayPreview(path, small), small)
+                Return If(preview Is Nothing, RawPreviewService.PlainTiffFallback(path), UprightUnlessJpeg(path, preview))
             End If
             ' ICO ist ein Container, den SkiaSharp nicht kennt - hier als PNG hereingereicht.
             If IcoPreviewService.IsSupportedIco(path) Then Return IcoPreviewService.ExtractPreview(path)
@@ -1021,7 +1023,8 @@ Namespace Services
                     ' Ein JPEG, dessen Rahmen mehr Bildpunkte verspricht, als seine Bytes tragen
                     ' koennen, wird gar nicht erst angelegt (IsImplausibleJpegFrame).
                     If IsImplausibleJpegFrame(codec, data.Size) Then Return Nothing
-                    If codec Is Nothing OrElse codec.EncodedOrigin = SKEncodedOrigin.TopLeft Then
+                    Dim origin = SourceOrigin(path, codec)
+                    If origin = SKEncodedOrigin.TopLeft Then
                         ' SKBitmap.Decode nimmt das Profil der Datei in die Bitmap mit. Fehlt dort
                         ' eines, fragt EffectiveProfile das EXIF - sonst liefe ein Adobe-RGB-Bild
                         ' ohne eingebettetes Profil weiter als sRGB durch.
@@ -1046,11 +1049,100 @@ Namespace Services
                         Return ToManagedSrgb(SKBitmap.Decode(data), sourceProfile)
                     End If
 
-                    Dim corrected = ImageOrientationService.ApplyOrientation(original, codec.EncodedOrigin)
+                    Dim corrected = ImageOrientationService.ApplyOrientation(original, origin)
                     If Not Object.ReferenceEquals(corrected, original) Then original.Dispose()
                     Return ToManagedSrgb(corrected, sourceProfile)
                 End Using
             End Using
+        End Function
+
+        ''' Die Antworten von <see cref="HasUndevelopedSource"/> je Datei und Stand: ein Stapel fragt je
+        ''' Bild mehrmals, und bei einer kleinen Vorschau kostet die Antwort eine halbe Entwicklung.
+        Private Shared ReadOnly _undevelopedSources As New Concurrent.ConcurrentDictionary(Of String, Boolean)(StringComparer.Ordinal)
+
+        ''' <summary>Taugt eine RAW ohne Entwickeln als Bild? Nur mit einer eingebetteten Vorschau, die
+        ''' auch dem Betrachter reicht (RawPreviewService.ExtractDisplayPreview). Darunter wird
+        ''' entwickelt, ausser das Entwickeln braechte nichts: die Datei laesst sich nicht entwickeln
+        ''' oder ihr Bild ist kaum groesser als die Vorschau.</summary>
+        Friend Shared Function HasUndevelopedSource(path As String) As Boolean
+            If Not RawPreviewService.IsSupportedRaw(path) OrElse RawPreviewService.IsJpegOrPngContent(path) Then Return True
+            Dim key As String
+            Try
+                Dim info As New FileInfo(path)
+                key = String.Join("|", path, info.LastWriteTimeUtc.Ticks.ToString(Globalization.CultureInfo.InvariantCulture),
+                                  info.Length.ToString(Globalization.CultureInfo.InvariantCulture))
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                Return False
+            End Try
+            Dim known = False
+            If _undevelopedSources.TryGetValue(key, known) Then Return known
+            Dim answer = FindUndevelopedSource(path)
+            If _undevelopedSources.Count > 4096 Then _undevelopedSources.Clear()
+            _undevelopedSources(key) = answer
+            Return answer
+        End Function
+
+        ''' Kaum groesser: bis zu einem Viertel mehr lange Kante.
+        Private Const BarelyLargerThanPreview As Double = 1.25
+
+        Private Shared Function FindUndevelopedSource(path As String) As Boolean
+            Dim small As MemoryStream = Nothing
+            Try
+                Using embedded = RawPreviewService.ExtractDisplayPreview(path, small)
+                    If embedded IsNot Nothing Then Return True
+                End Using
+                If small Is Nothing Then small = RawPreviewService.PlainTiffFallback(path)
+                If small Is Nothing Then Return False
+                Using data = SKData.CreateCopy(small.ToArray()), codec = SKCodec.Create(data)
+                    If codec Is Nothing Then Return False
+                    Dim facts = RawDecodeService.ReadFileMetadata(path)
+                    If facts IsNot Nothing AndAlso facts.OrientedWidth > 0 AndAlso
+                       Math.Max(facts.OrientedWidth, facts.OrientedHeight) <=
+                       Math.Max(codec.Info.Width, codec.Info.Height) * BarelyLargerThanPreview Then Return True
+                End Using
+                ' Am Entwickeln selbst geprueft, nicht am Dateikopf: scheitert es erst beim Auspacken,
+                ' bekaeme die Vorschau sonst Belichtung, Schaerfe und Rauschminderung der RAW.
+                Using developed = RawDecodeService.TryRenderPreviewBitmap(path)
+                    Return developed Is Nothing
+                End Using
+            Catch
+                Return False
+            Finally
+                small?.Dispose()
+            End Try
+        End Function
+
+        ''' Eine Vorschau, die LibRaw als blanke Bildpunkte herausgibt (hier PNG), liegt wie der Sensor.
+        ''' Sie wird gleich aufgerichtet: ihr PNG kann keinen Vermerk tragen, und das des TIFF-Lesers
+        ''' steht schon richtig (SourceOrigin). Ein JPEG bleibt, wie es ist, Byte fuer Byte.
+        Private Shared Function UprightUnlessJpeg(path As String, preview As MemoryStream) As MemoryStream
+            Using data = SKData.CreateCopy(preview.ToArray()), codec = SKCodec.Create(data)
+                If codec Is Nothing OrElse codec.EncodedFormat = SKEncodedImageFormat.Jpeg Then Return preview
+                Dim origin = ImageOrientationService.RawPreviewOrigin(path, codec.EncodedOrigin, codec.Info.Width, codec.Info.Height)
+                If origin = SKEncodedOrigin.TopLeft Then Return preview
+                Using lying = SKBitmap.Decode(data)
+                    If lying Is Nothing Then Return preview
+                    Dim upright = ImageOrientationService.ApplyOrientation(lying, origin)
+                    Try
+                        Using encoded = upright.Encode(SKEncodedImageFormat.Png, 100)
+                            preview.Dispose()
+                            Return New MemoryStream(encoded.ToArray())
+                        End Using
+                    Finally
+                        If upright IsNot lying Then upright.Dispose()
+                    End Try
+                End Using
+            End Using
+        End Function
+
+        ''' <summary>Die Ausrichtung, nach der ein Bild aus <see cref="OpenSourceStream"/> zu drehen ist.
+        ''' Die Vorschau einer RAW traegt oft selbst keine; dann gilt die der RAW, wie im Betrachter und
+        ''' in den Kacheln (ImageOrientationService.RawPreviewOrigin). Was unter RAW-Endung nicht als JPEG
+        ''' kommt, steht schon aufrecht (TIFF-Leser, UprightUnlessJpeg).</summary>
+        Private Shared Function SourceOrigin(path As String, codec As SKCodec) As SKEncodedOrigin
+            If codec Is Nothing Then Return SKEncodedOrigin.TopLeft
+            If codec.EncodedFormat <> SKEncodedImageFormat.Jpeg OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return codec.EncodedOrigin
+            Return ImageOrientationService.RawPreviewOrigin(path, codec.EncodedOrigin, codec.Info.Width, codec.Info.Height)
         End Function
 
         ''' <summary>Wie oft <see cref="DecodeCodecReduced"/> auf diesem Faden kleiner als die Datei
@@ -3463,7 +3555,7 @@ Namespace Services
                     Using codec = SKCodec.Create(data)
                         If codec Is Nothing Then Return (0, 0)
                         Dim info = codec.Info
-                        Select Case codec.EncodedOrigin
+                        Select Case SourceOrigin(path, codec)
                             Case SKEncodedOrigin.LeftTop, SKEncodedOrigin.RightTop, SKEncodedOrigin.RightBottom, SKEncodedOrigin.LeftBottom
                                 ' 90°/270°-Orientierungen tauschen Breite und Höhe.
                                 Return (info.Height, info.Width)
@@ -4364,11 +4456,13 @@ Namespace Services
                 ' Der Name des Bilds an dieser Stelle, solange es nur am Rezept davor haengt: dann
                 ' bleiben Zellmittel, Dunstlicht und Karte im Zug liegen (ImageProcessorHazeState.vb).
                 Dim hazeInput = HazeInputKey(adj)
+                ' Mit Transparenz schaetzt der Dunst nur aus dem, was deckt (ImageProcessorTransparentHaze.vb).
+                Dim hazeCovered = Not fillArea.IsEmpty
                 processed = RunDetailStage(session, processed, owned, "Pixel: Dunst",
-                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput),
-                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput)),
-                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, hazeInput),
-                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F))
+                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput, hazeCovered),
+                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput, hazeCovered)),
+                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, hazeInput, hazeCovered),
+                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, hazeCovered))
             End If
 
             If adj.NoiseReduction > 0 Then
@@ -4437,7 +4531,8 @@ Namespace Services
                                            Function(d) ApplyColorNoiseAddDeep(d, adj.ColorNoiseAdd / 100.0F))
             End If
             If adj.DustScratches <> 0 Then
-                processed = RunDetailStage(session, processed, owned, "Pixel: Staub/Kratzer", DustScratchesOnGpu(processed, adj.DustScratches / 100.0F),
+                ' Auch das Hinzufuegen: gezeichnet wird sonst ins Leere, und die Deckkraft aendert sich.
+                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Staub/Kratzer", DustScratchesOnGpu(processed, adj.DustScratches / 100.0F),
                                            Function(s) ApplyDustScratches(s, adj.DustScratches / 100.0F),
                                            Function(d) ApplyDustScratchesDeep(d, adj.DustScratches / 100.0F))
             End If
@@ -6344,12 +6439,7 @@ Namespace Services
         End Sub
 
         Private Shared Sub ClearBaseCacheLocked()
-            If _preMaskBitmap IsNot Nothing AndAlso Not Object.ReferenceEquals(_preMaskBitmap, _baseCacheBitmap) Then _preMaskBitmap.Dispose()
-            _preMaskBitmap = Nothing
-            _preMaskKey = Nothing
-            _toneCacheBitmap?.Dispose()
-            _toneCacheBitmap = Nothing
-            _toneCacheKey = Nothing
+            DropStatesBeforeMasksLocked()
             ClearColorNoiseStates()
             ' Schwelle und Maske vor der Kette leben so lange wie der Stand des Farbrauschens.
             ClearNoiseBeforeChainCache()
@@ -6392,8 +6482,25 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Entsorgt den Tonstand und den Stand vor den Masken; gerufen unter _baseCacheLock.</summary>
+        Private Shared Sub DropStatesBeforeMasksLocked()
+            If _preMaskBitmap IsNot Nothing AndAlso Not Object.ReferenceEquals(_preMaskBitmap, _baseCacheBitmap) Then _preMaskBitmap.Dispose()
+            _preMaskBitmap = Nothing
+            _preMaskKey = Nothing
+            _toneCacheBitmap?.Dispose()
+            _toneCacheBitmap = Nothing
+            _toneCacheKey = Nothing
+        End Sub
+
         Private Shared Function GetOrComputeBaseWithLayerKeyLocked(source As SKBitmap, adj As ImageAdjustments, key As String,
                                                                    stamp As Long, sameSource As Boolean, preKey As String) As SKBitmap
+            ' DIE QUELLE IST EINE ANDERE ODER TRAEGT ANDERE BILDPUNKTE: der Tonstand und der Stand vor den
+            ' Masken gelten nicht mehr und gehen sofort weg. Nur der Basis-Cache fuehrt Quelle und
+            ' Stempel mit; blieben die beiden liegen, wenn dieser Lauf sie nicht ersetzt (Tonstand auf
+            ' der Karte, keine wirkende Ebene), hielte der naechste Lauf mit ihrem Rezept sie fuer
+            ' gueltig und zeigte das Bild von vor der Aenderung.
+            If Not sameSource Then DropStatesBeforeMasksLocked()
+
             Dim preMask As SKBitmap = Nothing
             Dim preMaskIsCached = False
             If sameSource AndAlso _preMaskBitmap IsNot Nothing AndAlso

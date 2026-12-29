@@ -383,8 +383,8 @@ Namespace ViewModels
         End Function
 
         ''' Was der Klick auf einen Filter zurücknimmt (<see cref="ResetFilterInternal"/>), als Felder
-        ''' des Rezepts. Belichtung und Kalibrierung gehen dabei auf die Startwerte des Bildes, nicht
-        ''' auf null; das setzt <see cref="FilterPreviewAdjustments"/> eigens.
+        ''' des Rezepts. Belichtung, Kalibrierung, Schaerfe und Rauschminderung gehen dabei auf die
+        ''' Startwerte des Bildes, nicht auf null; das setzt <see cref="FilterPreviewAdjustments"/> eigens.
         Private Shared ReadOnly FilterResetPropertyNames As String() = BuildFilterResetPropertyNames()
 
         ''' Was ein eingebauter Look in die Regler schreibt (<see cref="ApplyLookAdjustments"/>), ohne
@@ -462,8 +462,8 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Die Werte, auf die ein Filterklick die Felder in
-        ''' <see cref="FilterResetPropertyNames"/> setzt: neutral, Belichtung und Kalibrierung auf den
-        ''' Startwerten des Bildes.</summary>
+        ''' <see cref="FilterResetPropertyNames"/> setzt: neutral, Belichtung, Kalibrierung, Schaerfe und
+        ''' Rauschminderung auf den Startwerten des Bildes.</summary>
         Private Function FilterResetValues() As ImageAdjustments
             Dim reset = New ImageAdjustments()
             reset.Exposure = ExposureStartValue()
@@ -476,6 +476,9 @@ Namespace ViewModels
             reset.CalibrationBlueHue = calibration.CalibrationBlueHue
             reset.CalibrationBlueSaturation = calibration.CalibrationBlueSaturation
             reset.CalibrationShadowTint = calibration.CalibrationShadowTint
+            ' Dieselben Felder wie in ApplyDetailStartValues.
+            CopyProperties(reset, FileStartValues(), {"Sharpness", "SharpenDetail", "NoiseReduction", "ColorNoiseReduction",
+                                                      "ColorNoiseModel", "FarbrauschGrob", "TransparentEdgeModel"})
             Return reset
         End Function
 
@@ -493,6 +496,7 @@ Namespace ViewModels
             ' oder bei einer anderen, wenn der Zurücksetzer den Stand eines geladenen Looks nachrechnet.
             Dim look = ImageAdjustments.CreateBuiltInLook(id, lookStrength)
             If look Is Nothing Then Return adj
+            FitLookToImage(look, FileStartValues())
             CopyProperties(adj, look, LookPropertyNames)
             ' Der Weißabgleich wie in ApplyLookAdjustments, nach dem Zurücksetzen (Kelvin 0).
             If look.WhiteBalanceKelvin >= WhiteBalanceAdaptation.MinKelvin Then
@@ -503,7 +507,7 @@ Namespace ViewModels
             ElseIf HasAbsoluteWhiteBalance Then
                 If look.Temperature = 0.0F Then
                     adj.WhiteBalanceKelvin = 0.0
-                    adj.WhiteBalanceKelvinTint = look.Tint
+                    adj.WhiteBalanceKelvinTint = If(look.WhiteBalanceKelvinTint <> 0.0, look.WhiteBalanceKelvinTint, look.Tint)
                 Else
                     adj.WhiteBalanceKelvin = MiredShiftToKelvin(look.Temperature)
                     adj.WhiteBalanceKelvinTint = CaptureTint() + look.Tint

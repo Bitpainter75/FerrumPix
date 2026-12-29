@@ -55,8 +55,9 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
-- **Clean edges around cut-out subjects.** Clarity, structure, sharpening and noise reduction no longer leave a light or
-  dark rim where a picture or an object becomes transparent. Edits you have already saved keep their look.
+- **Clean edges around cut-out subjects.** Clarity, structure, sharpening, noise reduction and haze no longer leave a
+  light or dark rim where a picture or an object becomes transparent. Dust and scratches stay on the subject instead of
+  also appearing beside it. Edits you have already saved keep their look.
 
 - **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
   with the 1.4x extender.
@@ -70,6 +71,9 @@
   more tools with the processor, among them structure, haze and grain, always the way new edits use them. If the card
   gets one of them wrong, the processor does the work.
 
+- **The comparison shows the reference shot you choose.** When you pick another reference shot for HDR or a focus stack,
+  it now also appears on the left of the comparison. Click any other shot in the list to compare that one instead.
+
 ### Fixes
 
 - **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad
@@ -79,6 +83,9 @@
   you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
   removes exactly that, for paths only the selected points, and in a gradient the selected color stop. Holding the key
   down no longer deletes one thing after another.
+
+- **No outdated picture after a change to the picture itself.** If you changed a part of the picture while a mask layer
+  was hidden and then showed the layer again, the editor could display the picture from before the change.
 
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
@@ -110,6 +117,15 @@
   picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
   came out smaller, even if you changed nothing.
 
+- **Original size keeps every picture at its own size.** With several pictures selected, *Original* fitted all of them into
+  the size of the first one, when exporting and in *Resize image*. Now width and height stay empty, and each picture
+  keeps its own size.
+
+- **Portrait RAW files no longer come out sideways.** This happened in exports and other batch functions when the setting
+  *Develop unedited RAWs in batch runs* was off. RAW files without an embedded preview, such as many DNG files from
+  phones, failed in this case; they are now developed. So are RAW files whose embedded preview is very small, instead of
+  coming out as a tiny picture.
+
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
 
@@ -135,6 +151,20 @@
   dark. What a preset does not mention now stays as it was when you opened the picture, and its exposure is added to the
   one stored in the file. A white balance in Kelvin is now exact for several RAW files too, in the gallery and during an
   export, and a preset with only a tint works in the editor. Pictures you have already edited stay as they are.
+
+- **Built-in looks no longer switch off the start values of a RAW.** In the editor, they set the exposure stored in the
+  file, the color calibration of its camera and the default sharpening and noise reduction to zero, which could make the
+  picture much too dark or shift its colors. The same look now gives the same picture in the editor, for several
+  pictures and during an export. Pictures you have already edited stay as they are.
+
+- **Filters and LUTs keep the sharpening of a RAW.** Choosing a filter such as *B&W*, a LUT or no filter at
+  all in the editor turned the default sharpening and noise reduction of a RAW off. They now stay on, as with several
+  pictures and during an export. Pictures you have already edited stay as they are.
+
+- **Saved adjustments and XMP presets apply their white balance completely.** Applied to several pictures or during an
+  export, a white balance *As shot*, only a tint, or a color temperature with a tint of 0 left some of the other
+  picture's own white balance in place. The result is now the same as in the editor. If the white balance is not part
+  of the saved adjustments, the picture keeps its own.
 
 - **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
   that could not be saved.
@@ -178,6 +208,11 @@
 - **Warm bright tones keep a natural color when you lower the highlights.** Lamplight, sunsets and skin in dark pictures
   could turn too colorful when *Highlights* darkened them a lot. This applies to new edits; existing edits look the same
   as before.
+
+- **RAW files from some cameras open with a more accurate brightness.** With several models, mostly from Canon, pictures
+  were a little too dark or too bright depending on the ISO, most visibly those from the EOS R6 below ISO 250 and the
+  Pentax KP at high ISO. The *Exposure* slider of an unedited picture can therefore start at a value other than 0.
+  Edited pictures look the same as before.
 
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask

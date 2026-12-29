@@ -892,11 +892,20 @@ Namespace Services
             Dim fields = LoadPresetFields(xmpPath)
             If fields Is Nothing Then
                 look.ExposureOnStartValue = True
+                look.SetsWhiteBalance = NamesAsShot(File.ReadAllText(xmpPath))
                 Return look
             End If
             ' Mit dem Eintrag Kameraprofil, aber ohne crs:CameraProfile stand die Quelle auf Standard.
             If AdjustmentEntries.IncludesCameraProfile(fields) AndAlso Not look.CameraProfileKnown Then look.CameraProfile = ""
-            Return AdjustmentEntries.Extract(look, AdjustmentEntries.EntriesForFields(fields))
+            Dim chosen = AdjustmentEntries.Extract(look, AdjustmentEntries.EntriesForFields(fields))
+            chosen.SetsWhiteBalance = AdjustmentEntries.IncludesWhiteBalance(fields)
+            Return chosen
+        End Function
+
+        ''' <summary>Verlangt das Preset ausdruecklich den Weissabgleich der Aufnahme?</summary>
+        Private Shared Function NamesAsShot(rawText As String) As Boolean
+            Return GetXmpString(ParseXmpValues(StripNestedCrsBlocks(rawText)), "WhiteBalance").Replace(" ", "").
+                Equals("AsShot", StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Nennt das Preset eine Kelvin-Zahl (crs:Temperature), kommt sie mit ihrer Toenung

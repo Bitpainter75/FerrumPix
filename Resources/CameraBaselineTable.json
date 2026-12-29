@@ -1591,5 +1591,90 @@
     "CANONEOS7D": 11058,
     "CANONEOS7DMARKII": 10183
   },
-  "canonSmallRawWhitesDescription": "White level of sRAW and mRAW files per Canon model, keyed by EXIF maker and model; LibRaw develops them all with a fixed maximum of 16383. The value is WhiteLevel of the converted DNG times 2^(BaselineExposure of the full raw of the model, without its own file stop, minus BaselineExposure of the small raw), taken at the ordinary ISO steps; the reference program moves both together from ISO to ISO, so one value per model is enough (checked with copies at 22 ISO settings). EOS-1D X Mark II has no full raw in stock and uses its WhiteLevel as it is. Models without an entry keep LibRaw's maximum. Applied in RawDecodeServiceCanonSmallRaw.vb from development version 1 on."
+  "canonSmallRawWhitesDescription": "White level of sRAW and mRAW files per Canon model, keyed by EXIF maker and model; LibRaw develops them all with a fixed maximum of 16383. The value is WhiteLevel of the converted DNG times 2^(BaselineExposure of the full raw of the model, without its own file stop, minus BaselineExposure of the small raw), taken at the ordinary ISO steps; the reference program moves both together from ISO to ISO, so one value per model is enough (checked with copies at 22 ISO settings). EOS-1D X Mark II has no full raw in stock and uses its WhiteLevel as it is. Models without an entry keep LibRaw's maximum. Applied in RawDecodeServiceCanonSmallRaw.vb from development version 1 on.",
+  "isoExposureSteps": {
+    "CANONEOS1000D": {
+      "0": -0.1,
+      "125": 0.0
+    },
+    "CANONEOS1DXMARKIII": {
+      "250": -0.25
+    },
+    "CANONEOS40D": {
+      "100": -0.25,
+      "101": 0.0,
+      "200": -0.25,
+      "201": 0.0
+    },
+    "CANONEOSR": {
+      "6400": -0.25
+    },
+    "CANONEOSR10": {
+      "200": -0.04
+    },
+    "CANONEOSR5": {
+      "250": -0.17
+    },
+    "CANONEOSR50": {
+      "200": -0.04
+    },
+    "CANONEOSR5MARKII": {
+      "0": 0.08,
+      "400": -0.07
+    },
+    "CANONEOSR6": {
+      "0": 0.19,
+      "250": -0.06
+    },
+    "CANONEOSR7": {
+      "400": -0.09
+    },
+    "CANONEOSRP": {
+      "6400": -0.15
+    },
+    "NIKON1J4": {
+      "200": 0.31
+    },
+    "NIKON1V3": {
+      "200": 0.31
+    },
+    "PENTAXKP": {
+      "4000": -0.33,
+      "32000": -1.0
+    },
+    "SAMSUNGNX11": {
+      "1600": 0.07
+    },
+    "SONYILCE7RM4": {
+      "160": 0.13,
+      "161": 0.0
+    },
+    "SONYILCE7RM4A": {
+      "160": 0.13,
+      "161": 0.0
+    }
+  },
+  "isoExposureStepsConvertedDng": {
+    "CANONEOS40D": {
+      "100": -0.25,
+      "101": 0.0,
+      "160": -0.35,
+      "161": 0.0,
+      "200": -0.25,
+      "201": 0.0,
+      "320": -0.35,
+      "321": 0.0,
+      "640": -0.35,
+      "641": 0.0,
+      "1250": -0.35,
+      "1251": 0.0
+    },
+    "SONYILCE7RM4": {
+      "0": 0.0
+    },
+    "SONYILCE7RM4A": {
+      "0": 0.0
+    }
+  },
+  "isoExposureStepsDescription": "Exposure steps per model in EV relative to its entry in offsets, keyed by the ISO from which each one applies: Adobe brightens these cameras differently from an ISO threshold on. A change of the white level that LibRaw does not follow is already deducted. Threshold measured with copies of one raw file per model with a changed EXIF ISO, size checked on real shots from both sides where they exist; EOS-1D X Mark III, EOS R, EOS RP, Pentax KP, Samsung NX11, Nikon 1 J4 and V3 rest on the copies alone, and the shots in stock lie below their threshold. Shown as the start value of the exposure slider, so saved edits keep their brightness. With Canon's highlight tone priority half the ISO counts. The EOS 40D saturates at 13825 at ISO 100 and 200 and at 16224 at ISO 400; both levels are right and stay, only the brightness follows, and nothing is entered below ISO 100, where there is no shot. Its converted DNG files carry a lower white level at ISO 160, 320, 640 and 1250 (real shot at ISO 320 only, the others on copies). ILCE-7RM4 and ILCE-7RM4A make up for a white level that changes with the ISO instead of for a different exposure: Adobe lowers it at ISO 160 to 15000, and no shot with blown highlights at that ISO shows whether the sensor stops there, so the white level stays and only the brightness follows (ILCE-7RM4 on copies alone). isoExposureStepsConvertedDng takes precedence for DNG files converted from these cameras, which carry Adobe's white level."
 }

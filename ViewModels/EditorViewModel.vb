@@ -2582,6 +2582,14 @@ Namespace ViewModels
             Dim normalizedStrength = Math.Max(0, Math.Min(100, strengthPercent))
             Dim look = ImageAdjustments.CreateBuiltInLook(id, normalizedStrength)
             If look Is Nothing Then Return
+            ' Was der Look nicht nennt, steht auf dem Startwert der Aufnahme, seine Belichtung kommt auf
+            ' ihn obendrauf, wie bei einem XMP-Preset und wie in Stapel und Export.
+            Dim start = FileStartValues()
+            If keepToneVersions Then
+                start = AdjustmentTransfer.StartValuesUnderLook(
+                    ImageAdjustments.CreateBuiltInLook(_filterPreset, _filterStrength), BuildAdjustmentsFromFields(), start)
+            End If
+            FitLookToImage(look, start)
             If keepToneVersions Then KeepSessionToneVersions(look)
             ' Der Filterplatz wird unten direkt gesetzt. Über ApplyLookAdjustments liefe er durch
             ' die Eigenschaft, deren Stärke-Setter den Look erneut anwenden würde.
@@ -2656,9 +2664,21 @@ Namespace ViewModels
             If applied IsNot Nothing AndAlso String.Equals(applied.FilterPreset, current.FilterPreset, StringComparison.Ordinal) Then
                 Dim start = FilterResetValues()
                 Dim type = GetType(ImageAdjustments)
+                ' Der Look allein, ohne Startwerte: so steht er in einer aelteren Bearbeitung.
+                Dim plain = ImageAdjustments.CreateBuiltInLook(current.FilterPreset, current.FilterStrength)
+                Dim neutral As New ImageAdjustments()
                 Dim untouched = Function(name As String) As Boolean
                                     Dim p = type.GetProperty(name)
-                                    Return p IsNot Nothing AndAlso SameRecipeValue(p.GetValue(current), p.GetValue(applied))
+                                    If p Is Nothing Then Return False
+                                    Dim value = p.GetValue(current)
+                                    If AdjustmentTransfer.StartFields.Contains(name) AndAlso plain IsNot Nothing Then
+                                        ' Schaerfe und Rauschminderung nennt der Look nicht: sie stehen auf dem
+                                        ' Startwert der Aufnahme und bleiben, wie sie sind.
+                                        If name <> NameOf(ImageAdjustments.Exposure) AndAlso Not name.StartsWith("Calibration", StringComparison.Ordinal) AndAlso
+                                           SameRecipeValue(p.GetValue(plain), p.GetValue(neutral)) Then Return False
+                                        If SameRecipeValue(value, p.GetValue(plain)) Then Return True
+                                    End If
+                                    Return SameRecipeValue(value, p.GetValue(applied))
                                 End Function
                 ' Die Fassungen nicht einzeln: ein von Hand verstellter Regler behielte sonst seinen
                 ' Wert und bekaeme eine andere Rechnung.
@@ -35627,6 +35647,22 @@ Namespace ViewModels
             SchedulePreviewUpdate()
         End Sub
 
+        ''' <summary>Schaerfe und Rauschminderung auf den Startwert der Aufnahme, dieselben Felder wie in
+        ''' <see cref="FilterResetValues"/>. Wer den ganzen Look ersetzt oder entfernt, landet damit beim
+        ''' unbearbeiteten Bild und nicht bei null, wie bei der Belichtung und wie im Stapel.</summary>
+        Private Sub ApplyDetailStartValues()
+            Dim start = FileStartValues()
+            _sharpness = start.Sharpness
+            _sharpenDetail = start.SharpenDetail
+            _noiseReduction = start.NoiseReduction
+            _colorNoiseReduction = start.ColorNoiseReduction
+            If start.ColorNoiseReduction > 0 Then _colorNoiseModel = start.ColorNoiseModel
+            _colorNoiseModelBeforeZero = -1
+            _farbrauschGrob = start.FarbrauschGrob
+            If start.TransparentEdgeMatters() Then _transparentEdgeModel = start.TransparentEdgeModel
+            RaiseDetailPropertiesChanged()
+        End Sub
+
         Private Sub ResetEffectsInternal()
             ' Zurueck auf "wie in den Einstellungen vorgegeben" - nicht auf hart AUS. Jedes Feld,
             ' das hier gesetzt wird, braucht sein Gegenstueck; sonst bliebe eine Abschaltung nach
@@ -35899,6 +35935,7 @@ Namespace ViewModels
             ResetLightInternal()
             ResetColorInternal()
             ResetDetailInternal()
+            ApplyDetailStartValues()
             ResetEffectsInternal()
             ResetHslInternal()
             ResetColorGradingInternal()
@@ -36611,8 +36648,18 @@ Namespace ViewModels
             look.Temperature = fitted.Temperature
             look.Tint = fitted.Tint
             look.KelvinHasRelativeForm = fitted.KelvinHasRelativeForm
-            Dim start = If(IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive(), New ImageAdjustments(),
-                           AdjustmentTransfer.StartValuesOf(RenderSourcePath, ImageNegativeEnabled(), _chdkDevelopmentVersion, _cameraProfile))
+            FitLookToImage(look, FileStartValues())
+        End Sub
+
+        ''' <summary>Die Startwerte der offenen Datei, nur gelesen. Zeigen die Regler auf ein Objekt oder
+        ''' eine Auswahl, sind sie neutral.</summary>
+        Private Function FileStartValues() As ImageAdjustments
+            If IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return New ImageAdjustments()
+            Return AdjustmentTransfer.StartValuesOf(RenderSourcePath, ImageNegativeEnabled(), _chdkDevelopmentVersion, _cameraProfile)
+        End Function
+
+        ''' <summary>AdjustmentTransfer.FitPresetToImage mit dem Weisspunkt des offenen Bildes.</summary>
+        Private Sub FitLookToImage(look As ImageAdjustments, start As ImageAdjustments)
             AdjustmentTransfer.FitPresetToImage(look, New ImageAdjustments With {
                 .WhiteBalanceModel = _whiteBalanceModel,
                 .WhiteBalanceAnchorX = _whiteBalanceAnchorX,

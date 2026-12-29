@@ -16187,7 +16187,10 @@ Namespace ViewModels
             ' Lineares Licht (EXR, Radiance, TIFF mit Gleitkomma) hat keine Vorschau zum Ausweichen.
             If RawDecodeService.IsLinearLightSource(sourcePath) Then Return True
             If RawSidecarService.Exists(sourcePath) Then Return True
-            Return AppSettingsService.Load().DevelopRawInBatch
+            If AppSettingsService.Load().DevelopRawInBatch Then Return True
+            ' Ohne brauchbare Vorschau (viele DNG aus Telefonen, winzige bei manchen Kameras) gibt es
+            ' nichts zum Ausweichen: es kaeme sonst gar kein Bild oder ein briefmarkengrosses heraus.
+            Return Not ImageProcessor.HasUndevelopedSource(sourcePath)
         End Function
 
         ''' <summary>Was Exportieren und Stapel-Konvertieren auslassen: Video und SVG. Die Bilder aus
@@ -17174,7 +17177,7 @@ Namespace ViewModels
                 Case Else
                     If String.IsNullOrWhiteSpace(result.DisplayName) Then Return Nothing
                     If ImageAdjustments.IsBuiltInLook(result.DisplayName) Then
-                        Return ImageAdjustments.CreateBuiltInLook(result.DisplayName, result.Strength)
+                        Return AdjustmentTransfer.BuiltInLook(result.DisplayName, result.Strength)
                     End If
                     Return New ImageAdjustments With {
                         .FilterPreset = result.DisplayName,
@@ -19411,7 +19414,7 @@ Namespace ViewModels
                                  Nothing)
                 Case BatchFilterDialogResult.SourceFilter
                     template = If(ImageAdjustments.IsBuiltInLook(result.LookName),
-                                  ImageAdjustments.CreateBuiltInLook(result.LookName, result.LookStrength),
+                                  AdjustmentTransfer.BuiltInLook(result.LookName, result.LookStrength),
                                   New ImageAdjustments With {.FilterPreset = result.LookName, .FilterStrength = result.LookStrength})
                 Case BatchFilterDialogResult.SourceAuto
                     ' Die Auto-Verbesserung kommt als result.AutoEnhance herein (der Dialog setzt

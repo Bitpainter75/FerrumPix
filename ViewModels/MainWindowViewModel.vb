@@ -217,6 +217,8 @@ Namespace ViewModels
         Private _dialogBatchResizeLockAspect As Boolean = True
         Private _dialogBatchResizeInterpolation As ResizeInterpolationMode = ResizeInterpolationMode.Bilinear
         Private _dialogBatchResizeScalePercent As Integer = 0
+        ''' Mehrere Bilder: "Original" heisst dann, dass jedes seine eigene Groesse behaelt.
+        Private _dialogBatchResizeManyImages As Boolean = False
         Private _dialogBatchResizeSourceWidth As Integer = 0
         Private _dialogBatchResizeSourceHeight As Integer = 0
         Private _dialogBatchResizeOverwrite As Boolean = True
@@ -3173,6 +3175,7 @@ Namespace ViewModels
             DialogJpgQuality = DefaultJpgQuality()
             ResetDialogSaveAsTarget()
             InitDialogTargetFolder(currentFolder)
+            _dialogBatchResizeManyImages = fileCount > 1
             PrepareDialogExportForms(settings, samplePath)
             Me.RaisePropertyChanged(NameOf(IsSaveAsImmichAvailable))
 
@@ -3219,7 +3222,7 @@ Namespace ViewModels
                 width = ParseResizeDimension(_dialogBatchResizeWidthText)
                 height = ParseResizeDimension(_dialogBatchResizeHeightText)
                 scalePercent = _dialogBatchResizeScalePercent
-                If width > 0 OrElse height > 0 Then
+                If width > 0 OrElse height > 0 OrElse scalePercent > 0 Then
                     AppSettingsService.SaveLastBatchResizeSettings(width, height, scalePercent,
                                                                    _dialogBatchResizeLockAspect, _dialogBatchResizeInterpolation,
                                                                    _dialogBatchResizeNoUpscale, _dialogBatchResizeLongEdge)
@@ -5939,13 +5942,10 @@ Namespace ViewModels
             _dialogBatchResizeScalePercent = 0
             Select Case If(preset, "")
                 Case "Original"
-                    If _dialogBatchResizeSourceWidth > 0 AndAlso _dialogBatchResizeSourceHeight > 0 Then
-                        _dialogBatchResizeWidthText = _dialogBatchResizeSourceWidth.ToString(CultureInfo.InvariantCulture)
-                        _dialogBatchResizeHeightText = _dialogBatchResizeSourceHeight.ToString(CultureInfo.InvariantCulture)
-                    Else
-                        _dialogBatchResizeWidthText = ""
-                        _dialogBatchResizeHeightText = ""
-                    End If
+                    ' Als Anteil gemerkt, nicht als Masse: die Masse des ersten Bildes waeren fuer die
+                    ' anderen ein Kasten, ebenso fuer das naechste, wenn der Dialog wieder aufgeht.
+                    _dialogBatchResizeScalePercent = 100
+                    SetDialogBatchResizeTextsFromScale(_dialogBatchResizeScalePercent)
                 Case "75%"
                     _dialogBatchResizeScalePercent = 75
                     SetDialogBatchResizeTextsFromScale(_dialogBatchResizeScalePercent)
@@ -6021,7 +6021,9 @@ Namespace ViewModels
 
 
         Private Sub SetDialogBatchResizeTextsFromScale(scalePercent As Integer)
-            If _dialogBatchResizeSourceWidth <= 0 OrElse _dialogBatchResizeSourceHeight <= 0 OrElse scalePercent <= 0 Then
+            ' "Original" bei mehreren Bildern: keine Groesse gilt fuer alle, die Felder bleiben leer.
+            If (scalePercent = 100 AndAlso _dialogBatchResizeManyImages) OrElse
+               _dialogBatchResizeSourceWidth <= 0 OrElse _dialogBatchResizeSourceHeight <= 0 OrElse scalePercent <= 0 Then
                 _dialogBatchResizeWidthText = ""
                 _dialogBatchResizeHeightText = ""
                 Return
@@ -6852,6 +6854,7 @@ Namespace ViewModels
             If _dialogBatchResizeLongEdge Then _dialogBatchResizeLockAspect = True
             _dialogBatchResizeInterpolation = ParseResizeInterpolationMode(settings.LastBatchResizeInterpolation)
             _dialogBatchResizeScalePercent = settings.LastBatchResizeScalePercent
+            _dialogBatchResizeManyImages = Not singleImage
             _dialogBatchResizeSourceWidth = 0
             _dialogBatchResizeSourceHeight = 0
             _dialogBatchResizeOverwrite = allowOverwrite AndAlso settings.BatchResizeOverwriteOriginals

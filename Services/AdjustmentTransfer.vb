@@ -39,10 +39,13 @@ Namespace Services
     ''' legt es auf (<see cref="Overlay"/>), der Editor wechselt den ganzen Look
     ''' (<see cref="FitPresetToImage"/>).
     '''
+    ''' EIN EINGEBAUTER LOOK folgt derselben Regel wie ein XMP-Preset: im Stapel ueber
+    ''' <see cref="BuiltInLook"/>, im Editor ueber <see cref="FitPresetToImage"/>.
+    '''
     ''' NICHT HIERHER gehoert alles am SELBEN Bild (Verlauf, Varianten, Oeffnen, Zuruecksetzen,
-    ''' Masken) und kein Look ohne Bild und ohne Preset (eingebauter Look, LUT): er traegt kein
-    ''' StartValueFields und geht unveraendert durch. Ebenso die Entwicklung aus einer
-    ''' XMP-Beistelldatei: sie ist das Rezept ihres Bildes (RawSidecarService).</summary>
+    ''' Masken) und kein Filter mit eigener Matrix und keine LUT: sie tragen kein StartValueFields
+    ''' und gehen unveraendert durch. Ebenso die Entwicklung aus einer XMP-Beistelldatei: sie ist das
+    ''' Rezept ihres Bildes (RawSidecarService).</summary>
     Public NotInheritable Class AdjustmentTransfer
 
         Private Sub New()
@@ -149,6 +152,45 @@ Namespace Services
 
         ' ---------------------------------------------------------------- Ziel
 
+        ''' <summary>Ein eingebauter Look fuer <see cref="Overlay"/> (Stapel und Export). Er gehoert zu
+        ''' keinem Bild: seine Belichtung kommt auf den Startwert der Aufnahme obendrauf, sein relativer
+        ''' Weissabgleich steht in der Form des Ziels. Nothing, wenn es den Look nicht gibt.</summary>
+        Public Shared Function BuiltInLook(name As String, strengthPercent As Double) As ImageAdjustments
+            Dim look = ImageAdjustments.CreateBuiltInLook(name, strengthPercent)
+            If look Is Nothing Then Return Nothing
+            look.StartValueFields = New List(Of String)()
+            look.ExposureOnStartValue = True
+            Return look
+        End Function
+
+        ''' <summary>Die Startwerte, von denen die Bearbeitung mit dem eingebauten Look
+        ''' <paramref name="plain"/> ausging. Eine aeltere Bearbeitung steht dort, wo der Look nichts nennt,
+        ''' auf neutral statt auf dem Startwert der Aufnahme, und ihre Belichtung ist die des Looks
+        ''' allein: dort bleibt es dabei, sonst spraenge sie beim ersten Zug an der Staerke. Die
+        ''' Kalibrierung gilt als Ganzes, sie wurde als Ganzes geleert.</summary>
+        ''' <param name="plain">Der stehende Look bei seiner Staerke, ohne Startwerte.</param>
+        ''' <param name="current">Der Stand der Regler.</param>
+        ''' <param name="start">Die Startwerte des Bildes, nur gelesen.</param>
+        Friend Shared Function StartValuesUnderLook(plain As ImageAdjustments, current As ImageAdjustments,
+                                                    start As ImageAdjustments) As ImageAdjustments
+            Dim result = start.Clone()
+            If plain Is Nothing OrElse current Is Nothing Then Return result
+            Dim neutral As New ImageAdjustments()
+            Dim valueOf = Function(name As String, recipe As ImageAdjustments) CSng(StartProperties(name).GetValue(recipe))
+            Dim leftNeutral = StartFields.Where(
+                Function(name) Math.Abs(valueOf(name, start) - valueOf(name, neutral)) >= Tolerance AndAlso
+                               Math.Abs(valueOf(name, current) - valueOf(name, plain)) < Tolerance AndAlso
+                               (name = NameOf(ImageAdjustments.Exposure) OrElse
+                                Math.Abs(valueOf(name, plain) - valueOf(name, neutral)) < Tolerance)).ToList()
+            If leftNeutral.Any(Function(name) CalibrationFields.Contains(name)) Then
+                leftNeutral = leftNeutral.Union(CalibrationFields).ToList()
+            End If
+            result.StartValueFields = leftNeutral
+            SetStartValues(result, neutral)
+            result.StartValueFields = Nothing
+            Return result
+        End Function
+
         ''' <summary>Der Look ERSETZT die Bildanpassungen von <paramref name="target"/>: Einfuegen und
         ''' Vorlage im Editor, Einfuegen in Galerie und Betrachter. Rahmen, Kameraprofil und
         ''' Graufarbausgleich uebertraegt der Aufrufer danach; das Kameraprofil muss danach kommen,
@@ -205,7 +247,8 @@ Namespace Services
             If setsExposure AndAlso developsRaw Then
                 RaiseExposureFrom(own, StartValuesOf(path, target.NegativeEnabled, target.ChdkDevelopmentVersion, target.CameraProfile))
             End If
-            Dim converted = AdaptWhiteBalance(own, target, path, developsRaw, outcome)
+            Dim setsWhiteBalance = own.SetsWhiteBalance OrElse Not CaptureWhiteBalanceService.IsWhiteBalanceUntouched(own)
+            AdaptWhiteBalance(own, target, path, developsRaw, outcome)
             target.MergeNonDefaultPixelAdjustmentsFrom(own)
             If setsExposure AndAlso own.Exposure = 0.0F Then
                 ' Startwert und Preset heben sich auf: die Null ist gemeint und kein Neutralwert.
@@ -213,22 +256,24 @@ Namespace Services
                 target.ExposureShapeVersion = 0
                 target.ToneRuleVersion = 0
             End If
-            If converted Then
-                ' Der Weissabgleich ist EINE Angabe: eine umgerechnete Null ist gemeint und darf nicht
-                ' als Neutralwert uebergangen werden, sonst bliebe die halbe des Ziels stehen.
+            If setsWhiteBalance AndAlso Not outcome.WhiteBalanceDropped Then
+                ' Der Weissabgleich ist EINE Angabe (AdjustmentEntries): eine Null darin ist gemeint und darf
+                ' nicht als Neutralwert uebergangen werden, sonst bliebe die halbe des Ziels stehen. Nur eine
+                ' Toenung heisst Temperatur der Aufnahme mit dieser Toenung, lauter Nullen "Wie Aufnahme".
                 target.WhiteBalanceKelvin = own.WhiteBalanceKelvin
                 target.WhiteBalanceKelvinTint = own.WhiteBalanceKelvinTint
-                target.Temperature = 0.0F
-                target.Tint = 0.0F
+                target.Temperature = own.Temperature
+                target.Tint = own.Tint
             End If
             Return outcome
         End Function
 
-        ''' <summary>Macht aus dem Look eines XMP-Presets den ganzen Look fuer ein Bild, wie der Editor ihn
+        ''' <summary>Macht aus einem XMP-Preset oder einem eingebauten Look den ganzen Look fuer ein Bild, wie der Editor ihn
         ''' setzt: Regler, die das Preset nicht nennt, stehen auf dem Startwert der Aufnahme, die
         ''' Belichtung kommt auf ihn obendrauf, der Weissabgleich steht in der Form des Bildes. Dieselben
         ''' Werte, die <see cref="Overlay"/> einem Bild ohne Bearbeitung gibt.</summary>
-        ''' <param name="look">Aus XmpPresetService.LoadBatchLook; wird veraendert.</param>
+        ''' <param name="look">Aus XmpPresetService.LoadBatchLook oder ImageAdjustments.CreateBuiltInLook;
+        ''' wird veraendert.</param>
         ''' <param name="target">Das Rezept des Bildes, nur gelesen.</param>
         ''' <param name="start">Die Startwerte des Bildes (<see cref="StartValuesOf"/>), nur gelesen.</param>
         Public Shared Sub FitPresetToImage(look As ImageAdjustments, target As ImageAdjustments, start As ImageAdjustments)
@@ -303,13 +348,11 @@ Namespace Services
         ''' <summary>Bringt den Weissabgleich des Looks in die Form des Ziels. Traegt eine RAW noch
         ''' keinen Aufnahme-Weisspunkt im Rezept, wird er dafuer eingetragen, wie beim Oeffnen im
         ''' Editor (CaptureWhiteBalanceService.EnsureAnchor).</summary>
-        ''' <returns>True, wenn Kelvin und Toenung als EINE Angabe gelten, auch mit einer Null: aus einem
-        ''' relativen Versatz umgerechnet oder die Kelvin-Zahl eines XMP-Presets.</returns>
-        Private Shared Function AdaptWhiteBalance(look As ImageAdjustments, target As ImageAdjustments, path As String,
-                                                  developsRaw As Boolean, outcome As AdjustmentTransferOutcome) As Boolean
+        Private Shared Sub AdaptWhiteBalance(look As ImageAdjustments, target As ImageAdjustments, path As String,
+                                             developsRaw As Boolean, outcome As AdjustmentTransferOutcome)
             Dim absolute = look.WhiteBalanceKelvin <> 0.0 OrElse look.WhiteBalanceKelvinTint <> 0.0
             Dim relative = Not absolute AndAlso (look.Temperature <> 0.0F OrElse look.Tint <> 0.0F)
-            If Not absolute AndAlso Not relative Then Return False
+            If Not absolute AndAlso Not relative Then Return
             If Not TakesKelvin(target, path, developsRaw) Then
                 If absolute AndAlso look.KelvinHasRelativeForm Then
                     look.WhiteBalanceKelvin = 0.0 : look.WhiteBalanceKelvinTint = 0.0
@@ -319,7 +362,7 @@ Namespace Services
                     look.Temperature = 0.0F : look.Tint = 0.0F
                     outcome.WhiteBalanceDropped = True
                 End If
-                Return False
+                Return
             End If
             If relative Then
                 If look.Temperature = 0.0F Then
@@ -333,8 +376,7 @@ Namespace Services
             End If
             look.Temperature = 0.0F
             look.Tint = 0.0F
-            Return relative OrElse look.KelvinHasRelativeForm
-        End Function
+        End Sub
 
         ''' <summary>Rechnet das Ziel mit Kelvin und Toenung (EditorViewModel.HasAbsoluteWhiteBalance)?</summary>
         Private Shared Function TakesKelvin(target As ImageAdjustments, path As String, developsRaw As Boolean) As Boolean
