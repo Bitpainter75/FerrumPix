@@ -20011,7 +20011,7 @@ Namespace ViewModels
         Public Sub CopyCurrentAdjustments()
             If Not HasDocument Then Return
             Dim current = GetCurrentAdjustments()
-            Dim transferable = current.ExtractTransferableAdjustments()
+            Dim transferable = AdjustmentTransfer.Extract(current, RenderSourcePath)
             ' Die Geometrie geht mit in die Ablage; ob sie eingefuegt wird, entscheidet erst
             ' "Einfügen mit Auswahl" (GeometryTransfer).
             GeometryTransfer.AttachTo(transferable, current, GetBaseWidth(), GetBaseHeight())
@@ -20257,7 +20257,7 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Bitte einen Namen für die Anpassung eingeben.")
                 Return False
             End If
-            Dim transferable = GetCurrentAdjustments().ExtractTransferableAdjustments()
+            Dim transferable = AdjustmentTransfer.Extract(GetCurrentAdjustments(), RenderSourcePath)
             Dim fields As List(Of String) = Nothing
             If entries IsNot Nothing Then
                 Dim chosen = entries.ToList()
@@ -20456,7 +20456,7 @@ Namespace ViewModels
             Dim target = GetCurrentAdjustments()
             ' Derselbe Schritt wie die Vorschau. Der Graufarbausgleich der Vorlage gehoert ihrem
             ' Quellbild; dieses misst seinen eigenen.
-            ApplyPresetLook(target, gespeichert, preset.Fields)
+            Dim outcome = ApplyPresetLook(target, gespeichert, preset.Fields, RenderSourcePath)
             ' Das Kameraprofil der Vorlage nach seinem Namen auf ein Profil dieser Kamera; eine
             ' Vorlage ohne den Eintrag sagt nichts darueber, und das Bild behaelt seines.
             If AdjustmentEntries.IncludesCameraProfile(preset.Fields) Then
@@ -20469,8 +20469,17 @@ Namespace ViewModels
             RaiseResetButtonStateChanged()
             NameHistoryStep(LocalizationService.T("Anpassung angewendet"))
             SchedulePreviewUpdate()
-            StatusText = String.Format(LocalizationService.T("Anpassung angewendet: {0}"), name)
+            StatusText = String.Format(LocalizationService.T("Anpassung angewendet: {0}"), name) & WhiteBalanceDroppedNote(outcome)
+            ' Die eben geplante Vorschau ueberschreibt die Zeile; der Hinweis steht danach noch da.
+            _noticeAfterPreview = If(outcome.WhiteBalanceDropped, StatusText, "")
             Return True
+        End Function
+
+        ''' <summary>Der Zusatz in der Statuszeile, wenn der Weissabgleich der Quelle hier nicht ankam
+        ''' (AdjustmentTransferOutcome.WhiteBalanceDropped), sonst leer.</summary>
+        Private Shared Function WhiteBalanceDroppedNote(outcome As AdjustmentTransferOutcome) As String
+            If outcome Is Nothing OrElse Not outcome.WhiteBalanceDropped Then Return ""
+            Return ". " & LocalizationService.T("Der Weißabgleich in Kelvin passt nicht zu diesem Bild und wurde nicht übernommen.")
         End Function
 
         ''' <summary>Die Ablage als Rezept, oder Nothing, wenn sie leer oder beschaedigt ist (von
@@ -20478,7 +20487,7 @@ Namespace ViewModels
         ''' ins Bild gehen.</summary>
         Private Shared Function ReadCopiedAdjustments() As ImageAdjustments
             Try
-                Return FpxService.DeserializeAdjustments(AppSettingsService.Load().CopiedAdjustments)
+                Return AdjustmentTransfer.ReadLook(AppSettingsService.Load().CopiedAdjustments)
             Catch
                 Return Nothing
             End Try
@@ -20540,13 +20549,13 @@ Namespace ViewModels
                 geometryOutcome = GeometryTransfer.Apply(target, gespeichert, geometry, GetBaseWidth(), GetBaseHeight())
             End If
             Dim chosen = entries?.ToList()
+            ' Startwerte und Weissabgleich gehoeren je Bild (AdjustmentTransfer).
+            Dim outcome = AdjustmentTransfer.Replace(target, gespeichert, RenderSourcePath, chosen)
             If chosen Is Nothing Then
-                target.CopyPixelAdjustmentsFrom(gespeichert)
                 target.ApplyTransferredFrameFrom(gespeichert)
                 ' Das Kameraprofil nach seinem Namen auf ein Profil dieser Kamera, sonst Standard mit Hinweis.
                 NoteCameraProfileTransfer(target.ApplyTransferredCameraProfileFrom(gespeichert, RenderSourcePath), gespeichert)
             Else
-                AdjustmentEntries.Apply(target, gespeichert, chosen)
                 If chosen.Any(Function(e) e.IsCameraProfile) Then
                     NoteCameraProfileTransfer(target.ApplyTransferredCameraProfileFrom(gespeichert, RenderSourcePath), gespeichert)
                 End If
@@ -20569,7 +20578,9 @@ Namespace ViewModels
             SchedulePreviewUpdate()
             StatusText = If(geometryOutcome IsNot Nothing AndAlso geometryOutcome.CropSkipped,
                             LocalizationService.T("Anpassungen eingefügt, ohne Zuschnitt: das Bild steht hoch, wo das kopierte quer stand, oder umgekehrt."),
-                            LocalizationService.T("Anpassungen eingefügt"))
+                            LocalizationService.T("Anpassungen eingefügt")) & WhiteBalanceDroppedNote(outcome)
+            ' Die eben geplante Vorschau ueberschreibt die Zeile; der Hinweis steht danach noch da.
+            _noticeAfterPreview = If(outcome.WhiteBalanceDropped, StatusText, "")
             If geometryOutcome IsNot Nothing AndAlso geometryOutcome.Applied <> GeometryTransferParts.None Then
                 ' Wie nach einer Drehung von Hand: Masse und Lage des Bildes haben sich geaendert,
                 ' die Ansicht passt es neu ein.
@@ -36519,7 +36530,7 @@ Namespace ViewModels
             DropAdjustmentPresetHover()
             PushUndo(LocalizationService.T("Preset angewendet"))
             Dim target = GetCurrentAdjustments()
-            ApplyPresetLook(target, look, presetFields)
+            ApplyPresetLook(target, look, presetFields, RenderSourcePath)
             If AdjustmentEntries.IncludesCameraProfile(presetFields) Then
                 ' Ohne crs:CameraProfile stand die Quelle auf Standard: das Bild folgt.
                 If Not look.CameraProfileKnown Then look.CameraProfile = ""

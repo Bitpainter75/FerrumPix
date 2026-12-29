@@ -15946,4 +15946,10 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>Breedte en hoogte omwisselen</value>
   </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>De witbalans in Kelvin past niet bij deze afbeelding en is niet overgenomen.</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>{0} afbeelding(en) zonder de witbalans in Kelvin: die past er niet bij.</value>
+  </data>
 </root>

@@ -15950,4 +15950,10 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>Genişlik ve yüksekliği değiştir</value>
   </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>Kelvin cinsinden beyaz dengesi bu görüntüye uymuyor ve uygulanmadı.</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>{0} görüntüde Kelvin cinsinden beyaz dengesi uygulanmadı: bu görüntülere uymuyor.</value>
+  </data>
 </root>

@@ -15906,4 +15906,10 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>Scambia larghezza e altezza</value>
   </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>Il bilanciamento del bianco in Kelvin non è adatto a questa immagine e non è stato applicato.</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>{0} immagine/i senza il bilanciamento del bianco in Kelvin: non è adatto a esse.</value>
+  </data>
 </root>

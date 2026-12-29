@@ -15946,4 +15946,10 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>Поменять местами ширину и высоту</value>
   </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>Баланс белого в кельвинах не подходит к этому снимку и не был перенесён.</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>Снимков без баланса белого в кельвинах: {0}. Он к ним не подходит.</value>
+  </data>
 </root>
