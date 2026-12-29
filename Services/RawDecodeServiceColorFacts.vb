@@ -109,7 +109,7 @@ Namespace Services
         End Sub
 
         ''' <summary>Laenge, Schreibzeit und der Schalter, von dem der Farbort abhaengt
-        ''' (IlluminantMatricesEnabled), bei einer umgewandelten linearen DNG auch die Fassung. Nothing, wenn die Datei nicht lesbar ist; dann wird nichts
+        ''' (IlluminantMatricesEnabled), bei einer umgewandelten linearen DNG und einer Schwarzweisskamera auch die Fassung. Nothing, wenn die Datei nicht lesbar ist; dann wird nichts
         ''' gemerkt.</summary>
         Private Shared Function ColorFactsStamp(path As String, chdkVersion As Integer) As String
             Try
@@ -118,7 +118,7 @@ Namespace Services
                 Return info.Length.ToString(CultureInfo.InvariantCulture) & "|" &
                        info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture) & "|" &
                        If(IlluminantMatricesEnabled, "1", "0") &
-                       If(chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsConvertedLinearDngFile(path), "|0", "")
+                       If(chdkVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso (IsConvertedLinearDngFile(path) OrElse IsMonochromeRawFile(path)), "|0", "")
             Catch
                 Return Nothing
             End Try
