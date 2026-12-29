@@ -342,7 +342,7 @@ Namespace ViewModels
         ''' Die Fassung der Koernung, bevor der Regler auf 0 ging; -1 ohne. Holt der Regler von dort
         ''' wieder Korn, gilt sie weiter (Grain). Jedes Laden eines Rezepts vergisst sie.
         Private _grainModelBeforeZero As Integer = -1
-        ''' Groesse und Rauheit, mit denen neues Korn in Fassung 1 beginnt (Grain).
+        ''' Groesse und Rauheit, mit denen neues Korn beginnt (Grain).
         Private Const FreshGrainSize As Double = 25
         Private Const FreshGrainRoughness As Double = 50
         Private _clarity As Double = 0
@@ -366,7 +366,7 @@ Namespace ViewModels
         ''' Rechenweg der Umkehr (ImageAdjustments.NegativeModel): beim Einschalten das aktuelle
         ''' Modell, beim Ausschalten 0; ein geladenes Rezept bringt seins mit.
         Private _negativeModel As Integer = 0
-        ''' Graufarbausgleich der Umkehr ab Modell 2 (ImageAdjustments.NegativeGrayBalance), gemessen
+        ''' Graufarbausgleich der Umkehr (ImageAdjustments.NegativeGrayBalance), gemessen
         ''' zusammen mit Basis und Dichtepunkt (MeasureFilmNegativeGrayBalance).
         Private _negativeGrayBalance As String = ""
         ''' Ein geladenes oder eingefuegtes Rezept bringt eine Umkehr im Modell 2 ohne Ausgleich mit
@@ -2572,14 +2572,12 @@ Namespace ViewModels
             Return ImageAdjustments.IsBuiltInLook(id)
         End Function
 
-        ''' <paramref name="grainModel"/>: die Fassung des Korns, siehe ImageAdjustments.CreateBuiltInLook.
-        ''' Ein neu aufgelegter Look bekommt die aktuelle; der Stärkeregler gibt die stehende weiter.
-        ''' <paramref name="keepToneVersions"/>: ebenso für die Fassungen der Ton- und Farbregler.
+        ''' <paramref name="keepToneVersions"/>: ein neu aufgelegter Look bekommt die aktuellen Fassungen
+        ''' der Ton- und Farbregler; der Stärkeregler gibt die stehenden weiter.
         Private Sub ApplyBuiltInLook(id As String, Optional strengthPercent As Double = 50,
-                                     Optional grainModel As Integer = ImageAdjustments.CurrentGrainModel,
                                      Optional keepToneVersions As Boolean = False)
             Dim normalizedStrength = Math.Max(0, Math.Min(100, strengthPercent))
-            Dim look = ImageAdjustments.CreateBuiltInLook(id, normalizedStrength, grainModel)
+            Dim look = ImageAdjustments.CreateBuiltInLook(id, normalizedStrength)
             If look Is Nothing Then Return
             If keepToneVersions Then KeepSessionToneVersions(look)
             ' Der Filterplatz wird unten direkt gesetzt. Über ApplyLookAdjustments liefe er durch
@@ -2649,16 +2647,6 @@ Namespace ViewModels
             ' der gespeicherten Stärke. Sonst leerte der Pfeil nur den Namen.
             If applied Is Nothing OrElse Not String.Equals(applied.FilterPreset, current.FilterPreset, StringComparison.Ordinal) Then
                 applied = FilterPreviewAdjustments(current, current.FilterPreset, current.FilterStrength)
-                ' Eine aeltere Bearbeitung traegt das Korn des Looks in Fassung 0, mit dessen alten
-                ' Werten (ImageAdjustments.BuiltInLookGrainFilm). Verglichen wird dann mit diesen,
-                ' sonst bliebe das Korn beim Zuruecksetzen stehen.
-                If applied IsNot Nothing AndAlso current.Grain > 0 AndAlso current.GrainModel = 0 Then
-                    Dim legacy = ImageAdjustments.CreateBuiltInLook(current.FilterPreset, current.FilterStrength, 0)
-                    If legacy IsNot Nothing Then
-                        applied.Grain = legacy.Grain : applied.GrainSize = legacy.GrainSize
-                        applied.GrainFrequency = legacy.GrainFrequency : applied.GrainModel = 0
-                    End If
-                End If
             End If
             Dim target = current.Clone()
             If applied IsNot Nothing AndAlso String.Equals(applied.FilterPreset, current.FilterPreset, StringComparison.Ordinal) Then
@@ -9473,14 +9461,14 @@ Namespace ViewModels
                 ElseIf _grain > 0 Then
                     _grainModelBeforeZero = _grainModel
                 End If
-                ' STARTWERTE FUER NEUES KORN: entsteht Korn in Fassung 1 aus null heraus und stehen
+                ' STARTWERTE FUER NEUES KORN: entsteht Korn aus null heraus und stehen
                 ' Groesse und Rauheit beide noch auf 0, beginnt es bei Groesse 25 und Rauheit 50. Auf
-                ' Groesse 0 waere es in Fassung 1 so fein, dass es sich in der eingepassten Ansicht
+                ' Groesse 0 waere es so fein, dass es sich in der eingepassten Ansicht
                 ' fast wegmittelt. Ein Look oder ein Preset setzt Groesse und Rauheit gleich danach
                 ' selbst (ApplyLookAdjustments), geladene Rezepte laufen nicht ueber diesen Setter.
                 ' EIN Schritt fuer Rueckgaengig: der Stand wird vor allen drei Werten gesichert, und
                 ' SetUndoableDouble legt fuer dieselbe Eigenschaft keinen zweiten an.
-                If freshGrain AndAlso _grainModel >= 1 AndAlso _grainSize = 0 AndAlso _grainFrequency = 0 Then
+                If freshGrain AndAlso _grainSize = 0 AndAlso _grainFrequency = 0 Then
                     CaptureUndoState(NameOf(Grain))
                     _grainSize = FreshGrainSize
                     _grainFrequency = FreshGrainRoughness
@@ -11133,13 +11121,8 @@ Namespace ViewModels
                 If IsBuiltInLook(_filterPreset) Then
                     If Math.Abs(_filterStrength - normalized) < 0.0001 Then Return
                     CaptureUndoState(NameOf(FilterStrength))
-                    ' Die Stärke legt denselben Look neu auf und ändert damit nur die Menge: steht
-                    ' schon Korn, bleibt seine Fassung (ImageAdjustments.GrainModelAfter). Eine ältere
-                    ' Bearbeitung behielte sonst bei jedem Schritt das Korn der alten Rechnung nicht,
-                    ' sondern spränge auf die neue samt deren Werten.
-                    ApplyBuiltInLook(_filterPreset, normalized,
-                                     If(_grain > 0, _grainModel, ImageAdjustments.CurrentGrainModel),
-                                     keepToneVersions:=True)
+                    ' Die Stärke legt denselben Look neu auf und ändert damit nur die Menge.
+                    ApplyBuiltInLook(_filterPreset, normalized, keepToneVersions:=True)
                     Return
                 End If
                 SetUndoableDouble(_filterStrength, normalized, NameOf(FilterStrength))
@@ -13179,11 +13162,11 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Rechnet das Entrauschen fuer DIESES Bild in der RAW-Stufe (TreeNet)? Sonst am
-        ''' fertigen Bild mit dem Bildmodell, eingebacken. Entscheidet die Datei, bei einer CHDK-DNG
-        ''' mit der Fassung der Entwicklung des offenen Rezepts (DenoiseModelService.UsesRawStageForDevelopment).</summary>
+        ''' fertigen Bild mit dem Bildmodell, eingebacken. Entscheidet die Datei
+        ''' (DenoiseModelService.UsesRawStage).</summary>
         Private ReadOnly Property ModelDenoiseUsesRawStage As Boolean
             Get
-                Return DenoiseModelService.UsesRawStageForDevelopment(RenderSourcePath, _chdkDevelopmentVersion)
+                Return DenoiseModelService.UsesRawStage(RenderSourcePath)
             End Get
         End Property
 
@@ -13194,7 +13177,7 @@ Namespace ViewModels
         Private ReadOnly Property ModelDenoiseMethodInUse As RawDenoiseMethod
             Get
                 Return If(_rawModelDenoise, _rawModelDenoiseMethod,
-                          ImageAdjustments.ModelDenoiseMethodForDevelopment(RenderSourcePath, _chdkDevelopmentVersion))
+                          ImageAdjustments.ModelDenoiseMethodForNewRecipe(RenderSourcePath))
             End Get
         End Property
 
@@ -13938,7 +13921,7 @@ Namespace ViewModels
             ' obwohl er es gar nicht braucht.
             Dim method = _rawModelDenoiseMethod
             If RawDecodeService.HasModelDenoised(path, method) Then Return
-            If Not DenoiseModelService.SupportsFileForDevelopment(path, _chdkDevelopmentVersion) Then Return
+            If Not DenoiseModelService.SupportsFile(path) Then Return
             If Not DenoiseModelService.AvailableFor(method) Then
                 AskForMissingDenoiseModel(path)
                 Return
@@ -15638,18 +15621,11 @@ Namespace ViewModels
             MeasureFilmNegativeGrayBalance(committedGeometry)
         End Sub
 
-        ''' <summary>Misst den Graufarbausgleich (Modell 2) zu Basis und Dichtepunkt, wie sie gerade
+        ''' <summary>Misst den Graufarbausgleich zu Basis und Dichtepunkt, wie sie gerade
         ''' stehen, und legt ihn ins Rezept, damit Vorschau und Export gleich rechnen. Gemessen wird
-        ''' fuer eine Umkehr, die das Modell 2 hat oder es beim Einschalten gleich bekommt (Haken,
-        ''' Pipette und "Automatisch" schalten erst nach der Messung ein). Ein geladenes Rezept mit
-        ''' aelterem Modell behaelt seinen Weg und bekommt keinen Ausgleich.</summary>
+        ''' auch fuer eine Umkehr, die gleich erst eingeschaltet wird (Haken,
+        ''' Pipette und "Automatisch" schalten erst nach der Messung ein).</summary>
         Private Sub MeasureFilmNegativeGrayBalance(Optional committedGeometry As Boolean = False)
-            Dim model = If(_negativeEnabled, _negativeModel, ImageAdjustments.CurrentNegativeModel)
-            If model < 2 Then
-                _negativeGrayBalance = ""
-                _negativeGrayBalancePending = False
-                Return
-            End If
             Dim source = GetPreviewSource()
             If source Is Nothing Then Return
             _negativeGrayBalance = ImageProcessor.MeasureFilmNegativeGrayBalance(source, GetCurrentAdjustments(forPreview:=Not committedGeometry))

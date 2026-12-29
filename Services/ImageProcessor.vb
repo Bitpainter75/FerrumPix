@@ -829,7 +829,7 @@ Namespace Services
         ''' (<see cref="LoadRecipeModelDenoiseFile"/>).</summary>
         Friend Shared Function NeedsModelDenoiseRun(path As String, adj As ImageAdjustments) As Boolean
             Return adj IsNot Nothing AndAlso adj.RawModelDenoise AndAlso DenoiseModelService.AvailableFor(adj.ModelDenoiseMethod()) AndAlso
-                   DenoiseModelService.SupportsFileForDevelopment(path, adj.ChdkDevelopmentVersion) AndAlso
+                   DenoiseModelService.SupportsFile(path) AndAlso
                    Not RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) AndAlso
                    Not RawDecodeService.HasMatchingModelDenoiseFile(path, adj.ModelDenoiseMethod())
         End Function
@@ -865,9 +865,6 @@ Namespace Services
                                                     Optional cancel As Threading.CancellationToken = Nothing)
             If adj Is Nothing OrElse Not adj.RawModelDenoise Then Return
             If Not RawPreviewService.IsSupportedRaw(path) Then Return
-            ' Eine Entwicklung, die an der RAW-Stufe vorbeigeht (eine CHDK-DNG in der Fassung 0), nimmt
-            ' kein Ergebnis aus ihr; dann gar nicht erst rechnen.
-            If adj.ChdkDevelopmentVersion < ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso RawDecodeService.IsChdkDngFile(path) Then Return
             If RawDecodeService.HasModelDenoised(path, adj.ModelDenoiseMethod()) Then Return
             ' Eine passende .fpdnz neben der RAW ersetzt das Modell, auch wenn es fehlt.
             If RawDecodeService.LoadModelDenoiseFile(path, adj.ModelDenoiseMethod()) Then Return
@@ -1195,7 +1192,7 @@ Namespace Services
         ''' <see cref="DecodeForRender"/>, das die Belichtung in die RAW-Stufe legt.</remarks>
         Friend Shared Function DecodeForAdjustments(path As String, adj As ImageAdjustments,
                                                     Optional developRaw As Boolean = True) As SKBitmap
-            ' Ein Negativ im Modell 1 entwickelt die RAW-Stufe linear (ImageAdjustments.NegativeDevelopsLinear);
+            ' Ein Negativ entwickelt die RAW-Stufe linear (ImageAdjustments.NegativeDevelopsLinear);
             ' die Belichtung gehoert beim Negativ ohnehin nicht in die RAW-Stufe.
             If adj IsNot Nothing AndAlso adj.NegativeDevelopsLinear() Then
                 Dim applied = 0.0
@@ -4245,7 +4242,7 @@ Namespace Services
             Dim lights = adj.LightSources
             Dim ambient = adj.LightAmbient
             Dim token = adj.LightDepthToken
-            ' Ein linear entwickeltes Quellbild (Filmnegativ im Modell 1) traegt keine Schulter.
+            ' Ein linear entwickeltes Quellbild (Filmnegativ) traegt keine Schulter.
             Dim knee = If(adj.SourceFollowsRawExposure AndAlso adj.KneeInSource <> RawDecodeService.LinearToneKnee,
                           adj.KneeInSource, 1.0)
             Return ReplaceBitmapOwned(source, PerformanceTraceService.Measure(
@@ -4361,10 +4358,10 @@ Namespace Services
                 ' bleiben Zellmittel, Dunstlicht und Karte im Zug liegen (ImageProcessorHazeState.vb).
                 Dim hazeInput = HazeInputKey(adj)
                 processed = RunDetailStage(session, processed, owned, "Pixel: Dunst",
-                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, adj.HazeModel, hazeInput),
+                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput),
                                               DehazeOnGpu(adj.Haze / 100.0F, hazeInput)),
-                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, adj.HazeModel, hazeInput),
-                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, adj.HazeModel))
+                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, hazeInput),
+                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F))
             End If
 
             If adj.NoiseReduction > 0 Then
@@ -4531,17 +4528,12 @@ Namespace Services
             ' das Ergebnis gekoernt, dahinter rechnet die Erweiterung das Korn mit (etwa beim Tonen).
             processed = ApplyExtensionStages(session, processed, owned, adj, ExtensionStages.BeforeGrain)
 
-            If adj.Grain > 0 AndAlso adj.GrainModel >= 1 Then
-                ' Fassung 1 (ImageAdjustments.GrainModel): weiches Korn am Bild, nach der Helligkeit.
+            If adj.Grain > 0 Then
+                ' Weiches Korn am Bild, nach der Helligkeit.
                 processed = RunDetailStage(session, processed, owned, "Pixel: Koernung",
                                            GrainFilmOnGpu(adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F),
                                            Function(s) ApplyGrainFilm(s, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F),
                                            Function(d) ApplyGrainFilmDeep(d, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F))
-            ElseIf adj.Grain > 0 Then
-                processed = RunDetailStage(session, processed, owned, "Pixel: Koernung",
-                                           GrainOnGpu(processed, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F),
-                                           Function(s) ApplyGrain(s, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F),
-                                           Function(d) ApplyGrainDeep(d, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F))
             End If
 
             processed = ApplyExtensionStages(session, processed, owned, adj, ExtensionStages.AfterGrain)

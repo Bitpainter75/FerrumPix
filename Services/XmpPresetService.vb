@@ -341,7 +341,7 @@ Namespace Services
                 adj.Grain = Clamp(d, 0, 100)
                 adj.GrainModel = ImageAdjustments.GrainModelAfter(previousGrain, adj.GrainModel, adj.Grain)
             End If
-            ' crs:GrainSize/GrainFrequency sind 0..100 wie unsere Regler; in Fassung 1 der Koernung
+            ' crs:GrainSize/GrainFrequency sind 0..100 wie unsere Regler; in der Koernung
             ' sind beide Regler auf diese Werte geeicht (ImageProcessor.GrainFilmPlanFor).
             If TryGetXmpDouble(values, "GrainSize", d) Then adj.GrainSize = Clamp(d, 0, 100)
             If TryGetXmpDouble(values, "GrainFrequency", d) Then adj.GrainFrequency = Clamp(d, 0, 100)

@@ -982,7 +982,7 @@ Namespace Services
         ''' <summary>Die PLUS-Seite des Farbrauschen-Reglers: faerbt das Bild ein, ohne es heller oder
         ''' dunkler zu machen. Pro Pixel wandern Rot und Blau gegenlaeufig, Gruen gleicht die Helligkeit
         ''' aus - das ist genau die Gegenrichtung zur Reduzierung (die Chroma glaettet und die Luma
-        ''' stehen laesst). Vom monochromen „Koernung" (ApplyGrain) unterscheidet es sich dadurch, dass
+        ''' stehen laesst). Vom monochromen „Koernung" (ApplyGrainFilm) unterscheidet es sich dadurch, dass
         ''' die Helligkeit unangetastet bleibt und nur die Farbe zappelt.
         ''' Der Zufall haengt allein an der Bildgroesse (wie ApplyAddNoise): derselbe Regler ergibt
         ''' zweimal dasselbe Bild, und die Vorschau flackert beim Ziehen nicht.</summary>
@@ -2397,16 +2397,15 @@ Namespace Services
         End Function
 
         ''' <summary>Dunst: positiv fuegt Dunst hinzu (<see cref="ApplyAddedHaze"/>), negativ entfernt
-        ''' ihn (<see cref="ApplyDehaze"/>). Beide wirken oertlich. <paramref name="hazeModel"/> ist
-        ''' die Fassung des Rezepts (ImageAdjustments.HazeModel), nur das Hinzufuegen kennt sie.
+        ''' ihn (<see cref="ApplyDehaze"/>). Beide wirken oertlich.
         ''' <paramref name="inputKey"/> nennt das Eingangsbild (HazeInputKey, ImageProcessorHazeState.vb),
         ''' Nothing rechnet alles neu.</summary>
-        Private Shared Function ApplyHaze(source As SKBitmap, amount As Single, hazeModel As Integer,
+        Private Shared Function ApplyHaze(source As SKBitmap, amount As Single,
                                           Optional inputKey As String = Nothing) As SKBitmap
             Dim strength = Clamp(amount, -1, 1)
             If Math.Abs(strength) <= 0.001F Then Return source
             If strength < 0 Then Return ApplyDehaze(source, -strength, inputKey)
-            Return ApplyAddedHaze(source, strength, hazeModel, inputKey)
+            Return ApplyAddedHaze(source, strength, inputKey)
         End Function
 
         ' ── Dunst hinzufuegen ──────────────────────────────────────────────────────────────────
@@ -2421,9 +2420,8 @@ Namespace Services
         ' Kanals der Bildpunkte, relativ zum Dunstlicht, im Minimum ueber 5 mal 5 Zellen (sonst
         ' laesen die Luecken in Gras oder Laub als klar) und weichgezeichnet ueber ein Zehntel der
         ' kurzen Kante, ergibt die Karte des hinzugefuegten Dunstes. Danach geht jeder Bildpunkt
-        ' ein Stueck zum Schleier, der die Helligkeit des Dunstlichts hat. Seine Farbe haengt an der
-        ' Fassung des Rezepts (ImageAdjustments.HazeModel): in Fassung 0 leicht kuehl getoent, in
-        ' Fassung 1 die Farbe des Dunstlichts als Median der dunstigsten 0,17 Prozent; die Referenz
+        ' ein Stueck zum Schleier, der die Helligkeit des Dunstlichts hat. Seine Farbe ist
+        ' die des Dunstlichts als Median der dunstigsten 0,17 Prozent; die Referenz
         ' folgt mit ihrem Schleier dem Dunstlicht (Reglereichung/ergebnisse/dunstfarbe.txt: dE00
         ' der Wirkung bei -100 im Median von 8,52 auf 7,45, an farbigem Dunstlicht von 9,98 auf 8,01).
         '
@@ -2434,7 +2432,7 @@ Namespace Services
         ' DNG-Konverter gesucht (Diagnostics/Reglereichung/dunst_modell.py): Abstand der Wirkung
         ' bei -100, -50, -25 von 15,9, 9,6, 5,5 auf rund 10,5, 5,1, 2,7.
         Private Const AddedHazeFloor As Double = 0.5
-        ''' Die Skala der Karte, ein Wert der Fassungen 0 und 1 und deshalb eine Konstante; die
+        ''' Die Skala der Karte, gehoert zum Aussehen des Dunstes und ist deshalb eine Konstante; die
         ''' Reglereichung verstellt sie nur ausdruecklich ueber <see cref="AddedHazeScaleOverride"/>
         ''' (Messschalter REGLER_DUNST_SKALA, ab Werk NaN).
         Private Const AddedHazeScaleValue As Double = 4.0
@@ -2452,27 +2450,21 @@ Namespace Services
         Private Const AddedHazePatch As Integer = 2
         Private Const AddedHazeBlurFraction As Double = 0.1
         Private Const AddedHazeGuideEpsilon As Double = 0.01
-        ' Fassung 0: der Schleier ist leicht kuehl, wie gestreutes Licht; je Kanal Rot, Gruen, Blau.
-        Private Shared ReadOnly AddedHazeTint As Double() = {0.96, 1.0, 1.03}
-        ' Die Farbe des Schleiers: 0 die feste Toenung AddedHazeTint (Fassung 0); 1 die Farbe des
-        ' gemessenen Dunstlichts als Mittel der dunstigsten 0,1 Prozent (DehazeAtmosphere), nur fuer
-        ' die Reglereichung; 2 dieselbe als Median der dunstigsten 0,17 Prozent
-        ' (AddedHazeMedianAtmosphere, Fassung 1). Das Mittel bleibt als Messvariante: eine kleine
+        ' Die Farbe des Schleiers: 1 die Farbe des gemessenen Dunstlichts als Mittel der dunstigsten
+        ' 0,1 Prozent (DehazeAtmosphere), nur fuer die Reglereichung; 2 dieselbe als Median der
+        ' dunstigsten 0,17 Prozent (AddedHazeMedianAtmosphere), so rechnet die Anwendung. Das Mittel bleibt als Messvariante: eine kleine
         ' helle farbige Flaeche zieht es (Lichterkette, Bluete), den Median nicht.
-        Private Const AddedHazeVeilFixedTint As Integer = 0
         Private Const AddedHazeVeilMean As Integer = 1
         Private Const AddedHazeVeilMedian As Integer = 2
         ''' Nur fuer die Reglereichung (Messschalter REGLER_DUNST_FARBE), in der Anwendung immer -1:
-        ''' -1 die Fassung des Rezepts entscheidet; 0, 1 oder 2 erzwingen die Farbe des Schleiers
-        ''' fuer jedes Rezept (siehe AddedHazeVeilFixedTint), damit sich beide Fassungen und das
-        ''' Mittel an denselben Stellungen messen lassen.
+        ''' 1 nimmt das Mittel statt des Medians, damit sich beide an denselben Stellungen messen lassen.
         Private Shared AddedHazeVeilOverride As Integer = -1
         ' Nur fuer den Median: Anteil der dunstigsten Zellen und Umgebung des dunkelsten
         ' Kanals als Anteil der langen Kante.
         Private Const AddedHazeMedianFraction As Double = 0.0017
         Private Const AddedHazeMedianPatchFraction As Double = 0.005
 
-        Private Shared Function ApplyAddedHaze(source As SKBitmap, amount As Single, hazeModel As Integer,
+        Private Shared Function ApplyAddedHaze(source As SKBitmap, amount As Single,
                                                inputKey As String) As SKBitmap
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(amount)))
             If strength <= 0.001 Then Return source
@@ -2490,14 +2482,14 @@ Namespace Services
                 If stride <> width * 4 Then Array.Clear(dstBuf, 0, sLen)
 
                 ' Alles bis zur Karte haengt nicht an der Staerke und bleibt fuer dasselbe Eingangsbild liegen.
-                Dim stateKey = HazeStateKey(inputKey, "+", hazeModel, onGpu:=False)
+                Dim stateKey = HazeStateKey(inputKey, "+", onGpu:=False)
                 Dim state = TakeHazeState(Of AddedHazeState)(stateKey)
                 If state Is Nothing Then
                     Dim cellsWide, cellsHigh As Integer
                     Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
                     Dim lowOwn As Double() = Nothing
                     HazeCellMeans(srcBuf, stride, ri, gi, bi, ai, width, height, cellsWide, cellsHigh, lowR, lowG, lowB, lowOwn)
-                    state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, cellsWide, cellsHigh, hazeModel)
+                    state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, cellsWide, cellsHigh)
                     RememberHazeState(stateKey, state)
                 End If
                 Dim lw = state.Width, lh = state.Height
@@ -2556,10 +2548,9 @@ Namespace Services
         ''' <summary>Die Karte des hinzugefuegten Dunstes auf der verkleinerten Kopie, dazu der Schleier
         ''' im Mischraum (je Kanal) und der Faktor aus der Helligkeit des Dunstlichts, mit dem die
         ''' Karte je Bildpunkt malgenommen wird. Eigene Funktion, weil der Weg ueber die Grafikkarte
-        ''' die Zellmittel dort bildet und hier weiterrechnet. <paramref name="hazeModel"/> ist die
-        ''' Fassung des Rezepts (ImageAdjustments.HazeModel) und waehlt die Farbe des Schleiers.</summary>
+        ''' die Zellmittel dort bildet und hier weiterrechnet.</summary>
         Friend Shared Function AddedHazeMap(lowR As Double(), lowG As Double(), lowB As Double(), lowOwn As Double(),
-                                            lw As Integer, lh As Integer, hazeModel As Integer, ByRef veil As Double(),
+                                            lw As Integer, lh As Integer, ByRef veil As Double(),
                                             ByRef lightFactor As Double) As Double()
             Dim count = lw * lh
             Dim atmR, atmG, atmB As Double
@@ -2587,34 +2578,24 @@ Namespace Services
             map = GuidedFilter(guide, map, lw, lh, 2, AddedHazeGuideEpsilon)
 
             Dim brightness = Math.Max(0.0001, (linR + linG + linB) / 3.0)
-            Dim veilColor = If(AddedHazeVeilOverride >= 0, AddedHazeVeilOverride,
-                               If(hazeModel >= 1, AddedHazeVeilMedian, AddedHazeVeilFixedTint))
-            If veilColor <> AddedHazeVeilFixedTint Then
-                ' Der Schleier in der Farbe des gemessenen Dunstlichts, auf die Helligkeit des
-                ' Dunstlichts (Mittel der dunstigsten 0,1 Prozent) gebracht.
-                Dim tone = If(veilColor = AddedHazeVeilMedian, AddedHazeMedianAtmosphere(lowR, lowG, lowB, lw, lh), New Double() {linR, linG, linB})
-                Dim toneScale = brightness / Math.Max(0.0001, (tone(0) + tone(1) + tone(2)) / 3.0)
-                Dim linearVeil(2) As Double
-                For c = 0 To 2
-                    linearVeil(c) = Math.Max(0.0001, tone(c)) * toneScale
-                Next
-                lightFactor = Math.Pow((linearVeil(0) + linearVeil(1) + linearVeil(2)) / 3.0, AddedHazeLight)
-                veil = New Double(2) {}
-                For c = 0 To 2
-                    veil(c) = Math.Pow(LinearToSrgb(Math.Min(1.0, linearVeil(c))), AddedHazePower)
-                Next
-                Return map
-            End If
-            Dim tintMean = (AddedHazeTint(0) + AddedHazeTint(1) + AddedHazeTint(2)) / 3.0
-            lightFactor = Math.Pow(brightness * tintMean, AddedHazeLight)
+            ' Der Schleier in der Farbe des gemessenen Dunstlichts, auf die Helligkeit des
+            ' Dunstlichts (Mittel der dunstigsten 0,1 Prozent) gebracht.
+            Dim tone = If(AddedHazeVeilOverride = AddedHazeVeilMean, New Double() {linR, linG, linB},
+                          AddedHazeMedianAtmosphere(lowR, lowG, lowB, lw, lh))
+            Dim toneScale = brightness / Math.Max(0.0001, (tone(0) + tone(1) + tone(2)) / 3.0)
+            Dim linearVeil(2) As Double
+            For c = 0 To 2
+                linearVeil(c) = Math.Max(0.0001, tone(c)) * toneScale
+            Next
+            lightFactor = Math.Pow((linearVeil(0) + linearVeil(1) + linearVeil(2)) / 3.0, AddedHazeLight)
             veil = New Double(2) {}
             For c = 0 To 2
-                veil(c) = Math.Pow(LinearToSrgb(Math.Min(1.0, brightness * AddedHazeTint(c))), AddedHazePower)
+                veil(c) = Math.Pow(LinearToSrgb(Math.Min(1.0, linearVeil(c))), AddedHazePower)
             Next
             Return map
         End Function
 
-        ''' <summary>Fuer den Schleier der Fassung 1 (AddedHazeVeilMedian): das Dunstlicht im Licht als
+        ''' <summary>Fuer den Schleier (AddedHazeVeilMedian): das Dunstlicht im Licht als
         ''' Median je Kanal der dunstigsten Zellen (hoechster dunkelster Kanal, erodiert ueber
         ''' AddedHazeMedianPatchFraction der langen Kante, Anteil AddedHazeMedianFraction).</summary>
         Private Shared Function AddedHazeMedianAtmosphere(lowR As Double(), lowG As Double(), lowB As Double(),
@@ -2762,7 +2743,7 @@ Namespace Services
 
                 ' 1. Verkleinerte Kopie als Flaechenmittel, Werte 0 bis 1.
                 '    Sie und alles, was nicht an der Staerke haengt, bleibt fuer dasselbe Eingangsbild liegen.
-                Dim stateKey = HazeStateKey(inputKey, "-", 0, onGpu:=False)
+                Dim stateKey = HazeStateKey(inputKey, "-", onGpu:=False)
                 Dim state = TakeHazeState(Of DehazeState)(stateKey)
                 If state Is Nothing Then
                     Dim cellsWide, cellsHigh As Integer
@@ -4803,203 +4784,7 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Körnung. Ohne Größe, Rauheit und Farbe (alle 0) das bisherige feine 1-px-Korn,
-        ''' bitgenau unverändert; sonst zellenweise gröber (Größe), optional fleckig (Rauheit) und
-        ''' optional farbig (Farbe).</summary>
-        Private Shared Function ApplyGrain(source As SKBitmap, amount As Single, Optional sizeAmount As Single = 0,
-                                           Optional freqAmount As Single = 0, Optional colorAmount As Single = 0) As SKBitmap
-            If sizeAmount <= 0 AndAlso freqAmount <= 0 AndAlso colorAmount <= 0 Then Return ApplyGrainFine(source, amount)
-            Return ApplyGrainTextured(source, amount, sizeAmount, freqAmount, colorAmount)
-        End Function
-
-        ''' <summary>Der Streuwert des Korns an einer Stelle, -1..1 - als reine Funktion von Ort und
-        ''' Startwert, nicht als Zug aus einem Strom.
-        '''
-        ''' <para>WARUM DAS DEN STROM ABLOEST: die Koernung war mit 345 ms die teuerste Stufe der
-        ''' ganzen Pixelkette, ein knappes Drittel (gemessen an 3840x2564).
-        ''' Sie stand ganz am Ende, also zahlte JEDER Regler sie mit - auch die
-        ''' Belichtung. Der Grund war nicht die Rechnung, sondern die Reihenfolge: ein
-        ''' <c>Random</c>-Strom laesst sich nicht vorspulen, also musste die Schleife seriell
-        ''' bleiben. Ein Ortshash haengt an gar nichts und laeuft zeilenparallel.</para>
-        '''
-        ''' <para>DER PREIS IST EIN ANDERES KORNMUSTER. Gleich stark und gleich fein, aber nicht
-        ''' dasselbe Korn wie vorher - gespeicherte Rezepte mit Koernung sehen danach anders aus.
-        ''' Bewusst so entschieden, siehe FALLEN_UND_ENTSCHEIDUNGEN.md.</para>
-        '''
-        ''' <para>Der Startwert kommt wie vorher aus der Bildgroesse, damit zwei verschiedene
-        ''' Groessen nicht dasselbe Muster tragen.</para></summary>
-        Private Shared Function GrainNoiseAt(index As Integer, seed As Integer) As Double
-            Dim h As ULong = (CULng(CUInt(index)) * 2654435761UL + CULng(CUInt(seed)) * 40503UL) And &HFFFFFFFFUL
-            h = ((h Xor (h >> 15)) * 2246822519UL) And &HFFFFFFFFUL
-            h = ((h Xor (h >> 13)) * 3266489917UL) And &HFFFFFFFFUL
-            h = h Xor (h >> 16)
-            Return CDbl(h) / 2147483647.5 - 1.0
-        End Function
-
-        ''' <summary>Streuwert einer Zelle je Kanal, -1..1. Bewusst KEIN Zug aus dem Streuwert der
-        ''' Körnung: der bleibt damit Bit für Bit unberührt, das Aufziehen des Farbreglers lässt das
-        ''' Kornmuster also stehen und ändert nur die Kanaldrift. Zweiter Grund ist der Speicher, ein
-        ''' zweites Feld in Bildgröße wären bei 45 Megapixeln drei Puffer zu je 360 MB.
-        ''' Gerechnet wird in ULong und nach jedem Schritt auf 32 Bit maskiert: VB prüft Überläufe,
-        ''' und die Zwischenwerte bleiben so unter ULong.MaxValue.</summary>
-        Private Shared Function CellChannelNoise(cellIndex As Integer, channel As Integer) As Double
-            Dim h As ULong = (CULng(cellIndex) * 2654435761UL + CULng(channel) * 2246822519UL) And &HFFFFFFFFUL
-            h = ((h Xor (h >> 15)) * 2246822519UL) And &HFFFFFFFFUL
-            h = ((h Xor (h >> 13)) * 3266489917UL) And &HFFFFFFFFUL
-            h = h Xor (h >> 16)
-            Return CDbl(h) / 2147483647.5 - 1.0
-        End Function
-
-        Private Shared Function ApplyGrainFine(source As SKBitmap, amount As Single) As SKBitmap
-            Dim strength = Clamp(amount, 0, 1)
-            If strength <= 0 Then Return source
-
-            Dim result = New SKBitmap(source.Width, source.Height, source.ColorType, source.AlphaType)
-            Dim srcBuf As Byte() = Nothing, dstBuf As Byte() = Nothing
-            Dim stride, ri, gi, bi, ai As Integer
-            Dim sLen = 0
-            Try
-            If Not TryRentRgbaLikeBuffer(source, srcBuf, sLen, stride, ri, gi, bi, ai) Then Return result
-            dstBuf = PlanePool(Of Byte).Rent(sLen)
-            If stride <> source.Width * 4 Then Array.Clear(dstBuf, 0, sLen)
-
-            Dim seed = source.Width * 397 Xor source.Height * 151
-            Dim amplitude = 8.0 + strength * 34.0
-            Dim w = source.Width, h = source.Height
-
-            ' Zeilenparallel: jede Zeile schreibt nur in ihre eigenen Bytes und liest sonst nichts,
-            ' was sich aendert. Der Streuwert kommt aus dem Ort (GrainNoiseAt), nicht aus einem
-            ' Strom - deshalb ist das Ergebnis unabhaengig von der Aufteilung.
-            ForEachRow(w, h,
-                Sub(y As Integer)
-                    Dim rowOffset = y * stride
-                    Dim rowBase = y * w
-                    For x As Integer = 0 To w - 1
-                        Dim o = rowOffset + x * 4
-                        Dim cr As Integer, cg As Integer, cb As Integer, a As Integer
-                        ReadUnpremultiplied(srcBuf, o, ri, gi, bi, ai, cr, cg, cb, a)
-                        Dim noise = GrainNoiseAt(rowBase + x, seed) * amplitude
-                        WritePremultiplied(dstBuf, o, ri, gi, bi, ai,
-                                           ClampToByte(cr + noise), ClampToByte(cg + noise), ClampToByte(cb + noise), a)
-                    Next
-                End Sub)
-
-            Runtime.InteropServices.Marshal.Copy(dstBuf, 0, result.GetPixels(), sLen)
-            Return result
-            Finally
-                ReturnPooledBuffer(srcBuf)
-                ReturnPooledBuffer(dstBuf)
-            End Try
-        End Function
-
-        ''' <summary>Gröberes/unregelmäßigeres Korn. Größe = Zellkantenlänge (Pixel einer Zelle teilen
-        ''' sich denselben Rauschwert). Frequenz = UNREGELMÄSSIGKEIT: eine grobe, niederfrequente
-        ''' Amplituden-Modulation, die das Korn fleckig macht (manche Bereiche stärker, manche schwächer)
-        ''' - sichtbar bei JEDER Größe, auch 0, und unabhängig von der Korn-Skala. BEWUSST SERIELL wie
-        ''' <see cref="ApplyGrainFine"/>: erst das Zellraster, dann das grobe Modulationsraster - der
-        ''' Zufallsstrom hängt an der Reihenfolge, damit Vorschau und Backen bitgleich bleiben.
-        ''' Farbe = wie weit die drei Kanäle auseinanderdriften: 0 legt denselben Wert auf R, G und B
-        ''' (monochromes Korn), höher mischt je Zelle eine eigene Kanalabweichung dazu und erzeugt
-        ''' farbige Speckles. Bei Größe 0 und Rauheit 0 rechnet diese Fassung bitgleich mit
-        ''' <see cref="ApplyGrainFine"/> (Zellkante 1, dieselbe Zugreihenfolge) - deshalb darf allein
-        ''' die Farbe hierher umlenken, ohne dass sich das Kornmuster ändert.</summary>
-        Private Shared Function ApplyGrainTextured(source As SKBitmap, amount As Single, sizeAmount As Single,
-                                                   freqAmount As Single, colorAmount As Single) As SKBitmap
-            Dim strength = Clamp(amount, 0, 1)
-            If strength <= 0 Then Return source
-
-            Dim result = New SKBitmap(source.Width, source.Height, source.ColorType, source.AlphaType)
-            Dim srcBuf As Byte() = Nothing, dstBuf As Byte() = Nothing
-            Dim stride, ri, gi, bi, ai As Integer
-            Dim sLen = 0
-            Try
-            If Not TryRentRgbaLikeBuffer(source, srcBuf, sLen, stride, ri, gi, bi, ai) Then Return result
-            dstBuf = PlanePool(Of Byte).Rent(sLen)
-            If stride <> source.Width * 4 Then Array.Clear(dstBuf, 0, sLen)
-
-            Dim w = source.Width, h = source.Height
-            Dim cell = 1 + CInt(Math.Round(Clamp(sizeAmount, 0, 1) * 5))   ' 1..6 px
-            Dim freq = Clamp(freqAmount, 0, 1)
-            Dim colorMix = CDbl(Clamp(colorAmount, 0, 1))
-            ' Mischen zweier unabhaengiger Gleichverteilungen mit (1-k) und k ergibt die Varianz
-            ' (1-k)^2 + k^2: ohne Gegenrechnung waere das Korn in der Reglermitte um rund 30 Prozent
-            ' schwaecher als an beiden Enden. Der Kehrwert der Wurzel haelt die Staerke konstant.
-            Dim colorNorm = If(colorMix <= 0, 1.0,
-                               1.0 / Math.Sqrt((1.0 - colorMix) * (1.0 - colorMix) + colorMix * colorMix))
-            Dim amplitude = 8.0 + strength * 34.0
-            Dim seed = w * 397 Xor h * 151
-
-            ' KEINE VORAB GEZOGENEN FELDER MEHR. Zell- und Modulationsrauschen kommen aus dem Ort
-            ' (GrainNoiseAt) statt aus einem Strom. Das kostet zweierlei nicht mehr:
-            '
-            ' Erstens die Reihenfolge - der Strom zwang die Schleife seriell, jetzt laeuft sie
-            ' zeilenparallel. Zweitens den Speicher: bei Korngroesse 0 ist die Zellkante 1, das
-            ' Zellfeld hatte also ein Element JE BILDPUNKT - bei 45 Megapixeln 360 MB, genau der
-            ' Posten, den der Kommentar an CellChannelNoise vermeiden wollte.
-            '
-            ' Das Kornmuster aendert sich dadurch einmalig, siehe GrainNoiseAt. Die Zusage
-            ' "Groesse 0 und Rauheit 0 rechnet bitgleich mit ApplyGrainFine" gilt weiterhin: dort
-            ' ist die Zellkante 1, der Zellindex also y*w+x - genau der Index, den die feine
-            ' Fassung benutzt.
-            Dim gridW = (w + cell - 1) \ cell
-
-            Const ModCell As Integer = 16
-            Dim modW = (w + ModCell - 1) \ ModCell
-
-            ForEachRow(w, h,
-                Sub(y As Integer)
-                    Dim rowOffset = y * stride
-                    Dim gy = y \ cell
-                    Dim my = y \ ModCell
-                    ' Die drei Kanalabweichungen gelten je ZELLE, nicht je Bildpunkt - sonst zerfiele
-                    ' ein grobes Korn farblich wieder in Einzelpunkte. Der Merker gilt jetzt JE ZEILE
-                    ' statt ueber die Zeilen hinweg; weil CellChannelNoise eine reine Funktion des
-                    ' Zellindex ist, kommen dabei dieselben Werte heraus.
-                    Dim lastCellIndex As Integer = -1
-                    Dim devR As Double = 0, devG As Double = 0, devB As Double = 0
-                    For x As Integer = 0 To w - 1
-                        Dim o = rowOffset + x * 4
-                        Dim cr As Integer, cg As Integer, cb As Integer, a As Integer
-                        ReadUnpremultiplied(srcBuf, o, ri, gi, bi, ai, cr, cg, cb, a)
-                        Dim cellIndex = gy * gridW + (x \ cell)
-                        Dim n = GrainNoiseAt(cellIndex, seed)
-                        Dim amp = amplitude
-                        If freq > 0 Then
-                            ' 0..1 -> -1..1, mit K=0.9 skaliert: Faktor in [1-0.9*freq, 1+0.9*freq], nie <= 0.
-                            ' Eigener Startwert, damit die Modulation nicht mit dem Korn gleichlaeuft.
-                            Dim m = GrainNoiseAt(my * modW + (x \ ModCell), seed Xor &H5BF03635)
-                            amp = amplitude * (1.0 + freq * m * 0.9)
-                        End If
-                        If colorMix <= 0 Then
-                            Dim noise = n * amp
-                            WritePremultiplied(dstBuf, o, ri, gi, bi, ai,
-                                               ClampToByte(cr + noise), ClampToByte(cg + noise), ClampToByte(cb + noise), a)
-                        Else
-                            If cellIndex <> lastCellIndex Then
-                                devR = CellChannelNoise(cellIndex, 1)
-                                devG = CellChannelNoise(cellIndex, 2)
-                                devB = CellChannelNoise(cellIndex, 3)
-                                lastCellIndex = cellIndex
-                            End If
-                            Dim mono = (1.0 - colorMix) * n
-                            Dim scale = amp * colorNorm
-                            WritePremultiplied(dstBuf, o, ri, gi, bi, ai,
-                                               ClampToByte(cr + (mono + colorMix * devR) * scale),
-                                               ClampToByte(cg + (mono + colorMix * devG) * scale),
-                                               ClampToByte(cb + (mono + colorMix * devB) * scale), a)
-                        End If
-                    Next
-                End Sub)
-
-            Runtime.InteropServices.Marshal.Copy(dstBuf, 0, result.GetPixels(), sLen)
-            Return result
-            Finally
-                ReturnPooledBuffer(srcBuf)
-                ReturnPooledBuffer(dstBuf)
-            End Try
-        End Function
-
-        ' ── Koernung, Fassung 1 (ImageAdjustments.GrainModel) ─────────────────────
+        ' ── Koernung ─────────────────────
         '
         ' EIN WEICHES RAUSCHFELD AM BILD statt harter Zellen in Bildpunkten. Je Feld ein Gitter von
         ' Zufallswerten (Summe dreier gleichverteilter Werte aus einem Ortshash, also fast eine
@@ -5110,7 +4895,7 @@ Namespace Services
 
         ''' <summary>Ein Gitterwert: drei gleichverteilte Zehn-Bit-Werte aus einem Ortshash, summiert und
         ''' auf eine Streuung von 1 gebracht (Bereich -3 bis 3). Indizes ab 0. Gerechnet in ULong und
-        ''' nach jedem Schritt auf 32 Bit maskiert, wie GrainNoiseAt: VB prueft Ueberlaeufe.</summary>
+        ''' nach jedem Schritt auf 32 Bit maskiert: VB prueft Ueberlaeufe.</summary>
         Friend Shared Function GrainFilmNode(i As Integer, j As Integer, seed As UInteger) As Single
             Dim h As ULong = (CULng(CUInt(i)) * 2654435761UL) And &HFFFFFFFFUL
             h = h Xor ((CULng(CUInt(j)) * 2246822519UL) And &HFFFFFFFFUL) Xor CULng(seed)
@@ -5288,7 +5073,7 @@ Namespace Services
             Return CSng(value + room * Math.Tanh(x))
         End Function
 
-        ''' <summary>Koernung in Fassung 1 auf dem 8-Bit-Bild, siehe oben.</summary>
+        ''' <summary>Koernung auf dem 8-Bit-Bild, siehe oben.</summary>
         Private Shared Function ApplyGrainFilm(source As SKBitmap, amount As Single, sizeAmount As Single,
                                                freqAmount As Single, colorAmount As Single) As SKBitmap
             If Clamp(amount, 0, 1) <= 0 Then Return source
@@ -5329,7 +5114,7 @@ Namespace Services
         End Function
 
         ''' <summary>Rauschen hinzufuegen. Von GetPixel/SetPixel auf Puffer umgestellt.
-        ''' Seriell aus demselben Grund wie ApplyGrain: der Zufallsstrom haengt an der Reihenfolge.</summary>
+        ''' Seriell: der Zufallsstrom haengt an der Reihenfolge.</summary>
         Private Shared Function ApplyAddNoise(source As SKBitmap, amount As Single) As SKBitmap
             Dim strength = Clamp(amount, 0, 1)
             If strength <= 0 Then Return source
@@ -5357,7 +5142,7 @@ Namespace Services
                         ReadUnpremultiplied(sourceBytes, o, ri, gi, bi, ai, cr, cg, cb, a)
                         ' Digitales Rauschen ist chromatisch: pro Kanal ein eigener Zufallswert, damit
                         ' farbige Sensor-Speckles entstehen. Das unterscheidet "Rauschen" klar von der
-                        ' monochromen "Koernung" (ApplyGrain), die denselben Wert auf alle Kanaele legt.
+                        ' monochromen "Koernung" (ApplyGrainFilm), die denselben Wert auf alle Kanaele legt.
                         Dim noiseR = (values(start + x * 3) * 2.0 - 1.0) * amplitude
                         Dim noiseG = (values(start + x * 3 + 1) * 2.0 - 1.0) * amplitude
                         Dim noiseB = (values(start + x * 3 + 2) * 2.0 - 1.0) * amplitude

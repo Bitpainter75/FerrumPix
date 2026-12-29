@@ -1052,8 +1052,8 @@ Namespace Services
         ''' Die Karte (wo Dunst liegt, wie hell das Dunstlicht ist) entsteht wie in der Vorschau
         ''' aus den Zellmitteln eines 8-Bit-Abbilds: sie ist eine Messung am Bild, und ueber ein
         ''' ganzes Feld gemittelt aendert die Tiefe daran nichts. Tief gerechnet wird, was danach
-        ''' je Bildpunkt geschieht. <paramref name="hazeModel"/> wie bei ApplyHaze.</summary>
-        Private Shared Function ApplyHazeDeep(deep As SKBitmap, amount As Single, hazeModel As Integer) As SKBitmap
+        ''' je Bildpunkt geschieht.</summary>
+        Private Shared Function ApplyHazeDeep(deep As SKBitmap, amount As Single) As SKBitmap
             Dim signed = Clamp(amount, -1, 1)
             If Math.Abs(signed) <= 0.001F Then Return Nothing
             Dim strength = Math.Abs(CDbl(signed))
@@ -1070,7 +1070,7 @@ Namespace Services
                 ' Dunst hinzufuegen, wie ApplyAddedHaze.
                 Dim veil As Double() = Nothing
                 Dim lightFactor As Double
-                Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel, veil, lightFactor)
+                Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, veil, lightFactor)
                 Dim amountPow = Math.Pow(strength, AddedHazeExponent)
                 Dim back = Function(u As Double) CSng(Math.Pow(Math.Max(0.0, Math.Min(1.0, u)), 1.0 / AddedHazePower) * 255.0)
                 Parallel.For(0, height,
@@ -1261,58 +1261,7 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Das Korn auf dem tiefen Bild, dieselbe Rechnung wie <see cref="ApplyGrain"/>:
-        ''' derselbe Streuwert je Zelle aus dem Ort (<see cref="GrainNoiseAt"/>), dieselbe Rauheit
-        ''' und dieselbe Farbigkeit. Ohne Groesse, Rauheit und Farbe ist die Zelle ein Bildpunkt,
-        ''' und es kommt das feine Korn heraus.</summary>
-        Private Shared Function ApplyGrainDeep(deep As SKBitmap, amount As Single, sizeAmount As Single,
-                                               freqAmount As Single, colorAmount As Single) As SKBitmap
-            Dim strength = Clamp(amount, 0, 1)
-            If strength <= 0 Then Return Nothing
-            Dim w = deep.Width, h = deep.Height
-            Dim premul = deep.AlphaType = SKAlphaType.Premul
-            Dim cell = 1 + CInt(Math.Round(Clamp(sizeAmount, 0, 1) * 5))
-            Dim freq = Clamp(freqAmount, 0, 1)
-            Dim colorMix = CDbl(Clamp(colorAmount, 0, 1))
-            Dim colorNorm = If(colorMix <= 0, 1.0,
-                               1.0 / Math.Sqrt((1.0 - colorMix) * (1.0 - colorMix) + colorMix * colorMix))
-            Dim amplitude = 8.0 + strength * 34.0
-            Dim seed = w * 397 Xor h * 151
-            Dim gridW = (w + cell - 1) \ cell
-            Const ModCell As Integer = 16
-            Dim modW = (w + ModCell - 1) \ ModCell
-
-            Return MapDeepRows(deep, True,
-                Sub(y, row)
-                    Dim gy = y \ cell
-                    Dim my = y \ ModCell
-                    For x = 0 To w - 1
-                        Dim o = x * 4
-                        Dim cr As Single, cg As Single, cb As Single, a As Integer
-                        ReadDeepUnpremultiplied(row, o, premul, cr, cg, cb, a)
-                        Dim cellIndex = gy * gridW + (x \ cell)
-                        Dim n = GrainNoiseAt(cellIndex, seed)
-                        Dim amp = amplitude
-                        If freq > 0 Then
-                            Dim m = GrainNoiseAt(my * modW + (x \ ModCell), seed Xor &H5BF03635)
-                            amp = amplitude * (1.0 + freq * m * 0.9)
-                        End If
-                        If colorMix <= 0 Then
-                            Dim noise = CSng(n * amp)
-                            WriteDeepPremultiplied(row, o, premul, cr + noise, cg + noise, cb + noise, a)
-                        Else
-                            Dim mono = (1.0 - colorMix) * n
-                            Dim scale = amp * colorNorm
-                            WriteDeepPremultiplied(row, o, premul,
-                                                   cr + CSng((mono + colorMix * CellChannelNoise(cellIndex, 1)) * scale),
-                                                   cg + CSng((mono + colorMix * CellChannelNoise(cellIndex, 2)) * scale),
-                                                   cb + CSng((mono + colorMix * CellChannelNoise(cellIndex, 3)) * scale), a)
-                        End If
-                    Next
-                End Sub)
-        End Function
-
-        ''' <summary>Das Korn in Fassung 1 auf dem tiefen Bild, dieselbe Rechnung wie
+        ''' <summary>Das Korn auf dem tiefen Bild, dieselbe Rechnung wie
         ''' <see cref="ApplyGrainFilm"/>: dieselben Felder (ForEachGrainFilmRow), dieselbe Glocke und
         ''' dieselbe Begrenzung, nur ohne Runden auf 8 Bit.</summary>
         Private Shared Function ApplyGrainFilmDeep(deep As SKBitmap, amount As Single, sizeAmount As Single,
