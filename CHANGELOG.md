@@ -83,6 +83,10 @@
 - **No outdated picture after a change to the picture itself.** If you changed a part of the picture while a mask layer
   was hidden and then showed the layer again, the editor could display the picture from before the change.
 
+- **Haze and clarity on an object stay as you set them.** Their effect depended on the size of the area around the object,
+  so it could change when you painted over the object, moved it past the edge of the picture or cropped the picture.
+  Edits you have already saved keep their look.
+
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
   as well.

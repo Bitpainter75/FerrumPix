@@ -2412,8 +2412,12 @@ Namespace Services
             Return ComputeAnnotationDirtyRect(sourceWidth, sourceHeight, pseudo, adj)
         End Function
 
+        ''' <summary>Der Bereich, den ein Objekt samt Effekten bemalt. <paramref name="insideImage"/>: auf das
+        ''' Bild begrenzt; sonst reicht er bei Formen, Text und Bildern so weit darueber hinaus wie das
+        ''' Objekt.</summary>
         Private Shared Function ComputeAnnotationDirtyRectCore(sourceWidth As Integer, sourceHeight As Integer, annotation As ImageAnnotation,
-                                                               Optional followGlyphs As Boolean = True) As SKRectI
+                                                               Optional followGlyphs As Boolean = True,
+                                                               Optional insideImage As Boolean = True) As SKRectI
             If annotation Is Nothing OrElse sourceWidth <= 0 OrElse sourceHeight <= 0 Then Return SKRectI.Empty
             Dim kind = If(annotation.Kind, "Text").Trim().ToLowerInvariant()
             If IsPaintKind(kind) Then
@@ -2557,7 +2561,8 @@ Namespace Services
 
             rect.Inflate(effectPad, effectPad)
             If HasWarp(annotation) Then rect = WarpedAnnotationBounds(annotation, frame, rect, sourceWidth, sourceHeight)
-            Return ClampRectToBitmap(InflateToRectI(rect, 0.0F), sourceWidth, sourceHeight)
+            Dim painted = InflateToRectI(rect, 0.0F)
+            Return If(insideImage, ClampRectToBitmap(painted, sourceWidth, sourceHeight), painted)
         End Function
 
         ''' <summary>Wohin eine VERZERRUNG das Rechteck eines Objekts traegt. Ohne sie blieb das Rechteck
@@ -4378,9 +4383,9 @@ Namespace Services
             ' laesst das Bild fuer die naechste dort liegen. Eine Stufe, die direkt auf `processed`
             ' rechnete, saehe dann einen veralteten Stand - deshalb keine Abkuerzung daran vorbei.
             If adj.Clarity <> 0 Then
-                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Klarheit", ClarityOnGpu(adj.Clarity / 100.0F),
-                                           Function(s) ApplyClarity(s, adj.Clarity / 100.0F),
-                                           Function(d) ApplyClarityDeep(d, adj.Clarity / 100.0F))
+                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Klarheit", ClarityOnGpu(adj.Clarity / 100.0F, fillArea.ShortEdge),
+                                           Function(s) ApplyClarity(s, adj.Clarity / 100.0F, fillArea.ShortEdge),
+                                           Function(d) ApplyClarityDeep(d, adj.Clarity / 100.0F, fillArea.ShortEdge))
             End If
             If adj.[Structure] <> 0 Then
                 processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Struktur", StructureOnGpu(adj.[Structure] / 100.0F),
@@ -4392,12 +4397,11 @@ Namespace Services
                 ' bleiben Zellmittel, Dunstlicht und Karte im Zug liegen (ImageProcessorHazeState.vb).
                 Dim hazeInput = HazeInputKey(adj)
                 ' Mit Transparenz schaetzt der Dunst nur aus dem, was deckt (ImageProcessorTransparentHaze.vb).
-                Dim hazeCovered = Not fillArea.IsEmpty
                 processed = RunDetailStage(session, processed, owned, "Pixel: Dunst",
-                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput, hazeCovered),
-                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput, hazeCovered)),
-                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, hazeInput, hazeCovered),
-                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, hazeCovered))
+                                           If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput, fillArea),
+                                              DehazeOnGpu(adj.Haze / 100.0F, hazeInput, fillArea)),
+                                           Function(s) ApplyHaze(s, adj.Haze / 100.0F, hazeInput, fillArea),
+                                           Function(d) ApplyHazeDeep(d, adj.Haze / 100.0F, fillArea))
             End If
 
             If adj.NoiseReduction > 0 Then
@@ -4420,12 +4424,15 @@ Namespace Services
                         If Not fillArea.IsEmpty Then
                             ' Das Rauschprofil misst nur, wo das Original deckt: die aufgefuellte Flaeche
                             ' ist glatt und zoege die Schwelle herunter.
+                            Dim whole = fillArea.OnOwnCrop().Bounds
                             processed = RunDetailStage(session, processed, owned, "Pixel: Rauschen (Fuehrung angepasst)",
                                                        AdaptiveGuidedOnFilledGpu(noiseAmount, noiseDetail, fillArea),
-                                                       Function(s) ApplyOnFilled(s, fillArea, Function(filled, original) ApplyMultiScaleGuidedNoiseReduction(
-                                                           filled, noiseAmount, noiseDetail, original)),
-                                                       Function(d) ApplyOnFilledDeep(d, fillArea, Function(filled, original) ApplyMultiScaleGuidedNoiseReductionDeep(
-                                                           filled, noiseAmount, noiseDetail, original)))
+                                                       Function(s) ApplyOnCrop(s, fillArea.Bounds, Function(c) ApplyOnFilled(
+                                                           c, whole, Function(filled, original) ApplyMultiScaleGuidedNoiseReduction(
+                                                               filled, noiseAmount, noiseDetail, original))),
+                                                       Function(d) ApplyOnCrop(d, fillArea.Bounds, Function(c) ApplyOnFilledDeep(
+                                                           c, whole, Function(filled, original) ApplyMultiScaleGuidedNoiseReductionDeep(
+                                                               filled, noiseAmount, noiseDetail, original))))
                         Else
                             processed = RunDetailStage(session, processed, owned, "Pixel: Rauschen (Fuehrung angepasst)",
                                                        GuidedNoiseReductionOnGpu(noiseAmount, noiseDetail, adaptive:=True, multiScale:=True),
@@ -4521,7 +4528,7 @@ Namespace Services
                                                               adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
                                                Function(s) ApplySharpness(s, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F, adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit),
                                                Function(d) ApplySharpnessDeep(d, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
-                                                                              adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit))
+                                                                              adj.SharpenMasking / 100.0F, adj.SharpenMethod, noiseLimit), onCrop:=False)
                 Else
                     ' Die Maske vor der Kette: auf der Karte als Textur des Eintrags, auf dem
                     ' Prozessor und im tiefen Bild als Ebene; ohne Schwelle keine.
@@ -4542,7 +4549,7 @@ Namespace Services
                                                    Return ApplySharpnessDeepWithMask(d, sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
                                                                                      adj.SharpenMasking / 100.0F, adj.SharpenMethod,
                                                                                      If(mask Is Nothing, 0.0F, limit), mask)
-                                               End Function)
+                                               End Function, onCrop:=False)
                 End If
             End If
 
