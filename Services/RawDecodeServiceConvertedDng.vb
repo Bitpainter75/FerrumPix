@@ -64,16 +64,16 @@ Namespace Services
                     Dim small = settings IsNot Nothing AndAlso settings.Length > CanonSRawQualityIndex AndAlso settings(CanonSRawQualityIndex) <> 0L
                     Return If(priority >= 1, 1.0, 0.0) +
                            If(small, 0.0, CanonWhiteLevelStopsFor(path, ifd0, CanonNormalWhiteLevelFromWords(UShortArray(maker.Integers(CanonColorDataTag))))) +
-                           IsoStepStops(path, ifd0, CaptureIso(directories), priority)
+                           If(small, 0.0, IsoStepStops(path, ifd0, CaptureIso(directories), priority, converted:=True))
                 Case ".pef"
                     If maker Is Nothing Then Return 0.0
                     Return If(PentaxHighlightCorrection(maker.Integers(PentaxDynamicRangeExpansionTag)) = 1, 1.0, 0.0) +
-                           IsoStepStops(path, ifd0, CaptureIso(directories))
+                           IsoStepStops(path, ifd0, CaptureIso(directories), converted:=True)
                 Case ".nef", ".nrw"
                     If maker Is Nothing Then Return 0.0
-                    Return -NikonLowIsoStops(ByteArray(maker.Integers(NikonIsoInfoTag))) + IsoStepStops(path, ifd0, CaptureIso(directories))
+                    Return -NikonLowIsoStops(ByteArray(maker.Integers(NikonIsoInfoTag))) + IsoStepStops(path, ifd0, CaptureIso(directories), converted:=True)
                 Case ".srw"
-                    Return IsoStepStops(path, ifd0, CaptureIso(directories))
+                    Return IsoStepStops(path, ifd0, CaptureIso(directories), converted:=True)
                 Case ".arw"
                     Return SonyFileStops(model,
                                          ByteArray(maker?.Integers(SonyTag9416)),

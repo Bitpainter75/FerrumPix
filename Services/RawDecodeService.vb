@@ -6475,7 +6475,7 @@ Namespace Services
                     ' tieferen Weisspegel (60D und 550D bei ISO 200: Adobe +0,66, eine Stufe ueber den
                     ' -0,34 der Aufnahmen mit demselben Pegel).
                     stops = If(priority >= 1, 1.0, 0.0) + CanonFileWhiteLevelStops(path, canon, ifd0Canon) +
-                            IsoStepStops(path, ifd0Canon, CaptureIso(verzeichnisse), priority)
+                            If(IsCanonSmallRaw(canon), 0.0, IsoStepStops(path, ifd0Canon, CaptureIso(verzeichnisse), priority))
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6504,7 +6504,8 @@ Namespace Services
                     stops = SonyFileStops(ifd0Arw?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel),
                                           ByteArray(sony?.GetObject(SonyTag9416)),
                                           ByteArray(sony?.GetObject(SonyTag9405)),
-                                          ByteArray(sony?.GetObject(SonyTag2010)), verzeichnisse)
+                                          ByteArray(sony?.GetObject(SonyTag2010)), verzeichnisse) +
+                            IsoStepStops(path, ifd0Arw, CaptureIso(verzeichnisse))
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock
@@ -6852,10 +6853,15 @@ Namespace Services
         Private Shared Function CanonFileWhiteLevelStops(path As String,
                                                          canon As MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory,
                                                          ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory) As Double
-            Dim quality As Integer
-            If canon IsNot Nothing AndAlso MetadataExtractor.DirectoryExtensions.TryGetInt32(canon, CanonSRawQualityTag, quality) AndAlso
-               quality <> 0 Then Return 0.0
+            If IsCanonSmallRaw(canon) Then Return 0.0
             Return CanonWhiteLevelStopsFor(path, ifd0, CanonNormalWhiteLevel(path))
+        End Function
+
+        ''' <summary>Ist es eine sRAW oder mRAW? Bei ihr gelten weder Weisspegel noch ISO-Stufe: ihr
+        ''' Weisspunkt je Modell gleicht beides schon aus (RawDecodeServiceCanonSmallRaw.vb).</summary>
+        Private Shared Function IsCanonSmallRaw(canon As MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory) As Boolean
+            Dim quality As Integer
+            Return canon IsNot Nothing AndAlso MetadataExtractor.DirectoryExtensions.TryGetInt32(canon, CanonSRawQualityTag, quality) AndAlso quality <> 0
         End Function
 
         ''' <summary>Die Stufe zu einem schon gelesenen Weisspegel, gegen den Bezug des Modells.</summary>
@@ -6889,21 +6895,28 @@ Namespace Services
         ''' <para>MIT CANONS TONWERTPRIORITAET (<paramref name="priority"/> ab 1) zaehlt die halbe ISO. Die
         ''' Kamera nimmt eine Stufe knapper auf, als sie angibt, und das Referenzprogramm schaltet dort eine
         ''' Stufe spaeter: R5 Mark II bei 800 statt 400, RP bei 12800 statt 6400 (Kopien mit geaenderter
-        ''' EXIF-ISO). Pentax' Lichterkorrektur verschiebt die Schwelle nicht (KP, ebenso gemessen).</para></summary>
+        ''' EXIF-ISO). Pentax' Lichterkorrektur verschiebt die Schwelle nicht (KP, ebenso gemessen).</para>
+        '''
+        ''' <para>EOS 40D UND A7R IV gleichen hier aus, dass ihr WEISSPUNKT mit der ISO springt, unserer oder
+        ''' der des Referenzprogramms. Der Weisspunkt selbst bleibt: die 40D klemmt bei ISO 100 und 200 bei
+        ''' 13825 und bei ISO 400 bei 16224, beides steht richtig da, und ein tieferer schnitte Zeichnung
+        ''' ab. Eine umgewandelte DNG bringt den Weisspunkt des Referenzprogramms schon mit; wo das etwas
+        ''' aendert, gelten fuer sie (<paramref name="converted"/>) eigene Stufen.</para></summary>
         Private Shared Function IsoStepStops(path As String,
                                              ifd0 As MetadataExtractor.Formats.Exif.ExifIfd0Directory,
                                              iso As Integer,
-                                             Optional priority As Integer = 0) As Double
+                                             Optional priority As Integer = 0,
+                                             Optional converted As Boolean = False) As Double
             If iso <= 0 Then Return 0.0
             Dim effectiveIso = If(priority >= 1, iso / 2.0, CDbl(iso))
             Dim facts = ReadFileMetadata(path)
             If facts IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(facts.NormalizedModel) Then
-                Return CameraBaselineTable.IsoExposureStepFor(facts.NormalizedMake, facts.NormalizedModel, effectiveIso)
+                Return CameraBaselineTable.IsoExposureStepFor(facts.NormalizedMake, facts.NormalizedModel, effectiveIso, converted)
             End If
             If ifd0 Is Nothing Then Return 0.0
             Return CameraBaselineTable.IsoExposureStepFor(
                 ifd0.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagMake),
-                ifd0.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel), effectiveIso)
+                ifd0.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel), effectiveIso, converted)
         End Function
 
         ''' <summary>FocalPlaneDiagonal (0x0103) im Verzeichnis Equipment des Olympus-Herstellerblocks,
