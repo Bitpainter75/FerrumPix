@@ -6374,12 +6374,7 @@ Namespace Services
         End Sub
 
         Private Shared Sub ClearBaseCacheLocked()
-            If _preMaskBitmap IsNot Nothing AndAlso Not Object.ReferenceEquals(_preMaskBitmap, _baseCacheBitmap) Then _preMaskBitmap.Dispose()
-            _preMaskBitmap = Nothing
-            _preMaskKey = Nothing
-            _toneCacheBitmap?.Dispose()
-            _toneCacheBitmap = Nothing
-            _toneCacheKey = Nothing
+            DropStatesBeforeMasksLocked()
             ClearColorNoiseStates()
             ' Schwelle und Maske vor der Kette leben so lange wie der Stand des Farbrauschens.
             ClearNoiseBeforeChainCache()
@@ -6422,8 +6417,25 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Entsorgt den Tonstand und den Stand vor den Masken; gerufen unter _baseCacheLock.</summary>
+        Private Shared Sub DropStatesBeforeMasksLocked()
+            If _preMaskBitmap IsNot Nothing AndAlso Not Object.ReferenceEquals(_preMaskBitmap, _baseCacheBitmap) Then _preMaskBitmap.Dispose()
+            _preMaskBitmap = Nothing
+            _preMaskKey = Nothing
+            _toneCacheBitmap?.Dispose()
+            _toneCacheBitmap = Nothing
+            _toneCacheKey = Nothing
+        End Sub
+
         Private Shared Function GetOrComputeBaseWithLayerKeyLocked(source As SKBitmap, adj As ImageAdjustments, key As String,
                                                                    stamp As Long, sameSource As Boolean, preKey As String) As SKBitmap
+            ' DIE QUELLE IST EINE ANDERE ODER TRAEGT ANDERE BILDPUNKTE: der Tonstand und der Stand vor den
+            ' Masken gelten nicht mehr und gehen sofort weg. Nur der Basis-Cache fuehrt Quelle und
+            ' Stempel mit; blieben die beiden liegen, wenn dieser Lauf sie nicht ersetzt (Tonstand auf
+            ' der Karte, keine wirkende Ebene), hielte der naechste Lauf mit ihrem Rezept sie fuer
+            ' gueltig und zeigte das Bild von vor der Aenderung.
+            If Not sameSource Then DropStatesBeforeMasksLocked()
+
             Dim preMask As SKBitmap = Nothing
             Dim preMaskIsCached = False
             If sameSource AndAlso _preMaskBitmap IsNot Nothing AndAlso
