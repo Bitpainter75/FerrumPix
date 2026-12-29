@@ -67,6 +67,10 @@
   highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which
   become noticeably brighter. Your files stay as they are until you save them again.
 
+- **The graphics card is tested more thoroughly.** Before FerrumPix edits pictures on your graphics card, it now compares
+  more tools with the processor, among them structure, haze and grain, always the way new edits use them. If the card
+  gets one of them wrong, the processor does the work.
+
 - **The comparison shows the reference shot you choose.** When you pick another reference shot for HDR or a focus stack,
   it now also appears on the left of the comparison. Click any other shot in the list to compare that one instead.
 

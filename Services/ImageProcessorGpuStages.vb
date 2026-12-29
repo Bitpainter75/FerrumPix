@@ -63,6 +63,8 @@ Namespace Services
                 If source Is Nothing Then Return Nothing
                 If source.ColorType <> SKColorType.Bgra8888 AndAlso source.ColorType <> SKColorType.Rgba8888 Then Return Nothing
                 If source.AlphaType = SKAlphaType.Unpremul Then Return Nothing
+                ' Die Selbstpruefung rechnet ihre kleine Flaeche auf der Karte, bevor deren Ergebnis feststeht.
+                If _stageCheckOnThisThread IsNot Nothing Then Return New GpuDetailSession(raster:=False)
                 If DetailStageShadersOnRaster Then Return New GpuDetailSession(raster:=True)
                 If Not GpuImageService.Enabled OrElse _gpuForcedOffOnThisThread Then Return Nothing
                 If Not WorthGpu(source) Then Return Nothing
@@ -98,6 +100,15 @@ Namespace Services
             ''' auf dem Prozessor, falls das Bild noch nicht oben liegt. False, wenn die Karte
             ''' scheitert; das Bild liegt dann unveraendert da, wo es vorher lag.</summary>
             Public Function TryApply(current As SKBitmap, stage As Func(Of GRContext, SKImage, SKSurface)) As Boolean
+                Dim stageCheck = _stageCheckOnThisThread
+                If stageCheck Is Nothing Then Return TryApplyCore(current, stage)
+                If stageCheck.StageFails Then stage = Function(gr, image) Nothing
+                Dim ran = TryApplyCore(current, stage)
+                If ran Then stageCheck.StagesRun += 1 Else stageCheck.Failed = True
+                Return ran
+            End Function
+
+            Private Function TryApplyCore(current As SKBitmap, stage As Func(Of GRContext, SKImage, SKSurface)) As Boolean
                 ' Liegt das Ergebnis der Punktkette noch auf der Karte und ist es genau dieses Bild,
                 ' wird es uebernommen statt hochgeladen (auf dem rufenden Faden geholt, die Ablage
                 ' gilt je Faden).
@@ -284,7 +295,10 @@ Namespace Services
                 ' gilt sie als verloren, die Sitzung fasst sie nicht noch einmal an.
                 ' Ein leeres oder schwarzes Ergebnis gilt als verloren: der Aufrufer rechnet die
                 ' Stufen dann auf dem Prozessor nach (BringDetailSessionHome).
-                If result IsNot Nothing AndAlso Not AcceptGpuResult(JudgeGpuResult(_uploadSample, result), "Umgebungsstufen") Then
+                ' In der Selbstpruefung urteilt ihr Vergleich: ein schwarzes Bild soll dort als Abweichung zaehlen.
+                If _stageCheckOnThisThread IsNot Nothing Then
+                    If result Is Nothing Then _stageCheckOnThisThread.Failed = True
+                ElseIf result IsNot Nothing AndAlso Not AcceptGpuResult(JudgeGpuResult(_uploadSample, result), "Umgebungsstufen") Then
                     result.Dispose()
                     result = Nothing
                 End If
@@ -1432,6 +1446,7 @@ half4 main(float2 p) {
         ''' <summary>ApplyStructure ueber ApplyLocalContrast: Weichzeichnung wie die
         ''' Rauschminderung mit 0,45, dann die Differenz verstaerkt zurueck.</summary>
         Private Shared Function StructureOnGpu(amount As Single) As Func(Of GRContext, SKImage, SKSurface)
+            If Not GpuStageAllowed(GpuStageStructure) Then Return Nothing
             Dim factor = Clamp(amount, -1, 1) * 2.4F
             Dim sigma = 0.25F + Clamp(3.6F / 8.0F, 0, 1) * 2.2F
             Return Function(gr, image)
@@ -2789,7 +2804,7 @@ float3 keepLuminanceOf(float3 src, float3 roots, float smoothed) {
         ''' (Kastenmittel mit Radius 1 bis 64, Rand fortgesetzt) zerlegt und je Stufe geschrumpft.
         ''' Entmultipliziert wird mit derselben gemessenen Tabelle wie dort.</summary>
         Private Shared Function MultiScaleDenoiseOnGpu(strength As Single, coarse As Single) As Func(Of GRContext, SKImage, SKSurface)
-            If strength <= 0.001F Then Return Nothing
+            If strength <= 0.001F OrElse Not GpuStageAllowed(GpuStageColorBlotches) Then Return Nothing
             Dim steps = Math.Max(3, Math.Min(7, CInt(Math.Round(3.0 + coarse * 4.0))))
             Dim threshold = 1.0F + 19.0F * CSng(Math.Pow(strength, 1.5))
             Return Function(gr, image)
@@ -3116,7 +3131,7 @@ float noiseValue(half2 t) {
         Private Shared Function GrainFilmOnGpu(amount As Single, sizeAmount As Single, freqAmount As Single,
                                                colorAmount As Single,
                                                Optional fields As Func(Of NoiseFieldStore) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
-            If Clamp(amount, 0, 1) <= 0 Then Return Nothing
+            If Clamp(amount, 0, 1) <= 0 OrElse Not GpuStageAllowed(GpuStageGrain) Then Return Nothing
             Return Function(gr, image)
                        Dim w = image.Width, h = image.Height
                        Dim store = If(fields Is Nothing, _noiseFields, fields())
@@ -3564,7 +3579,7 @@ half4 main(float2 p) {
         Private Shared Function HazeOnGpu(amount As Single,
                                           Optional inputKey As String = Nothing, Optional covered As Boolean = False) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(amount, -1, 1))))
-            If strength <= 0.001 Then Return Nothing
+            If strength <= 0.001 OrElse Not GpuStageAllowed(GpuStageHaze) Then Return Nothing
             Dim stateKey = HazeStateKey(inputKey, "+", onGpu:=True)
             Return Function(gr, image)
                        Dim cells = HazeCellGrid(image.Width, image.Height)
@@ -3734,7 +3749,7 @@ half4 main(float2 p) {
                                                maskingAmount As Single, method As SharpenMethod,
                                                Optional noiseLimit As Single = 0,
                                                Optional noiseMask As Func(Of GRContext, SKImage) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
-            If Not GpuStageAllowed(GpuStageSharpness) Then Return Nothing
+            If Not GpuStageAllowed(If(method = SharpenMethod.Deconvolution, GpuStageDeconvolution, GpuStageSharpness)) Then Return Nothing
             If method = SharpenMethod.Deconvolution Then Return DeconvolutionOnGpu(amount, radiusAmount, detailAmount, maskingAmount, noiseLimit, noiseMask)
             If method = SharpenMethod.HighPass Then Return HighPassOnGpu(amount, radiusAmount, maskingAmount)
             Dim p = SharpenParameters(amount, radiusAmount, detailAmount)
