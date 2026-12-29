@@ -5904,9 +5904,27 @@ Namespace Services
         ''' <summary>DNG-Feld ProfileGainTableMap2 (DNG 1.7), die neuere Fassung der Karte.</summary>
         Private Const ProfileGainTableMap2Tag As Integer = 52544
 
+        ''' <summary>Sind das Sensorwerte aus der Kamera-App eines Samsung-Telefons: lineares Kameralicht
+        ''' ohne Helligkeitskarte? Erkannt am Hersteller UND an drei Kanaelen mit 12 Bit und dem Weiss
+        ''' 4095 im Vollbild. So stehen Werte da, wie der Sensor sie liefert; ein tonwertkorrigiertes
+        ''' oder von einem Umwandler geschriebenes LinearRaw hat 8 oder 16 Bit, Expert RAW 14 oder 16. Im
+        ''' Bestand trifft es genau die vier Dateien dieser Art (Diagnostics/LineareDng).</summary>
+        Private Shared Function IsSamsungSensorDng(directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
+            Dim ifd0 = directories.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().FirstOrDefault()
+            Dim make = If(ifd0?.GetDescription(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagMake), "").Trim()
+            If Not String.Equals(make, "samsung", StringComparison.OrdinalIgnoreCase) Then Return False
+            Dim raw = LinearRawDirectory(directories)
+            If raw Is Nothing Then Return False
+            Dim bits = DngNumbers(raw.GetObject(MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagBitsPerSample))
+            Dim white = DngNumbers(raw.GetObject(DngWhiteLevelTag))
+            Return bits IsNot Nothing AndAlso bits.Length = 3 AndAlso bits.All(Function(v) v = 12.0) AndAlso
+                   white IsNot Nothing AndAlso white.Length = 3 AndAlso white.All(Function(v) v = 4095.0)
+        End Function
+
         ''' <summary>Hat ein Telefon diese DNG geschrieben, als lineares, schon demosaikiertes
-        ''' Kameralicht (Samsung Expert RAW, Apple ProRAW)? Erkannt am Vollbild LinearRaw UND der
-        ''' Helligkeitskarte des Telefons (ProfileGainTableMap). Die Karte ist das Merkmal, das solche
+        ''' Kameralicht (Samsung, Apple ProRAW)? Erkannt am Vollbild LinearRaw UND der
+        ''' Helligkeitskarte des Telefons (ProfileGainTableMap), ohne Karte an den Sensorwerten
+        ''' (<see cref="IsSamsungSensorDng"/>). Die Karte ist das Merkmal, das solche
         ''' Dateien von einem LinearRaw trennt, das schon ein tonwertkorrigiertes Bild ist
         ''' (<see cref="IsFinishedRgb"/>); gerechnet wird sie nicht, auch das Referenzprogramm wendet
         ''' sie nicht an.
@@ -5917,9 +5935,10 @@ Namespace Services
         ''' die Basisstufe laeuft. Fuer beides fehlt eine Datei zum Messen.</para></summary>
         Private Shared Function IsPhoneDng(path As String, directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
             If directories Is Nothing Then Return False
-            If Not directories.OfType(Of MetadataExtractor.Formats.Exif.ExifDirectoryBase)().
-                   Any(Function(d) d.ContainsTag(ProfileGainTableMapTag) OrElse d.ContainsTag(ProfileGainTableMap2Tag)) Then Return False
             If MainImageInterpretation(directories) <> LinearRawInterpretation Then Return False
+            If Not directories.OfType(Of MetadataExtractor.Formats.Exif.ExifDirectoryBase)().
+                   Any(Function(d) d.ContainsTag(ProfileGainTableMapTag) OrElse d.ContainsTag(ProfileGainTableMap2Tag)) AndAlso
+               Not IsSamsungSensorDng(directories) Then Return False
             If directories.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().
                    Any(Function(d) d.ContainsTag(OriginalRawFileNameTag)) Then Return False
             Return Not DngJxlRawService.HasJxlRawData(path)
@@ -6056,7 +6075,7 @@ Namespace Services
                 ' behaelt den alten Weg.
                 If chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsPhoneDng(path, directories) Then
                     DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
-                        $"{IO.Path.GetFileName(path)}: Telefon-DNG (LinearRaw mit ProfileGainTableMap) in Fassung {chdkVersion}, laeuft durch die Basisstufe")
+                        $"{IO.Path.GetFileName(path)}: Telefon-DNG in Fassung {chdkVersion}, laeuft durch die Basisstufe")
                     Return False
                 End If
 

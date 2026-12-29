@@ -241,6 +241,9 @@
   files. They now look like the original RAW file, with correct colors too, and HDR pictures, focus stacks and panoramas
   made from them do as well. Edited pictures look the same as before.
 
+- **RAW pictures from the camera app of Samsung phones are no longer too dark.** This applies to DNG files made without
+  *Expert RAW*. Edited pictures look the same as before.
+
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.
