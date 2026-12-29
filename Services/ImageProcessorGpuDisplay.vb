@@ -897,10 +897,8 @@ Namespace Services
             If adj.Grain > 0 Then
                 If noiseFields Is Nothing Then
                     If failed Is Nothing Then failed = "Koernung: Rauschfelder des Kontexts fehlen"
-                ElseIf adj.GrainModel >= 1 Then
-                    addStage("Koernung", GrainFilmOnGpu(adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F, noiseFields))
                 Else
-                    addStage("Koernung", GrainOnGpu(base, adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F, noiseFields))
+                    addStage("Koernung", GrainFilmOnGpu(adj.Grain / 100.0F, adj.GrainSize / 100.0F, adj.GrainFrequency / 100.0F, adj.GrainColor / 100.0F, noiseFields))
                 End If
             End If
             If adj.AddNoise < 0 Then addStage("Rauschen hinzufuegen", NoiseReductionOnGpu(-adj.AddNoise / 100.0F))

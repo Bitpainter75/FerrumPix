@@ -1823,7 +1823,7 @@ half4 main(float2 p) {
         Private Shared Function DehazeOnGpu(amount As Single, Optional inputKey As String = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(-amount, 0, 1))))
             If strength <= 0.001 Then Return Nothing
-            Dim stateKey = HazeStateKey(inputKey, "-", 0, onGpu:=True)
+            Dim stateKey = HazeStateKey(inputKey, "-", onGpu:=True)
             Return Function(gr, image)
                        Dim cells = HazeCellGrid(image.Width, image.Height)
                        Dim lw = cells.Width, lh = cells.Height
@@ -2970,7 +2970,7 @@ half4 main(float2 p) {
         ' ── Koernung, Rauschen hinzufuegen, Farbflecken ──────────────────────────
         '
         ' Alle drei ziehen ihren Zufall nur aus der Bildgroesse: die Koernung aus einem Ortshash
-        ' (GrainNoiseAt), die beiden anderen aus System.Random mit festem Startwert. Skias
+        ' (GrainFilmNode), die beiden anderen aus System.Random mit festem Startwert. Skias
         ' Laufzeit-Shader erlauben weder Bitoperationen noch vorzeichenlose Ganzzahlen (gemessen),
         ' der Hash laesst sich dort also nicht rechnen, der Zufallsstrom ohnehin nicht. Die Felder
         ' entstehen deshalb einmal auf dem Prozessor, genau wie dort, und bleiben als Textur auf der
@@ -3115,104 +3115,7 @@ float noiseValue(half2 t) {
 }
 "
 
-        ''' <summary>ApplyGrain, fein und strukturiert. Das Zellfeld traegt je Zelle den Kornwert und,
-        ''' mit Farbe, die drei Kanalabweichungen; die Rauheit hat ein eigenes Feld je 16er-Zelle.</summary>
-        Private Shared Function GrainOnGpu(source As SKBitmap, amount As Single, sizeAmount As Single,
-                                           freqAmount As Single, colorAmount As Single,
-                                           Optional fields As Func(Of NoiseFieldStore) = Nothing) As Func(Of GRContext, SKImage, SKSurface)
-            Dim strength = Clamp(amount, 0, 1)
-            If strength <= 0 Then Return Nothing
-            Dim textured = Not (sizeAmount <= 0 AndAlso freqAmount <= 0 AndAlso colorAmount <= 0)
-            Dim cell = If(textured, 1 + CInt(Math.Round(Clamp(sizeAmount, 0, 1) * 5)), 1)
-            Dim freq = If(textured, Clamp(freqAmount, 0, 1), 0.0F)
-            Dim colorMix = If(textured, CDbl(Clamp(colorAmount, 0, 1)), 0.0)
-            Dim colorNorm = If(colorMix <= 0, 1.0,
-                               1.0 / Math.Sqrt((1.0 - colorMix) * (1.0 - colorMix) + colorMix * colorMix))
-            Dim amplitude = 8.0 + strength * 34.0
-            Return Function(gr, image)
-                       Dim w = image.Width, h = image.Height
-                       Dim store = If(fields Is Nothing, _noiseFields, fields())
-                       Dim seed = w * 397 Xor h * 151
-                       Dim gridW = (w + cell - 1) \ cell, gridH = (h + cell - 1) \ cell
-                       Const ModCell As Integer = 16
-                       Dim modW = (w + ModCell - 1) \ ModCell, modH = (h + ModCell - 1) \ ModCell
-                       Dim cells = store.TextureFor(gr, "Koernung Zellen", $"{w}x{h}:{cell}",
-                           Function() NoisePairImage(gridW, gridH,
-                               Sub(gy, first, second)
-                                   For gx = 0 To gridW - 1
-                                       Dim index = gy * gridW + gx
-                                       first(gx) = GrainNoiseAt(index, seed)
-                                       second(gx) = CellChannelNoise(index, 1)
-                                   Next
-                               End Sub))
-                       Dim colors = If(colorMix <= 0, cells, store.TextureFor(gr, "Koernung Farbe", $"{w}x{h}:{cell}",
-                           Function() NoisePairImage(gridW, gridH,
-                               Sub(gy, first, second)
-                                   For gx = 0 To gridW - 1
-                                       Dim index = gy * gridW + gx
-                                       first(gx) = CellChannelNoise(index, 2)
-                                       second(gx) = CellChannelNoise(index, 3)
-                                   Next
-                               End Sub)))
-                       Dim modulation = If(freq <= 0, cells, store.TextureFor(gr, "Koernung Rauheit", $"{w}x{h}",
-                           Function() NoisePairImage(modW, modH,
-                               Sub(my, first, second)
-                                   For mx = 0 To modW - 1
-                                       first(mx) = GrainNoiseAt(my * modW + mx, seed Xor &H5BF03635)
-                                   Next
-                               End Sub)))
-                       If cells Is Nothing OrElse colors Is Nothing OrElse modulation Is Nothing Then Return Nothing
-                       Dim effect = StageEffect("Koernung", NoiseFieldCommon & GrainShader)
-                       Dim u = New SKRuntimeEffectUniforms(effect)
-                       u("cell") = CSng(cell)
-                       u("amplitude") = CSng(amplitude)
-                       u("freq") = freq
-                       u("colorMix") = CSng(colorMix)
-                       u("colorScale") = CSng(amplitude * colorNorm)
-                       Return DrawStage(gr, w, h, effect, u, ("src", image), ("cells", cells), ("colors", colors), ("modulation", modulation))
-                   End Function
-        End Function
-
-        Private Const GrainShader As String = "
-uniform shader src;
-uniform shader cells;
-uniform shader colors;
-uniform shader modulation;
-uniform float cell;
-uniform float amplitude;
-uniform float freq;
-uniform float colorMix;
-uniform float colorScale;
-half4 main(float2 p) {
-    float4 b = toBytes(src.eval(p));
-    float3 c = unpremulBytes(b);
-    float2 pix = floor(p);
-    float2 cellPos = floor(pix / cell + 0.0001) + 0.5;
-    half4 ct = cells.eval(cellPos);
-    float n = noiseValue(ct.xy);
-    float amp = amplitude;
-    if (freq > 0.0) {
-        float m = noiseValue(modulation.eval(floor(pix / 16.0 + 0.0001) + 0.5).xy);
-        amp = amplitude * (1.0 + freq * m * 0.9);
-    }
-    float3 o;
-    if (colorMix <= 0.0) {
-        float noise = n * amp;
-        o = float3(clampByte(c.r + noise), clampByte(c.g + noise), clampByte(c.b + noise));
-    } else {
-        half4 cc = colors.eval(cellPos);
-        float3 dev = float3(noiseValue(ct.zw), noiseValue(cc.xy), noiseValue(cc.zw));
-        float mono = (1.0 - colorMix) * n;
-        float scale = amp / amplitude * colorScale;
-        o = float3(clampByte(c.r + (mono + colorMix * dev.r) * scale),
-                   clampByte(c.g + (mono + colorMix * dev.g) * scale),
-                   clampByte(c.b + (mono + colorMix * dev.b) * scale));
-    }
-    return writePremul(o, b.a);
-}
-"
-
-        ''' <summary>ApplyGrainFilm (Koernung in Fassung 1): die Gitterwerte entstehen auf dem
+        ''' <summary>ApplyGrainFilm (Koernung): die Gitterwerte entstehen auf dem
         ''' Prozessor (GrainFilmNode, Bitoperationen kann der Shader nicht) und liegen als Textur
         ''' auf der Karte, je zwei Felder in einer; geglaettet, gewichtet und aufgetragen wird auf der
         ''' Karte. Textur A traegt die erste Lage und Rot, B Gruen und Blau, C die zweite Lage.</summary>
@@ -3662,13 +3565,13 @@ half4 main(float2 p) {
 
         ''' <summary>ApplyAddedHaze: die Zellmittel entstehen auf der Karte, die Karte des
         ''' hinzugefuegten Dunstes rechnet AddedHazeMap wie fuer den Prozessor, gemischt wird auf der
-        ''' Karte. Die Farbe des Schleiers je nach Fassung (<paramref name="hazeModel"/>) kommt aus
+        ''' Karte. Die Farbe des Schleiers kommt aus
         ''' AddedHazeMap und geht als Uniform "veil" an den Shader.</summary>
-        Private Shared Function HazeOnGpu(amount As Single, hazeModel As Integer,
+        Private Shared Function HazeOnGpu(amount As Single,
                                           Optional inputKey As String = Nothing) As Func(Of GRContext, SKImage, SKSurface)
             Dim strength = Math.Max(0.0, Math.Min(1.0, CDbl(Clamp(amount, -1, 1))))
             If strength <= 0.001 OrElse Not GpuStageAllowed(GpuStageHaze) Then Return Nothing
-            Dim stateKey = HazeStateKey(inputKey, "+", hazeModel, onGpu:=True)
+            Dim stateKey = HazeStateKey(inputKey, "+", onGpu:=True)
             Return Function(gr, image)
                        Dim cells = HazeCellGrid(image.Width, image.Height)
                        Dim lw = cells.Width, lh = cells.Height
@@ -3680,7 +3583,7 @@ half4 main(float2 p) {
                            Dim lowR = New Double(count - 1) {}, lowG = New Double(count - 1) {}, lowB = New Double(count - 1) {}
                            Dim lowOwn = New Double(count - 1) {}
                            If Not DehazeCellMeansOnGpu(gr, image, lw, lh, lowR, lowG, lowB, lowOwn) Then Return Nothing
-                           state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, lw, lh, hazeModel)
+                           state = BuildAddedHazeState(lowR, lowG, lowB, lowOwn, lw, lh)
                            RememberHazeState(stateKey, state)
                        End If
                        Using mapImage = SingleMapImage(state.Map, state.Width, state.Height)

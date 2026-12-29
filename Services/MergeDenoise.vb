@@ -35,7 +35,7 @@ Namespace Services
             Dim plan As New SeriesPlan()
             If request Is Nothing OrElse String.IsNullOrWhiteSpace(referencePath) OrElse
                Not DenoiseModelService.SupportsFile(referencePath) Then Return plan
-            plan.Method = ImageAdjustments.ModelDenoiseMethodForDevelopment(referencePath, ImageAdjustments.CurrentChdkDevelopmentVersion)
+            plan.Method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(referencePath)
             If Not DenoiseModelService.AvailableFor(plan.Method) Then
                 plan.ModelMissing = True
                 DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(referencePath)}: Reihe ohne Entrauschen, das Modell fehlt")
@@ -75,7 +75,7 @@ Namespace Services
             If request Is Nothing OrElse Not request.Automatic Then Return PlanFor(referencePath, request)
             Dim plan As New SeriesPlan()
             If String.IsNullOrWhiteSpace(referencePath) OrElse Not DenoiseModelService.SupportsFile(referencePath) Then Return plan
-            plan.Method = ImageAdjustments.ModelDenoiseMethodForDevelopment(referencePath, ImageAdjustments.CurrentChdkDevelopmentVersion)
+            plan.Method = ImageAdjustments.ModelDenoiseMethodForNewRecipe(referencePath)
             If Not DenoiseModelService.AvailableFor(plan.Method) Then
                 plan.ModelMissing = True
                 DiagnosticLogService.LogAlways("Entrauschen", $"{IO.Path.GetFileName(referencePath)}: Reihe ohne Entrauschen, das Modell fehlt")

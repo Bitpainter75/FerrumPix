@@ -53,8 +53,7 @@ Namespace Services
             Return New String() {method.ModelKey}
         End Function
 
-        ''' <summary>Welche Dateien ein Stapel ueber diese Bilder braucht, nach Einstellung, Datei und der
-        ''' Fassung ihres gespeicherten Rezepts (StoredDevelopmentVersion, zaehlt nur bei CHDK-DNGs). Liest
+        ''' <summary>Welche Dateien ein Stapel ueber diese Bilder braucht, nach Einstellung und Datei. Liest
         ''' je RAW einmal den Kopf, gehoert also in den Hintergrund. Ein Bild vom Server liegt noch nicht
         ''' auf der Platte; bei einer RAW zaehlt dann beides, was sie brauchen koennte, bei einer RAF
         ''' auch das Netz fuer X-Trans.</summary>
@@ -62,9 +61,8 @@ Namespace Services
             Dim keys As New HashSet(Of String)(StringComparer.Ordinal)
             For Each path In paths
                 If String.IsNullOrWhiteSpace(path) Then Continue For
-                Dim version = StoredDevelopmentVersion(path)
-                If UsesRawStageForDevelopment(path, version) Then
-                    keys.UnionWith(RequiredModelsFor(ImageAdjustments.ModelDenoiseMethodForDevelopment(path, version)))
+                If UsesRawStage(path) Then
+                    keys.UnionWith(RequiredModelsFor(ImageAdjustments.ModelDenoiseMethodForNewRecipe(path)))
                 Else
                     keys.UnionWith(RequiredModelsFor(RawDenoiseMethod.TreeNet))
                     If RawPreviewService.IsCameraRaw(path) AndAlso Not IO.File.Exists(path) AndAlso
@@ -97,23 +95,13 @@ Namespace Services
             Return String.Equals(MosaicMethodFor(path).Name, method.Name, StringComparison.Ordinal)
         End Function
 
-        ''' <summary>Welches Netz auf dem Mosaik diese Datei ohne Rezept entrauschen kann (aktuelle Fassung
-        ''' der Entwicklung); siehe <see cref="MosaicMethodForDevelopment"/>. Der Name bleibt fuer Pruefstand
-        ''' und Messprogramme.</summary>
-        Public Shared Function MosaicMethodFor(path As String) As RawDenoiseMethod
-            Return MosaicMethodForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
-        End Function
-
-        ''' <summary>Welches Netz auf dem Mosaik diese Datei in dieser Fassung der Entwicklung
-        ''' (ImageAdjustments.ChdkDevelopmentVersion des Rezepts) entrauschen kann, oder TreeNet, wenn
+        ''' <summary>Welches Netz auf dem Mosaik diese Datei entrauschen kann, oder TreeNet, wenn
         ''' keines: gewoehnliche Bayer-Sensoren (RawDecodeService.HasPlainBayerMosaic) und Fujis
         ''' X-Trans-Sensoren mit dem bekannten Muster (RawDecodeService.HasXTransMosaic). Sensoren ohne
-        ''' oder mit anderem Muster und fertige Bilder bleiben bei ihrem bisherigen Weg; eine CHDK-DNG
-        ''' in der Fassung 0 ist ein fertiges Bild (SupportsFileForDevelopment). Gemerkt wird die
-        ''' Antwort der letzten Datei, die die RAW-Stufe nimmt; sie haengt dann nicht mehr an der
-        ''' Fassung.</summary>
-        Public Shared Function MosaicMethodForDevelopment(path As String, chdkVersion As Integer) As RawDenoiseMethod
-            If Not SupportsFileForDevelopment(path, chdkVersion) Then Return RawDenoiseMethod.TreeNet
+        ''' oder mit anderem Muster und fertige Bilder bleiben bei ihrem bisherigen Weg. Gemerkt wird die
+        ''' Antwort der letzten Datei, die die RAW-Stufe nimmt.</summary>
+        Public Shared Function MosaicMethodFor(path As String) As RawDenoiseMethod
+            If Not SupportsFile(path) Then Return RawDenoiseMethod.TreeNet
             Dim writeTime As DateTime
             Try
                 writeTime = IO.File.GetLastWriteTimeUtc(path)

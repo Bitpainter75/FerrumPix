@@ -91,7 +91,7 @@ Namespace Services
         ''' <summary>Dasselbe fuer eine Datei, fuer den Stapel: Basis und Dichtepunkt werden an
         ''' DIESEM Bild gemessen, nie aus <paramref name="adj"/> genommen (eingefuegte Anpassungen
         ''' tragen die Messung des Bildes, von dem sie kopiert wurden). Eine RAW wird halb gross
-        ''' entwickelt, wie fuer die Kacheln, und im Modell 1 linear wie fuer die Umkehr. Ein .fpx
+        ''' entwickelt, wie fuer die Kacheln, und linear wie fuer die Umkehr. Ein .fpx
         ''' kommt nur samt Umkehr gerendert heraus und wird nicht geprueft.</summary>
         Public Shared Function CheckFilmNegativeFile(path As String, adj As ImageAdjustments) As FilmNegativeCheck
             If String.IsNullOrWhiteSpace(path) OrElse Not IO.File.Exists(path) OrElse FpxService.IsFpx(path) Then
