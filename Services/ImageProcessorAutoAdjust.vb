@@ -140,10 +140,11 @@ Namespace Services
         ''' verkleinerten Bild weichen sonst um einen oder zwei Reglerpunkte ab. Ohne das volle Bild.
         ''' <paramref name="region"/> (Anteile 0 bis 1 des Bildes) misst nur diesen Ausschnitt, etwa den
         ''' gemeinsamen Bereich eines zusammengefuegten Ergebnisses; ohne das ganze Bild.</summary>
-        Public Shared Sub ApplyAutoAdjustmentsTo(adj As ImageAdjustments, sourcePath As String, Optional region As SKRect? = Nothing,
+        ''' <returns>False, wenn nichts zu messen war; die Anpassungen sind dann unveraendert.</returns>
+        Public Shared Function ApplyAutoAdjustmentsTo(adj As ImageAdjustments, sourcePath As String, Optional region As SKRect? = Nothing,
                                                  Optional developRaw As Boolean = True,
-                                                 Optional previewEdge As Func(Of Integer, Integer, Integer) = Nothing)
-            If adj Is Nothing OrElse String.IsNullOrWhiteSpace(sourcePath) Then Return
+                                                 Optional previewEdge As Func(Of Integer, Integer, Integer) = Nothing) As Boolean
+            If adj Is Nothing OrElse String.IsNullOrWhiteSpace(sourcePath) Then Return False
             ' Der Stapel reicht auch den Schluessel einer Variante herein; gelesen wird die Datei.
             sourcePath = VariantKey.FileOf(sourcePath)
             ' DecodeForOutput statt DecodeOriented: .fpx-Projekte muessen aus Basisbild + Rezept
@@ -163,7 +164,7 @@ Namespace Services
             Using bmp = If(isFpx, DecodeForOutput(sourcePath),
                            DecodeOrientedWithExposure(sourcePath, developRaw, choice, adj.RawHighlightRecovery, adj.RawExposureEv(),
                                                       applied, developed, knee:=adj.RawHighlightKnee(), rawStage:=throughRawStage))
-                If bmp Is Nothing Then Return
+                If bmp Is Nothing Then Return False
                 ' Ein .fpx kommt hier schon fertig gerendert an, samt Umkehr aus seinem Rezept; ein
                 ' zweites Umkehren gaebe wieder das Negativ.
                 Dim rawStage = throughRawStage AndAlso adj.ExposureBelongsToRawStage()
@@ -183,12 +184,13 @@ Namespace Services
                     If measured IsNot whole Then measured.Dispose()
                     part?.Dispose()
                 End Try
-                If Not r.HasMeasurement Then Return
+                If Not r.HasMeasurement Then Return False
                 ' Der Aufnahme-Weisspunkt wie beim Oeffnen im Editor; die eingebettete Vorschau hat keinen.
                 If developed Then CaptureWhiteBalanceService.EnsureAnchor(adj, sourcePath)
                 WriteAutoAdjustResult(adj, r)
+                Return True
             End Using
-        End Sub
+        End Function
 
         ''' <summary>Schreibt die Werte der Automatik ins Rezept, wie der Knopf "Auto" im Editor sie an
         ''' seine Regler gibt (EditorViewModel.ApplyAutoAdjustments): alle neun Regler, auch wenn die

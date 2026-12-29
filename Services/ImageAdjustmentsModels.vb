@@ -3075,6 +3075,19 @@ Namespace Services
             End If
         End Sub
 
+        ''' <summary>Übernimmt Modell, Anker, Kamera und eingerechneten Abgleich des Weißabgleichs aus
+        ''' einem Rezept DERSELBEN Aufnahme. Ohne sie bedeutet eine übernommene Kelvin-Zahl etwas anderes
+        ''' oder gar nichts; <see cref="CopyPixelAdjustmentsFrom"/> lässt sie weg, weil sie dem Bild
+        ''' gehören.</summary>
+        Public Sub CopyCaptureWhiteBalanceFrom(other As ImageAdjustments)
+            If other Is Nothing Then Return
+            WhiteBalanceModel = other.WhiteBalanceModel
+            WhiteBalanceAnchorX = other.WhiteBalanceAnchorX
+            WhiteBalanceAnchorY = other.WhiteBalanceAnchorY
+            WhiteBalanceCamera = other.WhiteBalanceCamera
+            WhiteBalanceBakedGains = other.WhiteBalanceBakedGains
+        End Sub
+
         ''' <summary>Die Pixel-Anpassungen als eigenes Rezept - für eine Maskenebene oder ein
         ''' Objekt, also für einen TEIL DIESES BILDES.
         '''
@@ -3087,11 +3100,7 @@ Namespace Services
         Public Function ExtractPixelAdjustments() As ImageAdjustments
             Dim result = New ImageAdjustments()
             result.CopyPixelAdjustmentsFrom(Me)
-            result.WhiteBalanceModel = WhiteBalanceModel
-            result.WhiteBalanceAnchorX = WhiteBalanceAnchorX
-            result.WhiteBalanceAnchorY = WhiteBalanceAnchorY
-            result.WhiteBalanceCamera = WhiteBalanceCamera
-            result.WhiteBalanceBakedGains = WhiteBalanceBakedGains
+            result.CopyCaptureWhiteBalanceFrom(Me)
             Return result
         End Function
 

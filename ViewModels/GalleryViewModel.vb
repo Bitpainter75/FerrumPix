@@ -16354,13 +16354,14 @@ Namespace ViewModels
                 recipeKey,
                 Function() If(startValues, makeStartValues()),
                 Sub(adj)
-                    ' Vorlage und Messung setzen nur Pixelregler; stimmt der Stand, ist das Kopieren
-                    ' dieser Regler dasselbe wie Mischen und Messen.
+                    ' Vorlage und Messung setzen nur Pixelregler und den Weissabgleich der Aufnahme;
+                    ' stimmt der Stand, ist das Kopieren dasselbe wie Mischen und Messen.
                     Dim unchanged = String.Equals(FpxService.SerializeAdjustments(adj), lookBaseKey, StringComparison.Ordinal)
                     If measured IsNot Nothing AndAlso unchanged Then
-                        Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                         adj.CopyPixelAdjustmentsFrom(measured)
-                        CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, source, whiteBalanceUntouched)
+                        ' Die Automatik traegt bei Bedarf Anker und Modell der Aufnahme nach und rechnet ihre
+                        ' Kelvin-Zahl dazu (CaptureWhiteBalanceService.EnsureAnchor); beides gehoert zusammen.
+                        adj.CopyCaptureWhiteBalanceFrom(measured)
                     Else
                         applyLook(adj)
                         ' Der vorab gemessene Ausgleich gilt nur fuer den vorab gelesenen Stand;

@@ -77,8 +77,9 @@ Namespace Services
             ' Belichtung oder Lichter traegt: beide setzt erst diese Klasse.
             editor.Exposure = 0.0F
             editor.Highlights = 0.0F
-            ImageProcessor.ApplyAutoAdjustmentsTo(editor, dngPath, region)
-            Dim autoExposure = editor.Exposure
+            Dim measured = ImageProcessor.ApplyAutoAdjustmentsTo(editor, dngPath, region)
+            ' Ohne Messung bleibt die Belichtung des Startrezepts.
+            Dim autoExposure = If(measured, editor.Exposure, adj.Exposure)
             Dim ownHighlights = adj.Highlights
             Dim chromaVersion = If(ImageAdjustments.HighlightsChromaVersionOfImage(adj), ImageAdjustments.CurrentHighlightsChromaVersion)
             Dim shadowsLift = If(adj.ShadowsLevel = 0.0F, editor.ShadowsLevel, adj.ShadowsLevel)
