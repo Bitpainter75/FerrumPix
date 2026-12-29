@@ -261,6 +261,7 @@ Namespace Services
         ''' Nothing: sRGB.</param>
         ''' <param name="layerBlock">Die Ebenen schon gepackt (<see cref="LayerBlock"/>); dann bleibt
         ''' <paramref name="layers"/> unbeachtet.</param>
+        ''' <param name="outcome">Nimmt die Art des Fehlers auf, wenn das Schreiben scheitert.</param>
         Public Shared Function Save(filePath As String, composite As SKBitmap,
                                     layers As IList(Of PsdLayerInput),
                                     Optional recipe As Byte() = Nothing,
@@ -268,14 +269,15 @@ Namespace Services
                                     Optional xmp As Byte() = Nothing,
                                     Optional deepComposite As SKBitmap = Nothing,
                                     Optional iccProfile As Byte() = Nothing,
-                                    Optional layerBlock As LayerBlock = Nothing) As Boolean
+                                    Optional layerBlock As LayerBlock = Nothing,
+                                    Optional outcome As ImageProcessor.SaveOutcome = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(filePath) OrElse composite Is Nothing Then Return False
             If composite.Width < 1 OrElse composite.Height < 1 Then Return False
             If composite.Width > MaxSide OrElse composite.Height > MaxSide Then Return False
             If deepComposite IsNot Nothing Then
                 If deepComposite.ColorType <> SKColorType.Rgba16161616 OrElse
                    deepComposite.Width <> composite.Width OrElse deepComposite.Height <> composite.Height Then Return False
-                Return SaveDeep(filePath, deepComposite, layers, recipe, resolutionDpi, xmp, iccProfile, layerBlock)
+                Return SaveDeep(filePath, deepComposite, layers, recipe, resolutionDpi, xmp, iccProfile, layerBlock, outcome)
             End If
 
             Dim usable As New List(Of PsdLayerInput)()
@@ -322,6 +324,7 @@ Namespace Services
             Catch ex As Exception
                 ' Die Nachbardatei räumt WriteFileAtomic im Fehlerfall selbst weg.
                 DiagnosticLogService.LogException("PsdWriter.Save", ex)
+                outcome?.NoteFailure(ex)
                 Return False
             End Try
         End Function
@@ -734,7 +737,7 @@ Namespace Services
         Private Shared Function SaveDeep(filePath As String, deepComposite As SKBitmap,
                                          layers As IList(Of PsdLayerInput), recipe As Byte(),
                                          resolutionDpi As Double, xmp As Byte(), iccProfile As Byte(),
-                                         layerBlock As LayerBlock) As Boolean
+                                         layerBlock As LayerBlock, outcome As ImageProcessor.SaveOutcome) As Boolean
             Dim usable As New List(Of PsdLayerInput)()
             If layers IsNot Nothing Then
                 For Each layer In layers
@@ -774,6 +777,7 @@ Namespace Services
             Catch ex As Exception
                 ' Die Nachbardatei räumt WriteFileAtomic im Fehlerfall selbst weg.
                 DiagnosticLogService.LogException("PsdWriter.SaveDeep", ex)
+                outcome?.NoteFailure(ex)
                 Return False
             End Try
         End Function

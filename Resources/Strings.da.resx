@@ -15946,4 +15946,31 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>Byt om på bredde og højde</value>
   </data>
+  <data name="kein_Schreibrecht_b6941acf" xml:space="preserve">
+    <value>ingen skriverettighed</value>
+  </data>
+  <data name="Datentr_ger_voll_bb670605" xml:space="preserve">
+    <value>disken er fuld</value>
+  </data>
+  <data name="zu_wenig_Arbeitsspeicher_9363fffb" xml:space="preserve">
+    <value>for lidt hukommelse</value>
+  </data>
+  <data name="Grund_steht_im_Protokoll_9b3107cb" xml:space="preserve">
+    <value>årsagen står i loggen</value>
+  </data>
+  <data name="Speichern_fehlgeschlagen_0_dedde7bc" xml:space="preserve">
+    <value>Lagringen mislykkedes: {0}</value>
+  </data>
+  <data name="0_Datei_en_fehlgeschlagen_1_1145e2aa" xml:space="preserve">
+    <value>{0} fil(er) mislykkedes: {1}.</value>
+  </data>
+  <data name="FerrumPix_darf_dort_nicht_schreiben_Pr_fe_die_Zu_d1fb86e8" xml:space="preserve">
+    <value>FerrumPix må ikke skrive der. Kontrollér rettighederne til mappen og filen, eller vælg en anden mappe.</value>
+  </data>
+  <data name="Der_Datentr_ger_ist_voll_Gib_Platz_frei_oder_w_h_b920193b" xml:space="preserve">
+    <value>Disken er fuld. Frigør plads, eller vælg en anden mappe.</value>
+  </data>
+  <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
+    <value>Der er ikke hukommelse nok til at gemme. Luk andre programmer, og prøv igen.</value>
+  </data>
 </root>

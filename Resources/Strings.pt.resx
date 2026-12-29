@@ -15905,4 +15905,31 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>Trocar largura e altura</value>
   </data>
+  <data name="kein_Schreibrecht_b6941acf" xml:space="preserve">
+    <value>sem permissão de escrita</value>
+  </data>
+  <data name="Datentr_ger_voll_bb670605" xml:space="preserve">
+    <value>disco cheio</value>
+  </data>
+  <data name="zu_wenig_Arbeitsspeicher_9363fffb" xml:space="preserve">
+    <value>memória insuficiente</value>
+  </data>
+  <data name="Grund_steht_im_Protokoll_9b3107cb" xml:space="preserve">
+    <value>motivo no registo</value>
+  </data>
+  <data name="Speichern_fehlgeschlagen_0_dedde7bc" xml:space="preserve">
+    <value>Falha ao salvar: {0}</value>
+  </data>
+  <data name="0_Datei_en_fehlgeschlagen_1_1145e2aa" xml:space="preserve">
+    <value>{0} arquivo(s) com falha: {1}.</value>
+  </data>
+  <data name="FerrumPix_darf_dort_nicht_schreiben_Pr_fe_die_Zu_d1fb86e8" xml:space="preserve">
+    <value>O FerrumPix não tem permissão para escrever ali. Verifique as permissões da pasta e do arquivo ou escolha outra pasta.</value>
+  </data>
+  <data name="Der_Datentr_ger_ist_voll_Gib_Platz_frei_oder_w_h_b920193b" xml:space="preserve">
+    <value>O disco está cheio. Libere espaço ou escolha outra pasta.</value>
+  </data>
+  <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
+    <value>Não há memória suficiente para salvar. Feche outros programas e tente novamente.</value>
+  </data>
 </root>

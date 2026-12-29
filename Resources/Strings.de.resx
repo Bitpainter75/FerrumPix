@@ -15924,4 +15924,31 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>Breite und Höhe tauschen</value>
   </data>
+  <data name="kein_Schreibrecht_b6941acf" xml:space="preserve">
+    <value>kein Schreibrecht</value>
+  </data>
+  <data name="Datentr_ger_voll_bb670605" xml:space="preserve">
+    <value>Datenträger voll</value>
+  </data>
+  <data name="zu_wenig_Arbeitsspeicher_9363fffb" xml:space="preserve">
+    <value>zu wenig Arbeitsspeicher</value>
+  </data>
+  <data name="Grund_steht_im_Protokoll_9b3107cb" xml:space="preserve">
+    <value>Grund steht im Protokoll</value>
+  </data>
+  <data name="Speichern_fehlgeschlagen_0_dedde7bc" xml:space="preserve">
+    <value>Speichern fehlgeschlagen: {0}</value>
+  </data>
+  <data name="0_Datei_en_fehlgeschlagen_1_1145e2aa" xml:space="preserve">
+    <value>{0} Datei(en) fehlgeschlagen: {1}.</value>
+  </data>
+  <data name="FerrumPix_darf_dort_nicht_schreiben_Pr_fe_die_Zu_d1fb86e8" xml:space="preserve">
+    <value>FerrumPix darf dort nicht schreiben. Prüfe die Zugriffsrechte von Ordner und Datei oder wähle einen anderen Ordner.</value>
+  </data>
+  <data name="Der_Datentr_ger_ist_voll_Gib_Platz_frei_oder_w_h_b920193b" xml:space="preserve">
+    <value>Der Datenträger ist voll. Gib Platz frei oder wähle einen anderen Ordner.</value>
+  </data>
+  <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
+    <value>Der Arbeitsspeicher reicht zum Speichern nicht aus. Schließe andere Programme und versuche es noch einmal.</value>
+  </data>
 </root>
