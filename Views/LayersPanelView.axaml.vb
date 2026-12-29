@@ -139,17 +139,12 @@ Namespace Views
             vm.SelectionMode = "Move"
         End Sub
 
-        ' Tastaturbedienung auf der markierten Ebene: F2 umbenennen, Entf löschen, Strg+D duplizieren.
+        ' Tastaturbedienung auf der markierten Ebene: F2 umbenennen, Strg+D duplizieren. ENTF haengt
+        ' am Fenster-Tunnel (MainWindowDeleteKey.vb).
         Private Sub OnLayerListKeyDown(sender As Object, e As KeyEventArgs)
             If e.Key = Key.F2 Then
                 e.Handled = True
                 StartRenameSelectedLayer()
-            ElseIf e.Key = Key.Delete Then
-                ' DIESELBE Regel wie auf der Bühne, und deshalb dieselbe Stelle: hier stand eine
-                ' kürzere Fassung, die immer die Ebene löschte. Wer im Panel gearbeitet hatte und
-                ' danach Entf drückte, bekam damit nie den Inhalt einer Auswahl gelöscht.
-                e.Handled = True
-                TryCast(DataContext, EditorViewModel)?.ApplyDeleteShortcut()
             ElseIf e.Key = Key.D AndAlso PlatformShortcutService.HasPrimaryModifier(e.KeyModifiers) Then
                 e.Handled = True
                 TryCast(DataContext, EditorViewModel)?.DuplicateSelectedAnnotationCommand.Execute(Nothing)

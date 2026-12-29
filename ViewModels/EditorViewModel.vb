@@ -2765,6 +2765,7 @@ Namespace ViewModels
                 _whiteBalanceKelvin = values(9)
                 _whiteBalanceKelvinTint = values(10)
             End If
+            ShowWhiteBalanceName()
             RaiseLightPropertiesChanged()
             Me.RaisePropertyChanged(NameOf(Vibrance))
             Me.RaisePropertyChanged(NameOf(Temperature))
@@ -2859,6 +2860,7 @@ Namespace ViewModels
                     Temperature = measured.Temperature
                     Tint = measured.Tint
                 End If
+                ShowWhiteBalanceName()
             Finally
                 _suppressUndoCapture = False
             End Try
@@ -4345,24 +4347,25 @@ Namespace ViewModels
 
         ''' <summary>WAS DIE ENTF-TASTE BEDEUTET - die EINE Stelle dafuer.
         '''
-        ''' Die Reihenfolge ist die ganze Regel:
+        ''' Die Reihenfolge ist die ganze Regel. ZUERST, was auf der BUEHNE markiert oder in Arbeit
+        ''' ist (<see cref="TryDeleteStageTarget"/>), danach:
         ''' 1. Laufameisen auf dem Bild: Entf loescht den INHALT der Auswahl, sie bleibt stehen. Das
         '''    steht VOR der markierten Ebene, und das ist der Punkt - wer eine Ebene markiert und
         '''    darauf eine Auswahl aufzieht, meint mit Entf diese Auswahl und nicht die Ebene.
         ''' 2. Sonst die markierte Ebene (auch ein auf dem BILD markiertes Objekt ohne Panelzeile).
         ''' 3. Eine Maske ist zwar eine Auswahl, aber keine, deren Inhalt man loescht - sie wird
         '''    aufgehoben.
-        ''' 4. Erst ganz zuletzt die BILDDATEI.
+        ''' 4. Erst ganz zuletzt die BILDDATEI. Ist ein Pfad angefangen, bleiben Ebene und Datei stehen.
         '''
-        ''' SIE STEHT IM VIEWMODEL UND NICHT IN DER ANSICHT, weil es zwei Tastaturwege gibt: den der
-        ''' Buehne und den der Ebenenliste. Der zweite hatte seine eigene, kuerzere Fassung - er
-        ''' loeschte immer die Ebene und meldete die Taste als behandelt. Wer im Panel gearbeitet
-        ''' hatte und danach Entf drueckte, bekam damit nie den Auswahlinhalt geloescht
-        ''' (Nutzerbefund: "die Entf-Taste auf der Pfad-Auswahl geht nicht"). Zwei
-        ''' Fassungen derselben Regel laufen auseinander; jetzt ist es eine.</summary>
+        ''' SIE STEHT IM VIEWMODEL UND NICHT IN DER ANSICHT: das Fenster faengt die Taste vor jeder
+        ''' Ansicht ab (MainWindowDeleteKey.vb), ein eigener ENTF-Zweig in der Buehne oder in der
+        ''' Ebenenliste liefe also nie, und zwei Fassungen derselben Regel liefen auseinander.</summary>
         Public Sub ApplyDeleteShortcut()
+            If TryDeleteStageTarget() Then Return
             If HasPixelSelectionScope Then
                 EraseSelection()
+            ElseIf IsAwaitingPathPoints Then
+                Return
             ElseIf HasSelectedPanelLayer OrElse HasSelectedAnnotation Then
                 DeleteSelectedAnnotationCommand.Execute(Nothing)
             ElseIf HasActiveSelection Then
@@ -4371,6 +4374,26 @@ Namespace ViewModels
                 DeleteCurrentCommand.Execute(Nothing)
             End If
         End Sub
+
+        ''' <summary>ENTF fuer das, was auf der Buehne markiert oder in Arbeit ist: der letzte Punkt
+        ''' eines Pfad-Entwurfs, das markierte Licht, die gefasste oder zuletzt gesetzte
+        ''' Perspektivlinie, die markierten Punkte eines Pfads. True heisst: die Taste ist verbraucht,
+        ''' auch mitten in einem Zug, in dem sie nichts wegnimmt.</summary>
+        Public Function TryDeleteStageTarget() As Boolean
+            If HasPathDraft Then
+                RemoveLastPathDraftPoint()
+                Return True
+            End If
+            If _currentTool = EditorTool.Light AndAlso HasSelectedLight Then
+                If Not _lightEditActive Then RemoveSelectedLight()
+                Return True
+            End If
+            If IsPerspectiveGuideActive AndAlso HasPerspectiveGuides Then
+                If _perspectiveGuideDragIndex < 0 Then DeleteSelectedPerspectiveGuide()
+                Return True
+            End If
+            Return TryDeleteMarkedPathNodes()
+        End Function
 
         ''' <summary>Fasst die markierten Objekte zu einer Gruppe zusammen. Die Mitglieder werden dabei
         ''' ZUSAMMENHÄNGEND einsortiert - an die Z-Position des obersten markierten Objekts, in ihrer
@@ -7320,6 +7343,54 @@ Namespace ViewModels
             End Set
         End Property
 
+        ''' Die Beleuchtungsarten der Weissabgleich-Liste bei einem Bild mit Aufnahme-Weisspunkt, in
+        ''' Kelvin auf der Tageslichtkurve (Toenung 0).
+        Private Shared ReadOnly WhiteBalanceKelvinPresets As (Name As String, Kelvin As Double)() = {
+            ("Tageslicht", 5500.0), ("Bewölkt", 6500.0), ("Schatten", 7500.0),
+            ("Glühlampe", 2850.0), ("Leuchtstoff", 3800.0), ("Blitz", 5500.0)}
+
+        ''' Dieselben als relativer Versatz, bei jedem anderen Bild. "Automatisch" schreibt ihn auch
+        ''' bei einem Bild mit Aufnahme-Weisspunkt.
+        Private Shared ReadOnly WhiteBalanceShiftPresets As (Name As String, Temperature As Double, Tint As Double)() = {
+            ("Automatisch", 6.0, 0.0), ("Tageslicht", 8.0, 0.0), ("Bewölkt", 18.0, 2.0), ("Schatten", 28.0, 4.0),
+            ("Glühlampe", -28.0, -2.0), ("Leuchtstoff", -12.0, 8.0), ("Blitz", 10.0, 1.0)}
+
+        ''' <summary>Der Eintrag der Weissabgleich-Liste, der zu den Werten des Bildes gehoert: "Wie
+        ''' Aufnahme" nur, wenn nichts davon wegfuehrt, eine Beleuchtungsart bei genau ihren Zahlen,
+        ''' sonst "Benutzerdefiniert". Zwei Arten tragen dieselbe Zahl (Tageslicht und Blitz, 5500 K):
+        ''' dann bleibt die, die schon dasteht.</summary>
+        Private Function WhiteBalanceNameForValues() As String
+            Dim same = Function(a As Double, b As Double) Math.Abs(a - b) < 0.0001
+            Dim names As New List(Of String)()
+            If HasAbsoluteWhiteBalance AndAlso _whiteBalanceKelvin >= WhiteBalanceAdaptation.MinKelvin Then
+                Dim pair = WhiteBalanceAdaptation.RecipePairOf(_whiteBalanceAnchorX, _whiteBalanceAnchorY,
+                                                               _whiteBalanceKelvin, _whiteBalanceKelvinTint)
+                If pair.Kelvin = 0.0 Then Return "Wie Aufnahme"
+                If same(_whiteBalanceKelvinTint, 0.0) Then
+                    names.AddRange(WhiteBalanceKelvinPresets.Where(Function(p) same(p.Kelvin, _whiteBalanceKelvin)).Select(Function(p) p.Name))
+                End If
+            ElseIf Not HasAbsoluteWhiteBalance OrElse same(_whiteBalanceKelvinTint, 0.0) Then
+                ' Kelvin und Toenung ohne Aufnahme-Weisspunkt wirken nicht und zaehlen nicht mit. Mit
+                ' ihm wirkt ein relativer Versatz nur, solange keine Kelvin-Zahl steht.
+                If same(_temperature, 0.0) AndAlso same(_tint, 0.0) Then Return "Wie Aufnahme"
+                names.AddRange(WhiteBalanceShiftPresets.
+                    Where(Function(p) same(p.Temperature, _temperature) AndAlso same(p.Tint, _tint) AndAlso
+                                      (Not HasAbsoluteWhiteBalance OrElse p.Name = "Automatisch")).Select(Function(p) p.Name))
+            End If
+            If names.Contains(_whiteBalance) Then Return _whiteBalance
+            Return If(names.FirstOrDefault(), "Benutzerdefiniert")
+        End Function
+
+        ''' <summary>Stellt die Liste auf das, was gilt, nachdem Werte geladen oder uebertragen wurden
+        ''' (Oeffnen, Verlauf, Einfuegen, Vorlage, Preset, Automatik). Setzt nur das FELD: kein
+        ''' Weissabgleich, kein Verlaufsschritt, keine Vorschau.</summary>
+        Private Sub ShowWhiteBalanceName()
+            Dim name = WhiteBalanceNameForValues()
+            If String.Equals(_whiteBalance, name, StringComparison.Ordinal) Then Return
+            _whiteBalance = name
+            Me.RaisePropertyChanged(NameOf(WhiteBalance))
+        End Sub
+
         ''' <summary>Die Auswahlliste auf „Benutzerdefiniert" stellen, weil jemand von Hand an
         ''' einem der drei Weissabgleichsregler gedreht hat.
         '''
@@ -7426,6 +7497,7 @@ Namespace ViewModels
             _whiteBalanceAnchorY = adj.WhiteBalanceAnchorY
             _whiteBalanceCamera = adj.WhiteBalanceCamera
             _whiteBalanceBakedGains = adj.WhiteBalanceBakedGains
+            ShowWhiteBalanceName()
             RaiseWhiteBalanceModeChanged()
         End Sub
 
@@ -18468,15 +18540,10 @@ Namespace ViewModels
                 ' Bild und ist ein eigener Weg (siehe ImageProcessorAutoAdjust).
                 If HasAbsoluteWhiteBalance Then
                     Dim targetKelvin As Double = -1.0
-                    Select Case value
-                        Case "Wie Aufnahme" : targetKelvin = 0.0
-                        Case "Tageslicht" : targetKelvin = 5500.0
-                        Case "Bewölkt" : targetKelvin = 6500.0
-                        Case "Schatten" : targetKelvin = 7500.0
-                        Case "Glühlampe" : targetKelvin = 2850.0
-                        Case "Leuchtstoff" : targetKelvin = 3800.0
-                        Case "Blitz" : targetKelvin = 5500.0
-                    End Select
+                    If String.Equals(value, "Wie Aufnahme", StringComparison.Ordinal) Then targetKelvin = 0.0
+                    For Each preset In WhiteBalanceKelvinPresets
+                        If String.Equals(preset.Name, value, StringComparison.Ordinal) Then targetKelvin = preset.Kelvin
+                    Next
                     If targetKelvin >= 0.0 Then
                         _whiteBalanceKelvin = targetKelvin
                         _whiteBalanceKelvinTint = 0.0
@@ -18490,29 +18557,11 @@ Namespace ViewModels
 
                 Dim targetTemperature = _temperature
                 Dim targetTint = _tint
-                Select Case value
-                    Case "Automatisch"
-                        targetTemperature = 6
-                        targetTint = 0
-                    Case "Tageslicht"
-                        targetTemperature = 8
-                        targetTint = 0
-                    Case "Bewölkt"
-                        targetTemperature = 18
-                        targetTint = 2
-                    Case "Schatten"
-                        targetTemperature = 28
-                        targetTint = 4
-                    Case "Glühlampe"
-                        targetTemperature = -28
-                        targetTint = -2
-                    Case "Leuchtstoff"
-                        targetTemperature = -12
-                        targetTint = 8
-                    Case "Blitz"
-                        targetTemperature = 10
-                        targetTint = 1
-                End Select
+                For Each preset In WhiteBalanceShiftPresets
+                    If Not String.Equals(preset.Name, value, StringComparison.Ordinal) Then Continue For
+                    targetTemperature = preset.Temperature
+                    targetTint = preset.Tint
+                Next
                 If Math.Abs(_temperature - targetTemperature) >= 0.0001 Then
                     _temperature = targetTemperature
                     Me.RaisePropertyChanged(NameOf(Temperature))
@@ -27175,7 +27224,9 @@ Namespace ViewModels
                                                     Dim deepWorking = psdWorking
                                                     psdWorking = Nothing
                                                     Return ImageProcessor.ExportLayeredPsdDeep(psdTarget, psdSourcePath, adj, deepWorking,
-                                                                                               preserveMetadata, outcome:=saveOutcome)
+                                                                                               preserveMetadata, outcome:=saveOutcome,
+                                                                                               metadataParts:=metadataParts,
+                                                                                               copyrightText:=copyrightText)
                                                 End If
                                                 ' Beide Bilder aus EINEM Decode (RenderLayeredExportPair).
                                                 Dim background As SKBitmap = Nothing
@@ -27184,6 +27235,8 @@ Namespace ViewModels
                                                     If composite Is Nothing Then Return False
                                                     Return ImageProcessor.ExportLayeredPsd(psdTarget, composite, background, adj,
                                                                                            psdSourcePath, preserveMetadata,
+                                                                                           metadataParts:=metadataParts,
+                                                                                           copyrightText:=copyrightText,
                                                                                            outcome:=saveOutcome)
                                                 Finally
                                                     composite?.Dispose()
@@ -27211,7 +27264,8 @@ Namespace ViewModels
                 If ok AndAlso deviceDownloadFolder Is Nothing AndAlso
                    (isFpxSave OrElse isPsdSave OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
                     Dim recordSource = If(String.IsNullOrEmpty(_currentFpxPath), RenderSourcePath, _currentFpxPath)
-                    Await Task.Run(Sub() KeywordFileWriter.CarryRecord(recordSource, targetPath))
+                    ' In eine PSD gingen die KI-Woerter ueber ein Zwischenbild hinein, ohne Vermerk.
+                    Await Task.Run(Sub() KeywordFileWriter.CarryRecord(recordSource, targetPath, written:=isPsdSave))
                 End If
                 If deviceDownloadFolder IsNot Nothing Then
                     ' Ziel "Herunterladen": angeboten wird genau diese eine Datei, der Download
@@ -29918,6 +29972,9 @@ Namespace ViewModels
             _whiteBalanceBakedGains = If(adj.WhiteBalanceBakedGains, "")
             _whiteBalanceKelvin = adj.WhiteBalanceKelvin
             _whiteBalanceKelvinTint = adj.WhiteBalanceKelvinTint
+            ' Der gespeicherte Name (oben) entscheidet nur noch zwischen zwei gleichen Zahlen: beim
+            ' Uebertragen bleibt er der des Ziels und passte nicht mehr zu den Werten.
+            _whiteBalance = WhiteBalanceNameForValues()
             _exposure = adj.Exposure
             _sharpness = adj.Sharpness
             _sharpenRadius = adj.SharpenRadius
@@ -37165,6 +37222,7 @@ Namespace ViewModels
                 _temperature = look.Temperature
                 _tint = look.Tint
             End If
+            ShowWhiteBalanceName()
             Me.RaisePropertyChanged(NameOf(Temperature))
             Me.RaisePropertyChanged(NameOf(KelvinTemperature))
             Me.RaisePropertyChanged(NameOf(Tint))

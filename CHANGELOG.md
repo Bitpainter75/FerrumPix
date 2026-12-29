@@ -52,6 +52,15 @@
 
 ### Fixes
 
+- **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
+  you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
+  removes exactly that, for paths only the selected points, and in a gradient the selected color stop. Holding the key
+  down no longer deletes one thing after another.
+
+- **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
+  in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
+  as well.
+
 - **Pictures from cameras whose clock was never set show a useful date.** Such files carry a capture time made of
   zeros. FerrumPix now treats an unreadable capture time as missing and uses the next best date in the file, also for
   renaming and for importing by date. Pictures already in the catalog follow once they are read again.
@@ -89,6 +98,12 @@
 - **White balance between JPEG and RAW.** Transferred from a JPEG to a RAW, it now appears in the *Temperature* and
   *Tint* sliders of the RAW. A white balance set on a RAW cannot be used for a JPEG; FerrumPix now says so in the
   status line.
+
+- **The white balance list shows what applies.** After pasting, applying a preset, undo, redo and reopening, it could say
+  *As shot* although the picture had another white balance. It now names the matching setting, otherwise *Custom*.
+
+- **Presets with a relative white balance work the same for several pictures as in the editor.** Applied to RAW files that
+  already had their own white balance, in the gallery or during an export, both were mixed.
 
 - **New HDR pictures follow the editor.** The automatic settings of an HDR picture from RAW files still calculated
   highlights and shadows the way older versions did. They now use the same calculation as the sliders in the editor, so

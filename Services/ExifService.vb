@@ -2522,10 +2522,6 @@ Namespace Services
                 If String.IsNullOrWhiteSpace(sidecarPath) Then Return ""
             End If
 
-            Dim rdfNamespace As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-            Dim dcNamespace As XNamespace = "http://purl.org/dc/elements/1.1/"
-            Dim xmlNamespace As XNamespace = "http://www.w3.org/XML/1998/namespace"
-
             Try
                 SyncLock _sidecarWriteLock
                     Dim doc = OpenOrCreateSidecarDocument(sidecarPath)
@@ -2533,20 +2529,7 @@ Namespace Services
                     Dim description = GetOrCreateSidecarDescription(doc)
                     If description Is Nothing Then Return ""
 
-                    description.SetAttributeValue(XNamespace.Xmlns + "dc", dcNamespace.NamespaceName)
-                    ' Beide Schreibweisen des alten Wertes weg, bevor der neue kommt: als Element UND
-                    ' als Attribut. Bliebe eines davon stehen, laese ein Programm je nach Vorliebe den
-                    ' alten Hinweis - derselbe Fehler, den es bei den Koordinaten schon gab.
-                    description.SetAttributeValue(dcNamespace + "rights", Nothing)
-                    For Each stale In description.Elements(dcNamespace + "rights").ToList()
-                        stale.Remove()
-                    Next
-
-                    description.Add(New XElement(dcNamespace + "rights",
-                                                 New XElement(rdfNamespace + "Alt",
-                                                              New XElement(rdfNamespace + "li",
-                                                                           New XAttribute(xmlNamespace + "lang", "x-default"),
-                                                                           text))))
+                    SetXmpRights(description, text)
 
                     If Not WriteXmpSidecarAtomic(sidecarPath, doc) Then Return ""
                     Return sidecarPath
@@ -2556,6 +2539,26 @@ Namespace Services
                 Return ""
             End Try
         End Function
+
+        ''' <summary>Setzt <c>dc:rights</c> an einem Description-Knoten, wie bei
+        ''' <see cref="WriteXmpCopyrightSidecar"/> beschrieben.</summary>
+        Friend Shared Sub SetXmpRights(description As XElement, text As String)
+            Dim rdfNamespace As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            Dim dcNamespace As XNamespace = "http://purl.org/dc/elements/1.1/"
+            description.SetAttributeValue(XNamespace.Xmlns + "dc", dcNamespace.NamespaceName)
+            ' Beide Schreibweisen des alten Wertes weg, bevor der neue kommt: als Element UND
+            ' als Attribut. Bliebe eines davon stehen, laese ein Programm je nach Vorliebe den
+            ' alten Hinweis - derselbe Fehler, den es bei den Koordinaten schon gab.
+            description.SetAttributeValue(dcNamespace + "rights", Nothing)
+            For Each stale In description.Elements(dcNamespace + "rights").ToList()
+                stale.Remove()
+            Next
+            description.Add(New XElement(dcNamespace + "rights",
+                                         New XElement(rdfNamespace + "Alt",
+                                                      New XElement(rdfNamespace + "li",
+                                                                   New XAttribute(XNamespace.Xml + "lang", "x-default"),
+                                                                   text))))
+        End Sub
 
         ''' <summary>Schreibt die Aufnahmezeit in ein XMP-Sidecar. RAW-Dateien bleiben dabei stets
         ''' unveraendert; bei JPEG synchronisiert der Aufrufer nur ein bereits vorhandenes Sidecar.</summary>
@@ -2935,8 +2938,6 @@ Namespace Services
                 If String.IsNullOrWhiteSpace(sidecarPath) Then Return ""
             End If
 
-            Dim exifNamespace As XNamespace = "http://ns.adobe.com/exif/1.0/"
-
             Try
                 SyncLock _sidecarWriteLock
                     Dim doc = OpenOrCreateSidecarDocument(sidecarPath)
@@ -2944,31 +2945,7 @@ Namespace Services
                     Dim description = GetOrCreateSidecarDescription(doc)
                     If description Is Nothing Then Return ""
 
-                    description.SetAttributeValue(XNamespace.Xmlns + "exif", exifNamespace.NamespaceName)
-                    description.SetAttributeValue(exifNamespace + "GPSVersionID", "2.3.0.0")
-                    description.SetAttributeValue(exifNamespace + "GPSLatitude", FormatXmpCoordinate(latitude, "N", "S"))
-                    description.SetAttributeValue(exifNamespace + "GPSLongitude", FormatXmpCoordinate(longitude, "E", "W"))
-                    description.SetAttributeValue(exifNamespace + "GPSMapDatum", "WGS-84")
-
-                    If altitudeMeters.HasValue AndAlso Not Double.IsNaN(altitudeMeters.Value) AndAlso
-                       Not Double.IsInfinity(altitudeMeters.Value) Then
-                        ' Unter dem Meeresspiegel sagt das Vorzeichenfeld, der Betrag bleibt positiv.
-                        Dim centimeters = CLng(Math.Round(Math.Abs(altitudeMeters.Value) * 100.0))
-                        description.SetAttributeValue(exifNamespace + "GPSAltitudeRef", If(altitudeMeters.Value < 0.0, "1", "0"))
-                        description.SetAttributeValue(exifNamespace + "GPSAltitude",
-                                                      centimeters.ToString(CultureInfo.InvariantCulture) & "/100")
-                    Else
-                        description.SetAttributeValue(exifNamespace + "GPSAltitudeRef", Nothing)
-                        description.SetAttributeValue(exifNamespace + "GPSAltitude", Nothing)
-                    End If
-
-                    ' Dieselben Felder koennen als KINDELEMENT dastehen (so schreibt exiftool). Blieben
-                    ' sie stehen, laese ein Programm je nach Vorliebe den alten Wert.
-                    For Each name In {"GPSVersionID", "GPSLatitude", "GPSLongitude", "GPSMapDatum", "GPSAltitude", "GPSAltitudeRef"}
-                        For Each stale In description.Elements(exifNamespace + name).ToList()
-                            stale.Remove()
-                        Next
-                    Next
+                    SetXmpCoordinates(description, latitude, longitude, altitudeMeters)
 
                     If Not WriteXmpSidecarAtomic(sidecarPath, doc) Then Return ""
                     Return sidecarPath
@@ -2978,6 +2955,38 @@ Namespace Services
                 Return ""
             End Try
         End Function
+
+        ''' <summary>Setzt die Koordinate an einem Description-Knoten, wie bei
+        ''' <see cref="WriteXmpGpsSidecar"/> beschrieben.</summary>
+        Friend Shared Sub SetXmpCoordinates(description As XElement, latitude As Double, longitude As Double,
+                                            altitudeMeters As Double?)
+            Dim exifNamespace As XNamespace = "http://ns.adobe.com/exif/1.0/"
+            description.SetAttributeValue(XNamespace.Xmlns + "exif", exifNamespace.NamespaceName)
+            description.SetAttributeValue(exifNamespace + "GPSVersionID", "2.3.0.0")
+            description.SetAttributeValue(exifNamespace + "GPSLatitude", FormatXmpCoordinate(latitude, "N", "S"))
+            description.SetAttributeValue(exifNamespace + "GPSLongitude", FormatXmpCoordinate(longitude, "E", "W"))
+            description.SetAttributeValue(exifNamespace + "GPSMapDatum", "WGS-84")
+
+            If altitudeMeters.HasValue AndAlso Not Double.IsNaN(altitudeMeters.Value) AndAlso
+               Not Double.IsInfinity(altitudeMeters.Value) Then
+                ' Unter dem Meeresspiegel sagt das Vorzeichenfeld, der Betrag bleibt positiv.
+                Dim centimeters = CLng(Math.Round(Math.Abs(altitudeMeters.Value) * 100.0))
+                description.SetAttributeValue(exifNamespace + "GPSAltitudeRef", If(altitudeMeters.Value < 0.0, "1", "0"))
+                description.SetAttributeValue(exifNamespace + "GPSAltitude",
+                                              centimeters.ToString(CultureInfo.InvariantCulture) & "/100")
+            Else
+                description.SetAttributeValue(exifNamespace + "GPSAltitudeRef", Nothing)
+                description.SetAttributeValue(exifNamespace + "GPSAltitude", Nothing)
+            End If
+
+            ' Dieselben Felder koennen als KINDELEMENT dastehen (so schreibt exiftool). Blieben
+            ' sie stehen, laese ein Programm je nach Vorliebe den alten Wert.
+            For Each name In {"GPSVersionID", "GPSLatitude", "GPSLongitude", "GPSMapDatum", "GPSAltitude", "GPSAltitudeRef"}
+                For Each stale In description.Elements(exifNamespace + name).ToList()
+                    stale.Remove()
+                Next
+            Next
+        End Sub
 
         ''' <summary>Nimmt die Koordinate aus einer vorhandenen Beistelldatei - als Attribut wie als
         ''' Kindelement. Eine NEUE Datei wird dafuer nie angelegt, und wenn keine da ist oder keine

@@ -33,8 +33,10 @@ Namespace Services
     ''' dort keine Bedeutung und bleibt weg, mit Vermerk im Ergebnis.
     '''
     ''' NICHT HIERHER gehoert alles am SELBEN Bild (Verlauf, Varianten, Oeffnen, Zuruecksetzen,
-    ''' Masken) und kein Look, der nicht von einem Bild kommt (XMP-Preset, eingebauter Look, LUT):
-    ''' er traegt kein StartValueFields und geht unveraendert durch.</summary>
+    ''' Masken) und kein Look, der nicht von einem Bild kommt (eingebauter Look, LUT, XMP-Preset mit
+    ''' Kelvin-Zahl): er traegt kein StartValueFields und geht unveraendert durch. Ein XMP-Preset mit
+    ''' relativem Weissabgleich kommt im Stapel mit leerer Liste und wird hier umgerechnet, mit
+    ''' demselben Ergebnis wie im Editor (XmpPresetService.LoadBatchLook).</summary>
     Public NotInheritable Class AdjustmentTransfer
 
         Private Sub New()
@@ -261,7 +263,8 @@ Namespace Services
                 Else
                     look.WhiteBalanceKelvin = WhiteBalanceAdaptation.MiredShiftToKelvin(
                         WhiteBalanceAdaptation.CaptureKelvinOf(target.WhiteBalanceAnchorX, target.WhiteBalanceAnchorY), look.Temperature)
-                    look.WhiteBalanceKelvinTint = WhiteBalanceAdaptation.CaptureTintOf(target.WhiteBalanceAnchorX, target.WhiteBalanceAnchorY) + look.Tint
+                    look.WhiteBalanceKelvinTint = Math.Max(-150.0, Math.Min(150.0,
+                        WhiteBalanceAdaptation.CaptureTintOf(target.WhiteBalanceAnchorX, target.WhiteBalanceAnchorY) + look.Tint))
                 End If
             End If
             look.Temperature = 0.0F
