@@ -25,6 +25,9 @@ Namespace Services
     '
     ' PROZESSOR UND KARTE RECHNEN GANZZAHLIG DASSELBE; wer eine Formel aendert, aendert die andere mit.
     ' Das tiefe Bild rechnet dieselben Formeln in Gleitkomma. Ein deckendes Bild laeuft nie hier durch.
+    '
+    ' DER DUNST geht nicht diesen Weg, er schaetzt aus den gedeckten Zellen
+    ' (ImageProcessorTransparentHaze.vb).
     Partial Public Class ImageProcessor
 
         ''' <summary>Was eine Stufe auf der Karte vom aufgefuellten Bild und vom Original (fuer dessen
@@ -362,10 +365,13 @@ half4 main(float2 p) {
                             For c = 0 To 2
                                 Dim value = 0
                                 If a > 0 Then
-                                    Dim color = CInt(own(s + c))
-                                    If premul Then color = Math.Min(255, color * 255 \ a)
-                                    value = Math.Min(255, Math.Max(0, color + CInt(after(r + c)) - CInt(before(f + c))))
-                                    If premul Then value = Math.Min(a, value * a \ 255)
+                                    ' Gerundet wird nur die Aenderung, an der vormultiplizierten Farbe: der
+                                    ' Umweg ueber die Farbe ohne Deckkraft rundete in jeder Stufe ab, und
+                                    ' mehrere Regler zusammen dunkelten den Rand ab. Plus 255 haelt die
+                                    ' ganzzahlige Teilung im Positiven.
+                                    Dim change = CInt(after(r + c)) - CInt(before(f + c))
+                                    If premul Then change = (2 * (change + 255) * a + 255) \ 510 - a
+                                    value = Math.Min(If(premul, a, 255), Math.Max(0, CInt(own(s + c)) + change))
                                 End If
                                 after(r + c) = CByte(value)
                             Next
@@ -680,8 +686,8 @@ half4 main(float2 p) {
     float3 after = toBytes(staged.eval(p)).rgb;
     if (b.a >= 255.0) return half4(half3(after / 255.0), 1.0);
     if (b.a <= 0.0) return half4(0.0);
-    float3 value = clamp(unpremulBytes(b) + after - toBytes(filled.eval(p)).rgb, float3(0.0), float3(255.0));
-    return writePremul(value, b.a);
+    float3 change = floor((2.0 * (after - toBytes(filled.eval(p)).rgb + 255.0) * b.a + 255.0) / 510.0 + 0.0002) - b.a;
+    return half4(half3(clamp(b.rgb + change, float3(0.0), float3(b.a)) / 255.0), half(b.a / 255.0));
 }
 "
 

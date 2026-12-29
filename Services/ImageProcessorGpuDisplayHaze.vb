@@ -104,17 +104,18 @@ Namespace Services
         Private Shared Function PrepareDisplayHaze(frame As DisplayFrame, adj As ImageAdjustments, haze As DisplayHaze,
                                                    key As String, onGpu As Boolean) As String
             Dim strength = CDbl(Math.Abs(DisplayHazeAmount(adj)))
+            Dim covered = adj.UsesTransparentEdgeModel1() AndAlso Not frame.Base.TransparentFillArea().IsEmpty
             Dim toneState = frame.Base.ToneState
             Dim state = toneState.HazeFor(key)
             If state Is Nothing Then
-                Dim means = PerformanceTraceService.Measure("Kartenanzeige: Dunst, Vorlauf", Function() MeasureDisplayHaze(frame, onGpu))
+                Dim means = PerformanceTraceService.Measure("Kartenanzeige: Dunst, Vorlauf", Function() MeasureDisplayHaze(frame, onGpu, covered))
                 If means Is Nothing Then Return "Dunst: Vorlauf im Bilddienst gescheitert"
                 state = PerformanceTraceService.Measure("Kartenanzeige: Dunst schaetzen",
                     Function() As Object
                         If adj.Haze > 0 Then
-                            Return BuildAddedHazeState(means.R, means.G, means.B, means.Own, means.Width, means.Height)
+                            Return BuildAddedHazeState(means.R, means.G, means.B, means.Own, means.Width, means.Height, means.Coverage)
                         End If
-                        Return BuildDehazeState(means.R, means.G, means.B, means.Width, means.Height)
+                        Return BuildDehazeState(means.R, means.G, means.B, means.Width, means.Height, means.Coverage)
                     End Function)
                 toneState.RememberHaze(key, state)
             End If
@@ -140,15 +141,17 @@ Namespace Services
             Public G As Double()
             Public B As Double()
             Public Own As Double()
+            ''' <summary>Die Deckung je Zelle bei einem Bild mit Transparenz, sonst Nothing.</summary>
+            Public Coverage As Double()
         End Class
 
-        Private Shared Function MeasureDisplayHaze(frame As DisplayFrame, onGpu As Boolean) As HazeMeans
+        Private Shared Function MeasureDisplayHaze(frame As DisplayFrame, onGpu As Boolean, covered As Boolean) As HazeMeans
             Dim lead = LeadingFrame(frame)
             If Not onGpu Then
                 Dim residency As New DisplayResidency()
                 residency.BeginRender(Nothing)
                 Try
-                    Return HazeMeansOf(Nothing, RenderDisplayFrame(Nothing, lead, residency))
+                    Return HazeMeansOf(Nothing, RenderDisplayFrame(Nothing, lead, residency), covered)
                 Finally
                     residency.ReleaseAll()
                 End Try
@@ -162,7 +165,7 @@ Namespace Services
                 Function(gr)
                     _hazePreludeOwner = displayBase
                     _hazePreludeResidency.BeginRender(gr)
-                    Return HazeMeansOf(gr, RenderDisplayFrame(gr, lead, _hazePreludeResidency))
+                    Return HazeMeansOf(gr, RenderDisplayFrame(gr, lead, _hazePreludeResidency), covered)
                 End Function, means, New FrameUse(frame))
             Return If(ran, means, Nothing)
         End Function
@@ -178,14 +181,16 @@ Namespace Services
                 .Stages = frame.Stages.TakeWhile(Function(s) Not String.Equals(s.Name, DisplayHazeStage, StringComparison.Ordinal)).ToList()}
         End Function
 
-        Private Shared Function HazeMeansOf(gr As GRContext, image As SKImage) As HazeMeans
+        Private Shared Function HazeMeansOf(gr As GRContext, image As SKImage, covered As Boolean) As HazeMeans
             Dim size = HazeCellGrid(image.Width, image.Height)
             If size.Width = 0 Then Return Nothing
             Dim count = size.Width * size.Height
             Dim means As New HazeMeans With {
                 .Width = size.Width, .Height = size.Height,
                 .R = New Double(count - 1) {}, .G = New Double(count - 1) {}, .B = New Double(count - 1) {}, .Own = New Double(count - 1) {}}
-            If Not DehazeCellMeansOnGpu(gr, image, means.Width, means.Height, means.R, means.G, means.B, means.Own) Then Return Nothing
+            If covered Then means.Coverage = New Double(count - 1) {}
+            If Not If(covered, CoveredHazeCellMeansOnGpu(gr, image, means.Width, means.Height, means.R, means.G, means.B, means.Own, means.Coverage),
+                      DehazeCellMeansOnGpu(gr, image, means.Width, means.Height, means.R, means.G, means.B, means.Own)) Then Return Nothing
             Return means
         End Function
 

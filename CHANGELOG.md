@@ -55,8 +55,9 @@
   name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
   FerrumPix remembers your choice.
 
-- **Clean edges around cut-out subjects.** Clarity, structure, sharpening and noise reduction no longer leave a light or
-  dark rim where a picture or an object becomes transparent. Edits you have already saved keep their look.
+- **Clean edges around cut-out subjects.** Clarity, structure, sharpening, noise reduction and haze no longer leave a
+  light or dark rim where a picture or an object becomes transparent. Dust and scratches stay on the subject instead of
+  also appearing beside it. Edits you have already saved keep their look.
 
 - **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
   with the 1.4x extender.
@@ -78,6 +79,9 @@
   you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
   removes exactly that, for paths only the selected points, and in a gradient the selected color stop. Holding the key
   down no longer deletes one thing after another.
+
+- **No outdated picture after a change to the picture itself.** If you changed a part of the picture while a mask layer
+  was hidden and then showed the layer again, the editor could display the picture from before the change.
 
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
