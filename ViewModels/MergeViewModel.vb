@@ -1900,6 +1900,16 @@ Namespace ViewModels
             Next
         End Function
 
+        ''' <summary>Stellt die Wahl einer Bezugsaufnahme sie auch nach links? Nicht mit einem
+        ''' Maskenwerkzeug oder einem frueheren Ergebnis als Pinselquelle: die gewaehlte Zeile ist dort die
+        ''' Quelle, und der naechste Strich traefe eine andere. Nicht mit der Differenz: die
+        ''' Bezugsaufnahme gegen sich selbst ist schwarz.</summary>
+        Private ReadOnly Property ShowsChosenReference As Boolean
+            Get
+                Return Not IsMaskToolActive AndAlso Not IsResultSourceSelected AndAlso Not _showDifference
+            End Get
+        End Property
+
         Private Sub OnReferenceChosen(chosen As MergeShotRow)
             For Each row In Rows
                 If row IsNot chosen Then row.SetReferenceQuietly(False)
@@ -1913,8 +1923,11 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(ShotCaption))
             Me.RaisePropertyChanged(NameOf(StageCaption))
             RaiseNudgeChanged()
-            ' Bei HDR haengt die Helligkeit links an der Bezugsaufnahme, die Differenz immer.
-            If (IsHdr OrElse _showDifference) AndAlso _selectedRow IsNot Nothing Then
+            Dim shown = _selectedRow
+            If ShowsChosenReference Then SelectedRow = chosen
+            ' Bei HDR haengt die Helligkeit links an der Bezugsaufnahme, die Differenz immer. Eine neue
+            ' Wahl laedt ihr Bild schon selbst.
+            If (IsHdr OrElse _showDifference) AndAlso _selectedRow IsNot Nothing AndAlso _selectedRow Is shown Then
                 Dim ignored = LoadShotPreviewAsync(_selectedRow)
             End If
         End Sub
