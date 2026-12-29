@@ -724,7 +724,8 @@ Namespace Services
                     data.XmpRating = FujifilmMakernoteRating(metaDirectories)
                 End If
 
-                data.DateTaken = GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeOriginal)
+                data.DateTaken = ReadableTimeAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeOriginal)
+                ' Eine Angabe, die keine Zeit ist, zaehlt ueberall hier als fehlend (ReadableTimeAcross).
                 ' Rang der Zeit, die das EXIF liefert, fuer den Abgleich mit dem XMP unten (siehe
                 ' EmbeddedXmpCaptureDate): 4 Aufnahmezeit, 3 Digitalisierungszeit, 1 nur das
                 ' Aenderungsdatum, 0 gar keine.
@@ -739,7 +740,7 @@ Namespace Services
                     ' Zone (OffsetTimeDigitized, 0x9012), wie im Referenzprogramm. Bei einer Kamera
                     ' ist sie dieselbe Zeit, bei einem Scan die des Scans; beides ist naeher an der
                     ' Aufnahme als das Aenderungsdatum, das sonst einspringt.
-                    data.DateTaken = GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeDigitized)
+                    data.DateTaken = ReadableTimeAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeDigitized)
                     If data.DateTaken.Length > 0 Then
                         exifDateRank = 3
                         data.DateTakenOffset = NormalizeOffset(GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, &H9012))
@@ -801,7 +802,7 @@ Namespace Services
                 ' NUR der eingebettete Wert. Der aus der Beistelldatei kommt in ReadExif obendrauf,
                 ' NACH dem Zwischenspeicher - siehe WithSidecarCopyright, dort steht auch warum.
                 data.Copyright = GetTagDescAcross(Of ExifIfd0Directory)(captureDirectories, ExifIfd0Directory.TagCopyright)
-                data.DateModifiedExif = GetTagDescAcross(Of ExifIfd0Directory)(captureDirectories, ExifIfd0Directory.TagDateTime)
+                data.DateModifiedExif = ReadableTimeAcross(Of ExifIfd0Directory)(captureDirectories, ExifIfd0Directory.TagDateTime)
                 If String.IsNullOrEmpty(data.DateTaken) Then
                     data.DateTaken = data.DateModifiedExif
                     data.DateTakenIsFallback = data.DateTaken.Length > 0
@@ -1845,6 +1846,30 @@ Namespace Services
             For Each metaDir In metaDirectories.OfType(Of TDirectory)()
                 Dim desc = metaDir.GetDescription(tagType)
                 If Not String.IsNullOrWhiteSpace(desc) Then Return desc
+            Next
+            Return ""
+        End Function
+
+        ''' <summary>Frueher hat niemand fotografiert: eine Zeit davor ist der Nullwert einer Uhr oder eines
+        ''' Programms (0001:01:01).</summary>
+        Private Const FirstCaptureYear As Integer = 1800
+
+        ''' <summary>Die erste LESBARE Zeit dieses Tags im EXIF-Rohformat "yyyy:MM:dd HH:mm:ss", oder leer. Eine
+        ''' Kamera mit nie gestellter Uhr schreibt "0000:00:00 00:00:00", andere fuellen das Feld mit
+        ''' Leerzeichen; beides ist keine Angabe, ebenso ein Tag, den es nicht gibt. Der Aufrufer nimmt dann
+        ''' die naechste Quelle. Andere Schreibweisen derselben Zeit ("2012-05-03 10:20") werden umgesetzt.</summary>
+        Private Shared Function ReadableTimeAcross(Of TDirectory As MetadataExtractor.Directory)(
+                metaDirectories As IEnumerable(Of MetadataExtractor.Directory), tagType As Integer) As String
+            For Each metaDir In metaDirectories.OfType(Of TDirectory)()
+                Dim raw = If(metaDir.GetDescription(tagType), "").Trim(" "c, ChrW(0))
+                Dim clock = ParseExifDateTime(raw)
+                If Not clock.HasValue Then
+                    Dim other As DateTime
+                    If raw.Length > 0 AndAlso metaDir.TryGetDateTime(tagType, other) Then clock = other
+                End If
+                If clock.HasValue AndAlso clock.Value.Year >= FirstCaptureYear Then
+                    Return clock.Value.ToString("yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture)
+                End If
             Next
             Return ""
         End Function

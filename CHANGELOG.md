@@ -64,6 +64,10 @@
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
   as well.
 
+- **Pictures from cameras whose clock was never set show a useful date.** Such files carry a capture time made of
+  zeros. FerrumPix now treats an unreadable capture time as missing and uses the next best date in the file, also for
+  renaming and for importing by date. Pictures already in the catalog follow once they are read again.
+
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
   after changing the sort order or a filter could show the pictures of the folder you had just left.
 
@@ -103,6 +107,22 @@
 
 - **Presets with a relative white balance work the same for several pictures as in the editor.** Applied to RAW files that
   already had their own white balance, in the gallery or during an export, both were mixed.
+
+- **New HDR pictures follow the editor.** The automatic settings of an HDR picture from RAW files still calculated
+  highlights and shadows the way older versions did. They now use the same calculation as the sliders in the editor, so
+  new HDR pictures can look a little different. If you had edited the reference photo, the picture now also starts with
+  the exposure its camera asks for, as it does without edits.
+
+- **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
+  many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.
+
+- **Single shots match the reference when merging.** In the workspace for HDR and panorama, a shot shown on its own and
+  the difference view barely evened out the exposure of the shots. They now appear as bright as the reference shot, and
+  so do the layers exported as PSD or TIFF.
+
+- **Merging respects the lens correction of the photo.** If you had switched the lens correction on for the reference
+  photo while it is off in the settings, panoramas left it out, and HDR pictures and focus stacks could miss it when the
+  camera supplies the correction itself. The photo now has priority, as in the editor.
 
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.

@@ -1328,7 +1328,7 @@ Namespace ViewModels
             Dim forChecks = SeriesLoaderForChecks.Value
             If forChecks IsNot Nothing Then Return forChecks(path)
             If IsImageSeries Then Return FocusStackImageInput.LoadValues(path, throwWithoutMemory:=True)
-            Return RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True, keepForDenoise:=keepForDenoise)
+            Return RawDecodeService.DecodeCameraRgb(path, throwWithoutMemory:=True, keepForDenoise:=keepForDenoise, sensorLevels:=IsHdr)
         End Function
 
         Private ReadOnly Property FileSuffix As String
@@ -2069,14 +2069,7 @@ Namespace ViewModels
         End Function
 
         Friend Shared Function RenderShotBitmap(path As String, exposureOffset As Double, fullSensor As Boolean) As SkiaSharp.SKBitmap
-            ' Ein fertiges Bild (Fokusstapel aus TIFF, JPEG, PNG) ohne die Vorgaben einer RAW.
-            Dim adjustments = If(RawPreviewService.IsCameraRaw(path), ImageAdjustments.ForUneditedRaw(path), New ImageAdjustments())
-            adjustments.Exposure = CSng(Math.Max(-5.0, Math.Min(5.0, adjustments.Exposure + exposureOffset)))
-            If fullSensor Then
-                adjustments.RawSensorEdgeCrop = False
-                adjustments.RawCameraAspectCrop = False
-            End If
-            Return ImageProcessor.RenderPreviewBitmap(path, adjustments, ShotPreviewLongSide, preferReducedRawDecode:=True)
+            Return ImageProcessor.RenderPreviewBitmap(path, MergeLayerExport.ShotStart(path, exposureOffset, fullSensor), ShotPreviewLongSide, preferReducedRawDecode:=True)
         End Function
 
         ''' <summary>Rechnet eine Aufnahme in die Lage der Bezugsaufnahme: jede Stelle q des Ziels zeigt

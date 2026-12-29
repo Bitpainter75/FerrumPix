@@ -162,7 +162,7 @@ Namespace ViewModels
                 Dim denoiseFailed = False
                 If strength.HasValue OrElse store.Count > 0 Then
                     loader = Function(p)
-                                 Dim image = If(store.Take(p), RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True, keepForDenoise:=strength.HasValue))
+                                 Dim image = If(store.Take(p), RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True, keepForDenoise:=strength.HasValue, sensorLevels:=Not focusStack))
                                  If image IsNot Nothing AndAlso strength.HasValue AndAlso MergeDenoise.Apply(p, image, strength.Value, cancel).Length = 0 Then denoiseFailed = True
                                  Return image
                              End Function
