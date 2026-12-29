@@ -58,6 +58,42 @@ Namespace Services
             ''' Das Hochskalieren fiel aus und das Ziel war das Original: es wurde nichts geschrieben
             ''' (ImageProcessor.ReplacesOriginal). SaveImage gibt dann False zurueck.
             Public Property OriginalKept As Boolean = False
+            ''' Woran das Speichern scheiterte. None, wenn es gelang oder der Nutzer abbrach.
+            Public Property Failure As SaveFailureKind = SaveFailureKind.None
+
+            ''' <summary>Haelt die Ausnahme fest, an der das Schreiben scheiterte; die erste Art gilt.
+            ''' <paramref name="sourcePath"/>: laesst sich schon die Quelle nicht lesen, fehlt nicht das
+            ''' Schreibrecht.</summary>
+            Friend Sub NoteFailure(ex As Exception, Optional sourcePath As String = Nothing)
+                If Failure <> SaveFailureKind.None Then Return
+                Dim kind = SaveFailures.KindOf(ex)
+                If kind = SaveFailureKind.AccessDenied AndAlso Not SaveFailures.CanRead(sourcePath) Then kind = SaveFailureKind.Other
+                Failure = kind
+            End Sub
+
+            ''' <summary>Haelt fest, warum nichts geschrieben wird, wo es dafuer keine Ausnahme gibt. Ins
+            ''' Protokoll kommt es mit <see cref="Settle"/>.</summary>
+            Friend Sub NoteRefusal(reason As String)
+                _refusal = reason
+            End Sub
+
+            Private _refusal As String
+
+            ''' <summary>Schliesst das Speichern ab und reicht <paramref name="saved"/> durch: ein False
+            ''' ohne Ausnahme ist ein Fehlschlag mit unbekanntem Grund, ausser der Nutzer hat
+            ''' abgebrochen. Die Meldung verweist dann auf das Protokoll, also steht der Grund dort
+            ''' auch ohne eingeschaltetes Diagnose-Log.</summary>
+            Friend Function Settle(saved As Boolean, Optional cancel As Threading.CancellationToken = Nothing) As Boolean
+                If saved Then
+                    Failure = SaveFailureKind.None
+                ElseIf Failure = SaveFailureKind.None AndAlso Not cancel.IsCancellationRequested Then
+                    Failure = SaveFailureKind.Other
+                    DiagnosticLogService.LogException("ImageProcessor.Save",
+                                                      New IO.IOException(If(_refusal, "Nicht gespeichert, ohne Ausnahme und ohne genannten Grund")))
+                End If
+                _refusal = Nothing
+                Return saved
+            End Function
         End Class
 
         ''' <summary>Die erste Stelle, an der in diesem Aufruf ein tiefes Bild endete. Je Faden,
@@ -651,7 +687,9 @@ Namespace Services
                                                     Optional workingFull As SKBitmap = Nothing,
                                                     Optional preserveMetadata As Boolean = False,
                                                     Optional developRaw As Boolean = True,
-                                                    Optional outcome As SaveOutcome = Nothing) As Boolean
+                                                    Optional outcome As SaveOutcome = Nothing,
+                                                    Optional metadataParts As SavedMetadataParts? = Nothing,
+                                                    Optional copyrightText As String = "") As Boolean
             If outcome IsNot Nothing Then outcome.WrittenBitDepth = 8
             ResetDeepLossNote()
             If String.IsNullOrWhiteSpace(targetPath) OrElse adj Is Nothing Then
@@ -665,7 +703,7 @@ Namespace Services
                 If source Is Nothing Then Return False
                 Try
                     Return ExportLayeredPsdDeepCore(targetPath, sourcePath, adj, renderAdj, source, workingFull IsNot Nothing,
-                                                    preserveMetadata, developRaw, outcome)
+                                                    preserveMetadata, developRaw, outcome, metadataParts, copyrightText)
                 Finally
                     SweepDeepCompanions()
                 End Try
@@ -675,7 +713,8 @@ Namespace Services
         Private Shared Function ExportLayeredPsdDeepCore(targetPath As String, sourcePath As String, adj As ImageAdjustments,
                                                          renderAdj As ImageAdjustments, source As SKBitmap,
                                                          isWorkingImage As Boolean, preserveMetadata As Boolean,
-                                                         developRaw As Boolean, outcome As SaveOutcome) As Boolean
+                                                         developRaw As Boolean, outcome As SaveOutcome,
+                                                         metadataParts As SavedMetadataParts?, copyrightText As String) As Boolean
             Using sourceBitmap = source, sourceDeep = DeepGuard(source)
                 If Not isWorkingImage Then
                     AttachDeepRawSource(source, sourcePath, adj, developRaw)
@@ -703,7 +742,8 @@ Namespace Services
                             $"PSD mit 16 Bit verlangt, die Kette hat kein tiefes Bild geliefert, gespeichert mit 8 Bit target={IO.Path.GetFileName(targetPath)}")
                     End If
                     Dim ok = ExportLayeredPsd(targetPath, composite, background, adj, sourcePath, preserveMetadata,
-                                              If(deepOk, deepComposite, Nothing), If(deepOk, deepBackground, Nothing))
+                                              If(deepOk, deepComposite, Nothing), If(deepOk, deepBackground, Nothing),
+                                              metadataParts, copyrightText, outcome)
                     If ok AndAlso deepOk AndAlso outcome IsNot Nothing Then outcome.WrittenBitDepth = 16
                     Return ok
                 Finally

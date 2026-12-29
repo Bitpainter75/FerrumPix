@@ -57,7 +57,8 @@ Namespace Services
                 .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
                 .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
                 .CameraBaseOffset = image.CameraBaseOffset, .SourceLevelEv = image.SourceLevelEv,
-                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath}
+                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath,
+                .Shading = image.Shading?.Reduced(f)}
         End Function
 
         ''' <summary>Eine eigene Kopie, weil der Rechenkern die Punkte einer Aufnahme verbraucht.</summary>
@@ -68,7 +69,7 @@ Namespace Services
                 .ColorMatrix = image.ColorMatrix, .AsShotNeutral = image.AsShotNeutral,
                 .Make = image.Make, .Model = image.Model, .BaselineExposure = image.BaselineExposure,
                 .CameraBaseOffset = image.CameraBaseOffset, .SourceLevelEv = image.SourceLevelEv,
-                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath}
+                .CameraName = image.CameraName, .MetadataSourcePath = image.MetadataSourcePath, .Shading = image.Shading}
         End Function
 
         ''' <summary>Eine Abbildung in Punkten des vollen Bildes in die des kleinen: A^-1 T A mit

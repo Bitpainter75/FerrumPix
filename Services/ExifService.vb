@@ -724,7 +724,8 @@ Namespace Services
                     data.XmpRating = FujifilmMakernoteRating(metaDirectories)
                 End If
 
-                data.DateTaken = GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeOriginal)
+                data.DateTaken = ReadableTimeAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeOriginal)
+                ' Eine Angabe, die keine Zeit ist, zaehlt ueberall hier als fehlend (ReadableTimeAcross).
                 ' Rang der Zeit, die das EXIF liefert, fuer den Abgleich mit dem XMP unten (siehe
                 ' EmbeddedXmpCaptureDate): 4 Aufnahmezeit, 3 Digitalisierungszeit, 1 nur das
                 ' Aenderungsdatum, 0 gar keine.
@@ -739,7 +740,7 @@ Namespace Services
                     ' Zone (OffsetTimeDigitized, 0x9012), wie im Referenzprogramm. Bei einer Kamera
                     ' ist sie dieselbe Zeit, bei einem Scan die des Scans; beides ist naeher an der
                     ' Aufnahme als das Aenderungsdatum, das sonst einspringt.
-                    data.DateTaken = GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeDigitized)
+                    data.DateTaken = ReadableTimeAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagDateTimeDigitized)
                     If data.DateTaken.Length > 0 Then
                         exifDateRank = 3
                         data.DateTakenOffset = NormalizeOffset(GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, &H9012))
@@ -801,7 +802,7 @@ Namespace Services
                 ' NUR der eingebettete Wert. Der aus der Beistelldatei kommt in ReadExif obendrauf,
                 ' NACH dem Zwischenspeicher - siehe WithSidecarCopyright, dort steht auch warum.
                 data.Copyright = GetTagDescAcross(Of ExifIfd0Directory)(captureDirectories, ExifIfd0Directory.TagCopyright)
-                data.DateModifiedExif = GetTagDescAcross(Of ExifIfd0Directory)(captureDirectories, ExifIfd0Directory.TagDateTime)
+                data.DateModifiedExif = ReadableTimeAcross(Of ExifIfd0Directory)(captureDirectories, ExifIfd0Directory.TagDateTime)
                 If String.IsNullOrEmpty(data.DateTaken) Then
                     data.DateTaken = data.DateModifiedExif
                     data.DateTakenIsFallback = data.DateTaken.Length > 0
@@ -1849,6 +1850,30 @@ Namespace Services
             Return ""
         End Function
 
+        ''' <summary>Frueher hat niemand fotografiert: eine Zeit davor ist der Nullwert einer Uhr oder eines
+        ''' Programms (0001:01:01).</summary>
+        Private Const FirstCaptureYear As Integer = 1800
+
+        ''' <summary>Die erste LESBARE Zeit dieses Tags im EXIF-Rohformat "yyyy:MM:dd HH:mm:ss", oder leer. Eine
+        ''' Kamera mit nie gestellter Uhr schreibt "0000:00:00 00:00:00", andere fuellen das Feld mit
+        ''' Leerzeichen; beides ist keine Angabe, ebenso ein Tag, den es nicht gibt. Der Aufrufer nimmt dann
+        ''' die naechste Quelle. Andere Schreibweisen derselben Zeit ("2012-05-03 10:20") werden umgesetzt.</summary>
+        Private Shared Function ReadableTimeAcross(Of TDirectory As MetadataExtractor.Directory)(
+                metaDirectories As IEnumerable(Of MetadataExtractor.Directory), tagType As Integer) As String
+            For Each metaDir In metaDirectories.OfType(Of TDirectory)()
+                Dim raw = If(metaDir.GetDescription(tagType), "").Trim(" "c, ChrW(0))
+                Dim clock = ParseExifDateTime(raw)
+                If Not clock.HasValue Then
+                    Dim other As DateTime
+                    If raw.Length > 0 AndAlso metaDir.TryGetDateTime(tagType, other) Then clock = other
+                End If
+                If clock.HasValue AndAlso clock.Value.Year >= FirstCaptureYear Then
+                    Return clock.Value.ToString("yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture)
+                End If
+            Next
+            Return ""
+        End Function
+
         ''' <summary>Der normale EXIF-Tag <c>LensModel</c> gilt, solange keine Nikon-ID aufgelöst
         ''' ist (siehe unten). Manche Nikon-NEFs - unter anderem aus der D5300/D7500 - schreiben ihn aber
         ''' nicht. Die Brennweite und die Lichtstärke stehen trotzdem als Nikon-MakerNote bereit.
@@ -2497,10 +2522,6 @@ Namespace Services
                 If String.IsNullOrWhiteSpace(sidecarPath) Then Return ""
             End If
 
-            Dim rdfNamespace As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-            Dim dcNamespace As XNamespace = "http://purl.org/dc/elements/1.1/"
-            Dim xmlNamespace As XNamespace = "http://www.w3.org/XML/1998/namespace"
-
             Try
                 SyncLock _sidecarWriteLock
                     Dim doc = OpenOrCreateSidecarDocument(sidecarPath)
@@ -2508,20 +2529,7 @@ Namespace Services
                     Dim description = GetOrCreateSidecarDescription(doc)
                     If description Is Nothing Then Return ""
 
-                    description.SetAttributeValue(XNamespace.Xmlns + "dc", dcNamespace.NamespaceName)
-                    ' Beide Schreibweisen des alten Wertes weg, bevor der neue kommt: als Element UND
-                    ' als Attribut. Bliebe eines davon stehen, laese ein Programm je nach Vorliebe den
-                    ' alten Hinweis - derselbe Fehler, den es bei den Koordinaten schon gab.
-                    description.SetAttributeValue(dcNamespace + "rights", Nothing)
-                    For Each stale In description.Elements(dcNamespace + "rights").ToList()
-                        stale.Remove()
-                    Next
-
-                    description.Add(New XElement(dcNamespace + "rights",
-                                                 New XElement(rdfNamespace + "Alt",
-                                                              New XElement(rdfNamespace + "li",
-                                                                           New XAttribute(xmlNamespace + "lang", "x-default"),
-                                                                           text))))
+                    SetXmpRights(description, text)
 
                     If Not WriteXmpSidecarAtomic(sidecarPath, doc) Then Return ""
                     Return sidecarPath
@@ -2531,6 +2539,26 @@ Namespace Services
                 Return ""
             End Try
         End Function
+
+        ''' <summary>Setzt <c>dc:rights</c> an einem Description-Knoten, wie bei
+        ''' <see cref="WriteXmpCopyrightSidecar"/> beschrieben.</summary>
+        Friend Shared Sub SetXmpRights(description As XElement, text As String)
+            Dim rdfNamespace As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            Dim dcNamespace As XNamespace = "http://purl.org/dc/elements/1.1/"
+            description.SetAttributeValue(XNamespace.Xmlns + "dc", dcNamespace.NamespaceName)
+            ' Beide Schreibweisen des alten Wertes weg, bevor der neue kommt: als Element UND
+            ' als Attribut. Bliebe eines davon stehen, laese ein Programm je nach Vorliebe den
+            ' alten Hinweis - derselbe Fehler, den es bei den Koordinaten schon gab.
+            description.SetAttributeValue(dcNamespace + "rights", Nothing)
+            For Each stale In description.Elements(dcNamespace + "rights").ToList()
+                stale.Remove()
+            Next
+            description.Add(New XElement(dcNamespace + "rights",
+                                         New XElement(rdfNamespace + "Alt",
+                                                      New XElement(rdfNamespace + "li",
+                                                                   New XAttribute(XNamespace.Xml + "lang", "x-default"),
+                                                                   text))))
+        End Sub
 
         ''' <summary>Schreibt die Aufnahmezeit in ein XMP-Sidecar. RAW-Dateien bleiben dabei stets
         ''' unveraendert; bei JPEG synchronisiert der Aufrufer nur ein bereits vorhandenes Sidecar.</summary>
@@ -2910,8 +2938,6 @@ Namespace Services
                 If String.IsNullOrWhiteSpace(sidecarPath) Then Return ""
             End If
 
-            Dim exifNamespace As XNamespace = "http://ns.adobe.com/exif/1.0/"
-
             Try
                 SyncLock _sidecarWriteLock
                     Dim doc = OpenOrCreateSidecarDocument(sidecarPath)
@@ -2919,31 +2945,7 @@ Namespace Services
                     Dim description = GetOrCreateSidecarDescription(doc)
                     If description Is Nothing Then Return ""
 
-                    description.SetAttributeValue(XNamespace.Xmlns + "exif", exifNamespace.NamespaceName)
-                    description.SetAttributeValue(exifNamespace + "GPSVersionID", "2.3.0.0")
-                    description.SetAttributeValue(exifNamespace + "GPSLatitude", FormatXmpCoordinate(latitude, "N", "S"))
-                    description.SetAttributeValue(exifNamespace + "GPSLongitude", FormatXmpCoordinate(longitude, "E", "W"))
-                    description.SetAttributeValue(exifNamespace + "GPSMapDatum", "WGS-84")
-
-                    If altitudeMeters.HasValue AndAlso Not Double.IsNaN(altitudeMeters.Value) AndAlso
-                       Not Double.IsInfinity(altitudeMeters.Value) Then
-                        ' Unter dem Meeresspiegel sagt das Vorzeichenfeld, der Betrag bleibt positiv.
-                        Dim centimeters = CLng(Math.Round(Math.Abs(altitudeMeters.Value) * 100.0))
-                        description.SetAttributeValue(exifNamespace + "GPSAltitudeRef", If(altitudeMeters.Value < 0.0, "1", "0"))
-                        description.SetAttributeValue(exifNamespace + "GPSAltitude",
-                                                      centimeters.ToString(CultureInfo.InvariantCulture) & "/100")
-                    Else
-                        description.SetAttributeValue(exifNamespace + "GPSAltitudeRef", Nothing)
-                        description.SetAttributeValue(exifNamespace + "GPSAltitude", Nothing)
-                    End If
-
-                    ' Dieselben Felder koennen als KINDELEMENT dastehen (so schreibt exiftool). Blieben
-                    ' sie stehen, laese ein Programm je nach Vorliebe den alten Wert.
-                    For Each name In {"GPSVersionID", "GPSLatitude", "GPSLongitude", "GPSMapDatum", "GPSAltitude", "GPSAltitudeRef"}
-                        For Each stale In description.Elements(exifNamespace + name).ToList()
-                            stale.Remove()
-                        Next
-                    Next
+                    SetXmpCoordinates(description, latitude, longitude, altitudeMeters)
 
                     If Not WriteXmpSidecarAtomic(sidecarPath, doc) Then Return ""
                     Return sidecarPath
@@ -2953,6 +2955,38 @@ Namespace Services
                 Return ""
             End Try
         End Function
+
+        ''' <summary>Setzt die Koordinate an einem Description-Knoten, wie bei
+        ''' <see cref="WriteXmpGpsSidecar"/> beschrieben.</summary>
+        Friend Shared Sub SetXmpCoordinates(description As XElement, latitude As Double, longitude As Double,
+                                            altitudeMeters As Double?)
+            Dim exifNamespace As XNamespace = "http://ns.adobe.com/exif/1.0/"
+            description.SetAttributeValue(XNamespace.Xmlns + "exif", exifNamespace.NamespaceName)
+            description.SetAttributeValue(exifNamespace + "GPSVersionID", "2.3.0.0")
+            description.SetAttributeValue(exifNamespace + "GPSLatitude", FormatXmpCoordinate(latitude, "N", "S"))
+            description.SetAttributeValue(exifNamespace + "GPSLongitude", FormatXmpCoordinate(longitude, "E", "W"))
+            description.SetAttributeValue(exifNamespace + "GPSMapDatum", "WGS-84")
+
+            If altitudeMeters.HasValue AndAlso Not Double.IsNaN(altitudeMeters.Value) AndAlso
+               Not Double.IsInfinity(altitudeMeters.Value) Then
+                ' Unter dem Meeresspiegel sagt das Vorzeichenfeld, der Betrag bleibt positiv.
+                Dim centimeters = CLng(Math.Round(Math.Abs(altitudeMeters.Value) * 100.0))
+                description.SetAttributeValue(exifNamespace + "GPSAltitudeRef", If(altitudeMeters.Value < 0.0, "1", "0"))
+                description.SetAttributeValue(exifNamespace + "GPSAltitude",
+                                              centimeters.ToString(CultureInfo.InvariantCulture) & "/100")
+            Else
+                description.SetAttributeValue(exifNamespace + "GPSAltitudeRef", Nothing)
+                description.SetAttributeValue(exifNamespace + "GPSAltitude", Nothing)
+            End If
+
+            ' Dieselben Felder koennen als KINDELEMENT dastehen (so schreibt exiftool). Blieben
+            ' sie stehen, laese ein Programm je nach Vorliebe den alten Wert.
+            For Each name In {"GPSVersionID", "GPSLatitude", "GPSLongitude", "GPSMapDatum", "GPSAltitude", "GPSAltitudeRef"}
+                For Each stale In description.Elements(exifNamespace + name).ToList()
+                    stale.Remove()
+                Next
+            Next
+        End Sub
 
         ''' <summary>Nimmt die Koordinate aus einer vorhandenen Beistelldatei - als Attribut wie als
         ''' Kindelement. Eine NEUE Datei wird dafuer nie angelegt, und wenn keine da ist oder keine

@@ -1471,6 +1471,10 @@ Namespace ViewModels
             PushUndo(LocalizationService.T("Pfadpunkt hinzugefügt"))
             nodes.Insert(best + 1, ImageProcessor.PathNode.Corner(mid.X, mid.Y))
             target.PathPoints = ImageProcessor.FormatPathPoints(nodes)
+            ' Der neue Punkt ist danach der markierte, wie nach einem Klick auf die Kurve.
+            ClearPathNodeSelection()
+            _lastTouchedPathNode = best + 1
+            _markedPathNodeCount = nodes.Count
             _hasChanges = True
             RaisePathOverlayChanged()
             RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(target))
@@ -1482,50 +1486,86 @@ Namespace ViewModels
             Dim target = PathEditTarget()
             If target Is Nothing Then Return
             Dim nodes = ImageProcessor.ParsePathPoints(target.PathPoints)
-            ' MEHRERE GESAMMELTE PUNKTE auf einmal - von hinten nach vorn, sonst verschieben sich die
-            ' Indizes unter der eigenen Schleife weg. Es bleiben immer mindestens zwei stehen: unter
-            ' zwei Punkten wäre es kein Pfad mehr.
-            If _selectedPathNodes.Count > 1 Then
-                Dim gewaehlt = _selectedPathNodes.Where(Function(i) i >= 0 AndAlso i < nodes.Count).
-                                                  OrderByDescending(Function(i) i).ToList()
-                If nodes.Count - gewaehlt.Count < 2 Then
-                    StatusText = LocalizationService.T("Ein Pfad braucht mindestens zwei Punkte.")
-                    Return
-                End If
-                PushUndo(LocalizationService.T("Pfadpunkt entfernt"))
-                For Each index In gewaehlt
-                    nodes.RemoveAt(index)
-                Next
-                target.PathPoints = ImageProcessor.FormatPathPoints(nodes)
-                ClearPathNodeSelection()
-                _lastTouchedPathNode = -1
-                _hasChanges = True
-                RaisePathOverlayChanged()
-                RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(target))
-                Return
+            Dim marked = MarkedPathNodes(nodes.Count)
+            If marked.Count = 0 Then marked.Add(nodes.Count - 1)
+            If Not RemovePathNodes(target, nodes, marked) Then
+                StatusText = LocalizationService.T("Ein Pfad braucht mindestens zwei Punkte.")
             End If
-            RemovePathNodeAt(If(_lastTouchedPathNode >= 0 AndAlso _lastTouchedPathNode < nodes.Count,
-                                _lastTouchedPathNode, nodes.Count - 1))
         End Sub
 
         ''' <summary>Denselben Weg mit ausdrücklichem Punkt - für Alt-Klick auf den Stützpunkt.</summary>
         Private Sub RemovePathNodeAt(index As Integer)
             Dim target = PathEditTarget()
             If target Is Nothing Then Return
-            Dim nodes = ImageProcessor.ParsePathPoints(target.PathPoints)
-            If nodes.Count <= 2 Then Return
-            If index < 0 OrElse index >= nodes.Count Then Return
+            RemovePathNodes(target, ImageProcessor.ParsePathPoints(target.PathPoints), New List(Of Integer) From {index})
+        End Sub
+
+        ''' <summary>Nimmt die genannten Punkte in EINEM Rueckgaengig-Schritt weg, von hinten nach
+        ''' vorn, sonst verschieben sich die Indizes unter der eigenen Schleife weg. False, und nichts
+        ''' geschieht, wenn weniger als zwei Punkte stehen blieben: das waere kein Pfad mehr.</summary>
+        Private Function RemovePathNodes(target As ImageAnnotation, nodes As List(Of ImageProcessor.PathNode),
+                                         indices As List(Of Integer)) As Boolean
+            Dim removed = indices.Where(Function(i) i >= 0 AndAlso i < nodes.Count).Distinct().
+                                  OrderByDescending(Function(i) i).ToList()
+            If removed.Count = 0 OrElse nodes.Count - removed.Count < 2 Then Return False
             PushUndo(LocalizationService.T("Pfadpunkt entfernt"))
-            nodes.RemoveAt(index)
+            For Each index In removed
+                nodes.RemoveAt(index)
+            Next
             target.PathPoints = ImageProcessor.FormatPathPoints(nodes)
             ' Die Reihenfolge hat sich geaendert - eine Menge aus Indizes zeigt danach auf andere
             ' Punkte als gemeint.
             ClearPathNodeSelection()
-            _lastTouchedPathNode = -1
             _hasChanges = True
             RaisePathOverlayChanged()
             RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(target))
-        End Sub
+            Return True
+        End Function
+
+        ''' <summary>Die markierten Punkte des bearbeiteten Pfads: die gesammelten, sonst der zuletzt
+        ''' angefasste. Leer, sobald der Pfad eine andere Punktzahl hat als beim Markieren (nach
+        ''' Rueckgaengig etwa): die Indizes meinen dann andere Punkte.</summary>
+        Private Function MarkedPathNodes(nodeCount As Integer) As List(Of Integer)
+            Dim marked As New List(Of Integer)()
+            If nodeCount <> _markedPathNodeCount Then Return marked
+            If _selectedPathNodes.Count > 1 Then
+                marked.AddRange(_selectedPathNodes.Where(Function(i) i >= 0 AndAlso i < nodeCount))
+            ElseIf _lastTouchedPathNode >= 0 AndAlso _lastTouchedPathNode < nodeCount Then
+                marked.Add(_lastTouchedPathNode)
+            End If
+            Return marked
+        End Function
+
+        ''' <summary>ENTF an einem fertigen Pfad: die markierten Punkte gehen, und bleiben zu wenige
+        ''' uebrig, der ganze Pfad. Eine freie Text-Grundlinie bleibt dann stehen, mit ihr fiele der
+        ''' Text. False, wenn kein Punkt markiert ist.</summary>
+        Private Function TryDeleteMarkedPathNodes() As Boolean
+            Dim target = PathEditTarget()
+            If target Is Nothing OrElse _pathDraft.Count > 0 Then Return False
+            Dim nodes = ImageProcessor.ParsePathPoints(target.PathPoints)
+            Dim marked = MarkedPathNodes(nodes.Count)
+            If marked.Count = 0 Then Return False
+            ' Mitten im Zug haengt der Punkt am Zeiger.
+            If _pathDragIndex >= 0 Then Return True
+            If RemovePathNodes(target, nodes, marked) Then Return True
+            If String.Equals(NormalizeAnnotationKind(target.Kind), "Path", StringComparison.Ordinal) Then
+                DeleteAnnotation(target)
+            Else
+                StatusText = LocalizationService.T("Ein Pfad braucht mindestens zwei Punkte.")
+            End If
+            Return True
+        End Function
+
+        ''' <summary>Ist ein Pfad angefangen, der gerade keinen Punkt hat? Etwa nach "Neuer Pfad" oder
+        ''' wenn im Entwurf der letzte Punkt zurueckgenommen ist.</summary>
+        Private ReadOnly Property IsAwaitingPathPoints As Boolean
+            Get
+                If _pathDraft.Count > 0 Then Return False
+                If _pathDraftTargetId <> "" Then Return True
+                Return _currentTool = EditorTool.Path AndAlso Not HasSelectedAnnotation AndAlso
+                       String.Equals(NormalizeAnnotationKind(_pendingInsertKind), "Path", StringComparison.Ordinal)
+            End Get
+        End Property
 
         ''' <summary>Nimmt im laufenden ENTWURF den zuletzt gesetzten Punkt zurück (Rücktaste). Esc
         ''' verwirft weiterhin den ganzen Entwurf; ohne diesen Schritt dazwischen kostete ein
@@ -1687,6 +1727,8 @@ Namespace ViewModels
 
         ''' Der zuletzt angefasste Stuetzpunkt - Bezug fuer Entfernen und Glaetten.
         Private _lastTouchedPathNode As Integer = -1
+        ''' Punktzahl des Pfads, als zuletzt ein Punkt markiert wurde (siehe MarkedPathNodes).
+        Private _markedPathNodeCount As Integer = 0
 
         ''' <summary>MEHRERE Stützpunkte auf einmal: mit Umschalt angeklickte Punkte sammeln sich
         ''' hier, ein Zug an einem von ihnen bewegt alle, und Entfernen nimmt alle weg.
@@ -1697,9 +1739,10 @@ Namespace ViewModels
         ''' Punkte - und das sieht man erst am Bild.</summary>
         Private ReadOnly _selectedPathNodes As New HashSet(Of Integer)()
 
-        ''' <summary>Die Menge leeren. Steht als eigene Stelle da, damit jeder Aufrufer denselben
-        ''' Weg nimmt.</summary>
+        ''' <summary>Die Menge leeren und den angefassten Punkt vergessen. Steht als eigene Stelle da,
+        ''' damit jeder Aufrufer denselben Weg nimmt.</summary>
         Private Sub ClearPathNodeSelection()
+            _lastTouchedPathNode = -1
             If _selectedPathNodes.Count = 0 Then Return
             _selectedPathNodes.Clear()
         End Sub
@@ -2141,10 +2184,11 @@ Namespace ViewModels
                 values(tail + 1) = If(preview.HasValue, preview.Value.X, 0.0)
                 values(tail + 2) = If(preview.HasValue, preview.Value.Y, 0.0)
                 values(tail + 3) = If(preview.HasValue AndAlso _pathPreviewClosesPath, 1.0, 0.0)
-                values(tail + 4) = If(_pathDraft.Count > 0, -1.0, CDbl(_lastTouchedPathNode))
+                Dim marksAreValid = _pathDraft.Count = 0 AndAlso nodes.Count = _markedPathNodeCount
+                values(tail + 4) = If(marksAreValid, CDbl(_lastTouchedPathNode), -1.0)
                 ' Die mit Umschalt gesammelten Punkte hängen GANZ hinten und in variabler Zahl: erst
                 ' wie viele, dann ihre Indizes. So bleibt der feste Teil davor unverändert.
-                If _pathDraft.Count = 0 AndAlso _selectedPathNodes.Count > 0 Then
+                If marksAreValid AndAlso _selectedPathNodes.Count > 0 Then
                     Dim gewaehlt = _selectedPathNodes.Where(Function(i) i >= 0 AndAlso i < nodes.Count).OrderBy(Function(i) i).ToList()
                     If gewaehlt.Count > 0 Then
                         Dim erweitert(values.Length + gewaehlt.Count) As Double
@@ -2406,6 +2450,7 @@ Namespace ViewModels
             Dim target = PathEditTarget()
             If target IsNot Nothing Then
                 Dim nodes = ReadPathNodesForDisplay(target)
+                _markedPathNodeCount = nodes.Count
                 If index >= 0 AndAlso index < nodes.Count Then
                     _pathDragWasSmooth = IsSmoothPathNode(nodes(index))
                     _pathDragStartAnchor = nodes(index).Anchor

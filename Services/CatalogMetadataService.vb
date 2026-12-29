@@ -563,7 +563,7 @@ Namespace Services
 
         ' ---------------------------------------------------------------- Hilfen
 
-        Private Shared Function RemoveEverywhere(descriptions As IEnumerable(Of XElement), name As XName) As Boolean
+        Friend Shared Function RemoveEverywhere(descriptions As IEnumerable(Of XElement), name As XName) As Boolean
             Dim removed = False
             For Each description In descriptions
                 If description.Attribute(name) IsNot Nothing Then

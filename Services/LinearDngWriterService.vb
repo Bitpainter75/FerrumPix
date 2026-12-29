@@ -92,6 +92,11 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Die Abschattungskarte der DNG, die noch NICHT in den Bildpunkten steckt; Nothing, wenn keine
+        ''' aussteht. Nur bei Aufnahmen fuer HDR (RawDecodeService.DecodeCameraRgb mit sensorLevels), der
+        ''' Rechenkern rechnet sie aufs Ergebnis. Der Schreiber kennt sie nicht.</summary>
+        Friend Property Shading As DngShading
+
         ''' <summary>Alle Angaben ohne die Bildpunkte, damit diese frei werden koennen.</summary>
         Friend Function WithoutPixels() As LinearDngImage
             Dim copy = CType(MemberwiseClone(), LinearDngImage)
@@ -285,11 +290,13 @@ Namespace Services
         ''' <param name="prepareRecipe">Bekommt den Pfad der DNG im Zwischenordner und liefert das Rezept der
         ''' Vorschau statt <paramref name="startRecipe"/>, wenn es sich erst am Ergebnis messen laesst. Nicht
         ''' gerufen, wenn schon diese DNG nicht entstand. Seine Ausnahmen gehen an den Aufrufer.</param>
+        ''' <param name="outcome">Nimmt die Art des Fehlers auf, wenn das Schreiben ans Ziel scheitert.</param>
         Public Shared Function WriteWithPreview(targetPath As String, image As LinearDngImage, startRecipe As ImageAdjustments,
                                                 Optional cancellation As CancellationToken = Nothing,
                                                 Optional sampleFormat As LinearDngSampleFormat = DefaultSampleFormat,
                                                 Optional throwWithoutMemory As Boolean = False,
-                                                Optional prepareRecipe As Func(Of String, ImageAdjustments) = Nothing) As Boolean
+                                                Optional prepareRecipe As Func(Of String, ImageAdjustments) = Nothing,
+                                                Optional outcome As ImageProcessor.SaveOutcome = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
             Dim preview As LinearDngPreview = Nothing
             Dim headroomStops = HeadroomStopsFor(image)
@@ -313,7 +320,7 @@ Namespace Services
             End Try
             If cancellation.IsCancellationRequested Then Return False
             If preview Is Nothing Then DiagnosticLogService.LogAlways("LinearDngWriter", "Vorschau nicht gerechnet, DNG ohne Vorschau: " & Path.GetFileName(targetPath))
-            Return Write(targetPath, image, sampleFormat, headroomStops, cancellation, preview, throwWithoutMemory)
+            Return Write(targetPath, image, sampleFormat, headroomStops, cancellation, preview, throwWithoutMemory, outcome)
         End Function
 
         ''' <summary>Die Vorschau einer schon geschriebenen linearen DNG, gerechnet wie ihre Kachel.</summary>
@@ -363,12 +370,14 @@ Namespace Services
         ''' False bei ungueltigem Bild, Fehler oder Abbruch; dann liegt am Ziel, was vorher dort lag, und
         ''' keine halbe Datei. Mit <paramref name="preview"/> traegt IFD0 deren kleines Bild, Vollbild und
         ''' Vorschau sind Unterverzeichnisse (siehe <see cref="WriteWithPreview"/>); ohne steht das Vollbild in IFD0.
-        ''' Mit <paramref name="throwWithoutMemory"/> kommt fehlender Speicher als Ausnahme heraus.</summary>
+        ''' Mit <paramref name="throwWithoutMemory"/> kommt fehlender Speicher als Ausnahme heraus;
+        ''' <paramref name="outcome"/> nimmt sonst die Art des Fehlers auf.</summary>
         Public Shared Function Write(targetPath As String, image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
                                      headroomStops As Integer,
                                      Optional cancellation As CancellationToken = Nothing,
                                      Optional preview As LinearDngPreview = Nothing,
-                                     Optional throwWithoutMemory As Boolean = False) As Boolean
+                                     Optional throwWithoutMemory As Boolean = False,
+                                     Optional outcome As ImageProcessor.SaveOutcome = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse Not IsValid(image) Then Return False
             If headroomStops < 0 OrElse headroomStops > MaxHeadroomStops Then Return False
             Try
@@ -380,6 +389,7 @@ Namespace Services
                 Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("LinearDngWriter", ex)
+                outcome?.NoteFailure(ex)
                 Return False
             End Try
         End Function

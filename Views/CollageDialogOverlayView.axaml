@@ -89,9 +89,16 @@
                         </Grid>
                     </Grid>
 
-                    <Grid Grid.Column="1"
-                          ColumnDefinitions="120,*"
-                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                    <!-- In einem niedrigen Fenster sind die Einstellungen hoeher als der Dialog; ohne
+                         Bildlauf laegen die letzten unter den Knoepfen. Der Balken steht im Rand des
+                         Dialogs, damit er keinen Wert verdeckt. -->
+                    <ScrollViewer Grid.Column="1"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Margin="0,0,-16,0"
+                                  Padding="0,0,16,0">
+                    <Grid ColumnDefinitions="120,*"
+                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                           ColumnSpacing="14"
                           RowSpacing="12">
                         <TextBlock Text="Dateiname"
@@ -327,6 +334,14 @@
                                                  ShowEyedropper="False"
                                                  SelectedColor="{Binding CollageBackgroundColorValue, Mode=TwoWay}"/>
 
+                        <!-- Im Zufallsmodus ohne Wirkung, deshalb dort ausgegraut. -->
+                        <CheckBox Grid.Row="17"
+                                  Grid.Column="1"
+                                  IsChecked="{Binding CollageShowFileNames}"
+                                  IsEnabled="{Binding !IsCollageRandomMode}"
+                                  Content="Dateinamen unter die Bilder setzen"
+                                  Foreground="{DynamicResource FP.Text.Secondary}"/>
+
                         <TextBlock Grid.Row="6"
                                    Text="Qualität"
                                    Foreground="{DynamicResource FP.Text.Secondary}"
@@ -375,6 +390,7 @@
                                                      Value="{Binding CollageRandomSizeVariation, Mode=TwoWay}"/>
                         </Grid>
                     </Grid>
+                    </ScrollViewer>
                 </Grid>
 
                 <StackPanel Grid.Row="2"

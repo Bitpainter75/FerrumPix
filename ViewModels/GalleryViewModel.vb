@@ -141,6 +141,7 @@ Namespace ViewModels
         Private _collageHeight As Integer = 1600
         Private _collageRandomPrintSize As Integer = 100
         Private _collageRandomSizeVariation As Integer = 15
+        Private _collageShowFileNames As Boolean = False
         Private _collagePreviewZoom As Double = 1.0
         Private _collagePreviewImage As Avalonia.Media.Imaging.Bitmap
         Private _collagePreviewRequestId As Integer
@@ -1856,6 +1857,27 @@ Namespace ViewModels
                 ScheduleCollagePreviewUpdate()
             End Set
         End Property
+
+        ''' Dateinamen zu den Bildern (CollageOptions.ShowFileNames). Im Zufallsmodus ohne Wirkung,
+        ''' die Wahl bleibt dort aber fuer die anderen Layouts stehen. Gemerkt wird sie wie die
+        ''' Farbtiefe sofort beim Umschalten.
+        Public Property CollageShowFileNames As Boolean
+            Get
+                Return _collageShowFileNames
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_collageShowFileNames, value)
+                AppSettingsService.SaveLastCollageShowFileNames(value)
+                ScheduleCollagePreviewUpdate()
+            End Set
+        End Property
+
+        ''' <summary>Beim Oeffnen des Collage-Dialogs: die gemerkte Wahl, ohne sie neu zu
+        ''' schreiben.</summary>
+        Private Sub LoadCollageShowFileNames()
+            Me.RaiseAndSetIfChanged(_collageShowFileNames, AppSettingsService.Load().LastCollageShowFileNames,
+                                    NameOf(CollageShowFileNames))
+        End Sub
 
         Public Property CollagePreviewZoom As Double
             Get
@@ -15573,6 +15595,7 @@ Namespace ViewModels
             CollageHeight = 1600
             CollageRandomPrintSize = 100
             CollageRandomSizeVariation = 15
+            LoadCollageShowFileNames()
             CollagePreviewZoom = 1.0
             SetCollageDeepSource(Await Task.Run(Function() paths.Any(Function(p) BatchSourceCanGoDeep(p))))
             IsCollageDialogOpen = True
@@ -15637,7 +15660,8 @@ Namespace ViewModels
                     .Portrait = CollagePortrait,
                     .Height = CollageHeight,
                     .RandomPrintSize = CollageRandomPrintSize,
-                    .RandomSizeVariation = CollageRandomSizeVariation
+                    .RandomSizeVariation = CollageRandomSizeVariation,
+                    .ShowFileNames = CollageShowFileNames
                 }
 
                 ' 1200 Punkte: der Dialog waechst mit dem Fenster, die Vorschau mit ihm.
@@ -15694,7 +15718,8 @@ Namespace ViewModels
                     .Portrait = CollagePortrait,
                     .Height = CollageHeight,
                     .RandomPrintSize = CollageRandomPrintSize,
-                    .RandomSizeVariation = CollageRandomSizeVariation
+                    .RandomSizeVariation = CollageRandomSizeVariation,
+                    .ShowFileNames = CollageShowFileNames
                 }
 
                 ' Dieselbe Frage wie vor dem Drucken, aus demselben Grund: was hier gerechnet wird,
@@ -16236,15 +16261,13 @@ Namespace ViewModels
         ''' <summary>Wie eingefuegte Anpassungen auf ein Rezept kommen. Ohne
         ''' <paramref name="entries"/> ersetzen sie alle Bildanpassungen; mit ihnen nur diese
         ''' Eintraege (Einfügen mit Auswahl, AdjustmentEntries.Apply), jeder andere Regler bleibt
-        ''' bitgleich. Der Rahmen folgt danach ApplyTransferredFrameFrom.</summary>
-        Friend Shared Sub ApplyPastedPixelAdjustments(target As ImageAdjustments, template As ImageAdjustments,
-                                                      entries As IReadOnlyList(Of AdjustmentEntry))
-            If entries Is Nothing Then
-                target.CopyPixelAdjustmentsFrom(template)
-            Else
-                AdjustmentEntries.Apply(target, template, entries.Where(Function(e) Not e.IsFrame))
-            End If
-        End Sub
+        ''' bitgleich. Der Rahmen folgt danach ApplyTransferredFrameFrom. Startwerte und
+        ''' Weissabgleich nach der Regel des Uebertragens (AdjustmentTransfer.Replace).</summary>
+        Friend Shared Function ApplyPastedPixelAdjustments(target As ImageAdjustments, template As ImageAdjustments,
+                                                           entries As IReadOnlyList(Of AdjustmentEntry), path As String,
+                                                           Optional developsRaw As Boolean = True) As AdjustmentTransferOutcome
+            Return AdjustmentTransfer.Replace(target, template, path, entries?.Where(Function(e) Not e.IsFrame), developsRaw)
+        End Function
 
         ''' <summary>Die Ablage, wie sie bei "Einfügen mit Auswahl" gilt: ohne Rahmen, wenn er
         ''' nicht gewaehlt ist, und ohne Umkehr und Graufarbausgleich, wenn das Filmnegativ nicht
@@ -16301,16 +16324,15 @@ Namespace ViewModels
             ' faellt weg (ForgetTransferredNegativeGrayBalance).
             ' Bringt sie einen eigenen Weissabgleich auf ein unverstelltes Rezept, gilt die Regel des
             ' Editors fuer das Modell (LiftModelAfterWhiteBalanceTransfer).
-            Dim applyLook = Sub(a As ImageAdjustments)
+            Dim applyLook = Function(a As ImageAdjustments) As AdjustmentTransferOutcome
                                 Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(a)
-                                If replacePixelAdjustments Then
-                                    ApplyPastedPixelAdjustments(a, template, entries)
-                                Else
-                                    a.MergeNonDefaultPixelAdjustmentsFrom(template)
-                                End If
+                                Dim outcome = If(replacePixelAdjustments,
+                                                 ApplyPastedPixelAdjustments(a, template, entries, source),
+                                                 AdjustmentTransfer.Overlay(a, template, source))
                                 a.ForgetTransferredNegativeGrayBalance(template)
                                 CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(a, source, whiteBalanceUntouched)
-                            End Sub
+                                Return outcome
+                            End Function
             Dim lookBase = If(existing, startValues)
             Dim lookBaseKey = FpxService.SerializeAdjustments(lookBase)
 
@@ -16327,9 +16349,10 @@ Namespace ViewModels
             End If
 
             Dim measured As ImageAdjustments = Nothing
+            Dim measuredOutcome As AdjustmentTransferOutcome = Nothing
             If isAutoEnhance Then
                 measured = lookBase.Clone()
-                measured.MergeNonDefaultPixelAdjustmentsFrom(template)
+                measuredOutcome = AdjustmentTransfer.Overlay(measured, template, source)
                 CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(measured, source,
                     CaptureWhiteBalanceService.IsWhiteBalanceUntouched(lookBase))
                 ' Der Graufarbausgleich gehoert dem Motiv: die Automatik misst das Positiv mit dem
@@ -16350,7 +16373,8 @@ Namespace ViewModels
             ' Eine DNG mit fertigem Bild kann es nicht aufnehmen (dort waere es gebacken) und bleibt.
             Dim denoiseStrength = BatchRecipeDenoiseStrength(source, If(existing, startValues), denoise)
 
-            Return RawSidecarService.TryModifyRecipeDetailed(
+            Dim transfer As AdjustmentTransferOutcome = Nothing
+            Dim written = RawSidecarService.TryModifyRecipeDetailed(
                 recipeKey,
                 Function() If(startValues, makeStartValues()),
                 Sub(adj)
@@ -16362,8 +16386,9 @@ Namespace ViewModels
                         ' Die Automatik traegt bei Bedarf Anker und Modell der Aufnahme nach und rechnet ihre
                         ' Kelvin-Zahl dazu (CaptureWhiteBalanceService.EnsureAnchor); beides gehoert zusammen.
                         adj.CopyCaptureWhiteBalanceFrom(measured)
+                        transfer = measuredOutcome
                     Else
-                        applyLook(adj)
+                        transfer = applyLook(adj)
                         ' Der vorab gemessene Ausgleich gilt nur fuer den vorab gelesenen Stand;
                         ' hat sich das Rezept dazwischen geaendert, wird hier neu gemessen.
                         If ImageProcessor.NeedsFilmNegativeGrayBalance(adj) Then
@@ -16391,6 +16416,8 @@ Namespace ViewModels
                 End Sub,
                 developedThumbnail:=True,
                 decideEdited:=Function(adj) wasEdited OrElse adj.IsEditedComparedTo(reference))
+            If written = RawSidecarService.ModifyRecipeResult.Written Then NoteBatchWhiteBalance(recipeKey, transfer)
+            Return written
         End Function
 
         ''' <summary>Die Staerke, mit der das Ueberschreiben im Stapel ein Entrauschen ins Rezept
@@ -16728,6 +16755,7 @@ Namespace ViewModels
                                                              bitDepth:=resize.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, resize.BitDepth, outcome)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              Return saved
                          End Function
 
@@ -16963,7 +16991,7 @@ Namespace ViewModels
                              Dim adj = BatchBaseAdjustments(source)
                              If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                             adj.MergeNonDefaultPixelAdjustmentsFrom(adjustmentsTemplate)
+                             Dim transfer = AdjustmentTransfer.Overlay(adj, adjustmentsTemplate, source, BatchDevelopsRaw(source))
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts.
                              adj.ApplyTransferredFrameFrom(adjustmentsTemplate)
@@ -16986,7 +17014,9 @@ Namespace ViewModels
                                                              metadataParts:=PartsForNewFiles(result.Overwrite, result.MetadataParts),
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             If saved Then NoteBatchWhiteBalance(source, transfer)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW (NoteBatchDenoiseInRecipe).
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
@@ -17098,12 +17128,9 @@ Namespace ViewModels
         Private Shared Function BuildBatchFilterAdjustments(result As BatchFilterDialogResult) As ImageAdjustments
             Select Case result.SourceKind
                 Case BatchFilterDialogResult.SourceXmpPreset
-                    ' KEIN Bildpfad, und das ist hier eine Grenze, keine Nachlässigkeit: die
-                    ' Anpassungen entstehen EINMAL für die ganze Auswahl. Ein RAW-Preset mit
-                    ' absolutem crs:Temperature bräuchte die Aufnahmetemperatur JE BILD, und die
-                    ' gibt es an dieser Stelle nicht. Für diesen Fall bleibt es bei der Näherung
-                    ' über D65 (siehe XmpPresetService.LoadLook). Wer das ändern will, muss den
-                    ' Weißabgleich pro Bild auflösen, nicht die Vorlage erweitern.
+                    ' KEIN Bildpfad: die Anpassungen entstehen EINMAL für die ganze Auswahl. Was von der
+                    ' Aufnahme abhängt (Weißabgleich, Belichtung), löst das Übertragen je Bild auf
+                    ' (XmpPresetService.LoadBatchLook, AdjustmentTransfer.Overlay).
                     ' Ein Preset mit Feldliste (aus "Anpassung speichern") traegt nur seine Auswahl.
                     Return XmpPresetService.LoadBatchLook(result.PresetPath)
 
@@ -17199,7 +17226,7 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Die Begleitdatei ließ sich nicht lesen.")
                 Return
             End If
-            Dim transferable = recipe.ExtractTransferableAdjustments()
+            Dim transferable = AdjustmentTransfer.Extract(recipe, items(0).FilePath)
             ' Die Geometrie geht mit in die Ablage, samt dem Mass des Bildes fuer die Frage, ob ein
             ' Zuschnitt auf ein anderes passt (GeometryTransfer). Ohne Mass im Rezept das der Datei.
             Dim sourceWidth = recipe.SourceWidthPixels, sourceHeight = recipe.SourceHeightPixels
@@ -17237,9 +17264,9 @@ Namespace ViewModels
                                    End Select
                                    Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
                                    If replacePixelAdjustments Then
-                                       ApplyPastedPixelAdjustments(adj, template, entries)
+                                       ApplyPastedPixelAdjustments(adj, template, entries, source, BatchDevelopsRaw(source))
                                    Else
-                                       adj.MergeNonDefaultPixelAdjustmentsFrom(template)
+                                       AdjustmentTransfer.Overlay(adj, template, source, BatchDevelopsRaw(source))
                                    End If
                                    CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                                    If ImageProcessor.CheckFilmNegativeFile(source, adj).LooksPositive Then found.Add(source)
@@ -17282,7 +17309,7 @@ Namespace ViewModels
             If items Is Nothing Then items = New List(Of ImageItem)()
             Dim template As ImageAdjustments = Nothing
             Try
-                template = FpxService.DeserializeAdjustments(AppSettingsService.Load().CopiedAdjustments)
+                template = AdjustmentTransfer.ReadLook(AppSettingsService.Load().CopiedAdjustments)
             Catch
                 ' Beschädigte Ablage (von Hand bearbeitete Einstellungsdatei): lieber nichts tun.
                 template = Nothing
@@ -17344,15 +17371,20 @@ Namespace ViewModels
                                  If adj Is Nothing Then Return False
                                  applyGeometry(adj, source)
                                  Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                                 ApplyPastedPixelAdjustments(adj, template, entries)
+                                 Dim transfer = ApplyPastedPixelAdjustments(adj, template, entries, source, BatchDevelopsRaw(source))
                                  CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                                  adj.ApplyTransferredFrameFrom(template)
                                  adj.ForgetTransferredNegativeGrayBalance(template)
                                  ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
-                                 Return ImageProcessor.SaveImage(source, target, adj, quality, preserveMetadata:=True,
-                                                                 developRaw:=BatchDevelopsRaw(source),
-                                                                 cancel:=cancel,
-                                                                 missingSource:=ImageProcessor.MissingSourceMetadata.SaveWithoutMetadata)
+                                 Dim outcome As New ImageProcessor.SaveOutcome()
+                                 Dim saved = NoteBatchFailure(
+                                     ImageProcessor.SaveImage(source, target, adj, quality, preserveMetadata:=True,
+                                                              developRaw:=BatchDevelopsRaw(source),
+                                                              cancel:=cancel,
+                                                              missingSource:=ImageProcessor.MissingSourceMetadata.SaveWithoutMetadata,
+                                                              outcome:=outcome), outcome)
+                                 If saved Then NoteBatchWhiteBalance(source, transfer)
+                                 Return saved
                              End Function
                 Dim changedCount = Await WriteRecipesInPlaceWithEntriesAsync(recipePaths, template, isAutoEnhance:=False,
                                                                              replacePixelAdjustments:=True,
@@ -17703,8 +17735,12 @@ Namespace ViewModels
                     ' Alles: ohne EXIF, IPTC, XMP und Farbprofil neu schreiben.
                     Dim rewritten As New List(Of String)()
                     changedCount = Await RewriteImagesInPlaceAsync(writable,
-                        Function(source, temp) ImageProcessor.SaveImage(source, temp, New ImageAdjustments(), 95,
-                                                                        preserveMetadata:=False, cancel:=cancel),
+                        Function(source, temp)
+                            Dim outcome As New ImageProcessor.SaveOutcome()
+                            Return NoteBatchFailure(
+                                ImageProcessor.SaveImage(source, temp, New ImageAdjustments(), 95,
+                                                         preserveMetadata:=False, cancel:=cancel, outcome:=outcome), outcome)
+                        End Function,
                         rewritten)
                     cleaned = rewritten.Concat(notWritable).ToList()
                     changedCount += notWritable.Count
@@ -17830,6 +17866,7 @@ Namespace ViewModels
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              Return saved
                          End Function
             ' LOKAL heisst "hat eine Datei auf dieser Platte" - nicht "ist kein Immich". Ein
@@ -18011,6 +18048,8 @@ Namespace ViewModels
             _batchNewerVersion.Clear()
             _batchMissing.Clear()
             _batchRecipeNotices.Clear()
+            _batchFailures.Clear()
+            _batchWhiteBalanceDropped.Clear()
             _batchCancellation = _mainVm.BeginBusyOverlayCancellation()
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
@@ -18090,6 +18129,12 @@ Namespace ViewModels
             If profileMissing > 0 Then
                 note &= " " & String.Format(LocalizationService.T("{0} RAW(s) im Standard entwickelt, weil das Kameraprofil fehlt."), profileMissing)
             End If
+            ' Und Bilder, bei denen der Weissabgleich der Quelle nicht ankam (NoteBatchWhiteBalance).
+            Dim whiteBalanceDropped = _batchWhiteBalanceDropped.Values.Sum()
+            _batchWhiteBalanceDropped.Clear()
+            If whiteBalanceDropped > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} Bild(er) ohne den Weißabgleich in Kelvin: er passt nicht zu ihnen."), whiteBalanceDropped)
+            End If
             If notUpscaled IsNot Nothing AndAlso notUpscaled.Saved.Count > 0 Then
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) ohne Vergrößerung gespeichert."), notUpscaled.Saved.Count)
                 _mainVm.ReportFileWarning(NotUpscaledMessage(notUpscaled.Saved))
@@ -18098,6 +18143,8 @@ Namespace ViewModels
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) nicht geändert, Hochskalieren fehlgeschlagen."), notUpscaled.Unchanged.Count)
                 _mainVm.ReportFileWarning(NotReplacedMessage(notUpscaled.Unchanged))
             End If
+            Dim failureNote = SaveFailures.BatchNote(DrainBatchQueue(_batchFailures))
+            If failureNote.Length > 0 Then note &= " " & failureNote
             Dim unreadable = DrainBatchQueue(_batchUnreadable)
             Dim newerVersion = DrainBatchQueue(_batchNewerVersion)
             Dim missing = DrainBatchQueue(_batchMissing)
@@ -18114,9 +18161,16 @@ Namespace ViewModels
             Dim recipeNotices = DrainBatchQueue(_batchRecipeNotices)
             If recipeNotices.Count > 0 Then _mainVm.ReportFileWarning(String.Join(ControlChars.Lf, recipeNotices.Take(10)))
             If BatchWasCancelled() Then
-                Return String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total) & note
+                Return JoinBatchNote(String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total), note)
             End If
-            Return String.Format(template, done, total) & note
+            Return JoinBatchNote(String.Format(template, done, total), note)
+        End Function
+
+        ''' <summary>Haengt die Zusaetze an die Schlussmeldung. Die steht allein ohne Punkt am Ende; mit
+        ''' Zusaetzen braucht sie einen, je Sprache einen anderen.</summary>
+        Private Shared Function JoinBatchNote(result As String, note As String) As String
+            If String.IsNullOrWhiteSpace(note) Then Return result
+            Return String.Format(LocalizationService.T("{0}. {1}"), result, note.Trim())
         End Function
 
         ' Was der laufende Stapel ausliess (Datei oder Schluessel einer Variante): Bearbeitung da, aber
@@ -18129,6 +18183,18 @@ Namespace ViewModels
         ' Fertige Saetze zu Begleitdateien, die der Lauf beiseitelegte, nicht entfernen konnte oder
         ' derentwegen er ein Bild ausliess. Gefuellt und gemeldet wie oben.
         Private Shared ReadOnly _batchRecipeNotices As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+
+        ' Woran die gescheiterten Dateien des laufenden Stapels scheiterten, je Datei ein Eintrag.
+        ' Gefuellt und gemeldet wie oben.
+        Private Shared ReadOnly _batchFailures As New System.Collections.Concurrent.ConcurrentQueue(Of SaveFailureKind)()
+
+        ''' <summary>Vermerkt den Fehlschlag einer Datei fuer die Schlussmeldung und reicht
+        ''' <paramref name="wasSaved"/> durch. Nicht vermerkt werden ein Abbruch und ein Original, das
+        ''' wegen des Hochskalierens blieb: das meldet UpscaleFailures.</summary>
+        Private Shared Function NoteBatchFailure(wasSaved As Boolean, outcome As ImageProcessor.SaveOutcome) As Boolean
+            If Not wasSaved AndAlso Not outcome.OriginalKept AndAlso outcome.Failure <> SaveFailureKind.None Then _batchFailures.Enqueue(outcome.Failure)
+            Return wasSaved
+        End Function
 
         ''' <summary>Der Satz, wenn eine Datei nicht ersetzt wurde, weil fuer die Bearbeitung daneben kein
         ''' Name zum Beiseitelegen mehr frei ist (RawSidecarService.CanSetAsideRecipe).</summary>
@@ -18196,9 +18262,9 @@ Namespace ViewModels
             Return _batchUnreadable.Contains(source) OrElse _batchNewerVersion.Contains(source)
         End Function
 
-        Private Shared Function DrainBatchQueue(queue As System.Collections.Concurrent.ConcurrentQueue(Of String)) As List(Of String)
-            Dim result As New List(Of String)()
-            Dim source As String = Nothing
+        Private Shared Function DrainBatchQueue(Of T)(queue As System.Collections.Concurrent.ConcurrentQueue(Of T)) As List(Of T)
+            Dim result As New List(Of T)()
+            Dim source As T = Nothing
             While queue.TryDequeue(source)
                 result.Add(source)
             End While
@@ -18293,6 +18359,33 @@ Namespace ViewModels
         ''' gleichen Namens. Gelesen und zurueckgesetzt in <see cref="BatchResultText"/>.</summary>
         Private Shared _batchCameraProfileMissingCount As Integer
 
+        ''' <summary>Auf welchen GESPEICHERTEN Bildern des laufenden Stapels der Weissabgleich der Quelle
+        ''' nicht ankam, je Datei die Zahl (mehrere Varianten einer Aufnahme). Gelesen und geleert in
+        ''' <see cref="BatchResultText"/>.</summary>
+        Private Shared ReadOnly _batchWhiteBalanceDropped As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Integer)(StringComparer.Ordinal)
+
+        ''' <summary>Vermerkt ein gespeichertes Bild ohne den Weissabgleich der Quelle
+        ''' (AdjustmentTransferOutcome.WhiteBalanceDropped). Aus den Arbeitsfaeden des Stapels gerufen,
+        ''' erst nach dem Schreiben: die Meldung soll keine Datei nennen, die es nicht gibt.</summary>
+        Private Shared Sub NoteBatchWhiteBalance(source As String, outcome As AdjustmentTransferOutcome)
+            If outcome IsNot Nothing AndAlso outcome.WhiteBalanceDropped Then
+                _batchWhiteBalanceDropped.AddOrUpdate(VariantKey.FileOf(source), 1, Function(key, count) count + 1)
+            End If
+        End Sub
+
+        ''' <summary>Wie oft diese Quelle bisher vermerkt ist, vor dem Schreiben gefragt.</summary>
+        Private Shared Function BatchWhiteBalanceNotes(source As String) As Integer
+            Dim count As Integer
+            _batchWhiteBalanceDropped.TryGetValue(VariantKey.FileOf(source), count)
+            Return count
+        End Function
+
+        ''' <summary>Stellt den Vermerk von vor dem Schreiben wieder her, wenn das geschriebene Bild danach
+        ''' nicht am Ziel ankam: das Original liess sich nicht ersetzen, oder das Hochladen scheiterte.</summary>
+        Private Shared Sub RestoreBatchWhiteBalance(source As String, count As Integer)
+            If BatchWhiteBalanceNotes(source) <> count Then _batchWhiteBalanceDropped(VariantKey.FileOf(source)) = count
+        End Sub
+
         ''' <summary>Vermerkt ein RAW, das im Standard statt mit seinem Kameraprofil entwickelt wird.
         ''' Aus den Arbeitsfaeden des Stapels gerufen.</summary>
         Private Shared Sub NoteBatchCameraProfile(adj As ImageAdjustments, source As String, transfer As ImageAdjustments.CameraProfileTransfer)
@@ -18348,6 +18441,8 @@ Namespace ViewModels
                         End If
                         Dim ext = IO.Path.GetExtension(source)
                         Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $"{TemporaryNames.StartFor(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
+                        Dim noted = BatchWhiteBalanceNotes(source)
+                        Dim arrived = False
                         Try
                             ' NUR UEBER EIN NOCH VORHANDENES ORIGINAL. Die Schreiber nehmen bei einer
                             ' fehlenden Quelle in Kauf, ohne Aufnahmedaten zu schreiben, weil sie auch
@@ -18372,6 +18467,7 @@ Namespace ViewModels
                                 ' Wartet, wenn gerade jemand die Datei liest (Kachel, Aufnahmedaten).
                                 ImageProcessor.CopyOverOriginal(temp, source)
                                 changedCount += 1
+                                arrived = True
                                 rewritten?.Add(source)
                                 ExifService.Invalidate(source)
                                 ' Die EINE Stelle, an der ein Stapel ein mitgebackenes Rezept raeumt.
@@ -18380,6 +18476,7 @@ Namespace ViewModels
                                 _batchMissing.Enqueue(source)
                             End If
                         Finally
+                            If Not arrived Then RestoreBatchWhiteBalance(source, noted)
                             Try
                                 If File.Exists(temp) Then File.Delete(temp)
                             Catch
@@ -18413,15 +18510,19 @@ Namespace ViewModels
                         If BatchWasCancelled() Then Exit For
                         Dim ext = IO.Path.GetExtension(source)
                         Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $"{TemporaryNames.StartFor(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
+                        Dim noted = BatchWhiteBalanceNotes(source)
+                        Dim arrived = False
                         Try
                             If File.Exists(source) AndAlso writer(source, temp) AndAlso File.Exists(temp) Then
                                 Dim target = MakeUniquePath(targetFor(source))
                                 KeywordFileWriter.MoveWithRecord(temp, target, Sub() File.Move(temp, target))
                                 changedCount += 1
+                                arrived = True
                             ElseIf Not File.Exists(source) Then
                                 _batchMissing.Enqueue(source)
                             End If
                         Finally
+                            If Not arrived Then RestoreBatchWhiteBalance(source, noted)
                             Try
                                 If File.Exists(temp) Then File.Delete(temp)
                             Catch
@@ -18776,6 +18877,8 @@ Namespace ViewModels
                     Dim outputPath = If(replaces,
                                         CreateImmichReplaceOutputPath(item, outputExtension(source)),
                                         CreateImmichBatchOutputPath(source, outputExtension(source), nameSuffix, nameBuilder))
+                    Dim noted = BatchWhiteBalanceNotes(source)
+                    Dim arrived = False
                     Try
                         ' Im Aktualisieren-Modus ersetzt das Ergebnis das Original auf dem Server.
                         Dim ok = Await Task.Run(Function()
@@ -18792,12 +18895,14 @@ Namespace ViewModels
                             newAssetId = Await ImmichService.UploadAssetAsync(outputPath)
                         End If
                         If String.IsNullOrEmpty(newAssetId) Then Continue For
+                        arrived = True
                         uploadedAssetIds?.Add(newAssetId)
                         ' Beim Ersetzen bringt PUT /assets/copy die Albenzugehörigkeit selbst mit.
                         If Not replaces AndAlso Not String.IsNullOrEmpty(albumId) Then Await ImmichService.AddAssetsToAlbumAsync(albumId, {newAssetId})
                         Await ImmichService.WaitForThumbnailReadyAsync(newAssetId)
                         uploadedCount += 1
                     Finally
+                        If Not arrived Then RestoreBatchWhiteBalance(source, noted)
                         Try
                             If File.Exists(outputPath) Then File.Delete(outputPath)
                             ' Ersetzte Assets UND Uploads mit Namensmuster bekommen einen eigenen
@@ -18971,17 +19076,21 @@ Namespace ViewModels
 
                     Dim outputPath = CreateImmichBatchOutputPath(item.ItemPath, targetExt, nameSuffix,
                                                                  VariantAwareNameBuilder(nameBuilder, nameSuffix))
+                    Dim noted = BatchWhiteBalanceNotes(item.ItemPath)
+                    Dim arrived = False
                     Try
                         Dim ok = Await Task.Run(Function() WriteForItemPath(item.ItemPath, outputPath, writer))
                         If Not ok OrElse Not File.Exists(outputPath) Then Continue For
 
                         Dim newAssetId = Await ImmichService.UploadAssetAsync(outputPath)
                         If String.IsNullOrEmpty(newAssetId) Then Continue For
+                        arrived = True
                         uploadedAssetIds?.Add(newAssetId)
                         If Not String.IsNullOrEmpty(albumId) Then Await ImmichService.AddAssetsToAlbumAsync(albumId, {newAssetId})
                         Await ImmichService.WaitForThumbnailReadyAsync(newAssetId)
                         uploadedCount += 1
                     Finally
+                        If Not arrived Then RestoreBatchWhiteBalance(item.ItemPath, noted)
                         Try
                             If File.Exists(outputPath) Then File.Delete(outputPath)
                             DeleteEmptyTempFolder(IO.Path.GetDirectoryName(outputPath))
@@ -19043,6 +19152,8 @@ Namespace ViewModels
                     Dim sourceKey = If(item.IsVariant, item.ItemPath, source)
                     Dim outputPath = NextcloudBatchOutputPath(item, sourceKey, targetExt, nameSuffix,
                                                               If(item.IsVariant, VariantAwareNameBuilder(nameBuilder, nameSuffix), nameBuilder))
+                    Dim noted = BatchWhiteBalanceNotes(sourceKey)
+                    Dim arrived = False
                     Try
                         Dim schreiber = If(item.IsRemoteAsset AndAlso remoteWriter IsNot Nothing, remoteWriter, writer)
                         Dim ok = Await Task.Run(Function() WriteForItemPath(sourceKey, outputPath, schreiber))
@@ -19056,8 +19167,10 @@ Namespace ViewModels
                             failed.Add(item.FileName)
                         Else
                             uploadedCount += 1
+                            arrived = True
                         End If
                     Finally
+                        If Not arrived Then RestoreBatchWhiteBalance(sourceKey, noted)
                         Try
                             If File.Exists(outputPath) Then File.Delete(outputPath)
                             DeleteEmptyTempFolder(IO.Path.GetDirectoryName(outputPath))
@@ -19355,7 +19468,7 @@ Namespace ViewModels
                              Dim adj = BatchBaseAdjustments(source)
                              If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                             adj.MergeNonDefaultPixelAdjustmentsFrom(template)
+                             Dim transfer = AdjustmentTransfer.Overlay(adj, template, source, BatchDevelopsRaw(source))
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              Dim resizeFields = GeometryOperation.CloneGeometryAdjustments("resize", template)
                              ' Gehoert zur GROESSE und wird deshalb gesetzt wie die Felder darueber,
@@ -19396,7 +19509,9 @@ Namespace ViewModels
                                                              metadataParts:=result.MetadataParts,
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
+                             If saved Then NoteBatchWhiteBalance(source, transfer)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW (NoteBatchDenoiseInRecipe).
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
@@ -19589,7 +19704,10 @@ Namespace ViewModels
             Dim convertDenoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()
             Dim losslessJpegToJxl = result.LosslessJpegToJxl
             Dim writer = Function(source As String, target As String)
-                             If isDngConversion Then Return DngConverterService.ConvertRawToDng(source, target, cancel)
+                             If isDngConversion Then
+                                 Dim dngOutcome As New ImageProcessor.SaveOutcome()
+                                 Return NoteBatchFailure(dngOutcome.Settle(DngConverterService.ConvertRawToDng(source, target, cancel), cancel), dngOutcome)
+                             End If
                              If isLinearDng Then
                                  ' Die Objektivwahl aus dem Rezept der Quelle (Teile, Staerken, Objektiv). Mehr
                                  ' geht von der Bearbeitung nicht in die Datei: eine nicht lesbare haelt
@@ -19601,8 +19719,10 @@ Namespace ViewModels
                                  Dim options As New LinearDngConversionService.Options With {
                                      .LensCorrection = result.LensCorrection,
                                      .LensChoice = ImageProcessor.LensChoiceFrom(lensSource),
-                                     .Denoise = result.Denoise}
-                                 Return LinearDngConversionService.Convert(source, target, options, cancel)
+                                     .Denoise = result.Denoise,
+                                     .Outcome = New ImageProcessor.SaveOutcome()}
+                                 Dim converted = LinearDngConversionService.Convert(source, target, options, cancel)
+                                 Return NoteBatchFailure(options.Outcome.Settle(converted, cancel), options.Outcome)
                              End If
                              ' Unbearbeitete JPEG nach JPEG XL werden umgepackt statt neu kodiert.
                              ' Geht das nicht (siehe TryTranscodeJpegToJxl), faellt der Weg auf das
@@ -19628,6 +19748,7 @@ Namespace ViewModels
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW, wie im Export.
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)

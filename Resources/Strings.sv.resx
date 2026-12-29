@@ -15946,4 +15946,40 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>Byt plats på bredd och höjd</value>
   </data>
+  <data name="kein_Schreibrecht_b6941acf" xml:space="preserve">
+    <value>ingen skrivbehörighet</value>
+  </data>
+  <data name="Datentr_ger_voll_bb670605" xml:space="preserve">
+    <value>disken är full</value>
+  </data>
+  <data name="zu_wenig_Arbeitsspeicher_9363fffb" xml:space="preserve">
+    <value>för lite minne</value>
+  </data>
+  <data name="Grund_steht_im_Protokoll_9b3107cb" xml:space="preserve">
+    <value>orsaken finns i loggen</value>
+  </data>
+  <data name="Speichern_fehlgeschlagen_0_dedde7bc" xml:space="preserve">
+    <value>Sparandet misslyckades: {0}</value>
+  </data>
+  <data name="0_Datei_en_fehlgeschlagen_1_1145e2aa" xml:space="preserve">
+    <value>{0} fil(er) misslyckades: {1}.</value>
+  </data>
+  <data name="FerrumPix_darf_dort_nicht_schreiben_Pr_fe_die_Zu_d1fb86e8" xml:space="preserve">
+    <value>FerrumPix får inte skriva där. Kontrollera behörigheterna för mappen och filen eller välj en annan mapp.</value>
+  </data>
+  <data name="Der_Datentr_ger_ist_voll_Gib_Platz_frei_oder_w_h_b920193b" xml:space="preserve">
+    <value>Disken är full. Frigör utrymme eller välj en annan mapp.</value>
+  </data>
+  <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
+    <value>Minnet räcker inte för att spara. Stäng andra program och försök igen.</value>
+  </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>Vitbalansen i Kelvin passar inte den här bilden och fördes inte över.</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>{0} bild(er) utan vitbalansen i Kelvin: den passar dem inte.</value>
+  </data>
 </root>

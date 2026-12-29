@@ -59,11 +59,14 @@ Namespace ViewModels
         ''' andere bleibt (AdjustmentEntries.ApplyPreset). Der Graufarbausgleich der Anpassung
         ''' gehoert ihrem Quellbild und kommt nicht mit. Der EINE Schritt fuer Anwenden, Vorschau
         ''' und kleine Bilder.</summary>
-        Friend Shared Sub ApplyPresetLook(target As ImageAdjustments, look As ImageAdjustments, fields As IEnumerable(Of String))
-            If target Is Nothing OrElse look Is Nothing Then Return
-            AdjustmentEntries.ApplyPreset(target, look, fields)
+        ''' <param name="path">Die Datei des Ziels, fuer ihre Startwerte (AdjustmentTransfer).</param>
+        Friend Shared Function ApplyPresetLook(target As ImageAdjustments, look As ImageAdjustments, fields As IEnumerable(Of String),
+                                               path As String) As AdjustmentTransferOutcome
+            If target Is Nothing OrElse look Is Nothing Then Return New AdjustmentTransferOutcome()
+            Dim outcome = AdjustmentEntries.ApplyPreset(target, look, fields, path)
             target.ForgetTransferredNegativeGrayBalance(look)
-        End Sub
+            Return outcome
+        End Function
 
         ''' <summary>Steht gerade eine Anpassung nur zur Ansicht im grossen Bild?</summary>
         Public ReadOnly Property IsAdjustmentPresetHoverActive As Boolean
@@ -158,7 +161,7 @@ Namespace ViewModels
         ''' frisch gebauter Satz, der Editor selbst bleibt unberuehrt.</summary>
         Private Sub ApplyPresetHoverTo(adj As ImageAdjustments)
             If _presetHoverLook Is Nothing OrElse _presetHoverSuspended OrElse adj Is Nothing Then Return
-            ApplyPresetLook(adj, _presetHoverLook, _presetHoverPreset.Fields)
+            ApplyPresetLook(adj, _presetHoverLook, _presetHoverPreset.Fields, RenderSourcePath)
         End Sub
 
         ''' <summary>Das Rezept fuer die Anzeige OHNE die Vorschau unter dem Zeiger: darauf rechnen
@@ -176,11 +179,11 @@ Namespace ViewModels
         ''' <summary>Das Rezept, das die Anzeige nach dem Anwenden von <paramref name="preset"/>
         ''' haette, ausgehend von <paramref name="current"/>. Rechnet nur. Nothing, wenn die
         ''' Anpassung unlesbar ist.</summary>
-        Private Shared Function PresetPreviewAdjustments(current As ImageAdjustments, preset As AdjustmentPresetFile) As ImageAdjustments
+        Private Shared Function PresetPreviewAdjustments(current As ImageAdjustments, preset As AdjustmentPresetFile, path As String) As ImageAdjustments
             Dim look = AdjustmentEntries.LoadPresetLook(preset)
             If look Is Nothing OrElse current Is Nothing Then Return Nothing
             Dim adj = current.Clone()
-            ApplyPresetLook(adj, look, preset.Fields)
+            ApplyPresetLook(adj, look, preset.Fields, path)
             Return adj
         End Function
 
@@ -218,7 +221,7 @@ Namespace ViewModels
                     Dim current = PreviewAdjustmentsWithoutPresetHover()
                     Dim built As New List(Of (Preset As AdjustmentPresetFile, Adjustments As ImageAdjustments))()
                     For Each preset In presets
-                        Dim adj = PresetPreviewAdjustments(current, preset)
+                        Dim adj = PresetPreviewAdjustments(current, preset, RenderSourcePath)
                         If adj IsNot Nothing Then built.Add((preset, adj))
                     Next
                     sourcePath = RenderSourcePath

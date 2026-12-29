@@ -66,6 +66,19 @@ Namespace Services
             Return False
         End Function
 
+        ''' <summary>Ob die Taste in einem Feld gelandet ist, in dem man ZEICHEN tippt: Textfeld oder
+        ''' Zahlenfeld, auch das Textfeld einer beschreibbaren Auswahlliste.</summary>
+        Public Shared Function IsTextFieldSource(source As Object) As Boolean
+            Dim control = TryCast(source, Control)
+            While control IsNot Nothing
+                If TypeOf control Is TextBox OrElse TypeOf control Is NumericUpDown Then Return True
+                Dim list = TryCast(control, ComboBox)
+                If list IsNot Nothing Then Return list.IsEditable
+                control = TryCast(control.Parent, Control)
+            End While
+            Return False
+        End Function
+
         Public Shared Function IsRedoShortcut(key As Key, modifiers As KeyModifiers) As Boolean
             If Not HasPrimaryModifier(modifiers) Then Return False
             If IsMacOS Then

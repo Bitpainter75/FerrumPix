@@ -15950,4 +15950,40 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>चौड़ाई और ऊँचाई की अदला-बदली करें</value>
   </data>
+  <data name="kein_Schreibrecht_b6941acf" xml:space="preserve">
+    <value>लिखने की अनुमति नहीं</value>
+  </data>
+  <data name="Datentr_ger_voll_bb670605" xml:space="preserve">
+    <value>डिस्क भर गई</value>
+  </data>
+  <data name="zu_wenig_Arbeitsspeicher_9363fffb" xml:space="preserve">
+    <value>मेमोरी कम है</value>
+  </data>
+  <data name="Grund_steht_im_Protokoll_9b3107cb" xml:space="preserve">
+    <value>कारण लॉग में है</value>
+  </data>
+  <data name="Speichern_fehlgeschlagen_0_dedde7bc" xml:space="preserve">
+    <value>सहेजना विफल रहा: {0}</value>
+  </data>
+  <data name="0_Datei_en_fehlgeschlagen_1_1145e2aa" xml:space="preserve">
+    <value>{0} फ़ाइल(ें) विफल: {1}।</value>
+  </data>
+  <data name="FerrumPix_darf_dort_nicht_schreiben_Pr_fe_die_Zu_d1fb86e8" xml:space="preserve">
+    <value>FerrumPix को वहाँ लिखने की अनुमति नहीं है। फ़ोल्डर और फ़ाइल की अनुमतियाँ जाँचें या कोई दूसरा फ़ोल्डर चुनें।</value>
+  </data>
+  <data name="Der_Datentr_ger_ist_voll_Gib_Platz_frei_oder_w_h_b920193b" xml:space="preserve">
+    <value>डिस्क भर गई है। जगह खाली करें या कोई दूसरा फ़ोल्डर चुनें।</value>
+  </data>
+  <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
+    <value>सहेजने के लिए मेमोरी पर्याप्त नहीं है। दूसरे प्रोग्राम बंद करें और फिर कोशिश करें।</value>
+  </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}। {1}</value>
+  </data>
+  <data name="Der_Wei_abgleich_in_Kelvin_passt_nicht_zu_diesem_7b387385" xml:space="preserve">
+    <value>केल्विन में श्वेत संतुलन इस चित्र पर लागू नहीं हो सकता, इसलिए नहीं लगाया गया।</value>
+  </data>
+  <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
+    <value>{0} चित्र केल्विन वाले श्वेत संतुलन के बिना: यह उन पर लागू नहीं हो सकता।</value>
+  </data>
 </root>

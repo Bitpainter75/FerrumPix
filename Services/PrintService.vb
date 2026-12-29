@@ -493,8 +493,10 @@ Namespace Services
 
         ''' <summary>Einseitiges PDF aus einem bereits fertig gerenderten Bitmap - der Weg für
         ''' "Speichern unter"/"Konvertieren nach" mit Zielformat PDF. Das Bitmap gehört dem
-        ''' Aufrufer und wird hier nicht disposed.</summary>
-        Public Shared Function WriteSinglePagePdf(bitmap As SKBitmap, outputPath As String, options As PrintOptions) As Boolean
+        ''' Aufrufer und wird hier nicht disposed. <paramref name="outcome"/> nimmt die Art des Fehlers
+        ''' auf, wenn das Schreiben scheitert.</summary>
+        Public Shared Function WriteSinglePagePdf(bitmap As SKBitmap, outputPath As String, options As PrintOptions,
+                                                  Optional outcome As ImageProcessor.SaveOutcome = Nothing) As Boolean
             If bitmap Is Nothing OrElse String.IsNullOrWhiteSpace(outputPath) Then Return False
             Dim opt = If(options, New PrintOptions()).Clone()
             ' Ein Bild pro Seite und keine Unterschrift: der Export soll die Datei abbilden,
@@ -523,6 +525,7 @@ Namespace Services
                                         End Sub)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Print.WriteSinglePagePdf", ex)
+                outcome?.NoteFailure(ex)
                 Return False
             End Try
         End Function

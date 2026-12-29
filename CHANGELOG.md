@@ -46,7 +46,27 @@
 - **Ascending and descending come first in the sort menu.** You no longer have to scroll past all the sort orders to
   reverse the order in the gallery.
 
+- **File names in the collage.** Turn on *Show file names below the images* in the collage dialog. In the grid, each
+  name is below its picture, in the hero layout on a dark strip inside it. Long names are shortened. Off by default;
+  FerrumPix remembers your choice.
+
+- **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
+  with the 1.4x extender.
+
 ### Fixes
+
+- **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
+  you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
+  removes exactly that, for paths only the selected points, and in a gradient the selected color stop. Holding the key
+  down no longer deletes one thing after another.
+
+- **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
+  in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
+  as well.
+
+- **Pictures from cameras whose clock was never set show a useful date.** Such files carry a capture time made of
+  zeros. FerrumPix now treats an unreadable capture time as missing and uses the next best date in the file, also for
+  renaming and for importing by date. Pictures already in the catalog follow once they are read again.
 
 - **No pictures of the previous folder after a quick change.** In very large folders, choosing another folder right
   after changing the sort order or a filter could show the pictures of the folder you had just left.
@@ -65,9 +85,50 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
+  is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
+
 - **Automatic enhancement gives the same result for several pictures as in the editor.** Applied to a selection or during
   an export, it now sets the same values as *Auto* in the editor. Pictures can look a little different than before; in
   RAW files that already had their own white balance, it is now adjusted too.
+
+- **Copied and saved adjustments leave the start values of a RAW behind.** The color calibration of its camera, the
+  exposure stored in the file and the default sharpening and noise reduction were carried over too and could tint
+  another picture or make it much too bright. Now every picture keeps its own, when pasting, with saved adjustments and
+  in batches. What you changed yourself is still transferred. Adjustments you saved before work as they did; save them
+  again to change that.
+
+- **White balance between JPEG and RAW.** Transferred from a JPEG to a RAW, it now appears in the *Temperature* and
+  *Tint* sliders of the RAW. A white balance set on a RAW cannot be used for a JPEG; FerrumPix now says so in the
+  status line.
+
+- **The white balance list shows what applies.** After pasting, applying a preset, undo, redo and reopening, it could say
+  *As shot* although the picture had another white balance. It now names the matching setting, otherwise *Custom*.
+
+- **XMP presets give the same result everywhere.** In the editor, a preset switched off the exposure stored in a RAW, the
+  color calibration of its camera and the default sharpening and noise reduction, which could make the picture much too
+  dark. What a preset does not mention now stays as it was when you opened the picture, and its exposure is added to the
+  one stored in the file. A white balance in Kelvin is now exact for several RAW files too, in the gallery and during an
+  export, and a preset with only a tint works in the editor. Pictures you have already edited stay as they are.
+
+- **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
+  that could not be saved.
+
+- **New HDR pictures follow the editor.** The automatic settings of an HDR picture from RAW files still calculated
+  highlights and shadows the way older versions did. They now use the same calculation as the sliders in the editor, so
+  new HDR pictures can look a little different. If you had edited the reference photo, the picture now also starts with
+  the exposure its camera asks for, as it does without edits.
+
+- **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
+  many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.
+
+- **Single shots match the reference when merging.** In the workspace for HDR and panorama, a shot shown on its own and
+  the difference view barely evened out the exposure of the shots. They now appear as bright as the reference shot, and
+  so do the layers exported as PSD or TIFF.
+
+- **Merging respects the lens correction of the photo.** If you had switched the lens correction on for the reference
+  photo while it is off in the settings, panoramas left it out, and HDR pictures and focus stacks could miss it when the
+  camera supplies the correction itself. The photo now has priority, as in the editor.
 
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.

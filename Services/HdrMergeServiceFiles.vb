@@ -267,7 +267,7 @@ Namespace Services
                 .Aperture = infoByPath(p).Aperture, .Iso = infoByPath(p).Iso,
                 .Load = If(loadFrame IsNot Nothing, Function() loadFrame(p),
                            If(images, Function() FocusStackImageInput.LoadValues(p, throwWithoutMemory:=True),
-                              Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True)))}).ToList()
+                              Function() RawDecodeService.DecodeCameraRgb(p, throwWithoutMemory:=True, sensorLevels:=True)))}).ToList()
             Dim watch As New MergeFrameWatch(referencePath)
             Dim reads = frames.Select(Function(f) f.Load).ToList()
             Dim ahead As MergeFrameReadAhead = Nothing
@@ -325,13 +325,12 @@ Namespace Services
                     Return outcome
                 End If
                 Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
-                If AppSettingsService.Load().LensCorrectionEnabled Then
-                    Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
-                    If lens IsNot Nothing AndAlso (lens.HasVignetting OrElse lens.HasChromaticAberration OrElse lens.HasDistortion) Then
-                        LinearDngConversionService.ApplyLensCorrection(image, lens)
-                        image.LensCorrected = True
-                        image.LensName = If(lens.LensName, "")
-                    End If
+                ' Die Wahl im Rezept geht vor der Einstellung, wie im Editor (LensDataService.Filtere).
+                Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
+                If lens IsNot Nothing AndAlso (lens.HasVignetting OrElse lens.HasChromaticAberration OrElse lens.HasDistortion) Then
+                    LinearDngConversionService.ApplyLensCorrection(image, lens)
+                    image.LensCorrected = True
+                    image.LensName = If(lens.LensName, "")
                 End If
                 cancellation.ThrowIfCancellationRequested()
                 ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
@@ -343,7 +342,7 @@ Namespace Services
                 Dim limit = CSng(Math.Pow(2.0, outcome.HeadroomStops))
                 outcome.ClippedSamples = image.Pixels.AsParallel().LongCount(Function(v) v > limit)
                 Dim target = If(String.IsNullOrWhiteSpace(targetPath), TargetPathFor(paths(0)), targetPath)
-                Dim start = StartRecipeFrom(recipe)
+                Dim start = StartRecipeFrom(recipe, referencePath)
                 ' Automatische Einstellungen als Startrezept (Fahrplan Punkt 1): die Automatik des Editors
                 ' und danach Belichtung, Lichter und Weiss nach dem Kopfraum der DNG (HdrAutoStart), gemessen an
                 ' der DNG im Zwischenordner. So zeigt die eingebettete Vorschau das Rezept, mit dem das Bild
@@ -441,13 +440,17 @@ Namespace Services
             End Try
         End Sub
 
-        ''' <summary>Das Rezept, mit dem das Ergebnis beginnt: das der Bezugsaufnahme ohne Belichtung,
+        ''' <summary>Das Rezept, mit dem das Ergebnis beginnt: das der Bezugsaufnahme, statt mit ihrer
+        ''' Belichtung mit der, die der Editor ihrer Datei ohne Rezept gibt (ImageAdjustments.ForUneditedRaw),
         ''' ohne Entrauschen mit Modell und ohne gebackene Vorgaenge; Nothing ohne Rezept. Dasselbe
         ''' rechnet die eingebettete Vorschau, damit Kachel und Editor zusammenpassen.</summary>
-        Friend Shared Function StartRecipeFrom(recipe As ImageAdjustments) As ImageAdjustments
+        Friend Shared Function StartRecipeFrom(recipe As ImageAdjustments, referencePath As String) As ImageAdjustments
             If recipe Is Nothing Then Return Nothing
             Dim start = recipe.Clone()
             start.Exposure = 0
+            Dim before = start.Clone()
+            start.Exposure = ImageAdjustments.ForUneditedRaw(referencePath, forNegative:=recipe.NegativeEnabled, withCaptureWhiteBalance:=False).Exposure
+            start.AdoptToneVersions(before)
             start.RawModelDenoise = False
             start.BakedOperations.Clear()
             start.BakedOperationsApplied = False

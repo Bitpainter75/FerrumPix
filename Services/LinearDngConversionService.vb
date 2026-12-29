@@ -34,6 +34,8 @@ Namespace Services
             Public Property LensChoice As LensDataService.Wahl
             ''' <summary>Entrauschen mit Modell, oder Nothing.</summary>
             Public Property Denoise As DenoiseModelService.DenoiseRequest
+            ''' <summary>Nimmt die Art des Fehlers auf, wenn das Umwandeln scheitert, oder Nothing.</summary>
+            Public Property Outcome As ImageProcessor.SaveOutcome
         End Class
 
         ''' <summary>Kann diese Datei nach "DNG linear"? Eine RAW, die keine DNG ist (eine DNG bleibt
@@ -56,6 +58,7 @@ Namespace Services
                 Dim image = RawDecodeService.DecodeCameraRgb(source, throwWithoutMemory:=False, keepForDenoise:=WillDenoise(source, options?.Denoise))
                 If image Is Nothing Then
                     DiagnosticLogService.LogAlways("LinearDng", $"{name}: kein Kamera-RGB (Kamera nicht unterstuetzt), uebersprungen")
+                    options?.Outcome?.NoteRefusal($"{name}: kein Kamera-RGB (Kamera nicht unterstuetzt)")
                     Return False
                 End If
                 If cancellation.IsCancellationRequested Then Return False
@@ -76,7 +79,8 @@ Namespace Services
                 If cancellation.IsCancellationRequested Then Return False
                 ClampToWhite(image)
                 ' Die Vorschau mit den Startwerten einer RAW: die Bearbeitung der Quelle geht nicht mit.
-                Dim written = LinearDngWriterService.WriteWithPreview(target, image, Nothing, cancellation, LinearDngSampleFormat.UInt16Lossless)
+                Dim written = LinearDngWriterService.WriteWithPreview(target, image, Nothing, cancellation, LinearDngSampleFormat.UInt16Lossless,
+                                                                      outcome:=options?.Outcome)
                 DiagnosticLogService.LogAlways("LinearDng",
                     $"{name}: {If(written, "geschrieben", "nicht geschrieben")}; Objektiv {image.LensCorrected}; Entrauschen '{image.Denoise}'")
                 Return written
@@ -84,6 +88,7 @@ Namespace Services
                 Return False
             Catch ex As Exception
                 DiagnosticLogService.LogException("LinearDng", ex)
+                options?.Outcome?.NoteFailure(ex, source)
                 Return False
             End Try
         End Function
