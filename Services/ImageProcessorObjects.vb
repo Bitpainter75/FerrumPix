@@ -1225,9 +1225,10 @@ Namespace Services
                                                offsetX, offsetY, layerWidth, layerHeight) Then
                     vx = 0 : vy = 0
                     drawWidth = sourceWidth : drawHeight = sourceHeight
-                Else
+                ElseIf adj Is Nothing OrElse RenderStepChainFor(adj, annotation).Count = 0 Then
                     ' Was nur wenige Nachbarn liest (Gluehen, Struktur, Gauss), braucht am Rand des Ausschnitts
                     ' dieselben wie im ganzen Bild: derselbe Rand wie beim Ausschnitt einer Maskenebene.
+                    ' Eine Gruppenebene ist kein Ausschnitt; mit Rand saehen gespeicherte Bilder anders aus.
                     Dim left = Math.Min(vx, Math.Max(0, vx - MaskScopeMargin)), top = Math.Min(vy, Math.Max(0, vy - MaskScopeMargin))
                     Dim right = Math.Max(vx + layerWidth, Math.Min(sourceWidth, vx + layerWidth + MaskScopeMargin))
                     Dim bottom = Math.Max(vy + layerHeight, Math.Min(sourceHeight, vy + layerHeight + MaskScopeMargin))
