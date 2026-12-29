@@ -822,6 +822,8 @@ Namespace Services
             If Math.Abs(DisplayHazeAmount(adj)) > 0.001F Then
                 If haze Is Nothing Then
                     If failed Is Nothing Then failed = "Dunst: Schaetzung fehlt"
+                ElseIf adj.Haze > 0 AndAlso Not GpuStageAllowed(GpuStageHaze) Then
+                    If failed Is Nothing Then failed = "Dunst ohne Shader"
                 Else
                     addStage(DisplayHazeStage, Function(gr, image) haze.Draw(gr, image))
                 End If
@@ -971,6 +973,14 @@ Namespace Services
             Dim check = DisplayFrameEligibility(adj)
             If Not check.Ok Then reason = check.Reason : Return Nothing
             If Not DisplayBaseMatches(base, source, adj) Then reason = "Ausgangsbild veraltet" : Return Nothing
+            Return BuildDisplayFrameOn(base, source, adj, smoothOnGpu, reason)
+        End Function
+
+        ''' <summary>Der Rahmen zu einem Ausgangsbild, das feststeht: fuer die Anzeige nach den
+        ''' Pruefungen von <see cref="BuildDisplayFrame"/>, fuer die Selbstpruefung direkt.</summary>
+        Private Shared Function BuildDisplayFrameOn(base As DisplayBase, source As SKBitmap, adj As ImageAdjustments,
+                                                    smoothOnGpu As Boolean, ByRef reason As String) As DisplayFrame
+            reason = ""
             If adj.Haze <> 0 AndAlso smoothOnGpu AndAlso Not DisplayHazeReady() Then
                 reason = "Dunst ohne Grafikkarte fuer die Bildbearbeitung"
                 Return Nothing
@@ -1232,7 +1242,8 @@ Namespace Services
         End Function
 
         ''' <summary>Der teure Teil der Selbstpruefung, ohne Kontext und ohne Schloss: die Pruefflaeche
-        ''' mit dem Rezept der Selbstpruefung des Bilddiensts samt Schaerfe und Vignette als Rahmen,
+        ''' mit dem ersten Rezept der Selbstpruefung des Bilddiensts (GpuCheckPictureRecipe) samt
+        ''' Schaerfe mit Rauschschwelle und Vignette als Rahmen, alles in den aktuellen Fassungen,
         ''' dazu derselbe Rahmen ueber Skia auf dem Prozessor. Nothing samt Grund, wenn das Rezept
         ''' keinen Rahmen ergibt.</summary>
         Friend Shared Function PrepareDisplayCheck(ByRef detail As String) As DisplayCheck
@@ -1242,28 +1253,17 @@ Namespace Services
             Dim complete = False
             Try
                 Dim clock = Diagnostics.Stopwatch.StartNew()
-                Dim adj As New ImageAdjustments With {
-                    .Exposure = 0.3F, .Contrast = 20, .Whites = 20, .Blacks = -10, .Temperature = -10,
-                    .Saturation = 10, .Vibrance = 30, .RedHue = 15, .BlueSaturation = -20,
-                    .CalibrationShadowTint = 10, .ChannelMixerRedGreen = 10, .Highlights = -40, .ShadowsLevel = 30,
-                    .Sharpness = 40, .Vignette = 30}
+                Dim adj = GpuCheckPictureRecipe()
+                adj.Sharpness = 40
+                adj.SharpenNoiseThreshold = ImageAdjustments.UneditedRawSharpenNoiseThreshold
+                adj.Vignette = 30
+                adj.AdoptCurrentVersions()
                 Dim base As New DisplayBase With {
                     .Bitmap = BuildDisplayCheckImage(), .RecipeKey = "", .Key = "selbstpruefung|" & Guid.NewGuid().ToString("N")}
                 check.Base = base
-                Dim stageReason As String = Nothing
-                Dim stages = BuildDisplayStages(base.Bitmap, adj, 1.0, stageReason)
-                If stages Is Nothing Then detail = stageReason : Return Nothing
-                Dim chain = BuildPointOpChain(adj, base.Bitmap, Nothing)
-                Dim frame As New DisplayFrame With {
-                    .Base = base, .Width = base.Bitmap.Width, .Height = base.Bitmap.Height, .Premul = True, .Stages = stages, .Chain = chain}
+                Dim frame = BuildDisplayFrameOn(base, base.Bitmap, adj, smoothOnGpu:=False, reason:=detail)
+                If frame Is Nothing Then Return Nothing
                 check.Frame = frame
-                frame.Table = BuildShaderTables(chain)
-                frame.Dither = BuildDitherImage()
-                frame.CubeA = BuildCubeImage(chain, 0)
-                frame.CubeB = BuildCubeImage(chain, 1)
-                frame.Guide = BuildGuideImage(Nothing, chain)
-                frame.LocalBase = BuildLocalToneBaseFor(base.Bitmap, chain)
-                frame.LocalBaseImage = BuildLocalBaseImage(frame.LocalBase)
                 check.FrameMilliseconds = clock.Elapsed.TotalMilliseconds
                 check.Expected = RenderDisplayFrameOnCpu(frame)
                 check.ExpectedMilliseconds = clock.Elapsed.TotalMilliseconds - check.FrameMilliseconds

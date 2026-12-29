@@ -3171,6 +3171,21 @@ Namespace Services
             MixerVersion = If(MixerMatters(), If(MixerVersionOfImage(image), CurrentMixerVersion), 0)
         End Sub
 
+        ''' <summary>Stellt jede Fassung dieses Rezepts auf die, die eine NEUE Bearbeitung mit denselben
+        ''' Reglern bekommt; eine Fassung, die hier nichts bewirkt, bleibt 0. Fuer die Selbstpruefung der
+        ''' Grafikkarte (ImageProcessor.GpuCheckRecipes): sie prueft damit immer die Fassungen, mit
+        ''' denen gearbeitet wird. Die der Regler kommen aus <see cref="AdoptImageRecipeVersions"/>;
+        ''' eine neue Fassung gehoert dorthin und nur, wenn sie der Datei oder der Umkehr gehoert,
+        ''' zusaetzlich hierher.</summary>
+        Friend Sub AdoptCurrentVersions()
+            AdoptImageRecipeVersions(New ImageAdjustments With {
+                .SharpenNoiseThreshold = SharpenNoiseThreshold,
+                .SharpenNoiseThresholdModel = SharpenNoiseThresholdModelAfter(0, 0, SharpenNoiseThreshold)})
+            NegativeModel = If(NegativeEnabled, CurrentNegativeModel, 0)
+            HighlightColorVersion = If(SourceFromRawStage, CurrentHighlightColorVersion, 0)
+            WhiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
+        End Sub
+
         ''' <summary>Gleicht nach dem Laden die Fassungen aller Maskenebenen an die des Bildes an
         ''' (<see cref="AdoptImageRecipeVersions"/>). Gerechnet wird ohnehin so; angeglichen wird,
         ''' damit der Editor beim Betreten einer Ebene keine abweichende Fassung in seine Sitzung
