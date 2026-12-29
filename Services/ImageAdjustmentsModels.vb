@@ -3889,8 +3889,9 @@ Namespace Services
         ''' dem Startwert des Quellbilds standen (AdjustmentTransfer.StartFields). Beim Uebertragen
         ''' bekommt das Ziel dort seinen eigenen Startwert. Leer heisst: von einem Bild, aber nichts
         ''' davon bekannt (Ablage oder Vorlage aus einer Fassung ohne den Vermerk); ebenso ein XMP-Preset
-        ''' mit relativem Weissabgleich im Stapel (XmpPresetService.LoadBatchLook). Nothing heisst: kein
-        ''' uebertragener Look, also das Rezept eines Bildes, jedes andere Preset, ein eingebauter Look.
+        ''' (XmpPresetService.LoadBatchLook) und ein eingebauter Look (AdjustmentTransfer.BuiltInLook) im
+        ''' Stapel. Nothing heisst: kein uebertragener Look, also das Rezept eines Bildes, ein Filter mit
+        ''' eigener Matrix, eine LUT.
         '''
         ''' Geschrieben wird das Feld nur, wenn es etwas traegt; im Rezept eines Bildes steht es nie.
         ''' Eine aeltere Fassung fuehrt es als unbekanntes Feld und uebertraegt wie bisher.
@@ -3898,8 +3899,9 @@ Namespace Services
         <System.Text.Json.Serialization.JsonIgnore(Condition:=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)>
         Public Property StartValueFields As List(Of String)
 
-        ''' <summary>Nur im Look eines XMP-Presets (XmpPresetService.LoadBatchLook): seine Belichtung kommt
-        ''' auf den Startwert des Zielbilds obendrauf, statt ihn zu ersetzen (AdjustmentTransfer). Nie
+        ''' <summary>Nur im Look eines XMP-Presets (XmpPresetService.LoadBatchLook) und in einem eingebauten
+        ''' Look im Stapel (AdjustmentTransfer.BuiltInLook): seine Belichtung kommt auf den Startwert
+        ''' des Zielbilds obendrauf, statt ihn zu ersetzen (AdjustmentTransfer). Nie
         ''' gespeichert, nie im Rezept eines Bildes.</summary>
         <System.Text.Json.Serialization.JsonIgnore>
         Public Property ExposureOnStartValue As Boolean

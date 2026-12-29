@@ -67,6 +67,9 @@
   highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which
   become noticeably brighter. Your files stay as they are until you save them again.
 
+- **The comparison shows the reference shot you choose.** When you pick another reference shot for HDR or a focus stack,
+  it now also appears on the left of the comparison. Click any other shot in the list to compare that one instead.
+
 ### Fixes
 
 - **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad
@@ -107,6 +110,14 @@
   picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
   came out smaller, even if you changed nothing.
 
+- **Original size keeps every picture at its own size.** With several pictures selected, *Original* fitted all of them into
+  the size of the first one, when exporting and in *Resize image*. Now width and height stay empty, and each picture
+  keeps its own size.
+
+- **Portrait RAW files no longer come out sideways.** This happened in exports and other batch functions when the setting
+  *Develop unedited RAWs in batch runs* was off. RAW files without an embedded preview, such as many DNG files from
+  phones, failed in this case; they are now developed.
+
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
 
@@ -132,6 +143,14 @@
   dark. What a preset does not mention now stays as it was when you opened the picture, and its exposure is added to the
   one stored in the file. A white balance in Kelvin is now exact for several RAW files too, in the gallery and during an
   export, and a preset with only a tint works in the editor. Pictures you have already edited stay as they are.
+
+- **Built-in looks no longer switch off the start values of a RAW.** In the editor, they set the exposure stored in the
+  file, the color calibration of its camera and the default sharpening and noise reduction to zero, which could make the
+  picture much too dark or shift its colors. The same look now gives the same picture in the editor, for several
+  pictures and during an export. Pictures you have already edited stay as they are.
+
+- **Saved adjustments also apply a tint of zero.** Applied to several pictures or during an export, saved adjustments
+  with a color temperature but a tint of 0 left the tint of the other picture as it was.
 
 - **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
   that could not be saved.

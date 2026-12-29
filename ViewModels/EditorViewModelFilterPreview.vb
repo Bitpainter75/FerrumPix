@@ -493,6 +493,7 @@ Namespace ViewModels
             ' oder bei einer anderen, wenn der Zurücksetzer den Stand eines geladenen Looks nachrechnet.
             Dim look = ImageAdjustments.CreateBuiltInLook(id, lookStrength)
             If look Is Nothing Then Return adj
+            FitLookToImage(look, FileStartValues())
             CopyProperties(adj, look, LookPropertyNames)
             ' Der Weißabgleich wie in ApplyLookAdjustments, nach dem Zurücksetzen (Kelvin 0).
             If look.WhiteBalanceKelvin >= WhiteBalanceAdaptation.MinKelvin Then
@@ -503,7 +504,7 @@ Namespace ViewModels
             ElseIf HasAbsoluteWhiteBalance Then
                 If look.Temperature = 0.0F Then
                     adj.WhiteBalanceKelvin = 0.0
-                    adj.WhiteBalanceKelvinTint = look.Tint
+                    adj.WhiteBalanceKelvinTint = If(look.WhiteBalanceKelvinTint <> 0.0, look.WhiteBalanceKelvinTint, look.Tint)
                 Else
                     adj.WhiteBalanceKelvin = MiredShiftToKelvin(look.Temperature)
                     adj.WhiteBalanceKelvinTint = CaptureTint() + look.Tint

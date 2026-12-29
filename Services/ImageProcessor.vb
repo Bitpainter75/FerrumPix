@@ -1021,7 +1021,8 @@ Namespace Services
                     ' Ein JPEG, dessen Rahmen mehr Bildpunkte verspricht, als seine Bytes tragen
                     ' koennen, wird gar nicht erst angelegt (IsImplausibleJpegFrame).
                     If IsImplausibleJpegFrame(codec, data.Size) Then Return Nothing
-                    If codec Is Nothing OrElse codec.EncodedOrigin = SKEncodedOrigin.TopLeft Then
+                    Dim origin = SourceOrigin(path, codec)
+                    If origin = SKEncodedOrigin.TopLeft Then
                         ' SKBitmap.Decode nimmt das Profil der Datei in die Bitmap mit. Fehlt dort
                         ' eines, fragt EffectiveProfile das EXIF - sonst liefe ein Adobe-RGB-Bild
                         ' ohne eingebettetes Profil weiter als sRGB durch.
@@ -1046,11 +1047,37 @@ Namespace Services
                         Return ToManagedSrgb(SKBitmap.Decode(data), sourceProfile)
                     End If
 
-                    Dim corrected = ImageOrientationService.ApplyOrientation(original, codec.EncodedOrigin)
+                    Dim corrected = ImageOrientationService.ApplyOrientation(original, origin)
                     If Not Object.ReferenceEquals(corrected, original) Then original.Dispose()
                     Return ToManagedSrgb(corrected, sourceProfile)
                 End Using
             End Using
+        End Function
+
+        ''' <summary>Gibt es ohne Entwickeln ein Bild dieser Datei? Falsch bei einer RAW, in der keine
+        ''' lesbare Vorschau steckt; wer sie ausgeben oder zeigen will, muss sie entwickeln.</summary>
+        Friend Shared Function HasUndevelopedSource(path As String) As Boolean
+            If Not RawPreviewService.IsSupportedRaw(path) Then Return True
+            Try
+                Using stream = OpenSourceStream(path)
+                    If stream Is Nothing Then Return False
+                    Using data = SKData.Create(stream), codec = SKCodec.Create(data)
+                        Return codec IsNot Nothing
+                    End Using
+                End Using
+            Catch
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Die Ausrichtung, nach der ein Bild aus <see cref="OpenSourceStream"/> zu drehen ist.
+        ''' Die Vorschau einer RAW traegt oft selbst keine; dann gilt die der RAW, wie im Betrachter und
+        ''' in den Kacheln (ImageOrientationService.RawPreviewOrigin). Was unter RAW-Endung nicht als JPEG
+        ''' kommt, hat ein eigener Leser schon aufgerichtet.</summary>
+        Private Shared Function SourceOrigin(path As String, codec As SKCodec) As SKEncodedOrigin
+            If codec Is Nothing Then Return SKEncodedOrigin.TopLeft
+            If codec.EncodedFormat <> SKEncodedImageFormat.Jpeg OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return codec.EncodedOrigin
+            Return ImageOrientationService.RawPreviewOrigin(path, codec.EncodedOrigin, codec.Info.Width, codec.Info.Height)
         End Function
 
         ''' <summary>Wie oft <see cref="DecodeCodecReduced"/> auf diesem Faden kleiner als die Datei
@@ -3463,7 +3490,7 @@ Namespace Services
                     Using codec = SKCodec.Create(data)
                         If codec Is Nothing Then Return (0, 0)
                         Dim info = codec.Info
-                        Select Case codec.EncodedOrigin
+                        Select Case SourceOrigin(path, codec)
                             Case SKEncodedOrigin.LeftTop, SKEncodedOrigin.RightTop, SKEncodedOrigin.RightBottom, SKEncodedOrigin.LeftBottom
                                 ' 90°/270°-Orientierungen tauschen Breite und Höhe.
                                 Return (info.Height, info.Width)
