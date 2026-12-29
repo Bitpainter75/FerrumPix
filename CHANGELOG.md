@@ -35,9 +35,9 @@
 - **Fine edge for objects in a frame.** With the new *Fine edge* switch, a frame drawn with the *Object* tool follows fur
   and uneven borders more closely. It needs the *Select subject* model, takes longer and uses more memory. Off by default.
 
-- **Your own aspect ratios for cropping.** Below the fixed buttons you can now enter any ratio, such as 16:10 or 65:24.
-  Each one becomes a button of its own, in the editor and in the viewer, and is still there after a restart. Right-click
-  a button to remove it.
+- **Your own aspect ratios for cropping.** Add any ratio, such as 16:10 or 65:24, below the fixed buttons in the editor.
+  Each one becomes a button of its own that you can use in the editor and in the viewer, and is still there after a
+  restart. Right-click a button to remove it.
 
 - **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
   with its name and path. Search results from the whole catalog show at a glance where the pictures are. In a folder,

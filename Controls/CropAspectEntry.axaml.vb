@@ -9,7 +9,7 @@ Imports FerrumPix.Services
 Namespace Controls
 
     ''' <summary>
-    ''' Die Eingabe eines eigenen Seitenverhaeltnisses beim Zuschneiden. Hinzufuegen merkt es
+    ''' Die Eingabe eines eigenen Seitenverhaeltnisses, nur im Zuschneiden des Editors. Hinzufuegen merkt es
     ''' (<see cref="CropAspectRatios"/>), die Knopfreihe darueber zeigt es, und es rastet gleich ein. Gibt es
     ''' dasselbe Verhaeltnis schon, rastet dessen Knopf ein.
     '''
@@ -49,13 +49,6 @@ Namespace Controls
             AddHandler _widthField.KeyDown, AddressOf OnFieldKeyDown
             AddHandler _heightField.KeyDown, AddressOf OnFieldKeyDown
         End Sub
-
-        ''' <summary>Liegt dieses Element in einem Feld der Eingabe?</summary>
-        Public Shared Function IsField(source As Object) As Boolean
-            Dim element = TryCast(source, Visual)
-            Return element IsNot Nothing AndAlso element.FindAncestorOfType(Of TextBox)(includeSelf:=True) IsNot Nothing AndAlso
-                   element.FindAncestorOfType(Of CropAspectEntry)() IsNot Nothing
-        End Function
 
         Private Sub UpdateAddButton()
             _addButton.IsEnabled = CropAspectRatios.NameFrom(_widthField.Text, _heightField.Text) IsNot Nothing

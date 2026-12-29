@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:FerrumPix.Controls"
              x:Class="FerrumPix.Controls.CropAspectEntry">
-    <!-- Ein eigenes Seitenverhaeltnis eintippen, unter der Knopfreihe im Editor und im Betrachter.
+    <!-- Ein eigenes Seitenverhaeltnis eintippen, unter der Knopfreihe im Editor.
          Die Felder nehmen Komma und Punkt; der Knopf ist erst mit zwei gueltigen Zahlen frei.
          group-action: ohne diese Klasse blendet das Thema Symbolknoepfe in Werkzeuggruppen aus. -->
     <Grid Name="EntryGrid" ColumnDefinitions="Auto,56,Auto,56,Auto,Auto" VerticalAlignment="Center">

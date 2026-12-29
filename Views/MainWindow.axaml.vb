@@ -1877,9 +1877,6 @@ Namespace Views
                (e.Key = Key.Q OrElse e.Key = Key.W) Then Return False
             If e.Key = Key.F1 AndAlso e.KeyModifiers = KeyModifiers.None AndAlso Not viewer.IsSavingCrop Then Return False
 
-            ' Im Feld fuer ein eigenes Seitenverhaeltnis gehoert auch ESC dem Feld.
-            If CropAspectEntry.IsField(e.Source) Then Return True
-
             If e.Key = Key.Escape Then
                 viewer.CancelCrop()
                 e.Handled = True
