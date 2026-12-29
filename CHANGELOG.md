@@ -81,6 +81,10 @@
   the difference view barely evened out the exposure of the shots. They now appear as bright as the reference shot, and
   so do the layers exported as PSD or TIFF.
 
+- **Merging respects the lens correction of the photo.** If you had switched the lens correction on for the reference
+  photo while it is off in the settings, panoramas left it out, and HDR pictures and focus stacks could miss it when the
+  camera supplies the correction itself. The photo now has priority, as in the editor.
+
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 

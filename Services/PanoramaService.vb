@@ -288,13 +288,13 @@ Namespace Services
             Return PanoramaRunFailure.None
         End Function
 
-        ''' <summary>Die Angaben des Aufrufers, eingeschraenkt durch die Einstellungen und ergaenzt um die Wahl des
-        ''' Objektivs aus dem Rezept der Bezugsaufnahme.</summary>
+        ''' <summary>Die Angaben des Aufrufers, ergaenzt um die Wahl des Objektivs aus dem Rezept der Bezugsaufnahme. Was
+        ''' sie offen laesst, entscheidet die Einstellung, wie im Editor (LensDataService.Filtere).</summary>
         Private Shared Function RenderOptionsFor(asked As PanoramaRenderOptions, recipe As ImageAdjustments, chosen As Integer) As PanoramaRenderOptions
             Dim choice = asked.LensChoice
             If choice Is Nothing AndAlso recipe IsNot Nothing Then choice = ImageProcessor.LensChoiceFrom(recipe)
             Return New PanoramaRenderOptions With {
-                .LensCorrection = asked.LensCorrection AndAlso AppSettingsService.Load().LensCorrectionEnabled,
+                .LensCorrection = asked.LensCorrection,
                 .LensChoice = choice, .MatchBrightness = asked.MatchBrightness, .Strips = asked.Strips,
                 .ReferenceIndex = If(chosen >= 0, chosen, asked.ReferenceIndex)}
         End Function
