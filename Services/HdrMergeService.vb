@@ -747,7 +747,7 @@ Namespace Services
                 .CameraBaseOffset = reference.CameraBaseOffset, .SourceLevelEv = reference.SourceLevelEv,
                 .CameraName = reference.CameraName,
                 .MetadataSourcePath = reference.MetadataSourcePath,
-                .Origin = "hdr"}
+                .Drawn = valid, .Origin = "hdr"}
             Dim result As New HdrMergeResult With {.Image = image, .AllSaturatedPixels = allSaturated.Sum(), .ReferenceScale = referenceScale,
                                                    .CommonAreaFraction = commonCount / CDbl(pixelCount),
                                                    .CommonRect = MergeCommonCrop.LargestRectangle(common, width, height),

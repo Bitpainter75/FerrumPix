@@ -332,6 +332,7 @@ Namespace Services
                     image.LensCorrected = True
                     image.LensName = If(lens.LensName, "")
                 End If
+                image.Drawn = Nothing
                 cancellation.ThrowIfCancellationRequested()
                 ' Fruehere Ergebnisse als Pinselquelle: nach der Objektivkorrektur, in deren Lage sie stehen.
                 If options?.ResultLayers IsNot Nothing Then outcome.SkippedResultLayers = MergeResultLayers.Apply(image, options.ResultLayers, cancellation, result.OriginMap, outcome.UnreadableResultLayers)

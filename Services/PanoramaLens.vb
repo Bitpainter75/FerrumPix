@@ -16,6 +16,7 @@ Namespace Services
         Private Const LeastLight As Double = 0.125
 
         Private ReadOnly _lens As LensDataService.Korrektur
+        Private ReadOnly _planeGains As DngGainMapService.PlaneGainSampler
         Private ReadOnly _norm As Double
         Private ReadOnly _centerX As Double
         Private ReadOnly _centerY As Double
@@ -27,6 +28,7 @@ Namespace Services
         Public Sub New(lens As LensDataService.Korrektur, width As Integer, height As Integer)
             _norm = If(lens Is Nothing, 0.0, LensDataService.NormScaleFor(lens, width, height))
             _lens = If(_norm > 0.0, lens, Nothing)
+            If HasVignetting Then _planeGains = _lens.GainMaps?.SamplerForReduced(width, height, _lens.VignettingStrength)
             _centerX = (width - 1) / 2.0
             _centerY = (height - 1) / 2.0
             _cornerSquared = _centerX * _centerX + _centerY * _centerY
@@ -65,6 +67,19 @@ Namespace Services
             End If
             Return result
         End Function
+
+        ''' <summary>Traegt die Datei Verstaerkungskarten je Kanal (OpcodeList3)? Sie gehoeren zur
+        ''' Vignettierung und kommen zu <see cref="Brightening"/> dazu.</summary>
+        Public ReadOnly Property HasPlaneGains As Boolean
+            Get
+                Return _planeGains IsNot Nothing
+            End Get
+        End Property
+
+        ''' <summary>Die Verstaerkung je Kanal aus den Karten; nur mit <see cref="HasPlaneGains"/>.</summary>
+        Public Sub PlaneGainsAt(x As Double, y As Double, ByRef red As Single, ByRef green As Single, ByRef blue As Single)
+            _planeGains.GainsAt(x, y, red, green, blue)
+        End Sub
 
         ''' <summary>Der Abstand von der Mitte, an dem Rot bzw. Blau statt am Punkt (x, y) steht, als
         ''' Vielfaches.</summary>

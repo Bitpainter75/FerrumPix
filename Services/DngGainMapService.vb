@@ -438,6 +438,20 @@ Namespace Services
                 End If
                 Return New PlaneGainSampler(Me, w0, h0, strength)
             End Function
+
+            ''' <summary>Wie <see cref="SamplerFor"/>, auch fuer ein beliebig verkleinertes Bild der ganzen
+            ''' Aufnahme (Vorschau des Panoramas). Nothing, wenn das Seitenverhaeltnis nicht passt.</summary>
+            Friend Function SamplerForReduced(width As Integer, height As Integer, strength As Double) As PlaneGainSampler
+                If Maps.Count = 0 OrElse width < 2 OrElse height < 2 Then Return Nothing
+                Dim swap = (Flip And 4) <> 0
+                Dim w0 = If(swap, height, width), h0 = If(swap, width, height)
+                If Math.Abs(ActiveWidth / CDbl(w0) / (ActiveHeight / CDbl(h0)) - 1.0) > 0.03 Then
+                    DiagnosticLogService.LogAlways("DngGainMap.Stage3",
+                        $"Seitenverhaeltnis von {width}x{height} passt nicht zur ActiveArea {ActiveWidth}x{ActiveHeight}, Karten nicht angewandt")
+                    Return Nothing
+                End If
+                Return New PlaneGainSampler(Me, w0, h0, strength)
+            End Function
         End Class
 
         ''' <summary>Rechnet die Verstaerkung je Ebene fuer einen Bildpunkt der Ausgabe nach der Regel
@@ -465,11 +479,12 @@ Namespace Services
                 _strength = strength
             End Sub
 
-            ''' <summary>Die Verstaerkung je Ebene am Bildpunkt (x, y) der gedrehten Ausgabe, die
-            ''' Staerke der Vignettierung eingerechnet (1 + (Gain - 1) * Staerke).</summary>
-            Friend Sub GainsAt(x As Integer, y As Integer, ByRef red As Single, ByRef green As Single, ByRef blue As Single)
+            ''' <summary>Die Verstaerkung je Ebene am Bildpunkt (x, y) der gedrehten Ausgabe, auch
+            ''' zwischen zwei Bildpunkten, die Staerke der Vignettierung eingerechnet
+            ''' (1 + (Gain - 1) * Staerke).</summary>
+            Friend Sub GainsAt(x As Double, y As Double, ByRef red As Single, ByRef green As Single, ByRef blue As Single)
                 ' Zurueck in die Lage des Sensors, wie LibRaws flip_index.
-                Dim row, col As Integer
+                Dim row, col As Double
                 If (_flip And 4) <> 0 Then
                     row = x : col = y
                 Else
