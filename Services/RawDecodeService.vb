@@ -2409,26 +2409,27 @@ Namespace Services
         ''' Nothing, wenn die Datei nicht lesbar ist oder die Bibliothek die beiden optionalen
         ''' Exporte nicht mitbringt.</summary>
         Public Shared Function ReadCameraColorFacts(path As String,
-                                                    Optional includeProcessed As Boolean = False) As CameraColorFacts
+                                                    Optional includeProcessed As Boolean = False,
+                                                    Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As CameraColorFacts
             If Not CanReadCameraColorFacts(path) Then Return Nothing
-            If includeProcessed Then Return ReadCameraColorFactsUnderGate(path, includeProcessed:=True)
+            If includeProcessed Then Return ReadCameraColorFactsUnderGate(path, True, chdkVersion)
             If Not _reentrant Then
                 ' Ohne reentrante Bibliothek wartet schon der schnelle Weg an _nativeLock hinter
                 ' einem laufenden Decode. Deshalb wird hier jede Antwort gemerkt, und das Vorbereiten
                 ' (PrepareCameraColorFactsAsync) liest sie im Hintergrund, bevor der Anzeigefaden fragt.
-                Dim lockedStamp = ColorFactsStamp(path)
+                Dim lockedStamp = ColorFactsStamp(path, chdkVersion)
                 Dim lockedRemembered As CameraColorFacts = Nothing
                 If TryGetRememberedColorFacts(path, lockedStamp, lockedRemembered) Then Return lockedRemembered
-                Dim lockedQuick = ReadCameraColorFactsQuick(path)
+                Dim lockedQuick = ReadCameraColorFactsQuick(path, chdkVersion)
                 Dim lockedFacts = If(lockedQuick.NeedsUnpack,
-                                     ReadCameraColorFactsUnderGate(path, includeProcessed:=False),
+                                     ReadCameraColorFactsUnderGate(path, False, chdkVersion),
                                      lockedQuick.Facts)
                 RememberColorFacts(path, lockedStamp, lockedFacts)
                 Return lockedFacts
             End If
-            Dim quick = ReadCameraColorFactsQuick(path)
+            Dim quick = ReadCameraColorFactsQuick(path, chdkVersion)
             If Not quick.NeedsUnpack Then Return quick.Facts
-            Dim stamp = ColorFactsStamp(path)
+            Dim stamp = ColorFactsStamp(path, chdkVersion)
             Dim remembered As CameraColorFacts = Nothing
             If TryGetRememberedColorFacts(path, stamp, remembered) Then Return remembered
             ' Ein Weg auf dem Anzeigefaden, der vorher nicht vorbereitet hat, wartet hier an der
@@ -2437,7 +2438,7 @@ Namespace Services
                 DiagnosticLogService.LogAlways("RawDecodeService.ColorFacts",
                     $"Farbfakten auf dem Anzeigefaden ohne Vorbereitung entpackt: {IO.Path.GetFileName(path)}")
             End If
-            Dim facts = ReadCameraColorFactsUnderGate(path, includeProcessed:=False)
+            Dim facts = ReadCameraColorFactsUnderGate(path, False, chdkVersion)
             RememberColorFacts(path, stamp, facts)
             Return facts
         End Function
@@ -2452,32 +2453,33 @@ Namespace Services
 
         ''' <summary>Nur open_file, ohne Schleuse. NeedsUnpack heißt: die Multiplikatoren taugen
         ''' nicht, die Antwort steht erst nach dem Entpacken fest.</summary>
-        Private Shared Function ReadCameraColorFactsQuick(path As String) As (Facts As CameraColorFacts, NeedsUnpack As Boolean)
+        Private Shared Function ReadCameraColorFactsQuick(path As String, chdkVersion As Integer) As (Facts As CameraColorFacts, NeedsUnpack As Boolean)
             If Not _reentrant Then
                 SyncLock _nativeLock
-                    Return ReadCameraColorFactsCore(path, includeProcessed:=False, quickOnly:=True)
+                    Return ReadCameraColorFactsCore(path, False, True, chdkVersion)
                 End SyncLock
             End If
-            Return ReadCameraColorFactsCore(path, includeProcessed:=False, quickOnly:=True)
+            Return ReadCameraColorFactsCore(path, False, True, chdkVersion)
         End Function
 
         ''' <summary>Der ganze Weg mit Entpacken, unter der Schleuse wie ein Decode. Erst die Schleuse,
         ''' dann _nativeLock, in derselben Reihenfolge wie die Decodes.</summary>
-        Private Shared Function ReadCameraColorFactsUnderGate(path As String, includeProcessed As Boolean) As CameraColorFacts
+        Private Shared Function ReadCameraColorFactsUnderGate(path As String, includeProcessed As Boolean,
+                                                              chdkVersion As Integer) As CameraColorFacts
             Return DecodeGate.Run(Function()
                                       If Not _reentrant Then
                                           SyncLock _nativeLock
-                                              Return ReadCameraColorFactsCore(path, includeProcessed, quickOnly:=False).Facts
+                                              Return ReadCameraColorFactsCore(path, includeProcessed, False, chdkVersion).Facts
                                           End SyncLock
                                       End If
-                                      Return ReadCameraColorFactsCore(path, includeProcessed, quickOnly:=False).Facts
+                                      Return ReadCameraColorFactsCore(path, includeProcessed, False, chdkVersion).Facts
                                   End Function)
         End Function
 
         ''' <param name="quickOnly">Nicht entpacken: liefert open_file keine brauchbaren
         ''' Multiplikatoren, kommt NeedsUnpack zurück und der Aufrufer geht unter die Schleuse.</param>
         Private Shared Function ReadCameraColorFactsCore(path As String, includeProcessed As Boolean,
-                                                         quickOnly As Boolean) As (Facts As CameraColorFacts, NeedsUnpack As Boolean)
+                                                         quickOnly As Boolean, chdkVersion As Integer) As (Facts As CameraColorFacts, NeedsUnpack As Boolean)
             Dim handle = InitHandle(path)
             If handle = IntPtr.Zero Then Return (Nothing, False)
             Dim pathPtr As IntPtr = IntPtr.Zero
@@ -2492,7 +2494,7 @@ Namespace Services
                 ' unpack, die Lesezeit faellt von 31 bis 126 ms auf unter eine Millisekunde. Das
                 ' ist der Unterschied zwischen "der Preset-Import holt die Zahl nebenbei" und
                 ' "er braucht dafuer einen Zwischenspeicher".
-                Dim facts = ReadColorFactsFromHandle(handle, path)
+                Dim facts = ReadColorFactsFromHandle(handle, path, chdkVersion)
 
                 ' SICHERHEITSNETZ fuer Formate, die bei der Messung nicht auf dem Tisch lagen
                 ' (RAF, ORF): liefert der schnelle Weg keine brauchbaren Multiplikatoren, wird
@@ -2504,7 +2506,7 @@ Namespace Services
                 If Not HasUsableMultipliers(facts) Then
                     If quickOnly Then Return (facts, True)
                     unpacked = NativeUnpack(handle) = 0
-                    If unpacked Then facts = ReadColorFactsFromHandle(handle, path)
+                    If unpacked Then facts = ReadColorFactsFromHandle(handle, path, chdkVersion)
                 End If
 
                 If includeProcessed Then
@@ -2581,7 +2583,7 @@ Namespace Services
         ''' (<see cref="OwnCameraMatrix"/>), kommen Matrix UND Tageslicht-Multiplikatoren von dort:
         ''' LibRaw bildet pre_mul aus derselben fehlenden Matrix und meldet dann 1/1/1. Mit nur
         ''' einem der beiden ersetzt wäre die Farbtemperatur falsch statt fehlend.</summary>
-        Private Shared Function ReadColorFactsFromHandle(handle As IntPtr, path As String) As CameraColorFacts
+        Private Shared Function ReadColorFactsFromHandle(handle As IntPtr, path As String, chdkVersion As Integer) As CameraColorFacts
             Dim own = OwnCameraMatrix(handle)
             ' Derselbe Weissabgleich wie im Decode (AsShotMultipliers), sonst passten Kelvin-Zahl
             ' und Bild bei einer Canon ohne LibRaw-Weissabgleich nicht zueinander.
@@ -2589,14 +2591,15 @@ Namespace Services
             ' Mit zwei Matrizen kommt das Aufnahmeweiss aus derselben Rechnung, mit der der Decode
             ' das Bild entwickelt; sonst passten Kelvin-Zahl und Bild nicht zueinander.
             Dim illuminant = If(IlluminantMatricesEnabled AndAlso AreUsableMultipliers(camMul),
-                                IlluminantSolution(handle, camMul), Nothing)
+                                IlluminantSolution(handle, SceneMultipliers(camMul, path, chdkVersion)), Nothing)
             Return New CameraColorFacts With {
                 .CamMul = camMul,
+                .SceneMul = SceneMultipliers(camMul, path, chdkVersion),
                 .PreMul = If(own?.DaylightMultipliers, ReadFourMultipliers(_getPreMul, handle)),
                 .RgbCam = If(own?.RgbFromCamera, ReadRgbCamMatrix(handle)),
                 .IlluminantWhite = If(illuminant Is Nothing, Nothing, New Double() {illuminant.WhiteX, illuminant.WhiteY}),
                 .IlluminantCamera = If(illuminant Is Nothing, Nothing, IlluminantCameraKey(handle)),
-                .BakedGains = SonyBakedWhiteBalanceGains(handle, path)
+                .BakedGains = If(SonyBakedWhiteBalanceGains(handle, path), ConvertedBakedGains(path, chdkVersion))
             }
         End Function
 
@@ -3849,10 +3852,13 @@ Namespace Services
         ''' passt der Aufbau nicht zu dieser Fassung, und es wird NICHTS geschrieben: dann
         ''' entwickelt LibRaw wie ohne Eintrag. Ein verschobener Aufbau kann so keinen falschen Wert
         ''' still ins Bild schreiben.</summary>
-        Private Shared Function TryApplyLevelOverride(handle As IntPtr, path As String) As Boolean
+        Private Shared Function TryApplyLevelOverride(handle As IntPtr, path As String,
+                                                     Optional chdkVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As Boolean
             If handle = IntPtr.Zero OrElse _getIparams Is Nothing Then Return False
             ' Eine eigene lineare DNG hat ihre Pegel schon; die der Kamera gelten nur fuer deren Rohwerte.
             If OwnLinearDngInfoOf(path).IsOwn Then Return False
+            ' Ebenso eine umgewandelte lineare DNG; in der Fassung 0 bleibt es, wie es war.
+            If ConvertedLinearFor(path, chdkVersion) IsNot Nothing Then Return False
             Dim iparams = _getIparams(handle)
             If iparams = IntPtr.Zero Then Return False
             Dim make = FixedText(iparams, IparamsNormalizedMakeOffset)
@@ -4338,7 +4344,7 @@ Namespace Services
                 ' unveraenderten Voll-Decode zurueck.
                 If useHalfSize Then TryEnableHalfSize(handle)
                 ' Kameras, deren Schwarz- und Weisspunkt LibRaw falsch liest (LevelOverrides).
-                If ownFloat Is Nothing Then TryApplyLevelOverride(handle, path)
+                If ownFloat Is Nothing Then TryApplyLevelOverride(handle, path, chdkVersion)
                 ' Hier und nicht erst am Mosaik: das Lesen stellt Ausgabefarbraum und Lichtermodus zurueck.
                 mosaicStage?.ReadUserLevels(handle)
                 ' Kameras, fuer die LibRaw keine Farbmatrix hat (CameraColorMatrixTable). Angewandt
@@ -4483,7 +4489,7 @@ Namespace Services
                 ' (CameraIlluminantMatrixTable). Geht vor LibRaws Matrix und vor der eigenen
                 ' D65-Tabelle; braucht die lineare Ausgabe, weil die Matrix dann hier angewandt wird.
                 Dim illuminant = If(IlluminantMatricesEnabled AndAlso linearMoeglich AndAlso usingCamMul,
-                                    IlluminantSolution(handle, camMul), Nothing)
+                                    IlluminantSolution(handle, SceneMultipliers(camMul, path, chdkVersion)), Nothing)
                 Dim cameraMatrix As Single() = If(illuminant?.RgbFromCamera, ownMatrix?.RgbFromCamera)
                 If illuminant IsNot Nothing Then
                     _setOutputColor.Invoke(handle, 0) ' Kameraraum
@@ -4621,7 +4627,8 @@ Namespace Services
                     ' Kameraraum weissabgeglichen sind. Nothing, wo ein Profil nicht anwendbar ist
                     ' (keine Kameradaten, kein Aufnahme-Weissabgleich, Weissabgleich schon in den Daten).
                     Dim profileNeutral As Single() = If(toneMatrix IsNot Nothing AndAlso cameraMatrix IsNot Nothing AndAlso
-                                                        usingCamMul AndAlso Not bakedWhiteBalance, camMul, Nothing)
+                                                        usingCamMul AndAlso Not bakedWhiteBalance,
+                                                        SceneMultipliers(camMul, path, chdkVersion), Nothing)
                     If cameraMatrix IsNot Nothing AndAlso toneMatrix Is Nothing Then
                         ApplyCameraMatrix(pixels, width, height, cameraMatrix)
                         If ownMatrix IsNot Nothing Then
@@ -5847,36 +5854,40 @@ Namespace Services
             Return False
         End Function
 
-        ''' <summary>Je DNG gemerkt, ob sie eine aus CHDK oder eine Telefon-DNG ist, mit der
+        ''' <summary>Je DNG gemerkt, ob sie eine aus CHDK, eine Telefon-DNG oder eine umgewandelte lineare
+        ''' (RawDecodeServiceConvertedLinearDng.vb) ist, mit der
         ''' Aenderungszeit, unter der das galt. Gefragt wird bei jedem Decode und fuer jede Kachel einer
-        ''' DNG; ein Metadatenlauf je Frage waere zu teuer, und beide Antworten kommen aus demselben.</summary>
-        Private Shared ReadOnly _dngOriginByPath As New Concurrent.ConcurrentDictionary(Of String, (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean))(StringComparer.Ordinal)
+        ''' DNG; ein Metadatenlauf je Frage waere zu teuer, und alle Antworten kommen aus demselben.</summary>
+        Private Shared ReadOnly _dngOriginByPath As New Concurrent.ConcurrentDictionary(Of String, (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng))(StringComparer.Ordinal)
 
         ''' <summary>Liest die Metadaten wie <see cref="IsFinishedRgb"/>, ohne den Rueckweg fuer leere
-        ''' XMP-Eintraege, damit beide dieselbe Antwort geben; eine unlesbare Datei ist keines von
-        ''' beiden.</summary>
-        Private Shared Function DngOriginOf(path As String) As (IsChdk As Boolean, IsPhone As Boolean)
-            If String.IsNullOrEmpty(path) OrElse Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return (False, False)
+        ''' XMP-Eintraege, damit beide dieselbe Antwort geben; eine unlesbare Datei ist nichts
+        ''' davon.</summary>
+        Private Shared Function DngOriginOf(path As String) As (IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng)
+            If String.IsNullOrEmpty(path) OrElse Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return (False, False, Nothing)
             Dim writeTime As DateTime
             Try
                 writeTime = File.GetLastWriteTimeUtc(path)
             Catch
-                Return (False, False)
+                Return (False, False, Nothing)
             End Try
-            Dim known As (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean)
-            If _dngOriginByPath.TryGetValue(path, known) AndAlso known.WriteTime = writeTime Then Return (known.IsChdk, known.IsPhone)
+            Dim known As (WriteTime As DateTime, IsChdk As Boolean, IsPhone As Boolean, Converted As ConvertedLinearDng) = Nothing
+            If _dngOriginByPath.TryGetValue(path, known) AndAlso known.WriteTime = writeTime Then Return (known.IsChdk, known.IsPhone, known.Converted)
             Dim chdk = False
             Dim phone = False
+            Dim converted As ConvertedLinearDng = Nothing
             Try
                 Dim directories = ExifService.ReadMetadataDirectories(path, retryWithoutEmptyXmp:=False)
                 chdk = IsChdkDng(directories)
                 phone = Not chdk AndAlso IsPhoneDng(path, directories)
+                If Not chdk AndAlso Not phone Then converted = ReadConvertedLinearDng(path, directories)
             Catch
                 chdk = False
                 phone = False
+                converted = Nothing
             End Try
-            _dngOriginByPath(path) = (writeTime, chdk, phone)
-            Return (chdk, phone)
+            _dngOriginByPath(path) = (writeTime, chdk, phone, converted)
+            Return (chdk, phone, converted)
         End Function
 
         ''' <summary>Ist diese Datei eine DNG aus CHDK (<see cref="IsChdkDng"/>)? Dann zaehlt die Fassung
@@ -5923,15 +5934,16 @@ Namespace Services
         ''' (ImageAdjustments.ChdkDevelopmentVersion)? Bei einer CHDK-DNG und bei einer Telefon-DNG: beide
         ''' liefen frueher an der Basisstufe vorbei und laufen heute hindurch. Und bei einer verkleinerten
         ''' Canon-RAW (sRAW, mRAW) eines bekannten Modells: sie entwickelt seit der Fassung 1 mit ihrem
-        ''' eigenen Weisspunkt (RawDecodeServiceCanonSmallRaw.vb). Bei jeder anderen Datei ist die Zahl
-        ''' ohne Bedeutung.</summary>
+        ''' eigenen Weisspunkt (RawDecodeServiceCanonSmallRaw.vb). Ebenso bei einer umgewandelten linearen
+        ''' DNG (RawDecodeServiceConvertedLinearDng.vb), die vorher als fertiges Bild galt. Bei jeder anderen
+        ''' Datei ist die Zahl ohne Bedeutung.</summary>
         Public Shared Function HasDevelopmentVersion(path As String) As Boolean
             Dim origin = DngOriginOf(path)
-            Return origin.IsChdk OrElse origin.IsPhone OrElse IsCanonSmallRawWithLevels(path)
+            Return origin.IsChdk OrElse origin.IsPhone OrElse origin.Converted IsNot Nothing OrElse IsCanonSmallRawWithLevels(path)
         End Function
 
         ''' <summary>Entwickelt diese Datei in dieser Fassung (ImageAdjustments.ChdkDevelopmentVersion 0)
-        ''' auf dem alten Weg: eine Telefon-DNG an der Basisstufe vorbei, eine verkleinerte
+        ''' auf dem alten Weg: eine Telefon-DNG oder umgewandelte lineare DNG an der Basisstufe vorbei, eine verkleinerte
         ''' Canon-RAW mit LibRaws Hoechstwert? Fuer jede andere Datei False, auch fuer eine CHDK-DNG:
         ''' dort aendert die Fassung nichts, und ein Schluessel, der sie truege, verfehlte grundlos.</summary>
         Friend Shared Function ChdkOnLegacyPath(path As String, chdkVersion As Integer) As Boolean
@@ -6045,6 +6057,15 @@ Namespace Services
                 If chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion AndAlso IsPhoneDng(path, directories) Then
                     DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
                         $"{IO.Path.GetFileName(path)}: Telefon-DNG (LinearRaw mit ProfileGainTableMap) in Fassung {chdkVersion}, laeuft durch die Basisstufe")
+                    Return False
+                End If
+
+                ' AUSNAHME FUER UMGEWANDELTE LINEARE DNGs (sRAW, mRAW, Pixel Shift, X3F): lineares
+                ' Kameralicht, siehe RawDecodeServiceConvertedLinearDng.vb. Eine gespeicherte Bearbeitung
+                ' von vorher (Fassung 0) behaelt den alten Weg.
+                If ConvertedLinearFor(path, chdkVersion) IsNot Nothing Then
+                    DiagnosticLogService.LogAlways("RawDecodeService.IsFinishedRgb",
+                        $"{IO.Path.GetFileName(path)}: umgewandelte lineare DNG in Fassung {chdkVersion}, laeuft durch die Basisstufe")
                     Return False
                 End If
 
@@ -6201,12 +6222,14 @@ Namespace Services
         End Function
 
         ''' <summary>Der Pegelabgleich einer Datei in Stufen: bei einer verkleinerten Canon-RAW aus ihrem
-        ''' Weisspunkt (ab der Fassung 1), bei einer eigenen linearen DNG der ihrer Bezugsaufnahme aus dem
+        ''' Weisspunkt (ab der Fassung 1), ebenso bei der aus ihr umgewandelten DNG, bei einer eigenen linearen DNG der ihrer Bezugsaufnahme aus dem
         ''' Herkunftsfeld. An der Fassung haengt er bei der DNG nicht: eine ohne die Angabe hat
         ''' keinen und entwickelt mit 0, wie sie immer entwickelt hat.</summary>
         Private Shared Function SourceLevelEvFor(path As String, chdkVersion As Integer) As Double
             Dim own = OwnLinearDngInfoOf(path)
             If own.IsOwn Then Return own.SourceLevelEv
+            Dim converted = ConvertedLinearFor(path, chdkVersion)
+            If converted IsNot Nothing Then Return converted.LevelEv
             Return If(chdkVersion >= ImageAdjustments.CurrentChdkDevelopmentVersion, CanonSmallRawLevelEv(path), 0.0)
         End Function
 
@@ -6544,10 +6567,17 @@ Namespace Services
                 ' selbst und als das Referenzprogramm. Kamera-eigene DNGs tragen das Feld nicht.
                 ' Was sie wie ihr Original bekommt, ist die Stufe der einzelnen Aufnahme, aus den
                 ' mitgenommenen Herstellerdaten (RawDecodeServiceConvertedDng.vb). Eine lineare
-                ' umgewandelte DNG laeuft an der Basisstufe vorbei und bleibt bei 0.
+                ' umgewandelte DNG, die an der Basisstufe vorbeilaeuft, bleibt bei 0; aus einer X3F gilt
+                ' das Feld doch (RawDecodeServiceConvertedLinearDng.vb).
                 If ifd0 IsNot Nothing AndAlso ifd0.ContainsTag(OriginalRawFileNameTag) Then
-                    stops = If(MainImageInterpretation(verzeichnisse) = LinearRawInterpretation, 0.0,
-                               ConvertedDngStops(path, verzeichnisse, ifd0))
+                    Dim linear = ConvertedLinearFor(path, chdkVersion)
+                    If linear IsNot Nothing AndAlso linear.SourceExtension = ".x3f" Then
+                        stops = DeclaredBaselineExposure(ifd0)
+                    ElseIf linear Is Nothing AndAlso MainImageInterpretation(verzeichnisse) = LinearRawInterpretation Then
+                        stops = 0.0
+                    Else
+                        stops = ConvertedDngStops(path, verzeichnisse, ifd0)
+                    End If
                     SyncLock BaselineExposuresLock
                         BaselineExposures(cacheKey) = stops
                     End SyncLock

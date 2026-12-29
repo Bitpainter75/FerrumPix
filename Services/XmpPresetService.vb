@@ -449,7 +449,7 @@ Namespace Services
             '
             ' Ein Rezept, das AUSDRÜCKLICH das alte Modell trägt (Modell 1), wird nicht
             ' umgestellt: sein Reglerwert bedeutet nur dort das, was beim Speichern zu sehen war.
-            Dim capture = CaptureWhiteBalanceService.ForRawFile(imagePath)
+            Dim capture = CaptureWhiteBalanceService.ForRawFile(imagePath, adj.ChdkDevelopmentVersion)
             Dim absoluteWhiteBalance = capture IsNot Nothing AndAlso adj.WhiteBalanceModel <> 1
             If absoluteWhiteBalance Then
                 ' Ein Rezept mit Modell 2 erst auf die heutige Rechnung umschreiben, damit

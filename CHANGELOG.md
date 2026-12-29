@@ -218,6 +218,11 @@
   Pentax KP at high ISO. The *Exposure* slider of an unedited picture can therefore start at a value other than 0.
   Edited pictures look the same as before.
 
+- **DNG files converted from reduced or special RAW formats are no longer too dark.** This applies to DNGs that another
+  program made from Canon and Nikon sRAW or mRAW, Sony RAW files in the sizes M and S, Pentax Pixel Shift or Sigma X3F
+  files. They now look like the original RAW file, with correct colors too, and HDR pictures, focus stacks and panoramas
+  made from them do as well. Edited pictures look the same as before.
+
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.

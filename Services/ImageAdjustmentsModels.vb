@@ -2968,7 +2968,7 @@ Namespace Services
             ' zaehlen nicht als Bearbeitung (FileOwnedPropertyNames).
             If withCaptureWhiteBalance AndAlso Not String.IsNullOrWhiteSpace(path) Then
                 Try
-                    Dim capture = CaptureWhiteBalanceService.ForRawFile(path)
+                    Dim capture = CaptureWhiteBalanceService.ForRawFile(path, values.ChdkDevelopmentVersion)
                     If capture IsNot Nothing Then
                         values.WhiteBalanceAnchorX = capture.X
                         values.WhiteBalanceAnchorY = capture.Y

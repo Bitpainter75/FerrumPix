@@ -7495,6 +7495,7 @@ Namespace ViewModels
         ''' kommt dann das Gemerkte, ohne Warten an der Decode-Schleuse.</summary>
         Private Sub EnsureCaptureWhiteBalanceAnchor(path As String)
             Dim adj As New ImageAdjustments With {
+                .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .WhiteBalanceModel = _whiteBalanceModel,
                 .WhiteBalanceAnchorX = _whiteBalanceAnchorX, .WhiteBalanceAnchorY = _whiteBalanceAnchorY,
                 .WhiteBalanceCamera = _whiteBalanceCamera, .WhiteBalanceBakedGains = _whiteBalanceBakedGains,
@@ -30518,6 +30519,12 @@ Namespace ViewModels
             Dim cameraProfileBefore = _cameraProfile
             Dim tcaRedBefore = _lensTcaRed
             Dim tcaBlueBefore = _lensTcaBlue
+            ' Die Fassung der CHDK-Entwicklung geht auf die einer Datei ohne Rezept: alle
+            ' Bearbeitungen zurueck heisst das Bild wie unbearbeitet, und das entwickelt in der
+            ' aktuellen Fassung (ImageAdjustments.ChdkDevelopmentVersion). Rueckgaengig holt die
+            ' alte zurueck (ApplyAdjustments, LensFieldDifferences). Vor dem Zuruecksetzen, weil das
+            ' Aufnahmeweiss einer umgewandelten linearen DNG daran haengt.
+            _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
             ResetAdjustmentsInternal()
             ClearCameraProfileFields()
             ' Die Startwerte des UNBEARBEITETEN Bildes, samt der Profilvorgabe der Kamera
@@ -30538,12 +30545,8 @@ Namespace ViewModels
             ' Die Farbsaeume gehen auf die Startwerte dieses Bildes: was die Automatik beim Oeffnen
             ' gemessen hat, ist keine Bearbeitung und gehoert zum unbearbeiteten Bild.
             ApplyChromaticAberrationStart()
-            ' Die Fassung der CHDK-Entwicklung geht auf die einer Datei ohne Rezept: alle
-            ' Bearbeitungen zurueck heisst das Bild wie unbearbeitet, und das entwickelt in der
-            ' aktuellen Fassung (ImageAdjustments.ChdkDevelopmentVersion). Rueckgaengig holt die
-            ' alte zurueck (ApplyAdjustments, LensFieldDifferences).
-            _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
-            ' Ebenso die Fassung der Farbe heller Flaechen.
+            ' Die Fassung der Farbe heller Flaechen geht wie die der CHDK-Entwicklung (oben) auf die
+            ' einer Datei ohne Rezept.
             _highlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(RenderSourcePath)
             ' Der Sensorrand sitzt im Decode: war er abgeschaltet, muss neu entwickelt werden, sonst
             ' steht der Haken wieder an und das Bild bleibt unbeschnitten. Dasselbe fuer das
