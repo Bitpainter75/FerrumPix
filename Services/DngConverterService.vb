@@ -101,7 +101,10 @@ Namespace Services
                         File.Move(stagePath, targetPath, overwrite:=True)
                         Return True
                     End If
-                    If Not String.IsNullOrWhiteSpace(standardError) Then DiagnosticLogService.LogAlways("DngConverter", standardError.Trim())
+                    ' Immer ins Protokoll: die Meldung nach einem Fehlschlag verweist darauf.
+                    If Not cancel.IsCancellationRequested AndAlso Not String.IsNullOrWhiteSpace(standardError) Then
+                        DiagnosticLogService.LogException("DngConverter", New IOException(standardError.Trim()))
+                    End If
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("DngConverter", ex)

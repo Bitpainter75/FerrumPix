@@ -15950,4 +15950,34 @@
   <data name="Breite_und_H_he_tauschen_fcdb6d20" xml:space="preserve">
     <value>너비와 높이 바꾸기</value>
   </data>
+  <data name="kein_Schreibrecht_b6941acf" xml:space="preserve">
+    <value>쓰기 권한 없음</value>
+  </data>
+  <data name="Datentr_ger_voll_bb670605" xml:space="preserve">
+    <value>디스크 가득 참</value>
+  </data>
+  <data name="zu_wenig_Arbeitsspeicher_9363fffb" xml:space="preserve">
+    <value>메모리 부족</value>
+  </data>
+  <data name="Grund_steht_im_Protokoll_9b3107cb" xml:space="preserve">
+    <value>원인은 로그에 있음</value>
+  </data>
+  <data name="Speichern_fehlgeschlagen_0_dedde7bc" xml:space="preserve">
+    <value>저장에 실패했습니다: {0}</value>
+  </data>
+  <data name="0_Datei_en_fehlgeschlagen_1_1145e2aa" xml:space="preserve">
+    <value>파일 {0}개 실패: {1}.</value>
+  </data>
+  <data name="FerrumPix_darf_dort_nicht_schreiben_Pr_fe_die_Zu_d1fb86e8" xml:space="preserve">
+    <value>FerrumPix가 그 위치에 쓸 수 없습니다. 폴더와 파일의 권한을 확인하거나 다른 폴더를 선택하세요.</value>
+  </data>
+  <data name="Der_Datentr_ger_ist_voll_Gib_Platz_frei_oder_w_h_b920193b" xml:space="preserve">
+    <value>디스크가 가득 찼습니다. 공간을 확보하거나 다른 폴더를 선택하세요.</value>
+  </data>
+  <data name="Der_Arbeitsspeicher_reicht_zum_Speichern_nicht_a_3c93e4ca" xml:space="preserve">
+    <value>저장하기에 메모리가 부족합니다. 다른 프로그램을 닫고 다시 시도하세요.</value>
+  </data>
+  <data name="0_1_3625cfe0" xml:space="preserve">
+    <value>{0}. {1}</value>
+  </data>
 </root>

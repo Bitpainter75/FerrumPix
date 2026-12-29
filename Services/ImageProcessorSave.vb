@@ -85,7 +85,8 @@ Namespace Services
                                                 Optional sourcePath As String = Nothing,
                                                 Optional preserveMetadata As Boolean = False,
                                                 Optional deepComposite As SKBitmap = Nothing,
-                                                Optional deepBackground As SKBitmap = Nothing) As Boolean
+                                                Optional deepBackground As SKBitmap = Nothing,
+                                                Optional outcome As SaveOutcome = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse composite Is Nothing Then Return False
 
             Dim layers As New List(Of PsdWriterService.PsdLayerInput)()
@@ -157,10 +158,10 @@ Namespace Services
                         ' lieber zu gross als ohne Inhalt, und das Protokoll nennt den Grund.
                         Dim layerLeft = 0
                         Dim layerTop = 0
-                        Dim outcome As PsdWriterService.CropOutcome
-                        Dim cropped = PsdWriterService.CropToContent(layerBitmap, layerLeft, layerTop, outcome)
+                        Dim cropOutcome As PsdWriterService.CropOutcome
+                        Dim cropped = PsdWriterService.CropToContent(layerBitmap, layerLeft, layerTop, cropOutcome)
                         Dim emptyContent = False
-                        Select Case outcome
+                        Select Case cropOutcome
                             Case PsdWriterService.CropOutcome.Cropped
                                 layerBitmap.Dispose()
                                 layerBitmap = cropped
@@ -252,7 +253,7 @@ Namespace Services
                                              If(roundtrip Is Nothing, Nothing, PsdRecipeService.Build(roundtrip)),
                                              ReadSourceResolutionDpi(sourcePath),
                                              sourceXmp,
-                                             deepComposite)
+                                             deepComposite, outcome:=outcome)
             Finally
                 ' Nur die selbst erzeugten Objektebenen freigeben - Hintergrund und Gesamtbild
                 ' gehören dem Aufrufer und werden hier nur gelesen. Die Maskenraster entstehen
@@ -682,11 +683,16 @@ Namespace Services
             ' gehobenen Tiefen auf dem tiefen Bild rechnen (PointChainWantsDeepSource).
             Dim captureDeep = workingFull Is Nothing AndAlso
                               ((bitDepth = 16 AndAlso CanEncodeDeep(targetPath)) OrElse PointChainWantsDeepSource(adj))
+            ' Ohne Objekt vom Aufrufer ein eigenes: ob das Hochskalieren ausfiel, muss der Speicherweg
+            ' auch selbst wissen (KeepsOriginalWithoutUpscale).
+            If outcome Is Nothing Then outcome = New SaveOutcome()
+            outcome.Failure = SaveFailureKind.None
             Using PlanePoolScope.BeginOutput()
                 Using RawDecodeService.BeginDeepCapture(captureDeep)
-                    Return SaveImageCore(sourcePath, targetPath, adj, quality, preserveMetadata, workingFull, developRaw,
-                                         applyPendingBaked, copyrightText, cancel, denoise, missingSource, metadataParts,
-                                         bitDepth, outcome)
+                    Return outcome.Settle(
+                        SaveImageCore(sourcePath, targetPath, adj, quality, preserveMetadata, workingFull, developRaw,
+                                      applyPendingBaked, copyrightText, cancel, denoise, missingSource, metadataParts,
+                                      bitDepth, outcome), cancel)
                 End Using
             End Using
         End Function
@@ -710,6 +716,7 @@ Namespace Services
                                                             missingSource As MissingSourceMetadata) As Boolean
             If Not outcome.UpscaleFailed OrElse Not ReplacesOriginal(sourcePath, targetPath, missingSource) Then Return False
             outcome.OriginalKept = True
+            outcome.NoteRefusal($"refused: Hochskalieren ausgefallen, das Original bleibt unveraendert source={IO.Path.GetFileName(sourcePath)}")
             DiagnosticLogService.LogAlways("Hochskalieren",
                 $"nicht angewandt auf {IO.Path.GetFileName(sourcePath)} - das Original bleibt unveraendert")
             Return True
@@ -734,11 +741,8 @@ Namespace Services
             ' das Ziel sie traegt (CanEncodeDeep) UND die Kette ein tiefes Bild durchgehend
             ' mitgerechnet hat (ImageProcessorDeep.vb). Sonst entsteht dieselbe Datei mit 8 Bit, und
             ' das Protokoll sagt es: eine 16-Bit-Datei mit 8-Bit-Inhalt gibt es nicht.
-            ' <outcome>: wer wissen will, mit welcher Farbtiefe die Datei wirklich entstand, gibt
-            ' ein Objekt hinein und liest es danach.
-            ' Ohne Objekt vom Aufrufer ein eigenes: ob das Hochskalieren ausfiel, muss der Speicherweg
-            ' auch selbst wissen (KeepsOriginalWithoutUpscale).
-            If outcome Is Nothing Then outcome = New SaveOutcome()
+            ' <outcome>: wer wissen will, mit welcher Farbtiefe die Datei wirklich entstand oder
+            ' woran das Speichern scheiterte, gibt ein Objekt hinein und liest es danach.
             outcome.WrittenBitDepth = 8
             outcome.UpscaleFailed = False
             outcome.OriginalKept = False
@@ -765,6 +769,7 @@ Namespace Services
             If RawPreviewService.IsSupportedRaw(targetPath) OrElse PsdPreviewService.IsSupportedPsd(targetPath) OrElse
                HeifDecodeService.IsSupportedHeif(targetPath) OrElse AffinityPreviewService.IsSupportedAffinity(targetPath) OrElse
                LayeredArchivePreviewService.IsSupportedLayeredArchive(targetPath) Then
+                outcome.NoteRefusal($"refused: dieses Format wird nicht geschrieben target={IO.Path.GetFileName(targetPath)}")
                 workingFull?.Dispose()
                 Return False
             End If
@@ -772,6 +777,7 @@ Namespace Services
                 HeifDecodeService.IsSupportedHeif(sourcePath) OrElse JxlDecodeService.IsSupportedJxl(sourcePath) OrElse
                 TiffPreviewService.IsSupportedTiff(sourcePath)) AndAlso
                PathIdentity.AreSame(sourcePath, targetPath) Then
+                outcome.NoteRefusal($"refused: dieses Original wird nicht ueberschrieben target={IO.Path.GetFileName(targetPath)}")
                 workingFull?.Dispose()
                 Return False
             End If
@@ -782,8 +788,7 @@ Namespace Services
             ' Sperre fuer einen Weg, der daran vorbeikommt. Sie fragt die Datei selbst und nicht den
             ' Katalog: hier kostet das eine Datei je Speichern.
             If PathIdentity.AreSame(sourcePath, targetPath) AndAlso MotionPhotoService.HasVideoInFile(targetPath) Then
-                DiagnosticLogService.LogAlways("ImageProcessor.Save",
-                    $"refused: Bild mit angehaengtem Film wird nicht ueberschrieben target={IO.Path.GetFileName(targetPath)}")
+                outcome.NoteRefusal($"refused: Bild mit angehaengtem Film wird nicht ueberschrieben target={IO.Path.GetFileName(targetPath)}")
                 workingFull?.Dispose()
                 Return False
             End If
@@ -797,16 +802,14 @@ Namespace Services
             Dim deepForPointChain = Not wantsDeep AndAlso PointChainWantsDeepSource(adj)
             ResetDeepLossNote()
             If TiffPreviewService.IsSupportedTiff(targetPath) AndAlso Not TiffWriterService.CanReplaceExisting(targetPath, wantsDeep) Then
-                DiagnosticLogService.LogAlways("ImageProcessor.Save",
-                    $"refused: vorhandenes TIFF traegt mehr als 8 Bit, mehrere Seiten, CMYK oder Ebenen target={IO.Path.GetFileName(targetPath)}")
+                outcome.NoteRefusal($"refused: vorhandenes TIFF traegt mehr als 8 Bit, mehrere Seiten, CMYK oder Ebenen target={IO.Path.GetFileName(targetPath)}")
                 workingFull?.Dispose()
                 Return False
             End If
             ' Und genauso fuer ein vorhandenes JPEG XL als Ziel: 16 Bit, HDR oder eine Animation
             ' gingen beim Ersetzen verloren.
             If JxlDecodeService.IsSupportedJxl(targetPath) AndAlso Not JxlDecodeService.CanReplaceExisting(targetPath, wantsDeep) Then
-                DiagnosticLogService.LogAlways("ImageProcessor.Save",
-                    $"refused: vorhandenes JPEG XL traegt mehr als 8 Bit, Gleitkomma oder eine Animation target={IO.Path.GetFileName(targetPath)}")
+                outcome.NoteRefusal($"refused: vorhandenes JPEG XL traegt mehr als 8 Bit, Gleitkomma oder eine Animation target={IO.Path.GetFileName(targetPath)}")
                 workingFull?.Dispose()
                 Return False
             End If
@@ -816,8 +819,7 @@ Namespace Services
             ' in-place-Speichern wurde das Original verlustbehaftet konvertiert UND falsch
             ' etikettiert. Verboten wird am Ziel-FORMAT, nicht am Pfad (siehe RAW-Lehre oben).
             If Not CanEncodeAsNewFile(targetPath) Then
-                DiagnosticLogService.LogAlways("ImageProcessor.Save",
-                    $"refused: target extension not encodable target={IO.Path.GetFileName(targetPath)}")
+                outcome.NoteRefusal($"refused: target extension not encodable target={IO.Path.GetFileName(targetPath)}")
                 workingFull?.Dispose()
                 Return False
             End If
@@ -1010,7 +1012,10 @@ Namespace Services
                 End If
 
                 Using original = decoded, originalDeep = DeepGuard(decoded)
-                    If original Is Nothing Then Return False
+                    If original Is Nothing Then
+                        outcome.NoteRefusal($"refused: die Quelle liess sich nicht dekodieren source={IO.Path.GetFileName(sourcePath)}")
+                        Return False
+                    End If
                     Dim attachDeep = wantsDeep OrElse deepForPointChain
                     If attachDeep AndAlso ReferenceEquals(decoded, rawStageBitmap) Then
                         AttachDeepRawSource(original, sourcePath, rawStageAdj, developRaw)
@@ -1033,8 +1038,7 @@ Namespace Services
                     ' das Bündel würde sich sonst selbst als Basisbild eintragen.
                     Dim isFpxTarget = ext = ".fpx" AndAlso FpxService.Enabled AndAlso Not isFpxSource
                     If ext = ".fpx" AndAlso Not isFpxTarget Then
-                        DiagnosticLogService.LogAlways("ImageProcessor.Save",
-                            $"refused: .fpx-Ziel nicht moeglich target={IO.Path.GetFileName(targetPath)}")
+                        outcome.NoteRefusal($"refused: .fpx-Ziel nicht moeglich target={IO.Path.GetFileName(targetPath)}")
                         Return False
                     End If
                     Dim fileFormat = If(ext = ".png", SKEncodedImageFormat.Png,
@@ -1056,8 +1060,7 @@ Namespace Services
                                     (missingSource = MissingSourceMetadata.FailWhenSameFile AndAlso
                                      PathIdentity.AreSame(sourcePath, targetPath))
                         If fails Then
-                            DiagnosticLogService.LogAlways("ImageProcessor.Save",
-                                $"refused: Quelle fehlt, Aufnahmedaten nicht lesbar source={IO.Path.GetFileName(sourcePath)}")
+                            outcome.NoteRefusal($"refused: Quelle fehlt, Aufnahmedaten nicht lesbar source={IO.Path.GetFileName(sourcePath)}")
                             Return False
                         End If
                         DiagnosticLogService.LogAlways("ImageProcessor.Save",
@@ -1207,8 +1210,7 @@ Namespace Services
                                 ' weichen, weil 16 Bit verlangt waren. Mit 8 Bit darf es das nicht.
                                 If (isTiff AndAlso Not TiffWriterService.CanReplaceExisting(targetPath)) OrElse
                                    (isJxl AndAlso Not JxlDecodeService.CanReplaceExisting(targetPath)) Then
-                                    DiagnosticLogService.LogAlways("ImageProcessor.Save",
-                                        $"refused: 16 Bit verlangt, die Kette hat kein tiefes Bild geliefert, und das vorhandene Ziel traegt mehr als 8 Bit target={IO.Path.GetFileName(targetPath)}")
+                                    outcome.NoteRefusal($"refused: 16 Bit verlangt, die Kette hat kein tiefes Bild geliefert, und das vorhandene Ziel traegt mehr als 8 Bit target={IO.Path.GetFileName(targetPath)}")
                                     Return False
                                 End If
                                 DiagnosticLogService.LogAlways("ImageProcessor.Save",
@@ -1220,7 +1222,7 @@ Namespace Services
                                 ' Druckfertiges einseitiges PDF mit dem zuletzt im Druckdialog
                                 ' gewählten Seitenlayout - so sehen Drucken und PDF-Export gleich aus.
                                 If Not PrintService.WriteSinglePagePdf(toEncode, targetPath,
-                                                                      AppSettingsService.Load().ToPrintOptions()) Then Return False
+                                                                      AppSettingsService.Load().ToPrintOptions(), outcome) Then Return False
                             ElseIf isTiff Then
                                 ' Aufnahmedaten und Urheberhinweis gehen beim Schreiben selbst mit
                                 ' hinein; atomar ueber die Nachbardatei wie alle anderen Formate.
@@ -1308,8 +1310,10 @@ Namespace Services
                 ' Ein False ohne jede Spur lässt den Editor beim Verlassen immer wieder nach
                 ' dem Speichern fragen, obwohl der eigentliche Fehler (besonders gut sichtbar
                 ' bei einer Objektverzerrung) längst passiert ist. Der aufrufende Editor kann
-                ' den Vorgang dann sauber abbrechen; die Diagnose enthält die Ursache.
+                ' den Vorgang dann sauber abbrechen; die Diagnose enthält die Ursache, ihre Art
+                ' steht im SaveOutcome.
                 DiagnosticLogService.LogException("ImageProcessor.Save", ex)
+                outcome.NoteFailure(ex, sourcePath)
                 Return False
             Finally
                 ' Nach einer Ausgabe mit tiefem Bild: was ohne sein 8-Bit-Bild liegen blieb, weg.

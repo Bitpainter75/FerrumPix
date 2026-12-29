@@ -26936,7 +26936,20 @@ Namespace ViewModels
                         Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"), sandboxDenial)
                         Return False
                     End If
-                    If Not IO.Directory.Exists(dir) Then IO.Directory.CreateDirectory(dir)
+                    If Not IO.Directory.Exists(dir) Then
+                        Dim folderFailure = SaveFailureKind.None
+                        Try
+                            IO.Directory.CreateDirectory(dir)
+                        Catch ex As Exception When SaveFailures.HasNamedReason(ex)
+                            DiagnosticLogService.LogException("Editor.Save.CreateFolder", ex)
+                            folderFailure = SaveFailures.KindOf(ex)
+                        End Try
+                        If folderFailure <> SaveFailureKind.None Then
+                            StatusText = SaveFailures.StatusText(folderFailure)
+                            Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"), SaveFailures.DialogText(folderFailure))
+                            Return False
+                        End If
+                    End If
                     ' Der Zaehler nimmt die erste Nummer, unter der es im Zielordner noch keine Datei
                     ' gibt: "{name}_###" speichert so nacheinander _001, _002 und so weiter. Er
                     ' begann vorher bei jedem Speichern mit 1, und schon das zweite fragte nach der
@@ -27107,6 +27120,12 @@ Namespace ViewModels
                                                 sw.Restart()
                                                 FpxService.Save(targetPath, adj, sourcePath, composite, retouchStage)
                                                 packageMs = sw.ElapsedMilliseconds
+                                            Catch ex As Exception When SaveFailures.HasNamedReason(ex)
+                                                ' Rechte, Platz und Speicher meldet der Fehlerzweig unten wie
+                                                ' bei jedem Format; alles andere behaelt seinen eigenen Text.
+                                                DiagnosticLogService.LogException("Editor.FpxSave", ex)
+                                                saveOutcome.NoteFailure(ex, sourcePath)
+                                                Return False
                                             Finally
                                                 composite?.Dispose()
                                                 retouchStage?.Dispose()
@@ -27146,7 +27165,8 @@ Namespace ViewModels
                                                 Try
                                                     If composite Is Nothing Then Return False
                                                     Return ImageProcessor.ExportLayeredPsd(psdTarget, composite, background, adj,
-                                                                                           psdSourcePath, preserveMetadata)
+                                                                                           psdSourcePath, preserveMetadata,
+                                                                                           outcome:=saveOutcome)
                                                 Finally
                                                     composite?.Dispose()
                                                     background?.Dispose()
@@ -27419,7 +27439,9 @@ Namespace ViewModels
                     StatusText = statusAfterSave
                     Return True
                 Else
-                    StatusText = LocalizationService.T("Speichern fehlgeschlagen")
+                    ' .psd und .fpx gehen nicht ueber SaveImage: ein False ohne Grund wird hier zu einem.
+                    saveOutcome.Settle(False)
+                    StatusText = SaveFailures.StatusText(saveOutcome.Failure)
                     DiagnosticLogService.LogAlways("Editor.Save",
                         $"failed rendererReturnedFalse saveAs={saveAs} dirty={_hasChanges} selected={_selectedAnnotationIndex} objectWarp={HasObjectWarp}")
                     ' Der Render-/Encoder-Weg kann bei einem ungültigen Objektzustand nur False
@@ -27429,7 +27451,7 @@ Namespace ViewModels
                     ' Vorher die Beschaeftigt-Anzeige weg, sonst stuende sie hinter dem Dialog.
                     SetSavingBusy(False)
                     Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"),
-                                                   LocalizationService.T("Die Datei konnte nicht gespeichert werden. Details stehen in der Statuszeile bzw. im Diagnoseprotokoll."))
+                                                   SaveFailures.DialogText(saveOutcome.Failure))
                     Return False
                 End If
             Catch ex As Exception
@@ -27478,11 +27500,13 @@ Namespace ViewModels
                 Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, True)
                 ' Die Temp-Datei ERSETZT danach das Asset auf dem Server: fehlt die lokale Quelle,
                 ' wird nicht ohne Aufnahmedaten ersetzt, sondern gar nicht (MissingSourceMetadata).
+                Dim saveOutcome As New ImageProcessor.SaveOutcome()
                 Dim ok = Await Task.Run(Function() ImageProcessor.SaveImage(sourcePath, renderPath, adj, SaveQuality, preserveMetadata,
                                                                             workingFull:=CloneWorkingFullForRender(),
-                                                                            missingSource:=ImageProcessor.MissingSourceMetadata.Fail))
+                                                                            missingSource:=ImageProcessor.MissingSourceMetadata.Fail,
+                                                                            outcome:=saveOutcome))
                 If Not ok Then
-                    StatusText = LocalizationService.T("Speichern fehlgeschlagen")
+                    StatusText = SaveFailures.StatusText(saveOutcome.Failure)
                     Return False
                 End If
 
@@ -27606,11 +27630,13 @@ Namespace ViewModels
                 Dim adj = GetCurrentAdjustments()
                 Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, True)
                 ' Wie beim Ersetzen in Immich: die Temp-Datei geht UEBER das Original auf dem Server.
+                Dim saveOutcome As New ImageProcessor.SaveOutcome()
                 Dim ok = Await Task.Run(Function() ImageProcessor.SaveImage(sourcePath, renderPath, adj, SaveQuality, preserveMetadata,
                                                                             workingFull:=CloneWorkingFullForRender(),
-                                                                            missingSource:=ImageProcessor.MissingSourceMetadata.Fail))
+                                                                            missingSource:=ImageProcessor.MissingSourceMetadata.Fail,
+                                                                            outcome:=saveOutcome))
                 If Not ok Then
-                    StatusText = LocalizationService.T("Speichern fehlgeschlagen")
+                    StatusText = SaveFailures.StatusText(saveOutcome.Failure)
                     Return False
                 End If
 

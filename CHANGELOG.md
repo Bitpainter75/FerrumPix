@@ -65,6 +65,9 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
+  is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
+
 - **Automatic enhancement gives the same result for several pictures as in the editor.** Applied to a selection or during
   an export, it now sets the same values as *Auto* in the editor. Pictures can look a little different than before; in
   RAW files that already had their own white balance, it is now adjusted too.

@@ -16728,6 +16728,7 @@ Namespace ViewModels
                                                              bitDepth:=resize.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, resize.BitDepth, outcome)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              Return saved
                          End Function
 
@@ -16987,6 +16988,7 @@ Namespace ViewModels
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW (NoteBatchDenoiseInRecipe).
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
@@ -17349,10 +17351,13 @@ Namespace ViewModels
                                  adj.ApplyTransferredFrameFrom(template)
                                  adj.ForgetTransferredNegativeGrayBalance(template)
                                  ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
-                                 Return ImageProcessor.SaveImage(source, target, adj, quality, preserveMetadata:=True,
-                                                                 developRaw:=BatchDevelopsRaw(source),
-                                                                 cancel:=cancel,
-                                                                 missingSource:=ImageProcessor.MissingSourceMetadata.SaveWithoutMetadata)
+                                 Dim outcome As New ImageProcessor.SaveOutcome()
+                                 Return NoteBatchFailure(
+                                     ImageProcessor.SaveImage(source, target, adj, quality, preserveMetadata:=True,
+                                                              developRaw:=BatchDevelopsRaw(source),
+                                                              cancel:=cancel,
+                                                              missingSource:=ImageProcessor.MissingSourceMetadata.SaveWithoutMetadata,
+                                                              outcome:=outcome), outcome)
                              End Function
                 Dim changedCount = Await WriteRecipesInPlaceWithEntriesAsync(recipePaths, template, isAutoEnhance:=False,
                                                                              replacePixelAdjustments:=True,
@@ -17703,8 +17708,12 @@ Namespace ViewModels
                     ' Alles: ohne EXIF, IPTC, XMP und Farbprofil neu schreiben.
                     Dim rewritten As New List(Of String)()
                     changedCount = Await RewriteImagesInPlaceAsync(writable,
-                        Function(source, temp) ImageProcessor.SaveImage(source, temp, New ImageAdjustments(), 95,
-                                                                        preserveMetadata:=False, cancel:=cancel),
+                        Function(source, temp)
+                            Dim outcome As New ImageProcessor.SaveOutcome()
+                            Return NoteBatchFailure(
+                                ImageProcessor.SaveImage(source, temp, New ImageAdjustments(), 95,
+                                                         preserveMetadata:=False, cancel:=cancel, outcome:=outcome), outcome)
+                        End Function,
                         rewritten)
                     cleaned = rewritten.Concat(notWritable).ToList()
                     changedCount += notWritable.Count
@@ -17830,6 +17839,7 @@ Namespace ViewModels
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              Return saved
                          End Function
             ' LOKAL heisst "hat eine Datei auf dieser Platte" - nicht "ist kein Immich". Ein
@@ -18011,6 +18021,7 @@ Namespace ViewModels
             _batchNewerVersion.Clear()
             _batchMissing.Clear()
             _batchRecipeNotices.Clear()
+            _batchFailures.Clear()
             _batchCancellation = _mainVm.BeginBusyOverlayCancellation()
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
@@ -18098,6 +18109,8 @@ Namespace ViewModels
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) nicht geändert, Hochskalieren fehlgeschlagen."), notUpscaled.Unchanged.Count)
                 _mainVm.ReportFileWarning(NotReplacedMessage(notUpscaled.Unchanged))
             End If
+            Dim failureNote = SaveFailures.BatchNote(DrainBatchQueue(_batchFailures))
+            If failureNote.Length > 0 Then note &= " " & failureNote
             Dim unreadable = DrainBatchQueue(_batchUnreadable)
             Dim newerVersion = DrainBatchQueue(_batchNewerVersion)
             Dim missing = DrainBatchQueue(_batchMissing)
@@ -18114,9 +18127,16 @@ Namespace ViewModels
             Dim recipeNotices = DrainBatchQueue(_batchRecipeNotices)
             If recipeNotices.Count > 0 Then _mainVm.ReportFileWarning(String.Join(ControlChars.Lf, recipeNotices.Take(10)))
             If BatchWasCancelled() Then
-                Return String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total) & note
+                Return JoinBatchNote(String.Format(LocalizationService.T("Stapel abgebrochen: {0} von {1} Datei(en) geschrieben"), done, total), note)
             End If
-            Return String.Format(template, done, total) & note
+            Return JoinBatchNote(String.Format(template, done, total), note)
+        End Function
+
+        ''' <summary>Haengt die Zusaetze an die Schlussmeldung. Die steht allein ohne Punkt am Ende; mit
+        ''' Zusaetzen braucht sie einen, je Sprache einen anderen.</summary>
+        Private Shared Function JoinBatchNote(result As String, note As String) As String
+            If String.IsNullOrWhiteSpace(note) Then Return result
+            Return String.Format(LocalizationService.T("{0}. {1}"), result, note.Trim())
         End Function
 
         ' Was der laufende Stapel ausliess (Datei oder Schluessel einer Variante): Bearbeitung da, aber
@@ -18129,6 +18149,18 @@ Namespace ViewModels
         ' Fertige Saetze zu Begleitdateien, die der Lauf beiseitelegte, nicht entfernen konnte oder
         ' derentwegen er ein Bild ausliess. Gefuellt und gemeldet wie oben.
         Private Shared ReadOnly _batchRecipeNotices As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+
+        ' Woran die gescheiterten Dateien des laufenden Stapels scheiterten, je Datei ein Eintrag.
+        ' Gefuellt und gemeldet wie oben.
+        Private Shared ReadOnly _batchFailures As New System.Collections.Concurrent.ConcurrentQueue(Of SaveFailureKind)()
+
+        ''' <summary>Vermerkt den Fehlschlag einer Datei fuer die Schlussmeldung und reicht
+        ''' <paramref name="wasSaved"/> durch. Nicht vermerkt werden ein Abbruch und ein Original, das
+        ''' wegen des Hochskalierens blieb: das meldet UpscaleFailures.</summary>
+        Private Shared Function NoteBatchFailure(wasSaved As Boolean, outcome As ImageProcessor.SaveOutcome) As Boolean
+            If Not wasSaved AndAlso Not outcome.OriginalKept AndAlso outcome.Failure <> SaveFailureKind.None Then _batchFailures.Enqueue(outcome.Failure)
+            Return wasSaved
+        End Function
 
         ''' <summary>Der Satz, wenn eine Datei nicht ersetzt wurde, weil fuer die Bearbeitung daneben kein
         ''' Name zum Beiseitelegen mehr frei ist (RawSidecarService.CanSetAsideRecipe).</summary>
@@ -18196,9 +18228,9 @@ Namespace ViewModels
             Return _batchUnreadable.Contains(source) OrElse _batchNewerVersion.Contains(source)
         End Function
 
-        Private Shared Function DrainBatchQueue(queue As System.Collections.Concurrent.ConcurrentQueue(Of String)) As List(Of String)
-            Dim result As New List(Of String)()
-            Dim source As String = Nothing
+        Private Shared Function DrainBatchQueue(Of T)(queue As System.Collections.Concurrent.ConcurrentQueue(Of T)) As List(Of T)
+            Dim result As New List(Of T)()
+            Dim source As T = Nothing
             While queue.TryDequeue(source)
                 result.Add(source)
             End While
@@ -19397,6 +19429,7 @@ Namespace ViewModels
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW (NoteBatchDenoiseInRecipe).
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
@@ -19589,7 +19622,10 @@ Namespace ViewModels
             Dim convertDenoiseNotes As New System.Collections.Concurrent.ConcurrentQueue(Of (Path As String, Result As RawSidecarService.ModifyRecipeResult))()
             Dim losslessJpegToJxl = result.LosslessJpegToJxl
             Dim writer = Function(source As String, target As String)
-                             If isDngConversion Then Return DngConverterService.ConvertRawToDng(source, target, cancel)
+                             If isDngConversion Then
+                                 Dim dngOutcome As New ImageProcessor.SaveOutcome()
+                                 Return NoteBatchFailure(dngOutcome.Settle(DngConverterService.ConvertRawToDng(source, target, cancel), cancel), dngOutcome)
+                             End If
                              If isLinearDng Then
                                  ' Die Objektivwahl aus dem Rezept der Quelle (Teile, Staerken, Objektiv). Mehr
                                  ' geht von der Bearbeitung nicht in die Datei: eine nicht lesbare haelt
@@ -19601,8 +19637,10 @@ Namespace ViewModels
                                  Dim options As New LinearDngConversionService.Options With {
                                      .LensCorrection = result.LensCorrection,
                                      .LensChoice = ImageProcessor.LensChoiceFrom(lensSource),
-                                     .Denoise = result.Denoise}
-                                 Return LinearDngConversionService.Convert(source, target, options, cancel)
+                                     .Denoise = result.Denoise,
+                                     .Outcome = New ImageProcessor.SaveOutcome()}
+                                 Dim converted = LinearDngConversionService.Convert(source, target, options, cancel)
+                                 Return NoteBatchFailure(options.Outcome.Settle(converted, cancel), options.Outcome)
                              End If
                              ' Unbearbeitete JPEG nach JPEG XL werden umgepackt statt neu kodiert.
                              ' Geht das nicht (siehe TryTranscodeJpegToJxl), faellt der Weg auf das
@@ -19628,6 +19666,7 @@ Namespace ViewModels
                                                              bitDepth:=result.BitDepth, outcome:=outcome)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
                              notUpscaled.Note(source, saved, outcome)
+                             NoteBatchFailure(saved, outcome)
                              ' Auf Wunsch das Entrauschen auch ins Rezept der RAW, wie im Export.
                              If saved Then
                                  Dim noted = NoteBatchDenoiseInRecipe(source, result.Denoise, outcome)
