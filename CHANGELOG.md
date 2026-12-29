@@ -86,6 +86,22 @@
   *Tint* sliders of the RAW. A white balance set on a RAW cannot be used for a JPEG; FerrumPix now says so in the
   status line.
 
+- **New HDR pictures follow the editor.** The automatic settings of an HDR picture from RAW files still calculated
+  highlights and shadows the way older versions did. They now use the same calculation as the sliders in the editor, so
+  new HDR pictures can look a little different. If you had edited the reference photo, the picture now also starts with
+  the exposure its camera asks for, as it does without edits.
+
+- **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
+  many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.
+
+- **Single shots match the reference when merging.** In the workspace for HDR and panorama, a shot shown on its own and
+  the difference view barely evened out the exposure of the shots. They now appear as bright as the reference shot, and
+  so do the layers exported as PSD or TIFF.
+
+- **Merging respects the lens correction of the photo.** If you had switched the lens correction on for the reference
+  photo while it is off in the settings, panoramas left it out, and HDR pictures and focus stacks could miss it when the
+  camera supplies the correction itself. The photo now has priority, as in the editor.
+
 - **Resetting a filter leaves your own settings alone.** After you changed a slider of a built-in look by hand and reset
   the filter group, the slider kept its value, but the picture could still change.
 

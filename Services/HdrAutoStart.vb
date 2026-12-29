@@ -66,12 +66,14 @@ Namespace Services
         ''' <summary>Das Startrezept: Belichtung und Tiefen der Automatik des Editors, dann Lichter und
         ''' Belichtung nach dem Kopfraum der DNG (<paramref name="image"/>, die geschriebenen Werte), siehe
         ''' Kopf der Klasse. Alles andere in <paramref name="adj"/> bleibt; eigene Tiefen und staerkere
-        ''' eigene Lichter eines Rezepts der Bezugsaufnahme auch. Mit <paramref name="region"/> (Anteile 0
+        ''' eigene Lichter eines Rezepts der Bezugsaufnahme auch, samt ihren Fassungen
+        ''' (<see cref="SetLight"/>). Mit <paramref name="region"/> (Anteile 0
         ''' bis 1) misst alles nur in diesem Ausschnitt, dem gemeinsamen Bereich, wenn das Ergebnis darauf
         ''' zugeschnitten oeffnet: der Rand, den nicht alle Aufnahmen decken, gehoert dann nicht zum
         ''' Bild.</summary>
         Public Shared Sub ApplyTo(adj As ImageAdjustments, dngPath As String, image As LinearDngImage, Optional region As SKRect? = Nothing)
             If adj Is Nothing OrElse String.IsNullOrWhiteSpace(dngPath) Then Return
+            Dim own = adj.Clone()
             Dim editor = adj.Clone()
             ' Gemessen wird die DNG ohne Belichtung und mit dem Knie ab Werk, auch wenn das Rezept schon
             ' Belichtung oder Lichter traegt: beide setzt erst diese Klasse.
@@ -80,13 +82,11 @@ Namespace Services
             Dim measured = ImageProcessor.ApplyAutoAdjustmentsTo(editor, dngPath, region)
             ' Ohne Messung bleibt die Belichtung des Startrezepts.
             Dim autoExposure = If(measured, editor.Exposure, adj.Exposure)
-            Dim ownHighlights = adj.Highlights
-            Dim chromaVersion = If(ImageAdjustments.HighlightsChromaVersionOfImage(adj), ImageAdjustments.CurrentHighlightsChromaVersion)
-            Dim shadowsLift = If(adj.ShadowsLevel = 0.0F, editor.ShadowsLevel, adj.ShadowsLevel)
-            SetExposure(adj, autoExposure)
+            Dim shadowsLift = If(own.ShadowsLevel = 0.0F, editor.ShadowsLevel, own.ShadowsLevel)
+            SetLight(adj, own, autoExposure, own.Highlights, own.ShadowsLevel)
             ' LibRaw laeuft fuer alle Stellungen nur einmal.
             Using halfSizeData = RawDecodeService.KeepHalfSizeData(dngPath), target = Render(adj, dngPath)
-                adj.ShadowsLevel = shadowsLift
+                SetLight(adj, own, autoExposure, own.Highlights, shadowsLift)
                 If target Is Nothing OrElse image?.Pixels Is Nothing Then Return
                 If Double.IsNaN(MeasureRendered(target, image, region).ClippedHeadroomShare) Then Return
 
@@ -94,8 +94,7 @@ Namespace Services
                 Dim costOf = Function(offset As Single, highlights As Single) As Double
                                  Dim known As Double
                                  If costs.TryGetValue((offset, highlights), known) Then Return known
-                                 SetExposure(adj, autoExposure + offset)
-                                 SetHighlights(adj, highlights, chromaVersion)
+                                 SetLight(adj, own, autoExposure + offset, highlights, shadowsLift)
                                  Dim cost = Double.MaxValue
                                  Using rendered = Render(adj, dngPath)
                                      If rendered IsNot Nothing Then
@@ -108,7 +107,7 @@ Namespace Services
                                  Return cost
                              End Function
                 ' Staerkere eigene Lichter bleiben die Untergrenze.
-                Dim steps = HighlightSteps.Select(Function(h) Math.Min(h, ownHighlights)).Distinct().ToArray()
+                Dim steps = HighlightSteps.Select(Function(h) Math.Min(h, own.Highlights)).Distinct().ToArray()
                 Dim bestStep = 0
                 For i = 1 To steps.Length - 1
                     If costOf(0.0F, steps(i)) < costOf(0.0F, steps(bestStep)) Then bestStep = i
@@ -132,28 +131,19 @@ Namespace Services
                     Loop
                     If improved Then Exit For
                 Next
-                SetExposure(adj, autoExposure + bestOffset)
-                SetHighlights(adj, steps(bestStep), chromaVersion)
+                SetLight(adj, own, autoExposure + bestOffset, steps(bestStep), shadowsLift)
             End Using
         End Sub
 
-        ''' <summary>Setzt die Belichtung als neue Einstellung, mit der aktuellen Fassung, wie die
-        ''' Automatik des Editors.</summary>
-        Private Shared Sub SetExposure(adj As ImageAdjustments, value As Single)
-            Dim matteredBefore = adj.ExposureShapeMatters()
-            adj.Exposure = value
-            If Not adj.ExposureShapeMatters() Then
-                adj.ExposureShapeVersion = 0
-            ElseIf Not matteredBefore Then
-                adj.ExposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
-            End If
-        End Sub
-
-        ''' <summary>Setzt die Lichter samt der Fassung ihrer Buntheit; gespeichert wird sie nur, wo sie
-        ''' wirkt.</summary>
-        Private Shared Sub SetHighlights(adj As ImageAdjustments, value As Single, chromaVersion As Integer)
-            adj.Highlights = value
-            adj.HighlightsChromaVersion = If(adj.HighlightsChromaMatters(), chromaVersion, 0)
+        ''' <summary>Setzt Belichtung, Lichter und Tiefen samt ihren Fassungen nach derselben Regel wie die
+        ''' Automatik des Editors (ImageAdjustments.AdoptToneVersions): was in <paramref name="own"/>, dem
+        ''' Rezept der Bezugsaufnahme, schon wirkte, behaelt seine Fassung, was neu dazukommt, traegt die
+        ''' aktuelle.</summary>
+        Private Shared Sub SetLight(adj As ImageAdjustments, own As ImageAdjustments, exposure As Single, highlights As Single, shadowsLevel As Single)
+            adj.Exposure = exposure
+            adj.Highlights = highlights
+            adj.ShadowsLevel = shadowsLevel
+            adj.AdoptToneVersions(own)
         End Sub
 
         Private Shared Function Render(adj As ImageAdjustments, dngPath As String) As SKBitmap

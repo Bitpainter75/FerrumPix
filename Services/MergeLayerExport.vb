@@ -125,13 +125,38 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Das Ende des Reglers Belichtung, in Blenden.</summary>
+        Private Const MaxExposureStops As Double = 5.0
+
+        ''' <summary>Eine Aufnahme mit den Startwerten des Editors, um <paramref name="exposureOffset"/> heller, samt
+        ''' der Fassung, die der Editor der neu gesetzten Belichtung gibt. Ein fertiges Bild (TIFF, JPEG, PNG) ohne
+        ''' die Vorgaben einer RAW. Fuer die Aufnahme links in der Arbeitsflaeche und fuer ihre Ebene.</summary>
+        ''' <param name="exposureOffset">In Blenden, auf dem Regler <see cref="ImageAdjustments.ExposurePointsPerStop"/>
+        ''' Punkte je Blende. Am Ende des Reglers ist Schluss: eine Aufnahme, die samt ihrem Startwert mehr als
+        ''' <see cref="MaxExposureStops"/> Blenden brauchte, bleibt dunkler oder heller als die Bezugsaufnahme.</param>
+        ''' <param name="fullSensor">Ohne Beschnitt von Sensorrand und Seitenverhaeltnis, wie der Rechenkern.</param>
+        Friend Shared Function ShotStart(path As String, exposureOffset As Double, fullSensor As Boolean) As ImageAdjustments
+            Dim adjustments = If(RawPreviewService.IsCameraRaw(path), ImageAdjustments.ForUneditedRaw(path), New ImageAdjustments())
+            Dim before = adjustments.Clone()
+            Dim wanted = adjustments.Exposure + exposureOffset * ImageAdjustments.ExposurePointsPerStop
+            Const sliderEnd = MaxExposureStops * ImageAdjustments.ExposurePointsPerStop
+            adjustments.Exposure = CSng(Math.Max(-sliderEnd, Math.Min(sliderEnd, wanted)))
+            If Math.Abs(wanted) > sliderEnd Then
+                DiagnosticLogService.LogAlways("MergeShot", $"{IO.Path.GetFileName(path)}: {wanted / ImageAdjustments.ExposurePointsPerStop:0.0} EV verlangt, der Regler endet bei {MaxExposureStops:0}")
+            End If
+            before.Exposure = 0
+            adjustments.AdoptToneVersions(before)
+            If fullSensor Then
+                adjustments.RawSensorEdgeCrop = False
+                adjustments.RawCameraAspectCrop = False
+            End If
+            Return adjustments
+        End Function
+
         ''' <summary>Die Startwerte einer RAW-Aufnahme fuer ihre Ebene: wie links in der Arbeitsflaeche, ohne
         ''' Objektivkorrektur (der Rechenkern legt die Aufnahmen ohne sie).</summary>
         Friend Shared Function ShotRecipe(shot As MergeLayerShot) As ImageAdjustments
-            Dim adjustments = ImageAdjustments.ForUneditedRaw(shot.Path)
-            adjustments.Exposure = CSng(Math.Max(-5.0, Math.Min(5.0, adjustments.Exposure + shot.ExposureOffset)))
-            adjustments.RawSensorEdgeCrop = False
-            adjustments.RawCameraAspectCrop = False
+            Dim adjustments = ShotStart(shot.Path, shot.ExposureOffset, fullSensor:=True)
             adjustments.LensDistortion = False
             adjustments.LensTca = False
             adjustments.LensVignetting = False

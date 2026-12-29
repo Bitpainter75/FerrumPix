@@ -1862,13 +1862,12 @@ Namespace Services
                 End If
                 Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
                 Dim correcting = MergeRunTrace.Section("Objektivkorrektur")
-                If AppSettingsService.Load().LensCorrectionEnabled Then
-                    Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
-                    If lens IsNot Nothing AndAlso (lens.HasVignetting OrElse lens.HasChromaticAberration OrElse lens.HasDistortion) Then
-                        LinearDngConversionService.ApplyLensCorrection(image, lens)
-                        image.LensCorrected = True
-                        image.LensName = If(lens.LensName, "")
-                    End If
+                ' Die Wahl im Rezept geht vor der Einstellung, wie im Editor (LensDataService.Filtere).
+                Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
+                If lens IsNot Nothing AndAlso (lens.HasVignetting OrElse lens.HasChromaticAberration OrElse lens.HasDistortion) Then
+                    LinearDngConversionService.ApplyLensCorrection(image, lens)
+                    image.LensCorrected = True
+                    image.LensName = If(lens.LensName, "")
                 End If
                 correcting?.Dispose()
                 cancellation.ThrowIfCancellationRequested()
