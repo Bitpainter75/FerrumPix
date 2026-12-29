@@ -2951,10 +2951,10 @@ Namespace Services
 
         ''' <summary>Die Fassung der CHDK-Entwicklung eines GELESENEN Rezepts
         ''' (ImageAdjustments.ChdkDevelopmentVersion). Eine Begleitdatei von vorher (ohne das Feld)
-        ''' an einer CHDK-DNG oder Telefon-DNG, die nach <see cref="IsEditedByRule"/> keine Bearbeitung traegt, sondern
+        ''' an einer CHDK-DNG, Telefon-DNG oder umgewandelten linearen DNG, die nach <see cref="IsEditedByRule"/> keine Bearbeitung traegt, sondern
         ''' nur Sterne, Etikett, Favorit, Stichwoerter oder andere Metadaten, bekommt die aktuelle
         ''' Fassung und deren Startwert der Belichtung (das BaselineExposure der Datei): sie
-        ''' entwickelt wie ein Bild ohne Rezept. Die Bearbeitung einer Telefon-DNG oder verkleinerten
+        ''' entwickelt wie ein Bild ohne Rezept. Die Bearbeitung einer Telefon-DNG, umgewandelten linearen DNG oder verkleinerten
         ''' Canon-RAW bleibt in der Fassung 0 und bitgleich; die einer CHDK-DNG hebt
         ''' <see cref="LiftChdkDevelopment"/>.
         '''
@@ -2974,10 +2974,19 @@ Namespace Services
                 LiftChdkDevelopment(file, adjustments)
                 Return
             End If
-            ' Gebraucht werden nur Fassung und Belichtung, keine Farbfakten.
+            ' Gebraucht werden nur Fassung und Belichtung, keine Farbfakten. Nur an einer umgewandelten
+            ' linearen DNG aendert die Fassung auch das Aufnahmeweiss: ein Anker von vorher gehoert zum
+            ' alten Weg und wird neu gelesen.
             Dim start = ImageAdjustments.ForUneditedRaw(file, withCaptureWhiteBalance:=False, withCameraProfileDefault:=False)
             adjustments.ChdkDevelopmentVersion = start.ChdkDevelopmentVersion
             adjustments.Exposure = start.Exposure
+            If RawDecodeService.IsConvertedLinearDngFile(file) AndAlso adjustments.WhiteBalanceAnchorX > 0.0 Then
+                adjustments.WhiteBalanceAnchorX = 0.0
+                adjustments.WhiteBalanceAnchorY = 0.0
+                adjustments.WhiteBalanceCamera = ""
+                adjustments.WhiteBalanceBakedGains = ""
+                CaptureWhiteBalanceService.EnsureAnchor(adjustments, file)
+            End If
         End Sub
 
         ''' <summary>Hebt die Bearbeitung einer CHDK-DNG aus der abgeloesten Fassung 0 ihrer

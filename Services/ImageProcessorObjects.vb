@@ -426,7 +426,11 @@ Namespace Services
             If Not String.IsNullOrEmpty(group.MaskId) AndAlso adj.Masks IsNot Nothing Then
                 Dim groupMask = adj.Masks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso
                                                             String.Equals(m.Id, group.MaskId, StringComparison.Ordinal))
-                Dim coverage = GetAnnotationMaskCoverage(groupMask, adj, width, height)
+                ' Waehrend eines Zuges FOLGT die Maske der Gruppe live - siehe AnnotationGroup.MaskFollow.
+                Dim follow As SKMatrix
+                Dim coverage = If(TryGroupMaskFollowMatrix(group, adj, width, height, follow),
+                                  GetFollowedMaskCoverage(groupMask, adj, width, height, follow),
+                                  GetAnnotationMaskCoverage(groupMask, adj, width, height))
                 ' Die Deckung steht in BILDgroesse, die Ebene kann zugeschnitten sein - deshalb ihre
                 ' Ecke mitgeben, sonst laege die Maske um den Zuschnitt verschoben.
                 If coverage IsNot Nothing Then ApplyCoverageToLayer(groupLayer, layerX, layerY, coverage, width, height)

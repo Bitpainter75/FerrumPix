@@ -93,7 +93,8 @@ Namespace Services
             result.CameraBaseOffset = CameraBaseExposureForDevelopment(path, ImageAdjustments.CurrentChdkDevelopmentVersion, assumeTable:=True) - BaseExposureEv
             ' Der Pegelabgleich einer verkleinerten Canon-RAW steckt nicht in den Bildpunkten; ohne ihn
             ' kaeme die DNG anders hell heraus als ihre Quelle.
-            result.SourceLevelEv = SourceLevelEvFor(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
+            ' Dazu, was der Leser wegen des herausgerechneten Abgleichs anders normiert (DecodeCameraRgbCore).
+            result.SourceLevelEv += SourceLevelEvFor(path, ImageAdjustments.CurrentChdkDevelopmentVersion)
             Dim facts = ReadFileMetadata(path)
             If Not String.IsNullOrWhiteSpace(facts?.NormalizedModel) Then
                 result.CameraName = facts.NormalizedMake.Trim() & "|" & facts.NormalizedModel.Trim()
@@ -134,14 +135,15 @@ Namespace Services
             ' Ohne Kopfraum zwischen den Kanaelen entwickelt DecodeCore mit Beschnitt.
             Dim normalization = If(ConfiguredHighlightUnclip(), NormalizationFactor(camMul), 1.0)
             If Not (normalization > 1.0) Then Return Nothing
-            Dim illuminant = If(IlluminantMatricesEnabled, IlluminantSolution(handle, camMul), Nothing)
+            Dim sceneMul = SceneMultipliers(camMul, path, ImageAdjustments.CurrentChdkDevelopmentVersion)
+            Dim illuminant = If(IlluminantMatricesEnabled, IlluminantSolution(handle, sceneMul), Nothing)
             ' Kennt LibRaw die Kamera nicht, entwickelt DecodeCore nur mit zwei Matrizen im Kameraraum; mit der
             ' eigenen D65-Matrix allein laesst es LibRaw nach sRGB ausgeben.
             If illuminant Is Nothing AndAlso OwnCameraMatrix(handle) IsNot Nothing Then Return Nothing
             Return New SharedRawStage With {
                 .WriteTime = writeTime, .Demosaic = demosaic, .Normalization = normalization,
                 .ToneMatrix = ToneStageMatrix(If(illuminant?.RgbFromCamera, rgbCam)),
-                .CameraClip = CameraClipLevels(camMul), .ProfileNeutral = camMul}
+                .CameraClip = CameraClipLevels(camMul), .ProfileNeutral = sceneMul}
         End Function
 
         ''' <summary>Legt das Ergebnis von LibRaw (<paramref name="samples"/>, 16 Bit, drei Kanaele) in den
@@ -214,6 +216,15 @@ Namespace Services
                 Dim rgbCam = If(own?.RgbFromCamera, ReadRgbCamMatrix(handle))
                 Dim preMul = If(own?.DaylightMultipliers, ReadFourMultipliers(_getPreMul, handle))
                 If Not IsUsableCameraMatrix(rgbCam) OrElse Not preMul.Take(3).All(Function(v) v > 0 AndAlso Single.IsFinite(v)) Then Return Nothing
+                ' Der Abgleich, den eine umgewandelte lineare DNG schon in den Daten traegt
+                ' (RawDecodeServiceConvertedLinearDng.vb), kommt aus den Bildpunkten heraus: das Aufnahmeweiss
+                ' der geschriebenen Datei ist dann das der Aufnahme, wie bei ihrer Original-RAW. LibRaws pre_mul
+                ' fuer eine DNG enthaelt ihn als Teiler, die eigene Tabelle nicht.
+                Dim baked = ConvertedLinearFor(path, ImageAdjustments.CurrentChdkDevelopmentVersion)?.Gains
+                Dim sceneMul = SceneMultipliers(camMul, path, ImageAdjustments.CurrentChdkDevelopmentVersion)
+                If baked IsNot Nothing AndAlso own Is Nothing Then
+                    preMul = Enumerable.Range(0, 4).Select(Function(c) CSng(preMul(c) * baked(If(c = 3, 1, c)))).ToArray()
+                End If
                 Dim colorMatrix = ColorMatrixFrom(rgbCam, preMul)
                 If colorMatrix Is Nothing Then Return Nothing
 
@@ -260,6 +271,7 @@ Namespace Services
                 Dim gains(2) As Double
                 For c = 0 To 2
                     gains(c) = camMul(c) / greatest * 65535.0
+                    If baked IsNot Nothing Then gains(c) *= baked(c)
                 Next
                 Dim kept = If(rawStage Is Nothing, Nothing, KeepSharedRawStage(path, rawStage, image + 16, width, height))
                 Dim pixels As Single()
@@ -288,8 +300,9 @@ Namespace Services
                         End Sub)
                 End If
                 ' Aufnahmeweiss im Kameraraum: das Licht, das nach dem Abgleich neutral ist.
-                Dim neutral = Enumerable.Range(0, 3).Select(Function(c) CDbl(camMul(1)) / camMul(c)).ToArray()
+                Dim neutral = Enumerable.Range(0, 3).Select(Function(c) CDbl(sceneMul(1)) / sceneMul(c)).ToArray()
                 Return New LinearDngImage With {
+                    .SourceLevelEv = Math.Log(sceneMul.Take(3).Min() / CDbl(camMul.Take(3).Min()), 2.0),
                     .Width = width, .Height = height, .Pixels = pixels,
                     .ColorMatrix = colorMatrix, .AsShotNeutral = neutral, .Shading = shading}
             Catch ex As OutOfMemoryException When throwWithoutMemory

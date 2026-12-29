@@ -1325,13 +1325,6 @@ Namespace ViewModels
         ' stehen ("Kopie beim Verschieben", sporadisch, Diagnose-Wettlauf). Verworfen wird
         ' der Patch bewusst NICHT: waehrend eines Zuges ist ein Zwischenstand besser als ein Loch.
         Private _annotationModelVersion As Long = 0
-        ' Masken-Nachführung bei GRUPPEN-Zügen: das Umrechnen einer Maske ist teuer (PNG dekodieren,
-        ' neu rastern, PNG kodieren - auf dem UI-Thread). Pro Mausbewegung ausgeführt legte es die
-        ' Oberfläche lahm: das Drehen einer Gruppe ruckelte, der Rahmen sprang und das Bild blieb an
-        ' der alten Stelle stehen. Während des Zuges wird deshalb nur
-        ' MITGESCHRIEBEN, gerechnet wird EINMAL beim Loslassen.
-        Private _groupDragBoxAtStart As (X As Double, Y As Double, Width As Double, Height As Double)? = Nothing
-        Private _groupDragRotationTotal As Double = 0
         ' Inhalts-Version der Szene: JEDER Szene-Write (sync-Region, Worker-Apply, Vollrender) zaehlt
         ' hoch. Der Worker verwirft sein Ergebnis, wenn sich der Inhalt seit seinem Snapshot geaendert
         ' hat, und rendert neu - sonst ueberschreibt ein langer Hintergrund-Render (grosse weiche
@@ -7495,6 +7488,7 @@ Namespace ViewModels
         ''' kommt dann das Gemerkte, ohne Warten an der Decode-Schleuse.</summary>
         Private Sub EnsureCaptureWhiteBalanceAnchor(path As String)
             Dim adj As New ImageAdjustments With {
+                .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .WhiteBalanceModel = _whiteBalanceModel,
                 .WhiteBalanceAnchorX = _whiteBalanceAnchorX, .WhiteBalanceAnchorY = _whiteBalanceAnchorY,
                 .WhiteBalanceCamera = _whiteBalanceCamera, .WhiteBalanceBakedGains = _whiteBalanceBakedGains,
@@ -13475,7 +13469,8 @@ Namespace ViewModels
                            Next
                        End Sub
             mark(_bakedOperations)
-            For Each entry In _undoStack.Concat(_redoStack)
+            Dim heldRedo = If(_gesture?.HeldRedo, New List(Of UndoEntry)())
+            For Each entry In _undoStack.Concat(_redoStack).Concat(heldRedo)
                 If ImageProcessor.HasPendingBakedOperations(entry.Adjustments) Then mark(entry.Adjustments.BakedOperations)
             Next
         End Sub
@@ -16349,175 +16344,12 @@ Namespace ViewModels
             Return (left, top, right - left, bottom - top)
         End Function
 
-        ''' <summary>Verschiebt die Masken der Auswahl um denselben Betrag wie die Objekte: die der
-        ''' markierten Korrekturebenen UND die Ebenenmasken der markierten Objekte. Nur Masken, die
-        ''' AUSSCHLIESSLICH der Auswahl gehören - eine geteilte Maske würde sonst auch die Wirkung
-        ''' auf einer fremden Ebene mitziehen.</summary>
-        Private Sub TransformSelectedMasks(box As (X As Double, Y As Double, Width As Double, Height As Double),
-                                           newX As Double, newY As Double,
-                                           sx As Double, sy As Double)
-            Dim masks = TransformableSelectedMasks()
-            If masks.Count = 0 Then Return
-            Dim pivotX = PercentXToPixels(box.X)
-            Dim pivotY = PercentYToPixels(box.Y)
-            ' Verschiebung im Pivot-Bezug: die Box-Ecke ist der Fixpunkt der Skalierung.
-            Dim offsetX = PercentXToPixels(newX) - pivotX
-            Dim offsetY = PercentYToPixels(newY) - pivotY
-            If Math.Abs(offsetX) < 0.01 AndAlso Math.Abs(offsetY) < 0.01 AndAlso
-               Math.Abs(sx - 1.0) < 0.0001 AndAlso Math.Abs(sy - 1.0) < 0.0001 Then Return
-
-            ' Während eines Zuges NICHT rechnen - das erledigt ApplyDeferredGroupMaskTransform beim
-            ' Loslassen aus Start- und Endbox in EINEM Schritt (auch schonender: einmal neu rastern
-            ' statt bei jeder Mausbewegung).
-            If _annotationPlacementEditActive Then Return
-            For Each mask In masks
-                ImageProcessor.TransformMaskRegion(mask, sx, sy, pivotX, pivotY, offsetX, offsetY)
-            Next
-        End Sub
-
-        ''' <summary>Die Masken der markierten Korrekturebenen, jede genau einmal. Eine GETEILTE Maske
-        ''' bleibt aussen vor - sonst zöge eine Transformation die Korrektur einer nicht markierten
-        ''' Ebene mit.</summary>
-        Private Function MasksOfSelectedCorrections() As List(Of ImageMask)
-            Dim layers = SelectedAdjustmentLayers
-            Dim result As New List(Of ImageMask)()
-            If layers.Count = 0 Then Return result
-            Dim erledigt As New HashSet(Of String)(StringComparer.Ordinal)
-            For Each layer In layers
-                If layer Is Nothing OrElse String.IsNullOrWhiteSpace(layer.MaskId) Then Continue For
-                ' Gesperrte Korrektur: ihre Maske bleibt liegen.
-                If layer.IsLocked OrElse IsAdjustmentLayerGroupLocked(layer) Then Continue For
-                If Not erledigt.Add(layer.MaskId) Then Continue For
-                Dim fremdGenutzt = _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso
-                                                                l.MaskId = layer.MaskId AndAlso
-                                                                Not layers.Contains(l))
-                If fremdGenutzt Then Continue For
-                Dim mask = _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso m.Id = layer.MaskId)
-                If mask IsNot Nothing Then result.Add(mask)
-            Next
-            Return result
-        End Function
-
-        ''' <summary>Die Ebenenmaske eines Objekts, sofern sie AUSSCHLIESSLICH ihm gehoert. Eine
-        ''' geteilte Maske bleibt liegen - dieselbe Regel wie bei den Korrekturebenen und aus
-        ''' demselben Grund: sonst zoege das Verschieben die Maske eines fremden Nutzers mit.</summary>
-        Private Function ExclusiveMaskOfObject(a As ImageAnnotation) As ImageMask
-            If a Is Nothing OrElse String.IsNullOrWhiteSpace(a.MaskId) Then Return Nothing
-            If _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso l.MaskId = a.MaskId) Then Return Nothing
-            If _annotations.Any(Function(o) o IsNot Nothing AndAlso Not Object.ReferenceEquals(o, a) AndAlso
-                                    String.Equals(o.MaskId, a.MaskId, StringComparison.Ordinal)) Then Return Nothing
-            Return _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso m.Id = a.MaskId)
-        End Function
-
-        ''' <summary>Die Ebenenmasken der markierten OBJEKTE, jede genau einmal - das Gegenstueck zu
-        ''' MasksOfSelectedCorrections. Die Objektmaske wandert bei jeder Transformation mit, sonst
-        ''' bleibt die Freistellung an der alten Stelle stehen, waehrend das Objekt wandert.</summary>
-        Private Function MasksOfSelectedObjects() As List(Of ImageMask)
-            Dim result As New List(Of ImageMask)()
-            Dim erledigt As New HashSet(Of String)(StringComparer.Ordinal)
-            For Each a In SelectedAnnotations
-                If a Is Nothing OrElse String.IsNullOrWhiteSpace(a.MaskId) Then Continue For
-                If IsAnnotationGeometryLocked(a) Then Continue For
-                If Not erledigt.Add(a.MaskId) Then Continue For
-                Dim mask = ExclusiveMaskOfObject(a)
-                If mask IsNot Nothing Then result.Add(mask)
-            Next
-            Return result
-        End Function
-
-        ''' <summary>Alle Masken, die eine Transformation der Auswahl mitnehmen muss: die der
-        ''' markierten Korrekturebenen UND die Ebenenmasken der markierten Objekte.</summary>
-        Private Function TransformableSelectedMasks() As List(Of ImageMask)
-            Dim result = MasksOfSelectedCorrections()
-            For Each m In MasksOfSelectedObjects()
-                If Not result.Any(Function(x) String.Equals(x.Id, m.Id, StringComparison.Ordinal)) Then result.Add(m)
-            Next
-            Return result
-        End Function
-
-        ''' <summary>Nimmt die Ebenenmaske eines Objekts bei einer Geometrieaenderung mit: Spiegeln
-        ''' und Drehen um die Objektmitte, Verschieben und Skalieren mit der alten Ecke als
-        ''' Fixpunkt - dieselben Bausteine wie bei den Korrekturebenen. Waehrend eines Zuges rechnet
-        ''' stattdessen ApplyDeferredGroupMaskTransform beim Loslassen in EINEM Schritt. Bei TEXT
-        ''' bleibt die GROESSE aussen vor: seine Box folgt laufend dem gemessenen Textkasten, und
-        ''' jeder Tastendruck skalierte sonst die Maske mit; der bewusste Zug am Rahmen laeuft
-        ''' ohnehin ueber die Zieh-Transaktion. Verankerte Wasserzeichen bleiben ganz aussen vor:
-        ''' ihre Felder tragen den ABSTAND zum Anker, keine Lage.</summary>
-        Private Sub ApplyObjectMaskGeometryDelta(a As ImageAnnotation,
-                                                 oldX As Double, oldY As Double,
-                                                 oldW As Double, oldH As Double,
-                                                 oldRot As Double, oldFlipH As Boolean, oldFlipV As Boolean)
-            If Not String.IsNullOrEmpty(a.Anchor) Then Return
-            Dim mask = ExclusiveMaskOfObject(a)
-            If mask Is Nothing Then Return
-
-            ' WÄHREND eines Zuges wandern die Daten NICHT: der Renderer bildet die ganze Maske über
-            ' die Lage bei Zugbeginn live ab (ImageAnnotation.MaskAnchor), und beim Loslassen führt
-            ' ApplyDeferredGroupMaskTransform alles in EINEM Schritt nach. Früher wanderten hier
-            ' während des Zuges nur die Verläufe mit, ein gemaltes Raster blieb stehen.
-            If _annotationPlacementEditActive Then Return
-            Dim part = ImageProcessor.MaskTransformPart.All
-            Dim flipChanged = (a.FlipHorizontal <> oldFlipH) OrElse (a.FlipVertical <> oldFlipV)
-            If a.FlipHorizontal <> oldFlipH Then
-                ImageProcessor.FlipMaskRegion(mask, True, oldX + oldW / 2.0, part)
-            End If
-            If a.FlipVertical <> oldFlipV Then
-                ImageProcessor.FlipMaskRegion(mask, False, oldY + oldH / 2.0, part)
-            End If
-            ' Eine einzelne Spiegelung NEGIERT den gespeicherten Winkel, und das Spiegeln der
-            ' Pixel oben enthaelt diese Drehung schon - der Winkel-Anteil laeuft deshalb nur,
-            ' wenn die Spiegelung unveraendert ist.
-            If Not flipChanged Then
-                Dim deltaRot = CDbl(a.RotationDegrees) - oldRot
-                If Math.Abs(deltaRot) > 0.0001 Then
-                    ImageProcessor.RotateMaskRegion(mask, deltaRot,
-                                                    oldX + oldW / 2.0, oldY + oldH / 2.0, part)
-                End If
-            End If
-            Dim scalable = Not IsTextualAnnotationKind(NormalizeAnnotationKind(a.Kind))
-            Dim sx = If(scalable AndAlso oldW > 0.01, CDbl(a.WidthPixels) / oldW, 1.0)
-            Dim sy = If(scalable AndAlso oldH > 0.01, CDbl(a.HeightPixels) / oldH, 1.0)
-            Dim offsetX = CDbl(a.XPixels) - oldX
-            Dim offsetY = CDbl(a.YPixels) - oldY
-            If Math.Abs(offsetX) >= 0.01 OrElse Math.Abs(offsetY) >= 0.01 OrElse
-               Math.Abs(sx - 1.0) >= 0.0001 OrElse Math.Abs(sy - 1.0) >= 0.0001 Then
-                ImageProcessor.TransformMaskRegion(mask, sx, sy, oldX, oldY, offsetX, offsetY, part)
-            End If
-        End Sub
-
         ''' <summary>Liegt diese Korrekturebene in einer gesperrten Gruppe?</summary>
         Private Function IsAdjustmentLayerGroupLocked(layer As MaskedAdjustmentLayer) As Boolean
             If layer Is Nothing OrElse String.IsNullOrEmpty(layer.GroupId) Then Return False
             Dim grp = FindAnnotationGroup(layer.GroupId)
             Return grp IsNot Nothing AndAlso grp.IsLocked
         End Function
-
-        ''' <summary>Dreht die Masken der Auswahl (Korrekturebenen und Objektmasken) um denselben
-        ''' Punkt wie die Objekte. Die Maske wird dabei neu gerastert (siehe
-        ''' ImageProcessor.RotateMaskRegion).</summary>
-        Private Sub RotateSelectedMasks(deltaDegrees As Double, box As (X As Double, Y As Double, Width As Double, Height As Double))
-            If Math.Abs(deltaDegrees) < 0.0001 Then Return
-            If _annotationPlacementEditActive Then
-                _groupDragRotationTotal += deltaDegrees
-                Return
-            End If
-            Dim pivotX = PercentXToPixels(box.X + box.Width / 2.0)
-            Dim pivotY = PercentYToPixels(box.Y + box.Height / 2.0)
-            For Each mask In TransformableSelectedMasks()
-                ImageProcessor.RotateMaskRegion(mask, deltaDegrees, pivotX, pivotY)
-            Next
-        End Sub
-
-        ''' <summary>Spiegelt die Masken der Auswahl (Korrekturebenen und Objektmasken) an derselben
-        ''' Mittelachse wie die Objekte.</summary>
-        Private Sub FlipSelectedMasks(horizontal As Boolean, box As (X As Double, Y As Double, Width As Double, Height As Double))
-            Dim achse = If(horizontal,
-                           PercentXToPixels(box.X + box.Width / 2.0),
-                           PercentYToPixels(box.Y + box.Height / 2.0))
-            For Each mask In TransformableSelectedMasks()
-                ImageProcessor.FlipMaskRegion(mask, horizontal, achse)
-            Next
-        End Sub
 
         ''' <summary>Vereinigte Dirty-Region ALLER markierten Objekte im aktuellen Zustand. Wird VOR
         ''' einer Gruppen-Transformation gemerkt: ohne die alte Lage bliebe beim Ziehen die verlassene
@@ -16647,10 +16479,7 @@ Namespace ViewModels
 
             Dim before = SelectionDirtyRect()
             CaptureUndoState("AnnotationGroupTransform")
-            ' Die Masken der Auswahl ziehen mit: die einer mitmarkierten Korrekturebene und die
-            ' Ebenenmasken der Objekte selbst - sonst bliebe Wirkung bzw. Freistellung an der alten
-            ' Stelle liegen. Skalieren rastert die Maske neu (leicht verlustbehaftet).
-            TransformSelectedMasks(box, xPercent, yPercent, sx, sy)
+            Dim maskFollow = BeginSelectionMaskFollow()
             For Each a In selected
                 Dim r = StoredAnnotationRectToDisplayPercent(a)
                 If r.Width <= 0 OrElse r.Height <= 0 Then Continue For
@@ -16663,6 +16492,14 @@ Namespace ViewModels
                     a.FontSizePixels = CSng(Math.Max(1.0, a.FontSizePixels * fontScale))
                 End If
             Next
+            ' Die Masken der Auswahl ziehen mit, sonst bliebe Wirkung bzw. Freistellung an der alten
+            ' Stelle liegen. Fester Punkt der Skalierung ist die Ecke des gemeinsamen Rahmens.
+            If maskFollow IsNot Nothing Then
+                AddSelectionMaskMotion(maskFollow,
+                    Avalonia.Matrix.CreateTranslation(-DisplayPercentXToPixels(box.X), -DisplayPercentYToPixels(box.Y)) *
+                    Avalonia.Matrix.CreateScale(sx, sy) *
+                    Avalonia.Matrix.CreateTranslation(DisplayPercentXToPixels(xPercent), DisplayPercentYToPixels(yPercent)))
+            End If
             AfterGroupTransform(beforeRect:=before)
         End Sub
 
@@ -16685,9 +16522,7 @@ Namespace ViewModels
 
             Dim before = SelectionDirtyRect()
             CaptureUndoState("AnnotationGroupTransform")
-            ' Eine mitmarkierte Korrektur und die Objektmasken drehen mit - sonst bliebe die
-            ' Wirkung an Ort und Lage liegen, während ihre Objekte wandern.
-            RotateSelectedMasks(deltaDegrees, box)
+            Dim maskFollow = BeginSelectionMaskFollow()
             For Each a In selected
                 Dim r = StoredAnnotationRectToDisplayPercent(a)
                 If r.Width <= 0 OrElse r.Height <= 0 Then Continue For
@@ -16704,6 +16539,11 @@ Namespace ViewModels
                 display = ((display + 180.0) Mod 360.0 + 360.0) Mod 360.0 - 180.0
                 a.RotationDegrees = CSng(DisplayAnnotationRotationToStored(NormalizeAnnotationKind(a.Kind), a.Anchor, display))
             Next
+            ' Die Masken drehen mit, um denselben Punkt wie die Objekte.
+            AddSelectionMaskMotion(maskFollow,
+                Avalonia.Matrix.CreateTranslation(-centerX, -centerY) *
+                New Avalonia.Matrix(cosR, sinR, -sinR, cosR, 0, 0) *
+                Avalonia.Matrix.CreateTranslation(centerX, centerY))
             AfterGroupTransform(beforeRect:=before)
         End Sub
 
@@ -16720,7 +16560,7 @@ Namespace ViewModels
 
             Dim before = SelectionDirtyRect()
             CaptureUndoState("AnnotationGroupTransform")
-            FlipSelectedMasks(horizontal, box)
+            Dim maskFollow = BeginSelectionMaskFollow()
             For Each a In selected
                 Dim r = StoredAnnotationRectToDisplayPercent(a)
                 If r.Width <= 0 OrElse r.Height <= 0 Then Continue For
@@ -16732,6 +16572,12 @@ Namespace ViewModels
                     a.FlipVertical = Not a.FlipVertical
                 End If
             Next
+            ' Die Masken spiegeln an derselben Mittelachse.
+            If maskFollow IsNot Nothing Then
+                AddSelectionMaskMotion(maskFollow, If(horizontal,
+                    New Avalonia.Matrix(-1, 0, 0, 1, 2 * DisplayPercentXToPixels(box.X + box.Width / 2.0), 0),
+                    New Avalonia.Matrix(1, 0, 0, -1, 0, 2 * DisplayPercentYToPixels(box.Y + box.Height / 2.0))))
+            End If
             AfterGroupTransform(beforeRect:=before)
         End Sub
 
@@ -16964,7 +16810,7 @@ Namespace ViewModels
         ''' <summary>Verschiebt jede Einheit um ihren eigenen Betrag, als EIN Schritt im Verlauf.
         '''
         ''' <para>Die Masken ziehen mit wie bei jeder anderen Gruppen-Transformation
-        ''' (TransformSelectedMasks), nur je Einheit mit deren eigenem Versatz: die Ebenenmaske jedes
+        ''' (EditorViewModelMaskFollow), nur je Einheit mit deren eigenem Versatz: die Ebenenmaske jedes
         ''' Objekts und die Masken der markierten Korrekturebenen, die zu einer Einheit gehoeren.
         ''' Sonst wirkte die Korrektur einer ausgerichteten Gruppe danach an der alten Bildstelle.
         ''' Welche Korrekturmasken ueberhaupt wandern duerfen (nicht gesperrt, nicht mit einer
@@ -16983,13 +16829,17 @@ Namespace ViewModels
             Dim before = SelectionDirtyRect()
             CaptureUndoState(undoName)
             For Each move In effective
-                Dim offsetX = PercentXToPixels(move.Dx) - PercentXToPixels(0)
-                Dim offsetY = PercentYToPixels(move.Dy) - PercentYToPixels(0)
+                Dim motion = ArrangeMotionToSource(move.Dx, move.Dy)
+                For Each grp In MaskedGroupsMovingWith(move.Unit.Members)
+                    Dim groupMaskId = grp.MaskId
+                    ImageProcessor.TransformMaskByMatrix(
+                        _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso m.Id = groupMaskId), motion)
+                Next
                 For Each a In move.Unit.Members
                     Dim r = StoredAnnotationRectToDisplayPercent(a)
                     If r.Width <= 0 OrElse r.Height <= 0 Then Continue For
                     Dim mask = ExclusiveMaskOfObject(a)
-                    If mask IsNot Nothing Then ImageProcessor.TransformMaskRegion(mask, 1.0, 1.0, 0, 0, offsetX, offsetY)
+                    If mask IsNot Nothing Then ImageProcessor.TransformMaskByMatrix(mask, motion)
                     SetAnnotationDisplayRect(a, r.X + move.Dx, r.Y + move.Dy, r.Width, r.Height)
                 Next
             Next
@@ -17010,12 +16860,18 @@ Namespace ViewModels
                 Dim firstOffset = offsets(0)
                 If offsets.Any(Function(o) Math.Abs(o.Dx - firstOffset.Dx) > epsilon OrElse Math.Abs(o.Dy - firstOffset.Dy) > epsilon) Then Continue For
                 If Math.Abs(firstOffset.Dx) <= epsilon AndAlso Math.Abs(firstOffset.Dy) <= epsilon Then Continue For
-                ImageProcessor.TransformMaskRegion(mask, 1.0, 1.0, 0, 0,
-                                                   PercentXToPixels(firstOffset.Dx) - PercentXToPixels(0),
-                                                   PercentYToPixels(firstOffset.Dy) - PercentYToPixels(0))
+                ImageProcessor.TransformMaskByMatrix(mask, ArrangeMotionToSource(firstOffset.Dx, firstOffset.Dy))
             Next
             AfterGroupTransform(beforeRect:=before)
         End Sub
+
+        ''' <summary>Der Versatz einer Einheit in Anzeigeprozent als Verschiebung im Quellraum der
+        ''' Masken.</summary>
+        Private Function ArrangeMotionToSource(dxPercent As Double, dyPercent As Double) As SKMatrix
+            Dim motion = DisplayMotionToSource(Avalonia.Matrix.CreateTranslation(DisplayPercentXToPixels(dxPercent),
+                                                                                 DisplayPercentYToPixels(dyPercent)))
+            Return SKMatrix.CreateTranslation(CSng(motion.M31), CSng(motion.M32))
+        End Function
 
         ''' <summary>Beim Zug einer Mehrfachauswahl steht das volle Laden des Objektpanels noch aus.</summary>
         Private _annotationPanelReloadPending As Boolean
@@ -24789,25 +24645,7 @@ Namespace ViewModels
             ' Nach dem Schnappschuss: liegt die Auswahl noch auf der eben herausgehobenen Ebene,
             ' wandert sie mit dem Zug mit. Umgerechnet wird beim Loslassen, im selben Schritt.
             ArmLiftedSelectionFollowForFrameEdit()
-            _groupDragRotationTotal = 0
-            ' Startbox merken, sobald IRGENDEINE Maske mitwandern muss - die einer mitmarkierten
-            ' Korrektur wie die Ebenenmaske eines einzelnen Objekts.
-            LogMaskFollowState("dragStart")
-            _groupDragBoxAtStart = If(TransformableSelectedMasks().Count > 0,
-                                      CType(GetSelectionBoxDisplayRectPercent(), (X As Double, Y As Double, Width As Double, Height As Double)?),
-                                      Nothing)
-            ' DIE MASKE FOLGT LIVE. Ihre Daten wandern erst beim Loslassen; bis dahin bildet der
-            ' Renderer sie von der Lage bei Zugbeginn auf die aktuelle ab - gemalt wie gerechnet.
-            ' Vorher blieb eine gemalte Maske bis zum Loslassen stehen und stanzte ihr Loch in alles,
-            ' was man darüberzog (Nutzerbefund). Dieselbe Auswahl wie die Nachführung
-            ' beim Loslassen, sonst folgte live etwas, das danach liegen bleibt.
-            If _groupDragBoxAtStart.HasValue Then
-                For Each a In SelectedAnnotations
-                    If a Is Nothing OrElse Not String.IsNullOrEmpty(a.Anchor) OrElse IsAnnotationGeometryLocked(a) Then Continue For
-                    If ExclusiveMaskOfObject(a) Is Nothing Then Continue For
-                    a.MaskAnchor = AnnotationPlacement.FromAnnotation(a)
-                Next
-            End If
+            BeginDragMaskFollow()
             _previewTimer.Stop()
             _previewPending = False
             ' Die Startregion in die Dirty-Vereinigung aufnehmen: der erste Render bzw. Blit des
@@ -24842,118 +24680,13 @@ Namespace ViewModels
             Return TryRenderSceneRegionSync(rect, live:=True)
         End Function
 
-        ''' <summary>Holt die während eines Gruppen-Zuges aufgeschobene Masken-Nachführung nach: erst
-        ''' die Gesamtdrehung um die Mitte der Endbox, dann Verschiebung und Skalierung aus Start- und
-        ''' Endbox. EIN Neurastern statt eines pro Mausbewegung.</summary>
-        Private Sub ApplyDeferredGroupMaskTransform()
-            Dim start = _groupDragBoxAtStart
-            Dim rotation = _groupDragRotationTotal
-            _groupDragBoxAtStart = Nothing
-            _groupDragRotationTotal = 0
-            If Not start.HasValue Then
-                DiagnosticLogService.LogAlways("Editor.MaskFollow", "aufgeschobene Nachfuehrung: KEINE Startbox - die Maske bleibt stehen")
-                Return
-            End If
-            Dim masks = TransformableSelectedMasks()
-            If masks.Count = 0 Then
-                DiagnosticLogService.LogAlways("Editor.MaskFollow", "aufgeschobene Nachfuehrung: keine mitwandernde Maske mehr")
-                Return
-            End If
-
-            Dim ende = GetSelectionBoxDisplayRectPercent()
-            If ende.Width <= 0 OrElse ende.Height <= 0 OrElse start.Value.Width <= 0 OrElse start.Value.Height <= 0 Then
-                DiagnosticLogService.LogAlways("Editor.MaskFollow",
-                    $"aufgeschobene Nachfuehrung: unbrauchbare Box start={start.Value.Width:F2}x{start.Value.Height:F2} ende={ende.Width:F2}x{ende.Height:F2}")
-                Return
-            End If
-            DiagnosticLogService.LogAlways("Editor.MaskFollow",
-                $"aufgeschobene Nachfuehrung: {masks.Count} Maske(n), start={start.Value.X:F2}/{start.Value.Y:F2} ende={ende.X:F2}/{ende.Y:F2} drehung={rotation:F2}")
-            For Each m In masks
-                DiagnosticLogService.LogAlways("Editor.MaskFollow", "  vorher " & DescribeMask(m))
-            Next
-
-            ' Waehrend des Zuges ist nichts an den Daten gewandert (siehe MaskAnchor) - hier geht
-            ' also die GANZE Maske mit, Raster wie Verlauf.
-            Dim part = ImageProcessor.MaskTransformPart.All
-            If Math.Abs(rotation) > 0.0001 Then
-                Dim pivotX = PercentXToPixels(ende.X + ende.Width / 2.0)
-                Dim pivotY = PercentYToPixels(ende.Y + ende.Height / 2.0)
-                For Each mask In masks
-                    ImageProcessor.RotateMaskRegion(mask, rotation, pivotX, pivotY, part)
-                Next
-            End If
-
-            Dim sx = ende.Width / start.Value.Width
-            Dim sy = ende.Height / start.Value.Height
-            Dim pivotStartX = PercentXToPixels(start.Value.X)
-            Dim pivotStartY = PercentYToPixels(start.Value.Y)
-            Dim offsetX = PercentXToPixels(ende.X) - pivotStartX
-            Dim offsetY = PercentYToPixels(ende.Y) - pivotStartY
-            If Math.Abs(offsetX) < 0.01 AndAlso Math.Abs(offsetY) < 0.01 AndAlso
-               Math.Abs(sx - 1.0) < 0.0001 AndAlso Math.Abs(sy - 1.0) < 0.0001 Then Return
-            For Each mask In masks
-                ImageProcessor.TransformMaskRegion(mask, sx, sy, pivotStartX, pivotStartY, offsetX, offsetY, part)
-            Next
-            For Each m In masks
-                DiagnosticLogService.LogAlways("Editor.MaskFollow", "  nachher " & DescribeMask(m))
-            Next
-        End Sub
-
-        ''' <summary>Der Zustand einer Maske in einer Zeile - fuer die Fehlersuche am Log des
-        ''' Nutzers. Raster und Verlaufspunkte stehen nebeneinander, weil die beiden auf
-        ''' verschiedenen Wegen mitwandern.</summary>
-        Private Shared Function DescribeMask(m As ImageMask) As String
-            If m Is Nothing Then Return "(keine)"
-            Dim c = m.GetComponents()
-            Dim parts = String.Join(" | ", c.Select(Function(k, i) _
-                $"[{i}] {If(String.IsNullOrEmpty(k.Kind), "gemalt", k.Kind)} " &
-                $"raster={If(k.HasPixelData, "ja", "-")} " &
-                $"rect={k.Left},{k.Top},{k.Right},{k.Bottom} " &
-                $"verlauf={k.GradientStartXPercent:F2}/{k.GradientStartYPercent:F2}->{k.GradientEndXPercent:F2}/{k.GradientEndYPercent:F2}{If(k.GradientTwoSided, " beidseitig", "")}"))
-            Return $"Maske {m.Id.Substring(0, Math.Min(8, m.Id.Length))} {c.Count} Bestandteil(e): {parts}"
-        End Function
-
-        ''' <summary>Was im Moment ueber die Maskennachfuehrung entscheidet: markiertes Objekt,
-        ''' seine Maskenkennung, ob die Maske ihm ALLEIN gehoert und ob sie damit ueberhaupt in die
-        ''' Nachfuehrung kommt. Genau diese Kette entscheidet, ob eine Maske beim Verschieben
-        ''' mitwandert.</summary>
-        Private Sub LogMaskFollowState(anlass As String)
-            Dim selected = SelectedAnnotations
-            If selected.Count = 0 Then
-                DiagnosticLogService.LogAlways("Editor.MaskFollow", $"{anlass}: nichts markiert")
-                Return
-            End If
-            Dim lines As New List(Of String)()
-            For Each a In selected
-                If a Is Nothing Then Continue For
-                Dim maskId = If(a.MaskId, "")
-                If maskId = "" Then
-                    lines.Add($"{a.Kind}: ohne Ebenenmaske")
-                    Continue For
-                End If
-                Dim exclusive = ExclusiveMaskOfObject(a)
-                ' NICHT "shared" nennen: das ist in VB ein Schluesselwort.
-                Dim sharedNote = If(exclusive Is Nothing, " GETEILT-oder-fehlend", "")
-                lines.Add($"{a.Kind} maskId={maskId.Substring(0, Math.Min(8, maskId.Length))}{sharedNote} gesperrt={IsAnnotationGeometryLocked(a)} " &
-                          If(exclusive Is Nothing, "", DescribeMask(exclusive)))
-            Next
-            DiagnosticLogService.LogAlways("Editor.MaskFollow",
-                $"{anlass}: {selected.Count} markiert, mitwandernde Masken={TransformableSelectedMasks().Count} :: " & String.Join(" ;; ", lines))
-        End Sub
-
         Public Sub EndSelectedAnnotationPlacementEdit()
             _annotationPlacementEditActive = False
-            ' Aufgeschobene Masken-Nachführung nachholen, BEVOR der Commit die Endfassung rendert.
-            ApplyDeferredGroupMaskTransform()
-            ' Die Daten liegen jetzt am Ziel. Die Bezugslage muss SOFORT weg, sonst bildete der
-            ' Renderer die schon nachgeführte Maske ein zweites Mal ab.
-            For Each a In _annotations
-                If a IsNot Nothing Then a.MaskAnchor = Nothing
-            Next
+            ' Die Masken nachführen, BEVOR der Commit die Endfassung rendert.
+            FinishDragMaskFollow()
             ' Die Auswahl der herausgehobenen Ebene folgt ihr, solange das Aufzeichnen noch still
             ' ist: sie gehoert zum Schritt des Zuges.
             FinishLiftedSelectionFollowForFrameEdit()
-            LogMaskFollowState("dragEnde")
             ' Das beim Zug aufgeschobene volle Laden des Objektpanels (AfterGroupTransform).
             If _annotationPanelReloadPending Then
                 _annotationPanelReloadPending = False
@@ -28756,6 +28489,7 @@ Namespace ViewModels
                 entry.WorkingFull = Nothing
             Next
             _undoStack.Clear()
+            ForgetGesture()
             ClearRedoStack()
             ' Jeder Weg hierher wechselt das Dokument oder verwirft seine Bearbeitung, und ein
             ' gemerkter Gruppenvergleich gehoert zum Bild, auf dem er entstand.
@@ -28888,15 +28622,12 @@ Namespace ViewModels
         End Sub
 
         ''' Redo-Einträge können Pixel-Patches halten (Wiederholen-Inhalte) - nach einer neuen
-        ''' Aktion sind die unerreichbar und geben ihren Speicher sofort zurück.
+        ''' Aktion sind die unerreichbar und geben ihren Speicher sofort zurück. Während eines Zuges auf
+        ''' der Bühne werden sie nur beiseitegelegt: verwirft ihn ESC, gelten sie wieder
+        ''' (EditorViewModelGestureCancel.vb).
         Private Sub ClearRedoStack()
-            For Each entry In _redoStack
-                If entry.Patch IsNot Nothing Then _workingImage.DiscardPatch(entry.Patch)
-                ' Auch das volle Arbeitsbild eines Groessenschritts - unerreichbar geworden, und es
-                ' ist das groesste Einzelstueck, das ein Eintrag halten kann.
-                entry.WorkingFull?.Dispose()
-                entry.WorkingFull = Nothing
-            Next
+            If HoldRedoForGesture() Then Return
+            ReleaseUndoEntries(_redoStack)
             _redoStack.Clear()
         End Sub
 
@@ -29481,7 +29212,7 @@ Namespace ViewModels
                                                 .WorkingRecorded = Not _workingImage.HasUnrecordedBakedContent})
             _suppressUndoCapture = True
             Try
-                ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=True)
+                ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=Not _undoingGesture)
                 ' Ein Stand, der den Graufarbausgleich noch nicht gemessen hatte, holt das nach;
                 ' jeder gemessene bleibt, wie er war.
                 MeasurePendingFilmNegativeGrayBalance()
@@ -30531,6 +30262,12 @@ Namespace ViewModels
             Dim cameraProfileBefore = _cameraProfile
             Dim tcaRedBefore = _lensTcaRed
             Dim tcaBlueBefore = _lensTcaBlue
+            ' Die Fassung der CHDK-Entwicklung geht auf die einer Datei ohne Rezept: alle
+            ' Bearbeitungen zurueck heisst das Bild wie unbearbeitet, und das entwickelt in der
+            ' aktuellen Fassung (ImageAdjustments.ChdkDevelopmentVersion). Rueckgaengig holt die
+            ' alte zurueck (ApplyAdjustments, LensFieldDifferences). Vor dem Zuruecksetzen, weil das
+            ' Aufnahmeweiss einer umgewandelten linearen DNG daran haengt.
+            _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
             ResetAdjustmentsInternal()
             ClearCameraProfileFields()
             ' Die Startwerte des UNBEARBEITETEN Bildes, samt der Profilvorgabe der Kamera
@@ -30551,12 +30288,8 @@ Namespace ViewModels
             ' Die Farbsaeume gehen auf die Startwerte dieses Bildes: was die Automatik beim Oeffnen
             ' gemessen hat, ist keine Bearbeitung und gehoert zum unbearbeiteten Bild.
             ApplyChromaticAberrationStart()
-            ' Die Fassung der CHDK-Entwicklung geht auf die einer Datei ohne Rezept: alle
-            ' Bearbeitungen zurueck heisst das Bild wie unbearbeitet, und das entwickelt in der
-            ' aktuellen Fassung (ImageAdjustments.ChdkDevelopmentVersion). Rueckgaengig holt die
-            ' alte zurueck (ApplyAdjustments, LensFieldDifferences).
-            _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
-            ' Ebenso die Fassung der Farbe heller Flaechen.
+            ' Die Fassung der Farbe heller Flaechen geht wie die der CHDK-Entwicklung (oben) auf die
+            ' einer Datei ohne Rezept.
             _highlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(RenderSourcePath)
             ' Und die des Randabfalls aus den Kameradaten; die Statuszeile nennt dann die neue Quelle.
             _cameraVignettingVersion = ImageAdjustments.CameraVignettingVersionForNewRecipe(RenderSourcePath)
@@ -34941,11 +34674,8 @@ Namespace ViewModels
             ' (Farbe, Kontur, Effekte, Sichtbarkeit) darf weiter geändert werden.
             Dim geometrieFrei = Not IsAnnotationGeometryLocked(a)
             ' Alte Geometrie festhalten: die Ebenenmaske des Objekts wandert nach den Schreib-
-            ' zeilen mit (ApplyObjectMaskGeometryDelta), dafür braucht es den Stand VORHER.
-            Dim maskOldX = CDbl(a.XPixels), maskOldY = CDbl(a.YPixels)
-            Dim maskOldW = CDbl(a.WidthPixels), maskOldH = CDbl(a.HeightPixels)
-            Dim maskOldRot = CDbl(a.RotationDegrees)
-            Dim maskOldFlipH = a.FlipHorizontal, maskOldFlipV = a.FlipVertical
+            ' zeilen mit (FollowObjectWithMasks), dafür braucht es den Stand VORHER.
+            Dim placementBefore = AnnotationPlacement.FromAnnotation(a)
             ' Ebenso fuer die Auswahl einer herausgehobenen Ebene: liegt sie VOR dieser Aenderung
             ' noch auf ihr, folgt sie der neuen Lage (Zahlenfelder des Panels, Ausrichten).
             Dim liftFollowFrom As LiftedLayerFrame? = Nothing
@@ -34976,8 +34706,7 @@ Namespace ViewModels
                 a.HeightPixels = CSng(Math.Max(1.0, PercentYToPixels(storedRect.Height)))
             End If
             If geometrieFrei Then
-                ApplyObjectMaskGeometryDelta(a, maskOldX, maskOldY, maskOldW, maskOldH,
-                                             maskOldRot, maskOldFlipH, maskOldFlipV)
+                FollowObjectWithMasks(a, placementBefore)
             End If
             If liftFollowFrom.HasValue Then FollowLiftedSelectionAfterPanelEdit(liftFollowFrom.Value)
             a.FillKind = _annotationFillKind

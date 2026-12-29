@@ -2109,7 +2109,7 @@ Namespace Services
 
         ''' <summary>Fassung der Entwicklung einer DNG, die die Zusatzfirmware CHDK geschrieben hat
         ''' (RawDecodeService.IsChdkDngFile), oder einer Telefon-DNG (RawDecodeService.IsPhoneDngFile:
-        ''' Samsung Expert RAW, Apple ProRAW). Fuer jede andere Datei bedeutungslos und dort immer 0
+        ''' Samsung, Apple ProRAW). Fuer jede andere Datei bedeutungslos und dort immer 0
         ''' (RawDecodeService.HasDevelopmentVersion). Der Name steht so in den gespeicherten Rezepten und
         ''' bleibt deshalb, auch seit er beide Arten meint.
         '''
@@ -2992,7 +2992,7 @@ Namespace Services
             ' zaehlen nicht als Bearbeitung (FileOwnedPropertyNames).
             If withCaptureWhiteBalance AndAlso Not String.IsNullOrWhiteSpace(path) Then
                 Try
-                    Dim capture = CaptureWhiteBalanceService.ForRawFile(path)
+                    Dim capture = CaptureWhiteBalanceService.ForRawFile(path, values.ChdkDevelopmentVersion)
                     If capture IsNot Nothing Then
                         values.WhiteBalanceAnchorX = capture.X
                         values.WhiteBalanceAnchorY = capture.Y

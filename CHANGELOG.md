@@ -248,6 +248,14 @@
   Pentax KP at high ISO. The *Exposure* slider of an unedited picture can therefore start at a value other than 0.
   Edited pictures look the same as before.
 
+- **DNG files converted from reduced or special RAW formats are no longer too dark.** This applies to DNGs that another
+  program made from Canon and Nikon sRAW or mRAW, Sony RAW files in the sizes M and S, Pentax Pixel Shift or Sigma X3F
+  files. They now look like the original RAW file, with correct colors too, and HDR pictures, focus stacks and panoramas
+  made from them do as well. Edited pictures look the same as before.
+
+- **RAW pictures from the camera app of Samsung phones are no longer too dark.** This applies to DNG files made without
+  *Expert RAW*. Edited pictures look the same as before.
+
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
   again.
@@ -257,6 +265,15 @@
 
 - **Object selection notices changes to layers.** After you moved, changed, hid or deleted a layer, the *Object* tool kept
   working with the picture from before.
+
+- **ESC discards the drag you are in the middle of.** While you hold the mouse button in the editor, ESC now takes back
+  exactly this drag, whether you are moving an object, painting, retouching, cropping, warping or drawing a selection
+  or gradient. Before, half a stroke or a half drawn gradient could stay behind, or an object ended up apart from its
+  mask.
+
+- **The mask of a group moves with the group.** Moving, resizing, rotating or flipping a group left its mask where it
+  was, also in groups from Photoshop and Affinity files. The mask of a single object now also follows it
+  correctly in a rotated, flipped or straightened picture.
 
 - **Clicking a gradient mask no longer counts as a change.** A click without dragging left an empty undo step and cleared
   redo. A step is now added only once the gradient really moves. The same in the workspace for HDR, focus stacking and

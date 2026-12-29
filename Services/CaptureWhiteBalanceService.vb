@@ -10,6 +10,11 @@ Namespace Services
         ''' neutral, unter dem fotografiert wurde - der Decode setzt sie als user_mul.</summary>
         Public Property CamMul As Single()
 
+        ''' <summary>Dieselben samt dem Abgleich, der bei einer umgewandelten linearen DNG schon in den
+        ''' Daten steckt (RawDecodeService.SceneMultipliers); sonst gleich <see cref="CamMul"/>. Für die
+        ''' Suche des Aufnahmelichts in den Kameramatrizen.</summary>
+        Public Property SceneMul As Single()
+
         ''' <summary>Multiplikatoren der Referenzbeleuchtung der Kamera (pre_mul), vier Einträge.
         ''' LibRaw bildet sie aus der Kameramatrix für Tageslicht; sie sind der Nullpunkt, gegen
         ''' den die Aufnahme-Multiplikatoren gemessen werden.</summary>
@@ -36,7 +41,7 @@ Namespace Services
 
         ''' <summary>Der Weißabgleich, den die Kamera schon in die Daten gerechnet hat, als
         ''' Verstärkung je Kanal (Rot, Grün, Blau, Grün = 1), oder Nothing. Nur bei Sonys Größen M
-        ''' und S (RawDecodeService.SonyBakedWhiteBalanceGains).</summary>
+        ''' und S (RawDecodeService.SonyBakedWhiteBalanceGains) und den daraus umgewandelten DNGs.</summary>
         Public Property BakedGains As Double()
 
     End Class
@@ -131,7 +136,7 @@ Namespace Services
                 ' erst mit einem eigenen Weissabgleich.
                 If untouched AndAlso (String.IsNullOrEmpty(adj.WhiteBalanceCamera) OrElse
                                       String.IsNullOrEmpty(adj.WhiteBalanceBakedGains)) Then
-                    Dim known = ForRawFile(path)
+                    Dim known = ForRawFile(path, adj.ChdkDevelopmentVersion)
                     If known IsNot Nothing AndAlso String.IsNullOrEmpty(adj.WhiteBalanceCamera) AndAlso
                        Math.Abs(known.X - adj.WhiteBalanceAnchorX) < 0.000001 AndAlso
                        Math.Abs(known.Y - adj.WhiteBalanceAnchorY) < 0.000001 Then
@@ -145,7 +150,7 @@ Namespace Services
                 Return True
             End If
 
-            Dim capture = ForRawFile(path)
+            Dim capture = ForRawFile(path, adj.ChdkDevelopmentVersion)
             If capture Is Nothing Then Return False
             adj.WhiteBalanceAnchorX = capture.X
             adj.WhiteBalanceAnchorY = capture.Y
@@ -182,7 +187,7 @@ Namespace Services
             Dim needsGains = adj.WhiteBalanceModel >= 4 AndAlso String.IsNullOrEmpty(adj.WhiteBalanceBakedGains)
             If Not needsModel AndAlso Not needsGains Then Return False
             If adj.WhiteBalanceAnchorX <= 0.0 OrElse adj.WhiteBalanceAnchorY <= 0.0 Then Return False
-            Dim known = ForRawFile(path)
+            Dim known = ForRawFile(path, adj.ChdkDevelopmentVersion)
             If known Is Nothing OrElse String.IsNullOrEmpty(known.BakedGains) Then Return False
             ' Kamera und Abgleich nur wie im Editor: die Kamera nur zum selben Anker, der Abgleich
             ' nur zusammen mit einer Kamera.
@@ -209,10 +214,14 @@ Namespace Services
         ''' unter der Decode-Schleuse und kann hinter einem laufenden Decode warten
         ''' (<see cref="RawDecodeService.ReadCameraColorFacts"/>). Auf dem Anzeigefaden deshalb
         ''' vorher <see cref="PrepareForRawFileAsync"/> abwarten.</summary>
-        Public Shared Function ForRawFile(path As String) As CaptureWhiteBalance
+        ''' <param name="developmentVersion">ImageAdjustments.ChdkDevelopmentVersion des Rezepts: bei einer
+        ''' umgewandelten linearen DNG rechnete die Fassung 0 ein anderes Aufnahmeweiß. Bei jeder anderen
+        ''' Datei ohne Bedeutung.</param>
+        Public Shared Function ForRawFile(path As String,
+                                          Optional developmentVersion As Integer = ImageAdjustments.CurrentChdkDevelopmentVersion) As CaptureWhiteBalance
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
             If Not RawPreviewService.IsSupportedRaw(path) Then Return Nothing
-            Return FromCameraFacts(RawDecodeService.ReadCameraColorFacts(path))
+            Return FromCameraFacts(RawDecodeService.ReadCameraColorFacts(path, chdkVersion:=developmentVersion))
         End Function
 
         ''' <summary>Für den Anzeigefaden: danach antwortet <see cref="ForRawFile"/> für

@@ -1181,7 +1181,7 @@ Namespace Services
         ' Die Maske folgt ihrer Ebene WAEHREND EINES ZUGES
         '
         ' Eine Ebenenmaske liegt im Quellraum des Bildes. Ihre Daten wandern erst beim Loslassen mit
-        ' (ApplyDeferredGroupMaskTransform im Editor). Bis dahin merkt sich die Ebene ihre Lage vom
+        ' (FinishDragMaskFollow im Editor). Bis dahin merkt sich die Ebene ihre Lage vom
         ' Zugbeginn (ImageAnnotation.MaskAnchor), und der Renderer bildet die Deckung von dort auf die
         ' aktuelle Lage ab: verschoben, skaliert, gedreht und gespiegelt wie die Ebene selbst.
 
@@ -1194,6 +1194,19 @@ Namespace Services
             Dim flip = SKMatrix.CreateScale(If(flipHorizontal, -1.0F, 1.0F), If(flipVertical, -1.0F, 1.0F), rect.MidX, rect.MidY)
             Dim rotation = SKMatrix.CreateRotationDegrees(rotationDegrees, rect.MidX, rect.MidY)
             Return rotation.PreConcat(flip).PreConcat(toRect)
+        End Function
+
+        ''' <summary>Die Bewegung eines Objekts von <paramref name="start"/> zu seiner jetzigen Lage im
+        ''' QUELLRAUM: verschoben, skaliert, gedreht und gespiegelt in einem.</summary>
+        Friend Shared Function PlacementChangeMatrix(start As AnnotationPlacement, current As ImageAnnotation) As SKMatrix
+            If start Is Nothing OrElse current Is Nothing Then Return SKMatrix.Identity
+            Dim before = AnnotationPlacementMatrix(SKRect.Create(start.XPixels, start.YPixels, start.WidthPixels, start.HeightPixels),
+                                                   start.RotationDegrees, start.FlipHorizontal, start.FlipVertical)
+            Dim after = AnnotationPlacementMatrix(SKRect.Create(current.XPixels, current.YPixels, current.WidthPixels, current.HeightPixels),
+                                                  current.RotationDegrees, current.FlipHorizontal, current.FlipVertical)
+            Dim inverse As SKMatrix
+            If Not before.TryInvert(inverse) Then Return SKMatrix.Identity
+            Return after.PreConcat(inverse)
         End Function
 
         ''' <summary>Die Abbildung "Maske von der Bezugslage auf die aktuelle Lage" für zwei schon
@@ -1228,6 +1241,25 @@ Namespace Services
             Dim current = TransformAnnotationForGeometry(annotation, adj, outputWidth, outputHeight)
             Dim anchoredOut = TransformAnnotationForGeometry(anchored, adj, outputWidth, outputHeight)
             Return TryPlacementFollowMatrix(anchoredOut, current, outputWidth, outputHeight, matrix)
+        End Function
+
+        ''' <summary>Dasselbe für die Maske einer GRUPPE: ihre Bewegung im Quellraum, umgerechnet in den
+        ''' Ausgaberaum über dieselbe Abbildung, die ihre Objekte nehmen.</summary>
+        Friend Shared Function TryGroupMaskFollowMatrix(group As AnnotationGroup, adj As ImageAdjustments,
+                                                        outputWidth As Integer, outputHeight As Integer,
+                                                        ByRef matrix As SKMatrix) As Boolean
+            matrix = SKMatrix.Identity
+            If group Is Nothing OrElse Not group.MaskFollow.HasValue OrElse group.MaskFollow.Value.IsIdentity Then Return False
+            matrix = group.MaskFollow.Value
+            Dim mapping As AnnotationMapping = Nothing
+            If TryAnnotationOutputMapping(adj, outputWidth, outputHeight, mapping) Then
+                Dim toOutput = New SKMatrix(CSng(mapping.M11), CSng(mapping.M12), CSng(mapping.TX),
+                                            CSng(mapping.M21), CSng(mapping.M22), CSng(mapping.TY), 0, 0, 1)
+                Dim toSource As SKMatrix
+                If Not toOutput.TryInvert(toSource) Then Return False
+                matrix = toOutput.PreConcat(matrix).PreConcat(toSource)
+            End If
+            Return True
         End Function
 
         ''' <summary>Eine Deckung (ein Byte je Bildpunkt) durch die Abbildung schicken. Am Rand wird
@@ -3693,17 +3725,6 @@ Namespace Services
         ''' die man verschieben könnte, sondern zwei Punkte und ein Verhältnis.</summary>
         Private Delegate Function MaskPointMap(x As Double, y As Double) As (X As Double, Y As Double)
 
-        ''' <summary>Welcher Teil einer Maske mitgenommen wird. Der Grund für die Trennung ist der
-        ''' PREIS: ein gerechneter Verlauf sind vier Zahlen und wandert praktisch umsonst mit, ein
-        ''' gemaltes Raster muss neu gerastert werden. Deshalb folgen die Verläufe schon WÄHREND
-        ''' eines Zuges, die Raster erst beim Loslassen - und dann darf der Verlauf nicht ein
-        ''' zweites Mal wandern.</summary>
-        Public Enum MaskTransformPart
-            All = 0
-            GradientsOnly = 1
-            RasterOnly = 2
-        End Enum
-
         ''' <summary>Trägt die Maske einen gerechneten Verlauf? Nur dann lohnt die Live-Nachführung
         ''' während eines Zuges.</summary>
         Friend Shared Function HasGradientComponent(mask As ImageMask) As Boolean
@@ -3759,7 +3780,7 @@ Namespace Services
         ''' <summary>Schiebt die Pinselkorrektur eines Verlaufs mit. Sie liegt als eigenes Raster mit
         ''' eigenem Rechteck neben dem gerechneten Verlauf; bei einer reinen VERSCHIEBUNG genügt es,
         ''' das Rechteck zu versetzen - die Bildpunkte bleiben dieselben. Skalieren, Drehen und
-        ''' Spiegeln rastern neu, im Raster-Teil der drei Region-Funktionen
+        ''' Spiegeln rastern neu
         ''' (<see cref="TransformBrushCorrections"/>).</summary>
         Private Shared Sub ShiftBrushCorrections(mask As ImageMask, offsetX As Integer, offsetY As Integer)
             If mask Is Nothing OrElse (offsetX = 0 AndAlso offsetY = 0) Then Return
@@ -3808,61 +3829,6 @@ Namespace Services
                 Next
             End If
             Return True
-        End Function
-
-        ''' <summary>Rastert EIN gemaltes Raster für eine Drehung um einen Punkt neu. Das neue Rechteck
-        ''' ist die Hülle der vier gedrehten Ecken; gezeichnet wird im Quellraum.</summary>
-        Private Shared Function RotateComponentRaster(c As MaskComponent, degrees As Double,
-                                                      pivotX As Double, pivotY As Double) As Boolean
-            Dim rad = degrees * Math.PI / 180.0
-            Dim cosR = Math.Cos(rad), sinR = Math.Sin(rad)
-            Dim corners = {(CDbl(c.Left), CDbl(c.Top)), (CDbl(c.Right), CDbl(c.Top)),
-                           (CDbl(c.Right), CDbl(c.Bottom)), (CDbl(c.Left), CDbl(c.Bottom))}
-            Dim minX = Double.MaxValue, minY = Double.MaxValue, maxX = Double.MinValue, maxY = Double.MinValue
-            For Each e In corners
-                Dim dx = e.Item1 - pivotX, dy = e.Item2 - pivotY
-                Dim nx = pivotX + dx * cosR - dy * sinR
-                Dim ny = pivotY + dx * sinR + dy * cosR
-                minX = Math.Min(minX, nx) : maxX = Math.Max(maxX, nx)
-                minY = Math.Min(minY, ny) : maxY = Math.Max(maxY, ny)
-            Next
-
-            Dim l = CInt(Math.Floor(minX)), t = CInt(Math.Floor(minY))
-            Dim w = Math.Max(1, CInt(Math.Ceiling(maxX)) - l), h = Math.Max(1, CInt(Math.Ceiling(maxY)) - t)
-
-            Dim decoded As SKBitmap = Nothing
-            Try
-                decoded = If(c.Raster Is Nothing, Nothing, c.Raster.ToBitmap())
-                If decoded Is Nothing Then Return False
-                Using rotated = New SKBitmap(w, h, SKColorType.Alpha8, SKAlphaType.Premul)
-                    Using canvas = New SKCanvas(rotated)
-                        canvas.Clear(SKColors.Transparent)
-                        ' Im QUELLRAUM zeichnen: erst den Ursprung des neuen Rechtecks wegschieben,
-                        ' dann um den Drehpunkt drehen, dann die Maske an ihrer alten Stelle absetzen.
-                        canvas.Translate(CSng(-l), CSng(-t))
-                        canvas.RotateDegrees(CSng(degrees), CSng(pivotX), CSng(pivotY))
-                        Using paint = New SKPaint With {.IsAntialias = True}
-                            ' Ueber SKImage, weil nur DrawImage die Abtastung entgegennimmt -
-                            ' DrawBitmap hat dafuer keine Ueberladung mehr.
-                            Using image = SKImage.FromBitmap(decoded)
-                                canvas.DrawImage(image, New SKRect(c.Left, c.Top,
-                                                                  c.Left + decoded.Width, c.Top + decoded.Height),
-                                                 New SKSamplingOptions(SKCubicResampler.Mitchell), paint)
-                            End Using
-                        End Using
-                    End Using
-                    ' Das Ergebnis bleibt ein Raster; gepackt wird erst beim Schreiben.
-                    Dim transformed = AlphaRaster.FromBitmap(rotated)
-                    If transformed Is Nothing Then Return False
-                    c.Raster = transformed
-                End Using
-                c.Left = l : c.Top = t : c.Right = l + w : c.Bottom = t + h
-                Return True
-            Catch
-                Return False
-            Finally
-                decoded?.Dispose()
-            End Try
         End Function
 
         ''' <summary>Spiegelt EIN gemaltes Raster pixelgenau an einer Achse. Die Auflösung bleibt
@@ -4133,6 +4099,69 @@ Namespace Services
             Return False
         End Function
 
+        ''' <summary>Schickt eine Maske durch eine beliebige affine Abbildung im Quellraum - der Weg, auf
+        ''' dem sie ihrem Objekt, ihrer Gruppe oder der Auswahl folgt.
+        '''
+        ''' Verschieben und Spiegeln behalten die Bildpunkte. Skalieren und Drehen rastern neu, aber
+        ''' auch zusammen nur EINMAL.</summary>
+        Friend Shared Function TransformMaskByMatrix(mask As ImageMask, matrix As SKMatrix) As Boolean
+            If Not HasMovableMaskContent(mask) Then Return False
+            Const straight As Single = 0.00001F
+            Dim scaleX = SnapToUnit(matrix.ScaleX), scaleY = SnapToUnit(matrix.ScaleY)
+            If Math.Abs(matrix.SkewX) < straight AndAlso Math.Abs(matrix.SkewY) < straight Then
+                If scaleX = 1.0 AndAlso scaleY = 1.0 AndAlso
+                   Math.Abs(matrix.TransX) < 0.01F AndAlso Math.Abs(matrix.TransY) < 0.01F Then Return True
+                If scaleX > 0 AndAlso scaleY > 0 Then
+                    Return TransformMaskRegion(mask, scaleX, scaleY, 0, 0, matrix.TransX, matrix.TransY)
+                End If
+                If Math.Abs(scaleX) = 1.0 AndAlso Math.Abs(scaleY) = 1.0 Then
+                    ' x' = t - x ist die Spiegelung an der Achse t/2.
+                    If scaleX < 0 AndAlso Not FlipMaskRegion(mask, True, matrix.TransX / 2.0) Then Return False
+                    If scaleY < 0 AndAlso Not FlipMaskRegion(mask, False, matrix.TransY / 2.0) Then Return False
+                    Dim restX = If(scaleX < 0, 0.0, CDbl(matrix.TransX)), restY = If(scaleY < 0, 0.0, CDbl(matrix.TransY))
+                    If Math.Abs(restX) < 0.01 AndAlso Math.Abs(restY) < 0.01 Then Return True
+                    Return TransformMaskRegion(mask, 1.0, 1.0, 0, 0, restX, restY)
+                End If
+            End If
+
+            Dim map As MaskPointMap = Function(x, y) (matrix.ScaleX * x + matrix.SkewX * y + matrix.TransX,
+                                                      matrix.SkewY * x + matrix.ScaleY * y + matrix.TransY)
+            MapGradientComponents(mask, map)
+            ' Die Pinselkorrektur ist ein eigenes Raster neben dem Verlauf und muss ebenso mit.
+            If Not TransformBrushCorrections(mask, map, Sub(cv) cv.Concat(matrix),
+                                             New SKSamplingOptions(SKCubicResampler.Mitchell)) Then Return False
+            Return ForEachRasterCarrier(mask, Function(c) TransformComponentRasterByMatrix(c, matrix, map))
+        End Function
+
+        ''' <summary>Rundungsreste eines Massstabs von 1 wegnehmen: sonst rasterte ein blosses
+        ''' Verschieben die Maske bei jedem Zug neu und machte ihre Kante weicher.</summary>
+        Private Shared Function SnapToUnit(scale As Single) As Double
+            If Math.Abs(Math.Abs(scale) - 1.0F) < 0.0001F Then Return Math.Sign(scale)
+            Return scale
+        End Function
+
+        ''' <summary>Rastert EIN gemaltes Raster durch eine affine Abbildung neu. Das neue Rechteck ist
+        ''' die Hülle der vier abgebildeten Ecken; gezeichnet wird im Quellraum.</summary>
+        Private Shared Function TransformComponentRasterByMatrix(c As MaskComponent, matrix As SKMatrix, map As MaskPointMap) As Boolean
+            Dim minX = Double.MaxValue, minY = Double.MaxValue, maxX = Double.MinValue, maxY = Double.MinValue
+            For Each corner In {(c.Left, c.Top), (c.Right, c.Top), (c.Right, c.Bottom), (c.Left, c.Bottom)}
+                Dim p = map(corner.Item1, corner.Item2)
+                minX = Math.Min(minX, p.X) : maxX = Math.Max(maxX, p.X)
+                minY = Math.Min(minY, p.Y) : maxY = Math.Max(maxY, p.Y)
+            Next
+            ' Ein Tausendstel Spiel: eine Vierteldrehung trifft das Raster genau und soll nicht an
+            ' einem Rundungsrest um eine leere Zeile wachsen.
+            Dim l = CInt(Math.Floor(minX + 0.001)), t = CInt(Math.Floor(minY + 0.001))
+            Dim w = Math.Max(1, CInt(Math.Ceiling(maxX - 0.001)) - l), h = Math.Max(1, CInt(Math.Ceiling(maxY - 0.001)) - t)
+            Dim moved As AlphaRaster = Nothing
+            If c.Raster Is Nothing OrElse
+               Not RerasterBrushAlpha(c.Raster, New SKRect(c.Left, c.Top, c.Right, c.Bottom), l, t, w, h,
+                                      Sub(cv) cv.Concat(matrix), New SKSamplingOptions(SKCubicResampler.Mitchell), moved) Then Return False
+            c.Raster = moved
+            c.Left = l : c.Top = t : c.Right = l + w : c.Bottom = t + h
+            Return True
+        End Function
+
         ''' <summary>Dreht die Maskenregion um einen Punkt - das Gegenstück zu
         ''' <see cref="TransformMaskRegion"/> für Gruppen-Drehungen. Ohne das blieb die Korrektur einer
         ''' mitgedrehten Gruppe an Ort und Lage liegen, während ihre Objekte wanderten.
@@ -4141,51 +4170,20 @@ Namespace Services
         ''' also bei jeder Drehung ein wenig Kantenschärfe - dieselbe bewusst in Kauf genommene Einbuße
         ''' wie beim Skalieren. Gerechnet wird im Quellraum, in dem die Maske gespeichert ist.</summary>
         Public Shared Function RotateMaskRegion(mask As ImageMask, degrees As Double,
-                                                pivotX As Double, pivotY As Double,
-                                                Optional part As MaskTransformPart = MaskTransformPart.All) As Boolean
-            If Not HasMovableMaskContent(mask) Then Return False
-            If Math.Abs(degrees) < 0.0001 Then Return True
-            If part = MaskTransformPart.RasterOnly Then GoTo RasterTeil
-
-            Dim radForPoints = degrees * Math.PI / 180.0
-            MapGradientComponents(mask, Function(x, y)
-                                            Dim dx = x - pivotX, dy = y - pivotY
-                                            Return (pivotX + dx * Math.Cos(radForPoints) - dy * Math.Sin(radForPoints),
-                                                    pivotY + dx * Math.Sin(radForPoints) + dy * Math.Cos(radForPoints))
-                                        End Function)
-            If part = MaskTransformPart.GradientsOnly Then Return True
-RasterTeil:
-            ' Die Pinselkorrektur ist ebenfalls ein Raster und wandert deshalb HIER (beim
-            ' Loslassen), nicht im Verlaufsteil. Vor dem fruehen Ausstieg: ein reiner Verlauf
-            ' hat kein Hauptraster, seine Korrektur muss trotzdem mit.
-            Dim radBrush = degrees * Math.PI / 180.0
-            Dim cosBrush = Math.Cos(radBrush), sinBrush = Math.Sin(radBrush)
-            If Not TransformBrushCorrections(mask,
-                    Function(x, y)
-                        Dim bdx = x - pivotX, bdy = y - pivotY
-                        Return (pivotX + bdx * cosBrush - bdy * sinBrush,
-                                pivotY + bdx * sinBrush + bdy * cosBrush)
-                    End Function,
-                    Sub(cv) cv.RotateDegrees(CSng(degrees), CSng(pivotX), CSng(pivotY)),
-                    New SKSamplingOptions(SKCubicResampler.Mitchell)) Then Return False
-            ' JEDES gemalte Raster, nicht nur das primaere: ein gemalter Bestandteil neben einem
-            ' Verlauf gehoert genauso zur Maske.
-            Return ForEachRasterCarrier(mask, Function(c) RotateComponentRaster(c, degrees, pivotX, pivotY))
+                                                pivotX As Double, pivotY As Double) As Boolean
+            If Math.Abs(degrees) < 0.0001 Then Return HasMovableMaskContent(mask)
+            Return TransformMaskByMatrix(mask, SKMatrix.CreateRotationDegrees(CSng(degrees), CSng(pivotX), CSng(pivotY)))
         End Function
 
         ''' <summary>Spiegelt die Maskenregion an einer Achse (Gruppen-Spiegelung). Hier bleibt die
         ''' Auflösung erhalten - gespiegelt wird pixelgenau, nur die Lage wechselt die Seite.</summary>
-        Public Shared Function FlipMaskRegion(mask As ImageMask, horizontal As Boolean, axis As Double,
-                                              Optional part As MaskTransformPart = MaskTransformPart.All) As Boolean
+        Public Shared Function FlipMaskRegion(mask As ImageMask, horizontal As Boolean, axis As Double) As Boolean
             If Not HasMovableMaskContent(mask) Then Return False
-            If part = MaskTransformPart.RasterOnly Then GoTo RasterTeil
 
             MapGradientComponents(mask, Function(x, y)
                                             If horizontal Then Return (2.0 * axis - x, y)
                                             Return (x, 2.0 * axis - y)
                                         End Function)
-            If part = MaskTransformPart.GradientsOnly Then Return True
-RasterTeil:
             ' Die Pinselkorrektur spiegelt pixelgenau mit - vor dem fruehen Ausstieg, damit auch
             ' ein reiner Verlauf (ohne Hauptraster) seine Korrektur behaelt.
             If Not FlipBrushCorrections(mask, horizontal, axis) Then Return False
@@ -4203,28 +4201,17 @@ RasterTeil:
         Public Shared Function TransformMaskRegion(mask As ImageMask,
                                                    scaleX As Double, scaleY As Double,
                                                    pivotX As Double, pivotY As Double,
-                                                   offsetX As Double, offsetY As Double,
-                                                   Optional part As MaskTransformPart = MaskTransformPart.All) As Boolean
+                                                   offsetX As Double, offsetY As Double) As Boolean
             If Not HasMovableMaskContent(mask) Then Return False
             If scaleX <= 0 OrElse scaleY <= 0 Then Return False
-            If part = MaskTransformPart.RasterOnly Then GoTo RasterTeil
 
             MapGradientComponents(mask, Function(x, y) (pivotX + (x - pivotX) * scaleX + offsetX,
                                                         pivotY + (y - pivotY) * scaleY + offsetY))
-            ' Reine Verschiebung: die Pinselkorrektur eines Verlaufs wandert exakt mit - hier im
-            ' Verlaufsteil, damit sie waehrend eines Zuges LIVE folgt (das Versetzen des Rechtecks
-            ' kostet nichts). Beim Skalieren muss sie dagegen neu gerastert werden und folgt wie
-            ' das Hauptraster erst beim Loslassen (Raster-Teil unten).
+            ' Reine Verschiebung: die Pinselkorrektur eines Verlaufs wandert exakt mit, nur ihr
+            ' Rechteck versetzt sich. Beim Skalieren wird sie wie das Hauptraster neu gerastert.
             If Math.Abs(scaleX - 1.0) < 0.0001 AndAlso Math.Abs(scaleY - 1.0) < 0.0001 Then
                 ShiftBrushCorrections(mask, CInt(Math.Round(offsetX)), CInt(Math.Round(offsetY)))
-            End If
-            If part = MaskTransformPart.GradientsOnly Then Return True
-RasterTeil:
-            ' Beim echten Skalieren die Korrektur neu rastern - vor dem fruehen Ausstieg, damit
-            ' auch ein reiner Verlauf (ohne Hauptraster) seine Korrektur behaelt. Die reine
-            ' Verschiebung ist hier NICHT zu behandeln: sie laeuft im Verlaufsteil oben, und zwar
-            ' fuer part=All wie fuer die Zug-Folge GradientsOnly-dann-RasterOnly genau einmal.
-            If Not (Math.Abs(scaleX - 1.0) < 0.0001 AndAlso Math.Abs(scaleY - 1.0) < 0.0001) Then
+            Else
                 If Not TransformBrushCorrections(mask,
                         Function(x, y) (pivotX + (x - pivotX) * scaleX + offsetX,
                                         pivotY + (y - pivotY) * scaleY + offsetY),
