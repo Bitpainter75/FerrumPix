@@ -6862,6 +6862,9 @@ Namespace Services
         ''' Stufe spaeter: R5 Mark II bei 800 statt 400, RP bei 12800 statt 6400 (Kopien mit geaenderter
         ''' EXIF-ISO). Pentax' Lichterkorrektur verschiebt die Schwelle nicht (KP, ebenso gemessen).</para>
         '''
+        ''' <para>DIE EOS 40D gleicht hier aus, dass ihr eigener WEISSPUNKT springt: sie klemmt bei ISO 100
+        ''' und 200 bei 13825, bei ISO 400 bei 16224. Beides steht richtig da und bleibt.</para>
+        '''
         ''' <para>DIE A7R IV gleicht hier aus, dass der WEISSPUNKT des Referenzprogramms bei ISO 160 springt.
         ''' Unserer bleibt: ob der Sensor dort frueher klemmt, zeigt keine Aufnahme, und ein tieferer koennte
         ''' Zeichnung abschneiden. Eine umgewandelte DNG bringt den Weisspunkt des Referenzprogramms schon mit; wo das etwas
