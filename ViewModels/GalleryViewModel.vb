@@ -16188,8 +16188,8 @@ Namespace ViewModels
             If RawDecodeService.IsLinearLightSource(sourcePath) Then Return True
             If RawSidecarService.Exists(sourcePath) Then Return True
             If AppSettingsService.Load().DevelopRawInBatch Then Return True
-            ' Ohne eingebettete Vorschau (viele DNG aus Telefonen) gibt es nichts zum Ausweichen:
-            ' der Stapel meldete sie sonst als fehlgeschlagen, obwohl sie sich entwickeln lassen.
+            ' Ohne brauchbare Vorschau (viele DNG aus Telefonen, winzige bei manchen Kameras) gibt es
+            ' nichts zum Ausweichen: es kaeme sonst gar kein Bild oder ein briefmarkengrosses heraus.
             Return Not ImageProcessor.HasUndevelopedSource(sourcePath)
         End Function
 

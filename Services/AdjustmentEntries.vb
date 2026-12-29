@@ -649,8 +649,15 @@ Namespace Services
             Catch
                 Return Nothing
             End Try
-            If recipe Is Nothing OrElse preset.Fields Is Nothing Then Return recipe
-            Return Extract(recipe, EntriesForFields(preset.Fields))
+            If recipe Is Nothing Then Return Nothing
+            Dim look = If(preset.Fields Is Nothing, recipe, Extract(recipe, EntriesForFields(preset.Fields)))
+            look.SetsWhiteBalance = IncludesWhiteBalance(preset.Fields)
+            Return look
+        End Function
+
+        ''' <summary>Traegt eine Vorlage mit dieser Feldliste den Weissabgleich? Ohne Liste ja.</summary>
+        Public Shared Function IncludesWhiteBalance(fields As IEnumerable(Of String)) As Boolean
+            Return EntriesForFields(fields).Any(Function(e) e.Fields.Contains(NameOf(ImageAdjustments.WhiteBalanceKelvin)))
         End Function
 
         ''' <summary>Traegt eine Vorlage mit dieser Feldliste das Kameraprofil? Ohne Liste ja.</summary>

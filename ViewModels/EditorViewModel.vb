@@ -35647,6 +35647,22 @@ Namespace ViewModels
             SchedulePreviewUpdate()
         End Sub
 
+        ''' <summary>Schaerfe und Rauschminderung auf den Startwert der Aufnahme, dieselben Felder wie in
+        ''' <see cref="FilterResetValues"/>. Wer den ganzen Look ersetzt oder entfernt, landet damit beim
+        ''' unbearbeiteten Bild und nicht bei null, wie bei der Belichtung und wie im Stapel.</summary>
+        Private Sub ApplyDetailStartValues()
+            Dim start = FileStartValues()
+            _sharpness = start.Sharpness
+            _sharpenDetail = start.SharpenDetail
+            _noiseReduction = start.NoiseReduction
+            _colorNoiseReduction = start.ColorNoiseReduction
+            If start.ColorNoiseReduction > 0 Then _colorNoiseModel = start.ColorNoiseModel
+            _colorNoiseModelBeforeZero = -1
+            _farbrauschGrob = start.FarbrauschGrob
+            If start.TransparentEdgeMatters() Then _transparentEdgeModel = start.TransparentEdgeModel
+            RaiseDetailPropertiesChanged()
+        End Sub
+
         Private Sub ResetEffectsInternal()
             ' Zurueck auf "wie in den Einstellungen vorgegeben" - nicht auf hart AUS. Jedes Feld,
             ' das hier gesetzt wird, braucht sein Gegenstueck; sonst bliebe eine Abschaltung nach
@@ -35919,6 +35935,7 @@ Namespace ViewModels
             ResetLightInternal()
             ResetColorInternal()
             ResetDetailInternal()
+            ApplyDetailStartValues()
             ResetEffectsInternal()
             ResetHslInternal()
             ResetColorGradingInternal()

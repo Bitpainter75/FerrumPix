@@ -2794,7 +2794,7 @@ Namespace Services
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple", "ForeignMasksSkipped",
-            "UnknownFields", "StartValueFields", "ExposureOnStartValue", "KelvinHasRelativeForm",
+            "UnknownFields", "StartValueFields", "ExposureOnStartValue", "KelvinHasRelativeForm", "SetsWhiteBalance",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure",
             "GeometryOperations",
             "BakedOperations", "BakedOperationsApplied",
@@ -3209,6 +3209,21 @@ Namespace Services
             ExposureShapeVersion = If(ExposureShapeMatters(), If(ExposureShapeVersionOfImage(image), CurrentExposureShapeVersion), 0)
             ToneRestoreVersion =If(ToneRestoreMatters(), If(ToneRestoreVersionOfImage(image), CurrentToneRestoreVersion), 0)
             MixerVersion = If(MixerMatters(), If(MixerVersionOfImage(image), CurrentMixerVersion), 0)
+        End Sub
+
+        ''' <summary>Stellt jede Fassung dieses Rezepts auf die, die eine NEUE Bearbeitung mit denselben
+        ''' Reglern bekommt; eine Fassung, die hier nichts bewirkt, bleibt 0. Fuer die Selbstpruefung der
+        ''' Grafikkarte (ImageProcessor.GpuCheckRecipes): sie prueft damit immer die Fassungen, mit
+        ''' denen gearbeitet wird. Die der Regler kommen aus <see cref="AdoptImageRecipeVersions"/>;
+        ''' eine neue Fassung gehoert dorthin und nur, wenn sie der Datei oder der Umkehr gehoert,
+        ''' zusaetzlich hierher.</summary>
+        Friend Sub AdoptCurrentVersions()
+            AdoptImageRecipeVersions(New ImageAdjustments With {
+                .SharpenNoiseThreshold = SharpenNoiseThreshold,
+                .SharpenNoiseThresholdModel = SharpenNoiseThresholdModelAfter(0, 0, SharpenNoiseThreshold)})
+            NegativeModel = If(NegativeEnabled, CurrentNegativeModel, 0)
+            HighlightColorVersion = If(SourceFromRawStage, CurrentHighlightColorVersion, 0)
+            WhiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
         End Sub
 
         ''' <summary>Trug dieses Rezept beim Lesen eine abgeloeste Fassung, die
@@ -3915,6 +3930,13 @@ Namespace Services
         <System.Text.Json.Serialization.JsonIgnore>
         Public Property KelvinHasRelativeForm As Boolean
 
+        ''' <summary>Nur in einem Look fuer den Stapel (AdjustmentEntries.LoadPresetLook,
+        ''' XmpPresetService.LoadBatchLook): er enthaelt den Weissabgleich, auch wenn dessen Felder alle
+        ''' null sind. "Wie Aufnahme" ist sonst nicht von "enthaelt keinen" zu unterscheiden
+        ''' (AdjustmentTransfer.Overlay). Nie gespeichert, nie im Rezept eines Bildes.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property SetsWhiteBalance As Boolean
+
         ''' <summary>Die Felder eines Rezepts, die DIESE Fassung nicht kennt, so wie sie in der Datei
         ''' standen. Sie stammen aus einer neueren Fassung (zweiter Rechner, Freigabe, Flathub-Paket
         ''' hinter dem eigenen) und werden beim Schreiben unveraendert zurueckgeschrieben. Ohne sie
@@ -3932,6 +3954,7 @@ Namespace Services
                 .StartValueFields = If(StartValueFields Is Nothing, Nothing, New List(Of String)(StartValueFields)),
                 .ExposureOnStartValue = ExposureOnStartValue,
                 .KelvinHasRelativeForm = KelvinHasRelativeForm,
+                .SetsWhiteBalance = SetsWhiteBalance,
                 .Exposure = Exposure,
                 .SourceWidthPixels = SourceWidthPixels,
                 .SourceHeightPixels = SourceHeightPixels,

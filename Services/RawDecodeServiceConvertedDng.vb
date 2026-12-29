@@ -8,14 +8,14 @@ Namespace Services
     '
     ' Eine RAW bekommt zum Wert ihres Modells (Kameratabelle) die Stufe der einzelnen Aufnahme
     ' (BaselineExposureStops): Fujifilms Versatz der Rohdaten, Canons Tonwertprioritaet und Weisspegel,
-    ' Pentax' Lichterkorrektur, Nikon, Sony und Olympus unter der Grund-ISO. Die Rohdaten einer aus ihr
+    ' Pentax' Lichterkorrektur, Nikon, Sony und Olympus unter der Grund-ISO, die Stufe nach der ISO. Die Rohdaten einer aus ihr
     ' umgewandelten DNG sind dieselben, also braucht sie dieselbe Stufe; ohne sie kam eine Fujifilm mit
     ' DR200 rund anderthalb Stufen zu dunkel heraus.
     '
     ' GERECHNET WIRD AUS DEN HERSTELLERDATEN, die der Umwandler in DNGPrivateData mitnimmt
     ' (DngMakerNoteReader), mit denselben Regeln wie bei der RAW. NICHT aus dem BaselineExposure der DNG:
-    ' darin steckt der Wert des Modells, den schon die Kameratabelle setzt, und eine Stufe nach ISO, die
-    ' unsere RAW nicht bekommt. Abzueglich eines Modellwerts gerechnet lag es an 40 von 297 Paaren weiter
+    ' darin steckt der Wert des Modells, den schon die Kameratabelle setzt, und bei manchen Modellen eine
+    ' Stufe nach ISO, die unsere RAW nicht bekommt. Abzueglich eines Modellwerts gerechnet lag es an 40 von 297 Paaren weiter
     ' von der RAW weg als ganz ohne Stufe.
     '
     ' WAS FEHLT, BLEIBT 0: ohne Herstellerdaten (andere Umwandler), bei einer CR3 der Weisspegel (ColorData
@@ -63,13 +63,17 @@ Namespace Services
                     Dim settings = maker.Integers(CanonCameraSettingsTag)
                     Dim small = settings IsNot Nothing AndAlso settings.Length > CanonSRawQualityIndex AndAlso settings(CanonSRawQualityIndex) <> 0L
                     Return If(priority >= 1, 1.0, 0.0) +
-                           If(small, 0.0, CanonWhiteLevelStopsFor(path, ifd0, CanonNormalWhiteLevelFromWords(UShortArray(maker.Integers(CanonColorDataTag)))))
+                           If(small, 0.0, CanonWhiteLevelStopsFor(path, ifd0, CanonNormalWhiteLevelFromWords(UShortArray(maker.Integers(CanonColorDataTag))))) +
+                           If(small, 0.0, IsoStepStops(path, ifd0, CaptureIso(directories), priority, converted:=True))
                 Case ".pef"
                     If maker Is Nothing Then Return 0.0
-                    Return If(PentaxHighlightCorrection(maker.Integers(PentaxDynamicRangeExpansionTag)) = 1, 1.0, 0.0)
+                    Return If(PentaxHighlightCorrection(maker.Integers(PentaxDynamicRangeExpansionTag)) = 1, 1.0, 0.0) +
+                           IsoStepStops(path, ifd0, CaptureIso(directories), converted:=True)
                 Case ".nef", ".nrw"
                     If maker Is Nothing Then Return 0.0
-                    Return -NikonLowIsoStops(ByteArray(maker.Integers(NikonIsoInfoTag)))
+                    Return -NikonLowIsoStops(ByteArray(maker.Integers(NikonIsoInfoTag))) + IsoStepStops(path, ifd0, CaptureIso(directories), converted:=True)
+                Case ".srw"
+                    Return IsoStepStops(path, ifd0, CaptureIso(directories), converted:=True)
                 Case ".arw"
                     Return SonyFileStops(model,
                                          ByteArray(maker?.Integers(SonyTag9416)),

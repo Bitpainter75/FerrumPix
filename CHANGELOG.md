@@ -67,6 +67,10 @@
   highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which
   become noticeably brighter. Your files stay as they are until you save them again.
 
+- **The graphics card is tested more thoroughly.** Before FerrumPix edits pictures on your graphics card, it now compares
+  more tools with the processor, among them structure, haze and grain, always the way new edits use them. If the card
+  gets one of them wrong, the processor does the work.
+
 - **The comparison shows the reference shot you choose.** When you pick another reference shot for HDR or a focus stack,
   it now also appears on the left of the comparison. Click any other shot in the list to compare that one instead.
 
@@ -123,7 +127,8 @@
 
 - **Portrait RAW files no longer come out sideways.** This happened in exports and other batch functions when the setting
   *Develop unedited RAWs in batch runs* was off. RAW files without an embedded preview, such as many DNG files from
-  phones, failed in this case; they are now developed.
+  phones, failed in this case; they are now developed. So are RAW files whose embedded preview is very small, instead of
+  coming out as a tiny picture.
 
 - **A failed save or export tells you why.** The message in the editor and at the end of a batch now says whether writing
   is not allowed there, the disk is full or the memory is not enough. For anything else it points to the log.
@@ -156,8 +161,14 @@
   picture much too dark or shift its colors. The same look now gives the same picture in the editor, for several
   pictures and during an export. Pictures you have already edited stay as they are.
 
-- **Saved adjustments also apply a tint of zero.** Applied to several pictures or during an export, saved adjustments
-  with a color temperature but a tint of 0 left the tint of the other picture as it was.
+- **Filters and LUTs keep the sharpening of a RAW.** Choosing a filter such as *B&W*, a LUT or no filter at
+  all in the editor turned the default sharpening and noise reduction of a RAW off. They now stay on, as with several
+  pictures and during an export. Pictures you have already edited stay as they are.
+
+- **Saved adjustments and XMP presets apply their white balance completely.** Applied to several pictures or during an
+  export, a white balance *As shot*, only a tint, or a color temperature with a tint of 0 left some of the other
+  picture's own white balance in place. The result is now the same as in the editor. If the white balance is not part
+  of the saved adjustments, the picture keeps its own.
 
 - **The note about a white balance that was left out counts correctly.** At the end of a batch, it also included pictures
   that could not be saved.
@@ -201,6 +212,11 @@
 - **Warm bright tones keep a natural color when you lower the highlights.** Lamplight, sunsets and skin in dark pictures
   could turn too colorful when *Highlights* darkened them a lot. This applies to new edits; existing edits look the same
   as before.
+
+- **RAW files from some cameras open with a more accurate brightness.** With several models, mostly from Canon, pictures
+  were a little too dark or too bright depending on the ISO, most visibly those from the EOS R6 below ISO 250 and the
+  Pentax KP at high ISO. The *Exposure* slider of an unedited picture can therefore start at a value other than 0.
+  Edited pictures look the same as before.
 
 - **The gradient mask shows the right controls.** The *Aspect* slider was missing after switching to the radial gradient
   and could stay visible on other tools. After undo and redo, the sliders and the list of components also match the mask
