@@ -3261,7 +3261,7 @@ Namespace Services
             End If
             If NegativeEnabled AndAlso NegativeModel < 2 Then
                 NegativeModel = 2
-                If String.IsNullOrWhiteSpace(NegativeGrayBalance) Then NegativeGrayBalance = ImageProcessor.FilmNegativeGrayBalanceNone
+                NegativeGrayBalance = ImageProcessor.FilmNegativeGrayBalanceNone
                 lifted = True
             End If
             If LightSources IsNot Nothing Then
