@@ -247,7 +247,14 @@
                             <ComboBox ItemsSource="{Binding CollageAspectRatioOptions}"
                                       SelectedItem="{Binding CollageAspectRatio}"
                                       MinWidth="96"
-                                      MinHeight="34"/>
+                                      MinHeight="34">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Classes="no-translate" Text="{Binding Converter={StaticResource CropAspectNameConverter}}"
+                                                   VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                             <Button Classes="segmented" Classes.active="{Binding !CollagePortrait}" Click="OnOrientationClick" Tag="Landscape">Quer</Button>
                             <Button Classes="segmented" Classes.active="{Binding CollagePortrait}" Click="OnOrientationClick" Tag="Portrait">Hoch</Button>
                         </StackPanel>

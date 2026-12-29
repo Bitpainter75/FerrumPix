@@ -1046,6 +1046,9 @@ Namespace Services
         Public Property ExportToUseFilter As Boolean = False
         Public Property ExportToUseWatermark As Boolean = False
         Public Property ExportToUseResize As Boolean = False
+        Public Property ExportToUseCrop As Boolean = False
+        ''' Das Seitenverhaeltnis dazu, ein Name aus CropAspectRatios.
+        Public Property ExportToCropAspect As String = ""
         ''' „Wasserzeichen nicht mitskalieren" im Export-Dialog: normalerweise gelten die Maße der
         ''' Vorlage für das Originalbild und schrumpfen mit der Verkleinerung mit. Ist der Schalter
         ''' an, gelten sie für das fertige Bild - das Wasserzeichen bleibt in jeder Ausgabegröße
@@ -4094,12 +4097,14 @@ Namespace Services
 
         ''' <summary>Merkt sich die aktiven Sektionen des "Exportieren nach"-Dialogs.</summary>
         Public Shared Sub SaveExportToSections(useFilter As Boolean, useWatermark As Boolean, useResize As Boolean,
-                                               watermarkKeepSize As Boolean)
+                                               watermarkKeepSize As Boolean, useCrop As Boolean, cropAspect As String)
             Update(Sub(s)
                        s.ExportToUseFilter = useFilter
                        s.ExportToUseWatermark = useWatermark
                        s.ExportToUseResize = useResize
                        s.ExportToWatermarkKeepSize = watermarkKeepSize
+                       s.ExportToUseCrop = useCrop
+                       s.ExportToCropAspect = If(cropAspect, "")
                    End Sub)
         End Sub
 

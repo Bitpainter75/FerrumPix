@@ -1802,8 +1802,11 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' Die waehlbaren Seitenverhaeltnisse; A4 steht fuer jedes A-Format (Wurzel 2).
-        Public ReadOnly Property CollageAspectRatioOptions As New ObservableCollection(Of String) From {"3:2", "4:3", "16:9", "5:4", "1:1", "A4"}
+        Private Shared ReadOnly CollageFixedAspectRatios As String() = {"3:2", "4:3", "16:9", "5:4", "1:1", "A4"}
+
+        ''' Die waehlbaren Seitenverhaeltnisse; A4 steht fuer jedes A-Format (Wurzel 2). Dahinter die
+        ''' eigenen aus dem Zuschneiderahmen, abgeglichen beim Oeffnen des Dialogs.
+        Public ReadOnly Property CollageAspectRatioOptions As New ObservableCollection(Of String)(CollageFixedAspectRatios)
 
         Public Property CollageAspectRatio As String
             Get
@@ -15591,6 +15594,7 @@ Namespace ViewModels
             CollageOrderSeed = Nothing
             CollageSizeMode = "Auto"
             CollageAspectRatio = "3:2"
+            CropAspectRatios.SyncChoices(CollageAspectRatioOptions, CollageFixedAspectRatios)
             CollagePortrait = False
             CollageHeight = 1600
             CollageRandomPrintSize = 100
@@ -19488,7 +19492,11 @@ Namespace ViewModels
                                  Next
                              End If
                              If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
-                             If result.ResizeScalePercent > 0 Then
+                             If result.ResizeScalePercent > 0 AndAlso result.CropAspect.Length > 0 Then
+                                 ' Prozent vom zugeschnittenen Bild; aus den Massen der Datei
+                                 ' gerechnet, wuerde der Ausschnitt gestreckt.
+                                 resizeFields.ResizeScalePercent = result.ResizeScalePercent
+                             ElseIf result.ResizeScalePercent > 0 Then
                                  Dim size = ImageProcessor.GetImageSize(source)
                                  If size.Width > 0 AndAlso size.Height > 0 Then
                                      resizeFields.ResizeWidth = Math.Max(1, CInt(Math.Round(size.Width * result.ResizeScalePercent / 100.0)))
@@ -19507,7 +19515,8 @@ Namespace ViewModels
                                                              denoise:=result.Denoise,
                                                              missingSource:=ImageProcessor.MissingSourceMetadata.SaveWithoutMetadata,
                                                              metadataParts:=result.MetadataParts,
-                                                             bitDepth:=result.BitDepth, outcome:=outcome)
+                                                             bitDepth:=result.BitDepth, outcome:=outcome,
+                                                             cropAspect:=result.CropAspect)
                              If saved Then NoteBatchBitDepth(source, result.BitDepth, outcome)
                              If saved Then NoteBatchWhiteBalance(source, transfer)
                              notUpscaled.Note(source, saved, outcome)

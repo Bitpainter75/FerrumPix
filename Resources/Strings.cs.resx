@@ -15982,4 +15982,10 @@
   <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
     <value>Snímky bez vyvážení bílé v kelvinech: {0}. Nehodí se k nim.</value>
   </data>
+  <data name="Zuschneiden_auf_Seitenverh_ltnis_00628675" xml:space="preserve">
+    <value>Oříznout na poměr stran</value>
+  </data>
+  <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
+    <value>Vyřízne ze středu každého obrázku největší odpovídající výřez. Orientace na výšku nebo na šířku se řídí obrázkem.</value>
+  </data>
 </root>

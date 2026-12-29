@@ -3005,6 +3005,45 @@ Namespace ViewModels
             End Set
         End Property
 
+        Private _dialogExportUseCrop As Boolean
+        Private _dialogExportCropAspect As String = ""
+
+        Public Property DialogExportUseCrop As Boolean
+            Get
+                Return _dialogExportUseCrop
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_dialogExportUseCrop, value)
+            End Set
+        End Property
+
+        ''' <summary>Die Verhaeltnisse des Zuschneiderahmens samt den eigenen, jedes einmal: hoch oder quer
+        ''' folgt beim Export dem Bild.</summary>
+        Public ReadOnly Property DialogExportCropAspects As New ObservableCollection(Of String)(
+            CropAspectRatios.WithoutOrientation(CropAspectRatios.FixedNames, Array.Empty(Of String)()))
+
+        Public Property DialogExportCropAspect As String
+            Get
+                Return _dialogExportCropAspect
+            End Get
+            Set(value As String)
+                ' Faellt der gewaehlte Eintrag aus der Liste, meldet das Auswahlfeld Nothing.
+                If String.IsNullOrEmpty(value) Then Return
+                Me.RaiseAndSetIfChanged(_dialogExportCropAspect, value)
+            End Set
+        End Property
+
+        ''' <summary>Fuellt die Liste und stellt die gemerkte Wahl wieder her. Gibt es ein gemerktes eigenes
+        ''' Verhaeltnis nicht mehr, ist der Zuschnitt aus.</summary>
+        Private Sub PrepareDialogExportCrop(settings As AppSettings)
+            DialogExportCropAspect = CropAspectRatios.FixedNames(0)
+            CropAspectRatios.SyncChoices(DialogExportCropAspects, CropAspectRatios.FixedNames)
+            Dim remembered = DialogExportCropAspects.FirstOrDefault(
+                Function(name) CropAspectRatios.AreSame(name, CropAspectRatios.LongSideFirst(settings.ExportToCropAspect)))
+            DialogExportUseCrop = settings.ExportToUseCrop AndAlso remembered IsNot Nothing
+            DialogExportCropAspect = If(remembered, CropAspectRatios.FixedNames(0))
+        End Sub
+
         Public Property DialogExportUseResize As Boolean
             Get
                 Return _dialogExportUseResize
@@ -3119,6 +3158,7 @@ Namespace ViewModels
             DialogExportUseFilter = settings.ExportToUseFilter
             DialogExportUseWatermark = settings.ExportToUseWatermark
             DialogExportUseResize = settings.ExportToUseResize
+            PrepareDialogExportCrop(settings)
             DialogWatermarkKeepSize = settings.ExportToWatermarkKeepSize
             DialogTargetNamePattern = AppSettingsService.Load().LastTargetNamePattern
             FillDialogSaveAsNameChoices("", LocalizationService.T("Name der Quelle"), DialogTargetNamePattern)
@@ -3149,7 +3189,7 @@ Namespace ViewModels
             PersistDialogTargetNamePattern()
             PersistDialogTakeOverOptions()
             AppSettingsService.SaveExportToSections(_dialogExportUseFilter, _dialogExportUseWatermark, _dialogExportUseResize,
-                                                    _dialogWatermarkKeepSize)
+                                                    _dialogWatermarkKeepSize, _dialogExportUseCrop, _dialogExportCropAspect)
 
             ' Nur AKTIVE Sektionen fliessen ins Ergebnis - was der Dialog verbirgt, wirkt auch nicht.
             ' Die automatische Bildverbesserung ist die vierte QUELLE des Filter-Formulars, kein
@@ -3218,6 +3258,7 @@ Namespace ViewModels
                                           Function(pr) String.Equals(pr.Name, DialogSelectedWatermarkPresetName, StringComparison.OrdinalIgnoreCase))),
                                       Nothing),
                 .WatermarkKeepSize = keepWatermarkSize,
+                .CropAspect = If(_dialogExportUseCrop, _dialogExportCropAspect, ""),
                 .ResizeWidth = width,
                 .ResizeHeight = height,
                 .ResizeScalePercent = scalePercent,

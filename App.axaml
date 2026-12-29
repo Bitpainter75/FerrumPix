@@ -16,6 +16,7 @@
         <conv:AllTrueConverter x:Key="AllTrueConverter"/>
         <conv:FilmstripTileWidthConverter x:Key="FilmstripTileWidthConverter"/>
         <conv:TranslateConverter x:Key="TranslateConverter"/>
+        <conv:CropAspectNameConverter x:Key="CropAspectNameConverter"/>
         <conv:RatingThresholdConverter x:Key="RatingThresholdConverter"/>
         <conv:RatingStarGlyphConverter x:Key="RatingStarGlyphConverter"/>
         <conv:BoolToWidthConverter x:Key="BoolToWidthConverter"/>

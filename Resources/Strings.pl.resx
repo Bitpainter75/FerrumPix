@@ -15982,4 +15982,10 @@
   <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
     <value>Zdjęcia bez balansu bieli w kelwinach: {0}. Nie pasuje do nich.</value>
   </data>
+  <data name="Zuschneiden_auf_Seitenverh_ltnis_00628675" xml:space="preserve">
+    <value>Kadruj do proporcji</value>
+  </data>
+  <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
+    <value>Wycina ze środka każdego obrazu największy pasujący fragment. Orientacja pionowa lub pozioma zależy od obrazu.</value>
+  </data>
 </root>

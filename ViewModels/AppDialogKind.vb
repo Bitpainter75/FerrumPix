@@ -154,6 +154,8 @@ Namespace ViewModels
         ''' Ausgabegroesse gleich gross. False (Vorgabe): die Maße gelten fuer das Originalbild und
         ''' schrumpfen mit.</summary>
         Public Property WatermarkKeepSize As Boolean
+        ''' <summary>Zuschnitt auf dieses Seitenverhaeltnis, vor der Groessenaenderung; leer = keiner.</summary>
+        Public Property CropAspect As String = ""
         ''' <summary>0 = Originalmaß. Wie die Bildgrößen-Stapelfunktion über ImageAdjustments.Resize*;
         ''' ist nur EINE Kante gesetzt, gilt sie als längste Kante (siehe ImageProcessor.ApplyResize).</summary>
         Public Property ResizeWidth As Integer

@@ -15960,4 +15960,10 @@
   <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
     <value>{0} Bild(er) ohne den Weißabgleich in Kelvin: er passt nicht zu ihnen.</value>
   </data>
+  <data name="Zuschneiden_auf_Seitenverh_ltnis_00628675" xml:space="preserve">
+    <value>Zuschneiden auf Seitenverhältnis</value>
+  </data>
+  <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
+    <value>Schneidet aus der Mitte jedes Bildes den größten passenden Ausschnitt. Hoch oder quer richtet sich nach dem Bild.</value>
+  </data>
 </root>

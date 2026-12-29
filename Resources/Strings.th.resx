@@ -15986,4 +15986,10 @@
   <data name="0_Bild_er_ohne_den_Wei_abgleich_in_Kelvin_er_pas_2fae939a" xml:space="preserve">
     <value>{0} ภาพไม่ได้ใช้สมดุลแสงขาวแบบเคลวิน เพราะใช้กับภาพเหล่านี้ไม่ได้</value>
   </data>
+  <data name="Zuschneiden_auf_Seitenverh_ltnis_00628675" xml:space="preserve">
+    <value>ครอบตัดตามอัตราส่วนภาพ</value>
+  </data>
+  <data name="Schneidet_aus_der_Mitte_jedes_Bildes_den_gr_ten__3cd47507" xml:space="preserve">
+    <value>ตัดส่วนที่ใหญ่ที่สุดที่พอดีจากกึ่งกลางของแต่ละภาพ แนวตั้งหรือแนวนอนจะเป็นไปตามภาพ</value>
+  </data>
 </root>

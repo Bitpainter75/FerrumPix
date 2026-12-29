@@ -37,7 +37,12 @@
 
 - **Your own aspect ratios for cropping.** Add any ratio, such as 16:10 or 65:24, below the fixed buttons in the editor.
   Each one becomes a button of its own that you can use in the editor and in the viewer, and is still there after a
-  restart. Right-click a button to remove it.
+  restart. Right-click a button to remove it. The collage offers them too.
+
+- **Crop pictures to an aspect ratio during export.** Turn on *Crop to aspect ratio* in the export dialog and choose a
+  ratio, one of your own too. FerrumPix cuts the largest matching section from the center of each picture; portrait
+  pictures stay portrait. Resizing and the watermark apply to the cropped picture. Off by default, your choice is
+  remembered.
 
 - **Sort and group pictures by folder.** With the new sort order *Folders*, the group view shows one block per folder,
   with its name and path. Search results from the whole catalog show at a glance where the pictures are. In a folder,
