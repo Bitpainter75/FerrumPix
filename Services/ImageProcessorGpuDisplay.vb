@@ -123,14 +123,14 @@ Namespace Services
                 End SyncLock
             End Function
 
-            Private _transparentFillArea As SKRectI?
+            Private _transparentFillArea As TransparentEdgeArea?
 
-            ''' <summary>Das Rechteck, aus dem die Stufen am Rand zur Transparenz auffuellen
-            ''' (TransparentEdgeFillArea), einmal je Ausgangsbild gerechnet.</summary>
-            Public Function TransparentFillArea() As SKRectI
-                If IsOpaque() Then Return SKRectI.Empty
+            ''' <summary>Die gedeckte Flaeche, auf der die Stufen am Rand zur Transparenz rechnen
+            ''' (MeasureTransparentEdgeArea), einmal je Ausgangsbild gerechnet.</summary>
+            Public Function TransparentFillArea() As TransparentEdgeArea
+                If IsOpaque() Then Return Nothing
                 SyncLock _toneCellMeansLock
-                    If Not _transparentFillArea.HasValue Then _transparentFillArea = TransparentEdgeFillArea(Bitmap)
+                    If Not _transparentFillArea.HasValue Then _transparentFillArea = MeasureTransparentEdgeArea(Bitmap, TransparentEdgeFillArea(Bitmap))
                     Return _transparentFillArea.Value
                 End SyncLock
             End Function
@@ -814,7 +814,7 @@ Namespace Services
                                                   Optional noiseMask As Func(Of GRContext, SKImage) = Nothing,
                                                   Optional noiseFields As Func(Of NoiseFieldStore) = Nothing,
                                                   Optional haze As DisplayHaze = Nothing,
-                                                  Optional fillArea As SKRectI = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+                                                  Optional fillArea As TransparentEdgeArea = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             reason = ""
             Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             Dim failed As String = Nothing
@@ -828,7 +828,8 @@ Namespace Services
                            End Sub
             ' Fuer die Stufen, die ApplyDetailAdjustmentStagesCore ueber RunSurroundStage fuehrt.
             Dim addSurroundStage = Sub(name As String, gpu As Func(Of GRContext, SKImage, SKSurface))
-                                       addStage(name, If(fillArea.IsEmpty, gpu, OnFilledGpu(gpu, fillArea)))
+                                       addStage(name, If(fillArea.IsEmpty, gpu,
+                                                         OnCropGpu(OnFilledGpu(gpu, fillArea.OnOwnCrop().Bounds), fillArea.Bounds)))
                                    End Sub
             If String.Equals(If(adj.FilterPreset, "").Trim(), "weich", StringComparison.OrdinalIgnoreCase) Then
                 addStage("Filter weich", SoftFocusOnGpu(Clamp(adj.FilterStrength / 100.0F, 0, 1)))
@@ -836,7 +837,9 @@ Namespace Services
             ' Die Klarheit mit den Geraden auf der Karte (ClarityOnGpuWithoutReadback): der Bilddienst
             ' rechnet sie auf dem Prozessor und liest dafuer ein kleines Feld zurueck, das darf der
             ' Renderfaden nicht.
-            If adj.Clarity <> 0 Then addSurroundStage("Klarheit", ClarityOnGpuWithoutReadback(base.Width, base.Height, adj.Clarity / 100.0F))
+            If adj.Clarity <> 0 Then addSurroundStage("Klarheit", ClarityOnGpuWithoutReadback(
+                If(fillArea.IsEmpty, base.Width, fillArea.Bounds.Width), If(fillArea.IsEmpty, base.Height, fillArea.Bounds.Height),
+                adj.Clarity / 100.0F, fillArea.ShortEdge))
             If adj.[Structure] <> 0 Then addSurroundStage("Struktur", StructureOnGpu(adj.[Structure] / 100.0F))
             If Math.Abs(DisplayHazeAmount(adj)) > 0.001F Then
                 If haze Is Nothing Then
@@ -881,8 +884,10 @@ Namespace Services
                         End If
                     End If
                 End If
-                addSurroundStage("Schaerfe", SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
-                                                    adj.SharpenMasking / 100.0F, adj.SharpenMethod, limit, mask))
+                ' Nicht auf dem Ausschnitt: die Maske hat die Groesse des Bilds.
+                Dim sharpen = SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
+                                             adj.SharpenMasking / 100.0F, adj.SharpenMethod, limit, mask)
+                addStage("Schaerfe", If(fillArea.IsEmpty, sharpen, OnFilledGpu(sharpen, fillArea.Bounds)))
             End If
             If adj.TiltShiftAmount > 0 Then
                 addStage("Tilt-Shift", TiltShiftOnGpu(base, adj.TiltShiftAmount / 100.0F, adj.TiltShiftCenterX, adj.TiltShiftCenterY,
@@ -1018,7 +1023,7 @@ Namespace Services
             Dim stages = PerformanceTraceService.Measure("Kartenanzeige: Stufen bauen",
                 Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit, maskOfFrame,
                                               Function() fieldsHolder.Value, haze,
-                                              fillArea:=If(adj.UsesTransparentEdgeModel1(), base.TransparentFillArea(), SKRectI.Empty)))
+                                              fillArea:=If(adj.UsesTransparentEdgeModel1(), base.TransparentFillArea(), Nothing)))
             If stages Is Nothing Then reason = stageReason : Return Nothing
             Dim frame As New DisplayFrame With {
                 .Base = base, .Width = bitmap.Width, .Height = bitmap.Height,

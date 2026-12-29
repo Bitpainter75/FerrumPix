@@ -1180,7 +1180,9 @@ Namespace Services
         ''' Saum. 1 (<see cref="CurrentTransparentEdgeModel"/>): die Stufen rechnen auf einem Bild,
         ''' dessen durchsichtige Stellen mit der Farbe der Umgebung gefuellt sind
         ''' (ImageProcessorTransparentEdge.vb), der Dunst schaetzt nur aus dem, was deckt
-        ''' (ImageProcessorTransparentHaze.vb). Ein deckendes Bild rechnet in beiden Fassungen gleich.
+        ''' (ImageProcessorTransparentHaze.vb). Dunst und Klarheit messen ihre Reichweite dann an
+        ''' der gedeckten Flaeche statt an der Ebene (ImageProcessorTransparentExtent.vb). Ein deckendes Bild rechnet in
+        ''' beiden Fassungen gleich.
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="MixerVersion"/>. Sie wirkt mit
         ''' jedem dieser Regler (<see cref="TransparentEdgeMatters"/>) und wird nur dann gespeichert; als

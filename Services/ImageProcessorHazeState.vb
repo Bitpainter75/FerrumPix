@@ -33,7 +33,7 @@ Namespace Services
             Public AtmG As Double
             Public AtmB As Double
             Public DarkNormalized As Double()
-            Public Radius As Integer
+            Public Radius As Double
             Public Guide As GuidedFilterGuide
         End Class
 
@@ -46,7 +46,7 @@ Namespace Services
             Public ReadOnly Weight As Double()
             Private ReadOnly _weightMean As Double()
 
-            Public Sub New(guide As Double(), width As Integer, height As Integer, radius As Integer, weight As Double())
+            Public Sub New(guide As Double(), width As Integer, height As Integer, radius As Double, weight As Double())
                 Values = guide
                 Me.Weight = weight
                 If weight IsNot Nothing Then _weightMean = BoxMean(weight, width, height, radius)
@@ -59,7 +59,7 @@ Namespace Services
             End Sub
 
             ''' <summary>Das Mittel im Fenster des Filters, mit dem Gewicht der Zellen.</summary>
-            Public Function MeanOf(values As Double(), width As Integer, height As Integer, radius As Integer) As Double()
+            Public Function MeanOf(values As Double(), width As Integer, height As Integer, radius As Double) As Double()
                 Return WeightedBoxMean(values, Weight, _weightMean, width, height, radius)
             End Function
         End Class
@@ -124,7 +124,7 @@ Namespace Services
         ''' <summary>Karte, Schleier und Lichtfaktor (<see cref="AddedHazeMap"/>) als gemerkter Stand.</summary>
         Private Shared Function BuildAddedHazeState(lowR As Double(), lowG As Double(), lowB As Double(), lowOwn As Double(),
                                                     lw As Integer, lh As Integer,
-                                                    Optional coverage As Double() = Nothing) As AddedHazeState
+                                                    Optional coverage As HazeCoverage = Nothing) As AddedHazeState
             Dim veil As Double() = Nothing
             Dim lightFactor As Double
             Dim map = AddedHazeMap(lowR, lowG, lowB, lowOwn, lw, lh, veil, lightFactor, coverage)

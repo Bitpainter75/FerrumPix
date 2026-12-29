@@ -862,7 +862,7 @@ Namespace Services
         ''' die Helligkeit auf ein grobes Raster gemittelt, daraus die glatte Basis ueber
         ''' <see cref="ClarityCoefficients"/>, und der Abstand zur Basis verstaerkt, in den
         ''' Mitteltoenen voll und zu Tiefen und Lichtern auslaufend.</summary>
-        Private Shared Function ApplyClarityDeep(deep As SKBitmap, amount As Single) As SKBitmap
+        Private Shared Function ApplyClarityDeep(deep As SKBitmap, amount As Single, Optional shortEdge As Double = 0) As SKBitmap
             Dim strength = Clamp(amount, -1, 1)
             If Math.Abs(strength) <= 0.001F Then Return Nothing
             Dim gain = If(strength > 0, strength * ClarityPositiveGain, strength)
@@ -870,7 +870,7 @@ Namespace Services
             If source Is Nothing Then Return Nothing
             Dim width = source.Width, height = source.Height
 
-            Dim radius = Math.Max(1.0, Math.Min(width, height) * ClarityRadiusShare)
+            Dim radius = ClarityRadius(width, height, shortEdge)
             Dim factor = Math.Max(1, CInt(Math.Floor(radius / 4.0)))
             Dim smallWidth = (width + factor - 1) \ factor
             Dim smallHeight = (height + factor - 1) \ factor
@@ -894,7 +894,7 @@ Namespace Services
                 End Sub)
 
             Dim coefA As Single() = Nothing, coefB As Single() = Nothing
-            ClarityCoefficients(small, smallWidth, smallHeight, Math.Max(1, CInt(Math.Round(radius / factor))), coefA, coefB)
+            ClarityCoefficients(small, smallWidth, smallHeight, ClarityBoxRadius(radius, factor, shortEdge), coefA, coefB)
 
             Parallel.For(0, height,
                 Sub(y)
@@ -1057,11 +1057,14 @@ Namespace Services
         ''' Die Karte (wo Dunst liegt, wie hell das Dunstlicht ist) entsteht wie in der Vorschau
         ''' aus den Zellmitteln eines 8-Bit-Abbilds: sie ist eine Messung am Bild, und ueber ein
         ''' ganzes Feld gemittelt aendert die Tiefe daran nichts. Tief gerechnet wird, was danach
-        ''' je Bildpunkt geschieht. <paramref name="covered"/> wie bei ApplyHaze.</summary>
+        ''' je Bildpunkt geschieht. <paramref name="area"/> wie bei ApplyHaze.</summary>
         Private Shared Function ApplyHazeDeep(deep As SKBitmap, amount As Single,
-                                              Optional covered As Boolean = False) As SKBitmap
+                                              Optional area As TransparentEdgeArea = Nothing) As SKBitmap
             Dim signed = Clamp(amount, -1, 1)
             If Math.Abs(signed) <= 0.001F Then Return Nothing
+            If Not area.IsEmpty AndAlso Not CoversWholeImage(area.Bounds, deep.Width, deep.Height) Then
+                Return ApplyOnCrop(deep, area.Bounds, Function(crop) ApplyHazeDeep(crop, amount, area.OnOwnCrop()))
+            End If
             Dim strength = Math.Abs(CDbl(signed))
             Dim source = DeepPlanes.Load(deep)
             If source Is Nothing Then Return Nothing
@@ -1070,9 +1073,9 @@ Namespace Services
             Dim lw, lh As Integer
             Dim lowR As Double() = Nothing, lowG As Double() = Nothing, lowB As Double() = Nothing
             Dim lowOwn As Double() = Nothing
-            Dim coverage As Double() = Nothing
-            If covered Then
-                CoveredHazeCellMeans(PlanesToBytes(source, dithered:=True), width * 4, 0, 1, 2, 3, width, height, lw, lh, lowR, lowG, lowB, lowOwn, coverage)
+            Dim coverage As HazeCoverage = Nothing
+            If Not area.IsEmpty Then
+                CoveredHazeCellMeans(PlanesToBytes(source, dithered:=True), width * 4, 0, 1, 2, 3, width, height, area, lw, lh, lowR, lowG, lowB, lowOwn, coverage)
             Else
                 HazeCellMeans(PlanesToBytes(source, dithered:=True), width * 4, 0, 1, 2, 3, width, height, lw, lh, lowR, lowG, lowB, lowOwn)
             End If
