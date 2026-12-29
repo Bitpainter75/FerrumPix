@@ -123,6 +123,18 @@ Namespace Services
                 End SyncLock
             End Function
 
+            Private _transparentFillArea As SKRectI?
+
+            ''' <summary>Das Rechteck, aus dem die Stufen am Rand zur Transparenz auffuellen
+            ''' (TransparentEdgeFillArea), einmal je Ausgangsbild gerechnet.</summary>
+            Public Function TransparentFillArea() As SKRectI
+                If IsOpaque() Then Return SKRectI.Empty
+                SyncLock _toneCellMeansLock
+                    If Not _transparentFillArea.HasValue Then _transparentFillArea = TransparentEdgeFillArea(Bitmap)
+                    Return _transparentFillArea.Value
+                End SyncLock
+            End Function
+
             Protected Overrides Sub Release()
                 Bitmap?.Dispose()
                 Bitmap = Nothing
@@ -590,7 +602,7 @@ Namespace Services
                 "FilterPreset,FilterStrength,LutPath,LutStrength")
             add(DisplayFieldStage,
                 "Clarity,Structure,Haze,HazeModel,Grain,GrainSize,GrainFrequency,GrainColor,GrainModel," &
-                "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenNoiseThresholdModel,SharpenDeconvolutionModel,SharpnessAtOutputScale," &
+                "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenNoiseThresholdModel,SharpenDeconvolutionModel,SharpnessAtOutputScale,TransparentEdgeModel," &
                 "NoiseReduction,NoiseReductionMethod,NoiseReductionDetail,Blur,Glow,AddNoise," &
                 "Vignette,VignetteTransition,VignetteRoundness,VignetteFeather,VignetteCenterX,VignetteCenterY,VignetteStyle," &
                 "TiltShiftAmount,TiltShiftCenterX,TiltShiftCenterY,TiltShiftAngle,TiltShiftFocus,TiltShiftTransition," &
@@ -793,13 +805,16 @@ Namespace Services
         ''' RenderDisplayFrame daraus baut; ohne sie kann der Weg die Fassung 1 nicht.
         ''' <paramref name="noiseFields"/>: die Rauschfelder des Kontexts, in dem der Rahmen gerechnet
         ''' wird; die des Bilddiensts gelten dort nicht. <paramref name="haze"/>: der Dunst, den der
-        ''' Rahmenbau danach schaetzt (PrepareDisplayHaze).</summary>
+        ''' Rahmenbau danach schaetzt (PrepareDisplayHaze). <paramref name="fillArea"/>: nicht leer,
+        ''' wenn das Ausgangsbild Transparenz und das Rezept die Fassung 1 der Raender hat
+        ''' (ImageProcessorTransparentEdge.vb).</summary>
         Friend Shared Function BuildDisplayStages(base As SKBitmap, adj As ImageAdjustments, outputScale As Double,
                                                   ByRef reason As String,
                                                   Optional noiseLimit As Single? = Nothing,
                                                   Optional noiseMask As Func(Of GRContext, SKImage) = Nothing,
                                                   Optional noiseFields As Func(Of NoiseFieldStore) = Nothing,
-                                                  Optional haze As DisplayHaze = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+                                                  Optional haze As DisplayHaze = Nothing,
+                                                  Optional fillArea As SKRectI = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             reason = ""
             Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             Dim failed As String = Nothing
@@ -811,14 +826,18 @@ Namespace Services
                                    stages.Add((name, gpu))
                                End If
                            End Sub
+            ' Fuer die Stufen, die ApplyDetailAdjustmentStagesCore ueber RunSurroundStage fuehrt.
+            Dim addSurroundStage = Sub(name As String, gpu As Func(Of GRContext, SKImage, SKSurface))
+                                       addStage(name, If(fillArea.IsEmpty, gpu, OnFilledGpu(gpu, fillArea)))
+                                   End Sub
             If String.Equals(If(adj.FilterPreset, "").Trim(), "weich", StringComparison.OrdinalIgnoreCase) Then
                 addStage("Filter weich", SoftFocusOnGpu(Clamp(adj.FilterStrength / 100.0F, 0, 1)))
             End If
             ' Die Klarheit mit den Geraden auf der Karte (ClarityOnGpuWithoutReadback): der Bilddienst
             ' rechnet sie auf dem Prozessor und liest dafuer ein kleines Feld zurueck, das darf der
             ' Renderfaden nicht.
-            If adj.Clarity <> 0 Then addStage("Klarheit", ClarityOnGpuWithoutReadback(base.Width, base.Height, adj.Clarity / 100.0F))
-            If adj.[Structure] <> 0 Then addStage("Struktur", StructureOnGpu(adj.[Structure] / 100.0F))
+            If adj.Clarity <> 0 Then addSurroundStage("Klarheit", ClarityOnGpuWithoutReadback(base.Width, base.Height, adj.Clarity / 100.0F))
+            If adj.[Structure] <> 0 Then addSurroundStage("Struktur", StructureOnGpu(adj.[Structure] / 100.0F))
             If Math.Abs(DisplayHazeAmount(adj)) > 0.001F Then
                 If haze Is Nothing Then
                     If failed Is Nothing Then failed = "Dunst: Schaetzung fehlt"
@@ -830,9 +849,9 @@ Namespace Services
             End If
             If adj.NoiseReduction > 0 Then
                 If adj.NoiseReductionMethod = NoiseReductionMethod.Median Then
-                    addStage("Rauschen (Median)", MedianOnGpu(base, adj.NoiseReduction / 100.0F))
+                    addSurroundStage("Rauschen (Median)", MedianOnGpu(base, adj.NoiseReduction / 100.0F))
                 ElseIf adj.NoiseReductionMethod = NoiseReductionMethod.Guided Then
-                    addStage("Rauschen (Fuehrung)", GuidedNoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F,
+                    addSurroundStage("Rauschen (Fuehrung)", GuidedNoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F,
                                                                              adaptive:=False, multiScale:=False))
                 Else
                     addStage("Rauschen", NoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F))
@@ -862,7 +881,7 @@ Namespace Services
                         End If
                     End If
                 End If
-                addStage("Schaerfe", SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
+                addSurroundStage("Schaerfe", SharpnessOnGpu(sharpAmount, adj.SharpenRadius / 100.0F, adj.SharpenDetail / 100.0F,
                                                     adj.SharpenMasking / 100.0F, adj.SharpenMethod, limit, mask))
             End If
             If adj.TiltShiftAmount > 0 Then
@@ -1000,7 +1019,8 @@ Namespace Services
             Dim haze As New DisplayHaze()
             Dim stages = PerformanceTraceService.Measure("Kartenanzeige: Stufen bauen",
                 Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit, maskOfFrame,
-                                              Function() fieldsHolder.Value, haze))
+                                              Function() fieldsHolder.Value, haze,
+                                              fillArea:=If(adj.UsesTransparentEdgeModel1(), base.TransparentFillArea(), SKRectI.Empty)))
             If stages Is Nothing Then reason = stageReason : Return Nothing
             Dim frame As New DisplayFrame With {
                 .Base = base, .Width = bitmap.Width, .Height = bitmap.Height,

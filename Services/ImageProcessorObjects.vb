@@ -1256,6 +1256,8 @@ Namespace Services
         Private Shared Function ObjectAdjustmentsReadSurroundings(objectAdj As ImageAdjustments) As Boolean
             If objectAdj Is Nothing Then Return False
             If Not LayerAdjustmentsAreCropSafe(objectAdj) Then Return True
+            ' Ein Objekt hat fast immer durchsichtige Raender, und das Auffuellen dort liest die ganze Ebene.
+            If objectAdj.UsesTransparentEdgeModel1() Then Return True
             Return objectAdj.ReadsImageStatistics()
         End Function
 

@@ -550,11 +550,13 @@ Namespace Services
         End Function
 
         Private Shared Function GuidedNoiseReductionPlanes(source As DeepPlanes, amount As Single, detail As Single,
-                                                           adaptive As Boolean, dithered As Boolean) As DeepPlanes
+                                                           adaptive As Boolean, dithered As Boolean,
+                                                           Optional coverage As DeepPlanes = Nothing) As DeepPlanes
             Dim w = source.Width, h = source.Height
             Dim epsTable As Single() = Nothing
             If adaptive Then
-                Dim profile = EstimateNoiseProfile(PlanesToBytes(source, dithered), w * 4, 0, 1, 2, 3, w, h)
+                Dim coverBytes = If(coverage?.A Is Nothing, Nothing, PlanesToBytes(coverage, False))
+                Dim profile = EstimateNoiseProfile(PlanesToBytes(source, dithered), w * 4, 0, 1, 2, 3, w, h, coverBytes, w * 4)
                 If profile IsNot Nothing Then epsTable = AdaptiveNoiseEpsilonTable(profile, amount)
             End If
             If epsTable Is Nothing Then
@@ -758,21 +760,24 @@ Namespace Services
 
         ''' <summary>Der angepasste Fuehrungsfilter ueber mehrere Stufen auf dem tiefen Bild, wie
         ''' <see cref="ApplyMultiScaleGuidedNoiseReduction"/>: dieselbe Pyramide, dieselben Gewichte.</summary>
-        Private Shared Function ApplyMultiScaleGuidedNoiseReductionDeep(deep As SKBitmap, amount As Single, detail As Single) As SKBitmap
+        Private Shared Function ApplyMultiScaleGuidedNoiseReductionDeep(deep As SKBitmap, amount As Single, detail As Single,
+                                                                        Optional coverage As SKBitmap = Nothing) As SKBitmap
             Dim first = DeepPlanes.Load(deep)
             If first Is Nothing Then Return Nothing
             Dim pyramid = New List(Of DeepPlanes) From {first}
+            Dim covers = New List(Of DeepPlanes) From {If(coverage Is Nothing, Nothing, DeepPlanes.Load(coverage))}
             For level = 1 To MultiScaleGuidedLevels
                 Dim previous = pyramid(level - 1)
                 If Math.Min(previous.Width, previous.Height) < 2 * MultiScaleGuidedMinEdge Then Exit For
                 pyramid.Add(DownsampleHalfPlanes(previous))
+                covers.Add(If(covers(level - 1) Is Nothing, Nothing, DownsampleHalfPlanes(covers(level - 1))))
             Next
             Dim denoised As DeepPlanes = Nothing
             For level = pyramid.Count - 1 To 0 Step -1
                 Dim input = pyramid(level)
                 If denoised IsNot Nothing Then input = AddCoarseCorrectionPlanes(input, denoised, pyramid(level + 1))
                 denoised = GuidedNoiseReductionPlanes(input, If(level = 0, amount, amount * MultiScaleCoarseWeight),
-                                                      detail, adaptive:=True, dithered:=level = 0)
+                                                      detail, adaptive:=True, dithered:=level = 0, coverage:=covers(level))
             Next
             Return denoised.ToBitmap()
         End Function

@@ -767,6 +767,8 @@ Namespace Services
             look.ToneRestoreVersion = If(look.ToneRestoreMatters(), CurrentToneRestoreVersion, 0)
             ' Ebenso die Fassung des Farbmischers.
             look.MixerVersion = If(look.MixerMatters(), CurrentMixerVersion, 0)
+            ' Ebenso die Fassung der Raender zur Transparenz.
+            look.TransparentEdgeModel = If(look.TransparentEdgeMatters(), CurrentTransparentEdgeModel, 0)
             look.FilterPreset = name.Trim()
             look.FilterStrength = CSng(Math.Max(0, Math.Min(100, strengthPercent)))
             Return look
@@ -1172,6 +1174,50 @@ Namespace Services
         Public Function UsesExposureShapeVersion1() As Boolean
             Return ExposureShapeVersion >= 1 AndAlso ChainExposure() <> 0.0F AndAlso
                    Not ChainExposureInRawStage() AndAlso Not SourceFromRawStage AndAlso Brightness = 0.0F
+        End Function
+
+        ''' <summary>Fassung der Raender zur Transparenz, eine fuer alle Stufen, die ihre Nachbarn lesen:
+        ''' Klarheit, Struktur, Schaerfe (jedes Verfahren), Rauschminderung (Median und beide
+        ''' Fuehrungsfilter) und grobe Farbflecken. 0 gilt fuer jedes Rezept ohne das Feld:
+        ''' durchsichtige Nachbarn zaehlen als Schwarz, am Rand eines freigestellten Motivs entsteht ein
+        ''' Saum. 1 (<see cref="CurrentTransparentEdgeModel"/>): die Stufen rechnen auf einem Bild,
+        ''' dessen durchsichtige Stellen mit der Farbe der Umgebung gefuellt sind
+        ''' (ImageProcessorTransparentEdge.vb). Ein deckendes Bild rechnet in beiden Fassungen gleich.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="MixerVersion"/>. Sie wirkt mit
+        ''' jedem dieser Regler (<see cref="TransparentEdgeMatters"/>) und wird nur dann gespeichert; als
+        ''' Feld steht sie beim Eintrag Klarheit (AdjustmentEntries) und wandert mit jedem von ihnen.
+        ''' Allein zaehlt das Feld nie als Bearbeitung.</summary>
+        Public Property TransparentEdgeModel As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="TransparentEdgeModel"/>).</summary>
+        Public Const CurrentTransparentEdgeModel As Integer = 1
+
+        ''' <summary>Wirkt die Fassung der Raender zur Transparenz in diesem Rezept?</summary>
+        Public Function TransparentEdgeMatters() As Boolean
+            Return Clarity <> 0.0F OrElse [Structure] <> 0.0F OrElse Sharpness > 0.0F OrElse FarbrauschGrob > 0.0F OrElse
+                   (NoiseReduction > 0.0F AndAlso NoiseReductionMethod <> NoiseReductionMethod.Gaussian)
+        End Function
+
+        ''' <summary>Die Fassung der Raender fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
+        ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="MixerVersionOnOpen"/>.</summary>
+        Public Shared Function TransparentEdgeModelOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.TransparentEdgeMatters() Then Return loaded.TransparentEdgeModel
+            Return CurrentTransparentEdgeModel
+        End Function
+
+        ''' <summary>Setzt <paramref name="look"/> einen Regler, an dem die Fassung der Raender haengt,
+        ''' anders als <paramref name="neutral"/>?</summary>
+        Public Shared Function SetsTransparentEdgeSlider(look As ImageAdjustments, neutral As ImageAdjustments) As Boolean
+            If look Is Nothing Then Return False
+            If neutral Is Nothing Then Return look.TransparentEdgeMatters()
+            Return look.Clarity <> neutral.Clarity OrElse look.[Structure] <> neutral.[Structure] OrElse
+                   look.Sharpness <> neutral.Sharpness OrElse look.FarbrauschGrob <> neutral.FarbrauschGrob OrElse
+                   look.NoiseReduction <> neutral.NoiseReduction
+        End Function
+
+        ''' <summary>Rechnen die Stufen dieses Rezepts an Raendern zur Transparenz in der Fassung 1?</summary>
+        Public Function UsesTransparentEdgeModel1() As Boolean
+            Return TransparentEdgeModel >= 1 AndAlso TransparentEdgeMatters()
         End Function
 
         ''' <summary>Fassung des Farbmischers (HSL-Baender). 0 ist der Weg bis 0.9.97 und gilt fuer jedes
@@ -2879,6 +2925,8 @@ Namespace Services
             ' die Leuchtdichte bleibt. Mit 0 in den Einstellungen bleibt auch die Fassung 0; der Regler
             ' im Editor setzt sie dann beim Aufziehen.
             values.ColorNoiseModel = ColorNoiseModelAfter(0, 0, values.ColorNoiseReduction)
+            ' Ebenso Schaerfe und Rauschminderung an Raendern zur Transparenz (TransparentEdgeModel).
+            values.TransparentEdgeModel = If(values.TransparentEdgeMatters(), CurrentTransparentEdgeModel, 0)
             ' Die Rauschschwelle der Unschaerfemaske steht bei jeder RAW ohne Rezept, auch wenn die
             ' Schaerfe in den Einstellungen auf 0 steht: wer sie im Editor aufzieht, bekommt den
             ' neuen Stand. Ein gespeichertes Rezept ohne das Feld schaerft wie zuvor.
@@ -3014,6 +3062,7 @@ Namespace Services
                 If p.Name = NameOf(ExposureShapeVersion) Then Continue For
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 If p.Name = NameOf(MixerVersion) Then Continue For
+                If p.Name = NameOf(TransparentEdgeModel) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
                 If p.Name = NameOf(SharpenNoiseThresholdModel) Then Continue For
                 Dim value = p.GetValue(look)
@@ -3056,6 +3105,9 @@ Namespace Services
             ' Ebenso die Fassung des Farbmischers, mit jedem Band.
             If SetsMixerSlider(look, neutral) Then MixerVersion = MixerVersionOnOpen(look)
             If Not MixerMatters() Then MixerVersion = 0
+            ' Ebenso die Fassung der Raender zur Transparenz, mit jedem Regler, an dem sie haengt.
+            If SetsTransparentEdgeSlider(look, neutral) Then TransparentEdgeModel = TransparentEdgeModelOnOpen(look)
+            If Not TransparentEdgeMatters() Then TransparentEdgeModel = 0
             ' Setzt der Look den Dunst, bringt er seine Fassung mit; eine Fassung 0 des Looks waere
             ' sonst als Neutralwert uebergangen und der Dunst rechnete in der Fassung des Ziels.
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
@@ -3120,7 +3172,8 @@ Namespace Services
         ''' Betroffen sind die Fassungen, die mit einem Regler wandern und in der Kette einer Ebene
         ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, Buntheit abgesenkter Lichter,
         ''' gehobene Tiefen, Mitteltoene, Weiss, Restore der Tonstufe, Farbrauschminderung, Dunst, Korn,
-        ''' Zurueckrechnen und die Rauschschwelle der Schaerfe. Den Drehpunkt des Kontrasts
+        ''' Zurueckrechnen, die Raender zur Transparenz und die Rauschschwelle der Schaerfe. Den
+        ''' Drehpunkt des Kontrasts
         ''' (<see cref="ContrastPivotInSource"/>) reicht der Aufrufer dazu herein; die Tonfassung
         ''' wirkt in einer Ebene nicht, weil sie keine Belichtung in der RAW-Stufe hat, und folgt nur
         ''' mit. Die Fassungen der Entwicklung
@@ -3145,6 +3198,7 @@ Namespace Services
             GrainModel = If(Grain > 0, If(GrainModelOfImage(image), CurrentGrainModel), 0)
             SharpenDeconvolutionModel = If(SharpenMethod = SharpenMethod.Deconvolution,
                                            If(SharpenDeconvolutionModelOfImage(image), CurrentSharpenDeconvolutionModel), 0)
+            TransparentEdgeModel = If(TransparentEdgeMatters(), If(TransparentEdgeModelOfImage(image), CurrentTransparentEdgeModel), 0)
             SharpenNoiseThreshold = If(Sharpness > 0, image.SharpenNoiseThreshold, 0)
             ' Die Fassung der Schwelle kommt mit ihr aus dem Grundrezept.
             SharpenNoiseThresholdModel = If(SharpenNoiseThreshold > 0, image.SharpenNoiseThresholdModel, 0)
@@ -3266,6 +3320,11 @@ Namespace Services
         ''' <summary>Fassung des Farbmischers von Bild und Maskenebenen.</summary>
         Public Shared Function MixerVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.MixerMatters(), Function(a) a.MixerVersion)
+        End Function
+
+        ''' <summary>Fassung der Raender zur Transparenz von Bild und Maskenebenen.</summary>
+        Public Shared Function TransparentEdgeModelOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.TransparentEdgeMatters(), Function(a) a.TransparentEdgeModel)
         End Function
 
         ''' <summary>Fassung der Farbrauschminderung von Bild und Maskenebenen.</summary>
@@ -3634,6 +3693,8 @@ Namespace Services
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
                 ' Ebenso die Fassung des Farbmischers; mit ihr zaehlen seine Baender.
                 If p.Name = NameOf(MixerVersion) Then Continue For
+                ' Ebenso die Fassung der Raender zur Transparenz; mit ihr zaehlen ihre Regler.
+                If p.Name = NameOf(TransparentEdgeModel) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
@@ -3746,6 +3807,8 @@ Namespace Services
             ' eine RAW mit gespeichertem Rezept der Fassung 0 gegen die Startwerte der Fassung 1 so
             ' wenig wie umgekehrt.
             own.ColorNoiseModel = reference.ColorNoiseModel
+            ' Ebenso die Fassung der Raender zur Transparenz (TransparentEdgeModel).
+            own.TransparentEdgeModel = reference.TransparentEdgeModel
             ' Die Fassung des Zurueckrechnens zaehlt nur mit dem Zurueckrechnen; dort ist sie Teil
             ' der Wahl des Verfahrens (SharpenDeconvolutionModel).
             If own.SharpenMethod <> SharpenMethod.Deconvolution Then own.SharpenDeconvolutionModel = 0
@@ -3915,6 +3978,7 @@ Namespace Services
                 .ExposureShapeVersion = ExposureShapeVersion,
                 .ToneRestoreVersion = ToneRestoreVersion,
                 .MixerVersion = MixerVersion,
+                .TransparentEdgeModel = TransparentEdgeModel,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],
                 .Glow = Glow,
