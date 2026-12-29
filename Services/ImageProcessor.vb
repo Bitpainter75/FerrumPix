@@ -1850,6 +1850,7 @@ Namespace Services
                 .ModelDenoiseMethod = adj.ModelDenoiseMethod(),
                 .ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion,
                 .HighlightColorVersion = adj.HighlightColorVersion,
+                .CameraVignettingVersion = adj.CameraVignettingVersion,
                 .CameraProfile = adj.CameraProfile,
                 .CameraProfileName = adj.CameraProfileName,
                 .CameraProfileDigest = adj.CameraProfileDigest,

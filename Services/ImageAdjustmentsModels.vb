@@ -2190,6 +2190,26 @@ Namespace Services
             Return CurrentHighlightColorVersion
         End Function
 
+        ''' <summary>Fassung des Randabfalls aus den Kameradaten einer CR3 (CanonLensCurve). Fuer jede
+        ''' Datei ohne solche Kennlinie bedeutungslos und dort immer 0.
+        '''
+        ''' 0 rechnet ohne sie und gilt fuer jedes Rezept ohne das Feld. 1: kennt das Profil des
+        ''' Objektivs keinen Randabfall oder gibt es keines, gilt die Kennlinie der Kamera.
+        '''
+        ''' Wer welche Fassung bekommt, dass sie der Datei gehoert und wie sie durch die Decode-Wege
+        ''' reist: wie bei <see cref="HighlightColorVersion"/>
+        ''' (LensDataService.Wahl.CameraVignettingVersion).</summary>
+        Public Property CameraVignettingVersion As Integer = 0
+        ''' <summary>Die Fassung, die eine CR3 mit Kennlinie ohne Rezept und jedes neue Rezept einer
+        ''' solchen Datei bekommt (siehe <see cref="CameraVignettingVersion"/>).</summary>
+        Public Const CurrentCameraVignettingVersion As Integer = 1
+
+        ''' <summary>Die Fassung des Randabfalls fuer ein NEUES Rezept dieser Datei: mit Kennlinie in
+        ''' den Kameradaten die aktuelle, sonst 0.</summary>
+        Public Shared Function CameraVignettingVersionForNewRecipe(path As String) As Integer
+            Return If(CanonLensCurve.IsPresent(path), CurrentCameraVignettingVersion, 0)
+        End Function
+
         ''' <summary>Das Kameraprofil (DCP) der RAW-Stufe: Pfad unter dem Profilordner mit "/"
         ''' getrennt (CameraProfileLibrary), leer fuer Standard. Ein Rezept ohne das Feld ist Standard
         ''' und rechnet bitgleich wie vorher.
@@ -2788,7 +2808,7 @@ Namespace Services
         Private Shared ReadOnly StructuralPropertyNames As New HashSet(Of String)(StringComparer.Ordinal) From {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
-            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion",
+            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion",
             "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
@@ -2926,6 +2946,8 @@ Namespace Services
             ' Die Farbe heller Flaechen in der aktuellen Fassung (HighlightColorVersion); ein Rezept
             ' ohne das Feld rechnet in der Fassung 0 weiter.
             values.HighlightColorVersion = CurrentHighlightColorVersion
+            ' Der Randabfall aus den Kameradaten, nur bei einer CR3 mit Kennlinie (CameraVignettingVersion).
+            values.CameraVignettingVersion = CameraVignettingVersionForNewRecipe(path)
             ' Die Fassung einer CHDK-DNG oder Telefon-DNG steht im Rezept, weil sie den Decode aendert; bei jeder
             ' anderen Datei bleibt das Feld 0 und wird nicht geschrieben.
             If Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.HasDevelopmentVersion(path) Then
@@ -3785,7 +3807,7 @@ Namespace Services
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure", "BakedOperationsApplied",
-            "ChdkDevelopmentVersion", "HighlightColorVersion", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
+            "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "SelectionScopeEnabled", "HasActiveSelection", "ActiveSelectionIsMask",
             "SelectionXPercent", "SelectionYPercent", "SelectionWidthPercent", "SelectionHeightPercent",
             "SelectionShapeMode", "SelectionShapePointsX", "SelectionShapePointsY",
@@ -3972,6 +3994,7 @@ Namespace Services
                 .RawCameraAspectCrop = RawCameraAspectCrop,
                 .ChdkDevelopmentVersion = ChdkDevelopmentVersion,
                 .HighlightColorVersion = HighlightColorVersion,
+                .CameraVignettingVersion = CameraVignettingVersion,
                 .CameraProfile = CameraProfile,
                 .CameraProfileName = CameraProfileName,
                 .CameraProfileDigest = CameraProfileDigest,

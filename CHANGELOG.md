@@ -62,6 +62,10 @@
 - **More lens profiles.** Corrections for the Leica Summilux-M 1:1.4/35 Asph. and the Canon EF 70-200mm f/4L IS USM
   with the 1.4x extender.
 
+- **Brighter corners for new Canon lenses.** RAW files from the EOS R5 Mark II, R6 Mark III, R8 Mark II and R50 V say how
+  much light the lens loses towards the corners. FerrumPix now uses this when it has no such data for the lens itself,
+  for example for the RF 14mm F1.4, RF 50mm F1.4 or RF 20-50mm F4. Edits you have already saved keep their look.
+
 - **Very old edits can look slightly different.** For edits made with versions before 0.9.95, FerrumPix now uses newer
   calculations for added haze, grain, the white balance of RAW files, film negatives, the shadows of light sources, and
   highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which

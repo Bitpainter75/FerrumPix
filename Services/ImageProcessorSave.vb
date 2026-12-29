@@ -953,7 +953,8 @@ Namespace Services
                             ' Ohne Rezept die Fassung, in der eben entwickelt wurde (ohne Wahl: die aktuelle);
                             ' ein leeres Rezept truege 0 und entwickelte eine Telefon-DNG auf dem alten Weg.
                             Dim withDenoise = If(adj, New ImageAdjustments() With {
-                                .ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(sourcePath)}).Clone()
+                                .ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(sourcePath),
+                                .CameraVignettingVersion = ImageAdjustments.CameraVignettingVersionForNewRecipe(sourcePath)}).Clone()
                             withDenoise.EnableModelDenoise(CSng(strength.Value), method)
                             If RawDecodeService.PrepareModelDenoise(sourcePath, cancel, withDenoise.ModelDenoiseMethod()) Then
                                 batchRawDenoised = True
