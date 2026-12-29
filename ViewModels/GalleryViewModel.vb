@@ -16122,6 +16122,12 @@ Namespace ViewModels
         ''' lesen laesst. Der Stapel laesst das Bild dann aus und nennt es am Ende
         ''' (<see cref="NoteBatchUnreadable"/>), statt es still ohne die Bearbeitung auszugeben.</summary>
         Private Shared Function BatchBaseAdjustments(sourcePath As String) As ImageAdjustments
+            Return BatchBaseAdjustmentsFor(sourcePath, BatchDevelopsRaw(sourcePath))
+        End Function
+
+        ''' <summary>Wie <see cref="BatchBaseAdjustments"/>, wenn der Auftrag selbst entscheidet, ob
+        ''' entwickelt wird (<see cref="BatchDevelopsRawFor"/>).</summary>
+        Private Shared Function BatchBaseAdjustmentsFor(sourcePath As String, developsRaw As Boolean) As ImageAdjustments
             Dim source = BatchRecipeSource(sourcePath)
             Dim recipe As ImageAdjustments = Nothing
             Select Case RawSidecarService.ReadRecipeBeside(source, recipe)
@@ -16131,15 +16137,19 @@ Namespace ViewModels
                     NoteBatchUnreadable(source)
                     Return Nothing
             End Select
-            Return BatchStartAdjustments(sourcePath)
+            Return BatchStartAdjustmentsFor(sourcePath, developsRaw)
         End Function
 
         ''' <summary>Die Startwerte einer Quelle ohne Bearbeitung im Stapel.</summary>
         Private Shared Function BatchStartAdjustments(sourcePath As String) As ImageAdjustments
+            Return BatchStartAdjustmentsFor(sourcePath, BatchDevelopsRaw(sourcePath))
+        End Function
+
+        Private Shared Function BatchStartAdjustmentsFor(sourcePath As String, developsRaw As Boolean) As ImageAdjustments
             ' Eine RAW ohne Rezept kommt mit denselben Startwerten aus dem Stapel wie aus dem Editor -
             ' aber nur, wenn der Stapel sie auch ENTWICKELT. Die eingebettete Vorschau hat die Kamera
             ' schon entrauscht.
-            If RawPreviewService.IsSupportedRaw(sourcePath) AndAlso BatchDevelopsRaw(sourcePath) Then
+            If RawPreviewService.IsSupportedRaw(sourcePath) AndAlso developsRaw Then
                 Return ImageAdjustments.ForUneditedRaw(sourcePath)
             End If
             Return New ImageAdjustments()
@@ -16186,8 +16196,9 @@ Namespace ViewModels
         ''' im Dialog: das Bild nach der Drehung der Kamera, mit der Geometrie seines Rezepts, aber
         ''' ohne dessen Groessenschritt, denn den ersetzt der Stapel (<see cref="SetBatchResizeStep"/>).
         ''' (0, 0), wenn nichts zu haben ist.</summary>
-        Friend Shared Function BatchResizeBaseSize(sourcePath As String) As (Width As Integer, Height As Integer)
-            Dim size = ImageProcessor.GetOrientedImageSize(sourcePath, developRaw:=BatchDevelopsRaw(sourcePath))
+        ''' <param name="denoises">Der Lauf entrauscht: dann wird die RAW in jedem Fall entwickelt.</param>
+        Friend Shared Function BatchResizeBaseSize(sourcePath As String, denoises As Boolean) As (Width As Integer, Height As Integer)
+            Dim size = ImageProcessor.GetOrientedImageSize(sourcePath, developRaw:=denoises OrElse BatchDevelopsRaw(sourcePath))
             If size.Width <= 0 OrElse size.Height <= 0 Then Return (0, 0)
             Dim recipe As ImageAdjustments = Nothing
             If RawSidecarService.ReadRecipeBeside(sourcePath, recipe) <> RawSidecarService.SidecarReadResult.Read OrElse
@@ -16210,6 +16221,21 @@ Namespace ViewModels
             ' Ohne brauchbare Vorschau (viele DNG aus Telefonen, winzige bei manchen Kameras) gibt es
             ' nichts zum Ausweichen: es kaeme sonst gar kein Bild oder ein briefmarkengrosses heraus.
             Return Not ImageProcessor.HasUndevelopedSource(sourcePath)
+        End Function
+
+        ''' <summary>Wie <see cref="BatchDevelopsRaw"/>, dazu der Auftrag selbst: was erst in der RAW-Stufe
+        ''' wirkt, entwickelt die RAW auch bei ausgeschalteter Einstellung. Auf der eingebetteten Vorschau
+        ''' bliebe es ohne Wirkung und ohne Meldung. Das sind das Entrauschen mit Modell (auch bei der
+        ''' Automatik, die ein sauberes Bild auslaesst: gemessen wird am entwickelten Bild, und die Dateien
+        ''' eines Laufs sollen gleich aussehen) und ein Kameraprofil aus der Vorlage, das es fuer die
+        ''' Kamera des Bildes gibt.</summary>
+        ''' <param name="look">Die Vorlage des Laufs, Nothing ohne.</param>
+        Private Shared Function BatchDevelopsRawFor(sourcePath As String, denoise As DenoiseModelService.DenoiseRequest,
+                                                    Optional look As ImageAdjustments = Nothing) As Boolean
+            If denoise IsNot Nothing OrElse BatchDevelopsRaw(sourcePath) Then Return True
+            If look Is Nothing OrElse Not look.CameraProfileKnown OrElse String.IsNullOrWhiteSpace(look.CameraProfile) Then Return False
+            ' Nur ein Profil, das es fuer diese Kamera gibt: fehlt es, haette das Entwickeln keinen Anlass.
+            Return New ImageAdjustments().ApplyTransferredCameraProfileFrom(look, sourcePath) = ImageAdjustments.CameraProfileTransfer.Transferred
         End Function
 
         ''' <summary>Was Exportieren und Stapel-Konvertieren auslassen: Video und SVG. Die Bilder aus
@@ -17026,10 +17052,11 @@ Namespace ViewModels
             Dim writer = Function(source As String, target As String)
                              ' Rezept als Grundlage, der Look kommt oben drauf - und zwar nur mit
                              ' den Reglern, die er wirklich setzt (siehe MergeNonDefault...).
-                             Dim adj = BatchBaseAdjustments(source)
+                             Dim developsRaw = BatchDevelopsRawFor(source, result.Denoise, adjustmentsTemplate)
+                             Dim adj = BatchBaseAdjustmentsFor(source, developsRaw)
                              If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                             Dim transfer = AdjustmentTransfer.Overlay(adj, adjustmentsTemplate, source, BatchDevelopsRaw(source))
+                             Dim transfer = AdjustmentTransfer.Overlay(adj, adjustmentsTemplate, source, developsRaw)
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              ' Der Rahmen einer Anpassungsvorlage ersetzt den des Rezepts.
                              adj.ApplyTransferredFrameFrom(adjustmentsTemplate)
@@ -17037,13 +17064,13 @@ Namespace ViewModels
                              ' Graufarbausgleich einmal an diesem Bild, nicht der des Quellbilds.
                              adj.ForgetTransferredNegativeGrayBalance(adjustmentsTemplate)
                              ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
-                             If isAutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
+                             If isAutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=developsRaw, previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
                              ' Das Entrauschen misst bei der Automatik JE BILD, und zwar erst im
                              ' Speicherweg am frisch entwickelten Bild - hier gibt es noch keine Pixel.
                              ' Fehlende Quelle: siehe ResizeImageItemsCoreAsync.
                              Dim outcome As New ImageProcessor.SaveOutcome()
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, preserveMetadata,
-                                                             developRaw:=BatchDevelopsRaw(source),
+                                                             developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,
                                                              copyrightText:=result.Copyright,
                                                              cancel:=cancel,
@@ -19504,10 +19531,11 @@ Namespace ViewModels
                              ' Wie beim Filter: Rezept als Grundlage, die Export-Vorlage darueber.
                              ' Groesse und Objekte gehoeren dem Export und werden gesetzt statt
                              ' zusammengefuehrt.
-                             Dim adj = BatchBaseAdjustments(source)
+                             Dim developsRaw = BatchDevelopsRawFor(source, result.Denoise, template)
+                             Dim adj = BatchBaseAdjustmentsFor(source, developsRaw)
                              If adj Is Nothing Then Return False
                              Dim whiteBalanceUntouched = CaptureWhiteBalanceService.IsWhiteBalanceUntouched(adj)
-                             Dim transfer = AdjustmentTransfer.Overlay(adj, template, source, BatchDevelopsRaw(source))
+                             Dim transfer = AdjustmentTransfer.Overlay(adj, template, source, developsRaw)
                              CaptureWhiteBalanceService.LiftModelAfterWhiteBalanceTransfer(adj, VariantKey.FileOf(source), whiteBalanceUntouched)
                              Dim resizeFields = GeometryOperation.CloneGeometryAdjustments("resize", template)
                              ' Gehoert zur GROESSE und wird deshalb gesetzt wie die Felder darueber,
@@ -19526,7 +19554,7 @@ Namespace ViewModels
                                      If item IsNot Nothing AndAlso Not ImageAdjustments.IsFrameAnnotation(item) Then adj.Annotations.Add(item.Clone())
                                  Next
                              End If
-                             If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=BatchDevelopsRaw(source), previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
+                             If result.AutoEnhance Then ImageProcessor.ApplyAutoAdjustmentsTo(adj, source, developRaw:=developsRaw, previewEdge:=AddressOf EditorViewModel.AutoMeasureEdge)
                              ' Prozent rechnet die Engine am fertigen Bild, nach Drehung und
                              ' Beschnitt; aus den Massen der Datei gerechnet, wuerde es gestreckt.
                              If result.ResizeScalePercent > 0 Then resizeFields.ResizeScalePercent = result.ResizeScalePercent
@@ -19535,7 +19563,7 @@ Namespace ViewModels
                              ' Aufnahmedaten, entsteht die Datei ohne sie.
                              Dim outcome As New ImageProcessor.SaveOutcome()
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, result.PreserveMetadata,
-                                                             developRaw:=BatchDevelopsRaw(source),
+                                                             developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,
                                                              copyrightText:=result.Copyright,
                                                              cancel:=cancel,
@@ -19768,13 +19796,14 @@ Namespace ViewModels
                              If losslessJpegToJxl AndAlso result.Denoise Is Nothing AndAlso Not cancel.IsCancellationRequested AndAlso
                                 ImageProcessor.TryTranscodeJpegToJxl(source, target, preserveMetadata, result.Copyright,
                                                                      result.MetadataParts) Then Return True
-                             Dim adj = BatchBaseAdjustments(source)
+                             Dim developsRaw = BatchDevelopsRawFor(source, result.Denoise)
+                             Dim adj = BatchBaseAdjustmentsFor(source, developsRaw)
                              If adj Is Nothing Then Return False
                              ' Konvertieren schreibt immer neue Dateien: fehlt die Quelle beim Lesen
                              ' der Aufnahmedaten, entsteht die Datei ohne sie.
                              Dim outcome As New ImageProcessor.SaveOutcome()
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, preserveMetadata,
-                                                             developRaw:=BatchDevelopsRaw(source),
+                                                             developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,
                                                              copyrightText:=result.Copyright,
                                                              cancel:=cancel,

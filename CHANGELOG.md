@@ -127,6 +127,11 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **Noise reduction always works in batch functions.** With *Develop unedited RAWs in batch runs* turned off, exporting,
+  converting or applying adjustments to unedited RAW files ignored the requested noise reduction without a word. These
+  files are now developed whenever you ask for noise reduction, or when a preset brings a camera profile for the camera. A
+  RAW file that cannot be developed is reported instead of being saved without noise reduction.
+
 - **Resizing by percent no longer distorts pictures.** When exporting with 75%, 50% or 25%, portrait, rotated and
   cropped pictures came out stretched, and RAW files slightly off. The size is now always taken from the finished
   picture. The same goes for the width and height shown in *Resize image*: a portrait picture showed them swapped and
