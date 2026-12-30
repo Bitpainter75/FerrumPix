@@ -16077,4 +16077,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Album, tumpukan, atau tautan berbagi tidak ikut dipindahkan. Periksa izin kunci API.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Deskripsi, peringkat, atau kata kunci tidak dapat dipastikan pada aset baru. Periksa izin kunci API.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Setelah itu tampilkan hanya gambar yang diimpor</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Pertahankan zoom saat berganti gambar</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Gambar berikutnya muncul dengan tingkat zoom yang sama. Jika dimatikan, setiap gambar baru mulai dengan pas di jendela.</value></data>
 </root>

@@ -29,6 +29,9 @@
   onto the viewer, and FerrumPix shows it and switches to its folder. A folder opens in the gallery. Nothing is copied
   or moved.
 
+- **Start every picture fitted to the window.** Turn off *Keep zoom when changing pictures* in the settings of the viewer,
+  and the zoom no longer carries over to the next picture.
+
 - **Keywords you used last come first.** The suggestions in the keyword field start with the keywords you assigned most
   recently, followed by all others in alphabetical order. FerrumPix remembers them after a restart.
 

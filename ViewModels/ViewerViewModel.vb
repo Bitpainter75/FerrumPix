@@ -2525,6 +2525,12 @@ Namespace ViewModels
                 Dim pseudo = _folderPaths(idx)
                 Dim sessionItem = If(idx < _immichSessionItems.Count, _immichSessionItems(idx), Nothing)
                 If sessionItem Is Nothing OrElse Not sessionItem.IsRemoteAsset Then Return
+                ' Vor dem Herunterladen entschieden: danach ist das Element schon das gezeigte. Aus der
+                ' Galerie geoeffnet zaehlt auch das zuletzt gezeigte als neues Bild.
+                Dim startsFitted = StartsNextImageFitted(
+                    _shownServerItem IsNot Nothing AndAlso
+                    String.Equals(_shownServerItem.FilePath, pseudo, PathIdentity.Comparison) AndAlso
+                    (_mainVm Is Nothing OrElse _mainVm.CurrentMode <> AppMode.Gallery))
                 ' Ein Serverbild laesst sich nicht behalten oder verwerfen (CanSetPickState).
                 _currentPickState = 0
                 RaisePickState()
@@ -2578,13 +2584,7 @@ Namespace ViewModels
                 CurrentImagePath = localPath
                 ResetViewerRotation()
                 ScaleX = 1.0
-                Select Case _activeZoomPreset
-                    Case ZoomPresetMode.Fit : IsFitToWindow = True
-                    Case ZoomPresetMode.Actual
-                        IsFitToWindow = False
-                        ZoomLevel = 1.0
-                    Case Else : IsFitToWindow = False
-                End Select
+                ApplyZoomForNextImage(startsFitted)
                 LoadBitmap()
                 If _isFitToWindow Then UpdateFitZoom()
                 UpdateStatus()
@@ -3172,7 +3172,7 @@ Namespace ViewModels
                 ToList()
             If usable.Count < 2 Then Return
 
-            OpenImage(usable(0), allPaths, cacheScopeId, cacheScopeName)
+            WithZoomOfCompare(Sub() OpenImage(usable(0), allPaths, cacheScopeId, cacheScopeName))
             Dim fields = If(usable.Count > 2, 4, 2)
             ActivateCompare(usable.Take(fields).ToList(), fields, If(usable.Count > 4, usable, Nothing))
         End Sub
@@ -3647,7 +3647,7 @@ Namespace ViewModels
                 Dim bleibt = If(remaining.Count = 1, remaining(0).Path, NextPathFrom(stelle, ""))
                 ExitCompare(zurueckZumFokus:=False)
                 Dim idx = _folderPaths.FindIndex(Function(p) String.Equals(p, bleibt, PathIdentity.Comparison))
-                If idx >= 0 Then LoadPathAt(idx)
+                If idx >= 0 Then WithZoomOfCompare(Sub() LoadPathAt(idx))
                 Return
             End If
 
@@ -3802,11 +3802,11 @@ Namespace ViewModels
             If Not zurueckZumFokus OrElse String.IsNullOrEmpty(focusPath) Then Return
             If wasFolderCompare Then
                 ' Das Bild des aktiven Felds bleibt stehen, in der Reihe SEINES Ordners.
-                If EntryExists(focusPath) Then OpenImage(focusPath)
+                If EntryExists(focusPath) Then WithZoomOfCompare(Sub() OpenImage(focusPath))
                 Return
             End If
             Dim idx = _folderPaths.FindIndex(Function(pf) String.Equals(pf, focusPath, PathIdentity.Comparison))
-            If idx >= 0 Then LoadPathAt(idx)
+            If idx >= 0 Then WithZoomOfCompare(Sub() LoadPathAt(idx))
         End Sub
 
         ''' <summary>Zaehler gegen ueberholte Ladevorgaenge: jede Aenderung an dem, was in den
@@ -3903,8 +3903,7 @@ Namespace ViewModels
             CurrentFileName = IO.Path.GetFileName(imagePath)
             ResetViewerRotation()
             ScaleX = 1.0
-            IsFitToWindow = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.ViewerOpenFitToWindow, True)
-            ActiveZoomPreset = If(_isFitToWindow, ZoomPresetMode.Fit, ZoomPresetMode.Actual)
+            ApplyZoomForOpenedImage(sameVariant)
 
             If allPaths IsNot Nothing Then
                 _folderPaths = allPaths.
@@ -6064,23 +6063,13 @@ Namespace ViewModels
 
             ' Die Laufrichtung des Vorlaufs der Nachbarbilder folgt den Schritten.
             NoteNeighborPrefetchStep(_currentIndex, idx)
+            Dim startsFitted = StartsNextImageFitted(String.Equals(nextPath, CurrentItemPath, PathIdentity.Comparison))
             SetCurrentEntry(nextPath)
             CurrentIndex = idx
             BeginInfoPanelSwitch(_currentImagePath)
             ResetViewerRotation()
             ScaleX = 1.0
-            ' Anders als OpenImage (frischer Start) NICHT mehr aus den Settings neu initialisieren -
-            ' der zuletzt vom Nutzer gewählte Zoom-Modus soll über einen Bildwechsel hinweg erhalten
-            ' bleiben (siehe ActiveZoomPreset), nur bei Manual bleibt der bisherige ZoomLevel stehen.
-            Select Case _activeZoomPreset
-                Case ZoomPresetMode.Fit
-                    IsFitToWindow = True
-                Case ZoomPresetMode.Actual
-                    IsFitToWindow = False
-                    ZoomLevel = 1.0
-                Case Else
-                    IsFitToWindow = False
-            End Select
+            ApplyZoomForNextImage(startsFitted)
             LoadBitmap()
             If _isFitToWindow Then UpdateFitZoom()
             UpdateStatus()
@@ -6094,13 +6083,77 @@ Namespace ViewModels
             RaiseBatchButtons()
         End Sub
 
+        ' ── Der Zoom beim Bildwechsel ────────────────────────────────────────────
+        '
+        ' Ab Werk bleibt die zuletzt gewaehlte Zoomart ueber einen Bildwechsel hinweg stehen (siehe
+        ' ActiveZoomPreset). Ist "Zoom beim Blaettern behalten" aus, beginnt jedes ANDERE Bild
+        ' eingepasst; dasselbe Bild, neu geladen, behaelt seinen Zoom. Der Vergleich ist davon
+        ' ausgenommen: sein Zoom gilt fuer alle Flaechen und beim Verlassen weiter.
+
+        Private _usesZoomOfCompare As Boolean
+
+        ''' <summary>Oeffnet oder verlaesst einen Vergleich: die Einstellung zum Zoom beim Blaettern
+        ''' gilt fuer das dabei geladene Bild nicht.</summary>
+        Private Sub WithZoomOfCompare(load As Action)
+            _usesZoomOfCompare = True
+            Try
+                load()
+            Finally
+                _usesZoomOfCompare = False
+            End Try
+        End Sub
+
+        Private ReadOnly Property KeepsZoomWhileBrowsing As Boolean
+            Get
+                Return _usesZoomOfCompare OrElse _mainVm?.Settings Is Nothing OrElse _mainVm.Settings.ViewerKeepZoom
+            End Get
+        End Property
+
+        ''' <summary>Beginnt das naechste Bild eingepasst? Vor dem Wechsel zu fragen, solange das
+        ''' bisherige noch das gezeigte ist.</summary>
+        Private Function StartsNextImageFitted(isSameImage As Boolean) As Boolean
+            Return Not isSameImage AndAlso Not KeepsZoomWhileBrowsing
+        End Function
+
+        ''' <summary>Der Zoom beim Blaettern: eingepasst oder in der zuletzt gewaehlten Zoomart; bei
+        ''' einem freien Zoom bleibt dessen Wert stehen.</summary>
+        Private Sub ApplyZoomForNextImage(startsFitted As Boolean)
+            If startsFitted Then ActiveZoomPreset = ZoomPresetMode.Fit
+            Select Case _activeZoomPreset
+                Case ZoomPresetMode.Fit
+                    IsFitToWindow = True
+                Case ZoomPresetMode.Actual
+                    IsFitToWindow = False
+                    ZoomLevel = 1.0
+                Case Else
+                    IsFitToWindow = False
+            End Select
+        End Sub
+
+        ''' <summary>Der Zoom beim Oeffnen (<see cref="OpenImage"/>): wie in den Einstellungen gewaehlt
+        ''' eingepasst oder 100 Prozent. Kommt das Bild im Betrachter an die Stelle eines anderen
+        ''' (abgelegte Datei), ist das ein Bildwechsel und folgt der Einstellung zum Blaettern; wird
+        ''' dabei dasselbe Bild neu geladen, bleibt der Zoom dann stehen.</summary>
+        Private Sub ApplyZoomForOpenedImage(isSameImage As Boolean)
+            If Not KeepsZoomWhileBrowsing Then
+                Dim mode = _mainVm.CurrentMode
+                If isSameImage AndAlso (mode = AppMode.Viewer OrElse mode = AppMode.Editor) Then Return
+                If Not isSameImage AndAlso mode = AppMode.Viewer Then
+                    ApplyZoomForNextImage(startsFitted:=True)
+                    Return
+                End If
+            End If
+            IsFitToWindow = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.ViewerOpenFitToWindow, True)
+            ActiveZoomPreset = If(_isFitToWindow, ZoomPresetMode.Fit, ZoomPresetMode.Actual)
+        End Sub
+
         ''' <summary>Angeheftet, aber noch kein Vergleich: das angesteuerte Bild oeffnet ihn, mit der
         ''' gemerkten Feldzahl. Bei vier Feldern kommen die naechsten Bilder der Reihe dazu.</summary>
         Private Sub OpenCompareFromPin(target As String)
             Dim pinned = _pinnedPath
             If String.IsNullOrWhiteSpace(pinned) OrElse String.IsNullOrWhiteSpace(target) Then Return
             If Not EntryExists(pinned) OrElse Not EntryExists(target) Then Return
-            OpenImage(pinned)
+            WithZoomOfCompare(Sub() OpenImage(pinned))
             Dim fields = RememberedCompareFieldCount()
             Dim entries As New List(Of String) From {pinned, target}
             Dim after = _folderPaths.FindIndex(Function(p) String.Equals(p, target, PathIdentity.Comparison))

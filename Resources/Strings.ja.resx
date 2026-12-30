@@ -16073,4 +16073,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>アルバム、スタック、または共有リンクが引き継がれませんでした。API キーの権限を確認してください。</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>新しいアセットで説明、評価、またはキーワードを確認できませんでした。API キーの権限を確認してください。</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>取り込み後は取り込んだ画像だけを表示する</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>画像を切り替えてもズームを維持する</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>次の画像を同じズーム倍率で表示します。オフにすると、新しい画像は毎回全体表示から始まります。</value></data>
 </root>

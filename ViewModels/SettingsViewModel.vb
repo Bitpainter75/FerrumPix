@@ -58,6 +58,7 @@ Namespace ViewModels
         Private _developRawInBatch As Boolean = True
         Private _thumbnailCacheEnabled As Boolean = True
         Private _viewerOpenFitToWindow As Boolean = True
+        Private _viewerKeepZoom As Boolean = True
         Private _viewerDoubleClickTarget As String = "Editor"
         Private _editorHomeTarget As String = "Back"
         Private _viewerFitBehavior As String = "Always"
@@ -239,6 +240,7 @@ Namespace ViewModels
         Private _savedAccentStrength As Integer = 75
         Private _savedUseCameraColorTable As Boolean = True
         Private _savedViewerOpenFitToWindow As Boolean = True
+        Private _savedViewerKeepZoom As Boolean = True
         Private _savedViewerDoubleClickTarget As String = "Editor"
         Private _savedEditorHomeTarget As String = "Back"
         Private _savedViewerFitBehavior As String = "Always"
@@ -1465,6 +1467,18 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _viewerOpenFitToWindow = value Then Return
                 Me.RaiseAndSetIfChanged(_viewerOpenFitToWindow, value)
+                SaveLayoutSettings()
+            End Set
+        End Property
+
+        ''' <summary>Zoom beim Blaettern behalten, siehe <see cref="AppSettings.ViewerKeepZoom"/>.</summary>
+        Public Property ViewerKeepZoom As Boolean
+            Get
+                Return _viewerKeepZoom
+            End Get
+            Set(value As Boolean)
+                If _viewerKeepZoom = value Then Return
+                Me.RaiseAndSetIfChanged(_viewerKeepZoom, value)
                 SaveLayoutSettings()
             End Set
         End Property
@@ -6210,6 +6224,7 @@ Namespace ViewModels
             _viewerSlideshowShuffle = _appSettings.ViewerSlideshowShuffle
             _viewerAdvanceAfterRating = _appSettings.ViewerAdvanceAfterRating
             _viewerOpenFitToWindow = _appSettings.ViewerOpenFitToWindow
+            _viewerKeepZoom = _appSettings.ViewerKeepZoom
             _viewerDoubleClickTarget = AppSettingsService.NormalizeViewerDoubleClickTarget(_appSettings.ViewerDoubleClickTarget)
             _editorHomeTarget = AppSettingsService.NormalizeEditorHomeTarget(_appSettings.EditorHomeTarget)
             _viewerFitBehavior = AppSettingsService.NormalizeViewerFitBehavior(_appSettings.ViewerFitBehavior)
@@ -6629,6 +6644,7 @@ Namespace ViewModels
             _savedAccentStrength = _accentStrength
             _savedUseCameraColorTable = _useCameraColorTable
             _savedViewerOpenFitToWindow = _viewerOpenFitToWindow
+            _savedViewerKeepZoom = _viewerKeepZoom
             _savedViewerDoubleClickTarget = _viewerDoubleClickTarget
             _savedEditorHomeTarget = _editorHomeTarget
             _savedViewerFitBehavior = _viewerFitBehavior
@@ -6884,6 +6900,7 @@ Namespace ViewModels
             ' der Schalter schreibt sofort; Abbrechen holt ihn deshalb wie die Staerke zurueck.
             UseCameraColorTable = _savedUseCameraColorTable
             ViewerOpenFitToWindow = _savedViewerOpenFitToWindow
+            ViewerKeepZoom = _savedViewerKeepZoom
             ViewerDoubleClickTarget = _savedViewerDoubleClickTarget
             EditorHomeTarget = _savedEditorHomeTarget
             ViewerFitBehavior = _savedViewerFitBehavior
@@ -7094,6 +7111,7 @@ Namespace ViewModels
             AccentStrength = New AppSettings().AccentStrength
             UseCameraColorTable = New AppSettings().UseCameraColorTable
             ViewerOpenFitToWindow = True
+            ViewerKeepZoom = True
             ViewerDoubleClickTarget = "Editor"
             EditorHomeTarget = "Back"
             ViewerFitBehavior = "Always"
@@ -7636,6 +7654,7 @@ Namespace ViewModels
                                           s.ViewerSlideshowShuffle = _viewerSlideshowShuffle
                                           s.ViewerAdvanceAfterRating = _viewerAdvanceAfterRating
                                           s.ViewerOpenFitToWindow = _viewerOpenFitToWindow
+                                          s.ViewerKeepZoom = _viewerKeepZoom
                                           s.ViewerDoubleClickTarget = _viewerDoubleClickTarget
                                           s.EditorHomeTarget = _editorHomeTarget
                                           s.ViewerFitBehavior = _viewerFitBehavior

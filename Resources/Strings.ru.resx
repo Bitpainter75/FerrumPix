@@ -16073,4 +16073,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Альбомы, стопки или общие ссылки не перенесены. Проверьте права ключа API.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Не удалось подтвердить описание, оценку или ключевые слова у нового объекта. Проверьте права ключа API.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>После этого показывать только импортированные снимки</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Сохранять масштаб при листании</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Следующее изображение появляется в том же масштабе. Если выключено, каждое новое изображение сначала вписывается в окно.</value></data>
 </root>

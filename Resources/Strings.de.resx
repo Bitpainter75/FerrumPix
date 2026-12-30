@@ -16051,4 +16051,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Alben, Stapel oder geteilte Links wurden nicht übernommen. Prüfe die Rechte des API-Schlüssels.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Beschreibung, Bewertung oder Stichwörter sind am neuen Asset nicht bestätigt. Prüfe die Rechte des API-Schlüssels.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Danach nur die importierten Bilder zeigen</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Zoom beim Blättern behalten</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Das nächste Bild erscheint in derselben Zoomstufe. Ausgeschaltet beginnt jedes neue Bild eingepasst.</value></data>
 </root>

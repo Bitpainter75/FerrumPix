@@ -16073,4 +16073,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Albums, stapels of gedeelde links zijn niet overgenomen. Controleer de rechten van de API-sleutel.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Beschrijving, waardering of trefwoorden konden bij het nieuwe asset niet worden bevestigd. Controleer de rechten van de API-sleutel.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Daarna alleen de geïmporteerde foto's tonen</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Zoom behouden bij het bladeren</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>De volgende afbeelding verschijnt met dezelfde zoom. Uitgeschakeld begint elke nieuwe afbeelding passend in het venster.</value></data>
 </root>

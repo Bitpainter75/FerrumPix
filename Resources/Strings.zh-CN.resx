@@ -16031,4 +16031,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>相册、堆叠或共享链接未能转移。请检查 API 密钥的权限。</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>无法确认新资源上的描述、评分或关键词。请检查 API 密钥的权限。</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>之后只显示导入的图片</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>切换图片时保持缩放</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>下一张图片以相同的缩放比例显示。关闭后，每张新图片都从适合窗口开始显示。</value></data>
 </root>

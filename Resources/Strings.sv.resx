@@ -16073,4 +16073,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Album, staplar eller delade länkar följde inte med. Kontrollera API-nyckelns behörigheter.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Beskrivning, betyg eller nyckelord kunde inte bekräftas på det nya objektet. Kontrollera API-nyckelns behörigheter.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Visa bara de importerade bilderna efteråt</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Behåll zoomen vid bildbyte</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Nästa bild visas med samma zoom. När detta är avstängt börjar varje ny bild anpassad till fönstret.</value></data>
 </root>

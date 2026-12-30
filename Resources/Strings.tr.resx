@@ -16077,4 +16077,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Albümler, yığınlar veya paylaşılan bağlantılar aktarılmadı. API anahtarının izinlerini denetleyin.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Açıklama, puan veya anahtar sözcükler yeni varlıkta doğrulanamadı. API anahtarının izinlerini denetleyin.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Ardından yalnızca içe aktarılan fotoğrafları göster</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Resim değiştirirken yakınlaştırmayı koru</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Sonraki resim aynı yakınlaştırmayla görünür. Kapalıyken her yeni resim pencereye sığdırılmış olarak başlar.</value></data>
 </root>

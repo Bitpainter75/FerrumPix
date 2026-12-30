@@ -185,6 +185,7 @@ Namespace Services
                 E("gallery.wallhover", "GallerySection", LocalizationService.T("Symbole der Fotowand nur beim Überfahren"), "GalleryWallBadgesOnHover"),
                 E("viewer.opengallery", "ViewerSection", LocalizationService.T("Bild aus der Galerie öffnen mit"), "GalleryOpenTarget"),
                 E("viewer.fitwindow", "ViewerSection", LocalizationService.T("Bilder an Fenstergröße anpassen"), "ViewerOpenFitToWindow"),
+                E("viewer.keepzoom", "ViewerSection", LocalizationService.T("Zoom beim Blättern behalten"), "ViewerKeepZoom"),
                 E("viewer.doubleclick", "ViewerSection", LocalizationService.T("Beim Doppelklick auf das Bild"), "ViewerDoubleClickTarget"),
                 E("viewer.cropdrag", "ViewerSection", LocalizationService.T("Zuschneiden durch Ziehen"), "ViewerCropDrag"),
                 E("viewer.fit", "ViewerSection", LocalizationService.T("Einpassen-Verhalten"), "ViewerFitBehavior"),

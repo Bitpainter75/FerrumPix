@@ -598,6 +598,9 @@ Namespace Services
         ''' <summary>Der Betrachter geht nach dem Bewerten zum naechsten Bild.</summary>
         Public Property ViewerAdvanceAfterRating As Boolean = False
         Public Property ViewerOpenFitToWindow As Boolean = True
+        ''' <summary>Der Zoom bleibt im Viewer beim Blättern stehen (Vorgabe). Aus: jedes neue Bild
+        ''' beginnt eingepasst.</summary>
+        Public Property ViewerKeepZoom As Boolean = True
         ''' <summary>Ziel des Doppelklicks auf das Bild im Viewer: "Editor" (Vorgabe) oder
         ''' "Gallery". Der Rückweg verwendet den normalen Galeriepfad und behält damit Auswahl,
         ''' Filter und gegebenenfalls die Rückfrage zu ungespeicherten Viewer-Änderungen bei.</summary>

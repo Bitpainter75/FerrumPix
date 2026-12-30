@@ -16033,4 +16033,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Les albums, les piles ou les liens partagés n'ont pas été repris. Vérifiez les droits de la clé API.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>La description, la note ou les mots-clés n'ont pas pu être confirmés sur la nouvelle ressource. Vérifiez les droits de la clé API.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Afficher ensuite uniquement les images importées</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Conserver le zoom en changeant d’image</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>L’image suivante s’affiche avec le même zoom. Si l’option est désactivée, chaque nouvelle image s’affiche d’abord ajustée à la fenêtre.</value></data>
 </root>

@@ -92,7 +92,7 @@ Namespace ViewModels
             ' Erst das gewoehnliche Oeffnen (beendet einen laufenden Vergleich, baut Infopanel und
             ' Filmstreifen), dann der Zustand des Ordnervergleichs, dann die Flaechen: SetPaneEntry
             ' fragt schon nach den Ordnern, um sie im Namen zu nennen.
-            OpenImage(usable(0)(0), usable.Select(Function(g) g(0)).ToList())
+            WithZoomOfCompare(Sub() OpenImage(usable(0)(0), usable.Select(Function(g) g(0)).ToList()))
             ' Die Liste folgt nicht der Galerie und keinem Ordner: sie besteht aus den Gruppen.
             NoteListOrigin("", False)
             _folderCompareFolders = distinctFolders

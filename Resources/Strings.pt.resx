@@ -16032,4 +16032,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Os álbuns, as pilhas ou as ligações partilhadas não foram transferidos. Verifique as permissões da chave API.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Não foi possível confirmar a descrição, a classificação ou as palavras-chave no novo ativo. Verifique as permissões da chave API.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Mostrar depois apenas as imagens importadas</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Manter o zoom ao mudar de imagem</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>A imagem seguinte aparece com o mesmo zoom. Se estiver desativado, cada nova imagem começa ajustada à janela.</value></data>
 </root>

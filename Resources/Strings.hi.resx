@@ -16077,4 +16077,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>एल्बम, स्टैक या साझा लिंक साथ नहीं आए। API कुंजी की अनुमतियाँ जाँचें।</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>नई सामग्री पर विवरण, रेटिंग या कीवर्ड की पुष्टि नहीं हो सकी। API कुंजी की अनुमतियाँ जाँचें।</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>इसके बाद केवल इंपोर्ट की गई तस्वीरें दिखाएं</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>चित्र बदलते समय ज़ूम बनाए रखें</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>अगला चित्र उसी ज़ूम स्तर पर दिखता है। बंद होने पर हर नया चित्र खिड़की में फ़िट होकर शुरू होता है।</value></data>
 </root>

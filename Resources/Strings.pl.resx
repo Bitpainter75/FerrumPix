@@ -16073,4 +16073,6 @@
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Albumy, stosy lub udostępnione linki nie zostały przeniesione. Sprawdź uprawnienia klucza API.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Nie udało się potwierdzić opisu, oceny lub słów kluczowych w nowym zasobie. Sprawdź uprawnienia klucza API.</value></data>
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Potem pokaż tylko zaimportowane zdjęcia</value></data>
+  <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Zachowaj powiększenie przy zmianie obrazu</value></data>
+  <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Następny obraz pojawia się w tym samym powiększeniu. Po wyłączeniu każdy nowy obraz jest początkowo dopasowany do okna.</value></data>
 </root>
