@@ -147,7 +147,8 @@
 - **You are told when a saved object removal or retouching fails.** If the AI model for removing objects is missing,
   or saved retouching or brush strokes cannot be calculated, FerrumPix names the pictures at the end of a batch. New
   files are saved without these steps, an original that was to be overwritten stays as it is. The editor says which
-  part of a saved edit could not be applied.
+  part of a saved edit could not be applied, and a FerrumPix project (.fpx) saved then offers that part again when you
+  open it. The same goes for saved noise reduction.
 
 - **Saved edits you put off are no longer lost.** If you chose *Later* for a saved object removal, retouching or
   noise reduction, or if applying it was canceled or failed, saving over the picture deleted these steps for good. The

@@ -27984,10 +27984,20 @@ Namespace ViewModels
         ''' <summary>Die FPX-Variante der Momentaufnahme ergänzt die offene, sichtbare Geometrie
         ''' zur bestätigten Kette. Anders als <see cref="GetCurrentAdjustments"/> nutzt sie nicht
         ''' den Vorschau-Cropzustand: dieser blendet im Transformieren-Werkzeug den bestehenden
-        ''' Ausschnitt nur für die Bedienung aus.</summary>
+        ''' Ausschnitt nur für die Bedienung aus.
+        '''
+        ''' Fiel beim Anwenden ein Teil der gespeicherten Bearbeitung aus, steht nur er offen im Projekt.
+        ''' Was gelang, steckt im mitgespeicherten Arbeitsbild und liefe sonst nach dem naechsten
+        ''' Oeffnen ein zweites Mal darueber.</summary>
         Private Function GetCurrentFpxSaveAdjustments() As ImageAdjustments
             Dim adj = GetCurrentAdjustments()
             adj.GeometryOperations = GeometryOperationsForFpxSave()
+            If adj.BakedOperationsApplied AndAlso adj.BakedOperations.Any(Function(o) o.MissingInPixels) Then
+                adj.BakedOperations.RemoveAll(Function(o) Not o.MissingInPixels)
+                adj.RetouchSpots.Clear()
+                adj.RasterPaintStrokes.Clear()
+                adj.BakedOperationsApplied = False
+            End If
             Return adj
         End Function
 
