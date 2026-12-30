@@ -25,6 +25,10 @@ Namespace Services
     ''' abgelehnter Schritt fehlt, bricht zuerst <see cref="ClosingToken"/> ab; und wer schon schreibt, wird
     ''' mit abgewartet (<see cref="TryCommitFile"/>), damit keine Zwischendatei liegen bleibt.
     '''
+    ''' DIE SITZUNGEN AUF DER KARTE schliessen sich danach, und nur, wenn nichts mehr lief
+    ''' (<see cref="GpuModelRunService.CloseSessionsAtExit"/>): der Treiber uebersetzt nach dem Laden eines Modells noch
+    ''' Sekunden lang in eigenen Faeden, und exit() baute ihn unter ihnen ab.
+    '''
     ''' NACH DEM WARTEN fallen die Marken dieses Prozesses (GpuModelBlockService, NativeStartGuard):
     ''' langsam ist nicht abgestuerzt, und wer beendet, waehrend ein Modell laedt, soll es beim naechsten
     ''' Start nicht gesperrt finden. Stuerzt der Treiber waehrend des Wartens ab, liegen sie noch.</summary>
@@ -33,6 +37,9 @@ Namespace Services
         ''' <summary>Laengste Wartezeit beim Prozessende. Die schwerste Stufe der Bildkette braucht
         ''' weit unter einer Sekunde (GpuImageService.JobTimeout).</summary>
         Friend Const ShutdownWaitMs As Integer = 3000
+
+        ''' <summary>Laengste Wartezeit danach fuer das Schliessen der Sitzungen auf der Karte.</summary>
+        Friend Const SessionCloseMs As Integer = 2000
 
         Private Shared ReadOnly _gate As New Object()
         Private Shared ReadOnly _running As New HashSet(Of RunningWork)()
@@ -102,10 +109,12 @@ Namespace Services
                     _hooked = True
                     AddHandler AppDomain.CurrentDomain.ProcessExit,
                         Sub(sender As Object, e As EventArgs)
-                            StopAndWait(ShutdownWaitMs)
+                            Dim idle = StopAndWait(ShutdownWaitMs)
                             GpuImageService.DisarmMarkerAtExit()
                             GpuModelBlockService.ReleaseMarkersAtExit()
                             NativeStartGuard.ReleaseMarkersAtExit()
+                            ' Nach den Marken: geht dabei im Treiber etwas schief, sperrt es kein Modell.
+                            If idle Then GpuModelRunService.CloseSessionsAtExit(SessionCloseMs)
                         End Sub
                 End If
                 Dim work As New RunningWork(Environment.CurrentManagedThreadId)
