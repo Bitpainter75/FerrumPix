@@ -138,6 +138,9 @@
   picture while you were working on it, saving into the picture file or overwriting it in a batch deleted those changes.
   They are now kept next to it as *.fpxmp.other*.
 
+- **Virtual copies stay visible after a short drive failure.** If a network drive or an external disk did not respond
+  for a moment, the virtual copies of a picture could be missing in the gallery until the next start.
+
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
