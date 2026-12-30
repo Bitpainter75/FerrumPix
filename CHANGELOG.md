@@ -99,6 +99,9 @@
 - **Gradient masks keep their shape when you stretch an object.** Making an object wider or flatter changed the direction
   and width of a gradient in its mask as soon as you let go. The gradient now stays exactly as you saw it while dragging.
 
+- **New edits always use the latest calculation.** After you clicked an object from an older edit, light and color sliders you
+  then moved elsewhere could still use its older calculation.
+
 - **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
   you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
   removes exactly that, for paths only the selected points, and in a gradient the selected color stop. Holding the key

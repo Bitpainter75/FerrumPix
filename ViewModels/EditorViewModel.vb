@@ -323,9 +323,6 @@ Namespace ViewModels
         ''' Fassung der Raender zur Transparenz der Sitzung (ImageAdjustments.TransparentEdgeModel), nach
         ''' derselben Regel; ins Rezept nur mit einem Regler, an dem sie haengt.
         Private _transparentEdgeModel As Integer = ImageAdjustments.CurrentTransparentEdgeModel
-        ''' Die Fassung des BILDES, solange die Regler ein Objekt bedienen; _transparentEdgeModel ist dann
-        ''' die des Objekts. Geparkt wie _imagePixelAdjustments.
-        Private _imageTransparentEdgeModel As Integer = ImageAdjustments.CurrentTransparentEdgeModel
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -29757,56 +29754,13 @@ Namespace ViewModels
             _calibrationShadowTint = adj.CalibrationShadowTint
             ReadCorrectionsFrom(adj)
             _highlights = adj.Highlights
-            ' Wirkt die Tonfassung im Rezept, gilt seine; sonst bleibt die der Sitzung (beim Oeffnen
+            ' Wirkt eine Fassung im Rezept, gilt seine; sonst bleibt die der Sitzung (beim Oeffnen
             ' die aktuelle, siehe ResetAdjustmentsInternal). Rueckgaengig ueber einen Stand ohne
             ' Wirkung hebt eine geladene Bearbeitung so nicht still auf die neue Fassung.
             ' Wirkt sie nur in Maskenebenen, gilt deren: die Ebenen rechnen mit der Fassung des Bildes
             ' (ImageAdjustments.AdoptImageRecipeVersions), und ein Regler, den das Bild danach neu
             ' bekommt, soll dieselbe tragen, statt die Ebenen mit sich auf die aktuelle zu heben.
-            Dim loadedToneRule = ImageAdjustments.ToneRuleVersionOfImage(adj)
-            If loadedToneRule.HasValue Then _toneRuleVersion = loadedToneRule.Value
-            ' Ebenso die Fassung des Kontrasts.
-            Dim loadedContrastPivot = ImageAdjustments.ContrastPivotVersionOfImage(adj)
-            If loadedContrastPivot.HasValue Then _contrastPivotVersion = loadedContrastPivot.Value
-            ' Ebenso die Fassung der Lichter nach den Nachbarn.
-            Dim loadedHighlightsShape = ImageAdjustments.HighlightsShapeVersionOfImage(adj)
-            If loadedHighlightsShape.HasValue Then _highlightsShapeVersion = loadedHighlightsShape.Value
-            ' Ebenso die Fassung der Buntheit abgesenkter Lichter.
-            Dim loadedHighlightsChroma = ImageAdjustments.HighlightsChromaVersionOfImage(adj)
-            If loadedHighlightsChroma.HasValue Then _highlightsChromaVersion = loadedHighlightsChroma.Value
-            ' Ebenso die Fassung der gehobenen Tiefen.
-            Dim loadedShadowsGain = ImageAdjustments.ShadowsGainVersionOfImage(adj)
-            If loadedShadowsGain.HasValue Then _shadowsGainVersion = loadedShadowsGain.Value
-            ' Ebenso die Fassung der Mitteltoene.
-            Dim loadedMidtones = ImageAdjustments.MidtonesVersionOfImage(adj)
-            If loadedMidtones.HasValue Then _midtonesVersion = loadedMidtones.Value
-            ' Ebenso die Fassung von Weiss.
-            Dim loadedWhitesShape = ImageAdjustments.WhitesShapeVersionOfImage(adj)
-            If loadedWhitesShape.HasValue Then _whitesShapeVersion = loadedWhitesShape.Value
-            ' Ebenso die Fassung von Schwarz.
-            Dim loadedBlacksShape = ImageAdjustments.BlacksShapeVersionOfImage(adj)
-            If loadedBlacksShape.HasValue Then _blacksShapeVersion = loadedBlacksShape.Value
-            ' Ebenso die Fassung der Belichtung.
-            Dim loadedExposureShape = ImageAdjustments.ExposureShapeVersionOfImage(adj)
-            If loadedExposureShape.HasValue Then _exposureShapeVersion = loadedExposureShape.Value
-            ' Ebenso die Fassung des Restores der Tonstufe.
-            Dim loadedToneRestore = ImageAdjustments.ToneRestoreVersionOfImage(adj)
-            If loadedToneRestore.HasValue Then _toneRestoreVersion = loadedToneRestore.Value
-            ' Ebenso die Fassung des Farbmischers.
-            Dim loadedMixer = ImageAdjustments.MixerVersionOfImage(adj)
-            If loadedMixer.HasValue Then _mixerVersion = loadedMixer.Value
-            ' Ebenso die Fassung der Raender zur Transparenz.
-            Dim loadedTransparentEdge = ImageAdjustments.TransparentEdgeModelOfImage(adj)
-            If IsObjectAdjustModeActive() AndAlso Not _objectAdjustSwapInProgress Then
-                ' Rueckgaengig, waehrend die Regler ein Objekt bedienen: der Stand traegt die Werte des
-                ' Bildes, dessen Fassung liegt geparkt. Die des Objekts kommt unten mit seinen Werten.
-                If loadedTransparentEdge.HasValue Then _imageTransparentEdgeModel = loadedTransparentEdge.Value
-            Else
-                ' Kommen gerade die Werte eines Objekts in die Regler, gilt nur dessen Fassung, nicht die
-                ' von Maskenebenen des Bildes.
-                If IsObjectAdjustModeActive() Then loadedTransparentEdge = ImageAdjustments.TransparentEdgeModelOfObject(adj)
-                If loadedTransparentEdge.HasValue Then _transparentEdgeModel = loadedTransparentEdge.Value
-            End If
+            TakeSliderVersions(adj)
             _shadowsLevel = adj.ShadowsLevel
             _midtones = adj.MidtonesStops()
             _whites = adj.Whites
@@ -30260,7 +30214,7 @@ Namespace ViewModels
                         ' Im wiederhergestellten Stand gibt es das Objekt nicht mehr - Regler bedienen wieder
                         ' das Bild (dessen Werte stehen bereits in den Feldern).
                         _imagePixelAdjustments = Nothing
-                        _transparentEdgeModel = _imageTransparentEdgeModel
+                        SessionSliderVersions = _imageSliderVersions
                         _objectAdjustIndex = -1
                         _objectAdjustTargets.Clear()
                     Else
@@ -34223,7 +34177,7 @@ Namespace ViewModels
                 Dim restored = BuildAdjustmentsFromFields()
                 restored.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
                 _imagePixelAdjustments = Nothing
-                _transparentEdgeModel = _imageTransparentEdgeModel
+                SessionSliderVersions = _imageSliderVersions
                 _objectAdjustIndex = -1
                 _objectAdjustTargets.Clear()
                 ApplyAdjustmentsKeepingSelection(restored, keepIndex)
@@ -34491,7 +34445,7 @@ Namespace ViewModels
                     Dim restored = BuildAdjustmentsFromFields()
                     restored.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
                     _imagePixelAdjustments = Nothing
-                    _transparentEdgeModel = _imageTransparentEdgeModel
+                    SessionSliderVersions = _imageSliderVersions
                     _objectAdjustIndex = -1
                     ' Die gemerkte Zielmenge gehörte zum eben abgeschlossenen Anker und ist damit
                     ' verbraucht.
@@ -34507,10 +34461,10 @@ Namespace ViewModels
                 If shouldBeActive AndAlso targetIndex < _annotations.Count Then
                     ' Bildwerte parken, Objektwerte in die Regler.
                     _imagePixelAdjustments = BuildAdjustmentsFromFields().ExtractPixelAdjustments()
-                    ' Ein Objekt ohne wirksame Fassung der Raender beginnt mit der aktuellen; traegt es
-                    ' eine, setzt das Laden seiner Werte sie gleich darauf.
-                    _imageTransparentEdgeModel = _transparentEdgeModel
-                    _transparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
+                    ' Ein Objekt beginnt mit den aktuellen Fassungen; wo eine in ihm schon wirkt, setzt
+                    ' das Laden seiner Werte sie gleich darauf.
+                    _imageSliderVersions = SessionSliderVersions
+                    SessionSliderVersions = SliderVersions.Current()
                     _objectAdjustIndex = targetIndex
                     _objectAdjustTargets.Clear()
                     Dim target = BuildAdjustmentsFromFields()
