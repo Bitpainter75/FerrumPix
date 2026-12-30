@@ -16016,4 +16016,5 @@
   <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>The saved app password belongs to {0} and is not sent to this address. Please enter the app password for this server or go back to the previous address.</value></data>
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Request canceled: the credentials belong to a different server.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} entries are kept as requested.</value></data>
+  <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>The edits of the reference shot could not be read and are missing from the result: {0}.</value></data>
 </root>

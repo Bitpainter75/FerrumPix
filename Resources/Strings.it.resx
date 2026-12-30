@@ -15997,4 +15997,5 @@
   <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>La password per app salvata appartiene a {0} e non viene inviata a questo indirizzo. Inserisci la password per app di questo server o torna all'indirizzo precedente.</value></data>
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Richiesta annullata: le credenziali appartengono a un altro server.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} voci vengono mantenute come richiesto.</value></data>
+  <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>Le modifiche dello scatto di riferimento non sono leggibili e mancano nel risultato: {0}.</value></data>
 </root>

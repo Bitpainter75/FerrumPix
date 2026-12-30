@@ -505,7 +505,8 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Hinweise zum gezeigten Ergebnis: weggelassene Aufnahmen, Verkleinerung, Entrauschen.</summary>
+        ''' <summary>Hinweise zum gezeigten Ergebnis: weggelassene Aufnahmen, Verkleinerung, nicht lesbare
+        ''' Bearbeitung der Bezugsaufnahme, Entrauschen.</summary>
         Public ReadOnly Property NoteText As String
             Get
                 If _result Is Nothing Then Return ""
@@ -523,6 +524,8 @@ Namespace ViewModels
                     notes.Add(String.Format(LocalizationService.T("Auf {0} MP verkleinert, voll wären es {1} MP."),
                                             megapixels.ToString("0", CultureInfo.CurrentCulture), fullMegapixels.ToString("0", CultureInfo.CurrentCulture)))
                 End If
+                Dim unreadable = MergeViewModel.UnreadableReferenceNote(_result.Outcome.UnreadableReference)
+                If unreadable.Length > 0 Then notes.Add(unreadable)
                 If _result.Note.Length > 0 Then notes.Add(_result.Note)
                 Return String.Join(Environment.NewLine, notes)
             End Get

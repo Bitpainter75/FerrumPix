@@ -16041,4 +16041,5 @@
   <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>รหัสผ่านแอปที่บันทึกไว้เป็นของ {0} และจะไม่ถูกส่งไปยังที่อยู่นี้ โปรดใส่รหัสผ่านแอปของเซิร์ฟเวอร์นี้ หรือกลับไปใช้ที่อยู่เดิม</value></data>
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>ยกเลิกคำขอแล้ว: ข้อมูลเข้าสู่ระบบเป็นของเซิร์ฟเวอร์อื่น</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>เก็บรายการ {0} รายการไว้ตามที่ต้องการ</value></data>
+  <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>อ่านการปรับแต่งของภาพอ้างอิงไม่ได้ และไม่มีในผลลัพธ์: {0}</value></data>
 </root>

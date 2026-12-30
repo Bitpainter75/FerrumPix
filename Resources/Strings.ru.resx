@@ -16037,4 +16037,5 @@
   <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Сохранённый пароль приложения относится к {0} и не отправляется на этот адрес. Укажите пароль приложения для этого сервера или вернитесь к прежнему адресу.</value></data>
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Запрос отменён: учётные данные относятся к другому серверу.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>Записи сохранены по вашему выбору: {0}.</value></data>
+  <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>Обработку опорного снимка не удалось прочитать, её нет в результате: {0}.</value></data>
 </root>

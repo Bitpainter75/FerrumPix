@@ -2403,6 +2403,7 @@ Namespace ViewModels
                         If success Then note = WithSentence(WithSentence(ResultNotes(outcome.Result?.FailedAlignments, outcome.Result?.CommonAreaFraction),
                                                                          SkippedSourcesNote(outcome.SkippedResultLayers, outcome.UnreadableResultLayers)),
                                                             DeviceNote(If(outcome.Result?.Device, FocusStackDevice.Unspecified)))
+                        If success Then note = WithSentence(note, UnreadableReferenceNote(outcome.UnreadableReference))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
                         End If
@@ -2429,6 +2430,7 @@ Namespace ViewModels
                         height = outcome.ResultHeight
                         If success Then note = WithSentence(HdrResultNotes(outcome.Result),
                                                             SkippedSourcesNote(outcome.SkippedResultLayers, outcome.UnreadableResultLayers))
+                        If success Then note = WithSentence(note, UnreadableReferenceNote(outcome.UnreadableReference))
                         If success AndAlso outcome.Result IsNot Nothing Then
                             MarkAlignment(outcome.Result.Frames.Select(Function(f) (f.Path, f.PlacedTransform(), f.AlignmentFailed)).ToList())
                         End If
@@ -6415,7 +6417,8 @@ Namespace ViewModels
         ''' <summary>Die Meldung nach dem Speichern eines HDR: der Name, und falls noetig, dass eine
         ''' Ausrichtung unsicher blieb oder die Aufnahmen am Rand nicht alle ueberdecken.</summary>
         Friend Shared Function HdrResultText(outcome As HdrMergeOutcome) As String
-            Dim text = String.Format(LocalizationService.T("HDR gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
+            Dim text = WithSentence(String.Format(LocalizationService.T("HDR gespeichert: {0}"), Path.GetFileName(outcome.TargetPath)),
+                                    UnreadableReferenceNote(outcome.UnreadableReference))
             Dim result = outcome.Result
             If result Is Nothing Then Return text
             Return WithSentence(text, HdrResultNotes(result))
@@ -6423,7 +6426,8 @@ Namespace ViewModels
 
         ''' <summary>Die Meldung nach dem Speichern eines Fokusstapels, mit denselben Hinweisen wie bei HDR.</summary>
         Friend Shared Function FocusStackResultText(outcome As FocusStackOutcome) As String
-            Dim text = String.Format(LocalizationService.T("Fokusstapel gespeichert: {0}"), Path.GetFileName(outcome.TargetPath))
+            Dim text = WithSentence(String.Format(LocalizationService.T("Fokusstapel gespeichert: {0}"), Path.GetFileName(outcome.TargetPath)),
+                                    UnreadableReferenceNote(outcome.UnreadableReference))
             Dim result = outcome.Result
             If result Is Nothing Then Return text
             Return WithSentence(text, ResultNotes(result.FailedAlignments, result.CommonAreaFraction))
@@ -6457,6 +6461,14 @@ Namespace ViewModels
             If trimmed.Length = 0 Then Return sentence
             If Not ".!?。".Contains(trimmed(trimmed.Length - 1)) Then trimmed &= "."
             Return trimmed & " " & sentence
+        End Function
+
+        ''' <summary>Der Satz, wenn sich die Bearbeitung der Bezugsaufnahme nicht lesen liess und das Ergebnis
+        ''' ohne sie beginnt; leer ohne. Auch fuer das Panorama.</summary>
+        Friend Shared Function UnreadableReferenceNote(referencePath As String) As String
+            If String.IsNullOrEmpty(referencePath) Then Return ""
+            Return String.Format(LocalizationService.T("Die Bearbeitung der Bezugsaufnahme ließ sich nicht lesen und fehlt im Ergebnis: {0}."),
+                                 Path.GetFileName(referencePath))
         End Function
 
         ''' <summary>Die Saetze fuer fruehere Ergebnisse, die als Pinselquelle nicht lesbar waren (Fehler, zuerst)
