@@ -16061,4 +16061,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Yeniden içe aktarma kalan dosyalarla devam eder.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>{0} alanında kapanış tırnağı eksik. Program bu şekilde başlamaz.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} başlatılmadı: ayarlarda {1} alanında kapanış tırnağı eksik</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>yanındaki düzenleme kilitli</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Mevcut görüntünün yanında şu anda kilitli olan bir düzenleme var. Yeni görüntüye uygulanmaması için hiçbir şeyin üzerine yazılmadı. Yeniden deneyin veya başka bir ad seçin.</value>
+  </data>
 </root>

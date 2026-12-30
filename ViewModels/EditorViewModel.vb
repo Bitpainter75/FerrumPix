@@ -26966,7 +26966,7 @@ Namespace ViewModels
             ' geschrieben hat, steckt nicht darin.
             Dim bakedFrom = If(_sidecarStamp, RawSidecarService.UnknownStamp(targetPath))
             ' Ersetzt "Speichern unter" ein anderes vorhandenes Bild, gehoert dessen Bearbeitung nicht
-            ' zu den neuen Bildpunkten und kommt danach beiseite.
+            ' zu den neuen Bildpunkten und kommt mit dem Ersetzen beiseite.
             Dim replacesOtherFile = Not saveToImmich AndAlso Not saveToNextcloud AndAlso
                                     Not String.Equals(targetPath, _currentImagePath, PathIdentity.Comparison) AndAlso
                                     IO.File.Exists(targetPath)
@@ -27122,6 +27122,7 @@ Namespace ViewModels
                     Dim psdTarget = targetPath
                     Dim psdWorking As SKBitmap = If(_workingImage.HasBakedContent, CloneWorkingFullForRender(), Nothing)
                     ok = Await Task.Run(Function() As Boolean
+                                            Dim otherImage = If(replacesOtherFile, ImageProcessor.ReplacingOtherImage(psdTarget), Nothing)
                                             Try
                                                 ' Verlangte 16 Bit: der eigene Einstieg rechnet Gesamtbild
                                                 ' und unterste Ebene mit dem tiefen Bild und schreibt die
@@ -27149,6 +27150,7 @@ Namespace ViewModels
                                                     background?.Dispose()
                                                 End Try
                                             Finally
+                                                otherImage?.Dispose()
                                                 psdWorking?.Dispose()
                                             End Try
                                         End Function)
@@ -27157,12 +27159,16 @@ Namespace ViewModels
                 Else
                     ' Arbeitsbild als Pipeline-Eingang (Stufe C): CloneFull ist threadsicher und
                     ' wartet automatisch auf einen laufenden Region-Commit.
-                    ok = Await Task.Run(Function() ImageProcessor.SaveImage(RenderSourcePath, targetPath, adj, targetQuality, preserveMetadata,
-                                                                            workingFull:=CloneWorkingFullForRender(),
-                                                                            copyrightText:=copyrightText,
-                                                                            metadataParts:=metadataParts,
-                                                                            bitDepth:=bitDepth,
-                                                                            outcome:=saveOutcome))
+                    ok = Await Task.Run(Function() As Boolean
+                                            Using If(replacesOtherFile, ImageProcessor.ReplacingOtherImage(targetPath), Nothing)
+                                                Return ImageProcessor.SaveImage(RenderSourcePath, targetPath, adj, targetQuality, preserveMetadata,
+                                                                                workingFull:=CloneWorkingFullForRender(),
+                                                                                copyrightText:=copyrightText,
+                                                                                metadataParts:=metadataParts,
+                                                                                bitDepth:=bitDepth,
+                                                                                outcome:=saveOutcome)
+                                            End Using
+                                        End Function)
                 End If
                 ' Welche Stichwoerter der neuen Datei von der Bilderkennung stammen, weiss der Katalog
                 ' vom geoeffneten Dokument. SaveImage kennt es nicht, wenn ein .fpx offen ist (es

@@ -16057,4 +16057,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Uusi tuonti jatkaa jäljellä olevista tiedostoista.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>Kentästä {0} puuttuu lopettava lainausmerkki. Ohjelma ei käynnisty näin.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>Ohjelmaa {0} ei käynnistetty: asetuksissa kentästä {1} puuttuu lopettava lainausmerkki</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>vieressä oleva muokkaus on lukittu</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Nykyisen kuvan vieressä on muokkaus, joka on juuri nyt lukittu. Jotta se ei päätyisi uuteen kuvaan, mitään ei korvattu. Yritä uudelleen tai valitse toinen nimi.</value>
+  </data>
 </root>

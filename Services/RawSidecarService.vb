@@ -246,7 +246,10 @@ Namespace Services
         ''' <summary>Legt die Bearbeitung einer Datei beiseite, deren Bild gerade durch ein anderes
         ''' ersetzt wurde (Speichern unter, Export ueber eine vorhandene Datei): sie gehoert zum alten
         ''' Bild und laege sonst auf den neuen Bildpunkten. Geloescht wird nie etwas. True, wenn danach
-        ''' keine fremde Bearbeitung mehr daneben liegt. Vorher fragen: <see cref="CanSetAsideRecipe"/>.</summary>
+        ''' keine fremde Bearbeitung mehr daneben liegt. Vorher fragen: <see cref="CanSetAsideRecipe"/>.
+        ''' Das eigentliche Beiseitelegen geschieht schon beim Ersetzen
+        ''' (<see cref="ReplaceImageSettingRecipeAside"/>); hier bleibt nur, was ein anderer Rechner
+        ''' waehrenddessen hinlegte.</summary>
         Public Shared Function TrySetAsideReplacedRecipe(path As String) As Boolean
             SyncLock _writeLock
                 Try
@@ -264,6 +267,58 @@ Namespace Services
                 End Try
             End SyncLock
         End Function
+
+        ''' <summary>Ersetzt ein Bild durch ein ANDERES und legt die Bearbeitung des alten beiseite, als ein
+        ''' Vorgang: erst kommt die Bearbeitung beiseite, dann laeuft <paramref name="replaceImage"/> (das
+        ''' Umhaengen der fertigen Nachbardatei). Ist die Begleitdatei gesperrt oder laesst sie sich nicht
+        ''' umbenennen, fliegt eine <see cref="ReplacedRecipeException"/>, und das Bild bleibt, wie es ist;
+        ''' scheitert das Umhaengen, kommt die Bearbeitung zurueck. Die Sperren gelten bis zum Schluss,
+        ''' dazwischen legt also kein anderer Schreiber dieser Anwendung ein neues Rezept hin. Endet das
+        ''' Programm genau zwischen beidem, steht das alte Bild da, und seine Bearbeitung liegt unter einem
+        ''' der Namen aus <see cref="OtherVersionPaths"/>.
+        '''
+        ''' <paramref name="imagePaths"/>: alle Namen, unter denen das ersetzte Bild gemeint ist (ein
+        ''' Verweis und die Datei dahinter); neben jedem kann eine eigene Bearbeitung liegen. Wer schon die
+        ''' Sperre der Bilddatei haelt (OwnFileWrites.RewriteLockFor), darf rufen, umgekehrt nie.</summary>
+        Friend Shared Sub ReplaceImageSettingRecipeAside(imagePaths As IEnumerable(Of String), replaceImage As Action)
+            Dim paths = imagePaths.Where(Function(p) IsRecipeFormat(p)).Distinct(PathIdentity.Comparer).
+                                   OrderBy(Function(p) p, StringComparer.Ordinal).ToList()
+            Dim locks As New List(Of IDisposable)()
+            Dim setAside As New List(Of (Sidecar As String, AsidePath As String))()
+            SyncLock _writeLock
+                Try
+                    For Each imagePath In paths
+                        Dim held = LockAcrossProcesses(imagePath)
+                        If held Is Nothing Then Throw New ReplacedRecipeException(SidecarPathFor(imagePath))
+                        locks.Add(held)
+                    Next
+                    For Each imagePath In paths
+                        If Not HasRecipeToSetAside(imagePath) Then Continue For
+                        Dim sidecar = SidecarPathFor(imagePath)
+                        Dim asidePath = SetAsideSidecar(imagePath)
+                        If asidePath Is Nothing Then Throw New ReplacedRecipeException(sidecar)
+                        setAside.Add((sidecar, asidePath))
+                        ForgetDisplayFacts(sidecar)
+                    Next
+                    replaceImage()
+                Catch
+                    For Each moved In setAside
+                        Try
+                            File.Move(moved.AsidePath, moved.Sidecar, overwrite:=False)
+                        Catch ex As Exception
+                            ' Sie liegt dann beiseite und geht mit dem Bild mit, verloren ist nichts.
+                            DiagnosticLogService.LogException("Sidecar.PutBack", ex)
+                        End Try
+                        ForgetDisplayFacts(moved.Sidecar)
+                    Next
+                    Throw
+                Finally
+                    For i = locks.Count - 1 To 0 Step -1
+                        locks(i).Dispose()
+                    Next
+                End Try
+            End SyncLock
+        End Sub
 
         ''' <summary>Benennt die Begleitdatei auf den ersten freien Namen aus
         ''' <see cref="OtherVersionPaths"/> um. Umbenennen statt abschreiben: das geht auch, wenn sie sich

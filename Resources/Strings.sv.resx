@@ -16057,4 +16057,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>En ny import fortsätter med de återstående filerna.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>I fältet {0} saknas det avslutande citattecknet. Programmet startar inte så här.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} startades inte: i inställningarna saknas det avslutande citattecknet i fältet {1}</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>redigeringen bredvid är låst</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Bredvid den befintliga bilden finns en redigering som är låst just nu. För att den inte ska hamna på den nya bilden har inget skrivits över. Försök igen eller välj ett annat namn.</value>
+  </data>
 </root>

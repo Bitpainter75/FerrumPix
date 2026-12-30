@@ -15,7 +15,20 @@ Namespace Services
         OutOfMemory = 3
         ''' Alles andere; der Grund steht im Protokoll.
         Other = 4
+        ''' Die Bearbeitung des Bildes, das ersetzt werden sollte, liess sich nicht beiseitelegen.
+        ReplacedRecipeLocked = 5
     End Enum
+
+    ''' <summary>Die Bearbeitung neben einem Bild, das ein anderes ersetzen sollte, ist gesperrt oder
+    ''' laesst sich nicht umbenennen. Geschrieben wurde nichts
+    ''' (RawSidecarService.ReplaceImageSettingRecipeAside).</summary>
+    Friend NotInheritable Class ReplacedRecipeException
+        Inherits IOException
+
+        Public Sub New(sidecarPath As String)
+            MyBase.New("Die Bearbeitung des zu ersetzenden Bildes liess sich nicht beiseitelegen: " & Path.GetFileName(sidecarPath))
+        End Sub
+    End Class
 
     ''' <summary>
     ''' Uebersetzt die Ausnahme eines gescheiterten Speicherns in eine <see cref="SaveFailureKind"/>
@@ -46,6 +59,7 @@ Namespace Services
                 Next
                 Return result
             End If
+            If TypeOf ex Is ReplacedRecipeException Then Return SaveFailureKind.ReplacedRecipeLocked
             If TypeOf ex Is UnauthorizedAccessException Then Return SaveFailureKind.AccessDenied
             If TypeOf ex Is OutOfMemoryException OrElse IsBitmapAllocationFailure(ex) Then Return SaveFailureKind.OutOfMemory
             If TypeOf ex Is IOException Then
@@ -61,7 +75,7 @@ Namespace Services
         End Function
 
         ''' <summary>Hat die Ausnahme einen Grund, den die Meldung beim Namen nennt (Rechte, Platz,
-        ''' Speicher)?</summary>
+        ''' Speicher, gesperrte Bearbeitung)?</summary>
         Friend Shared Function HasNamedReason(ex As Exception) As Boolean
             Dim kind = KindOf(ex)
             Return kind <> SaveFailureKind.None AndAlso kind <> SaveFailureKind.Other
@@ -120,6 +134,7 @@ Namespace Services
                 Case SaveFailureKind.AccessDenied : Return LocalizationService.T("kein Schreibrecht")
                 Case SaveFailureKind.DiskFull : Return LocalizationService.T("Datenträger voll")
                 Case SaveFailureKind.OutOfMemory : Return LocalizationService.T("zu wenig Arbeitsspeicher")
+                Case SaveFailureKind.ReplacedRecipeLocked : Return LocalizationService.T("die Bearbeitung daneben ist gesperrt")
                 Case Else : Return LocalizationService.T("Grund steht im Protokoll")
             End Select
         End Function
@@ -138,6 +153,8 @@ Namespace Services
                     Return LocalizationService.T("Der Datenträger ist voll. Gib Platz frei oder wähle einen anderen Ordner.")
                 Case SaveFailureKind.OutOfMemory
                     Return LocalizationService.T("Der Arbeitsspeicher reicht zum Speichern nicht aus. Schließe andere Programme und versuche es noch einmal.")
+                Case SaveFailureKind.ReplacedRecipeLocked
+                    Return LocalizationService.T("Neben dem vorhandenen Bild liegt eine Bearbeitung, die gerade gesperrt ist. Damit sie nicht auf das neue Bild gerät, wurde nichts überschrieben. Versuche es noch einmal oder wähle einen anderen Namen.")
                 Case Else
                     Return LocalizationService.T("Die Datei konnte nicht gespeichert werden. Details stehen in der Statuszeile bzw. im Diagnoseprotokoll.")
             End Select

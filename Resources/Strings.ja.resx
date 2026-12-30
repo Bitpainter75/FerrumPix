@@ -16057,4 +16057,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>もう一度取り込むと、残りのファイルから続行します。</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>「{0}」欄に閉じ引用符がありません。このままではプログラムは起動しません。</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} を起動しませんでした: 設定の「{1}」欄に閉じ引用符がありません</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>隣にある編集がロックされています</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>既存の画像の隣にある編集が現在ロックされています。新しい画像に適用されてしまわないよう、何も上書きしていません。もう一度試すか、別の名前を選んでください。</value>
+  </data>
 </root>

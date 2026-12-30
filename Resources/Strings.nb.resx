@@ -16057,4 +16057,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>En ny import fortsetter med de gjenværende filene.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>I feltet {0} mangler det avsluttende anførselstegnet. Programmet starter ikke slik.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} ble ikke startet: I innstillingene mangler det avsluttende anførselstegnet i feltet {1}</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>redigeringen ved siden av er låst</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Ved siden av det eksisterende bildet ligger en redigering som er låst akkurat nå. For at den ikke skal havne på det nye bildet, er ingenting overskrevet. Prøv igjen, eller velg et annet navn.</value>
+  </data>
 </root>

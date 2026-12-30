@@ -18404,8 +18404,9 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Schreibt ein Bild des Stapels nach <paramref name="target"/>. Lag dort schon eine
-        ''' andere Datei, kommt deren Bearbeitung nach dem Ersetzen beiseite: sie laege sonst auf den
-        ''' neuen Bildpunkten. Faellt das Ziel auf die eigene Quelle, steckt deren Rezept jetzt in den
+        ''' andere Datei, kommt deren Bearbeitung mit dem Ersetzen beiseite: sie laege sonst auf den
+        ''' neuen Bildpunkten. Ist sie gesperrt, bleibt das alte Bild (ImageProcessor.ReplacingOtherImage).
+        ''' Faellt das Ziel auf die eigene Quelle, steckt deren Rezept jetzt in den
         ''' Bildpunkten und wird geraeumt wie beim Ueberschreiben an Ort und Stelle; fehlen dem Bild
         ''' vermerkte Pixelschritte, kommt es stattdessen beiseite. False, wenn nichts
         ''' geschrieben wurde.</summary>
@@ -18433,7 +18434,9 @@ Namespace ViewModels
                     _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(target))
                     Return False
                 End If
-                If Not write() OrElse Not File.Exists(target) Then Return False
+                Using ImageProcessor.ReplacingOtherImage(target)
+                    If Not write() OrElse Not File.Exists(target) Then Return False
+                End Using
                 If Not RawSidecarService.TrySetAsideReplacedRecipe(target) Then NoteRecipeNotRemoved(target)
                 Return True
             End Using
@@ -19976,7 +19979,7 @@ Namespace ViewModels
             Dim writer = Function(source As String, target As String)
                              If isDngConversion Then
                                  Dim dngOutcome As New ImageProcessor.SaveOutcome()
-                                 Return NoteBatchFailure(dngOutcome.Settle(DngConverterService.ConvertRawToDng(source, target, cancel), cancel), dngOutcome)
+                                 Return NoteBatchFailure(dngOutcome.Settle(DngConverterService.ConvertRawToDng(source, target, cancel, dngOutcome), cancel), dngOutcome)
                              End If
                              If isLinearDng Then
                                  ' Die Objektivwahl aus dem Rezept der Quelle (Teile, Staerken, Objektiv). Mehr

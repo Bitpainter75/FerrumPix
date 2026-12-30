@@ -62,6 +62,10 @@
   keyword could return as soon as anything else changed in the file. If another program adds it again later, it counts
   again.
 
+- **Replacing an edited picture never puts its old edit on the new one.** If the edit beside the picture was locked
+  while *Save as* or an export replaced it, the new picture ended up with the old edit on top. Now nothing is replaced in
+  that case, the old picture and its edit stay as they are, and a message says so.
+
 ## 1.0.8
 
 ### Changes

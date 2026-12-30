@@ -16035,4 +16035,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Ein erneuter Import macht mit den übrigen Dateien weiter.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>Im Feld {0} fehlt das schließende Anführungszeichen. So startet das Programm nicht.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} nicht gestartet: In den Einstellungen fehlt im Feld {1} das schließende Anführungszeichen</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>die Bearbeitung daneben ist gesperrt</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Neben dem vorhandenen Bild liegt eine Bearbeitung, die gerade gesperrt ist. Damit sie nicht auf das neue Bild gerät, wurde nichts überschrieben. Versuche es noch einmal oder wähle einen anderen Namen.</value>
+  </data>
 </root>

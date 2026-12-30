@@ -2037,6 +2037,37 @@ Namespace Services
             End Sub
         End Class
 
+        ' Je Faden, aus demselben Grund wie _replacingSourceDepth.
+        <ThreadStatic> Private Shared _replacedOtherImage As String
+
+        ''' <summary>Fuer die Dauer des Using: schreibt dieser Faden nach <paramref name="targetPath"/>,
+        ''' ersetzt er dort ein ANDERES Bild. Dessen Bearbeitung gehoert nicht zu den neuen Bildpunkten und
+        ''' kommt zusammen mit dem Ersetzen beiseite; geht das nicht, scheitert das Schreiben, und das alte
+        ''' Bild bleibt samt Bearbeitung (RawSidecarService.ReplaceImageSettingRecipeAside). Das Using
+        ''' gehoert auf den Faden, der schreibt.</summary>
+        Friend Shared Function ReplacingOtherImage(targetPath As String) As IDisposable
+            Dim scope As New ReplacingOtherImageScope(_replacedOtherImage)
+            _replacedOtherImage = targetPath
+            Return scope
+        End Function
+
+        Private NotInheritable Class ReplacingOtherImageScope
+            Implements IDisposable
+
+            Private ReadOnly _outer As String
+            Private _disposed As Boolean
+
+            Public Sub New(outer As String)
+                _outer = outer
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                If _disposed Then Return
+                _disposed = True
+                _replacedOtherImage = _outer
+            End Sub
+        End Class
+
         ''' <summary>Kopiert die Quelle vollstaendig in eine lokale Datei im Ordner fuer
         ''' Zwischendateien, mit derselben Endung (die Zerleger waehlen ihren Weg danach). Jeder
         ''' Lesefehler fliegt als Ausnahme weiter und bricht das Speichern ab; siehe den Aufruf in
@@ -2125,15 +2156,27 @@ Namespace Services
         ''' <summary>Haengt die fertige Nachbardatei ueber das Ziel. Bei Bildern, in die wir auch
         ''' Metadaten schreiben, unter deren Sperre (<see cref="OwnFileWrites.RewriteLockFor"/>): ein
         ''' Schreiber, der gerade die alte Fassung kopiert, legte sie sonst danach zurueck, und die
-        ''' gespeicherte Bearbeitung waere fort. <paramref name="targetPath"/> ist schon aufgeloest.</summary>
-        Private Shared Sub MoveOverTarget(writtenPath As String, targetPath As String)
+        ''' gespeicherte Bearbeitung waere fort. <paramref name="targetPath"/> ist schon aufgeloest.
+        ''' Ersetzt es ein anderes Bild (<see cref="ReplacingOtherImage"/>), kommt im selben Zug dessen
+        ''' Bearbeitung beiseite.</summary>
+        Friend Shared Sub MoveOverTarget(writtenPath As String, targetPath As String)
             If Not IsRewritableInPlace(targetPath) Then
-                File.Move(writtenPath, targetPath, overwrite:=True)
+                MoveOverTargetCore(writtenPath, targetPath)
                 Return
             End If
             SyncLock OwnFileWrites.RewriteLockFor(targetPath)
-                File.Move(writtenPath, targetPath, overwrite:=True)
+                MoveOverTargetCore(writtenPath, targetPath)
             End SyncLock
+        End Sub
+
+        Private Shared Sub MoveOverTargetCore(writtenPath As String, targetPath As String)
+            Dim replaced = _replacedOtherImage
+            If replaced Is Nothing OrElse Not PathIdentity.AreSame(ResolveWriteTarget(replaced), targetPath) Then
+                File.Move(writtenPath, targetPath, overwrite:=True)
+                Return
+            End If
+            RawSidecarService.ReplaceImageSettingRecipeAside({replaced, targetPath},
+                                                             Sub() File.Move(writtenPath, targetPath, overwrite:=True))
         End Sub
 
         ''' <summary>Schreibt das kodierte Bild MIT den Aufnahmedaten und legt es erst danach ueber

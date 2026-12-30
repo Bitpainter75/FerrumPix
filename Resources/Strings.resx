@@ -16036,4 +16036,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Importing again continues with the remaining files.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>The closing quotation mark is missing in the field {0}. The program will not start like this.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} was not started: in the settings, the closing quotation mark is missing in the field {1}</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>the edit beside it is locked</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>The existing image has an edit beside it that is locked at the moment. To keep it from ending up on the new image, nothing was overwritten. Try again or choose a different name.</value>
+  </data>
 </root>

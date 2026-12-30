@@ -16016,4 +16016,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Uma nova importação continua com os ficheiros restantes.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>No campo {0} faltam as aspas de fecho. Assim, o programa não inicia.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} não foi iniciado: nas definições faltam as aspas de fecho no campo {1}</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>a edição ao lado está bloqueada</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Ao lado da imagem existente há uma edição que está bloqueada no momento. Para que ela não vá parar na nova imagem, nada foi sobrescrito. Tente novamente ou escolha outro nome.</value>
+  </data>
 </root>

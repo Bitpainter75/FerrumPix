@@ -16017,4 +16017,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Una nuova importazione riprenderà dai file rimanenti.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>Nel campo {0} mancano le virgolette di chiusura. Così il programma non si avvia.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} non avviato: nelle impostazioni mancano le virgolette di chiusura nel campo {1}</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>la modifica accanto è bloccata</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Accanto all'immagine esistente c'è una modifica al momento bloccata. Per evitare che finisca sulla nuova immagine, non è stato sovrascritto nulla. Riprova o scegli un altro nome.</value>
+  </data>
 </root>

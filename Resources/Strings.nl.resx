@@ -16057,4 +16057,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Een nieuwe import gaat verder met de overige bestanden.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>In het veld {0} ontbreekt het aanhalingsteken sluiten. Zo start het programma niet.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} niet gestart: in de instellingen ontbreekt in het veld {1} het aanhalingsteken sluiten</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>de bewerking ernaast is vergrendeld</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Naast de bestaande afbeelding staat een bewerking die op dit moment vergrendeld is. Om te voorkomen dat die op de nieuwe afbeelding terechtkomt, is er niets overschreven. Probeer het opnieuw of kies een andere naam.</value>
+  </data>
 </root>

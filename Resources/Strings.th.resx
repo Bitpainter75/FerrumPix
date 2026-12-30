@@ -16061,4 +16061,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>การนำเข้าอีกครั้งจะทำต่อกับไฟล์ที่เหลือ</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>ช่อง {0} ไม่มีเครื่องหมายคำพูดปิด โปรแกรมจะไม่เริ่มทำงานในลักษณะนี้</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>ไม่ได้เริ่ม {0}: ในการตั้งค่า ช่อง {1} ไม่มีเครื่องหมายคำพูดปิด</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>การแก้ไขที่อยู่ข้างกันถูกล็อกอยู่</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>ข้างภาพที่มีอยู่มีการแก้ไขซึ่งถูกล็อกอยู่ในขณะนี้ เพื่อไม่ให้การแก้ไขนั้นไปอยู่บนภาพใหม่ จึงไม่มีการเขียนทับสิ่งใด ลองอีกครั้งหรือเลือกชื่ออื่น</value>
+  </data>
 </root>

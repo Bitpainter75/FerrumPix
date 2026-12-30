@@ -16061,4 +16061,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>दोबारा इंपोर्ट करने पर बाकी फ़ाइलों से काम आगे बढ़ेगा।</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>फ़ील्ड {0} में समापन उद्धरण चिह्न नहीं है। इस तरह प्रोग्राम शुरू नहीं होगा।</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} शुरू नहीं हुआ: सेटिंग्स में फ़ील्ड {1} में समापन उद्धरण चिह्न नहीं है</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>साथ में रखा संपादन लॉक है</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>मौजूदा चित्र के साथ एक संपादन रखा है जो अभी लॉक है। वह नए चित्र पर न लग जाए, इसलिए कुछ भी अधिलेखित नहीं किया गया। फिर से कोशिश करें या कोई दूसरा नाम चुनें।</value>
+  </data>
 </root>

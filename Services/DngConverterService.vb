@@ -46,7 +46,8 @@ Namespace Services
         ''' liefe die begonnene Datei nach dem Abbruch noch zu Ende - bei einem Stapel aus
         ''' zweihundert RAWs ist das der Unterschied zwischen Sekunden und Minuten.</summary>
         Public Shared Function ConvertRawToDng(sourcePath As String, targetPath As String,
-                                               Optional cancel As Threading.CancellationToken = Nothing) As Boolean
+                                               Optional cancel As Threading.CancellationToken = Nothing,
+                                               Optional outcome As ImageProcessor.SaveOutcome = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(sourcePath) OrElse String.IsNullOrWhiteSpace(targetPath) Then Return False
             If Not RawPreviewService.IsCameraRaw(sourcePath) OrElse
                String.Equals(Path.GetExtension(sourcePath), ".dng", StringComparison.OrdinalIgnoreCase) Then Return False
@@ -98,7 +99,7 @@ Namespace Services
                     If Not cancel.IsCancellationRequested AndAlso process.HasExited AndAlso
                        process.ExitCode = 0 AndAlso File.Exists(stagePath) Then
                         ImageProcessor.CarryOverFileMode(targetPath, stagePath)
-                        File.Move(stagePath, targetPath, overwrite:=True)
+                        ImageProcessor.MoveOverTarget(stagePath, targetPath)
                         Return True
                     End If
                     ' Immer ins Protokoll: die Meldung nach einem Fehlschlag verweist darauf.
@@ -108,6 +109,7 @@ Namespace Services
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("DngConverter", ex)
+                outcome?.NoteFailure(ex)
             End Try
             ' Ein abgebrochener oder gescheiterter Lauf laesst ein halbes DNG liegen. Es sieht wie
             ' ein Bild aus, ist aber keins; weg muss nur die Nachbardatei, das Ziel ist unberuehrt.

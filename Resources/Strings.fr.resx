@@ -16017,4 +16017,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Une nouvelle importation reprendra avec les fichiers restants.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>Il manque le guillemet fermant dans le champ {0}. Le programme ne se lancera pas ainsi.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} n'a pas été lancé : dans les réglages, il manque le guillemet fermant dans le champ {1}</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>la retouche qui l'accompagne est verrouillée</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>À côté de l'image existante se trouve une retouche actuellement verrouillée. Pour qu'elle ne s'applique pas à la nouvelle image, rien n'a été écrasé. Réessayez ou choisissez un autre nom.</value>
+  </data>
 </root>

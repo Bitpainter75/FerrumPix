@@ -16015,4 +16015,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>再次导入时会继续处理剩余文件。</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>字段 {0} 缺少右引号。这样无法启动程序。</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>未启动 {0}：设置中的字段 {1} 缺少右引号</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>旁边的编辑已被锁定</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>现有图片旁边的编辑目前已被锁定。为避免它作用到新图片上，没有覆盖任何内容。请重试或选择其他名称。</value>
+  </data>
 </root>

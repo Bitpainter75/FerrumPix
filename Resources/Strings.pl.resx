@@ -16057,4 +16057,10 @@
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Ponowny import będzie kontynuowany od pozostałych plików.</value></data>
   <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>W polu {0} brakuje zamykającego cudzysłowu. W tej postaci program się nie uruchomi.</value></data>
   <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>Nie uruchomiono {0}: w ustawieniach w polu {1} brakuje zamykającego cudzysłowu</value></data>
+  <data name="die_Bearbeitung_daneben_ist_gesperrt_236d56cc" xml:space="preserve">
+    <value>edycja obok jest zablokowana</value>
+  </data>
+  <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
+    <value>Obok istniejącego obrazu znajduje się edycja, która jest teraz zablokowana. Aby nie trafiła na nowy obraz, niczego nie nadpisano. Spróbuj ponownie lub wybierz inną nazwę.</value>
+  </data>
 </root>
