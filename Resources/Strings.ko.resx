@@ -16067,4 +16067,5 @@
   <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
     <value>기존 이미지 옆에 있는 편집이 현재 잠겨 있습니다. 새 이미지에 적용되지 않도록 아무것도 덮어쓰지 않았습니다. 다시 시도하거나 다른 이름을 선택하세요.</value>
   </data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>주의: {0}은(는) 파일 이름을 명령의 일부로 읽습니다. 파일 이름에 &amp; 또는 ; 같은 문자가 있으면 다른 것이 실행될 수 있습니다. 프로그램이나 스크립트 파일을 직접 입력하는 것이 좋습니다.</value></data>
 </root>

@@ -16023,4 +16023,5 @@
   <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
     <value>À côté de l'image existante se trouve une retouche actuellement verrouillée. Pour qu'elle ne s'applique pas à la nouvelle image, rien n'a été écrasé. Réessayez ou choisissez un autre nom.</value>
   </data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Attention : {0} lit le nom du fichier comme une partie d'une commande. Des caractères comme &amp; ou ; dans ce nom peuvent exécuter autre chose. Indiquez plutôt directement le programme ou un fichier de script.</value></data>
 </root>

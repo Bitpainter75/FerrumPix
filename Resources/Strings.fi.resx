@@ -16063,4 +16063,5 @@
   <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
     <value>Nykyisen kuvan vieressä on muokkaus, joka on juuri nyt lukittu. Jotta se ei päätyisi uuteen kuvaan, mitään ei korvattu. Yritä uudelleen tai valitse toinen nimi.</value>
   </data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Huomio: {0} lukee tiedostonimen osana komentoa. Siinä olevat merkit, kuten &amp; tai ;, voivat suorittaa jotain muuta. Anna mieluummin suoraan ohjelma tai komentosarjatiedosto.</value></data>
 </root>

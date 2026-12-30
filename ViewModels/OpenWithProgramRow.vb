@@ -78,9 +78,25 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Die Warnung vor einer Shell, die den Dateinamen als Befehl liest, sonst leer. Sie
+        ''' steht neben <see cref="Problem"/> und haelt den Start nicht auf.</summary>
+        Public ReadOnly Property ShellHint As String
+            Get
+                Return OpenWithService.EntryShellHint(_programPath, _arguments)
+            End Get
+        End Property
+
+        Public ReadOnly Property HasShellHint As Boolean
+            Get
+                Return ShellHint.Length > 0
+            End Get
+        End Property
+
         Private Sub RaiseProblem()
             Me.RaisePropertyChanged(NameOf(Problem))
             Me.RaisePropertyChanged(NameOf(HasProblem))
+            Me.RaisePropertyChanged(NameOf(ShellHint))
+            Me.RaisePropertyChanged(NameOf(HasShellHint))
         End Sub
 
         Public ReadOnly Property RemoveCommand As ICommand

@@ -16023,4 +16023,5 @@
   <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
     <value>Junto a la imagen existente hay una edición que está bloqueada en este momento. Para que no acabe aplicada a la imagen nueva, no se ha sobrescrito nada. Inténtalo de nuevo o elige otro nombre.</value>
   </data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Atención: {0} lee el nombre del archivo como parte de un comando. Caracteres como &amp; o ; en él pueden ejecutar otra cosa. Es mejor indicar directamente el programa o un archivo de script.</value></data>
 </root>

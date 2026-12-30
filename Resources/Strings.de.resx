@@ -16041,4 +16041,5 @@
   <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
     <value>Neben dem vorhandenen Bild liegt eine Bearbeitung, die gerade gesperrt ist. Damit sie nicht auf das neue Bild gerät, wurde nichts überschrieben. Versuche es noch einmal oder wähle einen anderen Namen.</value>
   </data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Achtung: {0} liest den Dateinamen als Teil eines Befehls. Zeichen wie &amp; oder ; darin können etwas anderes ausführen. Trage besser das Programm oder eine Skriptdatei direkt ein.</value></data>
 </root>

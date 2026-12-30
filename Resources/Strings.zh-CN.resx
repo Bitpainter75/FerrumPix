@@ -16021,4 +16021,5 @@
   <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
     <value>现有图片旁边的编辑目前已被锁定。为避免它作用到新图片上，没有覆盖任何内容。请重试或选择其他名称。</value>
   </data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>注意：{0} 会将文件名作为命令的一部分读取。文件名中的 &amp; 或 ; 等字符可能会执行其他操作。最好直接填写程序或脚本文件。</value></data>
 </root>

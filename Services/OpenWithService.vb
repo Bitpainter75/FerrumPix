@@ -138,6 +138,17 @@ Namespace Services
             Return String.Format(LocalizationService.T("Im Feld {0} fehlt das schließende Anführungszeichen. So startet das Programm nicht."), field)
         End Function
 
+        ''' <summary>Der Hinweis unter dem Eintrag, wenn eine Shell im Programmfeld den Dateinamen als Teil
+        ''' eines Befehls liest, sonst leer. Er warnt nur: der Eintrag startet, wie er dasteht.</summary>
+        Public Shared Function EntryShellHint(programField As String, arguments As String) As String
+            ' Bei einem Starter gelten seine eigene Zeile und nicht die Parameter.
+            If DesktopEntryLauncher.IsLauncherFile(programField) Then Return ""
+            Dim split = SplitProgramField(programField)
+            Dim shell = ShellCommandText.ShellReadingFileName(split.Program, split.Leading.Concat(SplitArguments(arguments)))
+            If shell.Length = 0 Then Return ""
+            Return String.Format(LocalizationService.T("Achtung: {0} liest den Dateinamen als Teil eines Befehls. Zeichen wie & oder ; darin können etwas anderes ausführen. Trage besser das Programm oder eine Skriptdatei direkt ein."), shell)
+        End Function
+
         ''' <summary>Die Meldung, wenn <see cref="Launch"/> nicht gelang: ein Fehler im Eintrag, den der
         ''' Anwender selbst beheben kann, sonst nur, dass es nicht ging.</summary>
         Public Shared Function LaunchFailureMessage(program As OpenWithProgramSettings) As String

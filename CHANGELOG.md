@@ -58,6 +58,10 @@
 - **"Open with" points out a missing quotation mark.** If a quotation mark in the program or the parameters is not closed,
   the settings say so below the entry, and the program is not started with a wrong command.
 
+- **"Open with" warns about a shell that reads file names as commands.** With an entry such as `sh -c "program %f"` or
+  `cmd /c script.bat %f`, a file name containing `&` or `;` could run something else. The settings now say so below the
+  entry; it still starts as before.
+
 - **Windows: batch files under "Open with" receive every file name as it is.** Characters such as `&` or `%` in a file name
   could be read as part of a command when the program was a `.bat` or `.cmd` file.
 

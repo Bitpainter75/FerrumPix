@@ -16067,4 +16067,5 @@
   <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
     <value>Mevcut görüntünün yanında şu anda kilitli olan bir düzenleme var. Yeni görüntüye uygulanmaması için hiçbir şeyin üzerine yazılmadı. Yeniden deneyin veya başka bir ad seçin.</value>
   </data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Dikkat: {0}, dosya adını bir komutun parçası olarak okur. Addaki &amp; veya ; gibi karakterler başka bir şey çalıştırabilir. Programı veya bir betik dosyasını doğrudan girmek daha iyidir.</value></data>
 </root>

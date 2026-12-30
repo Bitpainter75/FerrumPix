@@ -16042,4 +16042,5 @@
   <data name="Neben_dem_vorhandenen_Bild_liegt_eine_Bearbeitun_73beb86b" xml:space="preserve">
     <value>The existing image has an edit beside it that is locked at the moment. To keep it from ending up on the new image, nothing was overwritten. Try again or choose a different name.</value>
   </data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Caution: {0} reads the file name as part of a command. Characters such as &amp; or ; in it can run something else. It is better to enter the program or a script file directly.</value></data>
 </root>
