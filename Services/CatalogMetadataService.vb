@@ -225,7 +225,7 @@ Namespace Services
             If (fields And CatalogField.Rating) <> 0 Then library.SetRating(imagePath, Math.Max(0, Math.Min(5, values.Rating)))
             If (fields And CatalogField.ColorLabel) <> 0 Then library.SetColorLabelForMany({imagePath}, If(values.ColorLabel, ""))
             If (fields And CatalogField.PickState) <> 0 Then library.SetPickStateForMany({imagePath}, values.PickState)
-            If (fields And CatalogField.Keywords) <> 0 Then library.SetTags(imagePath, MergeKeywords(values.Keywords))
+            If (fields And CatalogField.Keywords) <> 0 Then library.SetTags(imagePath, MergeKeywords(values.Keywords), deliberate:=True)
         End Sub
 
         ' ---------------------------------------------------------------- In die Dateien
@@ -561,7 +561,7 @@ Namespace Services
             If everything OrElse (what And MetadataRemovalFields.PickState) <> 0 Then library.SetPickStateForMany(list, 0)
             If everything OrElse (what And MetadataRemovalFields.Keywords) <> 0 Then
                 For Each path In list
-                    library.SetTags(path, New List(Of String)())
+                    library.SetTags(path, New List(Of String)(), deliberate:=True)
                 Next
             End If
         End Sub

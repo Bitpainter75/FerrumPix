@@ -41,29 +41,55 @@ Namespace Services
                                       embeddedKeywords As IEnumerable(Of String),
                                       sidecarKeywords As IEnumerable(Of String),
                                       Optional pp3 As Pp3SidecarService.Pp3Data = Nothing) As List(Of String)
+            Dim library = LibraryService.Instance
             Dim all As New List(Of String)()
-            ' Die Beistelldatei zuerst: sie ist die speziellere Angabe, und bei gleicher Schreibweise
-            ' behaelt die Vereinigung den ERSTEN Eintrag. Eigene, optional nach XMP geschriebene
-            ' KI-Woerter bleiben getrennt von Handarbeit (siehe LibraryService.WithoutOwnAiTags).
-            ' Die Bilddatei hat ihre eigene Merkliste (WithoutOwnAiFileWords). In die .pp3 schreibt
-            ' FerrumPix nie KI-Woerter, ein gleichlautendes Wort dort ist ein Stichwort der Datei.
-            If sidecarKeywords IsNot Nothing Then
-                all.AddRange(LibraryService.Instance.WithoutOwnAiTags(filePath, sidecarKeywords.ToList()))
-            End If
-            ' Dann die .pp3 des fremden Entwicklers und die .rrdata eines anderen, beide nur mit
+            ' Die .pp3 des fremden Entwicklers und die .rrdata eines anderen, beide nur mit
             ' eingeschalteter Einstellung (Pp3SidecarService.Read). Wer sie schon gelesen hat,
             ' reicht sie herein.
             If pp3 Is Nothing Then pp3 = Pp3SidecarService.Read(filePath)
-            If pp3 IsNot Nothing Then all.AddRange(pp3.Keywords)
-            ' Ein eben entferntes Wort steht in der Bilddatei, bis KeywordFileWriter sie geschrieben hat.
-            SyncLock LibraryService.Instance.KeywordGate
+            ' Ein entferntes Wort steht in seiner Quelle, bis jemand sie schreibt: es zaehlt nicht
+            ' (RemovedKeywords). Gemerkt bleibt danach nur, was noch darin steht.
+            SyncLock library.KeywordGate
+                Dim removed = library.GetRemovedKeywords(filePath)
+                ' Die Beistelldatei zuerst: sie ist die speziellere Angabe, und bei gleicher Schreibweise
+                ' behaelt die Vereinigung den ERSTEN Eintrag. Eigene, optional nach XMP geschriebene
+                ' KI-Woerter bleiben getrennt von Handarbeit (siehe LibraryService.WithoutOwnAiTags).
+                ' Die Bilddatei hat ihre eigene Merkliste (WithoutOwnAiFileWords). In die .pp3 schreibt
+                ' FerrumPix nie KI-Woerter, ein gleichlautendes Wort dort ist ein Stichwort der Datei.
+                all.AddRange(library.WithoutOwnAiTags(filePath, WithoutRemoved(filePath, removed, KeywordSource.Sidecar, sidecarKeywords)))
+                all.AddRange(WithoutRemoved(filePath, removed, KeywordSource.Foreign, pp3?.Keywords))
                 If embeddedKeywords IsNot Nothing Then
-                    all.AddRange(LibraryService.Instance.WithoutOwnAiFileWords(
-                        filePath, KeywordFileWriter.WithoutRemovedWords(filePath, embeddedKeywords.ToList())))
+                    all.AddRange(library.WithoutOwnAiFileWords(filePath, removed.Without(KeywordSource.ImageFile, embeddedKeywords.ToList())))
                 End If
+                library.SaveRemovedKeywords(filePath, removed)
                 If all.Count = 0 Then Return Nothing
-                Return LibraryService.Instance.ImportFileKeywords(filePath, all)
+                Return library.ImportFileKeywords(filePath, all)
             End SyncLock
+        End Function
+
+        ''' <summary>Die Woerter einer Beistelldatei (<paramref name="words"/>, Nothing ohne) ohne die
+        ''' entfernten. Nothing kann auch heissen, dass sie sich gerade nicht lesen liess: der Vermerk
+        ''' faellt nur weg, wenn sie wirklich keine Stichwoerter fuehrt.</summary>
+        Friend Shared Function WithoutRemoved(filePath As String, removed As RemovedKeywords, source As KeywordSource,
+                                              words As IEnumerable(Of String)) As List(Of String)
+            If words IsNot Nothing Then Return removed.Without(source, words.ToList())
+            If removed.Has(source) AndAlso
+               If(source = KeywordSource.Sidecar, SidecarNamesNothing(filePath), Pp3SidecarService.IsEnabled) Then removed.Clear(source)
+            Return New List(Of String)()
+        End Function
+
+        ''' <summary>Fehlt die XMP-Beistelldatei oder ist sie lesbar? Gefragt nur, wenn
+        ''' <see cref="ReadSidecarKeywords"/> nichts lieferte.</summary>
+        Private Shared Function SidecarNamesNothing(filePath As String) As Boolean
+            Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
+            If String.IsNullOrEmpty(sidecarPath) Then Return True
+            Try
+                Using stream = IO.File.OpenRead(sidecarPath)
+                    Return Xml.Linq.XDocument.Load(stream).Root IsNot Nothing
+                End Using
+            Catch
+                Return False
+            End Try
         End Function
 
         ''' <summary>Die Stichwoerter der XMP-Beistelldatei, falls eine danebenliegt.</summary>

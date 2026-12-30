@@ -614,7 +614,8 @@ Namespace Services
             ("MotionId", "TEXT"),
             ("RatingChangedAt", "TEXT"),
             ("ColorLabelChangedAt", "TEXT"),
-            ("PickStateChangedAt", "TEXT")
+            ("PickStateChangedAt", "TEXT"),
+            ("RemovedKeywords", "TEXT")
         }
 
         ''' <summary>Spalten, die spaeter zur Gesichtstabelle dazugekommen sind. Bestehende
@@ -1673,32 +1674,48 @@ Namespace Services
         ''' fehlen koennen. Gibt die neue Liste zurueck.</summary>
         ''' <param name="shown">Die angezeigte Liste, fuer ein Bild ohne Stichwoerter im Katalog.</param>
         Friend Function ChangeTag(filePath As String, tag As String, add As Boolean, shown As IEnumerable(Of String)) As List(Of String)
-            Return UpdateTags(filePath, True,
+            Return UpdateTags(filePath, True, True,
                 Function(former)
                     Dim tags = If(former.Count > 0, former, If(shown, New List(Of String)())).ToList()
                     Dim has = tags.Contains(tag, StringComparer.OrdinalIgnoreCase)
                     If add AndAlso Not has Then tags.Add(tag)
                     If Not add AndAlso has Then tags.RemoveAll(Function(t) String.Equals(t, tag, StringComparison.OrdinalIgnoreCase))
                     Return tags
-                End Function)
+                End Function, If(add, Nothing, tag))
         End Function
 
-        Public Sub SetTags(filePath As String, tags As IEnumerable(Of String), Optional syncToXmp As Boolean = False)
-            UpdateTags(filePath, syncToXmp, Function(former) tags.ToList())
+        ''' <param name="deliberate">Der Anwender hat diese Liste bestimmt, auch wenn sie nicht in die
+        ''' XMP-Beistelldatei geht: was darin fehlt, holt das Einlesen nicht zurueck. Mit
+        ''' <paramref name="syncToXmp"/> gilt das ohnehin.</param>
+        Public Sub SetTags(filePath As String, tags As IEnumerable(Of String), Optional syncToXmp As Boolean = False,
+                           Optional deliberate As Boolean = False)
+            UpdateTags(filePath, syncToXmp, syncToXmp OrElse deliberate, Function(former) tags.ToList())
         End Sub
 
         ''' <summary>Der gemeinsame Weg jeder Aenderung: <paramref name="change"/> bekommt die Liste im
-        ''' Katalog (leer ohne <paramref name="syncToXmp"/>) und gibt die neue zurueck.</summary>
-        Private Function UpdateTags(filePath As String, syncToXmp As Boolean, change As Func(Of List(Of String), List(Of String))) As List(Of String)
+        ''' Katalog (leer ohne <paramref name="deliberate"/>) und gibt die neue zurueck.</summary>
+        ''' <param name="removedTag">Ein Wort, das der Anwender entfernt, auch wenn es im Katalog noch
+        ''' nicht stand.</param>
+        Private Function UpdateTags(filePath As String, syncToXmp As Boolean, deliberate As Boolean,
+                                    change As Func(Of List(Of String), List(Of String)),
+                                    Optional removedTag As String = Nothing) As List(Of String)
             Dim former As New List(Of String)()
             If Not IsCatalogWritable(filePath) Then Return change(former)
             Dim tags As List(Of String)
+            Dim anyRemoved = False
             SyncLock KeywordGate
                 ' Welche Woerter der Anwender hier wegnimmt, ist nur vor dem Schreiben noch zu sehen.
-                If syncToXmp Then former = GetTags(filePath)
+                If deliberate Then former = GetTags(filePath)
                 tags = change(former)
-                If syncToXmp Then KeywordFileWriter.NoteOwnChange(filePath, former, tags)
                 StoreTags(filePath, tags)
+                If deliberate Then
+                    Dim candidates = former.ToList()
+                    If Not String.IsNullOrWhiteSpace(removedTag) Then candidates.Add(removedTag)
+                    Dim removed = GetRemovedKeywords(filePath)
+                    removed.Note(candidates, tags)
+                    SaveRemovedKeywords(filePath, removed)
+                    anyRemoved = Not removed.IsEmpty
+                End If
             End SyncLock
 
             ' Ausserhalb der Sperre: die Begleitdateien koennen auf einer langsamen Freigabe liegen.
@@ -1707,6 +1724,7 @@ Namespace Services
                 SyncCatalogToXmpSidecar(filePath, former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList())
                 KeywordFileWriter.Queue(filePath)
             End If
+            If anyRemoved Then KeywordFileWriter.QueueRemovedCheck(filePath)
             Return tags
         End Function
 
@@ -1751,9 +1769,8 @@ Namespace Services
         '''
         ''' VEREINIGEN, NICHT ERSETZEN: beide Seiten koennen unabhaengig voneinander sinnvolle
         ''' Eintraege tragen, und was jemand in FerrumPix selbst vergeben hat, darf ein Scan nie
-        ''' wegnehmen. Der Preis steht dagegen: ein Stichwort, das in der Datei steht und hier von
-        ''' Hand entfernt wurde, kommt beim naechsten Lauf zurueck. Sauber trennen liesse sich das
-        ''' erst mit einer Herkunft je Stichwort - siehe OFFENE_PUNKTE.md.
+        ''' wegnehmen. Woerter, die der Anwender entfernt hat und die in der Quelle noch stehen, nimmt
+        ''' der Aufrufer vorher heraus (<see cref="RemovedKeywords.Without"/>).
         '''
         ''' SCHREIBARM: ohne Zuwachs wird gar nicht geschrieben. Der Weg laeuft ueber jedes Bild jedes
         ''' Ordnerwechsels und jedes Indexlaufs.

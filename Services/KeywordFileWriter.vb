@@ -38,11 +38,9 @@ Namespace Services
         ''' Schreiben und Vermerken gehoeren zusammen.</summary>
         Private Shared ReadOnly _fileGate As New Object()
 
-        ''' <summary>Je wartender Datei die Woerter, die der Anwender entfernt hat und die noch in der
-        ''' Datei stehen. Nur daran ist ein entferntes Wort von einem zu unterscheiden, das der Katalog
-        ''' noch nicht gelesen hat. Der Zugriff laeuft unter <see cref="_removedGate"/>.</summary>
-        Private Shared ReadOnly _removedWords As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
-        Private Shared ReadOnly _removedGate As New Object()
+        ''' <summary>Ein Stichwort wurde entfernt, ohne dass die Datei geschrieben wird: nur nachsehen,
+        ''' wo es noch steht (<see cref="PruneRemovedWords"/>).</summary>
+        Private Shared ReadOnly _removedCheckQueue As New PendingFileQueue("Keywords.RemovedCheck", AddressOf PruneRemovedWords)
 
         Private Sub New()
         End Sub
@@ -76,48 +74,28 @@ Namespace Services
                    Not LibraryService.IsServerPseudoPath(filePath) AndAlso ImageProcessor.CanWriteKeywordsInto(filePath)
         End Function
 
-        ''' <summary>Vor dem Speichern einer bewussten Aenderung im Katalog, unter
-        ''' <see cref="LibraryService.KeywordGate"/>: merkt sich die entfernten Woerter, bis sie auch aus der
-        ''' Datei sind. Ein wieder vergebenes zaehlt nicht mehr als entfernt.</summary>
-        Friend Shared Sub NoteOwnChange(filePath As String, former As IEnumerable(Of String), wanted As IEnumerable(Of String))
-            ' Eine Arbeitskopie vom Server auch in einem Format, das wir nicht beschreiben: ihre Woerter
-            ' liest AdoptUnreadWords bei jedem Speichern neu.
-            If Not WritesOwnInto(filePath) AndAlso
-               Not (LibraryService.IsServerTempPath(filePath) AndAlso ConfiguredFields() <> KeywordFileFields.None) Then Return
-            SyncLock _removedGate
-                Dim words As HashSet(Of String) = Nothing
-                If Not _removedWords.TryGetValue(filePath, words) Then words = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-                words.UnionWith(former)
-                words.ExceptWith(wanted)
-                If words.Count > 0 Then _removedWords(filePath) = words Else _removedWords.Remove(filePath)
-            End SyncLock
+        ''' <summary>Nach dem Entfernen eines Stichworts: laesst den Vermerk auf das zusammenschrumpfen,
+        ''' was in den Quellen noch steht. Wird die Datei ohnehin geschrieben, geschieht das danach.</summary>
+        Friend Shared Sub QueueRemovedCheck(filePath As String)
+            If LibraryService.IsServerPseudoPath(filePath) OrElse WritesOwnInto(filePath) Then Return
+            _removedCheckQueue.Add(filePath)
         End Sub
 
-        ''' <summary>Die Woerter der Datei ohne die, deren Entfernen noch aussteht.</summary>
-        Friend Shared Function WithoutRemovedWords(filePath As String, words As List(Of String)) As List(Of String)
-            SyncLock _removedGate
-                Dim removed As HashSet(Of String) = Nothing
-                If words Is Nothing OrElse Not _removedWords.TryGetValue(filePath, removed) Then Return words
-                Return LibraryService.WithoutWords(words, removed)
-            End SyncLock
-        End Function
-
-        ''' <summary>Nach dem Schreiben: gemerkt bleibt nur, was noch in der Datei steht. Vergibt ein
-        ''' anderes Programm ein entferntes Wort spaeter neu, gilt es wieder.</summary>
-        Private Shared Sub ForgetRemovedWords(filePath As String)
-            SyncLock _removedGate
-                If Not _removedWords.ContainsKey(filePath) Then Return
-            End SyncLock
+        ''' <summary>Vermerkt als entfernt (<see cref="RemovedKeywords"/>) bleibt nur, was in der
+        ''' jeweiligen Quelle noch steht. Vergibt ein anderes Programm ein entferntes Wort spaeter neu,
+        ''' gilt es wieder. Eine Quelle, die sich gerade nicht lesen laesst, behaelt ihren Vermerk.</summary>
+        Private Shared Sub PruneRemovedWords(filePath As String)
+            Dim library = LibraryService.Instance
+            If library.GetRemovedKeywords(filePath).IsEmpty OrElse Not IO.File.Exists(filePath) Then Return
             Dim embedded = ReadEmbedded(filePath)
-            SyncLock _removedGate
-                Dim removed As HashSet(Of String) = Nothing
-                If Not _removedWords.TryGetValue(filePath, removed) Then Return
-                Dim remaining = Common(removed.ToList(), embedded)
-                If remaining.Count = 0 Then
-                    _removedWords.Remove(filePath)
-                Else
-                    removed.IntersectWith(remaining)
-                End If
+            Dim sidecar = KeywordImportService.ReadSidecarKeywords(filePath)
+            Dim foreign = Pp3SidecarService.Read(filePath)?.Keywords
+            SyncLock library.KeywordGate
+                Dim removed = library.GetRemovedKeywords(filePath)
+                removed.Without(KeywordSource.ImageFile, embedded)
+                KeywordImportService.WithoutRemoved(filePath, removed, KeywordSource.Sidecar, sidecar)
+                KeywordImportService.WithoutRemoved(filePath, removed, KeywordSource.Foreign, foreign)
+                library.SaveRemovedKeywords(filePath, removed)
             End SyncLock
         End Sub
 
@@ -130,19 +108,23 @@ Namespace Services
         ''' <param name="fromSidecar">Auch die der XMP-Beistelldatei, wenn sie ebenfalls ersetzt wird.</param>
         Private Shared Sub AdoptUnreadWords(filePath As String, Optional fromSidecar As Boolean = False)
             Dim library = LibraryService.Instance
-            Dim unread As New List(Of String)()
+            Dim sidecarWords As New List(Of String)()
+            Dim fileWords As New List(Of String)()
             If fromSidecar AndAlso Not library.HasReadCurrentXmpSidecar(filePath) Then
-                unread.AddRange(library.WithoutOwnAiTags(filePath, If(KeywordImportService.ReadSidecarKeywords(filePath), New List(Of String)())))
+                sidecarWords = library.WithoutOwnAiTags(filePath, If(KeywordImportService.ReadSidecarKeywords(filePath), New List(Of String)()))
             End If
             ' Von einer Arbeitskopie vom Server uebernimmt das Einlesen keine Stichwoerter, auch wenn sie
             ' als gelesen gilt (FileCatalogImportService).
             If LibraryService.IsServerTempPath(filePath) OrElse Not library.HasReadCurrentFile(filePath) Then
-                unread.AddRange(library.WithoutOwnAiFileWords(filePath, ReadEmbedded(filePath)))
+                fileWords = library.WithoutOwnAiFileWords(filePath, ReadEmbedded(filePath))
             End If
-            If unread.Count = 0 Then Return
+            If sidecarWords.Count = 0 AndAlso fileWords.Count = 0 Then Return
             Dim merged As List(Of String)
             SyncLock library.KeywordGate
-                merged = library.ImportFileKeywords(filePath, WithoutRemovedWords(filePath, unread))
+                ' Der Vermerk wird hier nur befragt; nach dem Schreiben raeumt PruneRemovedWords ihn auf.
+                Dim removed = library.GetRemovedKeywords(filePath)
+                merged = library.ImportFileKeywords(filePath, removed.Without(KeywordSource.Sidecar, sidecarWords).
+                                                                      Concat(removed.Without(KeywordSource.ImageFile, fileWords)))
             End SyncLock
             ' Offene Info-Leisten und Kacheln zeigen sonst weiter die alte Liste.
             If merged IsNot Nothing Then library.NotifyTagsImported(filePath, merged)
@@ -194,7 +176,7 @@ Namespace Services
             SyncLock _fileGate
                 AdoptUnreadWords(path)
                 Dim written = Apply(path, path, fields, KeywordFileFields.None)
-                ForgetRemovedWords(path)
+                PruneRemovedWords(path)
                 Return written
             End SyncLock
         End Function
@@ -219,7 +201,7 @@ Namespace Services
             SyncLock _fileGate
                 AdoptUnreadWords(path, fromSidecar:=True)
                 Dim result = write()
-                ForgetRemovedWords(path)
+                PruneRemovedWords(path)
                 Return result
             End SyncLock
         End Function
@@ -238,6 +220,7 @@ Namespace Services
         Friend Shared Sub ApplyOnSave(sourcePath As String, targetPath As String, Optional noteTarget As Boolean = True)
             If LibraryService.IsServerPseudoPath(sourcePath) Then Return
             If IsTransient(targetPath) Then noteTarget = False
+            If noteTarget AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then LibraryService.Instance.ForgetRemovedKeywords(targetPath)
             If Not ImageProcessor.CanWriteKeywordsInto(targetPath) Then
                 If noteTarget Then CarryRecord(sourcePath, targetPath)
                 Return
@@ -475,30 +458,24 @@ Namespace Services
         ''' <summary>Eine Datei oder ein Ordner ist umgezogen: wartende Eintraege ziehen mit. Gerufen
         ''' von LibraryService.MoveEverythingForPath, nachdem der Katalog am neuen Ort steht.</summary>
         Friend Shared Sub MovePath(oldPath As String, newPath As String)
-            SyncLock _removedGate
-                For Each waiting In _removedWords.Keys.ToList()
-                    Dim moved = ShareStore.MovedPath(waiting, oldPath, newPath)
-                    If moved Is Nothing OrElse String.Equals(moved, waiting, StringComparison.Ordinal) Then Continue For
-                    _removedWords(moved) = _removedWords(waiting)
-                    _removedWords.Remove(waiting)
-                Next
-            End SyncLock
             _queue.MovePath(oldPath, newPath)
             _aiQueue.MovePath(oldPath, newPath)
+            _removedCheckQueue.MovePath(oldPath, newPath)
         End Sub
 
-        ''' <summary>Haelt beide Schlangen an (<see cref="PendingFileQueue.Hold"/>).</summary>
+        ''' <summary>Haelt alle drei Schlangen an (<see cref="PendingFileQueue.Hold"/>).</summary>
         Friend Shared Function Hold() As IDisposable()
-            Return {_queue.Hold(), _aiQueue.Hold()}
+            Return {_queue.Hold(), _aiQueue.Hold(), _removedCheckQueue.Hold()}
         End Function
 
         ''' <summary>Fuer das Beenden (<see cref="PendingFileWriters"/>) und die Pruefung: wartet, bis
-        ''' beide Schlangen leer und die letzte Datei geschrieben ist (hoechstens
+        ''' alle drei Schlangen leer sind und die letzte Datei geschrieben ist (hoechstens
         ''' <paramref name="timeoutMs"/>).</summary>
         Friend Shared Function WaitIdle(timeoutMs As Integer) As Boolean
             Dim deadline = Environment.TickCount64 + timeoutMs
             Dim ownDone = _queue.WaitIdle(timeoutMs)
-            Return _aiQueue.WaitIdle(CInt(Math.Max(0, deadline - Environment.TickCount64))) AndAlso ownDone
+            Dim aiDone = _aiQueue.WaitIdle(CInt(Math.Max(0, deadline - Environment.TickCount64)))
+            Return _removedCheckQueue.WaitIdle(CInt(Math.Max(0, deadline - Environment.TickCount64))) AndAlso ownDone AndAlso aiDone
         End Function
 
     End Class

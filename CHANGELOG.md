@@ -55,6 +55,10 @@
   or removed its color label or pick, *Save as* and the export still copied the old value from the original file. A
   rating FerrumPix has not read yet is kept.
 
+- **A keyword you removed stays removed.** If FerrumPix does not write keywords into the picture files, a removed
+  keyword could return as soon as anything else changed in the file. If another program adds it again later, it counts
+  again.
+
 ## 1.0.8
 
 ### Changes
