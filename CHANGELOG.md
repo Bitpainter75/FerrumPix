@@ -329,6 +329,9 @@
   the original photos. This applies to newly saved files; merge existing HDR pictures and panoramas again if you want to
   open them in another program. In FerrumPix, your existing files and their edits look the same as before.
 
+- **Fine grain is even across wide pictures.** Calculated on the graphics card, fine grain was slightly smeared in the
+  right part of wide pictures.
+
 - **Older edits keep their look when you change the strength of a filter.** The *Strength* slider of a built-in look
   could also change how highlights and other tones are calculated in an edit from an earlier version.
 
