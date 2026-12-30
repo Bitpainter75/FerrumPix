@@ -17446,6 +17446,9 @@ Namespace ViewModels
         ''' Schritt auf null zurueckdreht, nimmt ihn dagegen samt seinen Feldern weg.</summary>
         Private Function OpenTransformReplacing(represented As GeometryOperation) As GeometryOperation
             Dim open = OpenTransformOperation()
+            ' Auch der Vermerk, dass die Begradigung zu einem Zuschnitt gehoert; ein geaenderter Winkel
+            ' hebt ihn von selbst auf.
+            If open IsNot Nothing AndAlso represented IsNot Nothing Then open.CropStraightenDegrees = represented.CropStraightenDegrees
             If represented Is Nothing OrElse Not HasForeignGeometryFields(represented) Then Return open
             If open Is Nothing Then
                 Return If(IsIdentityByKnownValues(represented), represented.Clone(), Nothing)
@@ -36613,8 +36616,9 @@ Namespace ViewModels
             Dim after = GetCurrentAdjustments()
             Dim layersBefore = If(before.MaskedAdjustmentLayers?.Count, 0)
             Dim layersAfter = If(after.MaskedAdjustmentLayers?.Count, 0)
-            Dim geometryBefore = If(before.GeometryOperations?.Count, 0)
-            Dim geometryAfter = If(after.GeometryOperations?.Count, 0)
+            ' Der Inhalt und nicht die Zahl der Schritte: ein Zuschnitt kann einen anderen ersetzen.
+            Dim geometryBefore = ImageProcessor.GeometryOperationsKey(before.GeometryOperations)
+            Dim geometryAfter = ImageProcessor.GeometryOperationsKey(after.GeometryOperations)
             ' JEDES Preset bekommt die Staerke, nicht nur eines mit crs:SupportsAmount="True" wie beim
             ' Referenzprogramm (entschieden 2026-10-25): viele Presets tragen die Angabe nicht,
             ' ein Kanalkurven-Preset etwa. Ausgenommen bleibt, was sich nicht zwischen zwei Staenden rechnen laesst.
@@ -36862,6 +36866,28 @@ Namespace ViewModels
             Return String.Join(";", parts)
         End Function
 
+        ''' <summary>Der Zuschnitt eines XMP als Schritte hinter <paramref name="before"/>, fuer das offene Bild.</summary>
+        ''' <param name="asShown">Die Felder ohne die Drehung der Kamera, wie fruehere Fassungen sie
+        ''' lasen; nur zum Wiedererkennen eines damit angelegten Zuschnitts.</param>
+        Private Function XmpCropAfter(extras As XmpPresetService.ImportExtras, recipe As ImageAdjustments,
+                                      before As IEnumerable(Of GeometryOperation), Optional asShown As Boolean = False) As List(Of GeometryOperation)
+            ' Die Felder zaehlen von der Bezugsflaeche des Referenzprogramms (ganzes Sensorbild
+            ' ohne Rand), nicht von dem Bild, das hier steht. Mit dem Seitenverhaeltnis der
+            ' Kamera ist unser Bild nur ein Ausschnitt davon; ohne Umrechnung naehme ein
+            ' Zuschnitt dort doppelt so viel weg wie gemeint.
+            Dim frame As (Left As Double, Top As Double, Right As Double, Bottom As Double)? = Nothing
+            If IsRawDeveloped Then
+                frame = RawDecodeService.ShownFrameInReferenceArea(RenderSourcePath, _rawSensorEdgeCrop, _rawCameraAspectCrop)
+            End If
+            Dim size = ImageProcessor.ComputeGeometryOutputSize(GetBaseWidth(), GetBaseHeight(), New ImageAdjustments With {
+                .SourceWidthPixels = recipe.SourceWidthPixels, .SourceHeightPixels = recipe.SourceHeightPixels,
+                .GeometryOperations = before.ToList()})
+            ' Und sie zaehlen im ungedrehten Sensorbild: bei einer RAW wandern sie mit der Drehung
+            ' der Kamera und der eigenen. Fuer andere Dateien ist die Lesart nicht belegt.
+            If asShown OrElse Not RawPreviewService.IsSupportedRaw(RenderSourcePath) Then Return XmpPresetService.CropSteps(extras, frame, size.Width, size.Height)
+            Return XmpPresetService.CropStepsForRaw(extras, XmpRetouchService.FrameOf(RenderSourcePath).Flip, frame, before, size.Width, size.Height)
+        End Function
+
         ''' <summary>Übernimmt die explizit gewählten, nicht zum Look gehörenden XMP-Teile.
         ''' Die Werte werden auf einen vollständigen aktuellen Schnappschuss gesetzt, damit die
         ''' Ebenen/Masks aus demselben Preset erhalten bleiben.</summary>
@@ -36870,44 +36896,45 @@ Namespace ViewModels
             If extras Is Nothing Then Return ""
             Dim changed = False
             Dim merged = GetCurrentAdjustments()
+            ' EIN VOLLSTAENDIGER ZUSCHNITT ERSETZT DEN VORHANDENEN, samt der Begradigung, die zu ihm
+            ' gehoert, und kommt an dessen Stelle. Einzelne Kanten kommen dagegen hinten dazu.
+            Dim place = merged.GeometryOperations.Count
+            If ImportXmpCrop AndAlso extras.HasCropLeft AndAlso extras.HasCropTop AndAlso extras.HasCropRight AndAlso extras.HasCropBottom AndAlso
+               XmpCropAfter(extras, merged, merged.GeometryOperations).Count > 0 Then
+                place = XmpPresetService.RemoveCrops(merged.GeometryOperations,
+                    Function(before) {XmpCropAfter(extras, merged, before), XmpCropAfter(extras, merged, before, asShown:=True)})
+                ' Die oberen Felder tragen den Stand der Drehregler, und der kam vielleicht aus der eben
+                ' entfernten Begradigung. Ohne einen Schritt, den sie vertreten, haengten sie ihn neu an.
+                merged.RotationDegrees = 0
+                merged.StraightenDegrees = 0
+                merged.FlipHorizontal = False
+                merged.FlipVertical = False
+            End If
             If ImportXmpTransform AndAlso extras.HasTransform Then
                 ' Ausrichten und Perspektive sind verschiedene Geometrieschritte. Sie duerfen
                 ' nicht gemeinsam als "transform" gespeichert werden: dessen kompakter Clone
                 ' traegt absichtlich nur Vierteldrehung/Ausrichten/Spiegeln, waehrend die
                 ' Perspektivwerte sonst beim Uebernehmen des Rezepts verloren gingen.
                 If Math.Abs(extras.Geometry.StraightenDegrees) >= 0.0001 Then
-                    merged.GeometryOperations.Add(New GeometryOperation With {.Kind = "transform", .Adjustments = New ImageAdjustments With {
+                    merged.GeometryOperations.Insert(place, New GeometryOperation With {.Kind = "transform", .Adjustments = New ImageAdjustments With {
                         .StraightenDegrees = extras.Geometry.StraightenDegrees}})
+                    place += 1
                 End If
                 If Math.Abs(extras.Geometry.PerspectiveHorizontal) >= 0.0001 OrElse
                    Math.Abs(extras.Geometry.PerspectiveVertical) >= 0.0001 OrElse
                    Math.Abs(extras.Geometry.PerspectiveAspect) >= 0.0001 OrElse
                    Math.Abs(extras.Geometry.PerspectiveScale) >= 0.0001 Then
-                    merged.GeometryOperations.Add(New GeometryOperation With {.Kind = "perspective", .Adjustments = New ImageAdjustments With {
+                    merged.GeometryOperations.Insert(place, New GeometryOperation With {.Kind = "perspective", .Adjustments = New ImageAdjustments With {
                     .PerspectiveHorizontal = extras.Geometry.PerspectiveHorizontal,
                     .PerspectiveVertical = extras.Geometry.PerspectiveVertical,
                     .PerspectiveAspect = extras.Geometry.PerspectiveAspect,
                     .PerspectiveScale = extras.Geometry.PerspectiveScale}})
+                    place += 1
                 End If
                 changed = True
             End If
             If ImportXmpCrop AndAlso extras.HasCrop Then
-                ' Die Felder zaehlen von der Bezugsflaeche des Referenzprogramms (ganzes Sensorbild
-                ' ohne Rand), nicht von dem Bild, das hier steht. Mit dem Seitenverhaeltnis der
-                ' Kamera ist unser Bild nur ein Ausschnitt davon; ohne Umrechnung naehme ein
-                ' Zuschnitt dort doppelt so viel weg wie gemeint.
-                Dim frame As (Left As Double, Top As Double, Right As Double, Bottom As Double)? = Nothing
-                If IsRawDeveloped Then
-                    frame = RawDecodeService.ShownFrameInReferenceArea(RenderSourcePath, _rawSensorEdgeCrop, _rawCameraAspectCrop)
-                End If
-                Dim before = ImageProcessor.ComputeGeometryOutputSize(GetBaseWidth(), GetBaseHeight(), merged)
-                ' Und sie zaehlen im ungedrehten Sensorbild: bei einer RAW wandern sie mit der Drehung
-                ' der Kamera und der eigenen. Fuer andere Dateien ist die Lesart nicht belegt.
-                merged.GeometryOperations.AddRange(
-                    If(RawPreviewService.IsSupportedRaw(RenderSourcePath),
-                       XmpPresetService.CropStepsForRaw(extras, XmpRetouchService.FrameOf(RenderSourcePath).Flip, frame,
-                                                        merged.GeometryOperations, before.Width, before.Height),
-                       XmpPresetService.CropSteps(extras, frame, before.Width, before.Height)))
+                merged.GeometryOperations.InsertRange(place, XmpCropAfter(extras, merged, merged.GeometryOperations.Take(place)))
                 changed = True
             End If
             If changed Then ApplyAdjustments(merged, scheduleRender:=False)

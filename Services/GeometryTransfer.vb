@@ -175,6 +175,8 @@ Namespace Services
                                    Return True
                                End Function
             Dim remaining = existing.Where(Function(o) o IsNot Nothing AndAlso Not replacesKind(o)).ToList()
+            ' Ohne seinen Zuschnitt ist eine Begradigung hier die gewaehlte und nicht mehr dessen.
+            If Not transferCrop Then front.ForEach(Sub(o) o.CropStraightenDegrees = 0)
             Dim result As New List(Of GeometryOperation)(front)
             result.AddRange(remaining)
             If transferCrop Then result.AddRange(incomingCrop)

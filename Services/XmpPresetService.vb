@@ -160,8 +160,9 @@ Namespace Services
                                              extras.CropAngleDegrees, imageWidth, imageHeight)
             End If
             If rotated.Valid Then
-                steps.Add(New GeometryOperation With {.Kind = "transform", .Adjustments = New ImageAdjustments With {
-                    .StraightenDegrees = rotated.StraightenDegrees, .StraightenExpandCanvas = True}})
+                steps.Add(New GeometryOperation With {.Kind = "transform", .CropStraightenDegrees = rotated.StraightenDegrees,
+                    .Adjustments = New ImageAdjustments With {
+                        .StraightenDegrees = rotated.StraightenDegrees, .StraightenExpandCanvas = True}})
                 crop.CropLeftPercent = rotated.LeftPercent
                 crop.CropTopPercent = rotated.TopPercent
                 crop.CropRightPercent = rotated.RightPercent
@@ -184,6 +185,69 @@ Namespace Services
             End If
             steps.Add(New GeometryOperation With {.Kind = "crop", .Adjustments = crop})
             Return steps
+        End Function
+
+        ''' <summary>Nimmt alle Zuschnitte aus <paramref name="steps"/>, dazu jede Begradigung, die zu einem
+        ''' gehoert. Alles andere bleibt: Vierteldrehungen und Spiegelungen, auch im selben Schritt,
+        ''' eigene Begradigungen, Perspektive, Bildgroesse.
+        '''
+        ''' Rezepte aus der Zeit vor dem Vermerk (GeometryOperation.CropStraightenDegrees) sagen nicht,
+        ''' wessen Begradigung vor dem Zuschnitt steht. Sie faellt dort nur weg, wenn sie mit dem
+        ''' Zuschnitt dahinter genau das ist, was die neue Quelle an dieser Stelle selbst anlegt; sonst
+        ''' koennte sie von Hand sein und bleibt.</summary>
+        ''' <param name="cropAfter">Was die neue Quelle hinter diesen Schritten anlegt, in jeder Lesart,
+        ''' die es dafuer gibt oder gab.</param>
+        ''' <returns>Die Stelle, an die der neue Zuschnitt gehoert: die des ersten entfernten, damit
+        ''' spaetere Schritte hinter ihm bleiben. Ohne einen das Ende.</returns>
+        Public Shared Function RemoveCrops(steps As List(Of GeometryOperation),
+                                           cropAfter As Func(Of List(Of GeometryOperation), IEnumerable(Of List(Of GeometryOperation)))) As Integer
+            Dim before = steps.ToList()
+            Dim place = -1
+            steps.Clear()
+            For index = 0 To before.Count - 1
+                Dim item = before(index)
+                If IsStep(item, "crop") Then
+                    If place < 0 Then place = steps.Count
+                ElseIf IsStep(item, "transform") AndAlso
+                       (item.StraightensCrop() OrElse IsUnmarkedCropStraighten(before, index, cropAfter)) Then
+                    Dim a = item.Adjustments
+                    If a.RotationDegrees <> 0 OrElse a.FlipHorizontal OrElse a.FlipVertical Then
+                        ' Die Vierteldrehung kam spaeter in denselben Schritt, sie ist vom Nutzer.
+                        Dim kept = item.Clone()
+                        kept.CropStraightenDegrees = 0
+                        kept.Adjustments.StraightenDegrees = 0
+                        kept.Adjustments.StraightenExpandCanvas = False
+                        steps.Add(kept)
+                    End If
+                    If place < 0 Then place = steps.Count
+                Else
+                    steps.Add(item)
+                End If
+            Next
+            Return If(place < 0, steps.Count, place)
+        End Function
+
+        Private Shared Function IsUnmarkedCropStraighten(steps As List(Of GeometryOperation), index As Integer,
+                                                         cropAfter As Func(Of List(Of GeometryOperation), IEnumerable(Of List(Of GeometryOperation)))) As Boolean
+            If index + 1 >= steps.Count OrElse Not IsStep(steps(index + 1), "crop") Then Return False
+            Dim a = steps(index).Adjustments
+            If a.StraightenDegrees = 0 OrElse Not a.StraightenExpandCanvas OrElse
+               a.RotationDegrees <> 0 OrElse a.FlipHorizontal OrElse a.FlipVertical Then Return False
+            Dim crop = steps(index + 1).Adjustments
+            For Each candidate In cropAfter(steps.Take(index).ToList())
+                If candidate.Count <> 2 Then Continue For
+                Dim c = candidate(1).Adjustments
+                If Math.Abs(candidate(0).Adjustments.StraightenDegrees - a.StraightenDegrees) < 0.001F AndAlso
+                   Math.Abs(c.CropLeftPercent - crop.CropLeftPercent) < 0.01F AndAlso
+                   Math.Abs(c.CropTopPercent - crop.CropTopPercent) < 0.01F AndAlso
+                   Math.Abs(c.CropRightPercent - crop.CropRightPercent) < 0.01F AndAlso
+                   Math.Abs(c.CropBottomPercent - crop.CropBottomPercent) < 0.01F Then Return True
+            Next
+            Return False
+        End Function
+
+        Private Shared Function IsStep(item As GeometryOperation, kind As String) As Boolean
+            Return item?.Adjustments IsNot Nothing AndAlso String.Equals(If(item.Kind, "").Trim(), kind, StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Der Zuschnitt aus den EIGENEN Einstellungen eines Fotos, wie er dort steht (im
@@ -312,7 +376,8 @@ Namespace Services
         ''' dasselbe Stueck aus, wie auch immer das Foto danach gedreht ist (gemessen). Steht das Bild
         ''' am Ende ungedreht da, bleibt es bei den Feldern, wie sie sind.
         '''
-        ''' Ein vorhandener Zuschnitt oder eine Begradigung bleibt; der neue zaehlt auf dem Bild danach.</summary>
+        ''' Der neue Zuschnitt zaehlt auf dem Bild nach diesen Schritten. Soll er einen vorhandenen
+        ''' ersetzen, nimmt ihn der Aufrufer vorher heraus (<see cref="RemoveCrops"/>).</summary>
         ''' <param name="flip">LibRaws flip der Datei.</param>
         ''' <param name="frame">Lage in der Bezugsflaeche, wie der Decode das Bild ausgibt.</param>
         ''' <param name="imageWidth">Masse des Bildes nach den vorhandenen Schritten.</param>
@@ -345,7 +410,7 @@ Namespace Services
             Dim total = 0
             If steps Is Nothing Then Return total
             For Each item In steps
-                If item?.Adjustments Is Nothing OrElse Not String.Equals(If(item.Kind, "").Trim(), "transform", StringComparison.OrdinalIgnoreCase) Then Continue For
+                If Not IsStep(item, "transform") Then Continue For
                 ' Je Schritt erst die Drehung im Uhrzeigersinn, dann die Spiegelung.
                 total = CombineFlips(total, {0, 6, 3, 5}(ImageOrientationService.NormalizeQuarterTurn(item.Adjustments.RotationDegrees) \ 90))
                 If item.Adjustments.FlipHorizontal Then total = CombineFlips(total, 1)

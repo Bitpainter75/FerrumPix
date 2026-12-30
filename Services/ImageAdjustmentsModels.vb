@@ -143,6 +143,20 @@ Namespace Services
         Public Property Kind As String = ""
         Public Property Adjustments As ImageAdjustments = Nothing
 
+        ''' <summary>Der Winkel, mit dem dieser Schritt zu einem Zuschnitt MIT Winkel gehoert
+        ''' (XmpPresetService.CropSteps); 0 bei jeder anderen Begradigung. An den uebrigen Werten ist sie
+        ''' von einer eigenen auf erweiterter Leinwand nicht zu unterscheiden. Der Vermerk gilt nur,
+        ''' solange StraightenDegrees noch dieser Winkel ist: wer ihn aendert, hat seine eigene
+        ''' (<see cref="StraightensCrop"/>). Auf das Bild wirkt er nicht.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property CropStraightenDegrees As Single = 0
+
+        ''' <summary>Gehoert die Begradigung dieses Schritts zu einem Zuschnitt und verschwindet mit ihm?</summary>
+        Public Function StraightensCrop() As Boolean
+            Return CropStraightenDegrees <> 0 AndAlso Adjustments IsNot Nothing AndAlso
+                   Math.Abs(Adjustments.StraightenDegrees - CropStraightenDegrees) < 0.0001F
+        End Function
+
         ''' <summary>Felder einer neueren Fassung am Schritt selbst, neben Art und Werten (siehe
         ''' <see cref="RecipeUnknownFields"/>). Die unbekannten Felder IN den Werten des Schritts
         ''' traegt <see cref="ImageAdjustments.UnknownFields"/> der Schritt-Werte.</summary>
@@ -160,6 +174,7 @@ Namespace Services
             ' Zahlen dahinter waeren weg. Das ist die teurere, aber die einzige verlustfreie Wahl,
             ' und sie trifft nur Schritte, die diese Fassung ohnehin nicht ausfuehrt.
             Return New GeometryOperation With {.Kind = Kind, .Adjustments = CloneGeometryAdjustmentsForRecipe(Kind, Adjustments),
+                                               .CropStraightenDegrees = CropStraightenDegrees,
                                                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)}
         End Function
 
