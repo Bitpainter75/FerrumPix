@@ -404,7 +404,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsCropEditable))
             Try
                 Dim target = CropSaveTarget.Original
-                If Not Await Task.Run(Function() RawSidecarService.WritesRecipe(path) OrElse ImageProcessor.OriginalCarriesVideo(path)) Then
+                If Not Await Task.Run(Function() RawSidecarService.WritesRecipe(path) OrElse ImageProcessor.OriginalCarriesAttachment(path)) Then
                     target = Await _mainVm.AskCropSaveTargetAsync(IO.Path.GetFileName(path))
                 End If
                 If target = CropSaveTarget.Cancelled Then Return

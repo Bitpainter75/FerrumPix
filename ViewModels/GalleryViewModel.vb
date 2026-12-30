@@ -16307,14 +16307,14 @@ Namespace ViewModels
         ''' Frage der Stapel, die nur Bildpunkte schreiben koennen (Bildgroesse, Wasserzeichen),
         ''' bevor ihr Dialog "Originale ueberschreiben" anbietet. Nein, sobald ein Format dabei ist,
         ''' das sich nicht zurueckschreiben laesst, oder ein Bild mit angehaengtem Film
-        ''' (MotionPhotoService.HasVideo): es wuerde beim Schreiben ohnehin ausgelassen
+        ''' oder Gain Map (JpegAttachmentService.LosesAttachment): es wuerde beim Schreiben ohnehin ausgelassen
         ''' (ImageProcessor.CanReplaceOriginal), und der Dialog sagt dann gleich, dass neue Dateien
-        ''' entstehen. Die Frage nach dem Film oeffnet jede JPEG-Datei und laeuft deshalb neben
+        ''' entstehen. Die Frage nach dem Anhang oeffnet jede JPEG-Datei und laeuft deshalb neben
         ''' dem Oberflaechenfaden.</summary>
         Private Shared Function AllPixelsOverwritableAsync(items As IList(Of ImageItem)) As Task(Of Boolean)
             Dim paths = items.Select(Function(i) i.FilePath).ToList()
             Return Task.Run(Function() paths.All(Function(p) IsBatchImageEditWritable(p) AndAlso
-                                                             Not MotionPhotoService.HasVideo(p)))
+                                                             Not JpegAttachmentService.LosesAttachment(p)))
         End Function
 
         ''' <summary>Bekommt dieses Element beim Ueberschreiben in "Anpassungen anwenden" sein REZEPT
@@ -16327,6 +16327,13 @@ Namespace ViewModels
         Public Shared Function IsBatchRecipeWritable(item As ImageItem) As Boolean
             If item Is Nothing OrElse item.IsRemoteAsset Then Return False
             Return RawSidecarService.WritesRecipe(item.FilePath)
+        End Function
+
+        ''' <summary>Die Elemente, die ihr Rezept bekommen (<see cref="IsBatchRecipeWritable"/>).
+        ''' Neben dem Oberflaechenfaden: die Frage nach der Gain Map oeffnet jede JPEG-Datei.</summary>
+        Private Shared Function RecipeWritableItemsAsync(items As IEnumerable(Of ImageItem)) As Task(Of HashSet(Of ImageItem))
+            Dim asked = items.ToList()
+            Return Task.Run(Function() New HashSet(Of ImageItem)(asked.Where(AddressOf IsBatchRecipeWritable)))
         End Function
 
         ''' <summary>Legt die Vorlage in das Rezept EINER RAW- oder PSD-Datei, beim Ueberschreiben in
@@ -17033,8 +17040,9 @@ Namespace ViewModels
 
             Dim folderHint = BatchFolderHint(targetItems)
             ' RAW und PSD sind ueberschreibbar, indem sie ihr Rezept bekommen (IsBatchRecipeWritable).
-            Dim ueberschreibbar = targetItems.All(Function(i) IsBatchImageEditWritable(i.FilePath) OrElse IsBatchRecipeWritable(i))
-            Dim recipeCount = targetItems.Where(Function(i) IsBatchRecipeWritable(i)).Count()
+            Dim recipeItems = Await RecipeWritableItemsAsync(targetItems)
+            Dim ueberschreibbar = targetItems.All(Function(i) IsBatchImageEditWritable(i.FilePath) OrElse recipeItems.Contains(i))
+            Dim recipeCount = targetItems.Where(Function(i) recipeItems.Contains(i)).Count()
             ' Beim Ueberschreiben nimmt jede RAW, die LibRaw in die RAW-Stufe entwickelt, das
             ' Entrauschen ins Rezept; eine Photoshop-Datei und eine DNG-Huelle um ein fertiges Bild
             ' koennen das nicht und sperren es (MainWindowViewModel.IsDialogBatchDenoiseLockedByRecipes), statt
@@ -17043,7 +17051,7 @@ Namespace ViewModels
             ' ueber LibRaw gelesen (kein Decode), bei einer CHDK-DNG auch ihre Begleitdatei
             ' (StoredRecipeTakesRawStageDenoise); im Hintergrund, damit eine grosse Auswahl die
             ' Oberflaeche nicht anhaelt.
-            Dim recipeTargets = targetItems.Where(Function(i) IsBatchRecipeWritable(i)).Select(Function(i) i.FilePath).ToList()
+            Dim recipeTargets = targetItems.Where(Function(i) recipeItems.Contains(i)).Select(Function(i) i.FilePath).ToList()
             Dim denoiseBlockedCount = Await Task.Run(Function() recipeTargets.Where(Function(p) Not DenoiseModelService.StoredRecipeTakesRawStageDenoise(p)).Count())
             Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.ItemPath))
             Dim result = Await _mainVm.ShowBatchFilterAsync(targetItems.Count, folderHint, ueberschreibbar,
@@ -17143,10 +17151,11 @@ Namespace ViewModels
                 ' (RawSidecarService.WritesRecipe), alle anderen neue Bilddaten - in einem Lauf.
                 ' Mit dem Schluessel der Kachel: eine zusaetzliche Variante bekommt die Anpassungen
                 ' in IHR Rezept, nicht in das der Standardvariante.
+                Dim currentRecipeItems = Await RecipeWritableItemsAsync(presentItems)
                 Dim recipePaths = presentItems.
-                    Where(Function(i) RawSidecarService.WritesRecipe(i.FilePath)).
+                    Where(Function(i) currentRecipeItems.Contains(i)).
                     Select(Function(i) i.ItemPath).ToList()
-                Dim pixelPaths = localPaths.Where(Function(p) Not RawSidecarService.WritesRecipe(p)).ToList()
+                Dim pixelPaths = presentItems.Where(Function(i) Not currentRecipeItems.Contains(i)).Select(Function(i) i.FilePath).ToList()
                 ' Ein Rezept, das seit der Auswahl oben entstand, rechnet der Schreiber ein.
                 changedCount = Await RewriteImagesInPlaceAsync(pixelPaths, writer, bakesRecipe:=True)
                 changedCount += Await WriteRecipesInPlaceAsync(recipePaths, adjustmentsTemplate, isAutoEnhance,
@@ -17302,7 +17311,7 @@ Namespace ViewModels
         ''' Bildpunkte; Serverbilder und Videos nicht.</summary>
         Public Shared Function CanPasteAdjustments(item As ImageItem) As Boolean
             If item Is Nothing OrElse Not item.IsImage OrElse item.IsRemoteAsset OrElse Not item.CanEditFile Then Return False
-            Return IsBatchRecipeWritable(item) OrElse IsBatchImageEditWritable(item.FilePath)
+            Return IsBatchImageEditWritable(item.FilePath) OrElse IsBatchRecipeWritable(item)
         End Function
 
         Private Sub CopyAdjustmentsFromSelected()
@@ -17448,8 +17457,9 @@ Namespace ViewModels
             ' Ab hier sehen Rahmen, Graufarbausgleich und Diaerkennung nur, was eingefuegt wird.
             template = RestrictPastedTemplate(template, entries)
             ' Mit dem Schluessel der Kachel, siehe WriteRecipeInPlace.
-            Dim recipePaths = targets.Where(AddressOf IsBatchRecipeWritable).Select(Function(i) i.ItemPath).ToList()
-            Dim pixelPaths = targets.Where(Function(i) Not IsBatchRecipeWritable(i)).Select(Function(i) i.FilePath).ToList()
+            Dim recipeItems = Await RecipeWritableItemsAsync(targets)
+            Dim recipePaths = targets.Where(Function(i) recipeItems.Contains(i)).Select(Function(i) i.ItemPath).ToList()
+            Dim pixelPaths = targets.Where(Function(i) Not recipeItems.Contains(i)).Select(Function(i) i.FilePath).ToList()
             Dim pixelTarget = MainWindowViewModel.PastePixelTarget.Overwrite
             If pixelPaths.Count > 0 Then
                 pixelTarget = Await _mainVm.ShowPastePixelTargetsAsync(pixelPaths.Count)
@@ -17533,11 +17543,11 @@ Namespace ViewModels
         ''' Die Arbeitskopie eines Serverbildes zählt nicht: Betrachter und Editor reichen sie als
         ''' gewöhnlichen Pfad herein, ihre Begleitdatei liegt aber nur im Temp-Ordner.</summary>
         Public Shared Function CanHaveVariants(item As ImageItem) As Boolean
-            If item Is Nothing OrElse Not item.IsImage OrElse Not item.CanEditFile OrElse Not IsBatchRecipeWritable(item) Then Return False
+            If item Is Nothing OrElse Not item.IsImage OrElse Not item.CanEditFile Then Return False
             ' Nur RAW. Eine PSD haelt ihre Bearbeitung zwar auch in der Begleitdatei, mit Ebenen
             ' laesst sie sich aber nur "unter" speichern; JPG, PNG und die uebrigen Rasterformate
             ' tragen in ihrer Begleitdatei nur das eine Rezept.
-            If Not RawPreviewService.IsSupportedRaw(item.FilePath) Then Return False
+            If Not RawPreviewService.IsSupportedRaw(item.FilePath) OrElse Not IsBatchRecipeWritable(item) Then Return False
             Return Not ImmichService.IsImmichTempPath(item.FilePath) AndAlso Not NextcloudService.IsNextcloudTempPath(item.FilePath)
         End Function
 
@@ -18652,9 +18662,9 @@ Namespace ViewModels
                         ' dieser Weg selbst, vor jeder Arbeit: was abgewiesen wird, zaehlt als nicht
                         ' geschrieben und steht so in der Ergebniszeile des Stapels.
                         ' CanReplaceOriginal fragt nach dem Film zuerst den Katalog; die letzte
-                        ' Sperre fragt die Datei selbst (OriginalCarriesVideo), denn ein Irrtum des
+                        ' Sperre fragt die Datei selbst (OriginalCarriesAttachment), denn ein Irrtum des
                         ' Katalogs waere hier ein verlorener Film.
-                        If Not ImageProcessor.CanReplaceOriginal(source) OrElse ImageProcessor.OriginalCarriesVideo(source) Then
+                        If Not ImageProcessor.CanReplaceOriginal(source) OrElse ImageProcessor.OriginalCarriesAttachment(source) Then
                             DiagnosticLogService.LogAlways("Gallery.RewriteInPlace",
                                 $"refused: Original darf nicht ersetzt werden source={IO.Path.GetFileName(source)}")
                             ReportBatchFileDone()
@@ -19099,10 +19109,10 @@ Namespace ViewModels
                         Continue For
                     End If
 
-                    ' Ein Bild mit angehaengtem Film (MotionPhotoService.HasVideo) wird auch im
+                    ' Ein Bild mit angehaengtem Film oder Gain Map wird auch im
                     ' Aktualisieren-Modus nicht ersetzt: das Ergebnis traegt nur das neu kodierte
-                    ' Bild, der Film am Original waere fort. Dafuer entsteht ein neues Asset.
-                    Dim replaces = updateExisting AndAlso Not MotionPhotoService.HasVideo(source)
+                    ' Bild, der Anhang am Original waere fort. Dafuer entsteht ein neues Asset.
+                    Dim replaces = updateExisting AndAlso Not Await Task.Run(Function() JpegAttachmentService.LosesAttachment(source))
                     Dim outputPath = If(replaces,
                                         CreateImmichReplaceOutputPath(item, outputExtension(source)),
                                         CreateImmichBatchOutputPath(source, outputExtension(source), nameSuffix, nameBuilder))

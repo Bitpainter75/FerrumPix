@@ -1,4 +1,5 @@
 Imports System
+Imports System.Collections.Concurrent
 Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
@@ -10,8 +11,17 @@ Namespace Services
     ''' Was hinter dem Hauptbild eines JPEG haengt: das Verzeichnis der Zusatzbilder (MPF,
     ''' Multi-Picture Format, ein APP2) und die Gain Map, die Telefone darueber ablegen.
     '''
-    ''' Wer nur die Metadaten im Kopf neu schreibt, verschiebt alles dahinter, und das Verzeichnis
-    ''' muss die neuen Zahlen nennen (<see cref="PatchDirectory"/>).
+    ''' ZWEI AUFGABEN. Erstens der Schutz: wer ein JPEG neu kodiert, schreibt nur das Hauptbild, die
+    ''' Gain Map waere still weg. Die Speicherwege fragen deshalb hier nach
+    ''' (<see cref="LosesAttachment"/>), zusammen mit der Frage nach dem Film eines Motion Photos
+    ''' (<see cref="MotionPhotoService"/>): die Bearbeitung so einer Datei geht ins Rezept daneben.
+    ''' Zweitens das Nachfuehren: wer nur die Metadaten im Kopf neu schreibt, verschiebt alles
+    ''' dahinter, und das Verzeichnis muss die neuen Zahlen nennen (<see cref="PatchDirectory"/>).
+    '''
+    ''' EIN VERZEICHNIS ALLEIN SCHUETZT NICHT. Viele Kameras haengen eine groessere Vorschau an; sie
+    ''' laesst sich aus dem Bild neu rechnen. Geschuetzt ist nur, wo ein Zusatzbild selbst sagt, dass
+    ''' es eine Gain Map ist: mit der Kennung nach ISO 21496-1 oder dem Namensraum hdr-gain-map im
+    ''' XMP. Was das Hauptbild darueber behauptet, zaehlt nicht.
     '''
     ''' Gelesen werden nur die Koepfe der Bilder, nie Bilddaten. Keine Datei wird dabei veraendert,
     ''' und eine unlesbare ergibt "kein Verzeichnis", nie eine Ausnahme.
@@ -22,6 +32,9 @@ Namespace Services
         End Sub
 
         Private Shared ReadOnly DirectorySignature As Byte() = Encoding.ASCII.GetBytes("MPF" & ChrW(0))
+        Private Shared ReadOnly XmpSignature As Byte() = Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/" & ChrW(0))
+        Private Shared ReadOnly IsoGainMapSignature As Byte() = Encoding.ASCII.GetBytes("urn:iso:std:iso:ts:21496:-1" & ChrW(0))
+        Private Const GainMapNamespace As String = "http://ns.adobe.com/hdr-gain-map/1.0/"
 
         ''' <summary>Wo im Segment der TIFF-Kopf beginnt: hinter Marke, Laenge und Kennung. Ab hier
         ''' zaehlen die Versaetze des Verzeichnisses.</summary>
@@ -161,6 +174,85 @@ Namespace Services
                 Return True
             Next
             Return False
+        End Function
+
+        ' ── Der Schutz der Gain Map ───────────────────────────────────────────────
+
+        Private Structure CachedAnswer
+            Public Length As Long
+            Public WriteTicks As Long
+            Public HasGainMap As Boolean
+        End Structure
+
+        ' Gemerkt je Pfad mit Laenge und Aenderungszeit, wie bei MotionPhotoService: der Knopf
+        ' "Speichern" fragt bei jeder Aenderung.
+        Private Shared ReadOnly _answers As New ConcurrentDictionary(Of String, CachedAnswer)(StringComparer.Ordinal)
+        Private Const MaximumAnswers As Integer = 4096
+
+        ''' <summary>Ginge beim Neukodieren dieser Datei etwas verloren, das hinter dem Bild haengt:
+        ''' der Film eines Motion Photos oder eine Gain Map? Die Frage der Speicherwege. Nach dem Film
+        ''' antwortet zuerst der Katalog (<see cref="MotionPhotoService.HasVideo"/>), nach der Gain
+        ''' Map immer die Datei; ueber viele Dateien deshalb im Hintergrund fragen.</summary>
+        Public Shared Function LosesAttachment(path As String) As Boolean
+            Return MotionPhotoService.HasVideo(path) OrElse HasGainMap(path)
+        End Function
+
+        ''' <summary>Dieselbe Frage, auch nach dem Film an der Datei selbst beantwortet. Fuer die
+        ''' letzte Sperre vor dem Ueberschreiben.</summary>
+        Public Shared Function LosesAttachmentInFile(path As String) As Boolean
+            Return MotionPhotoService.HasVideoInFile(path) OrElse HasGainMap(path)
+        End Function
+
+        ''' <summary>Haengt an diesem JPEG eine Gain Map? Nur nach einer JPEG-Endung gefragt, wie beim
+        ''' Film. Wirft nie.</summary>
+        Public Shared Function HasGainMap(path As String) As Boolean
+            If Not MotionPhotoService.IsJpegPath(path) Then Return False
+            Try
+                Dim file As New FileInfo(path)
+                If Not file.Exists Then Return False
+                Dim length = file.Length
+                Dim ticks = file.LastWriteTimeUtc.Ticks
+                Dim cached As CachedAnswer
+                If _answers.TryGetValue(path, cached) AndAlso cached.Length = length AndAlso cached.WriteTicks = ticks Then
+                    Return cached.HasGainMap
+                End If
+                Dim found As Boolean
+                Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite Or FileShare.Delete, 4096)
+                    found = HasGainMap(stream)
+                End Using
+                If _answers.Count >= MaximumAnswers Then _answers.Clear()
+                _answers(path) = New CachedAnswer With {.Length = length, .WriteTicks = ticks, .HasGainMap = found}
+                Return found
+            Catch ex As Exception
+                DiagnosticLogService.LogException("JpegAttachment.HasGainMap", ex)
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Fuehrt das Verzeichnis ein Zusatzbild, das sich selbst als Gain Map ausweist? Die
+        ''' Laenge des Hauptbilds spielt hier keine Rolle: eine veraltete Angabe aendert nichts daran,
+        ''' dass die Gain Map da ist.</summary>
+        Private Shared Function HasGainMap(stream As Stream) As Boolean
+            Dim directory = ReadDirectory(stream)
+            If directory Is Nothing Then Return False
+            Return directory.Images.Skip(1).Any(Function(image) image.Offset > 0 AndAlso IsGainMap(stream, directory.PositionOf(image)))
+        End Function
+
+        ''' <summary>Weist sich das Bild an dieser Stelle in seinem Kopf als Gain Map aus?</summary>
+        Private Shared Function IsGainMap(stream As Stream, start As Long) As Boolean
+            Dim found = False
+            WalkHeader(stream, start,
+                Function(marker, offset, total)
+                    If marker = &HE2 Then
+                        found = ReadPayload(stream, total, IsoGainMapSignature) IsNot Nothing
+                    ElseIf marker = &HE1 Then
+                        Dim packet = ReadPayload(stream, total, XmpSignature)
+                        found = packet IsNot Nothing AndAlso
+                                Encoding.Latin1.GetString(packet).Contains(GainMapNamespace, StringComparison.Ordinal)
+                    End If
+                    Return Not found
+                End Function)
+            Return found
         End Function
 
         ' ── Das Verzeichnis nach einem Schreiben im Kopf ──────────────────────────

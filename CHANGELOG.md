@@ -6,6 +6,10 @@
   folders, and works together with the other filters. After an import into more than one folder, the gallery opens this
   list by itself. The search term `import:last` finds the same pictures, also in saved searches and on the phone page.
 
+- **HDR photos from phones keep their HDR data.** Saving in the editor and rotating in the viewer no longer overwrite a
+  JPEG in the Ultra HDR format. The edit goes beside the picture, as with motion photos. Exports are ordinary JPEGs as
+  before.
+
 ### Fixes
 
 - **Previews and HDR data inside a JPEG stay easy to find for other programs.** After a rating, keywords, a title or a

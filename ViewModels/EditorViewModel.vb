@@ -19617,39 +19617,39 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Haengt an der offenen Datei ein Film (Motion Photo, MotionPhotoService.HasVideo)?
-        ''' Dann darf kein Weg das Original durch das neu kodierte Bild ersetzen, auch nicht auf dem
-        ''' Server: der Film waere dort fort. Lokal geht "Speichern" ins Rezept daneben
+        ''' <summary>Haengt an der offenen Datei ein Film (Motion Photo) oder eine Gain Map
+        ''' (JpegAttachmentService.LosesAttachment)? Dann darf kein Weg das Original durch das neu
+        ''' kodierte Bild ersetzen, auch nicht auf dem Server: der Anhang waere dort fort. Lokal geht "Speichern" ins Rezept daneben
         ''' (RawSidecarService.SavesRecipeBeside); an der Arbeitskopie eines Serverbildes, fuer die
         ''' es diesen Weg nicht gibt, bleibt "Speichern unter", und dabei entsteht ein neues Asset
         ''' bzw. eine neue Datei.</summary>
-        Private ReadOnly Property CurrentImageCarriesVideo As Boolean
+        Private ReadOnly Property CurrentImageCarriesAttachment As Boolean
             Get
                 Dim path = _currentImagePath
                 If String.IsNullOrEmpty(path) Then Return False
                 ' Je Pfad einmal gefragt: die Eigenschaft steckt in Gettern, die Bindungen auf dem
-                ' Anzeigefaden auswerten, und HasVideo oeffnet dafuer den Katalog oder die Datei.
+                ' Anzeigefaden auswerten, und die Frage oeffnet den Katalog und die Datei.
                 ' Die letzte Sperre vor dem Ueberschreiben fragt ohnehin die Datei selbst
-                ' (MotionPhotoService.HasVideoInFile in SaveImage).
-                If Not String.Equals(path, _carriesVideoPath, StringComparison.Ordinal) Then
-                    _carriesVideo = MotionPhotoService.HasVideo(path)
-                    _carriesVideoPath = path
+                ' (JpegAttachmentService.LosesAttachmentInFile in SaveImage).
+                If Not String.Equals(path, _carriesAttachmentPath, StringComparison.Ordinal) Then
+                    _carriesAttachment = JpegAttachmentService.LosesAttachment(path)
+                    _carriesAttachmentPath = path
                 End If
-                Return _carriesVideo
+                Return _carriesAttachment
             End Get
         End Property
 
-        Private _carriesVideoPath As String
-        Private _carriesVideo As Boolean
+        Private _carriesAttachmentPath As String
+        Private _carriesAttachment As Boolean
 
         ''' <summary>True, wenn "Speichern" das Immich-Quell-Asset ersetzt statt eine lokale Datei zu
         ''' schreiben (Einstellung "Vorhandene Assets aktualisieren"). Ohne die Einstellung bleibt bei
         ''' Immich-Bildern nur "Speichern unter" - dann entsteht immer ein neues Asset. Dasselbe fuer
-        ''' ein Bild mit angehaengtem Film, siehe <see cref="CurrentImageCarriesVideo"/>.</summary>
+        ''' ein Bild mit angehaengtem Film oder Gain Map, siehe <see cref="CurrentImageCarriesAttachment"/>.</summary>
         Private ReadOnly Property SavesBackToImmich As Boolean
             Get
                 Return CurrentImmichAssetId() IsNot Nothing AndAlso AppSettingsService.Load().ImmichUpdateExistingAssets AndAlso
-                       Not CurrentImageCarriesVideo
+                       Not CurrentImageCarriesAttachment
             End Get
         End Property
 
@@ -19666,8 +19666,8 @@ Namespace ViewModels
         ''' - Formate, die wir nicht schreiben können (.tiff, .gif, .heic): sonst lägen JPEG-Bytes
         '''   unter fremder Endung auf dem Server. Dieselbe Regel wie beim Immich-Ersetzen.
         '''
-        ''' Und ein Bild mit angehaengtem Film (<see cref="CurrentImageCarriesVideo"/>): der Film
-        ''' ginge beim Ersetzen verloren.</summary>
+        ''' Und ein Bild mit angehaengtem Film oder Gain Map
+        ''' (<see cref="CurrentImageCarriesAttachment"/>): der Anhang ginge beim Ersetzen verloren.</summary>
         Private ReadOnly Property SavesBackToNextcloud As Boolean
             Get
                 Return Not String.IsNullOrEmpty(_nextcloudSourcePath) AndAlso
@@ -19675,7 +19675,7 @@ Namespace ViewModels
                        String.IsNullOrEmpty(_currentFpxPath) AndAlso
                        ImageProcessor.CanEncodeToTargetExtension(_nextcloudSourcePath) AndAlso
                        AppSettingsService.Load().NextcloudReplaceOriginal AndAlso
-                       Not CurrentImageCarriesVideo
+                       Not CurrentImageCarriesAttachment
             End Get
         End Property
 
@@ -27170,11 +27170,11 @@ Namespace ViewModels
                     ' beim Speichern-unter, ob ein neues Asset entsteht oder das Original
                     ' ueberschrieben wird); ohne Immich-Quelle oder mit ausgeschaltetem Setting
                     ' entsteht wie bisher ein neues Asset.
-                    ' Ein Bild mit angehaengtem Film wird nie ersetzt (CurrentImageCarriesVideo): es
-                    ' entsteht ein neues Asset, das Original behaelt seinen Film.
+                    ' Ein Bild mit angehaengtem Film oder Gain Map wird nie ersetzt
+                    ' (CurrentImageCarriesAttachment): es entsteht ein neues Asset, das Original bleibt.
                     Dim replaceAssetId = CurrentImmichAssetId()
                     If Not String.IsNullOrEmpty(replaceAssetId) AndAlso AppSettingsService.Load().ImmichUpdateExistingAssets AndAlso
-                       Not CurrentImageCarriesVideo Then
+                       Not CurrentImageCarriesAttachment Then
                         StatusText = LocalizationService.T("Immich-Asset wird aktualisiert…")
                         Dim newAssetId = Await ImmichService.ReplaceAssetAsync(replaceAssetId, targetPath)
                         Try : IO.File.Delete(targetPath) : Catch : End Try

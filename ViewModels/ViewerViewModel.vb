@@ -5783,7 +5783,7 @@ Namespace ViewModels
             ' CanReplaceOriginal fragt nach dem Film zuerst den Katalog. Traegt die Datei selbst
             ' doch einen (der Katalog irrte), geht die Drehung wie bei jedem Bild mit Film ins
             ' Rezept daneben, statt das Original samt Film zu ersetzen.
-            If Await Task.Run(Function() ImageProcessor.OriginalCarriesVideo(source)) Then
+            If Await Task.Run(Function() ImageProcessor.OriginalCarriesAttachment(source)) Then
                 Return Await SaveGeometryToSidecarAsync(source, recipeTarget, appendSteps, dialogTitle, recipeFailedText)
             End If
 

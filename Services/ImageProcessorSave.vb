@@ -844,12 +844,13 @@ Namespace Services
             End If
             ' Ein JPEG mit angehaengtem Film (Motion Photo) wird nie ueber sich selbst geschrieben:
             ' kodiert wird nur das Bild, der Film dahinter waere weg, und das uebernommene XMP
-            ' behauptete ihn weiter. Die Aufrufer leiten so eine Datei vorher ins Rezept daneben
+            ' behauptete ihn weiter. Dasselbe gilt fuer eine Gain Map
+            ' (JpegAttachmentService). Die Aufrufer leiten so eine Datei vorher ins Rezept daneben
             ' (RawSidecarService.SavesRecipeBeside, CanReplaceOriginal); das hier ist die letzte
             ' Sperre fuer einen Weg, der daran vorbeikommt. Sie fragt die Datei selbst und nicht den
             ' Katalog: hier kostet das eine Datei je Speichern.
-            If PathIdentity.AreSame(sourcePath, targetPath) AndAlso MotionPhotoService.HasVideoInFile(targetPath) Then
-                outcome.NoteRefusal($"refused: Bild mit angehaengtem Film wird nicht ueberschrieben target={IO.Path.GetFileName(targetPath)}")
+            If PathIdentity.AreSame(sourcePath, targetPath) AndAlso JpegAttachmentService.LosesAttachmentInFile(targetPath) Then
+                outcome.NoteRefusal($"refused: Bild mit angehaengtem Film oder Gain Map wird nicht ueberschrieben target={IO.Path.GetFileName(targetPath)}")
                 workingFull?.Dispose()
                 Return False
             End If
@@ -1910,27 +1911,27 @@ Namespace Services
         ''' die das Ergebnis wirklich hochladen, legen es nicht ueber die Arbeitskopie und fragen hier
         ''' deshalb nicht.
         '''
-        ''' Und nie fuer ein JPEG mit angehaengtem Film (MotionPhotoService.HasVideo): die
-        ''' Nachbardatei traegt nur das neu kodierte Bild, der Film waere nach dem Darueberlegen
-        ''' fort. Die Bearbeitung so einer Datei geht ins Rezept daneben
+        ''' Und nie fuer ein JPEG mit angehaengtem Film oder Gain Map
+        ''' (JpegAttachmentService.LosesAttachment): die Nachbardatei traegt nur das neu kodierte
+        ''' Bild, was dahinter haengt, waere nach dem Darueberlegen fort. Die Bearbeitung so einer Datei geht ins Rezept daneben
         ''' (RawSidecarService.SavesRecipeBeside); ein Stapel, der Bildpunkte schreiben muesste,
         ''' laesst sie aus und zaehlt sie als nicht geschrieben.</summary>
         Public Shared Function CanReplaceOriginal(originalPath As String) As Boolean
             If String.IsNullOrWhiteSpace(originalPath) Then Return False
             If LibraryService.IsServerTempPath(originalPath) Then Return False
             If Not IsRewritableInPlace(originalPath) Then Return False
-            Return Not MotionPhotoService.HasVideo(originalPath)
+            Return Not JpegAttachmentService.LosesAttachment(originalPath)
         End Function
 
-        ''' <summary>Die letzte Sperre vor dem Darueberlegen: traegt die Datei SELBST einen Film?
-        ''' CanReplaceOriginal fragt zuerst den Katalog und oeffnet die Datei nur, wo er nichts
+        ''' <summary>Die letzte Sperre vor dem Darueberlegen: traegt die Datei SELBST einen Film oder
+        ''' eine Gain Map? CanReplaceOriginal fragt nach dem Film zuerst den Katalog und oeffnet die Datei nur, wo er nichts
         ''' weiss; fuehrt er ein Motion Photo faelschlich als "ohne Film", ginge der Film verloren.
-        ''' Hier antwortet immer die Datei (MotionPhotoService.HasVideoInFile, gemerkt je Pfad mit
-        ''' Laenge und Aenderungszeit), und ein Irrtum des Katalogs wird gleich richtiggestellt.
+        ''' Hier antwortet immer die Datei (JpegAttachmentService.LosesAttachmentInFile,
+        ''' gemerkt je Pfad mit Laenge und Aenderungszeit), und ein Irrtum des Katalogs wird gleich richtiggestellt.
         ''' Liest die Datei: im Hintergrund rufen.</summary>
-        Friend Shared Function OriginalCarriesVideo(originalPath As String) As Boolean
-            If String.IsNullOrWhiteSpace(originalPath) OrElse Not MotionPhotoService.HasVideoInFile(originalPath) Then Return False
-            MotionPhotoService.CorrectCatalogIfWrong(originalPath)
+        Friend Shared Function OriginalCarriesAttachment(originalPath As String) As Boolean
+            If String.IsNullOrWhiteSpace(originalPath) OrElse Not JpegAttachmentService.LosesAttachmentInFile(originalPath) Then Return False
+            If MotionPhotoService.HasVideoInFile(originalPath) Then MotionPhotoService.CorrectCatalogIfWrong(originalPath)
             Return True
         End Function
 
@@ -1957,13 +1958,13 @@ Namespace Services
         ''' weiter wie bisher, und das Original ist unangetastet. Blockiert so lange den Faden, der
         ''' ruft: nicht vom Oberflaechenfaden aus.
         '''
-        ''' NIE UEBER EIN BILD MIT FILM. Die Aufrufer fragen vorher <see cref="OriginalCarriesVideo"/>
+        ''' NIE UEBER EIN BILD MIT FILM ODER GAIN MAP. Die Aufrufer fragen vorher <see cref="OriginalCarriesAttachment"/>
         ''' und nehmen fuer so ein Bild ihren eigenen Weg; kommt doch eines hier an, fliegt ein
         ''' Fehler, und das Original bleibt unangetastet.</summary>
         Friend Shared Sub CopyOverOriginal(writtenPath As String, originalPath As String)
-            If OriginalCarriesVideo(originalPath) Then
+            If OriginalCarriesAttachment(originalPath) Then
                 DiagnosticLogService.LogAlways("ImageProcessor.CopyOverOriginal",
-                    $"refused: Bild mit angehaengtem Film wird nicht ueberschrieben target={IO.Path.GetFileName(originalPath)}")
+                    $"refused: Bild mit angehaengtem Film oder Gain Map wird nicht ueberschrieben target={IO.Path.GetFileName(originalPath)}")
                 Throw New IOException(LocalizationService.T("Bild konnte nicht gespeichert werden"))
             End If
             Dim deadline = Environment.TickCount64 + CopyOverOriginalWaitMs
