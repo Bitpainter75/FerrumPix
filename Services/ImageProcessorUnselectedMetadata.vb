@@ -24,6 +24,31 @@ Namespace Services
             Return removal
         End Function
 
+        ''' <summary>Sterne, Etikett und Markierung, die der Anwender in FerrumPix weggenommen hat und
+        ''' die in der Quelldatei noch stehen: sie gehoeren so wenig in die neue Datei wie eine
+        ''' abgewaehlte Angabe. Was der Katalog nur noch nicht gelesen hat, zaehlt nicht dazu
+        ''' (<see cref="LibraryService.GetDeliberatelyRemovedMarks"/>), auch nicht ein Wert, den
+        ''' FerrumPix nicht versteht, etwa ein Etikett ohne bekannte Farbe. Wirft nie.</summary>
+        Private Shared Function DeliberatelyRemovedFields(sourcePath As String, parts As SavedMetadataParts) As MetadataRemovalFields
+            Dim removal = MetadataRemovalFields.None
+            If (parts And (SavedMetadataParts.Rating Or SavedMetadataParts.ColorLabel Or SavedMetadataParts.PickState)) = 0 Then Return removal
+            Try
+                Dim removed = LibraryService.Instance.GetDeliberatelyRemovedMarks(sourcePath)
+                If removed = CatalogField.None Then Return removal
+                Dim file = ExifService.ReadExif(sourcePath)
+                If file Is Nothing Then Return removal
+                If (parts And SavedMetadataParts.Rating) <> 0 AndAlso (removed And CatalogField.Rating) <> 0 AndAlso
+                   If(file.XmpRating, 0) > 0 Then removal = removal Or MetadataRemovalFields.Rating
+                If (parts And SavedMetadataParts.ColorLabel) <> 0 AndAlso (removed And CatalogField.ColorLabel) <> 0 AndAlso
+                   Not String.IsNullOrEmpty(file.XmpColorLabel) Then removal = removal Or MetadataRemovalFields.ColorLabel
+                If (parts And SavedMetadataParts.PickState) <> 0 AndAlso (removed And CatalogField.PickState) <> 0 AndAlso
+                   If(file.XmpPickState, 0) <> 0 Then removal = removal Or MetadataRemovalFields.PickState
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Save.RemovedMarks", ex)
+            End Try
+            Return removal
+        End Function
+
         ''' <summary>PNG und WebP: die Bloecke der Quelle ohne die genannten Angaben. Die Segmente
         ''' fuer ein JPEG bleiben unberuehrt, dort raeumt der Schritt nach dem Schreiben auf.</summary>
         Private Shared Sub RemoveFromSourceMetadata(metadata As SourceMetadata, removal As MetadataRemovalFields)

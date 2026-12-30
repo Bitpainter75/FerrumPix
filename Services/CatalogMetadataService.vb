@@ -486,9 +486,11 @@ Namespace Services
             If what = MetadataRemovalFields.None OrElse Not ImageProcessor.CanWriteKeywordsInto(imagePath) Then Return True
             Try
                 If GeotagService.IsJpegPath(imagePath) Then
+                    ' Die Sterne stehen im JPEG oft auch in den Aufnahmedaten, wo Windows sie liest.
+                    Dim exifRating As Integer? = If((what And MetadataRemovalFields.Rating) <> 0, CType(0, Integer?), Nothing)
                     If ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
                                                     edit:=Function(descriptions, target) RemoveFromXmp(descriptions, what),
-                                                    iptcReplacements:=IptcDataSetsFor(what)) Then
+                                                    iptcReplacements:=IptcDataSetsFor(what), exifRating:=exifRating) Then
                         ExifService.Invalidate(imagePath)
                     End If
                     If (what And MetadataRemovalFields.Copyright) <> 0 Then CopyrightService.RemoveCopyrightFromJpeg(imagePath)

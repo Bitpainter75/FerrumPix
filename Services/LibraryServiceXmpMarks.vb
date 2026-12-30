@@ -566,6 +566,39 @@ Namespace Services
             End Try
         End Sub
 
+        ' ---------------------------------------------------------------- Bewusst weggenommen
+
+        ''' <summary>Welche der drei Angaben Bewertung, Etikett und Markierung hat der Anwender bewusst
+        ''' weggenommen, waehrend die Datei sie noch tragen kann?
+        '''
+        ''' EIN LEERER WERT ALLEIN SAGT DAS NICHT: er heisst oft nur "noch nicht eingelesen". Bewusst
+        ''' weggenommen ist eine Angabe, wenn die Zeit der eigenen Aenderung daneben steht
+        ''' (RatingChangedAt und die beiden anderen, nie von einer Uebernahme gesetzt) UND der Katalog den
+        ''' heutigen Stand der Datei gelesen hat: ein Wert darin, den er noch nicht kennt, haette
+        ''' den leeren beim Einlesen gefuellt. Im Zweifel None, und der Wert der Datei gilt.</summary>
+        Friend Function GetDeliberatelyRemovedMarks(filePath As String) As CatalogField
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) OrElse
+               Not HasReadCurrentFile(filePath) Then Return CatalogField.None
+            Dim removed = CatalogField.None
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText = "SELECT IFNULL(Rating,0)=0 AND IFNULL(RatingChangedAt,'')<>''," &
+                                      " IFNULL(ColorLabel,'')='' AND IFNULL(ColorLabelChangedAt,'')<>''," &
+                                      " IFNULL(PickState,0)=0 AND IFNULL(PickStateChangedAt,'')<>''" &
+                                      " FROM ImageMeta WHERE FilePath=$p"
+                    cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                    Using reader = cmd.ExecuteReader()
+                        If Not reader.Read() Then Return removed
+                        If reader.GetInt32(0) <> 0 Then removed = removed Or CatalogField.Rating
+                        If reader.GetInt32(1) <> 0 Then removed = removed Or CatalogField.ColorLabel
+                        If reader.GetInt32(2) <> 0 Then removed = removed Or CatalogField.PickState
+                    End Using
+                End Using
+            End Using
+            Return removed
+        End Function
+
     End Class
 
 End Namespace

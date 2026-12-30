@@ -51,6 +51,10 @@
 - **Windows: batch files under "Open with" receive every file name as it is.** Characters such as `&` or `%` in a file name
   could be read as part of a command when the program was a `.bat` or `.cmd` file.
 
+- **Stars, labels and picks you removed no longer return in the exported file.** If you set the stars of a photo to 0
+  or removed its color label or pick, *Save as* and the export still copied the old value from the original file. A
+  rating FerrumPix has not read yet is kept.
+
 ## 1.0.8
 
 ### Changes

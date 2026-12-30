@@ -1135,10 +1135,10 @@ Namespace Services
 
                     ' ABGEWAEHLT HEISST: ES KOMMT GAR NICHT ERST HINEIN. Nur mit den Schaltern des
                     ' Dialogs und nur in eine neue Datei. Der Hinweis aus dem Dialog kommt spaeter
-                    ' dazu und bleibt davon unberuehrt.
+                    ' dazu und bleibt davon unberuehrt. Ebenso, was der Anwender weggenommen hat.
                     Dim removal = MetadataRemovalFields.None
                     If keepMetadata AndAlso metadataParts.HasValue AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then
-                        removal = UnselectedFields(metadataParts.Value)
+                        removal = UnselectedFields(metadataParts.Value) Or DeliberatelyRemovedFields(sourcePath, metadataParts.Value)
                         RemoveFromSourceMetadata(sourceMetadata, removal)
                         RemoveFromExifFields(tiffMetadata, removal)
                         jxlExif = WithoutExifFields(jxlExif, removal)
@@ -1712,7 +1712,8 @@ Namespace Services
         ''' mit <paramref name="removeUnselected"/>: der Dialog hat ausdruecklich gewaehlt, und die
         ''' Aufnahmedaten wurden kopiert (sonst steht ohnehin nichts von der Quelle darin).
         ''' Ein Copyright aus dem Dialog bleibt stehen, auch wenn der Schalter aus ist: dort hat es
-        ''' jemand ausdruecklich eingetragen.
+        ''' jemand ausdruecklich eingetragen. Unter derselben Bedingung gehen Sterne, Etikett und
+        ''' Markierung heraus, die der Anwender weggenommen hat (<see cref="DeliberatelyRemovedFields"/>).
         '''
         ''' Dann je gewaehlter Angabe:
         ''' - Beschreibende Felder in JPEG, PNG und WebP, nur Felder mit Wert, die im Ziel noch anders
@@ -1738,7 +1739,7 @@ Namespace Services
                 Dim hasDialogCopyright = CopyrightService.NormalizeText(dialogCopyright).Length > 0
 
                 If removeUnselected Then
-                    Dim removal = UnselectedFields(parts)
+                    Dim removal = UnselectedFields(parts) Or DeliberatelyRemovedFields(sourcePath, parts)
                     If hasDialogCopyright Then removal = removal And Not MetadataRemovalFields.Copyright
                     If removal <> MetadataRemovalFields.None AndAlso Not CatalogMetadataService.RemoveFromFile(targetPath, removal) Then
                         DiagnosticLogService.LogAlways("Save.RemoveMetadata", "nicht vollstaendig entfernt: " & targetPath)
@@ -1788,7 +1789,8 @@ Namespace Services
         End Sub
 
         ''' <summary>Bewertung, Etikett und Markierung, wie der Katalog sie fuer die Quelle fuehrt, in das XMP der
-        ''' Zieldatei. Nur mit Wert: eine Bewertung 0 im Katalog raeumt im Ziel nichts. Nur in Formate
+        ''' Zieldatei. Nur mit Wert: eine Bewertung 0 im Katalog raeumt hier nichts, das tut davor
+        ''' <see cref="DeliberatelyRemovedFields"/> fuer bewusst weggenommene. Nur in Formate
         ''' mit eigenem XMP-Weg (JPEG, PNG, WebP), nie in eine neue Beistelldatei.</summary>
         Private Shared Sub CarryCatalogMarks(sourcePath As String, targetPath As String, parts As SavedMetadataParts)
             If Not CanWriteKeywordsInto(targetPath) Then Return
