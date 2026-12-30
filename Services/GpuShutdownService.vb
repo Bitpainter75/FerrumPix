@@ -21,6 +21,10 @@ Namespace Services
     ''' Die Frist ist zugleich der Schutz vor einer Verklemmung: wartet der Auftrag selbst auf den
     ''' Faden, der gerade beendet, endet der Prozess nach ihrem Ablauf trotzdem.
     '''
+    ''' DATEIEN: ein Stapel laeuft weiter, waehrend hier gewartet wird. Damit keine Datei entsteht, der ein
+    ''' abgelehnter Schritt fehlt, bricht zuerst <see cref="ClosingToken"/> ab; und wer schon schreibt, wird
+    ''' mit abgewartet (<see cref="TryCommitFile"/>), damit keine Zwischendatei liegen bleibt.
+    '''
     ''' NACH DEM WARTEN fallen die Marken dieses Prozesses (GpuModelBlockService, NativeStartGuard):
     ''' langsam ist nicht abgestuerzt, und wer beendet, waehrend ein Modell laedt, soll es beim naechsten
     ''' Start nicht gesperrt finden. Stuerzt der Treiber waehrend des Wartens ab, liegen sie noch.</summary>
@@ -34,6 +38,10 @@ Namespace Services
         Private Shared ReadOnly _running As New HashSet(Of RunningWork)()
         Private Shared _shuttingDown As Boolean
         Private Shared _hooked As Boolean
+        ''' Neu anlegen darf sie nur der Pruefstand.
+        Private Shared _closing As New CancellationTokenSource()
+        ''' Die Datei, an der dieser Faden gerade arbeitet, siehe BeginFile.
+        <ThreadStatic> Private Shared _file As FileScope
 
         Private Sub New()
         End Sub
@@ -44,6 +52,40 @@ Namespace Services
                 Return Volatile.Read(_shuttingDown)
             End Get
         End Property
+
+        ''' <summary>Abgebrochen, sobald das Prozessende beginnt, und zwar BEVOR ein Modelllauf, ein Laden oder
+        ''' LibRaw abgelehnt wird. Wer daraufhin einen Schritt auslassen und trotzdem speichern wuerde, fragt danach
+        ''' diese Marke und schreibt nichts (ImageProcessor.SaveImage, die Stapel der Galerie).</summary>
+        Friend Shared ReadOnly Property ClosingToken As CancellationToken
+            Get
+                Return Volatile.Read(_closing).Token
+            End Get
+        End Property
+
+        ''' <summary>Das Prozessende beginnt. Darf mehrfach kommen, wirft nicht.</summary>
+        Friend Shared Sub BeginClosing()
+            Try
+                Volatile.Read(_closing).Cancel()
+            Catch ex As Exception
+                DiagnosticLogService.LogException("GpuShutdown", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Der Rahmen um EINE Datei eines Stapels, vom Rechnen bis zum letzten Handgriff (Ersetzen des
+        ''' Originals, Wegraeumen des eingerechneten Rezepts und der Zwischendatei). Er haelt das Beenden noch
+        ''' nicht auf; das tut erst <see cref="TryCommitFile"/>. Geschachtelt gilt der aeussere.</summary>
+        Friend Shared Function BeginFile() As IDisposable
+            If _file IsNot Nothing Then Return Nothing
+            _file = New FileScope()
+            Return _file
+        End Function
+
+        ''' <summary>Das Bild ist fertig gerechnet, jetzt wird geschrieben: ab hier wartet das Beenden, bis der Rahmen
+        ''' <see cref="BeginFile"/> zu Ende ist. False, wenn es schon begonnen hat: dann nichts schreiben.</summary>
+        Friend Shared Function TryCommitFile() As Boolean
+            If _file.Work Is Nothing Then _file.Work = TryEnter()
+            Return _file.Work IsNot Nothing
+        End Function
 
         ''' <summary>Der Fehler fuer Arbeit, die beim Prozessende nicht mehr beginnt. Ein Abbruch, kein
         ''' Fehler der Karte oder des Modells: niemand versucht danach einen anderen Weg.</summary>
@@ -78,6 +120,7 @@ Namespace Services
             Try
                 Dim clock = Stopwatch.StartNew()
                 Dim remaining As Integer
+                BeginClosing()
                 SyncLock _gate
                     Volatile.Write(_shuttingDown, True)
                     If _running.Count = 0 Then Return True
@@ -100,6 +143,17 @@ Namespace Services
                 Return False
             End Try
         End Function
+
+        Private NotInheritable Class FileScope
+            Implements IDisposable
+
+            Public Work As IDisposable
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                If _file Is Me Then _file = Nothing
+                Work?.Dispose()
+            End Sub
+        End Class
 
         Private NotInheritable Class RunningWork
             Implements IDisposable

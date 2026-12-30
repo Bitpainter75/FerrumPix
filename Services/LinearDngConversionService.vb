@@ -82,8 +82,12 @@ Namespace Services
                 If cancellation.IsCancellationRequested Then Return False
                 ClampToWhite(image)
                 ' Die Vorschau mit den Startwerten einer RAW: die Bearbeitung der Quelle geht nicht mit.
-                Dim written = LinearDngWriterService.WriteWithPreview(target, image, Nothing, cancellation, LinearDngSampleFormat.UInt16Lossless,
+                Dim written As Boolean
+                Using GpuShutdownService.BeginFile()
+                    If Not GpuShutdownService.TryCommitFile() Then Return False
+                    written = LinearDngWriterService.WriteWithPreview(target, image, Nothing, cancellation, LinearDngSampleFormat.UInt16Lossless,
                                                                       outcome:=options?.Outcome)
+                End Using
                 DiagnosticLogService.LogAlways("LinearDng",
                     $"{name}: {If(written, "geschrieben", "nicht geschrieben")}; Objektiv {image.LensCorrected}; Entrauschen '{image.Denoise}'")
                 Return written

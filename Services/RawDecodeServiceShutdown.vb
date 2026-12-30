@@ -115,6 +115,8 @@ Namespace Services
                 Dim clock = Diagnostics.Stopwatch.StartNew()
                 Dim inFlight As String
                 Dim remaining As Integer
+                ' Zuerst: eine abgebrochene RAW wird sonst aus ihrer eingebetteten Vorschau gespeichert.
+                GpuShutdownService.BeginClosing()
                 ' Auf dem festen Rechenfaden selbst wird nicht gewartet: die offenen Handles warten
                 ' dann auf genau diesen Faden.
                 If _isComputeThread Then timeoutMs = 0
