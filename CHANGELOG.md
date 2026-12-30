@@ -23,8 +23,9 @@
   there. For RAW files, a photo turned or mirrored in Lightroom arrives that way from the sidecar file too, not only
   from the catalog. Edits you already have in FerrumPix stay as they are.
 
-- **Drop a file on the viewer to open it.** Drag a picture, RAW file or video from your file manager onto the viewer, and
-  FerrumPix shows it and switches to its folder. Nothing is copied or moved.
+- **Drop a file or folder on the viewer to open it.** Drag a picture, RAW file or video from your file manager
+  onto the viewer, and FerrumPix shows it and switches to its folder. A folder opens in the gallery. Nothing is copied
+  or moved.
 
 ### Fixes
 

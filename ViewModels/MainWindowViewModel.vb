@@ -1616,6 +1616,12 @@ Namespace ViewModels
                 Return
             End If
 
+            ShowFolderInGallery(folderPath)
+        End Sub
+
+        ''' <summary>Der Ordner in die Galerie und die Galerie nach vorn, ohne Rueckfragen. Beim Start mit
+        ''' einem Ordner und hinter <see cref="OpenPathFromOutsideAsync"/>.</summary>
+        Private Sub ShowFolderInGallery(folderPath As String)
             Gallery.SetInitialFolderNodeForPath(folderPath)
             Gallery.NavigateToFolder(folderPath)
             CurrentMode = AppMode.Gallery
