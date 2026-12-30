@@ -60,6 +60,11 @@ Namespace Services
             Return _words(source).Count > 0
         End Function
 
+        ''' <summary>Die Woerter, die in der Quelle noch stehen, obwohl sie entfernt sind.</summary>
+        Public Function Words(source As KeywordSource) As List(Of String)
+            Return _words(source).ToList()
+        End Function
+
         ''' <summary>Der Anwender hat <paramref name="removed"/> entfernt und fuehrt jetzt
         ''' <paramref name="wanted"/>. Wo ein entferntes Wort wirklich steht, ist hier noch offen; das
         ''' klaert <see cref="Without"/>, sobald die Quelle gelesen ist.</summary>

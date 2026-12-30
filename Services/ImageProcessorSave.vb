@@ -1143,6 +1143,11 @@ Namespace Services
                         RemoveFromExifFields(tiffMetadata, removal)
                         jxlExif = WithoutExifFields(jxlExif, removal)
                         jxlXmp = WithoutXmpFields(jxlXmp, removal)
+                        If isJxl Then
+                            Dim removedWords = RemovedKeywordsOf(sourcePath, metadataParts.Value)
+                            jxlExif = If(ExifWithoutWords(jxlExif, removedWords), jxlExif)
+                            jxlXmp = If(XmpWithoutWords(jxlXmp, removedWords), jxlXmp)
+                        End If
                     End If
 
                     Using processed = RunWithDeepEndingAfterPointChain(deepForPointChain, Function() ProcessBitmap(original, renderAdj)),
@@ -1715,7 +1720,8 @@ Namespace Services
         ''' Aufnahmedaten wurden kopiert (sonst steht ohnehin nichts von der Quelle darin).
         ''' Ein Copyright aus dem Dialog bleibt stehen, auch wenn der Schalter aus ist: dort hat es
         ''' jemand ausdruecklich eingetragen. Unter derselben Bedingung gehen Sterne, Etikett und
-        ''' Markierung heraus, die der Anwender weggenommen hat (<see cref="DeliberatelyRemovedFields"/>).
+        ''' Markierung heraus, die der Anwender weggenommen hat (<see cref="DeliberatelyRemovedFields"/>),
+        ''' und einzelne entfernte Stichwoerter (<see cref="RemoveWordsFromSavedFile"/>).
         '''
         ''' Dann je gewaehlter Angabe:
         ''' - Beschreibende Felder in JPEG, PNG und WebP, nur Felder mit Wert, die im Ziel noch anders
@@ -1746,6 +1752,7 @@ Namespace Services
                     If removal <> MetadataRemovalFields.None AndAlso Not CatalogMetadataService.RemoveFromFile(targetPath, removal) Then
                         DiagnosticLogService.LogAlways("Save.RemoveMetadata", "nicht vollstaendig entfernt: " & targetPath)
                     End If
+                    RemoveWordsFromSavedFile(targetPath, RemovedKeywordsOf(sourcePath, parts))
                 End If
 
                 Dim carried = parts And (SavedMetadataParts.Rating Or SavedMetadataParts.ColorLabel Or SavedMetadataParts.PickState Or

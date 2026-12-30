@@ -68,7 +68,11 @@ Namespace Services
                 result.Iptc = ReadJpegIptc(carrier)
             Catch ex As Exception
                 DiagnosticLogService.LogException("PsdExport.Metadata", ex)
-                result.Xmp = If(removeUnselected, WithoutXmpFields(sourceXmp, UnselectedFields(parts)), sourceXmp)
+                result.Xmp = sourceXmp
+                If removeUnselected Then
+                    result.Xmp = WithoutXmpFields(sourceXmp, UnselectedFields(parts) Or DeliberatelyRemovedFields(sourcePath, parts))
+                    result.Xmp = If(XmpWithoutWords(result.Xmp, RemovedKeywordsOf(sourcePath, parts)), result.Xmp)
+                End If
                 result.Iptc = Nothing
             Finally
                 Try

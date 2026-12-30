@@ -1,7 +1,6 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.IO
-Imports System.IO.Compression
 Imports System.Linq
 Imports System.Xml.Linq
 Imports MetadataExtractor.Formats.Exif
@@ -29,21 +28,38 @@ Namespace Services
         Friend Shared Function RemoveFieldsFromBlocks(path As String, removal As MetadataRemovalFields,
                                                       editXmp As Func(Of IEnumerable(Of XElement), Boolean),
                                                       iptcReplacements As Dictionary(Of Integer, List(Of String))) As Boolean
+            Return RewriteBlocks(path,
+                Function(blockType, data)
+                    Select Case blockType
+                        Case "EXIF"
+                            Return CleanedExifBlock(data, removal)
+                        Case "XMP "
+                            Return BuildEditedXmpPacket(data, createPacket:=False, edit:=Function(descriptions, target) editXmp(descriptions))
+                        Case Else
+                            Return CleanedPngBlock(blockType, data, removal, editXmp, iptcReplacements)
+                    End Select
+                End Function)
+        End Function
+
+        ''' <summary>Schreibt eine PNG- oder WebP-Datei mit bereinigten Metadatenbloecken neu, in EINEM
+        ''' atomaren Schreibvorgang. True, wenn sich etwas geaendert hat.</summary>
+        ''' <param name="clean">Aus Kennung und Inhalt eines Blocks der neue, oder Nothing, wenn er
+        ''' bleibt. Im WebP ("EXIF", "XMP ") der neue Inhalt; im PNG der ganze Block mit Laenge und
+        ''' Pruefsumme, oder eine leere Folge, wenn er wegfaellt.</param>
+        Private Shared Function RewriteBlocks(path As String, clean As Func(Of String, Byte(), Byte())) As Boolean
             SyncLock OwnFileWrites.RewriteLockFor(path)
                 Select Case IO.Path.GetExtension(path).ToLowerInvariant()
                     Case ".png"
-                        Return RemoveFieldsFromPng(path, removal, editXmp, iptcReplacements)
+                        Return RewritePngBlocks(path, clean)
                     Case ".webp"
-                        Return RemoveFieldsFromWebp(path, removal, editXmp)
+                        Return RewriteWebpBlocks(path, clean)
                     Case Else
                         Throw New NotSupportedException("Weder PNG noch WebP: " & path)
                 End Select
             End SyncLock
         End Function
 
-        Private Shared Function RemoveFieldsFromPng(path As String, removal As MetadataRemovalFields,
-                                                    editXmp As Func(Of IEnumerable(Of XElement), Boolean),
-                                                    iptcReplacements As Dictionary(Of Integer, List(Of String))) As Boolean
+        Private Shared Function RewritePngBlocks(path As String, clean As Func(Of String, Byte(), Byte())) As Boolean
             Dim bytes = File.ReadAllBytes(path)
             If Not IsPngBytes(bytes) Then Throw New InvalidDataException("kein PNG: " & path)
 
@@ -61,7 +77,7 @@ Namespace Services
                 If dataLength > 0 AndAlso IsPngMetadataChunk(chunkType) Then
                     Dim data(dataLength - 1) As Byte
                     Buffer.BlockCopy(bytes, pos + 8, data, 0, dataLength)
-                    replacement = CleanedPngBlock(chunkType, data, removal, editXmp, iptcReplacements)
+                    replacement = clean(chunkType, data)
                     If replacement IsNot Nothing Then changed = True
                 End If
                 blocks.Add((pos, dataLength + 12, replacement))
@@ -111,7 +127,13 @@ Namespace Services
             End If
 
             If keyword.StartsWith("Raw profile type ", StringComparison.OrdinalIgnoreCase) Then
-                Return CleanedRawProfile(chunkType, data, keywordEnd, keyword, removal, editXmp, iptcReplacements)
+                Dim touchesExif = (removal And (MetadataRemovalFields.Place Or MetadataRemovalFields.Copyright Or MetadataRemovalFields.Keywords)) <> 0
+                Dim touchesIptc = iptcReplacements IsNot Nothing AndAlso iptcReplacements.Count > 0
+                Dim cleanExif As Func(Of Byte(), Byte()) = Nothing
+                Dim cleanIptc As Func(Of Byte(), Byte()) = Nothing
+                If touchesExif Then cleanExif = Function(profile) CleanedExifBlock(profile, removal)
+                If touchesExif OrElse touchesIptc Then cleanIptc = Function(profile) CleanedIptcProfile(profile, touchesIptc, iptcReplacements)
+                Return CleanedRawProfile(chunkType, data, keywordEnd, keyword, cleanExif, cleanIptc, editXmp)
             End If
 
             ' Ein einfacher Textblock traegt genau eine Angabe und geht deshalb ganz.
@@ -137,18 +159,17 @@ Namespace Services
         ''' <summary>Ein "Raw profile": ein ganzes EXIF, IPTC oder XMP als Hexadezimaltext. Es wird
         ''' zerlegt, bereinigt und in derselben Form zurueckgeschrieben. Nothing, wenn die Angabe
         ''' nicht darin steht.</summary>
+        ''' <param name="cleanExif">Bereinigt ein EXIF; Nothing, wenn keine Angabe darin stehen kann.</param>
+        ''' <param name="cleanIptc">Dasselbe fuer IPTC, nackt oder als Photoshop-Ressourcen.</param>
         Private Shared Function CleanedRawProfile(chunkType As String, data As Byte(), keywordEnd As Integer, keyword As String,
-                                                  removal As MetadataRemovalFields,
-                                                  editXmp As Func(Of IEnumerable(Of XElement), Boolean),
-                                                  iptcReplacements As Dictionary(Of Integer, List(Of String))) As Byte()
+                                                  cleanExif As Func(Of Byte(), Byte()), cleanIptc As Func(Of Byte(), Byte()),
+                                                  editXmp As Func(Of IEnumerable(Of XElement), Boolean)) As Byte()
             Dim kind = keyword.Substring("Raw profile type ".Length).Trim().ToLowerInvariant()
-            Dim touchesExif = (removal And (MetadataRemovalFields.Place Or MetadataRemovalFields.Copyright Or MetadataRemovalFields.Keywords)) <> 0
-            Dim touchesIptc = iptcReplacements IsNot Nothing AndAlso iptcReplacements.Count > 0
             Select Case kind
                 Case "exif"
-                    If Not touchesExif Then Return Nothing
+                    If cleanExif Is Nothing Then Return Nothing
                 Case "iptc", "8bim"
-                    If Not touchesIptc AndAlso Not touchesExif Then Return Nothing
+                    If cleanIptc Is Nothing Then Return Nothing
                 Case "app1", "xmp"
                 Case Else
                     ' Farbprofil und anderes.
@@ -160,12 +181,7 @@ Namespace Services
             Dim bodyStart = keywordEnd + If(compressed, 2, 1)
             If bodyStart > data.Length Then Throw New InvalidDataException("Raw profile abgeschnitten")
             Dim body As Byte() = data.Skip(bodyStart).ToArray()
-            If compressed Then
-                Using input As New MemoryStream(body), inflater As New ZLibStream(input, CompressionMode.Decompress), output As New MemoryStream()
-                    inflater.CopyTo(output)
-                    body = output.ToArray()
-                End Using
-            End If
+            If compressed Then body = Inflate(body)
 
             ' Zeilenumbruch, Name, Laenge in Bytes, dann die Bytes als Hexadezimaltext in Zeilen.
             Dim lines = Text.Encoding.Latin1.GetString(body).Trim().Split({ControlChars.Lf}, 3)
@@ -177,13 +193,13 @@ Namespace Services
             Dim cleaned As Byte() = Nothing
             Dim xmpSignature = Text.Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/" & ChrW(0))
             If kind = "iptc" OrElse kind = "8bim" Then
-                cleaned = CleanedIptcProfile(profile, touchesIptc, iptcReplacements)
+                cleaned = cleanIptc(profile)
             ElseIf kind = "xmp" OrElse StartsWithBytes(profile, 0, xmpSignature) Then
                 Dim start = If(StartsWithBytes(profile, 0, xmpSignature), xmpSignature.Length, 0)
                 Dim xmp = BuildEditedXmpPacket(profile.Skip(start).ToArray(), createPacket:=False, edit:=Function(descriptions, target) editXmp(descriptions))
                 If xmp IsNot Nothing Then cleaned = CombineBytes(profile.Take(start).ToArray(), xmp)
-            ElseIf touchesExif Then
-                cleaned = CleanedExifBlock(profile, removal)
+            ElseIf cleanExif IsNot Nothing Then
+                cleaned = cleanExif(profile)
             End If
             If cleaned Is Nothing Then Return Nothing
 
@@ -195,14 +211,7 @@ Namespace Services
             Next
             profileText.Append(ControlChars.Lf)
             Dim newBody = Text.Encoding.ASCII.GetBytes(profileText.ToString())
-            If compressed Then
-                Using output As New MemoryStream()
-                    Using deflater As New ZLibStream(output, CompressionLevel.Optimal, leaveOpen:=True)
-                        deflater.Write(newBody, 0, newBody.Length)
-                    End Using
-                    newBody = output.ToArray()
-                End Using
-            End If
+            If compressed Then newBody = Deflate(newBody)
             Return CreatePngChunk(chunkType, CombineBytes(data.Take(bodyStart).ToArray(), newBody))
         End Function
 
@@ -275,8 +284,7 @@ Namespace Services
             Return entryCount <= GeotagService.MaxIfdEntries AndAlso ifd0 + 2 + entryCount * 12L + 4 <= tiff.Length
         End Function
 
-        Private Shared Function RemoveFieldsFromWebp(path As String, removal As MetadataRemovalFields,
-                                                     editXmp As Func(Of IEnumerable(Of XElement), Boolean)) As Boolean
+        Private Shared Function RewriteWebpBlocks(path As String, clean As Func(Of String, Byte(), Byte())) As Boolean
             Dim bytes = File.ReadAllBytes(path)
             Dim chunks = ReadWebpChunks(bytes)
             If chunks.Count = 0 Then Throw New InvalidDataException("WebP-Aufbau nicht lesbar: " & path)
@@ -287,12 +295,8 @@ Namespace Services
 
             Dim changed = False
             For Each chunk In chunks
-                If chunk.Data.Length = 0 Then Continue For
-                Dim cleaned As Byte() = Nothing
-                If chunk.Type = "EXIF" Then cleaned = CleanedExifBlock(chunk.Data, removal)
-                If chunk.Type = "XMP " Then
-                    cleaned = BuildEditedXmpPacket(chunk.Data, createPacket:=False, edit:=Function(descriptions, target) editXmp(descriptions))
-                End If
+                If chunk.Data.Length = 0 OrElse (chunk.Type <> "EXIF" AndAlso chunk.Type <> "XMP ") Then Continue For
+                Dim cleaned = clean(chunk.Type, chunk.Data)
                 If cleaned Is Nothing Then Continue For
                 chunk.Data = cleaned
                 changed = True

@@ -694,7 +694,11 @@ Namespace Services
 
             Dim digest = resources.FirstOrDefault(Function(r) r.Id = &H425 AndAlso IsEightBim(r.Signature))
             If digest IsNot Nothing Then digest.Data = MD5.HashData(iptcBytes)
+            Return SerializePhotoshopResources(resources)
+        End Function
 
+        ''' <summary>Das Gegenstueck zu <see cref="ParsePhotoshopResources"/>, mit der Kennung davor.</summary>
+        Private Shared Function SerializePhotoshopResources(resources As List(Of PhotoshopResource)) As Byte()
             Using result As New MemoryStream()
                 result.Write(JpegPhotoshopSignature, 0, JpegPhotoshopSignature.Length)
                 For Each resource In resources

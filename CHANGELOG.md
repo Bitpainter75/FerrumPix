@@ -83,6 +83,10 @@
   keyword could return as soon as anything else changed in the file. If another program adds it again later, it counts
   again.
 
+- **A keyword you removed is missing in the exported file too.** If FerrumPix does not write keywords into the picture
+  files, *Save as* and the export still copied a removed keyword from the original file, also as part of a keyword
+  hierarchy. All other keywords and details stay.
+
 - **Stars, labels and picks you removed stay removed.** They could return in FerrumPix as soon as anything else changed
   in the picture file or in a sidecar file. If another program assigns a different value, or assigns the same one again
   after taking it out, it counts again.

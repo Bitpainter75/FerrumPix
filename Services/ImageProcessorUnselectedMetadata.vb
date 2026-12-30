@@ -183,9 +183,8 @@ Namespace Services
         Private Shared Function WithoutKeywordsInRawExif(chunk As Byte(), chunkType As String, keywordEnd As Integer, keyword As String) As Byte()
             Try
                 Return If(CleanedRawProfile(chunkType, chunk.Skip(8).Take(chunk.Length - 12).ToArray(), keywordEnd, keyword.Trim(),
-                                            MetadataRemovalFields.Keywords,
-                                            Function(descriptions) CatalogMetadataService.RemoveFromXmp(descriptions, MetadataRemovalFields.Keywords),
-                                            Nothing), chunk)
+                                            Function(profile) CleanedExifBlock(profile, MetadataRemovalFields.Keywords), Nothing,
+                                            Function(descriptions) CatalogMetadataService.RemoveFromXmp(descriptions, MetadataRemovalFields.Keywords)), chunk)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Save.RemoveMetadata.RawExif", ex)
                 Return Nothing
