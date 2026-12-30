@@ -85,10 +85,10 @@
 
 ### Fixes
 
-- **Closing FerrumPix while it is still working.** If an AI model was loading, FerrumPix could crash on the way out,
-  and the next start then no longer used the graphics card for that model. If a batch was running, the last pictures
-  could be saved without the noise reduction you had chosen. FerrumPix now waits up to three seconds, no longer blocks
-  a model for this, and a batch only leaves finished pictures.
+- **Closing FerrumPix while it is still working.** If an AI model was loading or had just been loaded, FerrumPix
+  could crash on the way out, and the next start then no longer used the graphics card for that model. If a batch
+  was running, the last pictures could be saved without the noise reduction you had chosen. FerrumPix now waits up
+  to three seconds, no longer blocks a model for this, and a batch only leaves finished pictures.
 
 - **Even outlines around selections.** Thin outlines around round and slanted selections no longer change between thinner
   and thicker. This applies to outlines you add from now on; those in saved edits stay as they are.
@@ -248,7 +248,15 @@
 
 - **HDR pictures no longer open darker than their photos.** Some RAW files, for example from the Fujifilm X-T1 or
   several phones, ask for a brighter exposure themselves. The automatic settings of HDR pictures now take this into
-  account, as the editor does. All other HDR pictures stay the same.
+  account, as the editor does.
+
+- **Dark HDR pictures open brighter.** New HDR pictures of scenes with very bright and very dark areas, such as a dim
+  room with bright windows, could open much too dark. They now open brighter, and the windows keep their detail.
+
+- **The picture no longer jumps while you drag *Exposure*.** With lowered *Highlights*, the brightness of the whole picture
+  could change abruptly at some positions of the slider. It now changes evenly. The highlights can look slightly
+  different, and with strongly lowered *Highlights*, pure white turns a little darker. This applies to new edits;
+  existing edits look the same as before.
 
 - **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
   many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.

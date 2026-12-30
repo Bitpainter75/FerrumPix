@@ -550,6 +550,7 @@ Namespace Services
             End SyncLock
             If givenUp Then
                 abandoned = True
+                GpuModelRunService.NoteDriverHung()
                 Dim seconds = CInt(Math.Round(timeout.TotalSeconds))
                 DiagnosticLogService.LogAlways("Grafik",
                     $"Sitzung auf der Karte nach {seconds} s aufgegeben, Karte gilt als gescheitert: {Path.GetFileName(filePath)}")
