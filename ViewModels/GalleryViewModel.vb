@@ -18372,15 +18372,15 @@ Namespace ViewModels
                                  IO.Path.GetFileName(RawSidecarService.OtherVersionPaths(targetPath)(0)) & "*")
         End Function
 
-        ''' <summary>Raeumt das Rezept einer Datei, deren Bildpunkte der Stapel gerade MIT ihm neu
-        ''' geschrieben hat. Hat ein anderer es seit <paramref name="bakedFrom"/> geaendert, kommt seine
-        ''' Fassung beiseite, ebenso die eigene, wenn dem Bild Pixelschritte fehlen
-        ''' (<paramref name="stepsLeftOut"/>); das und ein Fehlschlag stehen in der Schlussmeldung.</summary>
-        Private Shared Sub RemoveBakedRecipe(source As String, bakedFrom As RawSidecarService.SidecarStamp, stepsLeftOut As Boolean)
+        ''' <summary>Der Abschluss nach einem Bild, dessen Bildpunkte der Stapel MIT seinem Rezept neu
+        ''' geschrieben hat; das Rezept ging schon mit dem Ersetzen (RawSidecarService.BakedRecipe). Hat ein
+        ''' anderer es inzwischen geaendert, liegt seine Fassung beiseite, ebenso die eigene, wenn dem Bild
+        ''' Pixelschritte fehlen; das und ein Rest stehen in der Schlussmeldung.</summary>
+        Private Shared Sub NoteBakedRecipe(baked As RawSidecarService.BakedRecipe)
             Dim setAsidePath As String = Nothing
-            If Not RawSidecarService.TryRemoveRecipe(source, stepsLeftOut, setAsidePath, bakedFrom) Then
-                NoteRecipeNotRemoved(source, setAsidePath)
-            ElseIf setAsidePath IsNot Nothing AndAlso stepsLeftOut Then
+            If Not RawSidecarService.TryFinishRemovingBaked(baked, setAsidePath) Then
+                NoteRecipeNotRemoved(baked.ImagePath, setAsidePath)
+            ElseIf setAsidePath IsNot Nothing AndAlso baked.KeepsAside Then
                 _batchRecipeNotices.Enqueue(StepsLeftOutMessage(setAsidePath))
             ElseIf setAsidePath IsNot Nothing Then
                 _batchRecipeNotices.Enqueue(String.Format(
@@ -18405,10 +18405,10 @@ Namespace ViewModels
 
         ''' <summary>Schreibt ein Bild des Stapels nach <paramref name="target"/>. Lag dort schon eine
         ''' andere Datei, kommt deren Bearbeitung mit dem Ersetzen beiseite: sie laege sonst auf den
-        ''' neuen Bildpunkten. Ist sie gesperrt, bleibt das alte Bild (ImageProcessor.ReplacingOtherImage).
+        ''' neuen Bildpunkten. Ist sie gesperrt, bleibt das alte Bild (ImageProcessor.ReplacingImage).
         ''' Faellt das Ziel auf die eigene Quelle, steckt deren Rezept jetzt in den
-        ''' Bildpunkten und wird geraeumt wie beim Ueberschreiben an Ort und Stelle; fehlen dem Bild
-        ''' vermerkte Pixelschritte, kommt es stattdessen beiseite. False, wenn nichts
+        ''' Bildpunkten und geht mit dem Ersetzen weg wie beim Ueberschreiben an Ort und Stelle; fehlen dem
+        ''' Bild vermerkte Pixelschritte, kommt es stattdessen beiseite. False, wenn nichts
         ''' geschrieben wurde.</summary>
         Private Shared Function WriteOverBatchTarget(sourcePath As String, target As String, write As Func(Of Boolean)) As Boolean
             ' Bis die Bearbeitung daneben aufgeraeumt ist, gehoert alles zu dieser einen Datei.
@@ -18434,10 +18434,11 @@ Namespace ViewModels
                         Return False
                     End If
                     _batchPixelStepsLeftOut = False
-                    Using ImageProcessor.ReplacingOtherImage(sourceFile, otherRecipes)
+                    Dim baked As New RawSidecarService.BakedRecipe(sourceFile, bakedFrom, Function() _batchPixelStepsLeftOut)
+                    Using ImageProcessor.ReplacingImage(sourceFile, otherRecipes, baked)
                         If Not write() OrElse Not File.Exists(target) Then Return False
                     End Using
-                    RemoveBakedRecipe(sourceFile, bakedFrom, _batchPixelStepsLeftOut)
+                    NoteBakedRecipe(baked)
                     Return True
                 End If
                 Dim replacedRecipes = RawSidecarService.ReplacedRecipePaths(target)
@@ -18446,7 +18447,7 @@ Namespace ViewModels
                     _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(withoutFreeName))
                     Return False
                 End If
-                Using ImageProcessor.ReplacingOtherImage(target, replacedRecipes)
+                Using ImageProcessor.ReplacingImage(target, replacedRecipes)
                     If Not write() OrElse Not File.Exists(target) Then Return False
                 End Using
                 For Each imagePath In replacedRecipes
@@ -18694,9 +18695,10 @@ Namespace ViewModels
         ''' entfernen bereinigt Beistelldatei und Katalog) - ein Schreibfehler oder Abbruch darf dort
         ''' nicht dazu fuehren, dass die Nebendaten weg sind und das Bild seine Metadaten behaelt.</param>
         ''' <param name="bakesRecipe">Der Schreiber rechnet das Rezept neben der Datei mit in die
-        ''' Bildpunkte (BatchBaseAdjustments: Bildgroesse, Wasserzeichen, Filter). Dann wird es nach
-        ''' jedem ersetzten Bild entfernt (RawSidecarService.TryRemoveRecipe), sonst laege derselbe
-        ''' Zuschnitt auf den Pixeln und noch einmal im Rezept. Ein Schreiber ohne Rezept (Metadaten
+        ''' Bildpunkte (BatchBaseAdjustments: Bildgroesse, Wasserzeichen, Filter). Dann geht es mit
+        ''' jedem ersetzten Bild weg (RawSidecarService.BakedRecipe), sonst laege derselbe
+        ''' Zuschnitt auf den Pixeln und noch einmal im Rezept. Ist es gesperrt, bleiben Bild und Rezept,
+        ''' und der Lauf geht mit dem naechsten Bild weiter. Ein Schreiber ohne Rezept (Metadaten
         ''' entfernen) laesst es stehen: die Bildpunkte sind dieselben, das Rezept gilt weiter.</param>
         Private Async Function RewriteImagesInPlaceAsync(targets As List(Of String), writer As Func(Of String, String, Boolean),
                                                          Optional rewritten As List(Of String) = Nothing,
@@ -18757,13 +18759,22 @@ Namespace ViewModels
                             End If
                             If written AndAlso File.Exists(source) Then
                                 ' Wartet, wenn gerade jemand die Datei liest (Kachel, Aufnahmedaten).
-                                ImageProcessor.CopyOverOriginal(temp, source)
+                                Dim baked = If(bakesRecipe, New RawSidecarService.BakedRecipe(source, bakedFrom, Function() stepsLeftOut), Nothing)
+                                Try
+                                    Using If(bakesRecipe, ImageProcessor.ReplacingImage(source, Array.Empty(Of String)(), baked), Nothing)
+                                        ImageProcessor.CopyOverOriginal(temp, source)
+                                    End Using
+                                Catch ex As ReplacedRecipeException
+                                    DiagnosticLogService.LogException("Gallery.RewriteInPlace", ex)
+                                    _batchFailures.Enqueue(SaveFailures.KindOf(ex))
+                                    ReportBatchFileDone()
+                                    Continue For
+                                End Try
                                 changedCount += 1
                                 arrived = True
                                 rewritten?.Add(source)
                                 ExifService.Invalidate(source)
-                                ' Die EINE Stelle, an der ein Stapel ein mitgebackenes Rezept raeumt.
-                                If bakesRecipe Then RemoveBakedRecipe(source, bakedFrom, stepsLeftOut)
+                                If bakesRecipe Then NoteBakedRecipe(baked)
                             ElseIf Not File.Exists(source) Then
                                 _batchMissing.Enqueue(source)
                             End If

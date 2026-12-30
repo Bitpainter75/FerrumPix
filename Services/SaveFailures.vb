@@ -15,13 +15,12 @@ Namespace Services
         OutOfMemory = 3
         ''' Alles andere; der Grund steht im Protokoll.
         Other = 4
-        ''' Die Bearbeitung des Bildes, das ersetzt werden sollte, liess sich nicht beiseitelegen.
+        ''' Die Bearbeitung neben dem Bild, das ersetzt werden sollte, liess sich nicht raeumen.
         ReplacedRecipeLocked = 5
     End Enum
 
-    ''' <summary>Die Bearbeitung neben einem Bild, das ein anderes ersetzen sollte, ist gesperrt oder
-    ''' laesst sich nicht umbenennen. Geschrieben wurde nichts
-    ''' (RawSidecarService.ReplaceImageSettingRecipeAside).</summary>
+    ''' <summary>Die Bearbeitung neben einem Bild, das ersetzt werden sollte, ist gesperrt oder
+    ''' laesst sich nicht umbenennen. Geschrieben wurde nichts (RawSidecarService.ReplaceImageSettingRecipeAside).</summary>
     Friend NotInheritable Class ReplacedRecipeException
         Inherits IOException
 

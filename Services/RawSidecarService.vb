@@ -133,8 +133,10 @@ Namespace Services
         End Function
 
         ''' <summary>Entfernt das Rezept einer Datei, deren Bildpunkte gerade MIT diesem Rezept neu
-        ''' geschrieben wurden (Speichern in die Datei, Stapel mit Ueberschreiben). Sonst laege
-        ''' derselbe Zuschnitt auf den Pixeln und noch einmal im Rezept. Nur fuer Formate, die keine
+        ''' geschrieben wurden (Speichern in die Datei, Stapel mit Ueberschreiben). Der gewoehnliche Weg
+        ''' ist <see cref="BakedRecipe"/>, zusammen mit dem Ersetzen des Bildes; hier bleibt, was danach
+        ''' noch daneben liegt. Sonst laege derselbe Zuschnitt auf den Pixeln und noch einmal im Rezept.
+        ''' Nur fuer Formate, die keine
         ''' Katalogdaten in der .fpxmp tragen: dort steht ausser Rezept und Vermerken nichts darin,
         ''' die ganze Datei geht also weg, der Vermerk "bearbeitet" mit ihr. RAW und PSD werden nie
         ''' neu geschrieben und behalten ihre Begleitdatei immer (False). Fehlt sie, ist das kein
@@ -185,8 +187,7 @@ Namespace Services
                                    Not OtherVersionPaths(path).All(Function(candidate) ProbeSidecar(candidate) = SidecarReadResult.Read) Then Return False
                                 ForgetDisplayFacts(sidecar)
                                 Dim found = CaptureStampOf(If(moved, sidecar), path)
-                                Dim foreign = found.Exists AndAlso (String.Equals(found.RecipeKey, UnknownRecipe, StringComparison.Ordinal) OrElse
-                                                                    RecipeDiffers(found, bakedFrom))
+                                Dim foreign = IsForeignRecipe(found, bakedFrom)
                                 If moved Is Nothing Then
                                     If foreign Then Return False
                                     File.Delete(sidecar)
@@ -293,7 +294,50 @@ Namespace Services
             Return paths.FirstOrDefault(Function(p) HasRecipeToSetAside(p) AndAlso Not CanSetAsideRecipe(p))
         End Function
 
-        ''' <summary>Ersetzt ein Bild durch ein ANDERES und legt die Bearbeitung des alten beiseite, als ein
+        ''' <summary>Das Rezept einer Datei, deren Bildpunkte gleich MIT ihm neu geschrieben werden. Es geht
+        ''' zusammen mit dem Ersetzen des Bildes weg (<see cref="ReplaceImageSettingRecipeAside"/>), nach
+        ''' denselben Regeln wie bei <see cref="TryRemoveRecipe"/>: beiseite kommt, was nicht in den
+        ''' Bildpunkten steckt.</summary>
+        Friend NotInheritable Class BakedRecipe
+            Friend ReadOnly ImagePath As String
+            ''' <summary>Der Stand, aus dem das eingerechnete Rezept kam.</summary>
+            Friend ReadOnly BakedFrom As SidecarStamp
+            Private ReadOnly _keepAside As Func(Of Boolean)
+            ''' <summary>Der Name, unter dem das Rezept nach dem Ersetzen liegt; Nothing, wenn es fort
+            ''' ist oder keines da war.</summary>
+            Friend Property SetAsidePath As String
+            ''' <summary>Es wirkt nicht mehr, liess sich unter <see cref="SetAsidePath"/> aber nicht
+            ''' loeschen.</summary>
+            Friend Property IsLeftover As Boolean
+
+            ''' <param name="keepAside">Gehoert es in jedem Fall beiseite statt fort? Gefragt erst beim
+            ''' Ersetzen, auf dem Faden, der schreibt.</param>
+            Friend Sub New(imagePath As String, bakedFrom As SidecarStamp, Optional keepAside As Func(Of Boolean) = Nothing)
+                Me.ImagePath = imagePath
+                Me.BakedFrom = bakedFrom
+                _keepAside = keepAside
+            End Sub
+
+            Friend ReadOnly Property KeepsAside As Boolean
+                Get
+                    Return _keepAside IsNot Nothing AndAlso _keepAside()
+                End Get
+            End Property
+        End Class
+
+        ''' <summary>Der Abschluss nach dem Ersetzen: raeumt, was waehrenddessen ein anderer Rechner noch
+        ''' hinlegte, und sagt, was aus dem Rezept wurde. Ergebnis und <paramref name="setAsidePath"/>
+        ''' wie bei <see cref="TryRemoveRecipe"/>.</summary>
+        Friend Shared Function TryFinishRemovingBaked(baked As BakedRecipe, ByRef setAsidePath As String) As Boolean
+            setAsidePath = baked.SetAsidePath
+            If Not MayHaveRecipeBeside(baked.ImagePath) Then Return Not baked.IsLeftover
+            Dim lateAsidePath As String = Nothing
+            Dim lateRemoved = TryRemoveRecipe(baked.ImagePath, baked.KeepsAside, lateAsidePath, baked.BakedFrom)
+            If lateAsidePath IsNot Nothing OrElse Not lateRemoved Then setAsidePath = lateAsidePath
+            Return lateRemoved AndAlso Not baked.IsLeftover
+        End Function
+
+        ''' <summary>Ersetzt ein Bild und raeumt die Bearbeitung des alten beiseite, als ein
         ''' Vorgang: erst kommt die Bearbeitung beiseite, dann laeuft <paramref name="replaceImage"/> (das
         ''' Umhaengen der fertigen Nachbardatei). Ist die Begleitdatei gesperrt oder laesst sie sich nicht
         ''' umbenennen, fliegt eine <see cref="ReplacedRecipeException"/>, und das Bild bleibt, wie es ist;
@@ -302,11 +346,23 @@ Namespace Services
         ''' Programm genau zwischen beidem, steht das alte Bild da, und seine Bearbeitung liegt unter einem
         ''' der Namen aus <see cref="OtherVersionPaths"/>.
         '''
-        ''' <paramref name="imagePaths"/>: siehe <see cref="ReplacedRecipePaths"/>. Wer schon die
-        ''' Sperre der Bilddatei haelt (OwnFileWrites.RewriteLockFor), darf rufen, umgekehrt nie.</summary>
-        Friend Shared Sub ReplaceImageSettingRecipeAside(imagePaths As IEnumerable(Of String), replaceImage As Action)
-            Dim paths = imagePaths.Where(Function(p) IsRecipeFormat(p)).Distinct(PathIdentity.Comparer).
+        ''' <paramref name="imagePaths"/>: siehe <see cref="ReplacedRecipePaths"/>. Deren Rezepte gehoeren
+        ''' zum alten Bild und bleiben beiseite. <paramref name="baked"/> steckt in den neuen
+        ''' Bildpunkten und wird nach dem Ersetzen geloescht. Liegt daneben keines, wird dafuer auch
+        ''' nichts gesperrt.
+        '''
+        ''' Wer schon die Sperre der Bilddatei haelt (OwnFileWrites.RewriteLockFor), darf rufen, umgekehrt
+        ''' nie.</summary>
+        Friend Shared Sub ReplaceImageSettingRecipeAside(imagePaths As IEnumerable(Of String), replaceImage As Action,
+                                                         Optional baked As BakedRecipe = Nothing)
+            Dim bakedPath = If(baked IsNot Nothing AndAlso Not IsReadOnlyFormat(baked.ImagePath) AndAlso
+                               MayHaveRecipeBeside(baked.ImagePath), baked.ImagePath, Nothing)
+            Dim paths = imagePaths.Where(Function(p) IsRecipeFormat(p)).
+                                   Concat(If(bakedPath Is Nothing, Array.Empty(Of String)(), {bakedPath})).
+                                   Distinct(PathIdentity.Comparer).
                                    OrderBy(Function(p) p, StringComparer.Ordinal).ToList()
+            Dim bakedAsidePath As String = Nothing
+            Dim bakedStaysAside = False
             Dim locks As New List(Of IDisposable)()
             Dim setAside As New List(Of (Sidecar As String, AsidePath As String))()
             SyncLock _writeLock
@@ -317,12 +373,27 @@ Namespace Services
                         locks.Add(held)
                     Next
                     For Each imagePath In paths
-                        If Not HasRecipeToSetAside(imagePath) Then Continue For
+                        Dim isBaked = bakedPath IsNot Nothing AndAlso PathIdentity.AreSame(imagePath, bakedPath)
+                        If Not If(isBaked, MayHaveRecipeBeside(imagePath), HasRecipeToSetAside(imagePath)) Then Continue For
                         Dim sidecar = SidecarPathFor(imagePath)
-                        Dim asidePath = SetAsideSidecar(imagePath)
+                        If isBaked Then
+                            bakedStaysAside = baked.KeepsAside OrElse HasUnreadableRecipe(VariantKey.FileOf(imagePath)) OrElse
+                                              RecipeChangedSince(imagePath, baked.BakedFrom)
+                        End If
+                        Dim mayGo = isBaked AndAlso Not bakedStaysAside
+                        Dim asidePath = SetAsideSidecar(imagePath, mayUseReserve:=mayGo)
+                        Dim onLastName = asidePath Is Nothing AndAlso mayGo
+                        If onLastName Then asidePath = SetAsideOnLastName(imagePath)
                         If asidePath Is Nothing Then Throw New ReplacedRecipeException(sidecar)
                         setAside.Add((sidecar, asidePath))
                         ForgetDisplayFacts(sidecar)
+                        If Not isBaked Then Continue For
+                        bakedAsidePath = asidePath
+                        ' Erst umbenannt, dann verglichen, siehe TryRemoveRecipe.
+                        If mayGo AndAlso IsForeignRecipe(CaptureStampOf(asidePath, imagePath), baked.BakedFrom) Then
+                            If onLastName Then Throw New ReplacedRecipeException(sidecar)
+                            bakedStaysAside = True
+                        End If
                     Next
                     replaceImage()
                 Catch
@@ -342,7 +413,42 @@ Namespace Services
                     Next
                 End Try
             End SyncLock
+            ' Ab hier steht das neue Bild, und unter dem alten Namen wirkt nichts mehr.
+            If bakedAsidePath Is Nothing Then Return
+            If Not bakedStaysAside Then
+                Try
+                    File.Delete(bakedAsidePath)
+                    Return
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Sidecar.DeleteBaked", ex)
+                    baked.IsLeftover = True
+                End Try
+            End If
+            baked.SetAsidePath = bakedAsidePath
         End Sub
+
+        ''' <summary>Gehoert dieses gerade umbenannte Rezept einem anderen, oder laesst es sich nicht
+        ''' lesen? Dann steckt es nicht in den Bildpunkten.</summary>
+        Private Shared Function IsForeignRecipe(found As SidecarStamp, bakedFrom As SidecarStamp) As Boolean
+            Return found.Exists AndAlso (String.Equals(found.RecipeKey, UnknownRecipe, StringComparison.Ordinal) OrElse
+                                         RecipeDiffers(found, bakedFrom))
+        End Function
+
+        ''' <summary>Der Ausweg fuer ein eingerechnetes Rezept, wenn nachweislich alle Namen aus
+        ''' <see cref="OtherVersionPaths"/> belegt sind: ein weiterer Name, nur fuer den Augenblick des
+        ''' Ersetzens. Nothing, wenn doch einer frei ist oder das Umbenennen scheitert.</summary>
+        Private Shared Function SetAsideOnLastName(path As String) As String
+            If Not OtherVersionPaths(path).All(Function(candidate) ProbeSidecar(candidate) = SidecarReadResult.Read) Then Return Nothing
+            Dim sidecar = SidecarPathFor(path)
+            Dim lastName = $"{sidecar}.other{MaxOtherVersions + 2}"
+            Try
+                File.Move(sidecar, lastName, overwrite:=False)
+                Return lastName
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Sidecar.SetAside", ex)
+                Return Nothing
+            End Try
+        End Function
 
         ''' <summary>Benennt die Begleitdatei auf den ersten freien Namen aus
         ''' <see cref="OtherVersionPaths"/> um. Umbenennen statt abschreiben: das geht auch, wenn sie sich

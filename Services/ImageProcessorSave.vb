@@ -2040,37 +2040,42 @@ Namespace Services
         End Class
 
         ' Je Faden, aus demselben Grund wie _replacingSourceDepth.
-        <ThreadStatic> Private Shared _replacedOtherImage As ReplacingOtherImageScope
+        <ThreadStatic> Private Shared _replacedImage As ReplacingImageScope
 
         ''' <summary>Fuer die Dauer des Using: schreibt dieser Faden nach <paramref name="targetPath"/>,
         ''' gehoeren die Bearbeitungen neben <paramref name="recipePaths"/>
-        ''' (RawSidecarService.ReplacedRecipePaths) nicht zu den neuen Bildpunkten. Sie kommen zusammen mit
-        ''' dem Ersetzen beiseite; geht das nicht, scheitert das Schreiben, und das alte Bild bleibt samt
+        ''' (RawSidecarService.ReplacedRecipePaths) nicht zu den neuen Bildpunkten, und
+        ''' <paramref name="baked"/> steckt schon darin. Beides kommt zusammen mit
+        ''' dem Ersetzen beiseite oder fort; geht das nicht, scheitert das Schreiben, und das alte Bild bleibt samt
         ''' Bearbeitung (RawSidecarService.ReplaceImageSettingRecipeAside). Das Using gehoert auf den Faden,
         ''' der schreibt.</summary>
-        Friend Shared Function ReplacingOtherImage(targetPath As String, recipePaths As IReadOnlyList(Of String)) As IDisposable
-            _replacedOtherImage = New ReplacingOtherImageScope(targetPath, recipePaths, _replacedOtherImage)
-            Return _replacedOtherImage
+        Friend Shared Function ReplacingImage(targetPath As String, recipePaths As IReadOnlyList(Of String),
+                                              Optional baked As RawSidecarService.BakedRecipe = Nothing) As IDisposable
+            _replacedImage = New ReplacingImageScope(targetPath, recipePaths, baked, _replacedImage)
+            Return _replacedImage
         End Function
 
-        Private NotInheritable Class ReplacingOtherImageScope
+        Private NotInheritable Class ReplacingImageScope
             Implements IDisposable
 
             Public ReadOnly TargetPath As String
             Public ReadOnly RecipePaths As IReadOnlyList(Of String)
-            Private ReadOnly _outer As ReplacingOtherImageScope
+            Public ReadOnly Baked As RawSidecarService.BakedRecipe
+            Private ReadOnly _outer As ReplacingImageScope
             Private _disposed As Boolean
 
-            Public Sub New(targetPath As String, recipePaths As IReadOnlyList(Of String), outer As ReplacingOtherImageScope)
+            Public Sub New(targetPath As String, recipePaths As IReadOnlyList(Of String),
+                           baked As RawSidecarService.BakedRecipe, outer As ReplacingImageScope)
                 Me.TargetPath = targetPath
                 Me.RecipePaths = recipePaths
+                Me.Baked = baked
                 _outer = outer
             End Sub
 
             Public Sub Dispose() Implements IDisposable.Dispose
                 If _disposed Then Return
                 _disposed = True
-                _replacedOtherImage = _outer
+                _replacedImage = _outer
             End Sub
         End Class
 
@@ -2163,8 +2168,8 @@ Namespace Services
         ''' Metadaten schreiben, unter deren Sperre (<see cref="OwnFileWrites.RewriteLockFor"/>): ein
         ''' Schreiber, der gerade die alte Fassung kopiert, legte sie sonst danach zurueck, und die
         ''' gespeicherte Bearbeitung waere fort. <paramref name="targetPath"/> ist schon aufgeloest.
-        ''' Ersetzt es ein anderes Bild (<see cref="ReplacingOtherImage"/>), kommt im selben Zug dessen
-        ''' Bearbeitung beiseite.</summary>
+        ''' Liegt neben dem ersetzten Bild eine Bearbeitung (<see cref="ReplacingImage"/>), kommt sie im
+        ''' selben Zug beiseite oder fort.</summary>
         Friend Shared Sub MoveOverTarget(writtenPath As String, targetPath As String)
             If Not IsRewritableInPlace(targetPath) Then
                 MoveOverTargetCore(writtenPath, targetPath)
@@ -2176,13 +2181,14 @@ Namespace Services
         End Sub
 
         Private Shared Sub MoveOverTargetCore(writtenPath As String, targetPath As String)
-            Dim replaced = _replacedOtherImage
+            Dim replaced = _replacedImage
             If replaced Is Nothing OrElse Not PathIdentity.AreSame(ResolveWriteTarget(replaced.TargetPath), targetPath) Then
                 File.Move(writtenPath, targetPath, overwrite:=True)
                 Return
             End If
             RawSidecarService.ReplaceImageSettingRecipeAside(replaced.RecipePaths,
-                                                             Sub() File.Move(writtenPath, targetPath, overwrite:=True))
+                                                             Sub() File.Move(writtenPath, targetPath, overwrite:=True),
+                                                             replaced.Baked)
         End Sub
 
         ''' <summary>Schreibt das kodierte Bild MIT den Aufnahmedaten und legt es erst danach ueber

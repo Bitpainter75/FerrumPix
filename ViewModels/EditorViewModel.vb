@@ -27003,6 +27003,9 @@ Namespace ViewModels
                 Return False
             End If
 
+            Dim bakedRecipe = If(replacesPixelsOfOpenFile,
+                                 New RawSidecarService.BakedRecipe(targetPath, bakedFrom, Function() keepRecipeAside OrElse leavesEditsOut), Nothing)
+
             Dim errorMessage As String = Nothing
             Try
                 StatusText = LocalizationService.T("Wird gespeichert…")
@@ -27139,7 +27142,7 @@ Namespace ViewModels
                     Dim psdTarget = targetPath
                     Dim psdWorking As SKBitmap = If(_workingImage.HasBakedContent, CloneWorkingFullForRender(), Nothing)
                     ok = Await Task.Run(Function() As Boolean
-                                            Dim otherImage = If(replacedRecipes.Count > 0, ImageProcessor.ReplacingOtherImage(psdTarget, replacedRecipes), Nothing)
+                                            Dim otherImage = If(replacedRecipes.Count > 0, ImageProcessor.ReplacingImage(psdTarget, replacedRecipes), Nothing)
                                             Try
                                                 ' Verlangte 16 Bit: der eigene Einstieg rechnet Gesamtbild
                                                 ' und unterste Ebene mit dem tiefen Bild und schreibt die
@@ -27177,7 +27180,8 @@ Namespace ViewModels
                     ' Arbeitsbild als Pipeline-Eingang (Stufe C): CloneFull ist threadsicher und
                     ' wartet automatisch auf einen laufenden Region-Commit.
                     ok = Await Task.Run(Function() As Boolean
-                                            Using If(replacedRecipes.Count > 0, ImageProcessor.ReplacingOtherImage(targetPath, replacedRecipes), Nothing)
+                                            Using If(replacedRecipes.Count > 0 OrElse bakedRecipe IsNot Nothing,
+                                                     ImageProcessor.ReplacingImage(targetPath, replacedRecipes, bakedRecipe), Nothing)
                                                 Return ImageProcessor.SaveImage(RenderSourcePath, targetPath, adj, targetQuality, preserveMetadata,
                                                                                 workingFull:=CloneWorkingFullForRender(),
                                                                                 copyrightText:=copyrightText,
@@ -27321,15 +27325,15 @@ Namespace ViewModels
                     ' Im Browser kommt die neue Datei als Angebot zum Herunterladen in die Seite.
                     If saveAs AndAlso BrowserBridge.IsActive Then BrowserBridge.OfferDownload({targetPath})
                     ' Die Bildpunkte DIESER Datei tragen jetzt die Bearbeitung, die vorher als Rezept
-                    ' daneben lag (Speichern in die Datei bei einem JPG mit Rezept). Das Rezept muss
-                    ' weg, sonst kaeme derselbe Zuschnitt beim Neuoeffnen gleich darunter ein zweites
-                    ' Mal darauf. RAW und PSD werden nie neu geschrieben und kommen hier nicht an.
+                    ' daneben lag (Speichern in die Datei bei einem JPG mit Rezept). Das Rezept ging mit
+                    ' dem Ersetzen weg (BakedRecipe), sonst kaeme derselbe Zuschnitt beim Neuoeffnen
+                    ' gleich darunter ein zweites Mal darauf. RAW und PSD werden nie neu geschrieben und kommen hier nicht an.
                     ' Eine Bearbeitung, die sich nicht lesen liess, steckt nicht in den Bildpunkten: sie
                     ' wird beiseitegelegt, und die Statuszeile nennt den Namen. Ebenso eine, von der dem
                     ' Bild etwas fehlt.
-                    If replacesPixelsOfOpenFile AndAlso RawSidecarService.MayHaveRecipeBeside(targetPath) Then
+                    If bakedRecipe IsNot Nothing Then
                         Dim setAsidePath As String = Nothing
-                        If Not RawSidecarService.TryRemoveRecipe(targetPath, keepRecipeAside OrElse leavesEditsOut, setAsidePath, bakedFrom) Then
+                        If Not RawSidecarService.TryFinishRemovingBaked(bakedRecipe, setAsidePath) Then
                             DiagnosticLogService.LogAlways("Editor.Save", $"recipeNotRemoved {IO.Path.GetFileName(targetPath)}")
                             StatusText = String.Format(LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
                                                        IO.Path.GetFileName(If(setAsidePath, RawSidecarService.SidecarPathFor(targetPath))))

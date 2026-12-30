@@ -77,6 +77,10 @@
   while *Save as* or an export replaced it, the new picture ended up with the old edit on top. Now nothing is replaced in
   that case, the old picture and its edit stay as they are, and a message says so.
 
+- **Saving into a picture never applies its edit twice.** If the edit beside the picture was locked while the editor or a
+  batch wrote it into the file, it stayed there and took effect a second time. Now such a picture is left as it is, your
+  changes stay open in the editor, a batch goes on with the next picture, and a message names the reason.
+
 - **"Save as" over a link to the open picture no longer applies the edit twice.** If the target was a symbolic link to
   the picture you had open, or the other way round, the edit was saved into the picture and also stayed beside it. The
   same applies to exports.
