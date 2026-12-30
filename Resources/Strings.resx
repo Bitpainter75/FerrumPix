@@ -16003,4 +16003,11 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>In project {0} the edits calculated into the picture (for example retouching) do not match the original picture and are not shown. They are kept in the project when you save.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} file(s) saved, but not with all saved steps.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} file(s) not changed, saved steps failed.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Saved steps such as object removal or retouching failed. The picture was not changed: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Saved steps such as object removal or retouching failed for {0} pictures. They were not changed:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Saved steps such as object removal or retouching failed. The picture was saved without them: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Saved steps such as object removal or retouching failed for {0} pictures. They were saved without them:</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Saved edit applied only in part, failed: {0}</value></data>
 </root>

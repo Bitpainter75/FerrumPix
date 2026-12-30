@@ -141,6 +141,11 @@
 - **Virtual copies stay visible after a short drive failure.** If a network drive or an external disk did not respond
   for a moment, the virtual copies of a picture could be missing in the gallery until the next start.
 
+- **You are told when a saved object removal or retouching fails.** If the AI model for removing objects is missing,
+  or saved retouching or brush strokes cannot be calculated, FerrumPix names the pictures at the end of a batch. New
+  files are saved without these steps, an original that was to be overwritten stays as it is. The editor says which
+  part of a saved edit could not be applied.
+
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 

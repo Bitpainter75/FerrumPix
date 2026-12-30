@@ -751,6 +751,18 @@ Namespace Services
             Return True
         End Function
 
+        ''' <summary>Dasselbe, wenn ein vermerktes Objektentfernen ausfiel oder Retusche und Striche
+        ''' nicht ins Bild kamen (SaveOutcome.EditsFailed).</summary>
+        Private Shared Function KeepsOriginalWithoutEdits(outcome As SaveOutcome, sourcePath As String, targetPath As String,
+                                                          missingSource As MissingSourceMetadata) As Boolean
+            If Not outcome.EditsFailed OrElse Not ReplacesOriginal(sourcePath, targetPath, missingSource) Then Return False
+            outcome.OriginalKept = True
+            outcome.NoteRefusal($"refused: vermerkte Vorgaenge ausgefallen, das Original bleibt unveraendert source={IO.Path.GetFileName(sourcePath)}")
+            DiagnosticLogService.LogAlways("ImageProcessor.BakedOperations",
+                $"nicht vollstaendig angewandt auf {IO.Path.GetFileName(sourcePath)} - das Original bleibt unveraendert")
+            Return True
+        End Function
+
         ''' <summary>Dasselbe fuer das Entrauschen, aber nur im Stapel: beim Ersetzen durch eine
         ''' Nachbardatei (<see cref="ReplacingSource"/>) oder mit einem Auftrag zum Entrauschen.</summary>
         Private Shared Function KeepsOriginalWithoutDenoise(outcome As SaveOutcome, sourcePath As String, targetPath As String,
@@ -789,6 +801,7 @@ Namespace Services
             outcome.WrittenBitDepth = 8
             outcome.UpscaleFailed = False
             outcome.DenoiseFailed = False
+            outcome.EditsFailed = False
             outcome.OriginalKept = False
             ' <denoise>: Entrauschen mit Modell aus dem Stapel, siehe weiter unten beim Anwenden.
             ' <missingSource>: siehe MissingSourceMetadata und ProbeMetadataSource.
@@ -906,7 +919,8 @@ Namespace Services
                 Dim edits As New PixelEdits()
                 If decoded IsNot Nothing AndAlso workingFull Is Nothing AndAlso Not isFpxSource Then
                     edits = ApplyPixelEdits(decoded, sourcePath, adj, If(fpxTarget, Nothing, denoise), applyPendingBaked, developRaw, cancel, outcome,
-                                            Function() KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource))
+                                            Function() KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) OrElse
+                                                       KeepsOriginalWithoutEdits(outcome, sourcePath, targetPath, missingSource))
                     decoded = edits.Bitmap
                     If edits.Stopped Then
                         decoded?.Dispose()
@@ -914,7 +928,9 @@ Namespace Services
                     End If
                     If edits.FromRaw IsNot Nothing Then rawStageBitmap = edits.FromRaw
                     If edits.DenoiseRecipe IsNot Nothing Then rawStageAdj = edits.DenoiseRecipe
-                ElseIf decoded IsNot Nothing AndAlso isFpxSource AndAlso KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) Then
+                ElseIf decoded IsNot Nothing AndAlso isFpxSource AndAlso
+                       (KeepsOriginalWithoutUpscale(outcome, sourcePath, targetPath, missingSource) OrElse
+                        KeepsOriginalWithoutEdits(outcome, sourcePath, targetPath, missingSource)) Then
                     decoded.Dispose()
                     Return False
                 End If

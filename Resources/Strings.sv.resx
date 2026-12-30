@@ -16024,4 +16024,11 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>I projektet {0} stämmer de redigeringar som räknats in i bilden (till exempel retuschering) inte med originalbilden och visas inte. De behålls i projektet när du sparar.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} fil(er) sparades, men inte med alla sparade steg.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} fil(er) ändrades inte, sparade steg misslyckades.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Sparade steg som objektborttagning eller retuschering misslyckades. Bilden ändrades inte: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Sparade steg som objektborttagning eller retuschering misslyckades för {0} bilder. De ändrades inte:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Sparade steg som objektborttagning eller retuschering misslyckades. Bilden sparades utan dem: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Sparade steg som objektborttagning eller retuschering misslyckades för {0} bilder. De sparades utan dem:</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den sparade redigeringen tillämpad bara delvis, misslyckades: {0}</value></data>
 </root>

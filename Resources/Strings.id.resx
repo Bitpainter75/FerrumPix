@@ -16028,4 +16028,11 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>Dalam proyek {0}, suntingan yang sudah dihitung ke dalam gambar (misalnya retus) tidak cocok dengan gambar asli dan tidak ditampilkan. Saat disimpan, suntingan itu tetap ada di proyek.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} file disimpan, tetapi tidak dengan semua langkah yang tersimpan.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} file tidak diubah, langkah yang tersimpan gagal.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Langkah tersimpan seperti penghapusan objek atau retus gagal. Gambar tidak diubah: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Langkah tersimpan seperti penghapusan objek atau retus gagal untuk {0} gambar. Gambar tidak diubah:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Langkah tersimpan seperti penghapusan objek atau retus gagal. Gambar disimpan tanpa langkah itu: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Langkah tersimpan seperti penghapusan objek atau retus gagal untuk {0} gambar. Gambar disimpan tanpa langkah itu:</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Suntingan yang tersimpan hanya diterapkan sebagian, gagal: {0}</value></data>
 </root>

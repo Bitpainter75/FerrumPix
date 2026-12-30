@@ -16002,4 +16002,11 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>Im Projekt {0} passen die eingerechneten Bearbeitungen (zum Beispiel Retusche) nicht zum Originalbild und werden nicht gezeigt. Beim Speichern bleiben sie im Projekt erhalten.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} Datei(en) gespeichert, aber nicht mit allen gespeicherten Schritten.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} Datei(en) nicht geändert, gespeicherte Schritte fehlgeschlagen.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Gespeicherte Schritte wie Objektentfernung oder Retusche fehlgeschlagen. Das Bild wurde nicht geändert: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Gespeicherte Schritte wie Objektentfernung oder Retusche bei {0} Bildern fehlgeschlagen. Sie wurden nicht geändert:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Gespeicherte Schritte wie Objektentfernung oder Retusche fehlgeschlagen. Das Bild wurde ohne sie gespeichert: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Gespeicherte Schritte wie Objektentfernung oder Retusche bei {0} Bildern fehlgeschlagen. Sie wurden ohne sie gespeichert:</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Gespeicherte Bearbeitung nur teilweise angewendet, fehlgeschlagen: {0}</value></data>
 </root>

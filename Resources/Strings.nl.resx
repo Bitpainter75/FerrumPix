@@ -16024,4 +16024,11 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>In project {0} passen de bewerkingen die in de afbeelding zijn verwerkt (bijvoorbeeld retouche) niet bij de originele afbeelding en worden ze niet getoond. Bij het opslaan blijven ze in het project bewaard.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} bestand(en) opgeslagen, maar niet met alle opgeslagen stappen.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} bestand(en) niet gewijzigd, opgeslagen stappen mislukt.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Opgeslagen stappen zoals objectverwijdering of retouche mislukt. De afbeelding is niet gewijzigd: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Opgeslagen stappen zoals objectverwijdering of retouche mislukt voor {0} afbeeldingen. Ze zijn niet gewijzigd:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Opgeslagen stappen zoals objectverwijdering of retouche mislukt. De afbeelding is zonder deze stappen opgeslagen: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Opgeslagen stappen zoals objectverwijdering of retouche mislukt voor {0} afbeeldingen. Ze zijn zonder deze stappen opgeslagen:</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Opgeslagen bewerking slechts gedeeltelijk toegepast, mislukt: {0}</value></data>
 </root>

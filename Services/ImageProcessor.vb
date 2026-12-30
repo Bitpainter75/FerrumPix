@@ -672,8 +672,8 @@ Namespace Services
         ''' ersten Mal, also dauert es genauso lange - und ein Abbruch muss genauso gehen. Bricht
         ''' einer der Vorgaenge ab, wird der GANZE Nachzug verworfen: ein Bild mit dem Entfernen,
         ''' aber ohne die Retusche waere ein Zustand, den niemand bestellt hat.</param>
-        ''' <param name="outcome">Wer speichert, erfaehrt hier, dass ein vermerktes Hochskalieren
-        ''' oder Entrauschen ausgefallen ist (SaveOutcome.UpscaleFailed, DenoiseFailed).</param>
+        ''' <param name="outcome">Wer speichert, erfaehrt hier, was ausgefallen ist
+        ''' (SaveOutcome.UpscaleFailed, DenoiseFailed, EditsFailed, FailedOperations).</param>
         Friend Shared Function ApplyPendingBakedOperations(source As SKBitmap, adj As ImageAdjustments,
                                                            Optional cancel As Threading.CancellationToken = Nothing,
                                                            Optional outcome As SaveOutcome = Nothing) As SKBitmap
@@ -692,10 +692,20 @@ Namespace Services
                         End If
                         If IsDenoiseOperation(op) Then
                             Dim cleaned = RunBakedDenoise(current, op, cancel)
-                            If cleaned Is Nothing AndAlso outcome IsNot Nothing AndAlso Not cancel.IsCancellationRequested Then outcome.DenoiseFailed = True
+                            If cleaned Is Nothing AndAlso outcome IsNot Nothing AndAlso Not cancel.IsCancellationRequested Then
+                                outcome.DenoiseFailed = True
+                                outcome.FailedOperations.Add(index)
+                            End If
                             current = ReplaceBitmapOwned(current, cleaned, owned)
-                        ElseIf String.Equals(op.Kind, BakedOperation.KindObjectRemoval, StringComparison.OrdinalIgnoreCase) Then
-                            current = ReplaceBitmapOwned(current, RunBakedObjectRemoval(current, op, cancel), owned)
+                        ElseIf IsObjectRemovalOperation(op) Then
+                            Dim filled = RunBakedObjectRemoval(current, op, cancel)
+                            ' Ohne Maske war nichts zu entfernen.
+                            If filled Is Nothing AndAlso op.Mask IsNot Nothing AndAlso outcome IsNot Nothing AndAlso
+                               Not cancel.IsCancellationRequested Then
+                                outcome.EditsFailed = True
+                                outcome.FailedOperations.Add(index)
+                            End If
+                            current = ReplaceBitmapOwned(current, filled, owned)
                         ElseIf String.Equals(op.Kind, BakedOperation.KindUpscale, StringComparison.OrdinalIgnoreCase) Then
                             ' Der EINZIGE Vorgang hier, der die BILDMASSE aendert. Das geht, weil
                             ' diese Stufe das ganze Bitmap tauscht und VOR der Reglerkette liegt:
@@ -707,7 +717,7 @@ Namespace Services
                             If enlarged Is Nothing AndAlso outcome IsNot Nothing AndAlso
                                Not cancel.IsCancellationRequested Then
                                 outcome.UpscaleFailed = True
-                                outcome.FailedUpscales.Add(index)
+                                outcome.FailedOperations.Add(index)
                             End If
                             current = ReplaceBitmapOwned(current, enlarged, owned)
                         End If
@@ -729,6 +739,8 @@ Namespace Services
                         If copy IsNot Nothing Then
                             current = copy
                             owned = True
+                        ElseIf outcome IsNot Nothing Then
+                            outcome.EditsFailed = True
                         End If
                     End If
                     If owned Then
@@ -758,12 +770,15 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("ImageProcessor.BakedOperations", ex)
                 ' Der ganze Nachzug faellt weg, ein schon gelungenes Hochskalieren mit ihm.
-                If outcome IsNot Nothing AndAlso adj.BakedOperations IsNot Nothing Then
-                    outcome.FailedUpscales.Clear()
-                    outcome.FailedUpscales.AddRange(Enumerable.Range(0, adj.BakedOperations.Count).
-                        Where(Function(i) IsUpscaleOperation(adj.BakedOperations(i))))
-                    If outcome.FailedUpscales.Count > 0 Then outcome.UpscaleFailed = True
-                    If adj.BakedOperations.Any(Function(o) IsDenoiseOperation(o)) Then outcome.DenoiseFailed = True
+                If outcome IsNot Nothing Then
+                    Dim operations = If(adj.BakedOperations, New List(Of BakedOperation)())
+                    outcome.FailedOperations.Clear()
+                    outcome.FailedOperations.AddRange(Enumerable.Range(0, operations.Count))
+                    If operations.Any(Function(o) IsUpscaleOperation(o)) Then outcome.UpscaleFailed = True
+                    If operations.Any(Function(o) IsDenoiseOperation(o)) Then outcome.DenoiseFailed = True
+                    If operations.Any(Function(o) IsObjectRemovalOperation(o)) OrElse
+                       (adj.RetouchSpots IsNot Nothing AndAlso adj.RetouchSpots.Count > 0) OrElse
+                       (adj.RasterPaintStrokes IsNot Nothing AndAlso adj.RasterPaintStrokes.Count > 0) Then outcome.EditsFailed = True
                 End If
                 If owned Then current.Dispose()
                 Return Nothing
@@ -819,6 +834,12 @@ Namespace Services
         Friend Shared Function IsDenoiseOperation(op As BakedOperation) As Boolean
             Return op IsNot Nothing AndAlso
                    String.Equals(op.Kind, BakedOperation.KindDenoise, StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>Ein Objektentfernen als gebackener Vorgang.</summary>
+        Friend Shared Function IsObjectRemovalOperation(op As BakedOperation) As Boolean
+            Return op IsNot Nothing AndAlso
+                   String.Equals(op.Kind, BakedOperation.KindObjectRemoval, StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Ein Hochskalieren mit Modell als gebackener Vorgang.</summary>

@@ -293,11 +293,11 @@ Namespace Services
         ''' uebrigen Rezept, wird also mitgeschrieben und gelesen wie jede andere Maske.</summary>
         Public Property Mask As ImageMask = Nothing
 
-        ''' <summary>Nur beim Hochskalieren und nur in der laufenden Sitzung: der Vorgang wurde
+        ''' <summary>Nur in der laufenden Sitzung: der Vorgang wurde beim Anwenden des Rezepts
         ''' versucht, fiel aus und steckt NICHT im Arbeitsbild. Der Editor fragt damit vor dem
         ''' Ersetzen des Originals. Am Vorgang selbst, damit Rueckgaengig, Zuruecksetzen und
         ''' Bildwechsel den Vermerk von allein mitnehmen. Steht nie in einer Datei: beim naechsten
-        ''' Oeffnen wird das Hochskalieren neu angeboten.</summary>
+        ''' Oeffnen wird der Vorgang neu angeboten.</summary>
         <JsonIgnore>
         Public Property MissingInPixels As Boolean = False
 

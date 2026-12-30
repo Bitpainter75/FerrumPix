@@ -18216,6 +18216,14 @@ Namespace ViewModels
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) nicht geändert, Entrauschen fehlgeschlagen."), notUpscaled.UnchangedNoisy.Count)
                 _mainVm.ReportFileWarning(NotReplacedNoisyMessage(notUpscaled.UnchangedNoisy))
             End If
+            If notUpscaled IsNot Nothing AndAlso notUpscaled.SavedIncomplete.Count > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} Datei(en) gespeichert, aber nicht mit allen gespeicherten Schritten."), notUpscaled.SavedIncomplete.Count)
+                _mainVm.ReportFileWarning(SavedIncompleteMessage(notUpscaled.SavedIncomplete))
+            End If
+            If notUpscaled IsNot Nothing AndAlso notUpscaled.UnchangedIncomplete.Count > 0 Then
+                note &= " " & String.Format(LocalizationService.T("{0} Datei(en) nicht geändert, gespeicherte Schritte fehlgeschlagen."), notUpscaled.UnchangedIncomplete.Count)
+                _mainVm.ReportFileWarning(NotReplacedIncompleteMessage(notUpscaled.UnchangedIncomplete))
+            End If
             Dim failureNote = SaveFailures.BatchNote(DrainBatchQueue(_batchFailures))
             If failureNote.Length > 0 Then note &= " " & failureNote
             Dim unreadable = DrainBatchQueue(_batchUnreadable)
@@ -18263,7 +18271,7 @@ Namespace ViewModels
 
         ''' <summary>Vermerkt den Fehlschlag einer Datei fuer die Schlussmeldung und reicht
         ''' <paramref name="wasSaved"/> durch. Nicht vermerkt werden ein Abbruch und ein Original, das
-        ''' wegen des Hochskalierens oder Entrauschens blieb: das meldet UpscaleFailures.</summary>
+        ''' wegen eines ausgefallenen Vorgangs blieb: das meldet UpscaleFailures.</summary>
         Private Shared Function NoteBatchFailure(wasSaved As Boolean, outcome As ImageProcessor.SaveOutcome) As Boolean
             If Not wasSaved AndAlso Not outcome.OriginalKept AndAlso outcome.Failure <> SaveFailureKind.None Then _batchFailures.Enqueue(outcome.Failure)
             Return wasSaved
@@ -18378,7 +18386,8 @@ Namespace ViewModels
             End If
         End Sub
 
-        ''' <summary>Die Quellen EINES Stapels, deren Hochskalieren oder Entrauschen ausfiel. Der Schreiber meldet jedes
+        ''' <summary>Die Quellen EINES Stapels, bei denen Hochskalieren, Entrauschen oder ein anderer
+        ''' vermerkter Vorgang ausfiel. Der Schreiber meldet jedes
         ''' Bild mit seinem Ergebnis, auch aus mehreren Faeden.</summary>
         Friend NotInheritable Class UpscaleFailures
             ''' <summary>Ohne Vergroesserung in eine neue Datei gespeichert (SaveOutcome.UpscaleFailed).</summary>
@@ -18391,15 +18400,28 @@ Namespace ViewModels
             ''' <summary>Das Ziel war das Original, es blieb wegen des Entrauschens unveraendert.</summary>
             Public ReadOnly UnchangedNoisy As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
 
-            ''' Fallen bei einem Bild beide aus, nennen beide Meldungen es; ein Original, das blieb, nur eine.
+            ''' <summary>Ohne Objektentfernen, Retusche oder Striche in eine neue Datei gespeichert
+            ''' (SaveOutcome.EditsFailed).</summary>
+            Public ReadOnly SavedIncomplete As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+            ''' <summary>Das Ziel war das Original, es blieb ihretwegen unveraendert.</summary>
+            Public ReadOnly UnchangedIncomplete As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+
+            ''' Fallen bei einem Bild mehrere aus, nennt es jede Meldung; ein Original, das blieb, nur eine.
             Public Sub Note(source As String, wasSaved As Boolean, outcome As ImageProcessor.SaveOutcome)
                 If outcome.OriginalKept Then
-                    If outcome.UpscaleFailed Then Unchanged.Enqueue(source) Else UnchangedNoisy.Enqueue(source)
+                    If outcome.UpscaleFailed Then
+                        Unchanged.Enqueue(source)
+                    ElseIf outcome.EditsFailed Then
+                        UnchangedIncomplete.Enqueue(source)
+                    Else
+                        UnchangedNoisy.Enqueue(source)
+                    End If
                     Return
                 End If
                 If Not wasSaved Then Return
                 If outcome.UpscaleFailed Then Saved.Enqueue(source)
                 If outcome.DenoiseFailed Then SavedNoisy.Enqueue(source)
+                If outcome.EditsFailed Then SavedIncomplete.Enqueue(source)
             End Sub
         End Class
 
@@ -18451,6 +18473,30 @@ Namespace ViewModels
             End If
             Return String.Join(ControlChars.Lf,
                 {String.Format(LocalizationService.T("Entrauschen bei {0} Bildern fehlgeschlagen. Sie wurden ohne Entrauschen gespeichert:"), sources.Count)}.
+                Concat(names))
+        End Function
+
+        ''' <summary>Wie <see cref="NotReplacedMessage"/>, wenn Objektentfernen, Retusche oder Striche
+        ''' ausfielen.</summary>
+        Private Shared Function NotReplacedIncompleteMessage(sources As IReadOnlyCollection(Of String)) As String
+            Dim names = FirstFileNames(sources)
+            If sources.Count = 1 Then
+                Return String.Format(LocalizationService.T("Gespeicherte Schritte wie Objektentfernung oder Retusche fehlgeschlagen. Das Bild wurde nicht geändert: {0}"), names(0))
+            End If
+            Return String.Join(ControlChars.Lf,
+                {String.Format(LocalizationService.T("Gespeicherte Schritte wie Objektentfernung oder Retusche bei {0} Bildern fehlgeschlagen. Sie wurden nicht geändert:"), sources.Count)}.
+                Concat(names))
+        End Function
+
+        ''' <summary>Wie <see cref="NotUpscaledMessage"/>, wenn Objektentfernen, Retusche oder Striche
+        ''' ausfielen.</summary>
+        Private Shared Function SavedIncompleteMessage(sources As IReadOnlyCollection(Of String)) As String
+            Dim names = FirstFileNames(sources)
+            If sources.Count = 1 Then
+                Return String.Format(LocalizationService.T("Gespeicherte Schritte wie Objektentfernung oder Retusche fehlgeschlagen. Das Bild wurde ohne sie gespeichert: {0}"), names(0))
+            End If
+            Return String.Join(ControlChars.Lf,
+                {String.Format(LocalizationService.T("Gespeicherte Schritte wie Objektentfernung oder Retusche bei {0} Bildern fehlgeschlagen. Sie wurden ohne sie gespeichert:"), sources.Count)}.
                 Concat(names))
         End Function
 

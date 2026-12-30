@@ -16028,4 +16028,11 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>프로젝트 {0}에서 이미지에 계산되어 들어간 편집(예: 리터칭)이 원본 이미지와 맞지 않아 표시되지 않습니다. 저장해도 프로젝트에 그대로 유지됩니다.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>파일 {0}개를 저장했지만 저장된 단계가 모두 포함되지는 않았습니다.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>파일 {0}개를 변경하지 않았습니다. 저장된 단계에 실패했습니다.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>개체 제거나 리터칭 같은 저장된 단계에 실패했습니다. 이미지를 변경하지 않았습니다: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>이미지 {0}개에서 개체 제거나 리터칭 같은 저장된 단계에 실패했습니다. 변경하지 않았습니다:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>개체 제거나 리터칭 같은 저장된 단계에 실패했습니다. 해당 단계 없이 이미지를 저장했습니다: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>이미지 {0}개에서 개체 제거나 리터칭 같은 저장된 단계에 실패했습니다. 해당 단계 없이 저장했습니다:</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>저장된 편집을 일부만 적용했습니다. 실패: {0}</value></data>
 </root>

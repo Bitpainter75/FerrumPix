@@ -16024,4 +16024,11 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>В проекте {0} правки, внесённые в пиксели изображения (например, ретушь), не соответствуют исходному изображению и не показываются. При сохранении они остаются в проекте.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>Сохранено файлов, но не со всеми сохранёнными шагами: {0}.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>Не изменено файлов: {0}, сохранённые шаги выполнить не удалось.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Не удалось выполнить сохранённые шаги, например удаление объекта или ретушь. Изображение не изменено: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Не удалось выполнить сохранённые шаги, например удаление объекта или ретушь, изображений: {0}. Они не изменены:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Не удалось выполнить сохранённые шаги, например удаление объекта или ретушь. Изображение сохранено без них: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Не удалось выполнить сохранённые шаги, например удаление объекта или ретушь, изображений: {0}. Они сохранены без этих шагов:</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Сохранённая обработка применена лишь частично, не удалось: {0}</value></data>
 </root>

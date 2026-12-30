@@ -13162,7 +13162,7 @@ Namespace ViewModels
                             ' Oeffnen einer RAW-Datei spurlos weg. Ein ausgefallenes Hochskalieren
                             ' aus dem Rezept ist damit ersetzt: bliebe es daneben stehen, wuerde das
                             ' Bild beim naechsten Oeffnen zweimal vergroessert.
-                            _bakedOperations.RemoveAll(Function(o) o.MissingInPixels)
+                            ReplaceMissingOperations(AddressOf ImageProcessor.IsUpscaleOperation)
                             _bakedOperations.Add(New BakedOperation With {
                                 .Kind = BakedOperation.KindUpscale,
                                 .UpscaleModel = key})
@@ -13456,19 +13456,28 @@ Namespace ViewModels
         ''' gespeicherten Bearbeitung ausfiel?</summary>
         Private ReadOnly Property UpscaleMissingInPixels As Boolean
             Get
-                Return _bakedOperations.Any(Function(o) o.MissingInPixels)
+                Return _bakedOperations.Any(Function(o) o.MissingInPixels AndAlso ImageProcessor.IsUpscaleOperation(o))
             End Get
         End Property
 
-        ''' <summary>Vermerkt die ausgefallenen Hochskalierungen (Stellen in der Liste der Vorgaenge).
-        ''' Auch an den Schritten im Verlauf, in denen sie noch offen sind: dort fehlt die
-        ''' Vergroesserung genauso.</summary>
-        Private Sub NoteMissingUpscales(failed As IReadOnlyCollection(Of Integer))
+        ''' <summary>Nimmt ausgefallene Vorgaenge dieser Art aus der Liste, weil der Nutzer denselben
+        ''' Schritt eben selbst gemacht hat. War sonst nichts offen, ist es danach nichts mehr.</summary>
+        Private Sub ReplaceMissingOperations(isKind As Func(Of BakedOperation, Boolean))
+            If _bakedOperations.RemoveAll(Function(o) o.MissingInPixels AndAlso isKind(o)) > 0 AndAlso
+               _bakedOperations.Count = 0 AndAlso _carriedRetouchSpots.Count = 0 AndAlso _carriedPaintStrokes.Count = 0 Then
+                _pendingBakedFromRecipe = False
+            End If
+        End Sub
+
+        ''' <summary>Vermerkt die ausgefallenen Vorgaenge (Stellen in der Liste der Vorgaenge).
+        ''' Auch an den Schritten im Verlauf, in denen sie noch offen sind: dort fehlen sie
+        ''' genauso.</summary>
+        Private Sub NoteMissingOperations(failed As IReadOnlyCollection(Of Integer))
             If failed.Count = 0 Then Return
             Dim mark = Sub(operations As List(Of BakedOperation))
                            If operations Is Nothing Then Return
                            For Each index In failed
-                               If index < operations.Count AndAlso ImageProcessor.IsUpscaleOperation(operations(index)) Then
+                               If index < operations.Count AndAlso operations(index) IsNot Nothing Then
                                    operations(index).MissingInPixels = True
                                End If
                            Next
@@ -13795,7 +13804,9 @@ Namespace ViewModels
                     If undoItem IsNot Nothing Then undoItem.Patch = patch
                     ' Der Vermerk fuers Rezept. Er ist der einzige Grund, warum dieser Durchlauf ein
                     ' RAW ueberlebt: die Pixel daneben entstehen beim naechsten Oeffnen neu, und ohne
-                    ' diesen Eintrag waere die Wartezeit von eben spurlos weg.
+                    ' diesen Eintrag waere die Wartezeit von eben spurlos weg. Er ersetzt ein
+                    ' ausgefallenes Entrauschen aus dem Rezept, sonst liefe es spaeter doppelt.
+                    ReplaceMissingOperations(AddressOf ImageProcessor.IsDenoiseOperation)
                     _bakedOperations.Add(New BakedOperation With {
                         .Kind = BakedOperation.KindDenoise,
                         .DenoiseModel = "fast",
@@ -14179,7 +14190,7 @@ Namespace ViewModels
                                 ' vertagt, und kein Erfolg heisst ausdruecklich nicht "Vermerk weg" -
                                 ' beim naechsten Mal (oder auf einem Rechner mit der fehlenden
                                 ' Modelldatei) soll es wieder angeboten werden.
-                                If Not cancelled Then NoteMissingUpscales(outcome.FailedUpscales)
+                                If Not cancelled Then NoteMissingOperations(outcome.FailedOperations)
                                 StatusText = If(cancelled,
                                     LocalizationService.T("Anwenden abgebrochen - das Bild ist unverändert"),
                                     LocalizationService.T("Gespeicherte Bearbeitung konnte nicht angewendet werden"))
@@ -14213,8 +14224,8 @@ Namespace ViewModels
                                                      scheduleInitialRender:=True,
                                                      recordedInRecipe:=beforeRecorded) Then
                                 before.Dispose()
-                                ' Uebernommen ist nichts, auch ein gelungenes Hochskalieren nicht.
-                                NoteMissingUpscales(Enumerable.Range(0, recipe.BakedOperations.Count).ToList())
+                                ' Uebernommen ist nichts, auch ein gelungener Vorgang nicht.
+                                NoteMissingOperations(Enumerable.Range(0, recipe.BakedOperations.Count).ToList())
                                 StatusText = LocalizationService.T("Gespeicherte Bearbeitung konnte nicht angewendet werden")
                                 Return
                             End If
@@ -14225,7 +14236,7 @@ Namespace ViewModels
                             _pendingBakedFromRecipe = False
                             _bakedOperationsApplied = True
                             MarkBakedIntoWorkingImage()
-                            NoteMissingUpscales(outcome.FailedUpscales)
+                            NoteMissingOperations(outcome.FailedOperations)
                             _hasChanges = True
                             If sizeChanged Then
                                 ' Die Groessenfelder stehen auf der neuen Groesse - mitgezogen
@@ -14238,9 +14249,14 @@ Namespace ViewModels
                                 RaiseResetButtonStateChanged()
                             End If
                             RaiseDisplayImageGeometryProperties()
-                            Dim appliedText = If(outcome.FailedUpscales.Count > 0,
-                                LocalizationService.T("Gespeicherte Bearbeitung ohne das Hochskalieren angewendet"),
-                                LocalizationService.T("Gespeicherte Bearbeitung angewendet"))
+                            Dim failed = outcome.FailedOperations.Select(Function(i) recipe.BakedOperations(i)).ToList()
+                            Dim appliedText = LocalizationService.T("Gespeicherte Bearbeitung angewendet")
+                            If failed.Count > 0 Then
+                                appliedText = If(failed.All(Function(o) ImageProcessor.IsUpscaleOperation(o)),
+                                    LocalizationService.T("Gespeicherte Bearbeitung ohne das Hochskalieren angewendet"),
+                                    String.Format(LocalizationService.T("Gespeicherte Bearbeitung nur teilweise angewendet, fehlgeschlagen: {0}"),
+                                                  ImageProcessor.DescribePendingBakedOperations(New ImageAdjustments With {.BakedOperations = failed})))
+                            End If
                             StatusText = appliedText
                             NameHistoryStep(appliedText)
                             SchedulePreviewUpdate()

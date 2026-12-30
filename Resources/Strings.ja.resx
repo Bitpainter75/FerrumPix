@@ -16024,4 +16024,11 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>プロジェクト {0} では、画像に反映済みの編集 (レタッチなど) が元の画像と一致しないため、表示されません。保存してもプロジェクト内に保持されます。</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} 個のファイルを保存しましたが、保存された手順の一部が含まれていません。</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} 個のファイルは変更されていません。保存された手順に失敗しました。</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>オブジェクトの削除やレタッチなどの保存された手順に失敗しました。画像は変更されていません: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>{0} 枚の画像でオブジェクトの削除やレタッチなどの保存された手順に失敗しました。変更されていません:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>オブジェクトの削除やレタッチなどの保存された手順に失敗しました。画像はそれらなしで保存されました: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>{0} 枚の画像でオブジェクトの削除やレタッチなどの保存された手順に失敗しました。それらなしで保存されました:</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>保存された編集を一部だけ適用しました。失敗: {0}</value></data>
 </root>
