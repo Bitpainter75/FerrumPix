@@ -950,7 +950,8 @@ Namespace ViewModels
         End Sub
 
         Private Sub SaveGalleryFilters()
-            AppSettingsService.SaveGalleryFilters(_filterFavorite, _filterRatings, _filterFileType)
+            Dim lasting = LastingFilters()
+            AppSettingsService.SaveGalleryFilters(lasting.Favorite, lasting.Ratings, lasting.FileType)
         End Sub
 
         Private Sub ToggleFilterColorLabel(value As String)
@@ -1464,24 +1465,25 @@ Namespace ViewModels
         Public Sub ClearFilters()
             Dim endsLastImport = _lastImportFilter
             _lastImportFilter = False
-            _filterFavorite = "All"
-            _filterRatings.Clear()
-            _filterFileType = "All"
-            _filterColorLabels.Clear()
-            _filterRejected = "Show"
-            _filterEdited = "All"
-            For Each keys In _shotFilters.Values
-                keys.Clear()
-            Next
-            RefreshShotFilterOptions()
-            _filterDateFrom = Nothing
-            _filterDateTo = Nothing
-            For Each name In {NameOf(FilterDateFrom), NameOf(FilterDateTo), NameOf(IsFilterDateAll)}
-                Me.RaisePropertyChanged(name)
-            Next
+            ' Alles zurueck heisst auch: was vor dem Import galt, kommt nicht wieder.
+            _filtersBeforeImport = Nothing
+            SetFilterBar(New FilterSnapshot())
             ' Die Ansicht der aehnlichen Bilder wird im Filter eingeschaltet und hier mit beendet.
             If IsSimilarView Then CloseSimilarView()
             SaveFileBrowserSettings()
+            RaiseFilterBarState()
+            FilterAndSort()
+            SaveGalleryFilters()
+            ' Der letzte Import ist eine Trefferliste: ohne ihn geht es zurueck an den Ausgangspunkt
+            ' oder in die Treffer der uebrigen Knoepfe.
+            If endsLastImport Then
+                RaiseLastImportState()
+                ApplyButtonFilters()
+            End If
+        End Sub
+
+        ''' <summary>Meldet alle Eintraege der Filterleiste, nachdem mehrere auf einmal wechselten.</summary>
+        Private Sub RaiseFilterBarState()
             For Each name In {NameOf(IsFilterFavoriteAll), NameOf(IsFilterFavoriteOnly), NameOf(IsFilterFavoriteNone),
                               NameOf(IsFilterRejectedShow), NameOf(IsFilterRejectedHide), NameOf(IsFilterRejectedOnly),
                               NameOf(IsFilterKeptOnly),
@@ -1498,14 +1500,6 @@ Namespace ViewModels
                               NameOf(HasActiveFilter), NameOf(FilterLabel)}
                 Me.RaisePropertyChanged(name)
             Next
-            FilterAndSort()
-            SaveGalleryFilters()
-            ' Der letzte Import ist eine Trefferliste: ohne ihn geht es zurueck an den Ausgangspunkt
-            ' oder in die Treffer der uebrigen Knoepfe.
-            If endsLastImport Then
-                RaiseLastImportState()
-                ApplyButtonFilters()
-            End If
         End Sub
 
         ''' <summary>Sortierung zurueck auf den Standard: Name, aufsteigend.
@@ -6409,6 +6403,14 @@ Namespace ViewModels
             ' Der letzte Import steht im Filtermenue, ist aber eine Trefferliste wie Stichwort,
             ' Person und Ort: er endet mit jedem Wechsel, auch von Ordner zu Ordner.
             _lastImportFilter = False
+            ' Was vor dem Import galt, geht dabei denselben Weg wie die Filterleiste selbst: beim
+            ' Wechsel des Bereichs faellt es weg, von Ordner zu Ordner steht es wieder da.
+            Dim beforeImport = _filtersBeforeImport
+            If beforeImport IsNot Nothing Then
+                If Not scopeChanged Then SetFilterBar(LastingFilters())
+                _filtersBeforeImport = Nothing
+                RaiseFilterBarState()
+            End If
             RaiseLastImportState()
             If Not String.IsNullOrEmpty(_searchText) Then SearchText = ""
             _activeTagFilters = New List(Of String)()
@@ -6424,7 +6426,7 @@ Namespace ViewModels
             ' Die allgemeine Leiste (Favorit, Sterne, Dateityp, Farbmarkierung) gilt fuer den
             ' BEREICH, nicht fuer den einzelnen Ordner. Beim Quellenwechsel darf sie nicht heimlich
             ' die neue Ansicht einschränken; von Ordner zu Ordner bleibt sie stehen.
-            If scopeChanged AndAlso HasActiveFilter Then ClearFilters()
+            If scopeChanged AndAlso (HasActiveFilter OrElse beforeImport IsNot Nothing) Then ClearFilters()
         End Sub
 
         ''' <summary>Zurueck dorthin, wo die Auswahl begonnen hat - in den Ordner oder auf den Knoten.
@@ -20307,13 +20309,14 @@ Namespace ViewModels
         End Sub
 
         Private Sub SaveFileBrowserSettings()
+            Dim lasting = LastingFilters()
             AppSettingsService.Update(Sub(s)
                                           s.GalleryShowFolders = _showFolders
                                           s.GalleryShowFolderThumbnails = _showFolderThumbnails
                                           s.GalleryShowParentFolder = _showParentFolder
                                           s.GalleryStacks = _stacksEnabled
-                                          s.GalleryFilterRejected = _filterRejected
-                                          s.GalleryFilterEdited = _filterEdited
+                                          s.GalleryFilterRejected = lasting.Rejected
+                                          s.GalleryFilterEdited = lasting.Edited
                                           s.GalleryFilterScopeCatalog = _catalogFilterScope
                                           s.GalleryIncludeSubfolders = _includeSubfolders
                                           s.GalleryFolderSortScope = _folderSortScope

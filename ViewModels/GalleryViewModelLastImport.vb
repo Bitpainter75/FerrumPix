@@ -21,6 +21,9 @@ Namespace ViewModels
     '
     ' Der Umfangsknopf gilt fuer ihn NICHT: eine Karte verteilt sich auf viele Tagesordner, und
     ' gefragt ist der ganze Lauf. Gemerkt wird er nicht, beim naechsten Start ist er aus.
+    '
+    ' Oeffnet sich die Liste nach einem Import von selbst, legt sie die uebrigen Filter so lange
+    ' beiseite (FilterSnapshot); von Hand gewaehlt wirkt sie mit ihnen zusammen.
 
     Partial Public Class GalleryViewModel
 
@@ -120,6 +123,9 @@ Namespace ViewModels
                 If Not CanFilterLastImport Then Return
                 RememberFilterOrigin()
                 LeaveFavoritesForHitList()
+            ElseIf _filtersBeforeImport IsNot Nothing Then
+                RestoreFiltersBeforeImport()
+                Return
             End If
             _lastImportFilter = value
             RaiseLastImportState()
@@ -141,25 +147,224 @@ Namespace ViewModels
             RaiseSidebarTabProperties()
         End Sub
 
-        ''' <summary>Nach einem Import: der ganze Lauf als Trefferliste. Was vorher
-        ''' gesucht oder gewaehlt war, faellt weg, sonst fehlte ein Teil des Imports; aufheben fuehrt
-        ''' dorthin zurueck, wo die Galerie vor dem Import stand.</summary>
+        ''' <summary>Alles, was die gezeigten Bilder einschraenkt: die Filterleiste, Stichwort,
+        ''' Person, Ort und das Suchfeld. Neu angelegt schraenkt es nichts ein.</summary>
+        Private NotInheritable Class FilterSnapshot
+            Public Property Favorite As String = "All"
+            Public Property Ratings As New List(Of Integer)()
+            Public Property FileType As String = "All"
+            Public Property ColorLabels As New List(Of String)()
+            Public Property Rejected As String = "Show"
+            Public Property Edited As String = "All"
+            Public Property Shots As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
+            Public Property DateFrom As DateTimeOffset?
+            Public Property DateTo As DateTimeOffset?
+            Public Property SearchText As String = ""
+            Public Property Tags As New List(Of String)()
+            Public Property NextcloudTagIds As New List(Of String)()
+            Public Property People As New List(Of String)()
+            Public Property NextcloudPersonIds As New List(Of String)()
+            Public Property Places As New List(Of String)()
+            Public Property NextcloudPlaceIds As New List(Of String)()
+            ''' <summary>Der Reiter, zu dessen Quelle Stichwort, Person und Ort gehoeren.</summary>
+            Public Property Tab As String = "Folders"
+
+            Public ReadOnly Property HasLists As Boolean
+                Get
+                    Return Tags.Count > 0 OrElse People.Count > 0 OrElse Places.Count > 0
+                End Get
+            End Property
+        End Class
+
+        ''' <summary>Die Filter von vor dem Import, solange dessen Liste von selbst offen ist; sonst
+        ''' Nothing.</summary>
+        Private _filtersBeforeImport As FilterSnapshot
+
+        Private Function CurrentFilters() As FilterSnapshot
+            Return New FilterSnapshot With {
+                .Favorite = _filterFavorite, .Ratings = _filterRatings.ToList(), .FileType = _filterFileType,
+                .ColorLabels = _filterColorLabels.ToList(), .Rejected = _filterRejected, .Edited = _filterEdited,
+                .Shots = _shotFilters.ToDictionary(Function(g) g.Key, Function(g) g.Value.ToList(), StringComparer.Ordinal),
+                .DateFrom = _filterDateFrom, .DateTo = _filterDateTo, .SearchText = If(_searchText, ""),
+                .Tags = _activeTagFilters.ToList(), .NextcloudTagIds = _activeNextcloudTagIds.ToList(),
+                .People = _activePersonFilters.ToList(), .NextcloudPersonIds = _activeNextcloudPersonIds.ToList(),
+                .Places = _activePlaceFilters.ToList(), .NextcloudPlaceIds = _activeNextcloudPlaceIds.ToList(),
+                .Tab = _sidebarTab}
+        End Function
+
+        ''' <summary>Die Filter, die nach dem Aufheben der Liste gelten und die gespeichert werden,
+        ''' auch wenn die Anwendung bei offener Liste endet. Je Gruppe gewinnt, was in der Liste
+        ''' gewaehlt wurde; wo dort nichts gewaehlt ist, gilt der Stand von vor dem Import. Ohne ihn
+        ''' sind es die gezeigten.</summary>
+        Private Function LastingFilters() As FilterSnapshot
+            Dim result = CurrentFilters()
+            Dim before = _filtersBeforeImport
+            If before Is Nothing Then Return result
+            If result.Favorite = "All" Then result.Favorite = before.Favorite
+            If result.Ratings.Count = 0 Then result.Ratings = before.Ratings
+            If result.FileType = "All" Then result.FileType = before.FileType
+            If result.ColorLabels.Count = 0 Then result.ColorLabels = before.ColorLabels
+            If result.Rejected = "Show" Then result.Rejected = before.Rejected
+            If result.Edited = "All" Then result.Edited = before.Edited
+            For Each group In before.Shots
+                If result.Shots(group.Key).Count = 0 Then result.Shots(group.Key) = group.Value
+            Next
+            If Not result.DateFrom.HasValue AndAlso Not result.DateTo.HasValue Then
+                result.DateFrom = before.DateFrom
+                result.DateTo = before.DateTo
+            End If
+            If String.IsNullOrWhiteSpace(result.SearchText) Then result.SearchText = before.SearchText
+            ' In der Liste gewaehlte Stichwoerter, Personen und Orte gehoeren zum lokalen Bestand; mit
+            ' denen eines Servers lassen sie sich nicht schneiden.
+            If result.HasLists AndAlso before.Tab <> result.Tab Then Return result
+            If result.Tags.Count = 0 Then
+                result.Tags = before.Tags
+                result.NextcloudTagIds = before.NextcloudTagIds
+            End If
+            If result.People.Count = 0 Then
+                result.People = before.People
+                result.NextcloudPersonIds = before.NextcloudPersonIds
+            End If
+            If result.Places.Count = 0 Then
+                result.Places = before.Places
+                result.NextcloudPlaceIds = before.NextcloudPlaceIds
+            End If
+            result.Tab = before.Tab
+            Return result
+        End Function
+
+        ''' <summary>Setzt nur die Filterleiste, ohne die Liste neu zu sieben und ohne zu speichern.
+        ''' Der Aufrufer meldet danach mit <see cref="RaiseFilterBarState"/>.</summary>
+        Private Sub SetFilterBar(filters As FilterSnapshot)
+            _filterFavorite = filters.Favorite
+            _filterRatings.Clear()
+            _filterRatings.UnionWith(filters.Ratings)
+            _filterFileType = filters.FileType
+            _filterColorLabels.Clear()
+            _filterColorLabels.UnionWith(filters.ColorLabels)
+            _filterRejected = filters.Rejected
+            _filterEdited = filters.Edited
+            For Each group In _shotFilters
+                Dim keys As List(Of String) = Nothing
+                group.Value.Clear()
+                If filters.Shots.TryGetValue(group.Key, keys) Then group.Value.UnionWith(keys)
+            Next
+            RefreshShotFilterOptions()
+            _filterDateFrom = filters.DateFrom
+            _filterDateTo = filters.DateTo
+            For Each name In {NameOf(FilterDateFrom), NameOf(FilterDateTo), NameOf(IsFilterDateAll)}
+                Me.RaisePropertyChanged(name)
+            Next
+        End Sub
+
+        ''' <summary>"Letzter Import" ist aufgehoben, nachdem er sich von selbst geoeffnet hatte: die
+        ''' Galerie steht wieder wie vor dem Import, samt Filtern und Suchtext. Was in der Liste
+        ''' gewaehlt wurde, gilt weiter (<see cref="LastingFilters"/>).</summary>
+        Private Sub RestoreFiltersBeforeImport()
+            Dim filters = LastingFilters()
+            Dim node = _nodeBeforeTagFilter
+            Dim originFolder = If(_folderBeforeTagFilter, "")
+            _filtersBeforeImport = Nothing
+            _lastImportFilter = False
+
+            Dim favorite = node IsNot Nothing AndAlso node.IsFavoriteNode AndAlso filters.Tab = "Favorites"
+            If favorite OrElse Not (filters.HasLists OrElse IsCatalogText(filters, originFolder)) Then
+                ' Zuerst an den Ausgangspunkt: das Oeffnen eines Knotens raeumt alle Filter ab.
+                _catalogTextQuery = ""
+                RaiseLastImportState()
+                ReturnToFilterOrigin()
+                ShowFilterBar(filters)
+                If favorite AndAlso filters.HasLists Then SetFilterLists(filters)
+                If filters.SearchText.Length > 0 Then SearchText = filters.SearchText
+                If favorite AndAlso filters.HasLists Then ApplyButtonFilters() Else FilterAndSort()
+                Return
+            End If
+
+            ' Stichwort, Person, Ort oder eine Katalogsuche: wieder deren Trefferliste, der gemerkte
+            ' Ausgangspunkt bleibt.
+            ShowFilterBar(filters)
+            If Not String.Equals(_sidebarTab, filters.Tab, StringComparison.Ordinal) Then
+                _sidebarTab = filters.Tab
+                RaiseSidebarTabProperties()
+            End If
+            _searchText = filters.SearchText
+            Me.RaisePropertyChanged(NameOf(SearchText))
+            _catalogTextQuery = If(IsCatalogText(filters, originFolder), filters.SearchText.Trim(), "")
+            SetFilterLists(filters)
+            RaiseLastImportState()
+            ApplyButtonFilters()
+        End Sub
+
+        ''' <summary>Lief oder liefe der Suchtext als Suche im ganzen Katalog statt als Sieb der
+        ''' offenen Liste?</summary>
+        Private Function IsCatalogText(filters As FilterSnapshot, originFolder As String) As Boolean
+            Return _catalogFilterScope AndAlso filters.Tab = "Folders" AndAlso originFolder.Length > 0 AndAlso
+                   filters.SearchText.Trim().Length > 0
+        End Function
+
+        Private Sub ShowFilterBar(filters As FilterSnapshot)
+            SetFilterBar(filters)
+            RaiseFilterBarState()
+            SaveGalleryFilters()
+            SaveFileBrowserSettings()
+        End Sub
+
+        Private Sub SetFilterLists(filters As FilterSnapshot)
+            _activeTagFilters = filters.Tags.ToList()
+            _activeNextcloudTagIds = filters.NextcloudTagIds.ToList()
+            _activePersonFilters = filters.People.ToList()
+            _activeNextcloudPersonIds = filters.NextcloudPersonIds.ToList()
+            _activePlaceFilters = filters.Places.ToList()
+            _activeNextcloudPlaceIds = filters.NextcloudPlaceIds.ToList()
+            ' Eine Person findet ApplyButtonFilters nur, wenn sie in der Liste des Menues steht.
+            RefreshFilterListsForCurrentSource()
+        End Sub
+
+        ''' <summary>Nach einem Import: der ganze Lauf als Trefferliste. Was vorher gesucht oder
+        ''' gefiltert war, ist so lange aufgehoben, sonst fehlte ein Teil des Imports; aufheben fuehrt
+        ''' dorthin zurueck, wo die Galerie vor dem Import stand, samt diesen Filtern
+        ''' (<see cref="RestoreFiltersBeforeImport"/>).</summary>
         ''' <param name="fallbackFolder">Wohin das Aufheben fuehrt, wenn vorher kein Ordner offen war;
         ''' sonst bliebe die Liste ohne Rueckweg stehen.</param>
         Private Sub ShowLastImportAfterRun(fallbackFolder As String)
             RememberFilterOrigin()
             Dim originFolder = _folderBeforeTagFilter
             Dim originNode = _nodeBeforeTagFilter
+            ' Steht noch die Liste des vorigen Imports, zaehlt der Stand vor diesem weiter.
+            Dim before = LastingFilters()
+            If before.Tab = "Favorites" Then
+                If IsFavoritesTab AndAlso IsShowingFavorite(SelectedFavoriteNode) Then
+                    originNode = SelectedFavoriteNode
+                    originFolder = ""
+                ElseIf IsFavoritesTab Then
+                    before.Tab = "Folders"
+                End If
+            End If
+            _filtersBeforeImport = Nothing
             If originNode Is Nothing AndAlso String.IsNullOrEmpty(originFolder) Then originFolder = fallbackFolder
             SelectedFavoriteNode = Nothing
             SidebarTab = "Folders"
             ClearButtonFiltersSilently(scopeChanged:=False)
+            SetFilterBar(New FilterSnapshot())
+            RaiseFilterBarState()
             _folderBeforeTagFilter = originFolder
             _nodeBeforeTagFilter = originNode
             _lastImportFilter = True
+            ' Vor dem naechsten Speichern: gemerkt bleibt der Stand von vor dem Import.
+            _filtersBeforeImport = before
+            SaveGalleryFilters()
+            SaveFileBrowserSettings()
             RefreshLastImportState()
             ApplyButtonFilters()
         End Sub
+
+        ''' <summary>Zeigt die Galerie gerade diesen Favoriten, oder ist sie von ihm aus schon
+        ''' weitergegangen?</summary>
+        Private Function IsShowingFavorite(node As VirtualNavigationNode) As Boolean
+            If node Is Nothing Then Return False
+            If _isVirtualFolder Then Return Not node.IsFolderFavorite
+            Return node.IsFolderFavorite AndAlso PathIdentity.AreSame(If(node.RootFolder, ""), If(_currentFolder, ""))
+        End Function
 
         ''' <summary>Gehoert diese Datei des Imports in die Trefferliste? Dieselben Fragen wie im
         ''' Katalogdurchlauf (EnumerateCatalogSearchMetasLazy). Nur im Hintergrund rufen.</summary>

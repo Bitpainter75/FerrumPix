@@ -3,9 +3,10 @@
 ### Changes
 
 - **Show the last import.** *Last import* in the gallery's filter menu lists everything the last import added, across all
-  folders, and works together with the other filters. After an import, the gallery opens this list by itself. If you
-  prefer to see the destination folder, turn off *Show only the imported pictures afterwards* in the import dialog. The
-  search term `import:last` finds the same pictures, also in saved searches and on the phone page.
+  folders, and works together with the other filters. After an import, the gallery opens this list by itself and
+  sets your other filters aside until you leave it with *All*. If you prefer to see the destination folder, turn off
+  *Show only the imported pictures afterwards* in the import dialog. The search term `import:last` finds the same
+  pictures, also in saved searches and on the phone page.
 
 - **The import checks what is really on the disk.** After copying, every file is read back from the drive itself instead
   of from the system's memory, wherever the system allows it, before it counts as imported. This also applies to the
