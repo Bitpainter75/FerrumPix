@@ -608,10 +608,13 @@ Namespace Services
         ''' dazu, es ist eine Einstellung der RAW-Stufe (ImageAdjustments.RawModelDenoise).
         ''' Retusche und Pinselstriche standen schon immer im Rezept - sie wurden nur nirgends wieder
         ''' angewandt, womit sie neben einem RAW genauso still verlorengingen. Deshalb zaehlen sie
-        ''' hier mit.</summary>
+        ''' hier mit.
+        '''
+        ''' Ein Vorgang, der in einem Projekt neben Offenem schon im Arbeitsbild steckt
+        ''' (BakedOperation.InWorkingImage), zaehlt nicht.</summary>
         Public Shared Function HasPendingBakedOperations(adj As ImageAdjustments) As Boolean
             If adj Is Nothing OrElse adj.BakedOperationsApplied Then Return False
-            If adj.BakedOperations IsNot Nothing AndAlso adj.BakedOperations.Count > 0 Then Return True
+            If adj.BakedOperations IsNot Nothing AndAlso adj.BakedOperations.Any(Function(o) o Is Nothing OrElse Not o.InWorkingImage) Then Return True
             If adj.RetouchSpots IsNot Nothing AndAlso adj.RetouchSpots.Count > 0 Then Return True
             If adj.RasterPaintStrokes IsNot Nothing AndAlso adj.RasterPaintStrokes.Count > 0 Then Return True
             Return False
@@ -625,7 +628,7 @@ Namespace Services
             Dim denoiseCount = 0, removalCount = 0
             If adj.BakedOperations IsNot Nothing Then
                 For Each op In adj.BakedOperations
-                    If op Is Nothing Then Continue For
+                    If op Is Nothing OrElse op.InWorkingImage Then Continue For
                     If IsDenoiseOperation(op) Then
                         denoiseCount += 1
                     ElseIf String.Equals(op.Kind, BakedOperation.KindObjectRemoval, StringComparison.OrdinalIgnoreCase) Then
@@ -636,7 +639,7 @@ Namespace Services
             Dim upscaleCount = 0
             If adj.BakedOperations IsNot Nothing Then
                 For Each op In adj.BakedOperations
-                    If op IsNot Nothing AndAlso
+                    If op IsNot Nothing AndAlso Not op.InWorkingImage AndAlso
                        String.Equals(op.Kind, BakedOperation.KindUpscale, StringComparison.OrdinalIgnoreCase) Then
                         upscaleCount += 1
                     End If
@@ -689,7 +692,8 @@ Namespace Services
                 If adj.BakedOperations IsNot Nothing Then
                     For index = 0 To adj.BakedOperations.Count - 1
                         Dim op = adj.BakedOperations(index)
-                        If op Is Nothing Then Continue For
+                        ' Was schon im Arbeitsbild steckt, liefe sonst ein zweites Mal darueber.
+                        If op Is Nothing OrElse op.InWorkingImage Then Continue For
                         If cancel.IsCancellationRequested Then
                             If owned Then current.Dispose()
                             Return Nothing
@@ -775,9 +779,10 @@ Namespace Services
                 DiagnosticLogService.LogException("ImageProcessor.BakedOperations", ex)
                 ' Der ganze Nachzug faellt weg, ein schon gelungenes Hochskalieren mit ihm.
                 If outcome IsNot Nothing Then
-                    Dim operations = If(adj.BakedOperations, New List(Of BakedOperation)())
+                    Dim all = If(adj.BakedOperations, New List(Of BakedOperation)())
+                    Dim operations = all.Where(Function(o) o IsNot Nothing AndAlso Not o.InWorkingImage).ToList()
                     outcome.FailedOperations.Clear()
-                    outcome.FailedOperations.AddRange(Enumerable.Range(0, operations.Count))
+                    outcome.FailedOperations.AddRange(Enumerable.Range(0, all.Count).Where(Function(i) all(i) Is Nothing OrElse Not all(i).InWorkingImage))
                     If operations.Any(Function(o) IsUpscaleOperation(o)) Then outcome.UpscaleFailed = True
                     If operations.Any(Function(o) IsDenoiseOperation(o)) Then outcome.DenoiseFailed = True
                     If operations.Any(Function(o) IsObjectRemovalOperation(o)) OrElse

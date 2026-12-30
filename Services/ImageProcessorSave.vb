@@ -1632,7 +1632,9 @@ Namespace Services
                 Dim recipe = If(loaded.Adjustments, New ImageAdjustments())
                 denoised = fromStage AndAlso
                            (recipe.RawModelDenoise OrElse RawDecodeService.OwnLinearDngDenoised(loaded.BaseImagePath) OrElse
-                            (recipe.BakedOperationsApplied AndAlso HasDenoiseOperation(recipe)))
+                            (HasDenoiseOperation(recipe) AndAlso
+                             (recipe.BakedOperationsApplied OrElse
+                              recipe.BakedOperations.Any(Function(o) IsDenoiseOperation(o) AndAlso o.InWorkingImage))))
                 Dim renderAdj = recipe
                 Dim baseBitmap As SKBitmap
                 If fromStage Then

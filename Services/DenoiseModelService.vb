@@ -374,7 +374,8 @@ Namespace Services
         ''' der Vorgang verschwindet aus der Liste. Das Bild sieht danach etwas anders aus als beim
         ''' Speichern, meist besser; so entschieden, statt die alten Modelle nur dafuer zu behalten.
         '''
-        ''' NUR, WENN DER VORGANG NICHT IN DEN PIXELN STECKT (BakedOperationsApplied falsch). Bei
+        ''' NUR, WENN DER VORGANG NICHT IN DEN PIXELN STECKT (BakedOperationsApplied und
+        ''' BakedOperation.InWorkingImage falsch). Bei
         ''' einer .fpx mit angewandtem Vorgang liegt das alte Entrauschen schon im Arbeitsbild des
         ''' Buendels; ein zweites in der RAW-Stufe waere doppelt.
         '''
@@ -391,11 +392,11 @@ Namespace Services
             If adj Is Nothing OrElse adj.BakedOperations Is Nothing OrElse adj.BakedOperationsApplied Then Return
             ' ERST der Vermerk, DANN die Datei: das Sensormuster kostet ein open_file in LibRaw, und
             ' das Lesen der Begleitdatei laeuft beim Blaettern fuer jedes Bild.
-            Dim legacy = adj.BakedOperations.LastOrDefault(Function(o) o IsNot Nothing AndAlso
+            Dim legacy = adj.BakedOperations.LastOrDefault(Function(o) o IsNot Nothing AndAlso Not o.InWorkingImage AndAlso
                 String.Equals(o.Kind, BakedOperation.KindDenoise, StringComparison.OrdinalIgnoreCase))
             If legacy Is Nothing Then Return
             If RawDecodeService.IsChdkDngFile(sourcePath) OrElse Not UsesRawStage(sourcePath) Then Return
-            adj.BakedOperations.RemoveAll(Function(o) o IsNot Nothing AndAlso
+            adj.BakedOperations.RemoveAll(Function(o) o IsNot Nothing AndAlso Not o.InWorkingImage AndAlso
                 String.Equals(o.Kind, BakedOperation.KindDenoise, StringComparison.OrdinalIgnoreCase))
             adj.RawModelDenoise = True
             adj.RawModelDenoiseStrength = Math.Max(0.0F, Math.Min(100.0F, legacy.DenoiseStrength))

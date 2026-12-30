@@ -897,7 +897,7 @@ Namespace Services
         Private Shared Function NormalizedRecipe(adjustments As ImageAdjustments) As String
             If adjustments Is Nothing Then Return Nothing
             Dim copy = adjustments.Clone()
-            copy.BakedOperationsApplied = False
+            copy.MarkBakedOperationsOpen()
             copy.WhiteBalanceMode = "Wie Aufnahme"
             Return FpxService.SerializeAdjustments(copy)
         End Function
@@ -1410,7 +1410,7 @@ Namespace Services
                     ' Der Editor kann das nicht setzen - er weiss beim Entrauschen noch nicht, ob
                     ' spaeter eine .fpxmp oder eine .fpx daraus wird.
                     Dim sidecarAdj = adjustments.Clone()
-                    sidecarAdj.BakedOperationsApplied = False
+                    sidecarAdj.MarkBakedOperationsOpen()
                     Dim json = FpxService.SerializeAdjustments(sidecarAdj)
                     ' Den Katalogblock tragen nur RAW und PSD. Sterne, Etikett und Stichwoerter eines
                     ' JPG oder PNG stehen in der Datenbank und je nach Einstellung in der Datei oder

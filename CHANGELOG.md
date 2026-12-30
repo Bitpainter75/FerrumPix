@@ -70,6 +70,9 @@
   the picture you had open, or the other way round, the edit was saved into the picture and also stayed beside it. The
   same applies to exports.
 
+- **A project remembers a denoise that worked.** If another saved step such as upscaling failed or was left for later,
+  the project forgot the finished denoising, and an export with denoising reported the picture as still noisy.
+
 ## 1.0.8
 
 ### Changes

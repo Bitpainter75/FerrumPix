@@ -316,10 +316,13 @@ Namespace Services
         <JsonIgnore>
         Public Property MissingInPixels As Boolean = False
 
-        ''' <summary>Nur in der laufenden Sitzung: den Vorgang hat der Nutzer selbst ausgefuehrt, er
-        ''' steckt im Arbeitsbild, auch wenn daneben noch Vertagtes offen ist. Ein Projekt traegt das
-        ''' Arbeitsbild mit und fuehrt ihn dann nicht als offen; ein Rezept neben dem Bild schon.</summary>
-        <JsonIgnore>
+        ''' <summary>Steckt der Vorgang im Arbeitsbild, obwohl daneben noch anderes offen ist
+        ''' (BakedOperationsApplied falsch)? Dann ist er nicht offen: er wird weder noch einmal gerechnet
+        ''' noch als fehlend gemeldet. Der Editor setzt es an einem Schritt, den der Nutzer selbst
+        ''' ausfuehrt, und ein Projekt, das sein Arbeitsbild mittraegt, schreibt es an allem, was gelang.
+        ''' Ohne Bildpunkte daneben gilt es nicht (<see cref="ImageAdjustments.MarkBakedOperationsOpen"/>).
+        ''' In der Datei steht es nur, wenn es wahr ist.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
         Public Property InWorkingImage As Boolean = False
 
         ''' <summary>Felder einer neueren Fassung (siehe <see cref="RecipeUnknownFields"/>).</summary>
@@ -2684,6 +2687,17 @@ Namespace Services
         ''' FpxService). Der Editor kennt beim Setzen der Vorgänge noch gar nicht, wohin gespeichert
         ''' wird.</summary>
         Public Property BakedOperationsApplied As Boolean = False
+
+        ''' <summary>Fuer jedes Rezept, neben dem kein Arbeitsbild liegt: alle vermerkten Vorgaenge sind
+        ''' noch anzuwenden, auch die, die in der Sitzung schon im Arbeitsbild steckten.</summary>
+        Friend Sub MarkBakedOperationsOpen()
+            BakedOperationsApplied = False
+            If BakedOperations Is Nothing Then Return
+            For Each operation In BakedOperations
+                If operation IsNot Nothing Then operation.InWorkingImage = False
+            Next
+        End Sub
+
         ''' <summary>Persistenter Render-Skopus der gespeicherten Auswahlmaske. Im Gegensatz zu
         ''' HasActiveSelection ist dies Bildrezept und kein transient markierter UI-Zustand.</summary>
         Public Property SelectionScopeEnabled As Boolean = False

@@ -239,7 +239,7 @@ Namespace Services
                                     End If
                                 Else
                                     Dim start = StartValuesFor(file)
-                                    start.BakedOperationsApplied = False
+                                    start.MarkBakedOperationsOpen()
                                     entry.Json = FpxService.SerializeAdjustments(start)
                                     entry.Edited = False
                                 End If
@@ -348,7 +348,7 @@ Namespace Services
             ' Wie beim Schreiben der Standardvariante: neben der Datei liegt kein Pixel, gebackene
             ' Vorgaenge sind also noch anzuwenden.
             Dim stored = adjustments.Clone()
-            stored.BakedOperationsApplied = False
+            stored.MarkBakedOperationsOpen()
             Dim json = FpxService.SerializeAdjustments(stored)
             Return ModifyVariantsDocument(file,
                 Function(root, variants)

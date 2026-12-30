@@ -700,6 +700,7 @@ Namespace Services
                     End Using
                 End Using
                 If adj Is Nothing Then Return False
+                If Not adj.BakedOperationsApplied Then adj.MarkBakedOperationsOpen()
                 If ImageProcessor.HasPendingBakedOperations(adj) Then Return True
                 Return rawBase AndAlso adj.RawModelDenoise AndAlso DenoiseModelService.AvailableFor(adj.ModelDenoiseMethod())
             Catch ex As Exception When TypeOf ex IsNot OutOfMemoryException
@@ -756,6 +757,8 @@ Namespace Services
                     End Using
                     If recipe?.Adjustments Is Nothing Then Return Nothing
                     recipe.Adjustments = NormalizeLoadedAdjustments(recipe.Adjustments)
+                    ' Ohne Arbeitsbild im Buendel steckt auch ein einzeln vermerkter Vorgang in keinem Bild.
+                    If retouchPath.Length = 0 AndAlso Not recipe.Adjustments.BakedOperationsApplied Then recipe.Adjustments.MarkBakedOperationsOpen()
                     ' Ein Entrauschen aus der Zeit der 8-Bit-Modelle geht bei einer RAW als Basis in die
                     ' RAW-Stufe, sofern es nicht schon im Arbeitsbild des Buendels steckt.
                     DenoiseModelService.MigrateLegacyRecipe(recipe.Adjustments, basePath)
@@ -779,6 +782,7 @@ Namespace Services
                     If retouchPath.Length > 0 AndAlso Not StageFitsBase(retouchPath, basePath, recipe.Adjustments) Then
                         keptStages.Insert(0, retouchPath)
                         retouchPath = ""
+                        If Not recipe.Adjustments.BakedOperationsApplied Then recipe.Adjustments.MarkBakedOperationsOpen()
                         ReportUnfittingStage(fpxPath)
                     End If
 

@@ -13447,10 +13447,12 @@ Namespace ViewModels
         ''' Vermerk wahr, gaelte die Bearbeitung in einem Projekt als erledigt und fehlte dort.</summary>
         Private Sub ReopenBakedWithoutPixels()
             If Not _workingImage.IsInitialized OrElse _workingImage.HasBakedContent Then Return
+            Dim reopened = _bakedOperationsApplied
             For Each operation In _bakedOperations
+                If operation.InWorkingImage Then reopened = True
                 operation.InWorkingImage = False
             Next
-            If Not _bakedOperationsApplied Then Return
+            If Not reopened Then Return
             _bakedOperationsApplied = False
             _pendingBakedFromRecipe = _bakedOperations.Count > 0 OrElse _carriedRetouchSpots.Count > 0 OrElse
                                       _carriedPaintStrokes.Count > 0
@@ -13482,7 +13484,7 @@ Namespace ViewModels
             Dim mark = Sub(operations As List(Of BakedOperation))
                            If operations Is Nothing Then Return
                            For Each index In failed
-                               If index < operations.Count AndAlso operations(index) IsNot Nothing Then
+                               If index < operations.Count AndAlso operations(index) IsNot Nothing AndAlso Not operations(index).InWorkingImage Then
                                    operations(index).MissingInPixels = True
                                End If
                            Next
@@ -28088,18 +28090,25 @@ Namespace ViewModels
         ''' Ausschnitt nur für die Bedienung aus.
         '''
         ''' Fiel beim Anwenden ein Teil der gespeicherten Bearbeitung aus, steht nur er offen im Projekt.
-        ''' Was gelang, steckt im mitgespeicherten Arbeitsbild und liefe sonst nach dem naechsten
-        ''' Oeffnen ein zweites Mal darueber. Ebenso ein eigener Schritt neben Vertagtem.</summary>
+        ''' Was gelang, steckt im mitgespeicherten Arbeitsbild und traegt den Vermerk darueber
+        ''' (BakedOperation.InWorkingImage): ohne ihn liefe es nach dem naechsten Oeffnen ein zweites Mal
+        ''' darueber, und ganz aus dem Rezept genommen gaelte es als nie geschehen. Ein eigener Schritt
+        ''' neben Vertagtem traegt den Vermerk schon.</summary>
         Private Function GetCurrentFpxSaveAdjustments() As ImageAdjustments
             Dim adj = GetCurrentAdjustments()
             adj.GeometryOperations = GeometryOperationsForFpxSave()
             If adj.BakedOperationsApplied AndAlso adj.BakedOperations.Any(Function(o) o.MissingInPixels) Then
-                adj.BakedOperations.RemoveAll(Function(o) Not o.MissingInPixels)
+                For Each operation In adj.BakedOperations
+                    operation.InWorkingImage = Not operation.MissingInPixels
+                Next
                 adj.RetouchSpots.Clear()
                 adj.RasterPaintStrokes.Clear()
                 adj.BakedOperationsApplied = False
-            ElseIf Not adj.BakedOperationsApplied Then
-                adj.BakedOperations.RemoveAll(Function(o) o.InWorkingImage)
+            ElseIf adj.BakedOperationsApplied Then
+                ' Alles steckt darin, das sagt schon das Feld am Rezept.
+                For Each operation In adj.BakedOperations
+                    operation.InWorkingImage = False
+                Next
             End If
             Return adj
         End Function
