@@ -18,28 +18,30 @@ Namespace Services
         Private Shared ReadOnly PosixShells As New HashSet(Of String)(StringComparer.Ordinal) From {
             "sh", "bash", "rbash", "dash", "ash", "zsh", "ksh", "mksh", "csh", "tcsh"}
 
-        ''' <summary>Der Name der Shell, die den Dateinamen als Befehlstext liest, sonst leer.</summary>
+        ''' <summary>Der Name der Shell, die den Dateinamen als Befehlstext liest, sonst leer.
+        ''' MissesFileSwitch: es liegt nur daran, dass vor einem Skript der Schalter -File fehlt.</summary>
         ''' <param name="tokens">Die Werte hinter dem Programm, noch mit dem Platzhalter.</param>
-        Friend Shared Function ShellReadingFileName(program As String, tokens As IEnumerable(Of String)) As String
+        Friend Shared Function ShellReadingFileName(program As String, tokens As IEnumerable(Of String)) As (Shell As String, MissesFileSwitch As Boolean)
             Dim values = tokens.ToList()
             ' Ohne Platzhalter haengt der Start die Dateien hinten an.
             If Not values.Any(AddressOf NamesFile) Then values.Add(OpenWithService.FilePlaceholder)
             If BaseNameOf(program) = "env" Then
                 values = CommandBehindEnv(values)
-                If values.Count = 0 Then Return ""
+                If values.Count = 0 Then Return ("", False)
                 program = values(0)
                 values.RemoveAt(0)
             End If
 
             Dim shell = BaseNameOf(program)
             Dim isRead = False
+            Dim missesFileSwitch = False
             Select Case shell
                 Case "cmd" : isRead = CmdReadsFileName(values)
-                Case "powershell", "pwsh" : isRead = PowerShellReadsFileName(values)
+                Case "powershell", "pwsh" : isRead = PowerShellReadsFileName(values, shell = "powershell", missesFileSwitch)
                 Case "fish" : isRead = FishReadsFileName(values)
                 Case Else : isRead = PosixShells.Contains(shell) AndAlso PosixReadsFileName(values)
             End Select
-            Return If(isRead, shell, "")
+            Return (If(isRead, shell, ""), missesFileSwitch)
         End Function
 
         Private Shared Function NamesFile(value As String) As Boolean
@@ -132,14 +134,20 @@ Namespace Services
         End Function
 
         ''' <summary>PowerShell liest hinter -Command (abgekuerzt bis -c) alles als Befehl, hinter
-        ''' -CommandWithArgs nur den naechsten Wert. Ein Skript, mit oder ohne -File, bekommt die Datei
-        ''' als eigenen Wert.</summary>
-        Private Shared Function PowerShellReadsFileName(values As List(Of String)) As Boolean
+        ''' -CommandWithArgs nur den naechsten Wert. Ein Skript hinter -File bekommt die Datei als eigenen
+        ''' Wert. Den ersten Wert ohne Schalter liest pwsh wie hinter -File, Windows PowerShell
+        ''' (powershell.exe) dagegen samt allem dahinter wie hinter -Command.</summary>
+        Private Shared Function PowerShellReadsFileName(values As List(Of String), isWindowsPowerShell As Boolean,
+                                                        ByRef missesFileSwitch As Boolean) As Boolean
             Dim mayBeValue = False
             For index = 0 To values.Count - 1
                 Dim value = values(index)
                 If Not value.StartsWith("-"c) AndAlso Not value.StartsWith("/"c) Then
-                    If Not mayBeValue Then Return False
+                    If Not mayBeValue Then
+                        If Not isWindowsPowerShell OrElse Not values.Skip(index).Any(AddressOf NamesFile) Then Return False
+                        missesFileSwitch = value.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
+                        Return True
+                    End If
                     mayBeValue = False
                     Continue For
                 End If
@@ -148,8 +156,12 @@ Namespace Services
                 If "command".StartsWith(name, StringComparison.Ordinal) Then Return values.Skip(index + 1).Any(AddressOf NamesFile)
                 If name = "cwa" OrElse name = "commandwithargs" Then Return NamesFile(If(values.ElementAtOrDefault(index + 1), ""))
                 If "file".StartsWith(name, StringComparison.Ordinal) Then Return False
-                ' -NoProfile, -NonInteractive, -Login und dergleichen tragen keinen Wert.
-                mayBeValue = Not (name.StartsWith("no", StringComparison.Ordinal) OrElse {"sta", "mta", "l", "login", "i", "interactive"}.Contains(name))
+                ' Hinter -EncodedCommand ist ein weiterer Befehl ein Fehler, es laeuft nichts.
+                If name = "ec" OrElse "encodedcommand".StartsWith(name, StringComparison.Ordinal) Then Return False
+                ' -NoProfile, -NonInteractive, -Login und dergleichen tragen keinen Wert. -i heisst nur bei
+                ' pwsh -Interactive, bei Windows PowerShell -InputFormat.
+                mayBeValue = Not (name.StartsWith("no", StringComparison.Ordinal) OrElse {"s", "sta", "mta", "l", "login", "interactive"}.Contains(name) OrElse
+                                  (name = "i" AndAlso Not isWindowsPowerShell))
             Next
             Return False
         End Function

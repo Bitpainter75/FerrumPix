@@ -16069,4 +16069,5 @@
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>주의: {0}은(는) 파일 이름을 명령의 일부로 읽습니다. 파일 이름에 &amp; 또는 ; 같은 문자가 있으면 다른 것이 실행될 수 있습니다. 프로그램이나 스크립트 파일을 직접 입력하는 것이 좋습니다.</value></data>
   <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Immich 서버가 불완전한 응답을 보냈습니다.</value></data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_828f6e5a" xml:space="preserve"><value>주의: {0}은(는) 파일 이름을 명령의 일부로 읽습니다. 파일 이름에 &amp; 또는 ; 같은 문자가 있으면 다른 것이 실행될 수 있습니다. 스크립트 앞에 -File 스위치를 넣는 것이 좋습니다.</value></data>
 </root>

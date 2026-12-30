@@ -16065,4 +16065,5 @@
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Obs: {0} läser filnamnet som en del av ett kommando. Tecken som &amp; eller ; i det kan köra något annat. Ange hellre programmet eller en skriptfil direkt.</value></data>
   <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Immich-servern skickade ett ofullständigt svar.</value></data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_828f6e5a" xml:space="preserve"><value>Obs: {0} läser filnamnet som en del av ett kommando. Tecken som &amp; eller ; i det kan köra något annat. Sätt hellre växeln -File före skriptet.</value></data>
 </root>

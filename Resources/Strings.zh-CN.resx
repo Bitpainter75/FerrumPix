@@ -16023,4 +16023,5 @@
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>注意：{0} 会将文件名作为命令的一部分读取。文件名中的 &amp; 或 ; 等字符可能会执行其他操作。最好直接填写程序或脚本文件。</value></data>
   <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Immich 服务器返回的响应不完整。</value></data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_828f6e5a" xml:space="preserve"><value>注意：{0} 会将文件名作为命令的一部分读取。文件名中的 &amp; 或 ; 等字符可能会执行其他操作。最好在脚本前加上开关 -File。</value></data>
 </root>

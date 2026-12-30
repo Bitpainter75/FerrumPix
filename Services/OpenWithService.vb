@@ -144,9 +144,12 @@ Namespace Services
             ' Bei einem Starter gelten seine eigene Zeile und nicht die Parameter.
             If DesktopEntryLauncher.IsLauncherFile(programField) Then Return ""
             Dim split = SplitProgramField(programField)
-            Dim shell = ShellCommandText.ShellReadingFileName(split.Program, split.Leading.Concat(SplitArguments(arguments)))
-            If shell.Length = 0 Then Return ""
-            Return String.Format(LocalizationService.T("Achtung: {0} liest den Dateinamen als Teil eines Befehls. Zeichen wie & oder ; darin können etwas anderes ausführen. Trage besser das Programm oder eine Skriptdatei direkt ein."), shell)
+            Dim found = ShellCommandText.ShellReadingFileName(split.Program, split.Leading.Concat(SplitArguments(arguments)))
+            If found.Shell.Length = 0 Then Return ""
+            If found.MissesFileSwitch Then
+                Return String.Format(LocalizationService.T("Achtung: {0} liest den Dateinamen als Teil eines Befehls. Zeichen wie & oder ; darin können etwas anderes ausführen. Setze besser den Schalter -File vor das Skript."), found.Shell)
+            End If
+            Return String.Format(LocalizationService.T("Achtung: {0} liest den Dateinamen als Teil eines Befehls. Zeichen wie & oder ; darin können etwas anderes ausführen. Trage besser das Programm oder eine Skriptdatei direkt ein."), found.Shell)
         End Function
 
         ''' <summary>Die Meldung, wenn <see cref="Launch"/> nicht gelang: ein Fehler im Eintrag, den der

@@ -16043,4 +16043,5 @@
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Achtung: {0} liest den Dateinamen als Teil eines Befehls. Zeichen wie &amp; oder ; darin können etwas anderes ausführen. Trage besser das Programm oder eine Skriptdatei direkt ein.</value></data>
   <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Der Immich-Server hat unvollständig geantwortet.</value></data>
+  <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_828f6e5a" xml:space="preserve"><value>Achtung: {0} liest den Dateinamen als Teil eines Befehls. Zeichen wie &amp; oder ; darin können etwas anderes ausführen. Setze besser den Schalter -File vor das Skript.</value></data>
 </root>
