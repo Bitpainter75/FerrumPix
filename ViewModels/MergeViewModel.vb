@@ -3357,9 +3357,15 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Nimmt den letzten Schritt an den Masken zurueck (Strich, Bestandteil, Griff, Liste,
-        ''' Loeschen).</summary>
+        ''' Loeschen). Waehrend eines Zugs siehe <see cref="UndoMaskDuringGesture"/>.</summary>
         Public Sub UndoMask()
             If _maskUndo.Count = 0 OrElse _isRunning Then Return
+            If UndoMaskDuringGesture() Then Return
+            TakeBackMaskStep()
+            RebaseGestureOnMasks()
+        End Sub
+
+        Private Sub TakeBackMaskStep()
             _sliderUndoKey = ""
             Dim last = _maskUndo(_maskUndo.Count - 1)
             _maskUndo.RemoveAt(_maskUndo.Count - 1)
