@@ -599,6 +599,11 @@ Namespace Services
             If replaceAt < 2 Then Return False
             Dim skipLength = If(existing IsNot Nothing, CLng(existing.Length), 0L)
 
+            ' Bilder hinter dem Hauptbild (Gain Map, grosse Vorschau) verschieben sich mit; ihr
+            ' Verzeichnis bekommt die neuen Zahlen.
+            Dim directoryPatch = JpegAttachmentService.PatchDirectory(sourcePath,
+                {New JpegAttachmentService.HeaderChange With {.Offset = replaceAt, .OldLength = skipLength, .NewLength = replacement.Length}})
+
             ' Nur der EXIF-Block ist neu, der Bildstrom kommt unveraendert aus der Datei
             ' (OwnFileWrites: kein fremdes Aendern fuer den Editor).
             Return OwnFileWrites.RewriteMetadata(sourcePath,
@@ -609,6 +614,7 @@ Namespace Services
                         destination.Write(replacement, 0, replacement.Length)
                         If skipLength > 0 Then source.Seek(skipLength, SeekOrigin.Current)
                         source.CopyTo(destination, 64 * 1024)
+                        directoryPatch?.WriteInto(destination)
                     End Using
                 End Sub)
         End Function

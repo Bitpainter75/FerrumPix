@@ -1,0 +1,281 @@
+Imports System
+Imports System.Collections.Generic
+Imports System.IO
+Imports System.Linq
+Imports System.Text
+
+Namespace Services
+
+    ''' <summary>
+    ''' Was hinter dem Hauptbild eines JPEG haengt: das Verzeichnis der Zusatzbilder (MPF,
+    ''' Multi-Picture Format, ein APP2) und die Gain Map, die Telefone darueber ablegen.
+    '''
+    ''' Wer nur die Metadaten im Kopf neu schreibt, verschiebt alles dahinter, und das Verzeichnis
+    ''' muss die neuen Zahlen nennen (<see cref="PatchDirectory"/>).
+    '''
+    ''' Gelesen werden nur die Koepfe der Bilder, nie Bilddaten. Keine Datei wird dabei veraendert,
+    ''' und eine unlesbare ergibt "kein Verzeichnis", nie eine Ausnahme.
+    ''' </summary>
+    Public NotInheritable Class JpegAttachmentService
+
+        Private Sub New()
+        End Sub
+
+        Private Shared ReadOnly DirectorySignature As Byte() = Encoding.ASCII.GetBytes("MPF" & ChrW(0))
+
+        ''' <summary>Wo im Segment der TIFF-Kopf beginnt: hinter Marke, Laenge und Kennung. Ab hier
+        ''' zaehlen die Versaetze des Verzeichnisses.</summary>
+        Private Const TiffStart As Integer = 8
+
+        Private Const EntryLength As Integer = 16
+
+        ''' <summary>Mehr Segmente hat kein Kopf. Die Grenze haelt eine kaputte Datei davon ab, hier
+        ''' Arbeit zu machen.</summary>
+        Private Const MaximumSegments As Integer = 2000
+
+        ''' <summary>Ein Bild aus dem Verzeichnis. <see cref="EntryStart"/> ist die Lage seines
+        ''' Eintrags im Segment, <see cref="Offset"/> steht so in der Datei (0 beim Hauptbild).</summary>
+        Private Structure DirectoryImage
+            Public EntryStart As Integer
+            Public Length As Long
+            Public Offset As Long
+        End Structure
+
+        Private NotInheritable Class ImageDirectory
+            ''' Das ganze Segment, samt Marke und Laenge.
+            Public Segment As Byte()
+            Public SegmentOffset As Long
+            Public LittleEndian As Boolean
+            Public Images As New List(Of DirectoryImage)()
+            ''' Wo der Bildstrom des Hauptbilds beginnt (SOS).
+            Public HeaderEnd As Long
+
+            ''' <summary>Wo ein Zusatzbild in der Datei beginnt.</summary>
+            Public Function PositionOf(image As DirectoryImage) As Long
+                Return SegmentOffset + TiffStart + image.Offset
+            End Function
+        End Class
+
+        ' ── Den Kopf durchgehen ───────────────────────────────────────────────────
+
+        ''' <summary>Geht die Segmente eines JPEG ab <paramref name="start"/> durch und ruft
+        ''' <paramref name="visit"/> mit Marke, Lage und ganzer Laenge; der Strom steht dabei hinter
+        ''' der Laengenangabe. False aus <paramref name="visit"/> beendet den Durchlauf. Liefert die
+        ''' Lage des Bildstroms (SOS), sonst -1.</summary>
+        Private Shared Function WalkHeader(stream As Stream, start As Long, visit As Func(Of Integer, Long, Integer, Boolean)) As Long
+            If start < 0 OrElse start > stream.Length - 4 Then Return -1
+            stream.Seek(start, SeekOrigin.Begin)
+            If stream.ReadByte() <> &HFF OrElse stream.ReadByte() <> &HD8 Then Return -1
+            Dim position = start + 2
+            For i = 1 To MaximumSegments
+                stream.Seek(position, SeekOrigin.Begin)
+                If stream.ReadByte() <> &HFF Then Return -1
+                Dim marker = stream.ReadByte()
+                If marker = &HDA Then Return position
+                If marker < 0 OrElse marker = &HD9 Then Return -1
+                If marker = &HFF Then
+                    ' Ein Fuellbyte vor der Marke.
+                    position += 1
+                    Continue For
+                End If
+                If marker = &H1 OrElse (marker >= &HD0 AndAlso marker <= &HD7) Then
+                    position += 2
+                    Continue For
+                End If
+                Dim high = stream.ReadByte()
+                Dim low = stream.ReadByte()
+                If high < 0 OrElse low < 0 Then Return -1
+                Dim total = ((high << 8) Or low) + 2
+                If total < 4 OrElse position + total > stream.Length Then Return -1
+                If Not visit(marker, position, total) Then Return -1
+                position += total
+            Next
+            Return -1
+        End Function
+
+        ''' <summary>Der Inhalt eines Segments, wenn er mit der Kennung beginnt, sonst Nothing. Der
+        ''' Strom steht hinter der Laengenangabe.</summary>
+        Private Shared Function ReadPayload(stream As Stream, segmentLength As Integer, signature As Byte()) As Byte()
+            Dim length = segmentLength - 4
+            If length < signature.Length Then Return Nothing
+            Dim payload(length - 1) As Byte
+            stream.ReadExactly(payload, 0, signature.Length)
+            For i = 0 To signature.Length - 1
+                If payload(i) <> signature(i) Then Return Nothing
+            Next
+            stream.ReadExactly(payload, signature.Length, length - signature.Length)
+            Return payload
+        End Function
+
+        ' ── Das Verzeichnis lesen ─────────────────────────────────────────────────
+
+        ''' <summary>Das Verzeichnis der Zusatzbilder, oder Nothing: keines da, nicht lesbar oder
+        ''' mehr als eines.</summary>
+        Private Shared Function ReadDirectory(stream As Stream) As ImageDirectory
+            Dim found As New List(Of ImageDirectory)()
+            Dim headerEnd = WalkHeader(stream, 0,
+                Function(marker, offset, total)
+                    If marker <> &HE2 Then Return True
+                    Dim payload = ReadPayload(stream, total, DirectorySignature)
+                    If payload Is Nothing Then Return True
+                    Dim segment(total - 1) As Byte
+                    segment(0) = &HFF
+                    segment(1) = &HE2
+                    segment(2) = CByte(((total - 2) >> 8) And &HFF)
+                    segment(3) = CByte((total - 2) And &HFF)
+                    Buffer.BlockCopy(payload, 0, segment, 4, payload.Length)
+                    found.Add(New ImageDirectory With {.Segment = segment, .SegmentOffset = offset})
+                    Return True
+                End Function)
+            If headerEnd < 0 OrElse found.Count <> 1 Then Return Nothing
+            found(0).HeaderEnd = headerEnd
+            Return If(ParseDirectory(found(0)), found(0), Nothing)
+        End Function
+
+        ''' <summary>Liest die Eintraege aus dem Segment: ein TIFF-Block, dessen erstes Verzeichnis
+        ''' unter 0xB002 je Bild 16 Byte fuehrt (Art, Laenge, Versatz, zwei Verweise).</summary>
+        Private Shared Function ParseDirectory(directory As ImageDirectory) As Boolean
+            Dim data = directory.Segment
+            If data.Length < TiffStart + 10 Then Return False
+            directory.LittleEndian = data(TiffStart) = AscW("I"c) AndAlso data(TiffStart + 1) = AscW("I"c)
+            If Not directory.LittleEndian AndAlso Not (data(TiffStart) = AscW("M"c) AndAlso data(TiffStart + 1) = AscW("M"c)) Then Return False
+            Dim little = directory.LittleEndian
+            If ReadUInt16(data, TiffStart + 2, little) <> 42 Then Return False
+            Dim ifd = TiffStart + ReadUInt32(data, TiffStart + 4, little)
+            If ifd + 2 > data.Length Then Return False
+            Dim count = ReadUInt16(data, CInt(ifd), little)
+            If ifd + 2 + count * 12L > data.Length Then Return False
+            For i = 0 To count - 1
+                Dim field = CInt(ifd) + 2 + i * 12
+                If ReadUInt16(data, field, little) <> &HB002 Then Continue For
+                Dim size = ReadUInt32(data, field + 4, little)
+                Dim start = TiffStart + ReadUInt32(data, field + 8, little)
+                If ReadUInt16(data, field + 2, little) <> 7 OrElse size < EntryLength OrElse size Mod EntryLength <> 0 OrElse
+                   start + size > data.Length Then Return False
+                For entry = CInt(start) To CInt(start + size) - EntryLength Step EntryLength
+                    directory.Images.Add(New DirectoryImage With {
+                        .EntryStart = entry,
+                        .Length = ReadUInt32(data, entry + 4, little),
+                        .Offset = ReadUInt32(data, entry + 8, little)})
+                Next
+                Return True
+            Next
+            Return False
+        End Function
+
+        ' ── Das Verzeichnis nach einem Schreiben im Kopf ──────────────────────────
+
+        ''' <summary>Eine Aenderung im Kopf: ab <see cref="Offset"/> in der alten Datei weichen
+        ''' <see cref="OldLength"/> Byte (0 beim Einfuegen) den neuen <see cref="NewLength"/>.</summary>
+        Friend Structure HeaderChange
+            Public Offset As Long
+            Public OldLength As Long
+            Public NewLength As Long
+        End Structure
+
+        ''' <summary>Das nachgefuehrte Segment und seine Lage in der neuen Datei.</summary>
+        Friend NotInheritable Class DirectoryPatch
+            Public Offset As Long
+            Public Segment As Byte()
+
+            ''' <summary>Schreibt das Segment ueber das unveraendert kopierte. Der Strom steht danach
+            ''' wieder am Ende.</summary>
+            Public Sub WriteInto(destination As Stream)
+                destination.Seek(Offset, SeekOrigin.Begin)
+                destination.Write(Segment, 0, Segment.Length)
+                destination.Seek(0, SeekOrigin.End)
+            End Sub
+        End Class
+
+        ''' <summary>Das Verzeichnis der Zusatzbilder fuer die Datei, wie sie nach
+        ''' <paramref name="changes"/> aussieht. Zu rufen VOR dem Schreiben, an der alten Datei.
+        '''
+        ''' Die Laenge des Hauptbilds waechst um alles, was sich im Kopf aendert. Die Versaetze der
+        ''' uebrigen Bilder zaehlen ab dem TIFF-Kopf im Verzeichnis selbst: sie wachsen nur um das, was
+        ''' sich HINTER dem Verzeichnis aendert. Alle anderen Angaben bleiben, auch die Laengen im
+        ''' Verzeichnis des XMP: sie nennen nur die Zusatzteile, und die aendern sich nicht.
+        '''
+        ''' Nothing, wenn nichts zu tun ist: kein Verzeichnis, gleiche Laenge, oder das Verzeichnis
+        ''' passt schon vorher nicht zur Datei. Dann bleibt es, wie es ist; geraten wird nicht.</summary>
+        Friend Shared Function PatchDirectory(path As String, changes As IEnumerable(Of HeaderChange)) As DirectoryPatch
+            Dim total = changes.Sum(Function(change) change.NewLength - change.OldLength)
+            Try
+                Dim directory As ImageDirectory
+                Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096)
+                    directory = ReadDirectory(stream)
+                    If directory Is Nothing Then Return Nothing
+                    If Not MatchesFile(stream, directory) Then
+                        DiagnosticLogService.LogAlways("JpegAttachment.PatchDirectory",
+                            $"MPF passt nicht zur Datei, bleibt unveraendert file={IO.Path.GetFileName(path)}")
+                        Return Nothing
+                    End If
+                End Using
+                Dim before = changes.Where(Function(change) change.Offset <= directory.SegmentOffset).
+                                     Sum(Function(change) change.NewLength - change.OldLength)
+                Dim after = total - before
+                If total = 0 AndAlso after = 0 Then Return Nothing
+                For i = 0 To directory.Images.Count - 1
+                    Dim image = directory.Images(i)
+                    If i = 0 Then
+                        If Not TryWriteUInt32(directory.Segment, image.EntryStart + 4, image.Length + total, directory.LittleEndian) Then Return Nothing
+                    ElseIf image.Offset > 0 Then
+                        If Not TryWriteUInt32(directory.Segment, image.EntryStart + 8, image.Offset + after, directory.LittleEndian) Then Return Nothing
+                    End If
+                Next
+                Return New DirectoryPatch With {.Offset = directory.SegmentOffset + before, .Segment = directory.Segment}
+            Catch ex As Exception
+                ' Das Schreiben der Metadaten haengt nicht daran: dann bleibt das Verzeichnis alt.
+                DiagnosticLogService.LogException("JpegAttachment.PatchDirectory", ex)
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Stimmt das Verzeichnis mit der Datei ueberein? Das Hauptbild beginnt bei 0 und
+        ''' endet mit seiner Endmarke oder genau dort, wo ein Zusatzbild beginnt (manche Kameras
+        ''' zaehlen Fuellbytes mit); jedes Zusatzbild beginnt dahinter mit einer Anfangsmarke und
+        ''' liegt ganz in der Datei. Ein leerer Eintrag (Laenge und Versatz 0) sagt nichts.</summary>
+        Private Shared Function MatchesFile(stream As Stream, directory As ImageDirectory) As Boolean
+            Dim main = directory.Images(0)
+            If main.Offset <> 0 OrElse main.Length <= directory.HeaderEnd OrElse main.Length > stream.Length Then Return False
+            Dim endsAtNext = False
+            For Each image In directory.Images.Skip(1)
+                If image.Offset = 0 AndAlso image.Length = 0 Then Continue For
+                Dim position = directory.PositionOf(image)
+                If image.Offset = 0 OrElse position < main.Length OrElse position + image.Length > stream.Length OrElse
+                   Not HasMarkerAt(stream, position, &HD8) Then Return False
+                If position = main.Length Then endsAtNext = True
+            Next
+            Return endsAtNext OrElse HasMarkerAt(stream, main.Length - 2, &HD9)
+        End Function
+
+        Private Shared Function HasMarkerAt(stream As Stream, position As Long, marker As Integer) As Boolean
+            stream.Seek(position, SeekOrigin.Begin)
+            Return stream.ReadByte() = &HFF AndAlso stream.ReadByte() = marker
+        End Function
+
+        ' ── Zahlen in beiden Byte-Reihenfolgen ────────────────────────────────────
+
+        Private Shared Function ReadUInt16(data As Byte(), offset As Integer, little As Boolean) As Integer
+            Return If(little, CInt(data(offset)) Or (CInt(data(offset + 1)) << 8),
+                              (CInt(data(offset)) << 8) Or CInt(data(offset + 1)))
+        End Function
+
+        Private Shared Function ReadUInt32(data As Byte(), offset As Integer, little As Boolean) As Long
+            Dim first = CLng(ReadUInt16(data, offset, little))
+            Dim second = CLng(ReadUInt16(data, offset + 2, little))
+            Return If(little, first Or (second << 16), (first << 16) Or second)
+        End Function
+
+        ''' <summary>False, wenn der Wert nicht in das Feld passt.</summary>
+        Private Shared Function TryWriteUInt32(data As Byte(), offset As Integer, value As Long, little As Boolean) As Boolean
+            If value < 0 OrElse value > UInteger.MaxValue Then Return False
+            For i = 0 To 3
+                Dim shift = 8 * If(little, i, 3 - i)
+                data(offset + i) = CByte((value >> shift) And &HFF)
+            Next
+            Return True
+        End Function
+
+    End Class
+
+End Namespace

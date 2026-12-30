@@ -386,8 +386,9 @@ Namespace Services
             If newXmp Is Nothing AndAlso newApp13 Is Nothing AndAlso newExif Is Nothing Then Return False
 
             ' Der neue Kopf: vorhandene Segmente an ihrem Platz ersetzen, fehlende hinter EXIF
-            ' (sonst hinter die fuehrenden APP0) einsetzen. Jeder Eintrag ist entweder neu
-            ' (Bytes) oder ein Segment der Quelle, das unveraendert kopiert wird (Index).
+            ' (sonst hinter die fuehrenden APP0) einsetzen. Mit Bytes ist ein Eintrag neu; der Index
+            ' nennt das Segment der Quelle, das er ersetzt (-1 beim Einfuegen) oder, ohne Bytes, das
+            ' unveraendert kopiert wird.
             Dim output As New List(Of (Bytes As Byte(), SourceIndex As Integer))()
             Dim inserted As New List(Of Byte())()
             If newXmp IsNot Nothing AndAlso xmpIndex < 0 Then inserted.Add(BuildJpegSegment(&HE1, newXmp))
@@ -405,11 +406,11 @@ Namespace Services
             End If
             For i = 0 To segments.Count - 1
                 If i = xmpIndex AndAlso newXmp IsNot Nothing Then
-                    output.Add((BuildJpegSegment(&HE1, newXmp), -1))
+                    output.Add((BuildJpegSegment(&HE1, newXmp), i))
                 ElseIf i = app13Index AndAlso newApp13 IsNot Nothing Then
-                    output.Add((BuildJpegSegment(&HED, newApp13), -1))
+                    output.Add((BuildJpegSegment(&HED, newApp13), i))
                 ElseIf i = exifIndex AndAlso newExif IsNot Nothing Then
-                    output.Add((BuildJpegSegment(&HE1, newExif), -1))
+                    output.Add((BuildJpegSegment(&HE1, newExif), i))
                 Else
                     output.Add((Nothing, i))
                 End If
@@ -419,6 +420,16 @@ Namespace Services
                     Next
                 End If
             Next
+
+            ' Bilder hinter dem Hauptbild (Gain Map, grosse Vorschau) verschieben sich mit; ihr
+            ' Verzeichnis bekommt die neuen Zahlen.
+            Dim insertOffset = If(insertAfter < 0, 2L, segments(insertAfter).Offset + segments(insertAfter).TotalLength)
+            Dim directoryPatch = JpegAttachmentService.PatchDirectory(path,
+                output.Where(Function(entry) entry.Bytes IsNot Nothing).
+                       Select(Function(entry) New JpegAttachmentService.HeaderChange With {
+                           .Offset = If(entry.SourceIndex < 0, insertOffset, segments(entry.SourceIndex).Offset),
+                           .OldLength = If(entry.SourceIndex < 0, 0L, segments(entry.SourceIndex).TotalLength),
+                           .NewLength = entry.Bytes.Length}).ToList())
 
             ' Die Bildpunkte kommen unveraendert aus der Datei: ein eigenes Neuschreiben, das der
             ' Editor nicht fuer eine fremde Aenderung halten soll (OwnFileWrites).
@@ -440,6 +451,7 @@ Namespace Services
                         Next
                         source.Seek(headerEnd, SeekOrigin.Begin)
                         source.CopyTo(destination, 64 * 1024)
+                        directoryPatch?.WriteInto(destination)
                     End Using
                 End Sub)
         End Function

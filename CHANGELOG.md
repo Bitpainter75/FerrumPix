@@ -6,6 +6,11 @@
   folders, and works together with the other filters. After an import into more than one folder, the gallery opens this
   list by itself. The search term `import:last` finds the same pictures, also in saved searches and on the phone page.
 
+### Fixes
+
+- **Previews and HDR data inside a JPEG stay easy to find for other programs.** After a rating, keywords, a title or a
+  location was written into the file, its list of additional pictures could point to the wrong place.
+
 ## 1.0.8
 
 ### Changes
