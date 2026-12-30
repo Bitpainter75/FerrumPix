@@ -19633,11 +19633,24 @@ Namespace ViewModels
                 ' (JpegAttachmentService.LosesAttachmentInFile in SaveImage).
                 If Not String.Equals(path, _carriesAttachmentPath, StringComparison.Ordinal) Then
                     _carriesAttachment = JpegAttachmentService.LosesAttachment(path)
-                    _carriesAttachmentPath = path
+                    ' Eine vorlaeufige Antwort nicht behalten (ResolveAttachmentAsync).
+                    _carriesAttachmentPath = If(JpegAttachmentService.NeedsSearch(path), Nothing, path)
                 End If
                 Return _carriesAttachment
             End Get
         End Property
+
+        ''' <summary>Vor der Wahl des Speicherwegs: zeigt das Verzeichnis der Zusatzbilder ins Leere,
+        ''' wird die Gain Map im Hintergrund gesucht. Die Eigenschaften, die nach dem Anhang fragen,
+        ''' laufen auf dem Anzeigefaden und kennen nur das Ergebnis.</summary>
+        Private Async Function ResolveAttachmentAsync() As Task
+            Dim path = _currentImagePath
+            If Not JpegAttachmentService.NeedsSearch(path) Then Return
+            If Not Await Task.Run(Function() JpegAttachmentService.HasGainMap(path, search:=True)) Then Return
+            Me.RaisePropertyChanged(NameOf(SavesRecipeBesideCurrentImage))
+            Me.RaisePropertyChanged(NameOf(CanSaveSidecar))
+            Me.RaisePropertyChanged(NameOf(CanSaveInPlace))
+        End Function
 
         Private _carriesAttachmentPath As String
         Private _carriesAttachment As Boolean
@@ -26592,6 +26605,7 @@ Namespace ViewModels
         Private Async Function SaveImageAsync(saveAs As Boolean) As Task(Of Boolean)
             ' GANZ VORN, vor der Wahl des Speicherwegs: jeder davon (Rezept, Projekt, Ebenendatei,
             ' Server, in die Datei) greift den Stand des Dokuments ab, und der muss vollstaendig sein.
+            Await ResolveAttachmentAsync()
             If Not Await WaitForDocumentWorkAsync() Then Return False
             FlushPendingLensRebuild()
             DiagnosticLogService.LogAlways("Editor.Save",
@@ -27883,6 +27897,7 @@ Namespace ViewModels
             ' faelschlich mit Nein beantworten.
             Dim autoSave = AppSettingsService.Load().EditorAutoSaveOnLeave
             If autoSave Then
+                Await ResolveAttachmentAsync()
                 If Not Await WaitForDocumentWorkAsync() Then Return False
                 If Not _hasChanges Then Return True
             End If

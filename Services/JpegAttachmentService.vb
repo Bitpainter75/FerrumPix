@@ -24,7 +24,8 @@ Namespace Services
     ''' es eine Gain Map ist: mit der Kennung nach ISO 21496-1 oder dem Namensraum hdr-gain-map im
     ''' XMP. Was das Hauptbild darueber behauptet, zaehlt nicht.
     '''
-    ''' Gelesen werden nur die Koepfe der Bilder; allein das Berichtigen geht auch durch die
+    ''' Gelesen werden nur die Koepfe der Bilder; allein bei einem falschen Verzeichnis geht es, zum
+    ''' Berichtigen und fuer die Suche nach der Gain Map, auch durch die
     ''' Bilddaten. Keine Datei wird dabei veraendert, und eine unlesbare ergibt "kein Verzeichnis",
     ''' nie eine Ausnahme.
     ''' </summary>
@@ -184,6 +185,8 @@ Namespace Services
             Public Length As Long
             Public WriteTicks As Long
             Public HasGainMap As Boolean
+            ''' Das Verzeichnis zeigt ins Leere, und es wurde noch nicht gesucht.
+            Public NeedsSearch As Boolean
         End Structure
 
         ' Gemerkt je Pfad mit Laenge und Aenderungszeit, wie bei MotionPhotoService: der Knopf
@@ -195,49 +198,76 @@ Namespace Services
         ''' der Film eines Motion Photos oder eine Gain Map? Die Frage der Speicherwege. Nach dem Film
         ''' antwortet zuerst der Katalog (<see cref="MotionPhotoService.HasVideo"/>), nach der Gain
         ''' Map immer die Datei; ueber viele Dateien deshalb im Hintergrund fragen.</summary>
-        Public Shared Function LosesAttachment(path As String) As Boolean
-            Return MotionPhotoService.HasVideo(path) OrElse HasGainMap(path)
+        ''' <param name="search">Siehe <see cref="HasGainMap(String, Boolean)"/>.</param>
+        Public Shared Function LosesAttachment(path As String, Optional search As Boolean = False) As Boolean
+            Return MotionPhotoService.HasVideo(path) OrElse HasGainMap(path, search)
         End Function
 
-        ''' <summary>Dieselbe Frage, auch nach dem Film an der Datei selbst beantwortet. Fuer die
-        ''' letzte Sperre vor dem Ueberschreiben.</summary>
+        ''' <summary>Dieselbe Frage, auch nach dem Film an der Datei selbst beantwortet, und die Gain
+        ''' Map notfalls gesucht. Fuer die letzte Sperre vor dem Ueberschreiben; im Hintergrund rufen.</summary>
         Public Shared Function LosesAttachmentInFile(path As String) As Boolean
-            Return MotionPhotoService.HasVideoInFile(path) OrElse HasGainMap(path)
+            Return MotionPhotoService.HasVideoInFile(path) OrElse HasGainMap(path, search:=True)
         End Function
 
         ''' <summary>Haengt an diesem JPEG eine Gain Map? Nur nach einer JPEG-Endung gefragt, wie beim
         ''' Film. Wirft nie.</summary>
-        Public Shared Function HasGainMap(path As String) As Boolean
-            If Not MotionPhotoService.IsJpegPath(path) Then Return False
+        ''' <param name="search">Wo das Verzeichnis ins Leere zeigt, das Zusatzbild in der Datei suchen
+        ''' (<see cref="CorrectFromFile"/>). Das liest das ganze Bild und gehoert in den Hintergrund;
+        ''' ohne Suche gilt so eine Datei als "keine Gain Map", bis jemand gesucht hat
+        ''' (<see cref="NeedsSearch"/>). Vor jedem Neukodieren wird gesucht.</param>
+        Public Shared Function HasGainMap(path As String, Optional search As Boolean = False) As Boolean
+            Return Answer(path, search).HasGainMap
+        End Function
+
+        ''' <summary>Steht die Antwort von <see cref="HasGainMap(String, Boolean)"/> erst nach einer
+        ''' Suche fest? Nur bei einem Verzeichnis, an dessen genannter Stelle kein Bild beginnt.</summary>
+        Public Shared Function NeedsSearch(path As String) As Boolean
+            Return Answer(path, search:=False).NeedsSearch
+        End Function
+
+        Private Shared Function Answer(path As String, search As Boolean) As CachedAnswer
+            If Not MotionPhotoService.IsJpegPath(path) Then Return Nothing
             Try
                 Dim file As New FileInfo(path)
-                If Not file.Exists Then Return False
+                If Not file.Exists Then Return Nothing
                 Dim length = file.Length
                 Dim ticks = file.LastWriteTimeUtc.Ticks
                 Dim cached As CachedAnswer
-                If _answers.TryGetValue(path, cached) AndAlso cached.Length = length AndAlso cached.WriteTicks = ticks Then
-                    Return cached.HasGainMap
+                If _answers.TryGetValue(path, cached) AndAlso cached.Length = length AndAlso cached.WriteTicks = ticks AndAlso
+                   Not (search AndAlso cached.NeedsSearch) Then
+                    Return cached
                 End If
-                Dim found As Boolean
+                Dim result As New CachedAnswer With {.Length = length, .WriteTicks = ticks}
                 Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite Or FileShare.Delete, 4096)
-                    found = HasGainMap(stream)
+                    Dim directory = ReadDirectory(stream)
+                    If directory IsNot Nothing Then
+                        result.HasGainMap = ListsGainMap(stream, directory)
+                        result.NeedsSearch = Not result.HasGainMap AndAlso PointsNowhere(stream, directory)
+                        If search AndAlso result.NeedsSearch Then
+                            result.HasGainMap = CorrectFromFile(stream, directory) AndAlso ListsGainMap(stream, directory)
+                            result.NeedsSearch = False
+                        End If
+                    End If
                 End Using
                 If _answers.Count >= MaximumAnswers Then _answers.Clear()
-                _answers(path) = New CachedAnswer With {.Length = length, .WriteTicks = ticks, .HasGainMap = found}
-                Return found
+                _answers(path) = result
+                Return result
             Catch ex As Exception
                 DiagnosticLogService.LogException("JpegAttachment.HasGainMap", ex)
-                Return False
+                Return Nothing
             End Try
         End Function
 
         ''' <summary>Fuehrt das Verzeichnis ein Zusatzbild, das sich selbst als Gain Map ausweist? Die
         ''' Laenge des Hauptbilds spielt hier keine Rolle: eine veraltete Angabe aendert nichts daran,
         ''' dass die Gain Map da ist.</summary>
-        Private Shared Function HasGainMap(stream As Stream) As Boolean
-            Dim directory = ReadDirectory(stream)
-            If directory Is Nothing Then Return False
+        Private Shared Function ListsGainMap(stream As Stream, directory As ImageDirectory) As Boolean
             Return directory.Images.Skip(1).Any(Function(image) image.Offset > 0 AndAlso IsGainMap(stream, directory.PositionOf(image)))
+        End Function
+
+        ''' <summary>Nennt das Verzeichnis eine Stelle, an der kein Bild beginnt?</summary>
+        Private Shared Function PointsNowhere(stream As Stream, directory As ImageDirectory) As Boolean
+            Return directory.Images.Skip(1).Any(Function(image) image.Offset > 0 AndAlso Not HasMarkerAt(stream, directory.PositionOf(image), &HD8))
         End Function
 
         ''' <summary>Weist sich das Bild an dieser Stelle in seinem Kopf als Gain Map aus?</summary>

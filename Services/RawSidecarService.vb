@@ -111,14 +111,15 @@ Namespace Services
         ''' oder mit Gain Map (JpegAttachmentService.LosesAttachment): neu kodiert wuerde nur das
         ''' Bild, was dahinter haengt, ginge still verloren. Gefragt wird die Datei selbst, zuletzt
         ''' und nur, wenn die Einstellung nicht ohnehin Ja sagt.</summary>
-        Public Shared Function SavesRecipeBeside(path As String) As Boolean
+        ''' <param name="search">Nur im Hintergrund, siehe JpegAttachmentService.HasGainMap.</param>
+        Public Shared Function SavesRecipeBeside(path As String, Optional search As Boolean = False) As Boolean
             If Not IsRecipeFormat(path) Then Return False
             If IsReadOnlyFormat(path) Then Return True
             Dim file = VariantKey.FileOf(path)
             If ImmichService.IsImmichTempPath(file) OrElse NextcloudService.IsNextcloudTempPath(file) Then Return False
             If Not ImageProcessor.CanEncodeToTargetExtension(file) Then Return True
             If AppSettingsService.Load().SaveEditsBesideOriginal Then Return True
-            Return JpegAttachmentService.LosesAttachment(file)
+            Return JpegAttachmentService.LosesAttachment(file, search)
         End Function
 
         ''' <summary>Die Frage der "leichten" Schreiber, die eine Bearbeitung auf eine Datei legen,
@@ -126,8 +127,9 @@ Namespace Services
         ''' mit Ueberschreiben, die Rahmen-Uebertragung): ins Rezept, wenn "Speichern" dorthin geht
         ''' ODER schon eines daneben liegt. Ein JPG mit Rezept bekommt also auch bei "in die Datei"
         ''' keine Drehung in die Pixel, deren Zuschnitt im Rezept dann verrutscht waere.</summary>
-        Public Shared Function WritesRecipe(path As String) As Boolean
-            Return SavesRecipeBeside(path) OrElse HasRecipeBeside(path)
+        ''' <param name="search">Siehe <see cref="SavesRecipeBeside"/>.</param>
+        Public Shared Function WritesRecipe(path As String, Optional search As Boolean = False) As Boolean
+            Return SavesRecipeBeside(path, search) OrElse HasRecipeBeside(path)
         End Function
 
         ''' <summary>Entfernt das Rezept einer Datei, deren Bildpunkte gerade MIT diesem Rezept neu

@@ -16314,7 +16314,7 @@ Namespace ViewModels
         Private Shared Function AllPixelsOverwritableAsync(items As IList(Of ImageItem)) As Task(Of Boolean)
             Dim paths = items.Select(Function(i) i.FilePath).ToList()
             Return Task.Run(Function() paths.All(Function(p) IsBatchImageEditWritable(p) AndAlso
-                                                             Not JpegAttachmentService.LosesAttachment(p)))
+                                                             Not JpegAttachmentService.LosesAttachment(p, search:=True)))
         End Function
 
         ''' <summary>Bekommt dieses Element beim Ueberschreiben in "Anpassungen anwenden" sein REZEPT
@@ -16324,16 +16324,17 @@ Namespace ViewModels
         ''' Rezept daneben hat. Dort bleibt die Datei bytegleich, und es wird nicht gefragt. Nur lokal:
         ''' ein Serverelement hat keine Beistelldatei, beim Ueberschreiben entsteht dort ein neues
         ''' Asset, und eine RAW laesst sich als solches nicht rechnen.</summary>
-        Public Shared Function IsBatchRecipeWritable(item As ImageItem) As Boolean
+        ''' <param name="search">Nur im Hintergrund, siehe JpegAttachmentService.HasGainMap.</param>
+        Public Shared Function IsBatchRecipeWritable(item As ImageItem, Optional search As Boolean = False) As Boolean
             If item Is Nothing OrElse item.IsRemoteAsset Then Return False
-            Return RawSidecarService.WritesRecipe(item.FilePath)
+            Return RawSidecarService.WritesRecipe(item.FilePath, search)
         End Function
 
         ''' <summary>Die Elemente, die ihr Rezept bekommen (<see cref="IsBatchRecipeWritable"/>).
         ''' Neben dem Oberflaechenfaden: die Frage nach der Gain Map oeffnet jede JPEG-Datei.</summary>
         Private Shared Function RecipeWritableItemsAsync(items As IEnumerable(Of ImageItem)) As Task(Of HashSet(Of ImageItem))
             Dim asked = items.ToList()
-            Return Task.Run(Function() New HashSet(Of ImageItem)(asked.Where(AddressOf IsBatchRecipeWritable)))
+            Return Task.Run(Function() New HashSet(Of ImageItem)(asked.Where(Function(item) IsBatchRecipeWritable(item, search:=True))))
         End Function
 
         ''' <summary>Legt die Vorlage in das Rezept EINER RAW- oder PSD-Datei, beim Ueberschreiben in
@@ -19135,7 +19136,7 @@ Namespace ViewModels
                     ' Ein Bild mit angehaengtem Film oder Gain Map wird auch im
                     ' Aktualisieren-Modus nicht ersetzt: das Ergebnis traegt nur das neu kodierte
                     ' Bild, der Anhang am Original waere fort. Dafuer entsteht ein neues Asset.
-                    Dim replaces = updateExisting AndAlso Not Await Task.Run(Function() JpegAttachmentService.LosesAttachment(source))
+                    Dim replaces = updateExisting AndAlso Not Await Task.Run(Function() JpegAttachmentService.LosesAttachment(source, search:=True))
                     Dim outputPath = If(replaces,
                                         CreateImmichReplaceOutputPath(item, outputExtension(source)),
                                         CreateImmichBatchOutputPath(source, outputExtension(source), nameSuffix, nameBuilder))
