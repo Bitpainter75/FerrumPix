@@ -48,6 +48,9 @@
 - **"Open with" points out a missing quotation mark.** If a quotation mark in the program or the parameters is not closed,
   the settings say so below the entry, and the program is not started with a wrong command.
 
+- **Windows: batch files under "Open with" receive every file name as it is.** Characters such as `&` or `%` in a file name
+  could be read as part of a command when the program was a `.bat` or `.cmd` file.
+
 ## 1.0.8
 
 ### Changes

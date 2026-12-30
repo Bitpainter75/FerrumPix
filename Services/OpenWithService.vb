@@ -247,7 +247,7 @@ Namespace Services
                     ' FerrumPix nicht, und ohne diese Zeile laesst sich eine Meldung wie "das Programm
                     ' nimmt die Datei nicht an" nicht von einem falschen Aufruf unterscheiden.
                     DiagnosticLogService.LogAlways("OpenWith",
-                        $"{info.FileName} {String.Join(" ", info.ArgumentList.Select(Function(a) """" & a & """"))}" &
+                        $"{info.FileName} {info.Arguments}{String.Join(" ", info.ArgumentList.Select(Function(a) """" & a & """"))}" &
                         If(String.IsNullOrEmpty(snap), "", $" (Snap {snap})"))
                     If OperatingSystem.IsLinux() Then
                         Dim resolved = FindExecutable(info.FileName, info.WorkingDirectory)
@@ -480,9 +480,95 @@ Namespace Services
             End If
             For Each info In result
                 info.UseShellExecute = False
+                If OperatingSystem.IsWindows() AndAlso IsBatchFile(info.FileName) Then RunThroughCommandInterpreter(info)
             Next
             Return result
         End Function
+
+        ''' <summary>Eine Stapeldatei von Windows? Leerzeichen und Punkte am Ende laesst Windows beim
+        ''' Oeffnen weg, "x.bat." startet also auch x.bat.</summary>
+        Friend Shared Function IsBatchFile(program As String) As Boolean
+            Dim name = If(program, "").Trim().Trim(""""c).TrimEnd(" "c, "."c)
+            Return name.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) OrElse name.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>Stellt den Aufruf einer Stapeldatei auf cmd.exe mit eigener Maskierung um.
+        '''
+        ''' Eine .bat oder .cmd startet Windows immer ueber cmd.exe, auch wenn sie als Programm
+        ''' angegeben ist. .NET fasst einen Wert aber nur in Anfuehrungszeichen, wenn er Leerraum oder
+        ''' ein Anfuehrungszeichen enthaelt (die Regeln eines gewoehnlichen Programms); aus dem Bild
+        ''' "a&amp;b.jpg" wuerde ohne sie der zweite Befehl b.jpg.</summary>
+        Private Shared Sub RunThroughCommandInterpreter(info As ProcessStartInfo)
+            Dim script = FindBatchFile(info.FileName.Trim().Trim(""""c))
+            If script Is Nothing Then Throw New FileNotFoundException("Stapeldatei nicht gefunden", info.FileName)
+            info.Arguments = BuildBatchArguments(script, info.ArgumentList)
+            info.ArgumentList.Clear()
+            info.FileName = IO.Path.Combine(Environment.SystemDirectory, "cmd.exe")
+        End Sub
+
+        ''' <summary>Die Stapeldatei, wo Windows sie sucht: ein Pfad vom aktuellen Ordner aus, ein
+        ''' blosser Name im Ordner der Anwendung, im aktuellen und im Suchpfad. Nothing, wenn es sie nicht
+        ''' gibt: cmd.exe selbst startete trotzdem, und der Fehler bliebe eine Zeile, die niemand
+        ''' sieht.</summary>
+        Private Shared Function FindBatchFile(program As String) As String
+            If program.IndexOfAny({"\"c, "/"c, ":"c}) >= 0 Then
+                Dim full = IO.Path.GetFullPath(program)
+                Return If(File.Exists(full), full, Nothing)
+            End If
+            Dim folders = {AppContext.BaseDirectory, Environment.CurrentDirectory}.
+                Concat(If(Environment.GetEnvironmentVariable("PATH"), "").Split(IO.Path.PathSeparator).Select(Function(f) f.Trim(""""c)))
+            Return folders.Where(Function(f) f.Length > 0).Select(Function(f) IO.Path.Combine(f, program)).FirstOrDefault(AddressOf File.Exists)
+        End Function
+
+        ''' <summary>Die Zeile hinter cmd.exe fuer eine Stapeldatei. Jeder Wert kommt woertlich als ein
+        ''' Wert an, welche Zeichen er auch traegt:
+        ''' <list type="bullet">
+        ''' <item>In Anfuehrungszeichen verlieren &amp; | &lt; &gt; ^ ( ) und die Trennzeichen , ; = ihre
+        ''' Bedeutung. Gequotet wird nur, was es braucht, damit ein schlichter Wert im Skript bleibt, wie
+        ''' er war.</item>
+        ''' <item>Ein % gilt auch in Anfuehrungszeichen. "%%cd:~,%" setzt ein einzelnes % und dahinter
+        ''' einen leeren Ausschnitt des aktuellen Ordners, sodass kein Name einer Variable uebrig
+        ''' bleibt; dafuer braucht es die Befehlserweiterungen (/e:ON).</item>
+        ''' <item>/v:OFF schaltet die Ersetzung ueber ! aus, /d das AutoRun aus der Registrierung.</item>
+        ''' <item>Das aeussere Paar Anfuehrungszeichen nimmt cmd.exe bei /c selbst weg.</item>
+        ''' </list>
+        ''' Ein Zeilenumbruch laesst sich nicht maskieren und wird abgelehnt; in Dateinamen gibt es ihn
+        ''' unter Windows nicht. Was das Skript mit seinen Werten anstellt, liegt ausserhalb.</summary>
+        Friend Shared Function BuildBatchArguments(script As String, arguments As IEnumerable(Of String)) As String
+            Dim line As New StringBuilder("/e:ON /v:OFF /d /c """)
+            AppendBatchValue(line, script, forceQuotes:=True)
+            For Each argument In arguments
+                line.Append(" "c)
+                AppendBatchValue(line, argument, forceQuotes:=False)
+            Next
+            Return line.Append(""""c).ToString()
+        End Function
+
+        Private Shared Sub AppendBatchValue(line As StringBuilder, value As String, forceQuotes As Boolean)
+            If value.IndexOfAny({ChrW(0), ChrW(10), ChrW(13)}) >= 0 Then Throw New ArgumentException("Zeilenumbruch im Wert fuer eine Stapeldatei")
+            ' Ein Rueckstrich am Ende verlangt sie auch: im Skript steht der Wert oft als "%~1", und
+            ' dort schuetzte er sonst das schliessende Zeichen.
+            Dim needsQuotes = forceQuotes OrElse value.Length = 0 OrElse value.EndsWith("\"c) OrElse
+                value.Any(Function(c) Char.IsControl(c) OrElse Char.IsWhiteSpace(c) OrElse
+                                      (Char.IsAscii(c) AndAlso Not Char.IsAsciiLetterOrDigit(c) AndAlso Not "#$*+-./:?@\_".Contains(c)))
+            If needsQuotes Then line.Append(""""c)
+            Dim backslashes = 0
+            For Each c In value
+                If c = "\"c Then
+                    backslashes += 1
+                Else
+                    If c = """"c Then
+                        ' Rueckstriche davor verdoppeln, das Zeichen selbst auch.
+                        line.Append("\"c, backslashes).Append(""""c)
+                    ElseIf c = "%"c Then
+                        line.Append("%%cd:~,")
+                    End If
+                    backslashes = 0
+                End If
+                line.Append(c)
+            Next
+            If needsQuotes Then line.Append("\"c, backslashes).Append(""""c)
+        End Sub
 
     End Class
 
