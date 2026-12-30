@@ -146,7 +146,9 @@ Namespace Services
                    Not IO.File.Exists(sourcePath) OrElse LibraryService.IsServerPseudoPath(sourcePath) OrElse
                    ImmichService.IsImmichTempPath(sourcePath) OrElse NextcloudService.IsNextcloudTempPath(sourcePath) Then Return
                 ' In eine neue Datei schreibt eine leere Liste nichts, dort geht also auch nichts verloren.
-                If Not PathIdentity.AreSame(sourcePath, targetPath) AndAlso LibraryService.Instance.GetTags(sourcePath).Count = 0 Then Return
+                ' Leer ist sie nur ohne KI-Woerter: die ersetzten die mitgekommenen sonst allein.
+                If Not PathIdentity.AreSame(sourcePath, targetPath) AndAlso LibraryService.Instance.GetTags(sourcePath).Count = 0 AndAlso
+                   LibraryService.Instance.GetAiTags(sourcePath).Count = 0 Then Return
                 AdoptUnreadWords(sourcePath)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Keywords.AdoptBeforeSave", ex)
@@ -172,13 +174,20 @@ Namespace Services
 
         Private Shared Sub WriteConfiguredOwn(path As String)
             Dim fields = ConfiguredFields()
-            If fields = KeywordFileFields.None Then Return
+            If fields <> KeywordFileFields.None Then ReplaceOwn(path, fields)
+        End Sub
+
+        ''' <summary>Die eigenen Stichwoerter ersetzen, was in den Feldern der Datei steht; was der
+        ''' Katalog davon noch nicht gelesen hat, uebernimmt er vorher.</summary>
+        ''' <returns>True, wenn sie danach in der Datei stehen.</returns>
+        Private Shared Function ReplaceOwn(path As String, fields As KeywordFileFields) As Boolean
             SyncLock _fileGate
                 AdoptUnreadWords(path)
-                Apply(path, path, fields, KeywordFileFields.None)
+                Dim written = Apply(path, path, fields, KeywordFileFields.None)
                 ForgetRemovedWords(path)
+                Return written
             End SyncLock
-        End Sub
+        End Function
 
         ''' <summary>Schreibt die KI-Stichwoerter nach den Schaltern und in die Felder, die schon
         ''' welche tragen. True, wenn sie danach in der Datei stehen.</summary>
@@ -190,7 +199,7 @@ Namespace Services
         ''' <summary>Der Menuebefehl "Stichwoerter in die Bilddatei schreiben": XMP und im JPEG auch
         ''' IPTC, unabhaengig von den Schaltern. True, wenn die Woerter danach in der Datei stehen.</summary>
         Public Shared Function WriteOwnNow(path As String) As Boolean
-            Return Apply(path, path, KeywordFileFields.Xmp Or KeywordFileFields.Iptc, KeywordFileFields.None)
+            Return ReplaceOwn(path, KeywordFileFields.Xmp Or KeywordFileFields.Iptc)
         End Function
 
         ''' <summary>Der Menuebefehl "KI-Stichwoerter in die Bilddatei schreiben", sonst wie
