@@ -153,7 +153,8 @@
 - **Saved edits you put off are no longer lost.** If you chose *Later* for a saved object removal, retouching or
   noise reduction, or if applying it was canceled or failed, saving over the picture deleted these steps for good. The
   editor now asks first and keeps the complete edits next to the picture as *.fpxmp.other*. Automatic saving leaves
-  such pictures alone.
+  such pictures alone. If you run such a step yourself instead, for example noise reduction, it replaces the postponed one
+  and is not applied twice later, in FerrumPix projects (.fpx) either.
 
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
