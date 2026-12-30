@@ -3026,8 +3026,17 @@ Namespace ViewModels
                 Return _dialogExportUseCrop
             End Get
             Set(value As Boolean)
+                If _dialogExportUseCrop = value Then Return
                 Me.RaiseAndSetIfChanged(_dialogExportUseCrop, value)
+                RefreshDialogExportBaseSize()
             End Set
+        End Property
+
+        ''' <summary>Das Verhaeltnis, auf das der Export zuschneidet; leer ohne Zuschnitt.</summary>
+        Private ReadOnly Property DialogExportCropInUse As String
+            Get
+                Return If(_dialogExportUseCrop, _dialogExportCropAspect, "")
+            End Get
         End Property
 
         ''' <summary>Die Verhaeltnisse des Zuschneiderahmens samt den eigenen, jedes einmal: hoch oder quer
@@ -3041,8 +3050,9 @@ Namespace ViewModels
             End Get
             Set(value As String)
                 ' Faellt der gewaehlte Eintrag aus der Liste, meldet das Auswahlfeld Nothing.
-                If String.IsNullOrEmpty(value) Then Return
+                If String.IsNullOrEmpty(value) OrElse _dialogExportCropAspect = value Then Return
                 Me.RaiseAndSetIfChanged(_dialogExportCropAspect, value)
+                If _dialogExportUseCrop Then RefreshDialogExportBaseSize()
             End Set
         End Property
 
@@ -3128,7 +3138,7 @@ Namespace ViewModels
             _dialogExportSamplePath = If(samplePath, "")
             If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(VariantKey.FileOf(samplePath)) Then
                 Try
-                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath, _dialogExportUseDenoise)
+                    Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath, _dialogExportUseDenoise, DialogExportCropInUse)
                     _dialogBatchResizeSourceWidth = size.Width
                     _dialogBatchResizeSourceHeight = size.Height
                 Catch
@@ -3273,7 +3283,7 @@ Namespace ViewModels
                                           Function(pr) String.Equals(pr.Name, DialogSelectedWatermarkPresetName, StringComparison.OrdinalIgnoreCase))),
                                       Nothing),
                 .WatermarkKeepSize = keepWatermarkSize,
-                .CropAspect = If(_dialogExportUseCrop, _dialogExportCropAspect, ""),
+                .CropAspect = DialogExportCropInUse,
                 .ResizeWidth = width,
                 .ResizeHeight = height,
                 .ResizeScalePercent = scalePercent,
@@ -3437,10 +3447,11 @@ Namespace ViewModels
 
         ''' <summary>Mit Entrauschen wird eine RAW entwickelt, ohne kommt sie je nach Einstellung aus der
         ''' eingebetteten Vorschau: die Groesse, auf die sich die Prozentwerte im Export beziehen,
-        ''' wechselt mit dem Haken.</summary>
+        ''' wechselt mit dem Haken. Ebenso mit dem Zuschnitt auf ein Seitenverhaeltnis, der vor der
+        ''' Groesse kommt.</summary>
         Private Sub RefreshDialogExportBaseSize()
             If String.IsNullOrWhiteSpace(_dialogExportSamplePath) OrElse Not File.Exists(VariantKey.FileOf(_dialogExportSamplePath)) Then Return
-            Dim size = GalleryViewModel.BatchResizeBaseSize(_dialogExportSamplePath, _dialogExportUseDenoise)
+            Dim size = GalleryViewModel.BatchResizeBaseSize(_dialogExportSamplePath, _dialogExportUseDenoise, DialogExportCropInUse)
             If size.Width = _dialogBatchResizeSourceWidth AndAlso size.Height = _dialogBatchResizeSourceHeight Then Return
             _dialogBatchResizeSourceWidth = size.Width
             _dialogBatchResizeSourceHeight = size.Height
