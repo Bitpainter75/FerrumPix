@@ -135,7 +135,8 @@
   functions and exports, to a server too, leave the picture out and name it at the end, together with pictures whose
   original is gone. Print and collage ask first, and the viewer says in the footer that it shows the picture without its
   edits. Shares and the mobile page show a note instead of the unedited picture. If you save into the picture file itself
-  in the editor, the unreadable file is kept next to it as *.fpxmp.other*.
+  in the editor, the unreadable file is kept next to it as *.fpxmp.other*. HDR, focus stacks and panoramas say so when
+  the edits of the reference shot could not be read and are missing from the result.
 
 - **Edits made elsewhere are kept when a picture file is written.** If another computer or program changed the edits of a
   picture while you were working on it, saving into the picture file or overwriting it in a batch deleted those changes.
@@ -148,7 +149,12 @@
   or saved retouching or brush strokes cannot be calculated, FerrumPix names the pictures at the end of a batch. New
   files are saved without these steps, an original that was to be overwritten stays as it is. The editor says which
   part of a saved edit could not be applied, and a FerrumPix project (.fpx) saved then offers that part again when you
-  open it. The same goes for saved noise reduction.
+  open it. The same goes for saved noise reduction. Print and collage name the pictures too. If a project still has such
+  steps open, batch functions, print and collage tell you to apply them in the editor first.
+
+- **Printing includes saved steps when you ask for it.** If you chose to include a saved object removal, retouching or
+  noise reduction, the pictures were still printed without it. Pictures whose edits cannot be read were left out, even
+  if you chose to print them anyway.
 
 - **Saved edits you put off are no longer lost.** If you chose *Later* for a saved object removal, retouching or
   noise reduction, or if applying it was canceled or failed, saving over the picture deleted these steps for good. The
