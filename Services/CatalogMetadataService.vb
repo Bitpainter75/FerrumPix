@@ -230,6 +230,15 @@ Namespace Services
 
         ' ---------------------------------------------------------------- In die Dateien
 
+        ''' <summary>"Katalogdaten in die Dateien schreiben": <see cref="WriteToFile"/> mit den Werten des
+        ''' Katalogs. Stichwoerter, die er noch nicht gelesen hat, kommen vorher hinein, statt ungesehen
+        ''' verloren zu gehen (<see cref="KeywordFileWriter.ReplaceFromCatalog"/>). Eine im Vergleich
+        ''' gewaehlte Liste geht dagegen direkt an WriteToFile: der Anwender hat beide Seiten gesehen.</summary>
+        Public Shared Function WriteCatalogToFile(imagePath As String, fields As CatalogField) As MetadataWriteResult
+            If (fields And CatalogField.Keywords) = 0 Then Return WriteToFile(imagePath, ReadCatalog(imagePath), fields)
+            Return KeywordFileWriter.ReplaceFromCatalog(imagePath, Function() WriteToFile(imagePath, ReadCatalog(imagePath), fields))
+        End Function
+
         ''' <summary>Schreibt die genannten Angaben an die Datei und ERSETZT dort die vorhandenen:
         ''' eine Bewertung 0, kein Etikett, keine Markierung und eine leere Stichwortliste entfernen
         ''' das jeweilige Feld.</summary>
