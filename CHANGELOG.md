@@ -145,6 +145,11 @@
   RAW file itself, when you choose to include saved steps. Noise reduction requested in the dialog works for these projects
   too.
 
+- **Projects keep their retouching.** With some cameras, retouching and other edits calculated into the picture were
+  missing when a FerrumPix project (.fpx) of a RAW file was opened again, and saving the project then lost them. The same
+  happened to projects with an AI-upscaled picture. Projects not saved again since show these edits once more. If such
+  edits ever do not match the original picture, FerrumPix now tells you and keeps them in the project.
+
 - **Retouching is kept when a batch denoises a RAW file.** Requesting noise reduction and including saved steps at the same
   time dropped the saved retouching.
 
