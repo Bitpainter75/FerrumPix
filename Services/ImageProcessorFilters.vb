@@ -4879,6 +4879,65 @@ Namespace Services
                 Return result
             End If
 
+            ' Rgba8888, vormultipliziert: so liegen die Ebenen der Objekte vor. Anders als der Weg
+            ' darueber rechnet dieser auf den ENTmultiplizierten Werten, mit genau der Umrechnung von
+            ' GetPixel und SetPixel (UnpremultiplyByte, PremultiplyByte), damit halb durchsichtige
+            ' Punkte gespeicherter Bearbeitungen Bit fuer Bit gleich bleiben. Gerechnet wird Zeile fuer
+            ' Zeile im Bild selbst, ohne zweites Feld in Bildgroesse. Ein Punkt aus vier Nullen bleibt
+            ' bei jeder Einstellung leer (Deckkraft 0 multipliziert jede Farbe weg) und wird
+            ' uebersprungen, bevor sein Abstand gerechnet wird. Andere Farbtypen gehen unten weiter.
+            Dim pixels = result.GetPixels()
+            If result.ColorType = SKColorType.Rgba8888 AndAlso result.AlphaType = SKAlphaType.Premul AndAlso pixels <> IntPtr.Zero Then
+                Dim width = result.Width
+                Dim rowBytes = result.RowBytes
+                Dim used = width * 4
+                Dim unpremultiply = _unpremultiplyTable.Value
+                ForEachRow(width, result.Height,
+                    Sub(y)
+                        Dim row = Buffers.ArrayPool(Of Byte).Shared.Rent(used)
+                        Try
+                            Dim rowStart = IntPtr.Add(pixels, y * rowBytes)
+                            Marshal.Copy(rowStart, row, 0, used)
+                            Dim changed = False
+                            For x = 0 To width - 1
+                                Dim o = x * 4
+                                Dim a = row(o + 3)
+                                If a = 0 AndAlso row(o) = 0 AndAlso row(o + 1) = 0 AndAlso row(o + 2) = 0 Then Continue For
+
+                                Dim dx = (x - cx) / Math.Max(1.0F, radiusX)
+                                Dim dy = (y - cy) / Math.Max(1.0F, radiusY)
+                                Dim distance = CSng(Math.Sqrt(dx * dx + dy * dy))
+                                Dim t = Clamp((distance - inner) / softness, 0, 1)
+                                If t <= 0 Then Continue For
+                                t = t * t * (3.0F - 2.0F * t)
+
+                                Dim level = CInt(a) * 256
+                                Dim r = unpremultiply(level + row(o))
+                                Dim g = unpremultiply(level + row(o + 1))
+                                Dim b = unpremultiply(level + row(o + 2))
+                                Dim mix = t * edgeAlpha / 255.0F
+                                Dim vr As Byte, vg As Byte, vb As Byte
+                                If darken Then
+                                    VignetteDarken(r, g, b, mix, style, vr, vg, vb)
+                                Else
+                                    vr = ClampToByte(r + (255 - r) * mix)
+                                    vg = ClampToByte(g + (255 - g) * mix)
+                                    vb = ClampToByte(b + (255 - b) * mix)
+                                End If
+                                row(o) = PremultiplyByte(vr, a)
+                                row(o + 1) = PremultiplyByte(vg, a)
+                                row(o + 2) = PremultiplyByte(vb, a)
+                                changed = True
+                            Next
+                            If changed Then Marshal.Copy(row, 0, rowStart, used)
+                        Finally
+                            Buffers.ArrayPool(Of Byte).Shared.Return(row)
+                        End Try
+                    End Sub)
+                result.NotifyPixelsChanged()
+                Return result
+            End If
+
             For y = 0 To result.Height - 1
                 For x = 0 To result.Width - 1
                     Dim dx = (x - cx) / Math.Max(1.0F, radiusX)

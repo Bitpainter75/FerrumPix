@@ -3687,7 +3687,7 @@ half4 main(float2 p) {
         ' ── Vignette ─────────────────────────────────────────────────────────────
 
         ''' <summary>Die Vignette (ApplyVignette). Sie rechnet auf den vormultiplizierten Bytes,
-        ''' aber nur fuer Bgra8888; andere Formate nehmen dort einen anderen Weg ueber GetPixel, und
+        ''' aber nur fuer Bgra8888; andere Formate (Objektebenen) rechnen dort auf entmultiplizierten Werten, und
         ''' den bildet der Shader nicht nach.</summary>
         Private Shared Function VignetteOnGpu(source As SKBitmap, amount As Single, transition As Single, roundness As Single,
                                               feather As Single, centerXPercent As Single, centerYPercent As Single,
