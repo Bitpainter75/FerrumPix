@@ -174,6 +174,11 @@ Namespace Services
                     Math.Abs(Adjustments.StraightenDegrees - LoadedStraightenDegrees) < 0.0001F)
         End Function
 
+        ''' <summary>Hat das Laden einer XMP diesen Zuschnitt angelegt (XmpPresetService.CropSteps)? Vor ihn
+        ''' gehoert "Ausrichten und Perspektive" einer Datei, hinter einen eigenen dagegen.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property LoadedCrop As Boolean = False
+
         ''' <summary>Felder einer neueren Fassung am Schritt selbst, neben Art und Werten (siehe
         ''' <see cref="RecipeUnknownFields"/>). Die unbekannten Felder IN den Werten des Schritts
         ''' traegt <see cref="ImageAdjustments.UnknownFields"/> der Schritt-Werte.</summary>
@@ -193,6 +198,7 @@ Namespace Services
             Return New GeometryOperation With {.Kind = Kind, .Adjustments = CloneGeometryAdjustmentsForRecipe(Kind, Adjustments),
                                                .CropStraightenDegrees = CropStraightenDegrees,
                                                .LoadedStraightenDegrees = LoadedStraightenDegrees, .LoadedPerspective = LoadedPerspective,
+                                               .LoadedCrop = LoadedCrop,
                                                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)}
         End Function
 

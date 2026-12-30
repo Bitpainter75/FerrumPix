@@ -37012,11 +37012,11 @@ Namespace ViewModels
             Dim transform = If(ImportXmpTransform AndAlso extras.HasTransform, XmpPresetService.TransformSteps(extras), Nothing)
             Dim takesCrop = ImportXmpCrop AndAlso extras.HasCrop
             If transform IsNot Nothing OrElse takesCrop Then
-                Dim replacesCrop = takesCrop AndAlso extras.HasCropLeft AndAlso extras.HasCropTop AndAlso extras.HasCropRight AndAlso extras.HasCropBottom AndAlso
+                Dim fullCrop = extras.HasCrop AndAlso extras.HasCropLeft AndAlso extras.HasCropTop AndAlso extras.HasCropRight AndAlso extras.HasCropBottom AndAlso
                                    XmpCropAfter(extras, merged, merged.GeometryOperations).Count > 0
                 Dim cropAfter As Func(Of List(Of GeometryOperation), IList(Of List(Of GeometryOperation))) = Nothing
-                If takesCrop Then cropAfter = Function(before) {XmpCropAfter(extras, merged, before), XmpCropAfter(extras, merged, before, asShown:=True)}
-                XmpPresetService.PlaceGeometry(merged.GeometryOperations, transform, cropAfter, replacesCrop)
+                If takesCrop OrElse fullCrop Then cropAfter = Function(before) {XmpCropAfter(extras, merged, before), XmpCropAfter(extras, merged, before, asShown:=True)}
+                XmpPresetService.PlaceGeometry(merged.GeometryOperations, transform, cropAfter, takesCrop, takesCrop AndAlso fullCrop)
                 ' Die oberen Felder tragen den Stand der Drehregler, und der kam vielleicht aus einem eben
                 ' entfernten Schritt. Ohne einen Schritt, den sie vertreten, haengten sie ihn neu an.
                 merged.RotationDegrees = 0

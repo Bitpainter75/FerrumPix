@@ -183,7 +183,7 @@ Namespace Services
                 If extras.HasCropRight Then crop.CropRightPercent = extras.Geometry.CropRightPercent
                 If extras.HasCropBottom Then crop.CropBottomPercent = extras.Geometry.CropBottomPercent
             End If
-            steps.Add(New GeometryOperation With {.Kind = "crop", .Adjustments = crop})
+            steps.Add(New GeometryOperation With {.Kind = "crop", .LoadedCrop = True, .Adjustments = crop})
             Return steps
         End Function
 
@@ -216,17 +216,25 @@ Namespace Services
         '''
         ''' Neues kommt an die Stelle dessen, was es ersetzt, damit spaetere Schritte dahinter bleiben und
         ''' dieselbe Datei zweimal geladen dieselben Schritte ergibt. Ersetzt es nichts, kommt es ans
-        ''' Ende, "Ausrichten und Perspektive" dabei vor den Zuschnitt derselben Datei.</summary>
+        ''' Ende. "Ausrichten und Perspektive" steht dabei immer vor dem geladenen Zuschnitt, auch wenn
+        ''' beides einzeln und in anderer Reihenfolge geladen wird: die Datei kennt nur diese Folge.
+        ''' Ein eigener Zuschnitt behaelt seinen Platz davor.</summary>
         ''' <param name="transform">Die Schritte aus <see cref="TransformSteps"/>, Nothing ohne den Haken
         ''' oder die Angabe. Leer nimmt nur weg, was ein frueheres Laden angelegt hat.</param>
         ''' <param name="cropAfter">Was der Zuschnitt der Datei hinter diesen Schritten anlegt, Nothing ohne:
         ''' zuerst, was gilt, danach fruehere Lesarten zum Wiedererkennen.</param>
+        ''' <param name="insertsCrop">Der Zuschnitt wird uebernommen; ohne dient <paramref name="cropAfter"/>
+        ''' nur dazu, einen frueher geladenen ohne Vermerk zu erkennen.</param>
         ''' <param name="replacesCrop">Der Zuschnitt ersetzt jeden vorhandenen, statt dazuzukommen.</param>
         Public Shared Sub PlaceGeometry(steps As List(Of GeometryOperation), transform As List(Of GeometryOperation),
                                         cropAfter As Func(Of List(Of GeometryOperation), IList(Of List(Of GeometryOperation))),
-                                        replacesCrop As Boolean)
+                                        insertsCrop As Boolean, replacesCrop As Boolean)
             Dim ownTurn = SplitOwnTurn(steps)
             Dim transformPlace = If(transform Is Nothing, -1, RemoveLoadedTransform(steps, transform))
+            If transform IsNot Nothing AndAlso Not insertsCrop Then
+                Dim loadedCrop = LoadedCropPlace(steps, cropAfter)
+                If loadedCrop >= 0 AndAlso (transformPlace < 0 OrElse transformPlace > loadedCrop) Then transformPlace = loadedCrop
+            End If
             If transformPlace >= 0 Then steps.InsertRange(transformPlace, transform)
             Dim cropPlace = steps.Count
             If replacesCrop Then cropPlace = RemoveCrops(steps, cropAfter)
@@ -234,14 +242,48 @@ Namespace Services
                 ' Der alte Zuschnitt stand davor, weil beides einzeln geladen wurde: jetzt gilt die Folge der Datei.
                 steps.RemoveRange(steps.IndexOf(transform(0)), transform.Count)
                 transformPlace = -1
+            ElseIf replacesCrop AndAlso transform Is Nothing Then
+                ' Ebenso, wenn die Lage frueher allein geladen wurde: sie rueckt vor den neuen Zuschnitt.
+                Dim loaded = steps.Skip(cropPlace).Where(Function(item) item IsNot Nothing AndAlso item.IsLoadedTransform()).ToList()
+                steps.RemoveAll(Function(item) loaded.Contains(item))
+                steps.InsertRange(cropPlace, loaded)
+                cropPlace += loaded.Count
             End If
             If transform IsNot Nothing AndAlso transformPlace < 0 Then
                 steps.InsertRange(cropPlace, transform)
                 cropPlace += transform.Count
             End If
-            If cropAfter IsNot Nothing Then steps.InsertRange(cropPlace, cropAfter(steps.Take(cropPlace).ToList())(0))
+            If insertsCrop Then steps.InsertRange(cropPlace, cropAfter(steps.Take(cropPlace).ToList())(0))
             If ownTurn IsNot Nothing Then JoinOwnTurn(steps, ownTurn)
         End Sub
+
+        ''' <summary>Wo der zuletzt geladene Zuschnitt beginnt, seine Begradigung eingeschlossen, auch wenn
+        ''' ihr Winkel seither geaendert ist. Ohne den Vermerk (Rezepte aus der Zeit davor) zaehlt nur
+        ''' einer, der genau das ist, was dieselbe Datei an der Stelle anlegt.</summary>
+        ''' <returns>-1, wenn es keinen gibt.</returns>
+        Private Shared Function LoadedCropPlace(steps As List(Of GeometryOperation),
+                                                cropAfter As Func(Of List(Of GeometryOperation), IList(Of List(Of GeometryOperation)))) As Integer
+            For index = steps.Count - 1 To 0 Step -1
+                If Not IsStep(steps(index), "crop") Then Continue For
+                Dim straightened = index > 0 AndAlso IsStep(steps(index - 1), "transform")
+                If steps(index).LoadedCrop Then
+                    Return If(straightened AndAlso steps(index - 1).CropStraightenDegrees <> 0, index - 1, index)
+                End If
+                If cropAfter Is Nothing Then Continue For
+                If straightened AndAlso IsUnmarkedCropStraighten(steps, index - 1, cropAfter) Then Return index - 1
+                Dim place = index
+                If cropAfter(steps.Take(index).ToList()).Any(
+                    Function(candidate) candidate.Count = 1 AndAlso SameCrop(candidate(0).Adjustments, steps(place).Adjustments)) Then Return index
+            Next
+            Return -1
+        End Function
+
+        Private Shared Function SameCrop(a As ImageAdjustments, b As ImageAdjustments) As Boolean
+            Return Math.Abs(a.CropLeftPercent - b.CropLeftPercent) < 0.01F AndAlso
+                   Math.Abs(a.CropTopPercent - b.CropTopPercent) < 0.01F AndAlso
+                   Math.Abs(a.CropRightPercent - b.CropRightPercent) < 0.01F AndAlso
+                   Math.Abs(a.CropBottomPercent - b.CropBottomPercent) < 0.01F
+        End Function
 
         ''' <summary>Loest eine Vierteldrehung oder Spiegelung aus dem Schritt, den eine XMP angelegt hat.
         ''' Der Editor fuehrt sie dort, sie kam aber erst nach dem Laden dazu und ist vom Nutzer. Danach
@@ -368,12 +410,8 @@ Namespace Services
             Dim crop = steps(index + 1).Adjustments
             For Each candidate In cropAfter(steps.Take(index).ToList())
                 If candidate.Count <> 2 Then Continue For
-                Dim c = candidate(1).Adjustments
                 If Math.Abs(candidate(0).Adjustments.StraightenDegrees - a.StraightenDegrees) < 0.001F AndAlso
-                   Math.Abs(c.CropLeftPercent - crop.CropLeftPercent) < 0.01F AndAlso
-                   Math.Abs(c.CropTopPercent - crop.CropTopPercent) < 0.01F AndAlso
-                   Math.Abs(c.CropRightPercent - crop.CropRightPercent) < 0.01F AndAlso
-                   Math.Abs(c.CropBottomPercent - crop.CropBottomPercent) < 0.01F Then Return True
+                   SameCrop(candidate(1).Adjustments, crop) Then Return True
             Next
             Return False
         End Function

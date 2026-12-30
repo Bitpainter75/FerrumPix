@@ -182,6 +182,7 @@ Namespace Services
                               o.LoadedStraightenDegrees = 0
                               o.LoadedPerspective = False
                           End Sub)
+            incomingCrop.ForEach(Sub(o) o.LoadedCrop = False)
             Dim result As New List(Of GeometryOperation)(front)
             result.AddRange(remaining)
             If transferCrop Then result.AddRange(incomingCrop)
