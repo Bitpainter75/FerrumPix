@@ -618,7 +618,8 @@ Namespace Services
                 "SelectionMaskRaster,SelectionFeatherPixels,SelectionMaskSoftBaked")
             add(DisplayFieldNoPixels,
                 "UnknownFields,LockResizeAspect,LockCanvasAspect,BaseLayerLockPosition,BaseLayerLockTransparency,RecipeCoordinateVersion," &
-                "LensTcaAuto,ForeignMasksSkipped")
+                "LensTcaAuto,ForeignMasksSkipped," &
+                "StartValueFields,ExposureOnStartValue,KelvinHasRelativeForm,SetsWhiteBalance")
             add(DisplayFieldBase,
                 "GeometryOperations,ExposureInSource,SourceFollowsRawExposure,RampBlackShareInSource," &
                 "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ContrastPivotInSource,ColorNoiseReduction,ColorNoiseModel," &

@@ -10329,9 +10329,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} on niiden kansioiden ulkopuolella, joihin FerrumPix saa kirjoittaa. Mitään ei kopioitu.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>{0} merkintää asemilla, joihin ei saada yhteyttä, säilytetään.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Asemaan ei saada yhteyttä</value>
   </data>
@@ -16036,4 +16033,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Tallenna silti</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Tallennettu muokkaus otettu käyttöön vain osittain, epäonnistui: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Tallennettu, mutta kaikki tallennetut vaiheet, kuten kohteen poisto tai retusointi, eivät ole kuvassa. Täydellinen muokkaus on vieressä nimellä {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>Tallennettu API-avain kuuluu palvelimelle {0}, eikä sitä lähetetä tähän osoitteeseen. Anna tämän palvelimen API-avain tai palaa aiempaan osoitteeseen.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Tallennettu sovellussalasana kuuluu palvelimelle {0}, eikä sitä lähetetä tähän osoitteeseen. Anna tämän palvelimen sovellussalasana tai palaa aiempaan osoitteeseen.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Pyyntö keskeytettiin: kirjautumistiedot kuuluvat toiselle palvelimelle.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} merkintää säilytetään toiveesi mukaisesti.</value></data>
 </root>

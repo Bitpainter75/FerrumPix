@@ -1185,10 +1185,10 @@ Namespace Services
                     If lying Is Nothing Then Return preview
                     Dim upright = ImageOrientationService.ApplyOrientation(lying, origin)
                     Try
-                        Using encoded = upright.Encode(SKEncodedImageFormat.Png, 100)
-                            preview.Dispose()
-                            Return New MemoryStream(encoded.ToArray())
-                        End Using
+                        Dim encoded = PngEncoder.EncodeToStream(upright, PngPurpose.Transient)
+                        If encoded Is Nothing Then Return preview
+                        preview.Dispose()
+                        Return encoded
                     Finally
                         If upright IsNot lying Then upright.Dispose()
                     End Try

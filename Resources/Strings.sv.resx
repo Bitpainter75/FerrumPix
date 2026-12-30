@@ -10329,9 +10329,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} ligger utanför de mappar som FerrumPix får skriva till. Inget kopierades.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>{0} poster på enheter som inte nås behålls.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Enheten nås inte</value>
   </data>
@@ -16036,4 +16033,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Spara ändå</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den sparade redigeringen tillämpad bara delvis, misslyckades: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Sparat, men alla sparade steg som objektborttagning eller retuschering finns inte i bilden. Den fullständiga redigeringen ligger bredvid som {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>Den sparade API-nyckeln hör till {0} och skickas inte till den här adressen. Ange API-nyckeln för den här servern eller gå tillbaka till den tidigare adressen.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Det sparade applösenordet hör till {0} och skickas inte till den här adressen. Ange applösenordet för den här servern eller gå tillbaka till den tidigare adressen.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Begäran avbröts: inloggningsuppgifterna hör till en annan server.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} poster behålls som önskat.</value></data>
 </root>

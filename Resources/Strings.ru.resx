@@ -10329,9 +10329,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} находится вне папок, в которые FerrumPix может записывать. Ничего не скопировано.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>Записи на недоступных накопителях сохранены: {0}.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Накопитель недоступен</value>
   </data>
@@ -16036,4 +16033,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Всё равно сохранить</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Сохранённая обработка применена лишь частично, не удалось: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Сохранено, но не все сохранённые шаги, такие как удаление объекта или ретушь, есть в изображении. Полная обработка лежит рядом как {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>Сохранённый ключ API относится к {0} и не отправляется на этот адрес. Укажите ключ API для этого сервера или вернитесь к прежнему адресу.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Сохранённый пароль приложения относится к {0} и не отправляется на этот адрес. Укажите пароль приложения для этого сервера или вернитесь к прежнему адресу.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Запрос отменён: учётные данные относятся к другому серверу.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>Записи сохранены по вашему выбору: {0}.</value></data>
 </root>

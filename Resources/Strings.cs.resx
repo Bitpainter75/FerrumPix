@@ -10329,9 +10329,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} leží mimo složky, do kterých smí FerrumPix zapisovat. Nic nebylo zkopírováno.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>Záznamy na nedostupných jednotkách zůstávají: {0}.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Jednotka není dostupná</value>
   </data>
@@ -16036,4 +16033,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Přesto uložit</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Uložená úprava použita jen částečně, nezdařilo se: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Uloženo, ale ne všechny uložené kroky, jako je odstranění objektu nebo retuš, jsou v obrázku. Úplná úprava leží vedle jako {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>Uložený klíč API patří k {0} a na tuto adresu se neodesílá. Zadejte prosím klíč API pro tento server, nebo se vraťte k předchozí adrese.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Uložené heslo aplikace patří k {0} a na tuto adresu se neodesílá. Zadejte prosím heslo aplikace pro tento server, nebo se vraťte k předchozí adrese.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Požadavek byl zrušen: přihlašovací údaje patří k jinému serveru.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>Záznamy ponechané podle přání: {0}.</value></data>
 </root>

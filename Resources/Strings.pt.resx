@@ -10288,9 +10288,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} está fora das pastas onde o FerrumPix pode escrever. Nada foi copiado.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>{0} entradas em unidades inacessíveis são mantidas.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Unidade inacessível</value>
   </data>
@@ -15995,4 +15992,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Salvar mesmo assim</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Edição salva aplicada apenas em parte, falhou: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Salvo, mas nem todas as etapas guardadas, como a remoção de objetos ou o retoque, estão na imagem. A edição completa está ao lado como {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>A chave de API guardada pertence a {0} e não é enviada para este endereço. Introduza a chave de API deste servidor ou volte ao endereço anterior.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>A palavra-passe de aplicação guardada pertence a {0} e não é enviada para este endereço. Introduza a palavra-passe de aplicação deste servidor ou volte ao endereço anterior.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Pedido cancelado: as credenciais pertencem a outro servidor.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} entradas são mantidas, como pretendido.</value></data>
 </root>
