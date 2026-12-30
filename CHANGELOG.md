@@ -242,6 +242,10 @@
 - **Removed rejections stay removed.** Some programs store "rejected" as a rating of -1. Removing the mark in FerrumPix
   left that rating in the file, and the picture came back as rejected.
 
+- **Cleaning the database keeps what is only out of reach.** Ratings, keywords and people of pictures in folders you have
+  no access to, or on a drive mounted in an unusual place that is not connected, were removed as if the pictures had been
+  deleted. FerrumPix now asks first. It also asks about a folder that is completely empty.
+
 - **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
   with an unedited thumbnail or without its edited mark.
 

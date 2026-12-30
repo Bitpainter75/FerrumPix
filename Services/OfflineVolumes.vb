@@ -98,12 +98,24 @@ Namespace Services
             End SyncLock
         End Sub
 
+        Private Shared _rememberedMounts As String = ""
+
+        ''' Gibt neue Einhaengeorte an den Katalog weiter, abseits des Anzeigefadens und nur, wenn sich
+        ''' die Liste geaendert hat. So kennt er ein Laufwerk auch, wenn es wieder weg ist.
+        Private Shared Sub RememberMounts(presence As VolumePresence)
+            Dim mounts = String.Join(ControlChars.Lf, presence.StorageMounts)
+            If mounts.Length = 0 OrElse String.Equals(mounts, _rememberedMounts, StringComparison.Ordinal) Then Return
+            _rememberedMounts = mounts
+            Threading.Tasks.Task.Run(Sub() LibraryService.Instance.RememberMounts(presence))
+        End Sub
+
         Private Shared Function CurrentLocked() As VolumePresence
             If _testPresence IsNot Nothing Then Return _testPresence
             Dim now = Environment.TickCount64
             If _snapshot Is Nothing OrElse now - _snapshotTicks > SnapshotLifetimeMs Then
                 _snapshot = VolumePresence.Snapshot()
                 _snapshotTicks = now
+                RememberMounts(_snapshot)
             End If
             Return _snapshot
         End Function
