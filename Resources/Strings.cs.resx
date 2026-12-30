@@ -16024,4 +16024,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>V projektu {0} úpravy započítané do obrázku (například retuš) neodpovídají původnímu obrázku a nezobrazují se. Při ukládání zůstanou v projektu zachovány.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>Soubory uložené, ale ne se všemi uloženými kroky: {0}.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>Soubory beze změny, uložené kroky se nezdařily: {0}.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Uložené kroky, například odstranění objektu nebo retuš, se nezdařily. Obrázek nebyl změněn: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Uložené kroky, například odstranění objektu nebo retuš, se nezdařily, počet obrázků: {0}. Nebyly změněny:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Uložené kroky, například odstranění objektu nebo retuš, se nezdařily. Obrázek byl uložen bez nich: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Uložené kroky, například odstranění objektu nebo retuš, se nezdařily, počet obrázků: {0}. Byly uloženy bez nich:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Uložit bez uložené úpravy?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Část uložené úpravy není v obrázku. Při uložení nahradí obrázek bez této části originál. Úprava uložená vedle obrázku zůstane zachována pod jiným názvem.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Přesto uložit</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Uložená úprava použita jen částečně, nezdařilo se: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Uloženo, ale ne všechny uložené kroky, jako je odstranění objektu nebo retuš, jsou v obrázku. Úplná úprava leží vedle jako {0}.</value></data>
 </root>

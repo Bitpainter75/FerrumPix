@@ -88,7 +88,8 @@ Namespace Services
         '''
         ''' Der Aufruf sitzt im Aufbau der Ordnerliste, einmal je Datei mit Begleitdatei. Deshalb
         ''' nach Zeitstempel gemerkt, und eine Datei ohne Block wird nicht geparst: ihre
-        ''' Formatnummer steht in den ersten Zeichen.</summary>
+        ''' Formatnummer steht in den ersten Zeichen. Ein Lesefehler wird NICHT gemerkt: nach einem
+        ''' Aussetzer des Laufwerks traegt die Datei denselben Zeitstempel.</summary>
         Public Shared Function ReadVariants(rawPath As String) As IReadOnlyList(Of SidecarVariant)
             If String.IsNullOrWhiteSpace(rawPath) Then Return NoVariants
             Dim sidecar = SidecarPathFor(rawPath)
@@ -102,19 +103,25 @@ Namespace Services
             Dim cached As CachedVariantList = Nothing
             If _variantListCache.TryGetValue(sidecar, cached) AndAlso cached.StampTicks = stampTicks Then Return cached.Variants
 
-            Dim found = NoVariants
-            Try
-                If HeaderNamesVariants(sidecar) Then
-                    Dim parsed = ReadVariantSet(rawPath)
-                    If parsed IsNot Nothing AndAlso parsed.Entries.Count > 0 Then
-                        found = parsed.Entries.Select(Function(e) New SidecarVariant(e.Id, e.Name)).ToList()
-                    End If
-                End If
-            Catch
-                found = NoVariants
-            End Try
+            Dim found = ReadVariantsFresh(rawPath)
+            If found Is Nothing Then Return NoVariants
             _variantListCache(sidecar) = New CachedVariantList With {.StampTicks = stampTicks, .Variants = found}
             Return found
+        End Function
+
+        ''' <summary>Die Varianten aus der Datei selbst, am Gemerkten vorbei. Nothing, wenn sie sich
+        ''' nicht lesen laesst oder fehlt.</summary>
+        Private Shared Function ReadVariantsFresh(rawPath As String) As IReadOnlyList(Of SidecarVariant)
+            Try
+                If Not HeaderNamesVariants(SidecarPathFor(rawPath)) Then Return NoVariants
+                Dim readable = False
+                Dim parsed = ReadVariantSet(rawPath, readable)
+                If Not readable Then Return Nothing
+                If parsed Is Nothing Then Return NoVariants
+                Return parsed.Entries.Select(Function(e) New SidecarVariant(e.Id, e.Name)).ToList()
+            Catch
+                Return Nothing
+            End Try
         End Function
 
         ''' <summary>Steht in den ersten Zeichen die Formatnummer einer Datei mit Varianten? Auch die
@@ -154,7 +161,8 @@ Namespace Services
         End Function
 
         ''' <summary>Fehlt eine Variante nachweislich, deren Datei da ist? Nicht, wenn sich die
-        ''' Begleitdatei nur nicht lesen laesst: <see cref="VariantExists"/> sagt auch dann Nein.</summary>
+        ''' Begleitdatei nur nicht lesen laesst: <see cref="VariantExists"/> sagt auch dann Nein. Gefragt
+        ''' wird deshalb die Datei selbst, nicht das Gemerkte.</summary>
         Friend Shared Function VariantProvablyMissing(key As String) As Boolean
             Dim id As String = Nothing
             Dim file = VariantKey.Split(key, id)
@@ -162,8 +170,14 @@ Namespace Services
             Dim adjustments As ImageAdjustments = Nothing
             Dim developed = False
             Dim edited As Boolean? = Nothing
-            If ReadRecipeFile(file, adjustments, developed, edited) = SidecarReadResult.Unreadable Then Return False
-            Return Not VariantExists(key)
+            Select Case ReadRecipeFile(file, adjustments, developed, edited)
+                Case SidecarReadResult.Unreadable
+                    Return False
+                Case SidecarReadResult.Missing
+                    Return True
+            End Select
+            Dim found = ReadVariantsFresh(file)
+            Return found IsNot Nothing AndAlso Not found.Any(Function(v) String.Equals(v.Id, id, StringComparison.OrdinalIgnoreCase))
         End Function
 
         ''' <summary>Legt eine weitere Variante an.</summary>
@@ -496,8 +510,9 @@ Namespace Services
         End Function
 
         ''' <summary>Der Block der vorhandenen Datei. Nothing, wenn sie fehlt, nicht lesbar ist oder
-        ''' keinen traegt.</summary>
-        Private Shared Function ReadVariantSet(rawPath As String) As VariantSet
+        ''' keinen traegt; <paramref name="readable"/> sagt, ob sie sich lesen liess.</summary>
+        Private Shared Function ReadVariantSet(rawPath As String, Optional ByRef readable As Boolean = False) As VariantSet
+            readable = False
             If String.IsNullOrWhiteSpace(rawPath) Then Return Nothing
             Dim sidecar = SidecarPathFor(rawPath)
             If ProbeSidecar(sidecar) <> SidecarReadResult.Read Then Return Nothing
@@ -505,8 +520,10 @@ Namespace Services
                 Dim root = XDocument.Load(sidecar).Root
                 If root Is Nothing OrElse root.Name <> Ns + "recipe" Then Return Nothing
                 Dim variants As VariantSet = Nothing
-                Return If(TryParseVariants(root, variants), variants, Nothing)
+                readable = TryParseVariants(root, variants)
+                Return If(readable, variants, Nothing)
             Catch
+                readable = False
                 Return Nothing
             End Try
         End Function

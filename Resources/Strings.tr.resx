@@ -16028,4 +16028,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>{0} projesinde görüntüye işlenmiş düzenlemeler (örneğin rötuş) özgün görüntüyle eşleşmiyor ve gösterilmiyor. Kaydederken projede korunur.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} dosya kaydedildi, ancak kaydedilmiş adımların tümüyle değil.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} dosya değiştirilmedi, kaydedilmiş adımlar başarısız oldu.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Nesne kaldırma veya rötuş gibi kaydedilmiş adımlar başarısız oldu. Resim değiştirilmedi: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>{0} resimde nesne kaldırma veya rötuş gibi kaydedilmiş adımlar başarısız oldu. Değiştirilmediler:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Nesne kaldırma veya rötuş gibi kaydedilmiş adımlar başarısız oldu. Resim bunlar olmadan kaydedildi: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>{0} resimde nesne kaldırma veya rötuş gibi kaydedilmiş adımlar başarısız oldu. Bunlar olmadan kaydedildiler:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Kaydedilmiş düzenleme olmadan kaydedilsin mi?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Kaydedilmiş düzenlemenin bir bölümü resimde yok. Kaydettiğinizde bu bölümü içermeyen resim orijinalin yerini alır. Resmin yanındaki düzenleme başka bir adla korunur.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Yine de kaydet</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Kaydedilmiş düzenleme yalnızca kısmen uygulandı, başarısız: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Kaydedildi, ancak nesne kaldırma veya rötuş gibi kayıtlı adımların tümü görüntüde değil. Düzenlemenin tamamı yanında {0} olarak duruyor.</value></data>
 </root>

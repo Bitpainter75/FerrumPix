@@ -16024,4 +16024,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>Projektissa {0} kuvaan lasketut muokkaukset (esimerkiksi retusointi) eivät vastaa alkuperäistä kuvaa, eikä niitä näytetä. Ne säilyvät projektissa tallennettaessa.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} tiedosto(a) tallennettu, mutta ei kaikkia tallennettuja vaiheita mukana.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} tiedosto(a) ei muutettu, tallennetut vaiheet epäonnistuivat.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Tallennetut vaiheet, kuten kohteen poisto tai retusointi, epäonnistuivat. Kuvaa ei muutettu: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Tallennetut vaiheet, kuten kohteen poisto tai retusointi, epäonnistuivat {0} kuvassa. Niitä ei muutettu:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Tallennetut vaiheet, kuten kohteen poisto tai retusointi, epäonnistuivat. Kuva tallennettiin ilman niitä: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Tallennetut vaiheet, kuten kohteen poisto tai retusointi, epäonnistuivat {0} kuvassa. Kuvat tallennettiin ilman niitä:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Tallennetaanko ilman tallennettua muokkausta?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Osa tallennetusta muokkauksesta ei ole kuvassa. Tallennettaessa kuva ilman tätä osaa korvaa alkuperäisen. Kuvan vieressä oleva muokkaus säilyy toisella nimellä.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Tallenna silti</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Tallennettu muokkaus otettu käyttöön vain osittain, epäonnistui: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Tallennettu, mutta kaikki tallennetut vaiheet, kuten kohteen poisto tai retusointi, eivät ole kuvassa. Täydellinen muokkaus on vieressä nimellä {0}.</value></data>
 </root>

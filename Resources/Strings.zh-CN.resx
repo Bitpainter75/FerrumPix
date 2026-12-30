@@ -15982,4 +15982,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>项目 {0} 中已计入图像的编辑（例如修饰）与原始图像不匹配，因此不会显示。保存时它们会保留在项目中。</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>已保存 {0} 个文件，但未包含所有已保存的步骤。</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} 个文件未更改，已保存的步骤失败。</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>移除对象或修饰等已保存的步骤失败。图片未更改：{0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>{0} 张图片的移除对象或修饰等已保存的步骤失败。它们未更改：</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>移除对象或修饰等已保存的步骤失败。图片已在不含这些步骤的情况下保存：{0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>{0} 张图片的移除对象或修饰等已保存的步骤失败。它们已在不含这些步骤的情况下保存：</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>不包含已保存的编辑直接保存？</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>已保存编辑的一部分不在图片中。保存时，缺少该部分的图片将替换原图。图片旁边的编辑会以其他名称保留。</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>仍然保存</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>已保存的编辑仅部分应用，失败：{0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>已保存，但对象移除或修饰等已存储的步骤并未全部体现在图像中。完整的编辑保存在旁边，名为 {0}。</value></data>
 </root>

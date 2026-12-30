@@ -6773,13 +6773,9 @@ Namespace ViewModels
                 Dim gallery = _mainVm?.Gallery
                 If gallery Is Nothing Then Return
 
-                Dim item = FilmstripItems.FirstOrDefault(Function(i) i IsNot Nothing AndAlso
-                                                             PathIdentity.AreSame(i.FilePath, _currentImagePath))
-                If item Is Nothing Then
-                    If Not EntryExists(_currentImagePath) Then Return
-                    item = New ImageItem(_currentImagePath)
-                End If
-                If Not item.IsImage Then Return
+                ' Dasselbe Element, nach dem sich der Knopf richtet: bei einer zusaetzlichen Variante sie.
+                Dim item = StageItem()
+                If item Is Nothing OrElse Not item.IsImage Then Return
 
                 Await gallery.ResizeImageItemsAsync(New List(Of ImageItem) From {item})
 

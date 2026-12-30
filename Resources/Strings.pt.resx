@@ -15983,4 +15983,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>No projeto {0}, as edições calculadas na imagem (por exemplo, retoque) não correspondem à imagem original e não são mostradas. Ao salvar, elas são mantidas no projeto.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} arquivo(s) salvo(s), mas não com todas as etapas salvas.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} arquivo(s) não alterado(s), falha nas etapas salvas.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Falha em etapas salvas, como remoção de objeto ou retoque. A imagem não foi alterada: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Falha em etapas salvas, como remoção de objeto ou retoque, em {0} imagens. Elas não foram alteradas:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Falha em etapas salvas, como remoção de objeto ou retoque. A imagem foi salva sem elas: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Falha em etapas salvas, como remoção de objeto ou retoque, em {0} imagens. Elas foram salvas sem essas etapas:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Salvar sem a edição salva?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Uma parte da edição salva não está na imagem. Ao salvar, a imagem sem essa parte substitui o original. Uma edição ao lado da imagem é mantida com outro nome.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Salvar mesmo assim</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Edição salva aplicada apenas em parte, falhou: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Salvo, mas nem todas as etapas guardadas, como a remoção de objetos ou o retoque, estão na imagem. A edição completa está ao lado como {0}.</value></data>
 </root>

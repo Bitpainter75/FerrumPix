@@ -45,8 +45,8 @@ Namespace Services
     ''' sie freigibt, denn alle Modelle teilen sich dort dasselbe Geraet. Die Sitzungen dieser Karte
     ''' werden aus der Liste genommen und nie geschlossen; die haengende gehoert wie die Eingaben dem haengenden Faden. Der
     ''' Aufrufer bekommt eine <see cref="GpuRunTimeoutException"/> und rechnet auf dem Prozessor
-    ''' weiter. Die Laufmarke haelt der haengende Faden: wird die Anwendung beendet, waehrend er noch
-    ''' haengt, sperrt sie beim naechsten Start dieses Modell auf dieser Karte.
+    ''' weiter. Die Laufmarke haelt der haengende Faden: stuerzt die Anwendung ab, waehrend er noch
+    ''' haengt, sperrt sie beim naechsten Start dieses Modell auf dieser Karte. Das Beenden raeumt sie weg.
     '''
     ''' BEIM PROZESSENDE beginnt kein Lauf mehr (<see cref="GpuShutdownService"/>). Der Aufrufer
     ''' bekommt dieselbe Ausnahme und denselben Rueckfall, die Karte gilt aber nicht als gescheitert.</summary>
@@ -70,7 +70,91 @@ Namespace Services
         ''' Karte: gibt eine neue Probe die Karte frei, gelten die danach gebauten Sitzungen wieder.
         Private Shared ReadOnly _abandoned As New ConditionalWeakTable(Of InferenceSession, Object)()
 
-        ''' <summary>Das Modell einmal rechnen. Das Ergebnis gibt der Aufrufer frei.</summary>
+        ''' Kam ein Aufbau oder ein Lauf nicht zurueck? Dann haengt im Treiber noch ein Faden von uns.
+        Private Shared _driverHung As Boolean
+
+        ''' <summary>Ein Aufbau oder Lauf auf der Karte ist aufgegeben, sein Faden steckt noch im Treiber.</summary>
+        Friend Shared Sub NoteDriverHung()
+            Volatile.Write(_driverHung, True)
+        End Sub
+
+        ''' <summary>Beim Prozessende, nachdem <see cref="GpuShutdownService.StopAndWait"/> alles zurueckbekommen hat: die
+        ''' Sitzungen auf der Karte schliessen, auch losgelassene. Das beendet das Uebersetzen, das der Treiber nach
+        ''' dem Laden eines Modells im Hintergrund fortsetzt; ohne das stuerzt er im Abbau des Prozesses ab.
+        '''
+        ''' NIE UNTER EINER RECHNUNG: jeder Lauf ist beim Beenden angemeldet, bis der Aufrufer sein Ergebnis
+        ''' freigibt (<see cref="RunResult"/>), und ein neuer wird abgelehnt, bevor er die Sitzung anfasst. Haengt
+        ''' noch ein aufgegebener Faden im Treiber, bleibt alles offen.</summary>
+        ''' <returns>True, wenn alle innerhalb der Frist zu sind. Wirft nicht.</returns>
+        Friend Shared Function CloseSessionsAtExit(timeoutMs As Integer) As Boolean
+            Try
+                If Not GpuShutdownService.IsShuttingDown OrElse Volatile.Read(_driverHung) Then Return False
+                Dim sessions = GpuModelBlockService.AllSessions()
+                If sessions.Count = 0 Then Return True
+                Dim clock = Stopwatch.StartNew()
+                Dim closer As New Thread(
+                    Sub()
+                        For Each session In sessions
+                            Try
+                                session.Dispose()
+                            Catch
+                            End Try
+                        Next
+                    End Sub) With {.IsBackground = True, .Name = "FerrumPix GPU close"}
+                closer.Start()
+                Dim closed = closer.Join(timeoutMs)
+                DiagnosticLogService.LogAlways("GpuShutdown",
+                    $"{sessions.Count} Sitzung(en) auf der Karte {If(closed, "geschlossen", "noch nicht geschlossen")} nach {clock.ElapsedMilliseconds} ms")
+                Return closed
+            Catch
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Das Ergebnis eines Laufs auf der Karte. Es liegt im Speicher der Sitzung; bis es freigegeben ist,
+        ''' gilt der Lauf beim Beenden als unfertig.</summary>
+        Private NotInheritable Class RunResult
+            Implements IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
+
+            Private ReadOnly _values As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
+            Private ReadOnly _work As IDisposable
+
+            Public Sub New(values As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue), work As IDisposable)
+                _values = values
+                _work = work
+            End Sub
+
+            Public ReadOnly Property Count As Integer Implements IReadOnlyCollection(Of DisposableNamedOnnxValue).Count
+                Get
+                    Return _values.Count
+                End Get
+            End Property
+
+            Default Public ReadOnly Property Item(index As Integer) As DisposableNamedOnnxValue Implements IReadOnlyList(Of DisposableNamedOnnxValue).Item
+                Get
+                    Return _values(index)
+                End Get
+            End Property
+
+            Public Function GetEnumerator() As IEnumerator(Of DisposableNamedOnnxValue) Implements IEnumerable(Of DisposableNamedOnnxValue).GetEnumerator
+                Return _values.GetEnumerator()
+            End Function
+
+            Private Function GetPlainEnumerator() As Collections.IEnumerator Implements Collections.IEnumerable.GetEnumerator
+                Return _values.GetEnumerator()
+            End Function
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Try
+                    _values.Dispose()
+                Finally
+                    _work.Dispose()
+                End Try
+            End Sub
+        End Class
+
+        ''' <summary>Das Modell einmal rechnen. Das Ergebnis gibt der Aufrufer frei, mit Using: bis dahin wartet
+        ''' das Beenden.</summary>
         Public Shared Function Run(session As InferenceSession, inputs As IReadOnlyCollection(Of NamedOnnxValue)) _
                 As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
             Dim fileName As String = Nothing, deviceKey As String = Nothing
@@ -79,6 +163,21 @@ Namespace Services
             If _abandoned.TryGetValue(session, ignored) Then
                 Throw New GpuRunTimeoutException("the graphics card did not answer an earlier run of this session")
             End If
+            ' Vom Lauf bis zur Freigabe des Ergebnisses, siehe RunResult. RunWithin meldet den Lauf selbst noch
+            ' einmal an, denn ein aufgegebener meldet sich dort ab.
+            Dim entry = GpuShutdownService.TryEnter()
+            If entry Is Nothing Then Throw New GpuRunTimeoutException("the application is closing")
+            Try
+                Dim result As New RunResult(RunOnCard(session, inputs, fileName, deviceKey), entry)
+                entry = Nothing
+                Return result
+            Finally
+                entry?.Dispose()
+            End Try
+        End Function
+
+        Private Shared Function RunOnCard(session As InferenceSession, inputs As IReadOnlyCollection(Of NamedOnnxValue),
+                                          fileName As String, deviceKey As String) As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
             Dim memoryErrors = GpuMemoryBudget.MemoryErrors
             Dim result As IDisposableReadOnlyCollection(Of DisposableNamedOnnxValue)
             Try
@@ -224,7 +323,8 @@ Namespace Services
                 If Not finished Then givenUp = True
             End SyncLock
             If givenUp Then
-                ' Auf eine haengende Karte wartet auch das Beenden nicht mehr.
+                ' Auf eine haengende Karte wartet auch das Beenden nicht mehr. Erst der Vermerk, dann abmelden.
+                NoteDriverHung()
                 entry?.Dispose()
                 Dim seconds = CInt(Math.Round(timeout.TotalSeconds))
                 DiagnosticLogService.LogAlways("Grafik",

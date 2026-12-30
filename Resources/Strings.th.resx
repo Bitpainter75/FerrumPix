@@ -16028,4 +16028,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>ในโปรเจกต์ {0} การแก้ไขที่คำนวณรวมไว้ในภาพ (เช่น การรีทัช) ไม่ตรงกับภาพต้นฉบับจึงไม่แสดง เมื่อบันทึก การแก้ไขเหล่านี้จะยังคงอยู่ในโปรเจกต์</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>บันทึก {0} ไฟล์แล้ว แต่ไม่ครบทุกขั้นตอนที่บันทึกไว้</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>ไม่ได้เปลี่ยนแปลง {0} ไฟล์ ขั้นตอนที่บันทึกไว้ล้มเหลว</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>ขั้นตอนที่บันทึกไว้ เช่น การลบวัตถุหรือการรีทัช ล้มเหลว ไม่ได้เปลี่ยนแปลงภาพ: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>ขั้นตอนที่บันทึกไว้ เช่น การลบวัตถุหรือการรีทัช ล้มเหลวสำหรับ {0} ภาพ ไม่ได้เปลี่ยนแปลงภาพ:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>ขั้นตอนที่บันทึกไว้ เช่น การลบวัตถุหรือการรีทัช ล้มเหลว บันทึกภาพโดยไม่มีขั้นตอนเหล่านั้น: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>ขั้นตอนที่บันทึกไว้ เช่น การลบวัตถุหรือการรีทัช ล้มเหลวสำหรับ {0} ภาพ บันทึกโดยไม่มีขั้นตอนเหล่านั้น:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>บันทึกโดยไม่มีการแก้ไขที่บันทึกไว้หรือไม่</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>การแก้ไขที่บันทึกไว้บางส่วนไม่อยู่ในภาพ เมื่อบันทึก ภาพที่ไม่มีส่วนนั้นจะแทนที่ต้นฉบับ การแก้ไขที่อยู่ข้างภาพจะยังคงอยู่ภายใต้ชื่ออื่น</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>บันทึกต่อไป</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>ใช้การแก้ไขที่บันทึกไว้เพียงบางส่วน ล้มเหลว: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>บันทึกแล้ว แต่ขั้นตอนที่เก็บไว้บางส่วน เช่น การลบวัตถุหรือการรีทัช ไม่ได้อยู่ในภาพ การแก้ไขฉบับสมบูรณ์อยู่ข้างกันในชื่อ {0}</value></data>
 </root>

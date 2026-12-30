@@ -16028,4 +16028,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>प्रोजेक्ट {0} में चित्र में शामिल किए गए संपादन (जैसे रीटचिंग) मूल चित्र से मेल नहीं खाते और दिखाए नहीं जाते। सहेजने पर वे प्रोजेक्ट में बने रहते हैं।</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} फ़ाइल(ें) सहेजी गईं, लेकिन सभी सहेजे गए चरणों के साथ नहीं।</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} फ़ाइल(ें) नहीं बदली गईं, सहेजे गए चरण विफल रहे।</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>ऑब्जेक्ट हटाने या रीटचिंग जैसे सहेजे गए चरण विफल रहे। चित्र नहीं बदला गया: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>{0} चित्रों में ऑब्जेक्ट हटाने या रीटचिंग जैसे सहेजे गए चरण विफल रहे। वे नहीं बदले गए:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>ऑब्जेक्ट हटाने या रीटचिंग जैसे सहेजे गए चरण विफल रहे। चित्र उनके बिना सहेजा गया: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>{0} चित्रों में ऑब्जेक्ट हटाने या रीटचिंग जैसे सहेजे गए चरण विफल रहे। वे इन चरणों के बिना सहेजे गए:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>सहेजे गए संपादन के बिना सहेजें?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>सहेजे गए संपादन का एक हिस्सा चित्र में नहीं है। सहेजने पर उस हिस्से के बिना वाला चित्र मूल चित्र की जगह ले लेगा। चित्र के पास रखा संपादन दूसरे नाम से बना रहेगा।</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>फिर भी सहेजें</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>सहेजा गया संपादन केवल आंशिक रूप से लागू हुआ, विफल: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>सहेजा गया, लेकिन ऑब्जेक्ट हटाने या रीटच जैसे सभी सहेजे गए चरण चित्र में नहीं हैं। पूरा संपादन साथ में {0} के रूप में रखा है।</value></data>
 </root>

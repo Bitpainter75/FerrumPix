@@ -263,11 +263,14 @@ Namespace Services
         ''' mobile Seite, einzeln und im ZIP): nur bei einer UNBEARBEITETEN RAW (kein Vermerk
         ''' "bearbeitet", keine Variante) mit einem JPEG, PNG oder WebP gleichen Namens daneben, das
         ''' <paramref name="canUse"/> erlaubt. Sonst Nothing, und die RAW geht gerechnet unter dem
-        ''' Namen des Paares hinaus. Nothing auch, wenn sich ihre Bearbeitung nicht lesen laesst. So kommt je Paar genau EIN JPEG an, ohne Namensgleichheit.</summary>
+        ''' Namen des Paares hinaus. Nothing auch, wenn sich ihre Bearbeitung nicht lesen laesst; ein
+        ''' Partner, dessen eigene Bearbeitung nicht zu lesen ist, zaehlt nicht. So kommt je Paar genau
+        ''' EIN JPEG an, ohne Namensgleichheit.</summary>
         Friend Shared Function PairJpegFor(key As String, canUse As Func(Of String, Boolean)) As String
             If String.IsNullOrEmpty(key) OrElse VariantKey.IsVariant(key) Then Return Nothing
             If Not RawPreviewService.IsCameraRaw(key) OrElse RawSidecarService.IsEditedFile(key) Then Return Nothing
-            Dim partner = MobilePartnersOf(key).FirstOrDefault(Function(p) IsPortableImageFormat(p) AndAlso canUse(p))
+            Dim partner = MobilePartnersOf(key).FirstOrDefault(Function(p) IsPortableImageFormat(p) AndAlso canUse(p) AndAlso
+                                                                         Not RawSidecarService.HasUnreadableRecipe(p))
             If partner IsNot Nothing AndAlso RawSidecarService.HasUnreadableRecipe(key) Then Return Nothing
             Return partner
         End Function

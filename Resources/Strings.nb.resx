@@ -16024,4 +16024,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>I prosjektet {0} passer ikke redigeringene som er regnet inn i bildet (for eksempel retusjering), til originalbildet, og de vises ikke. De beholdes i prosjektet når du lagrer.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} fil(er) lagret, men ikke med alle lagrede trinn.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} fil(er) ikke endret, lagrede trinn mislyktes.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Lagrede trinn som fjerning av objekter eller retusjering mislyktes. Bildet ble ikke endret: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Lagrede trinn som fjerning av objekter eller retusjering mislyktes for {0} bilder. De ble ikke endret:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Lagrede trinn som fjerning av objekter eller retusjering mislyktes. Bildet ble lagret uten dem: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Lagrede trinn som fjerning av objekter eller retusjering mislyktes for {0} bilder. De ble lagret uten dem:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Lagre uten den lagrede redigeringen?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>En del av den lagrede redigeringen er ikke i bildet. Når du lagrer, erstatter bildet uten denne delen originalen. En redigering ved siden av bildet beholdes under et annet navn.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Lagre likevel</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den lagrede redigeringen bare delvis brukt, mislyktes: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Lagret, men ikke alle lagrede trinn som objektfjerning eller retusjering er med i bildet. Den fullstendige redigeringen ligger ved siden av som {0}.</value></data>
 </root>

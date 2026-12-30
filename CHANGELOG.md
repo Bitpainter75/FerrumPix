@@ -85,10 +85,10 @@
 
 ### Fixes
 
-- **Closing FerrumPix while it is still working.** If an AI model was loading, FerrumPix could crash on the way out,
-  and the next start then no longer used the graphics card for that model. If a batch was running, the last pictures
-  could be saved without the noise reduction you had chosen. FerrumPix now waits up to three seconds, no longer blocks
-  a model for this, and a batch only leaves finished pictures.
+- **Closing FerrumPix while it is still working.** If an AI model was loading or had just been loaded, FerrumPix
+  could crash on the way out, and the next start then no longer used the graphics card for that model. If a batch
+  was running, the last pictures could be saved without the noise reduction you had chosen. FerrumPix now waits up
+  to three seconds, no longer blocks a model for this, and a batch only leaves finished pictures.
 
 - **Even outlines around selections.** Thin outlines around round and slanted selections no longer change between thinner
   and thicker. This applies to outlines you add from now on; those in saved edits stay as they are.
@@ -141,8 +141,34 @@
   picture while you were working on it, saving into the picture file or overwriting it in a batch deleted those changes.
   They are now kept next to it as *.fpxmp.other*.
 
+- **Virtual copies stay visible after a short drive failure.** If a network drive or an external disk did not respond
+  for a moment, the virtual copies of a picture could be missing in the gallery until the next start.
+
+- **You are told when a saved object removal or retouching fails.** If the AI model for removing objects is missing,
+  or saved retouching or brush strokes cannot be calculated, FerrumPix names the pictures at the end of a batch. New
+  files are saved without these steps, an original that was to be overwritten stays as it is. The editor says which
+  part of a saved edit could not be applied.
+
+- **Saved edits you put off are no longer lost.** If you chose *Later* for a saved object removal, retouching or
+  noise reduction, or if applying it was canceled or failed, saving over the picture deleted these steps for good. The
+  editor now asks first and keeps the complete edits next to the picture as *.fpxmp.other*. Automatic saving leaves
+  such pictures alone.
+
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
+
+- **Object removal and retouching are not lost in batches.** If you resized pictures or added a watermark with *Overwrite
+  originals* and left out saved steps such as object removal or retouching, those steps were deleted. The edits are now
+  kept next to the picture as *.fpxmp.other*, and FerrumPix names the file at the end.
+
+- **Resizing in the viewer uses the version you see.** For a virtual copy, *Resize image* (CTRL+R) took the main version
+  of the picture instead.
+
+- **CTRL+Z while painting a mask for HDR or a focus stack.** Pressing it in the middle of a stroke could leave a stroke that
+  could no longer be undone. As in the editor, it now takes back the step before, and the stroke goes on.
+
+- **RAW files next to a JPEG with damaged edits can be downloaded.** On the mobile page and in shares, the RAW file
+  was left out of the download if the edits of the JPEG of the same name could not be read.
 
 - **Noise reduction always works in batch functions.** With *Develop unedited RAWs in batch runs* turned off, exporting,
   converting or applying adjustments to unedited RAW files ignored the requested noise reduction without a word. These
@@ -238,7 +264,15 @@
 
 - **HDR pictures no longer open darker than their photos.** Some RAW files, for example from the Fujifilm X-T1 or
   several phones, ask for a brighter exposure themselves. The automatic settings of HDR pictures now take this into
-  account, as the editor does. All other HDR pictures stay the same.
+  account, as the editor does.
+
+- **Dark HDR pictures open brighter.** New HDR pictures of scenes with very bright and very dark areas, such as a dim
+  room with bright windows, could open much too dark. They now open brighter, and the windows keep their detail.
+
+- **The picture no longer jumps while you drag *Exposure*.** With lowered *Highlights*, the brightness of the whole picture
+  could change abruptly at some positions of the slider. It now changes evenly. The highlights can look slightly
+  different, and with strongly lowered *Highlights*, pure white turns a little darker. This applies to new edits;
+  existing edits look the same as before.
 
 - **No more dark corners when merging phone pictures.** HDR pictures, focus stacks and panoramas from the DNG files of
   many phones came out much too dark in the corners. The correction these files carry is now applied, as in the editor.

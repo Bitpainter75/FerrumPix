@@ -15984,4 +15984,15 @@
   <data name="Im_Projekt_0_passen_die_eingerechneten_Bearbeitu_5f936df3" xml:space="preserve">
     <value>En el proyecto {0}, las ediciones calculadas en la imagen (por ejemplo, el retoque) no coinciden con la imagen original y no se muestran. Al guardar se conservan en el proyecto.</value>
   </data>
+  <data name="0_Datei_en_gespeichert_aber_nicht_mit_allen_gesp_aa8e9684" xml:space="preserve"><value>{0} archivo(s) guardado(s), pero no con todos los pasos guardados.</value></data>
+  <data name="0_Datei_en_nicht_ge_ndert_gespeicherte_Schritte__adf9f36a" xml:space="preserve"><value>{0} archivo(s) sin cambios, error en los pasos guardados.</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__13f65ed7" xml:space="preserve"><value>Error en pasos guardados como la eliminación de objetos o el retoque. La imagen no se modificó: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Error en pasos guardados como la eliminación de objetos o el retoque en {0} imágenes. No se modificaron:</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Error en pasos guardados como la eliminación de objetos o el retoque. La imagen se guardó sin ellos: {0}</value></data>
+  <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Error en pasos guardados como la eliminación de objetos o el retoque en {0} imágenes. Se guardaron sin ellos:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>¿Guardar sin la edición guardada?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Una parte de la edición guardada no está en la imagen. Al guardar, la imagen sin esa parte sustituye al original. Una edición guardada junto a la imagen se conserva con otro nombre.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Guardar de todos modos</value></data>
+  <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Edición guardada aplicada solo en parte, ha fallado: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Guardado, pero no todos los pasos guardados, como la eliminación de objetos o el retoque, están en la imagen. La edición completa está al lado como {0}.</value></data>
 </root>

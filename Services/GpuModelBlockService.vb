@@ -284,6 +284,11 @@ Namespace Services
                              Select(Function(kv) kv.Key).ToList()
         End Function
 
+        ''' <summary>Alle noch lebenden Sitzungen auf einer Karte, auch losgelassene.</summary>
+        Friend Shared Function AllSessions() As List(Of InferenceSession)
+            Return _sessions.Select(Function(kv) kv.Key).ToList()
+        End Function
+
         ''' <summary>Die Schluessel aller Karten, auf denen noch Sitzungen leben, auch losgelassene.</summary>
         <MethodImpl(MethodImplOptions.NoInlining)>
         Friend Shared Function DevicesWithSessions() As List(Of String)

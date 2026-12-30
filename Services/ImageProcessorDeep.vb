@@ -52,15 +52,18 @@ Namespace Services
             ''' vermerkt und nachgezogen) und ist ausgefallen: die Datei entstand ohne Vergroesserung.
             ''' Ein Abbruch durch den Nutzer zaehlt nicht, dabei entsteht keine Datei.
             Public Property UpscaleFailed As Boolean = False
-            ''' Welche vermerkten Hochskalierungen ausfielen: ihre Stellen in
-            ''' ImageAdjustments.BakedOperations. Nur von ApplyPendingBakedOperations gefuellt.
-            Public ReadOnly Property FailedUpscales As New List(Of Integer)()
+            ''' Welche vermerkten Vorgaenge ausfielen (Entrauschen, Objekt entfernen, Hochskalieren): ihre
+            ''' Stellen in ImageAdjustments.BakedOperations. Nur von ApplyPendingBakedOperations gefuellt.
+            Public ReadOnly Property FailedOperations As New List(Of Integer)()
+            ''' Fiel beim Nachziehen ein Objektentfernen aus oder kamen Retusche oder Pinselstriche nicht
+            ''' ins Bild? Ein Abbruch durch den Nutzer zaehlt nicht.
+            Public Property EditsFailed As Boolean = False
             ''' War ein Entrauschen mit Modell verlangt (Auftrag des Stapels oder im Rezept vermerkt und
             ''' nachgezogen) und ist ausgefallen: Modell fehlt, Speicher reicht nicht, Fehler beim Rechnen.
             ''' Kein Ausfall sind ein Bild, das die Automatik als sauber auslaesst, und ein Abbruch.
             Public Property DenoiseFailed As Boolean = False
-            ''' Das Hochskalieren oder das Entrauschen fiel aus und das Ziel war das Original: es wurde
-            ''' nichts geschrieben (ImageProcessor.ReplacesOriginal). SaveImage gibt dann False zurueck.
+            ''' Das Hochskalieren, das Entrauschen oder ein anderer vermerkter Vorgang (EditsFailed) fiel
+            ''' aus und das Ziel war das Original: es wurde nichts geschrieben (ImageProcessor.ReplacesOriginal). SaveImage gibt dann False zurueck.
             Public Property OriginalKept As Boolean = False
             ''' Woran das Speichern scheiterte. None, wenn es gelang oder der Nutzer abbrach.
             Public Property Failure As SaveFailureKind = SaveFailureKind.None
