@@ -1660,10 +1660,54 @@ Namespace Services
             Return String.Join(",", ClearableCopyKeys.Where(Function(k) keys.Contains(k)))
         End Function
 
+        ''' <summary>Haelt Lesen und Schreiben der Stichwortliste zusammen: vergibt der Anwender ein
+        ''' Wort, waehrend ein Hintergrundfaden Woerter aus der Datei uebernimmt, nimmt keiner dem
+        ''' anderen etwas weg.</summary>
+        Friend ReadOnly KeywordGate As New Object()
+
+        ''' <summary>Vergibt oder entfernt EIN Stichwort als bewusste Aenderung, ausgehend von der Liste im
+        ''' Katalog und nicht von einer angezeigten, der inzwischen aus der Datei uebernommene Woerter
+        ''' fehlen koennen. Gibt die neue Liste zurueck.</summary>
+        ''' <param name="shown">Die angezeigte Liste, fuer ein Bild ohne Stichwoerter im Katalog.</param>
+        Friend Function ChangeTag(filePath As String, tag As String, add As Boolean, shown As IEnumerable(Of String)) As List(Of String)
+            Return UpdateTags(filePath, True,
+                Function(former)
+                    Dim tags = If(former.Count > 0, former, If(shown, New List(Of String)())).ToList()
+                    Dim has = tags.Contains(tag, StringComparer.OrdinalIgnoreCase)
+                    If add AndAlso Not has Then tags.Add(tag)
+                    If Not add AndAlso has Then tags.RemoveAll(Function(t) String.Equals(t, tag, StringComparison.OrdinalIgnoreCase))
+                    Return tags
+                End Function)
+        End Function
+
         Public Sub SetTags(filePath As String, tags As IEnumerable(Of String), Optional syncToXmp As Boolean = False)
-            If Not IsCatalogWritable(filePath) Then Return
-            ' Welche Woerter der Anwender hier wegnimmt, ist nur vor dem Schreiben noch zu sehen.
-            Dim former = If(syncToXmp, GetTags(filePath), New List(Of String)())
+            UpdateTags(filePath, syncToXmp, Function(former) tags.ToList())
+        End Sub
+
+        ''' <summary>Der gemeinsame Weg jeder Aenderung: <paramref name="change"/> bekommt die Liste im
+        ''' Katalog (leer ohne <paramref name="syncToXmp"/>) und gibt die neue zurueck.</summary>
+        Private Function UpdateTags(filePath As String, syncToXmp As Boolean, change As Func(Of List(Of String), List(Of String))) As List(Of String)
+            Dim former As New List(Of String)()
+            If Not IsCatalogWritable(filePath) Then Return change(former)
+            Dim tags As List(Of String)
+            SyncLock KeywordGate
+                ' Welche Woerter der Anwender hier wegnimmt, ist nur vor dem Schreiben noch zu sehen.
+                If syncToXmp Then former = GetTags(filePath)
+                tags = change(former)
+                If syncToXmp Then KeywordFileWriter.NoteOwnChange(filePath, former, tags)
+                StoreTags(filePath, tags)
+            End SyncLock
+
+            ' Ausserhalb der Sperre: die Begleitdateien koennen auf einer langsamen Freigabe liegen.
+            SyncCatalogToFpxmp(filePath)
+            If syncToXmp Then
+                SyncCatalogToXmpSidecar(filePath, former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList())
+                KeywordFileWriter.Queue(filePath)
+            End If
+            Return tags
+        End Function
+
+        Private Sub StoreTags(filePath As String, tags As IEnumerable(Of String))
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using cmd = conn.CreateCommand()
@@ -1675,12 +1719,6 @@ Namespace Services
                     cmd.ExecuteNonQuery()
                 End Using
             End Using
-
-            SyncCatalogToFpxmp(filePath)
-            If syncToXmp Then
-                SyncCatalogToXmpSidecar(filePath, former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList())
-                KeywordFileWriter.Queue(filePath)
-            End If
         End Sub
 
         ''' <summary>Ein Stichwort aus einer fremden Quelle so, wie es in der Tags-Spalte stehen darf.
@@ -1732,27 +1770,29 @@ Namespace Services
             If incoming.Count = 0 Then Return Nothing
 
             Try
-                Dim merged = GetTags(filePath)
-                Dim added = False
-                For Each keyword In incoming
-                    If merged.Any(Function(t) String.Equals(t, keyword, StringComparison.OrdinalIgnoreCase)) Then Continue For
-                    merged.Add(keyword)
-                    added = True
-                Next
-                If Not added Then Return Nothing
+                SyncLock KeywordGate
+                    Dim merged = GetTags(filePath)
+                    Dim added = False
+                    For Each keyword In incoming
+                        If merged.Any(Function(t) String.Equals(t, keyword, StringComparison.OrdinalIgnoreCase)) Then Continue For
+                        merged.Add(keyword)
+                        added = True
+                    Next
+                    If Not added Then Return Nothing
 
-                Using conn = New SqliteConnection(_connectionString)
-                    conn.Open()
-                    Using cmd = conn.CreateCommand()
-                        cmd.CommandText =
-                            "INSERT INTO ImageMeta(FilePath,Tags) VALUES($p,$t) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET Tags=$t"
-                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
-                        cmd.Parameters.AddWithValue("$t", String.Join(",", merged))
-                        cmd.ExecuteNonQuery()
+                    Using conn = New SqliteConnection(_connectionString)
+                        conn.Open()
+                        Using cmd = conn.CreateCommand()
+                            cmd.CommandText =
+                                "INSERT INTO ImageMeta(FilePath,Tags) VALUES($p,$t) " &
+                                "ON CONFLICT(FilePath) DO UPDATE SET Tags=$t"
+                            cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                            cmd.Parameters.AddWithValue("$t", String.Join(",", merged))
+                            cmd.ExecuteNonQuery()
+                        End Using
                     End Using
-                End Using
-                Return merged
+                    Return merged
+                End SyncLock
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.ImportFileKeywords", ex)
                 Return Nothing
@@ -2242,6 +2282,14 @@ Namespace Services
                     End Using
                 End Using
             End Using
+        End Function
+
+        ''' <summary>Hat der Katalog den heutigen Stand der Datei gelesen? Dann kennt er auch jedes
+        ''' Stichwort darin.</summary>
+        Friend Function HasReadCurrentFile(filePath As String) As Boolean
+            Dim kind As MotionKind
+            Dim motionId As String = Nothing
+            Return TryGetCurrentMotion(filePath, kind, motionId)
         End Function
 
         ''' <summary>Nur die drei Stempel, an denen der Katalogindex erkennt, ob eine Datei erneut

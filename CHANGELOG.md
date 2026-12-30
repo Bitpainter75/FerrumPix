@@ -122,6 +122,10 @@
   because digiKam or another program had also stored it in a hierarchy, for example *Animals/Dog*. That entry now goes
   too; other keywords and hierarchies stay.
 
+- **Keywords another program added to a picture file are kept.** With *Write keywords into the image file*
+  (as XMP or IPTC) switched on, adding or removing a keyword, or saving the picture, could delete keywords in the file that
+  FerrumPix had not read yet. They now stay and appear in the catalog.
+
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
   as well.

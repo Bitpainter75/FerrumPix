@@ -58,7 +58,10 @@ Namespace Services
                 carrier = WritePsdMetadataCarrier(folder, sourcePath, sourceXmp, preserveMetadata)
                 ' Dieselbe Reihenfolge wie nach dem Schreiben in SaveImage.
                 ApplyCopyright(carrier, copyrightText)
-                If (parts And SavedMetadataParts.Keywords) <> 0 Then ApplyCatalogKeywords(sourcePath, carrier, noteTarget:=False)
+                If (parts And SavedMetadataParts.Keywords) <> 0 Then
+                    KeywordFileWriter.AdoptBeforeSave(sourcePath, carrier)
+                    ApplyCatalogKeywords(sourcePath, carrier, noteTarget:=False)
+                End If
                 CarryShownMetadataIntoSavedFile(sourcePath, carrier, copyrightText, parts, removeUnselected)
                 CopyExifFactsIntoXmp(carrier)
                 result.Xmp = ExtractXmpBytes(carrier)
