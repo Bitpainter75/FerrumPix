@@ -10329,9 +10329,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} ligger uden for de mapper, FerrumPix må skrive til. Intet blev kopieret.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>{0} poster på drev, der ikke kan nås, bevares.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Drevet kan ikke nås</value>
   </data>
@@ -16036,4 +16033,5 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Gem alligevel</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den gemte redigering kun delvist anvendt, mislykkedes: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Gemt, men ikke alle gemte trin som objektfjernelse eller retouchering er med i billedet. Den fuldstændige redigering ligger ved siden af som {0}.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} poster bevares som ønsket.</value></data>
 </root>

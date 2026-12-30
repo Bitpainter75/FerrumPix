@@ -10329,9 +10329,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} は FerrumPix が書き込めるフォルダーの外にあります。何もコピーしていません。</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>アクセスできないドライブ上の {0} 件の項目は残します。</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>ドライブにアクセスできません</value>
   </data>
@@ -16036,4 +16033,5 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>それでも保存</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>保存された編集を一部だけ適用しました。失敗: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>保存しましたが、オブジェクトの除去やレタッチなど、保存されている手順の一部が画像に含まれていません。完全な編集内容は {0} として横に残してあります。</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>ご希望どおり {0} 件の項目を残します。</value></data>
 </root>

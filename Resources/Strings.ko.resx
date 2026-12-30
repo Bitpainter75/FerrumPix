@@ -10333,9 +10333,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0}은(는) FerrumPix가 쓸 수 있는 폴더 밖에 있습니다. 아무것도 복사하지 않았습니다.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>접근할 수 없는 드라이브의 항목 {0}개는 유지됩니다.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>드라이브에 접근할 수 없음</value>
   </data>
@@ -16040,4 +16037,5 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>그래도 저장</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>저장된 편집을 일부만 적용했습니다. 실패: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>저장했지만 개체 제거나 리터치 같은 저장된 단계가 모두 이미지에 들어가지는 않았습니다. 전체 편집 내용은 옆에 {0}(으)로 남아 있습니다.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>선택한 대로 항목 {0}개를 유지합니다.</value></data>
 </root>

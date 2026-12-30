@@ -10329,9 +10329,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} ligger utanför de mappar som FerrumPix får skriva till. Inget kopierades.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>{0} poster på enheter som inte nås behålls.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Enheten nås inte</value>
   </data>
@@ -16036,4 +16033,5 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Spara ändå</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den sparade redigeringen tillämpad bara delvis, misslyckades: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Sparat, men alla sparade steg som objektborttagning eller retuschering finns inte i bilden. Den fullständiga redigeringen ligger bredvid som {0}.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} poster behålls som önskat.</value></data>
 </root>

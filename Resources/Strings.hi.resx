@@ -10333,9 +10333,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} उन फ़ोल्डरों के बाहर है जिनमें FerrumPix लिख सकता है। कुछ भी कॉपी नहीं हुआ।</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>पहुँच से बाहर ड्राइव पर {0} प्रविष्टियाँ बनी रहती हैं।</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>ड्राइव तक पहुँच नहीं</value>
   </data>
@@ -16040,4 +16037,5 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>फिर भी सहेजें</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>सहेजा गया संपादन केवल आंशिक रूप से लागू हुआ, विफल: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>सहेजा गया, लेकिन ऑब्जेक्ट हटाने या रीटच जैसे सभी सहेजे गए चरण चित्र में नहीं हैं। पूरा संपादन साथ में {0} के रूप में रखा है।</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} प्रविष्टियाँ आपकी इच्छा के अनुसार बनी रहती हैं।</value></data>
 </root>

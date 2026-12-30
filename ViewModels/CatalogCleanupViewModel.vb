@@ -121,8 +121,9 @@ Namespace ViewModels
                     Dim text = If(removed = 0,
                                   LocalizationService.T("Keine verwaisten Einträge gefunden."),
                                   String.Format(LocalizationService.T("{0} verwaiste Einträge entfernt."), removed))
+                    ' Ohne Grund: gefragt wird auch zu einem Ordner, der nur leer ist.
                     If kept > 0 Then
-                        text &= " " & String.Format(LocalizationService.T("{0} Einträge auf nicht erreichbaren Laufwerken bleiben stehen."), kept)
+                        text &= " " & String.Format(LocalizationService.T("{0} Einträge bleiben wie gewünscht stehen."), kept)
                     End If
                     Return text
                 End Function)

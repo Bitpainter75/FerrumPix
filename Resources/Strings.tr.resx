@@ -10333,9 +10333,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0}, FerrumPix'in yazabildiği klasörlerin dışında. Hiçbir şey kopyalanmadı.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>Erişilemeyen sürücülerdeki {0} kayıt korunuyor.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Sürücüye erişilemiyor</value>
   </data>
@@ -16040,4 +16037,5 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Yine de kaydet</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Kaydedilmiş düzenleme yalnızca kısmen uygulandı, başarısız: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Kaydedildi, ancak nesne kaldırma veya rötuş gibi kayıtlı adımların tümü görüntüde değil. Düzenlemenin tamamı yanında {0} olarak duruyor.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} kayıt istendiği gibi korunuyor.</value></data>
 </root>

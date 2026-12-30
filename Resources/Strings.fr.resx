@@ -10289,9 +10289,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} se trouve hors des dossiers dans lesquels FerrumPix peut écrire. Rien n'a été copié.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>{0} entrées sur des supports inaccessibles sont conservées.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Support inaccessible</value>
   </data>
@@ -15996,4 +15993,5 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Enregistrer quand même</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Retouche enregistrée appliquée en partie seulement, échec : {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Enregistré, mais toutes les étapes mémorisées, comme la suppression d’objet ou la retouche, ne sont pas dans l’image. La modification complète se trouve à côté sous le nom {0}.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} entrées sont conservées comme demandé.</value></data>
 </root>

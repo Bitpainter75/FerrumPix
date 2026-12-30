@@ -10329,9 +10329,6 @@
   <data name="0_liegt_au_erhalb_der_Ordner_in_die_FerrumPix_sc_116cde08" xml:space="preserve">
     <value>{0} leży poza folderami, do których FerrumPix może zapisywać. Nic nie skopiowano.</value>
   </data>
-  <data name="0_Eintr_ge_auf_nicht_erreichbaren_Laufwerken_ble_5f70fe21" xml:space="preserve">
-    <value>Wpisy na niedostępnych nośnikach zostają zachowane: {0}.</value>
-  </data>
   <data name="Laufwerk_nicht_erreichbar_f9f3d527" xml:space="preserve">
     <value>Nośnik niedostępny</value>
   </data>
@@ -16036,4 +16033,5 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Zapisz mimo to</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Zapisana obróbka zastosowana tylko częściowo, nie powiodło się: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Zapisano, ale nie wszystkie zapisane kroki, takie jak usunięcie obiektu lub retusz, są w obrazie. Pełna obróbka leży obok jako {0}.</value></data>
+  <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>Wpisy zachowane zgodnie z życzeniem: {0}.</value></data>
 </root>
