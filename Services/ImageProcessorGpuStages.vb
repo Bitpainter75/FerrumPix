@@ -3228,9 +3228,9 @@ half4 latticeAt(int which, float2 q) {
 float2 fieldPair(int which, float2 p, float spacing) {
     // Die Textur beginnt beim ersten Gitterpunkt, den das Bild braucht.
     float2 first = float2(axisStart(0.5 - origin.x, spacing), axisStart(0.5 - origin.y, spacing));
-    // Ab 512 kommt p nicht mehr genau als Mitte an, und nach dem Abziehen fiele es unter die
-    // Schwelle in axisStart; ohne Versatz bleibt die Rechnung, wie sie war.
-    if (origin.x != 0.0 || origin.y != 0.0) p = floor(p) + 0.5 - origin;
+    // Die Karte liefert p in grossen Bildern nicht genau als Mitte des Bildpunkts; unter der Schwelle
+    // in axisStart griffe er sonst zum Gitterpunkt daneben.
+    p = floor(p) + 0.5 - origin;
     float2 start = float2(axisStart(p.x, spacing), axisStart(p.y, spacing)) - first;
     float4 wx = axisWeights(p.x, spacing);
     float4 wy = axisWeights(p.y, spacing);
