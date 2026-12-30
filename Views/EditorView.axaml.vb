@@ -1431,6 +1431,11 @@ Namespace Views
             ' Kompaktmodus: die Gruppen der Anpassungen klappen einzeln auf (OnCompactGroupExpanding).
             Me.AddHandler(Expander.ExpandingEvent, AddressOf OnCompactGroupExpanding, RoutingStrategies.Bubble)
             Me.AddHandler(Expander.CollapsingEvent, AddressOf OnCompactGroupCollapsing, RoutingStrategies.Bubble)
+            ' Jede aufgeklappte Gruppe der Bearbeitungsspalte rueckt ins Bild, auch ohne Kompaktmodus.
+            Me.AddHandler(Expander.ExpandingEvent, AddressOf OnAdjustmentGroupExpanding, RoutingStrategies.Bubble)
+            Me.AddHandler(InputElement.PointerWheelChangedEvent, AddressOf StopFollowingOpenedGroup, RoutingStrategies.Tunnel, handledEventsToo:=True)
+            Me.AddHandler(InputElement.PointerPressedEvent, AddressOf StopFollowingOpenedGroup, RoutingStrategies.Tunnel, handledEventsToo:=True)
+            Me.AddHandler(InputElement.KeyDownEvent, AddressOf StopFollowingOpenedGroup, RoutingStrategies.Tunnel, handledEventsToo:=True)
             ' Der eigene Zug aus dem Filmstreifen: die Ansicht haelt den Zeigergriff, also kommen
             ' Bewegung, Griffverlust und ESC hier an.
             Me.AddHandler(InputElement.PointerMovedEvent, AddressOf OnFilmstripCustomDragMoved,
@@ -5506,7 +5511,8 @@ Namespace Views
         End Sub
 
         ''' <summary>Der Nutzer klappt im Kompaktwerkzeug eine Gruppe auf: mit automatischem
-        ''' Zuklappen gehen die anderen zu, und die neue rueckt ins Bild. Expanding und nicht
+        ''' Zuklappen gehen die anderen zu; ins Bild rueckt die neue wie in jedem Werkzeug
+        ''' (<see cref="OnAdjustmentGroupExpanding"/>). Expanding und nicht
         ''' Expanded: Expanded kommt erst spaeter ueber den Dispatcher, auch bei Aenderungen aus dem
         ''' Code, und liesse sich vom Klick nicht mehr unterscheiden.</summary>
         Private Sub OnCompactGroupExpanding(sender As Object, e As CancelRoutedEventArgs)
@@ -5522,8 +5528,72 @@ Namespace Views
             Next
             _compactOpenKey = key
             AppSettingsService.SaveEditorCompactOpenGroup(key)
-            ' Nach dem Zuklappen der anderen verschiebt sich alles; erst danach ins Bild holen.
-            Dispatcher.UIThread.Post(Sub() opened.BringIntoView(), DispatcherPriority.Background)
+        End Sub
+
+        ''' <summary>Die Gruppe, die der Nutzer gerade aufgeklappt hat und die noch waechst; Nothing,
+        ''' sobald sie steht oder er selbst weitermacht.</summary>
+        Private _followedGroup As Expander
+        Private _followedGroupSince As Long
+        Private _followedGroupQueued As Boolean
+
+        ''' <summary>So lange nach dem Aufklappen darf nachgebauter Inhalt die Spalte noch einmal ruecken.</summary>
+        Private Const FollowOpenedGroupMilliseconds As Long = 1500
+
+        ''' <summary>Der Nutzer klappt in der Bearbeitungsspalte eine Gruppe auf, mit der Maus oder der
+        ''' Tastatur: sie rueckt ganz ins Bild; ist sie dafuer zu lang, steht ihr Kopf oben. Beim Anwenden
+        ''' gemerkter Staende (<see cref="ExpanderState.IsApplying"/>) bewegt sich nichts.</summary>
+        Private Sub OnAdjustmentGroupExpanding(sender As Object, e As CancelRoutedEventArgs)
+            If ExpanderState.IsApplying OrElse e.Cancel Then Return
+            Dim opened = TryCast(e.Source, Expander)
+            Dim scroller = Me.FindControl(Of ScrollViewer)("AdjustmentsScrollViewer")
+            If opened Is Nothing OrElse scroller Is Nothing OrElse Not scroller.IsVisualAncestorOf(opened) Then Return
+            StopFollowingOpenedGroup(Nothing, Nothing)
+            _followedGroup = opened
+            _followedGroupSince = Environment.TickCount64
+            ' Mancher Inhalt entsteht erst nach dem ersten Layout, dann waechst die Gruppe noch einmal.
+            AddHandler opened.SizeChanged, AddressOf OnFollowedGroupSizeChanged
+            QueueFollowedGroupIntoView()
+        End Sub
+
+        Private Sub OnFollowedGroupSizeChanged(sender As Object, e As SizeChangedEventArgs)
+            If Environment.TickCount64 - _followedGroupSince > FollowOpenedGroupMilliseconds Then
+                StopFollowingOpenedGroup(Nothing, Nothing)
+            Else
+                QueueFollowedGroupIntoView()
+            End If
+        End Sub
+
+        ''' <summary>Erst nach dem Layout ins Bild holen: die Gruppe bekommt ihre Hoehe erst dort, und im
+        ''' Kompaktwerkzeug verschiebt das Zuklappen der anderen vorher alles.</summary>
+        Private Sub QueueFollowedGroupIntoView()
+            If _followedGroupQueued Then Return
+            _followedGroupQueued = True
+            Dispatcher.UIThread.Post(
+                Sub()
+                    _followedGroupQueued = False
+                    Dim opened = _followedGroup
+                    If opened Is Nothing Then Return
+                    Dim scroller = opened.FindAncestorOfType(Of ScrollViewer)()
+                    If Not opened.IsExpanded OrElse scroller Is Nothing OrElse Not opened.IsEffectivelyVisible Then
+                        StopFollowingOpenedGroup(Nothing, Nothing)
+                        Return
+                    End If
+                    ' Der Rahmen der Gruppe liegt um den Expander herum und gehoert dazu. Nie hoeher als
+                    ' das Sichtfeld: so steht bei einer zu langen Gruppe genau ihr Kopf oben.
+                    Dim height = Math.Min(opened.Bounds.Height + 2 * AdjustmentGroupFrame, scroller.Viewport.Height)
+                    opened.BringIntoView(New Rect(0, -AdjustmentGroupFrame, opened.Bounds.Width, height))
+                End Sub, DispatcherPriority.Background)
+        End Sub
+
+        ''' <summary>Senkrechte Polsterung von Border.adjustment-group im Thema.</summary>
+        Private Const AdjustmentGroupFrame As Double = 8
+
+        ''' <summary>Rollt, klickt, zieht oder tippt der Nutzer weiter, gehoert die Spalte ihm: die eben
+        ''' aufgeklappte Gruppe rueckt nichts mehr.</summary>
+        Private Sub StopFollowingOpenedGroup(sender As Object, e As RoutedEventArgs)
+            If _followedGroup Is Nothing Then Return
+            RemoveHandler _followedGroup.SizeChanged, AddressOf OnFollowedGroupSizeChanged
+            _followedGroup = Nothing
         End Sub
 
         ''' <summary>Klappt der Nutzer mit automatischem Zuklappen die offene Gruppe zu, ist keine

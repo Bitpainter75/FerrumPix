@@ -30,6 +30,9 @@
 - **Keywords you used last come first.** The suggestions in the keyword field start with the keywords you assigned most
   recently, followed by all others in alphabetical order. FerrumPix remembers them after a restart.
 
+- **Opened groups scroll into view.** Open a group of the editing column that sits at the lower edge, and the column
+  scrolls until you see all of it. If the group is too long for that, its header moves to the top.
+
 ### Fixes
 
 - **Previews and HDR data inside a JPEG stay easy to find for other programs.** After a rating, keywords, a title or a
