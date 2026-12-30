@@ -101,7 +101,6 @@ Namespace Services
         ''' Der Namensraum, in dem die Bildverwaltung von Windows die Bewertung in Prozent fuehrt.
         Private Shared ReadOnly MicrosoftPhotoNs As XNamespace = "http://ns.microsoft.com/photo/1.0/"
         Private Shared ReadOnly DcNs As XNamespace = "http://purl.org/dc/elements/1.1/"
-        Private Shared ReadOnly LrNs As XNamespace = "http://ns.adobe.com/lightroom/1.0/"
         Private Shared ReadOnly RdfNs As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
         Private Shared ReadOnly PhotoshopNs As XNamespace = "http://ns.adobe.com/photoshop/1.0/"
         Private Shared ReadOnly ExifNs As XNamespace = "http://ns.adobe.com/exif/1.0/"
@@ -260,7 +259,7 @@ Namespace Services
             Dim fileEdit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
                 Function(descriptions, target) ApplyToXmp(descriptions, target, fileValues, fields)
             Dim edit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
-                Function(descriptions, target) ApplyToXmp(descriptions, target, values, fields)
+                Function(descriptions, target) ApplyToXmp(descriptions, target, values, fields, KeywordXmpFields.SidecarReadFields)
             ' Die Beistelldatei bekommt mit "KI-Stichwörter in XMP schreiben" dieselbe Liste wie der
             ' Katalog-Sync, also samt KI-Wörtern.
             Dim sidecarEdit = edit
@@ -268,7 +267,7 @@ Namespace Services
             If (fields And CatalogField.Keywords) <> 0 AndAlso AppSettingsService.Load().WriteAiTagsToXmp Then
                 Dim sidecarValues = values.Clone()
                 sidecarValues.Keywords = LibraryService.Instance.GetXmpSubjectKeywords(imagePath, keywords, withAiTags:=True, aiOnlyWords:=aiOnly)
-                sidecarEdit = Function(descriptions, target) ApplyToXmp(descriptions, target, sidecarValues, fields)
+                sidecarEdit = Function(descriptions, target) ApplyToXmp(descriptions, target, sidecarValues, fields, KeywordXmpFields.SidecarReadFields)
             End If
             Dim exifRating As Integer? = If((fields And CatalogField.Rating) <> 0, CType(values.Rating, Integer?), Nothing)
             Dim modifiedBefore = IO.File.GetLastWriteTime(imagePath)
@@ -289,11 +288,14 @@ Namespace Services
 
         ''' <summary>Die Angaben in einem XMP-Dokument setzen: der alte Wert verschwindet aus ALLEN
         ''' Description-Knoten, als Attribut wie als Element, der neue kommt als Attribut bzw.
-        ''' Bag in <paramref name="target"/>. lr:hierarchicalSubject behaelt nur Pfade, deren letzte
-        ''' Stufe noch in der Liste steht; sonst kaeme ein entferntes Stichwort beim naechsten
-        ''' Einlesen ueber die Hierarchie zurueck.</summary>
+        ''' Bag in <paramref name="target"/>. Ein Stichwort, das nicht mehr in der Liste steht, geht
+        ''' auch aus den Pfaden anderer Programme (<see cref="KeywordXmpFields.RemoveDropped"/>);
+        ''' sonst kaeme es beim naechsten Einlesen ueber die Hierarchie zurueck.</summary>
+        ''' <param name="readFields">Die Stichwortfelder, die der Leser dieses Dokuments kennt; ohne
+        ''' Angabe die der Bilddatei.</param>
         Friend Shared Function ApplyToXmp(descriptions As IEnumerable(Of XElement), target As XElement,
-                                          values As CatalogValues, fields As CatalogField) As Boolean
+                                          values As CatalogValues, fields As CatalogField,
+                                          Optional readFields As IEnumerable(Of XName) = Nothing) As Boolean
             Dim all = descriptions.ToList()
             Dim changed = False
             ' Eine Bewertung -1 ist die Ablehnung eines anderen Programms. Ohne Sterne bleibt sie
@@ -345,19 +347,8 @@ Namespace Services
             End If
             If (fields And CatalogField.Keywords) <> 0 Then
                 Dim keywords = MergeKeywords(values.Keywords)
-                Dim wanted As New HashSet(Of String)(keywords, StringComparer.OrdinalIgnoreCase)
+                changed = KeywordXmpFields.RemoveDropped(all, keywords, If(readFields, KeywordXmpFields.EmbeddedReadFields)) Or changed
                 changed = RemoveEverywhere(all, DcNs + "subject") Or changed
-                For Each description In all
-                    For Each hierarchy In description.Elements(LrNs + "hierarchicalSubject").ToList()
-                        For Each item In hierarchy.Descendants(RdfNs + "li").ToList()
-                            If Not wanted.Contains(item.Value.Split("|"c).Last().Trim()) Then
-                                item.Remove()
-                                changed = True
-                            End If
-                        Next
-                        If Not hierarchy.Descendants(RdfNs + "li").Any() Then hierarchy.Remove()
-                    Next
-                Next
                 If keywords.Count > 0 Then
                     EnsurePrefix(target, "dc", DcNs)
                     Dim bag = New XElement(RdfNs + "Bag")

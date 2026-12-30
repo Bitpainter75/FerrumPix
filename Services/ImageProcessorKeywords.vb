@@ -25,7 +25,6 @@ Namespace Services
 
         Private Shared ReadOnly KeywordRdfNs As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
         Private Shared ReadOnly KeywordDcNs As XNamespace = "http://purl.org/dc/elements/1.1/"
-        Private Shared ReadOnly KeywordLrNs As XNamespace = "http://ns.adobe.com/lightroom/1.0/"
 
         ''' Kennung des XMP-Segments im JPEG, samt abschliessender Null.
         Private Shared ReadOnly JpegXmpSignature As Byte() = Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/" & ChrW(0))
@@ -123,12 +122,16 @@ Namespace Services
                 Return result
             End Function
 
-            ''' <summary>Faellt ein Eintrag aus lr:hierarchicalSubject weg? Beim Ersetzen jeder, dessen
-            ''' letzte Stufe nicht in der neuen Liste steht; sonst nur ein ausdruecklich entfernter.</summary>
-            Public Function DropsLeaf(leaf As String, wanted As HashSet(Of String)) As Boolean
-                If wanted.Contains(leaf) Then Return False
-                Return Replacement IsNot Nothing OrElse Remove.Contains(leaf, StringComparer.OrdinalIgnoreCase)
-            End Function
+            ''' <summary>Nimmt weggefallene Woerter auch aus den Feldern anderer Programme: beim
+            ''' Ersetzen, was bisher zu lesen war und nicht mehr gewuenscht ist; sonst nur die
+            ''' ausdruecklich entfernten.</summary>
+            Public Sub ApplyToOtherFields(descriptions As List(Of XElement), wanted As List(Of String))
+                If Replacement IsNot Nothing Then
+                    KeywordXmpFields.RemoveDropped(descriptions, wanted, KeywordXmpFields.EmbeddedReadFields)
+                Else
+                    KeywordXmpFields.RemoveWords(descriptions, Remove.Except(wanted, StringComparer.OrdinalIgnoreCase))
+                End If
+            End Sub
         End Class
 
         ''' <summary>Die Stichwoerter (2:25), die in einem Photoshop-Block stehen. Wirft, wenn er sich
@@ -177,9 +180,9 @@ Namespace Services
         ''' vorhandene Paket ist nicht lesbar. In beiden Faellen bleibt die Datei, wie sie ist;
         ''' <paramref name="failed"/> trennt die beiden.
         '''
-        ''' lr:hierarchicalSubject wird mitgezogen: dort bleibt nur, wessen letzte Stufe noch in
-        ''' der Liste steht. Sonst kaeme ein entferntes Stichwort beim naechsten Einlesen ueber die
-        ''' Hierarchie zurueck (LibraryService.NormalizeKeyword nimmt von dort das Blatt).</summary>
+        ''' Die Stichwortpfade anderer Programme werden mitgezogen (KeywordXmpFields): sonst kaeme ein
+        ''' entferntes Stichwort beim naechsten Einlesen ueber die Hierarchie zurueck
+        ''' (LibraryService.NormalizeKeyword nimmt von dort das Blatt).</summary>
         Private Shared Function BuildKeywordXmpPacket(packet As Byte(), change As KeywordChange,
                                                       ByRef failed As Boolean) As Byte()
             failed = False
@@ -217,17 +220,10 @@ Namespace Services
                 If attribute IsNot Nothing Then present.Add(attribute.Value)
             Next
             Dim keywordList = change.Apply(present)
-            Dim wanted As New HashSet(Of String)(keywordList, StringComparer.OrdinalIgnoreCase)
+            change.ApplyToOtherFields(descriptions, keywordList)
             For Each description In descriptions
                 description.Elements(KeywordDcNs + "subject").Remove()
                 description.Attribute(KeywordDcNs + "subject")?.Remove()
-                For Each hierarchy In description.Elements(KeywordLrNs + "hierarchicalSubject").ToList()
-                    For Each item In hierarchy.Descendants(KeywordRdfNs + "li").ToList()
-                        Dim leaf = item.Value.Split("|"c).Last().Trim()
-                        If change.DropsLeaf(leaf, wanted) Then item.Remove()
-                    Next
-                    If Not hierarchy.Descendants(KeywordRdfNs + "li").Any() Then hierarchy.Remove()
-                Next
             Next
 
             If keywordList.Count > 0 Then

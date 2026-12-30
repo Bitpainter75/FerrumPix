@@ -1662,6 +1662,8 @@ Namespace Services
 
         Public Sub SetTags(filePath As String, tags As IEnumerable(Of String), Optional syncToXmp As Boolean = False)
             If Not IsCatalogWritable(filePath) Then Return
+            ' Welche Woerter der Anwender hier wegnimmt, ist nur vor dem Schreiben noch zu sehen.
+            Dim former = If(syncToXmp, GetTags(filePath), New List(Of String)())
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using cmd = conn.CreateCommand()
@@ -1676,7 +1678,7 @@ Namespace Services
 
             SyncCatalogToFpxmp(filePath)
             If syncToXmp Then
-                SyncCatalogToXmpSidecar(filePath)
+                SyncCatalogToXmpSidecar(filePath, former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList())
                 KeywordFileWriter.Queue(filePath)
             End If
         End Sub
@@ -1852,7 +1854,9 @@ Namespace Services
         ''' bei <c>CreateXmpSidecarIfMissing</c> eine neue Datei an. .fpxmp bleibt die primäre Quelle.
         ''' Wird ausschließlich aus BEWUSSTEN Katalog-Änderungen aufgerufen (nicht aus Kopier-/Importwegen),
         ''' damit XMP nicht als Nebenwirkung entsteht.</summary>
-        Private Sub SyncCatalogToXmpSidecar(filePath As String)
+        ''' <param name="removedKeywords">Eben entfernte Stichwoerter: sie gehen auch aus den Feldern
+        ''' anderer Programme, sonst laese der naechste Lauf sie von dort wieder ein.</param>
+        Private Sub SyncCatalogToXmpSidecar(filePath As String, Optional removedKeywords As IEnumerable(Of String) = Nothing)
             If String.IsNullOrWhiteSpace(filePath) Then Return
             ' Die XMP-Beistelldatei gehoert der Datei und traegt die Angaben der Standardvariante.
             ' Die einer zusaetzlichen Variante stehen allein in der .fpxmp.
@@ -1872,7 +1876,8 @@ Namespace Services
                 Dim aiOnly As New List(Of String)()
                 Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
                 If ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
-                                                      settings.CreateXmpSidecarIfMissing, GetPickState(filePath)) Then
+                                                      settings.CreateXmpSidecarIfMissing, GetPickState(filePath),
+                                                      removedKeywords) Then
                     NoteAiXmpWords(filePath, aiOnly)
                 End If
             Catch ex As Exception

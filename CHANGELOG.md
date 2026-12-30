@@ -108,6 +108,10 @@
   *Remove metadata*, left them in fields that other programs use, for example digiKam and Windows. They are now removed
   there too; all other details stay.
 
+- **Removed keywords no longer come back.** With catalog data written to XMP files, a keyword you removed could return
+  because digiKam or another program had also stored it in a hierarchy, for example *Animals/Dog*. That entry now goes
+  too; other keywords and hierarchies stay.
+
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
   as well.
