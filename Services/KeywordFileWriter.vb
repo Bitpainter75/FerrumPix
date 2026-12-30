@@ -38,9 +38,10 @@ Namespace Services
         ''' Schreiben und Vermerken gehoeren zusammen.</summary>
         Private Shared ReadOnly _fileGate As New Object()
 
-        ''' <summary>Ein Stichwort wurde entfernt, ohne dass die Datei geschrieben wird: nur nachsehen,
-        ''' wo es noch steht (<see cref="PruneRemovedWords"/>).</summary>
-        Private Shared ReadOnly _removedCheckQueue As New PendingFileQueue("Keywords.RemovedCheck", AddressOf PruneRemovedWords)
+        ''' <summary>Ein Stichwort, Sterne, Etikett oder Markierung wurden weggenommen, ohne dass die Datei
+        ''' geschrieben wird: nur nachsehen, wo sie noch stehen (<see cref="PruneRemovedWords"/>,
+        ''' LibraryService.NoteRemovedMarks).</summary>
+        Private Shared ReadOnly _removedCheckQueue As New PendingFileQueue("Keywords.RemovedCheck", AddressOf CheckRemoved)
 
         Private Sub New()
         End Sub
@@ -79,6 +80,20 @@ Namespace Services
         Friend Shared Sub QueueRemovedCheck(filePath As String)
             If LibraryService.IsServerPseudoPath(filePath) OrElse WritesOwnInto(filePath) Then Return
             _removedCheckQueue.Add(filePath)
+        End Sub
+
+        ''' <summary>Dasselbe nach dem Wegnehmen von Sternen, Etikett oder Markierung, gleich ob die Datei
+        ''' danach geschrieben wird: das Schreiben raeumt den Vermerk wieder
+        ''' (CatalogMetadataService.WriteToFile).</summary>
+        Friend Shared Sub QueueRemovedMarksCheck(filePaths As IEnumerable(Of String))
+            For Each filePath In filePaths
+                If Not LibraryService.IsServerPseudoPath(filePath) AndAlso Not VariantKey.IsVariant(filePath) Then _removedCheckQueue.Add(filePath)
+            Next
+        End Sub
+
+        Private Shared Sub CheckRemoved(filePath As String)
+            PruneRemovedWords(filePath)
+            LibraryService.Instance.NoteRemovedMarks(filePath)
         End Sub
 
         ''' <summary>Vermerkt als entfernt (<see cref="RemovedKeywords"/>) bleibt nur, was in der
@@ -220,7 +235,10 @@ Namespace Services
         Friend Shared Sub ApplyOnSave(sourcePath As String, targetPath As String, Optional noteTarget As Boolean = True)
             If LibraryService.IsServerPseudoPath(sourcePath) Then Return
             If IsTransient(targetPath) Then noteTarget = False
-            If noteTarget AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then LibraryService.Instance.ForgetRemovedKeywords(targetPath)
+            If noteTarget AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then
+                LibraryService.Instance.ForgetRemovedKeywords(targetPath)
+                LibraryService.Instance.ForgetRemovedMarks(targetPath, KeywordSource.ImageFile)
+            End If
             If Not ImageProcessor.CanWriteKeywordsInto(targetPath) Then
                 If noteTarget Then CarryRecord(sourcePath, targetPath)
                 Return

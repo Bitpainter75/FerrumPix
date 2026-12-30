@@ -615,7 +615,8 @@ Namespace Services
             ("RatingChangedAt", "TEXT"),
             ("ColorLabelChangedAt", "TEXT"),
             ("PickStateChangedAt", "TEXT"),
-            ("RemovedKeywords", "TEXT")
+            ("RemovedKeywords", "TEXT"),
+            ("RemovedMarks", "TEXT")
         }
 
         ''' <summary>Spalten, die spaeter zur Gesichtstabelle dazugekommen sind. Bestehende
@@ -870,6 +871,7 @@ Namespace Services
                     CatalogMarkFileWriter.Queue(filePath)
                 End If
             End If
+            If localChange AndAlso rating = 0 Then KeywordFileWriter.QueueRemovedMarksCheck({filePath})
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.Rating = rating})
             Return True
         End Function
@@ -1007,6 +1009,7 @@ Namespace Services
                     Next
                 End If
             End If
+            If localChange AndAlso value.Length = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.ColorLabel = value})
         End Sub
 
@@ -1078,6 +1081,7 @@ Namespace Services
                     Next
                 End If
             End If
+            If localChange AndAlso value = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.PickState = value})
         End Sub
 
@@ -1118,6 +1122,7 @@ Namespace Services
                     CatalogMarkFileWriter.Queue(path)
                 Next
             End If
+            If rating = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.Rating = rating})
         End Sub
 
@@ -1939,6 +1944,7 @@ Namespace Services
                                                       settings.CreateXmpSidecarIfMissing, GetPickState(filePath),
                                                       removedKeywords) Then
                     NoteAiXmpWords(filePath, aiOnly)
+                    ForgetRemovedMarks(filePath, KeywordSource.Sidecar)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)

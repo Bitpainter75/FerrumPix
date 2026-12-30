@@ -9313,68 +9313,73 @@ Namespace ViewModels
                 End If
                 If taken.PickState.HasValue Then result.Pick = taken.PickState
 
-                Dim ratingSource = If(fpxmpCatalog?.Rating.HasValue, CType(Nothing, Integer?),
-                                      {sidecar?.Rating, pp3?.Rating, embeddedRating}.FirstOrDefault(Function(r) r.HasValue AndAlso r.Value > 0))
+                ' Was der Anwender weggenommen hat und eine Quelle unveraendert noch traegt, fuellt den
+                ' leeren Katalog nicht wieder (RemovedMarks).
+                Dim offer = LibraryService.Instance.OfferFileMarks(
+                    filePath, New FileMarks(embeddedRating, fields?.EmbeddedColorLabel, fields?.EmbeddedPickState), sidecar, pp3)
+
+                Dim ratingSource = If(fpxmpCatalog?.Rating.HasValue, 0,
+                                      {offer.Sidecar.Rating, offer.Foreign.Rating, offer.Embedded.Rating}.FirstOrDefault(Function(r) r > 0))
                 ' Pruefen und Schreiben in einer Anweisung (onlyIfUnrated): eine Bewertung, die der
                 ' Nutzer genau jetzt vergibt, ueberschreibt der Import sonst. Die .fpxmp bei RAW und
                 ' PSD legt dieser Weg bewusst an, er ist der Ordnerlauf der Galerie.
-                If ratingSource.HasValue AndAlso ratingSource.Value > 0 AndAlso currentRating = 0 AndAlso Not taken.Rating.HasValue AndAlso
-                   LibraryService.Instance.SetRating(filePath, ratingSource.Value, onlyIfUnrated:=True) Then
-                    result.Rating = ratingSource.Value
+                If ratingSource > 0 AndAlso currentRating = 0 AndAlso Not taken.Rating.HasValue AndAlso
+                   LibraryService.Instance.SetRating(filePath, ratingSource, onlyIfUnrated:=True) Then
+                    result.Rating = ratingSource
                 End If
 
                 If sidecar IsNot Nothing Then
                     ' Verwerfen/Behalten aus einer fremden Beistelldatei (xmpDM:good, Bewertung -1):
                     ' dieselbe Regel wie fuer Bewertung und Etikett - die .fpxmp geht vor, und gefuellt
                     ' wird nur, was im Katalog leer ist.
-                    If sidecar.PickState.HasValue AndAlso Not taken.PickState.HasValue AndAlso
+                    If offer.Sidecar.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                        (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                        LibraryService.Instance.GetPickState(filePath) = 0 Then
-                        LibraryService.Instance.SetPickStateForMany({filePath}, sidecar.PickState.Value, imported:=True)
-                        result.Pick = sidecar.PickState.Value
+                        LibraryService.Instance.SetPickStateForMany({filePath}, offer.Sidecar.PickState, imported:=True)
+                        result.Pick = offer.Sidecar.PickState
                     End If
 
                     If (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso taken.ColorLabel Is Nothing AndAlso
-                       Not String.IsNullOrEmpty(sidecar.ColorLabel) AndAlso String.IsNullOrEmpty(currentColorLabel) Then
-                        LibraryService.Instance.SetColorLabelForMany({filePath}, sidecar.ColorLabel, imported:=True)
-                        result.ColorLabel = sidecar.ColorLabel
+                       Not String.IsNullOrEmpty(offer.Sidecar.ColorLabel) AndAlso String.IsNullOrEmpty(currentColorLabel) Then
+                        LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Sidecar.ColorLabel, imported:=True)
+                        result.ColorLabel = offer.Sidecar.ColorLabel
                         result.HasColorLabel = True
                     End If
                 End If
 
                 ' Die Markierung aus dem Katalog des Referenzprogramms (ueber die .pp3-Daten), nach derselben
                 ' Regel wie die der Beistelldatei: die .fpxmp geht vor, gefuellt wird nur, was leer ist.
-                If pp3 IsNot Nothing AndAlso pp3.PickState.HasValue AndAlso Not taken.PickState.HasValue AndAlso
+                If offer.Foreign.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    LibraryService.Instance.GetPickState(filePath) = 0 Then
-                    LibraryService.Instance.SetPickStateForMany({filePath}, pp3.PickState.Value, imported:=True)
-                    result.Pick = pp3.PickState.Value
+                    LibraryService.Instance.SetPickStateForMany({filePath}, offer.Foreign.PickState, imported:=True)
+                    result.Pick = offer.Foreign.PickState
                 End If
 
                 ' Das Farbetikett aus der .pp3, wenn weder .fpxmp noch XMP eines gesetzt haben und
                 ' der Katalog keines traegt - dieselbe Regel wie oben.
-                If pp3 IsNot Nothing AndAlso Not String.IsNullOrEmpty(pp3.ColorLabel) AndAlso Not result.HasColorLabel AndAlso
+                If Not String.IsNullOrEmpty(offer.Foreign.ColorLabel) AndAlso Not result.HasColorLabel AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
                    String.IsNullOrEmpty(currentColorLabel) Then
-                    LibraryService.Instance.SetColorLabelForMany({filePath}, pp3.ColorLabel, imported:=True)
-                    result.ColorLabel = pp3.ColorLabel
+                    LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Foreign.ColorLabel, imported:=True)
+                    result.ColorLabel = offer.Foreign.ColorLabel
                     result.HasColorLabel = True
                 End If
 
                 ' Markierung und Farbetikett aus dem XMP der BILDDATEI, als letzte Quelle und nach
                 ' derselben Regel. Ein JPEG aus einem anderen Programm traegt sie oft nur dort.
-                If fields IsNot Nothing AndAlso If(fields.EmbeddedPickState, 0) <> 0 AndAlso Not taken.PickState.HasValue AndAlso
+                If offer.Embedded.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    LibraryService.Instance.GetPickState(filePath) = 0 Then
-                    LibraryService.Instance.SetPickStateForMany({filePath}, fields.EmbeddedPickState.Value, imported:=True)
-                    result.Pick = fields.EmbeddedPickState.Value
+                    LibraryService.Instance.SetPickStateForMany({filePath}, offer.Embedded.PickState, imported:=True)
+                    result.Pick = offer.Embedded.PickState
                 End If
-                If fields IsNot Nothing AndAlso Not String.IsNullOrEmpty(fields.EmbeddedColorLabel) AndAlso
+                If Not String.IsNullOrEmpty(offer.Embedded.ColorLabel) AndAlso
                    Not result.HasColorLabel AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
                    String.IsNullOrEmpty(currentColorLabel) Then
-                    LibraryService.Instance.SetColorLabelForMany({filePath}, fields.EmbeddedColorLabel, imported:=True)
-                    result.ColorLabel = fields.EmbeddedColorLabel
+                    LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Embedded.ColorLabel, imported:=True)
+                    result.ColorLabel = offer.Embedded.ColorLabel
                     result.HasColorLabel = True
                 End If
 

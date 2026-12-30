@@ -79,8 +79,8 @@ Namespace Services
         End Function
 
         ''' <summary>Fehlt die XMP-Beistelldatei oder ist sie lesbar? Gefragt nur, wenn
-        ''' <see cref="ReadSidecarKeywords"/> nichts lieferte.</summary>
-        Private Shared Function SidecarNamesNothing(filePath As String) As Boolean
+        ''' <see cref="ReadSidecarKeywords"/> oder der Leser der drei Marken nichts lieferte.</summary>
+        Friend Shared Function SidecarNamesNothing(filePath As String) As Boolean
             Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
             If String.IsNullOrEmpty(sidecarPath) Then Return True
             Try

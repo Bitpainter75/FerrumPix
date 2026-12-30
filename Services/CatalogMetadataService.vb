@@ -285,7 +285,11 @@ Namespace Services
                                                   Function() ImageProcessor.EditXmpInFile(imagePath, createsValues, fileEdit, iptc, exifRating),
                                                   sidecarEdit, createsValues, "CatalogMetadata")
             If plan IsNot Nothing Then KeywordFileWriter.NoteAfter(imagePath, plan)
-            If result.Success Then LibraryService.Instance.CarryScanStamps(imagePath, modifiedBefore)
+            If result.Success Then
+                LibraryService.Instance.CarryScanStamps(imagePath, modifiedBefore)
+                If ImageProcessor.CanWriteKeywordsInto(imagePath) Then LibraryService.Instance.ForgetRemovedMarks(imagePath, KeywordSource.ImageFile, fields)
+                LibraryService.Instance.ForgetRemovedMarks(imagePath, KeywordSource.Sidecar, fields)
+            End If
             ' dc:subject der Beistelldatei ist ersetzt: die Merkliste der eigenen KI-Wörter zieht
             ' nach (leer, wenn keine mitgingen).
             If result.Success AndAlso (fields And CatalogField.Keywords) <> 0 AndAlso
@@ -471,8 +475,18 @@ Namespace Services
                 ExifService.Invalidate(imagePath)
             End If
             If String.IsNullOrEmpty(XmpSidecarService.FindSidecar(imagePath)) Then Return True
-            Return Not String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=False,
-                edit:=Function(descriptions, target) RemoveFromXmp(descriptions, what)))
+            If String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=False,
+                edit:=Function(descriptions, target) RemoveFromXmp(descriptions, what))) Then Return False
+            LibraryService.Instance.ForgetRemovedMarks(imagePath, KeywordSource.Sidecar, MarksOf(what))
+            Return True
+        End Function
+
+        ''' <summary>Bewertung, Etikett und Markierung aus <paramref name="what"/> als Katalogfelder.</summary>
+        Private Shared Function MarksOf(what As MetadataRemovalFields) As CatalogField
+            If (what And MetadataRemovalFields.Everything) <> 0 Then Return CatalogField.All
+            Return If((what And MetadataRemovalFields.Rating) <> 0, CatalogField.Rating, CatalogField.None) Or
+                   If((what And MetadataRemovalFields.ColorLabel) <> 0, CatalogField.ColorLabel, CatalogField.None) Or
+                   If((what And MetadataRemovalFields.PickState) <> 0, CatalogField.PickState, CatalogField.None)
         End Function
 
         ''' <summary>Entfernt die genannten Angaben GEZIELT aus der Bilddatei (JPEG, PNG, WebP): aus
@@ -503,6 +517,7 @@ Namespace Services
                 End If
                 ExifService.Invalidate(imagePath)
                 KeywordFileWriter.RefreshRecord(imagePath)
+                LibraryService.Instance.ForgetRemovedMarks(imagePath, KeywordSource.ImageFile, MarksOf(what))
 
                 ' Die EXIF-Wege des JPEG melden False sowohl fuer "stand nichts drin" als auch fuer
                 ' "EXIF-Block nicht lesbar"; am Rueckgabewert laesst sich der Erfolg nicht ablesen.

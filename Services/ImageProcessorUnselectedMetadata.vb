@@ -33,16 +33,13 @@ Namespace Services
             Dim removal = MetadataRemovalFields.None
             If (parts And (SavedMetadataParts.Rating Or SavedMetadataParts.ColorLabel Or SavedMetadataParts.PickState)) = 0 Then Return removal
             Try
-                Dim removed = LibraryService.Instance.GetDeliberatelyRemovedMarks(sourcePath)
-                If removed = CatalogField.None Then Return removal
                 Dim file = ExifService.ReadExif(sourcePath)
                 If file Is Nothing Then Return removal
-                If (parts And SavedMetadataParts.Rating) <> 0 AndAlso (removed And CatalogField.Rating) <> 0 AndAlso
-                   If(file.XmpRating, 0) > 0 Then removal = removal Or MetadataRemovalFields.Rating
-                If (parts And SavedMetadataParts.ColorLabel) <> 0 AndAlso (removed And CatalogField.ColorLabel) <> 0 AndAlso
-                   Not String.IsNullOrEmpty(file.XmpColorLabel) Then removal = removal Or MetadataRemovalFields.ColorLabel
-                If (parts And SavedMetadataParts.PickState) <> 0 AndAlso (removed And CatalogField.PickState) <> 0 AndAlso
-                   If(file.XmpPickState, 0) <> 0 Then removal = removal Or MetadataRemovalFields.PickState
+                Dim removed = LibraryService.Instance.GetDeliberatelyRemovedMarks(
+                    sourcePath, New FileMarks(file.XmpRating, file.XmpColorLabel, file.XmpPickState))
+                If (parts And SavedMetadataParts.Rating) <> 0 AndAlso (removed And CatalogField.Rating) <> 0 Then removal = removal Or MetadataRemovalFields.Rating
+                If (parts And SavedMetadataParts.ColorLabel) <> 0 AndAlso (removed And CatalogField.ColorLabel) <> 0 Then removal = removal Or MetadataRemovalFields.ColorLabel
+                If (parts And SavedMetadataParts.PickState) <> 0 AndAlso (removed And CatalogField.PickState) <> 0 Then removal = removal Or MetadataRemovalFields.PickState
             Catch ex As Exception
                 DiagnosticLogService.LogException("Save.RemovedMarks", ex)
             End Try

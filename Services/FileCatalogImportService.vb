@@ -69,36 +69,41 @@ Namespace Services
                 Dim taken = If(String.IsNullOrEmpty(sidecarPath), New XmpMarksTaken(),
                                library.ReconcileXmpMarks(filePath, sidecarPath, sidecar, writeOwnSidecar:=False,
                                                          ownSidecarCatalog:=fpxmpCatalog))
-                If sidecar IsNot Nothing AndAlso sidecar.PickState.HasValue AndAlso Not taken.PickState.HasValue AndAlso
-                   (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-                   library.GetPickState(filePath) = 0 Then
-                    library.SetPickStateForMany({filePath}, sidecar.PickState.Value, catalogOnly:=True)
-                End If
 
                 ' Die .pp3 eines fremden Entwicklers, nur mit eingeschalteter Einstellung (sonst
                 ' Nothing). Ihre Stichwoerter gehen in denselben Import; darin steckt auch, was ein
                 ' eingestellter Katalog des Referenzprogramms zum Foto sagt, samt Markierung.
                 Dim pp3 = Pp3SidecarService.Read(filePath)
+
+                ' Was der Anwender weggenommen hat und eine Quelle unveraendert noch traegt, fuellt den
+                ' leeren Katalog nicht wieder (RemovedMarks).
+                Dim offer = library.OfferFileMarks(filePath, New FileMarks(embeddedRating, embeddedColorLabel, embeddedPickState), sidecar, pp3)
+
+                If offer.Sidecar.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
+                   (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
+                   library.GetPickState(filePath) = 0 Then
+                    library.SetPickStateForMany({filePath}, offer.Sidecar.PickState, catalogOnly:=True)
+                End If
                 Dim importedTags = KeywordImportService.Import(filePath, embeddedKeywords, sidecar?.Keywords, pp3)
                 If importedTags IsNot Nothing AndAlso Not forCatalogIndex Then
                     library.NotifyTagsImported(filePath, importedTags)
                 End If
-                If pp3 IsNot Nothing AndAlso pp3.PickState.HasValue AndAlso Not taken.PickState.HasValue AndAlso
+                If offer.Foreign.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    library.GetPickState(filePath) = 0 Then
-                    library.SetPickStateForMany({filePath}, pp3.PickState.Value, catalogOnly:=True)
+                    library.SetPickStateForMany({filePath}, offer.Foreign.PickState, catalogOnly:=True)
                 End If
                 ' Zuletzt die Markierung aus der Bilddatei; hat eine der Quellen oben gefuellt, ist der
                 ' Katalog nicht mehr leer.
-                If embeddedPickState.HasValue AndAlso embeddedPickState.Value <> 0 AndAlso Not taken.PickState.HasValue AndAlso
+                If offer.Embedded.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    library.GetPickState(filePath) = 0 Then
-                    library.SetPickStateForMany({filePath}, embeddedPickState.Value, catalogOnly:=True)
+                    library.SetPickStateForMany({filePath}, offer.Embedded.PickState, catalogOnly:=True)
                 End If
 
                 ' Das Etikett: XMP-Beistelldatei vor den fremden Quellen, die .fpxmp vor allem, die
                 ' Bilddatei zuletzt.
-                Dim label = {sidecar?.ColorLabel, pp3?.ColorLabel, embeddedColorLabel}.FirstOrDefault(Function(l) Not String.IsNullOrEmpty(l))
+                Dim label = {offer.Sidecar.ColorLabel, offer.Foreign.ColorLabel, offer.Embedded.ColorLabel}.FirstOrDefault(Function(l) Not String.IsNullOrEmpty(l))
                 If Not String.IsNullOrEmpty(label) AndAlso taken.ColorLabel Is Nothing AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
                    String.IsNullOrEmpty(library.GetColorLabel(filePath)) Then
@@ -106,10 +111,10 @@ Namespace Services
                 End If
 
                 ' Die erste Quelle MIT Bewertung. Nennt die .fpxmp eine Bewertung, auch 0, entscheidet sie.
-                Dim rating = If(fpxmpCatalog?.Rating.HasValue, CType(Nothing, Integer?),
-                                {sidecar?.Rating, pp3?.Rating, embeddedRating}.FirstOrDefault(Function(r) r.HasValue AndAlso r.Value > 0))
-                If rating.HasValue AndAlso rating.Value > 0 AndAlso Not taken.Rating.HasValue AndAlso library.GetRating(filePath) = 0 Then
-                    library.SetRating(filePath, Math.Min(5, rating.Value), catalogOnly:=True, onlyIfUnrated:=True)
+                Dim rating = If(fpxmpCatalog?.Rating.HasValue, 0,
+                                {offer.Sidecar.Rating, offer.Foreign.Rating, offer.Embedded.Rating}.FirstOrDefault(Function(r) r > 0))
+                If rating > 0 AndAlso Not taken.Rating.HasValue AndAlso library.GetRating(filePath) = 0 Then
+                    library.SetRating(filePath, rating, catalogOnly:=True, onlyIfUnrated:=True)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("FileCatalogImport", ex)
