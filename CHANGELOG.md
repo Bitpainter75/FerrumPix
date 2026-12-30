@@ -87,6 +87,9 @@
 
 ### Fixes
 
+- **Even outlines around selections.** Thin outlines around round and slanted selections no longer change between thinner
+  and thicker. This applies to outlines you add from now on; those in saved edits stay as they are.
+
 - **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad
   drones could come out with corners that were too dark or slightly tinted. They now look like the pictures in the editor.
 
@@ -98,9 +101,9 @@
 - **No outdated picture after a change to the picture itself.** If you changed a part of the picture while a mask layer
   was hidden and then showed the layer again, the editor could display the picture from before the change.
 
-- **Haze and clarity on an object stay as you set them.** Their effect depended on the size of the area around the object,
-  so it could change when you painted over the object, moved it past the edge of the picture or cropped the picture.
-  Edits you have already saved keep their look.
+- **Sliders on an object stay as you set them.** Haze, clarity, blur, vignette, grain, tilt-shift and added noise depended
+  on the size of the area around the object, so the object could look different when you painted over it, moved it past
+  the edge of the picture or cropped the picture. Edits you have already saved keep their look.
 
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
@@ -294,8 +297,8 @@
   locked, the mask stays. The mask of a single object now also follows it
   correctly in a rotated, flipped or straightened picture.
 
-- **Flipping several objects at once mirrors what you see.** With several objects or a group selected, tilted objects kept
-  their angle and only changed places, and in a rotated picture they flipped along the wrong axis.
+- **Flipping objects mirrors what you see.** Tilted objects flipped along their own axis instead of the visible one, and in
+  a rotated picture horizontal and vertical were swapped. This applies to single objects, several objects and groups.
 
 - **Rotating or flipping an object is one step.** After a click on rotate or flip you had to undo twice.
 

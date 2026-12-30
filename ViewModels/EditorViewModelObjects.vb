@@ -49,6 +49,7 @@ Namespace ViewModels
                     FlipSelectionBox(horizontal:=False)
                     Return
                 End If
+                If value <> _annotationFlipV AndAlso FlipSingleObject(horizontal:=False) Then Return
                 Me.RaiseAndSetIfChanged(_annotationFlipV, value)
                 Me.RaisePropertyChanged(NameOf(AnnotationDisplayFlipVertical))
                 SyncSelectedAnnotation()

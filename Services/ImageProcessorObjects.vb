@@ -1207,10 +1207,11 @@ Namespace Services
                                                   blendModeName As String,
                                                   Optional coverage As Byte() = Nothing,
                                                   Optional adj As ImageAdjustments = Nothing)
+            If TryDrawAnnotationOnOwnLayer(canvas, annotation, renderAnnotation, rect, sourceWidth, sourceHeight,
+                                           layerWidth, layerHeight, offsetX, offsetY, blendModeName, coverage) Then Return
             Dim vx = offsetX, vy = offsetY
             Dim drawWidth = layerWidth, drawHeight = layerHeight
             Dim objectAdj As ImageAdjustments = Nothing
-            Dim imageOnLayer As Byte() = Nothing
             If HasObjectAdjustments(annotation) Then
                 objectAdj = annotation.Adjustments.ExtractPixelAdjustments()
                 ' Liest eine Anpassung die Umgebung oder das ganze Objekt, sieht sie auf einer Ebene
@@ -1219,18 +1220,20 @@ Namespace Services
                 ' Objekt, entsteht die Ebene deshalb wie im Bildrender in voller Bildgroesse;
                 ' gezeichnet wird trotzdem nur, was in den Ausschnitt faellt. Eine Gruppenebene
                 ' umschliesst ihre Mitglieder ganz und bleibt, wie sie ist.
-                Dim whole = LayerOfWholeObject(annotation, renderAnnotation, objectAdj, sourceWidth, sourceHeight,
-                                               offsetX, offsetY, layerWidth, layerHeight)
-                If Not whole.IsEmpty Then
-                    vx = whole.Left : vy = whole.Top
-                    drawWidth = whole.Width : drawHeight = whole.Height
-                    ' Median und Spitze fuer Lichter, Tiefen und Weiss zaehlen weiter nur, was im Bild liegt.
-                    imageOnLayer = ImageOnLayerMask(whole, sourceWidth, sourceHeight)
-                ElseIf ObjectAdjustmentsReadSurroundings(objectAdj) AndAlso
+                If ObjectAdjustmentsReadSurroundings(objectAdj) AndAlso
                    Not LayerContainsAnnotation(renderAnnotation, annotation, sourceWidth, sourceHeight,
                                                offsetX, offsetY, layerWidth, layerHeight) Then
                     vx = 0 : vy = 0
                     drawWidth = sourceWidth : drawHeight = sourceHeight
+                ElseIf adj Is Nothing OrElse RenderStepChainFor(adj, annotation).Count = 0 Then
+                    ' Was nur wenige Nachbarn liest (Gluehen, Struktur, Gauss), braucht am Rand des Ausschnitts
+                    ' dieselben wie im ganzen Bild: derselbe Rand wie beim Ausschnitt einer Maskenebene.
+                    ' Eine Gruppenebene ist kein Ausschnitt; mit Rand saehen gespeicherte Bilder anders aus.
+                    Dim left = Math.Min(vx, Math.Max(0, vx - MaskScopeMargin)), top = Math.Min(vy, Math.Max(0, vy - MaskScopeMargin))
+                    Dim right = Math.Max(vx + layerWidth, Math.Min(sourceWidth, vx + layerWidth + MaskScopeMargin))
+                    Dim bottom = Math.Max(vy + layerHeight, Math.Min(sourceHeight, vy + layerHeight + MaskScopeMargin))
+                    vx = left : vy = top
+                    drawWidth = right - left : drawHeight = bottom - top
                 End If
             End If
             Dim drawn = RenderAnnotationToLayer(annotation, renderAnnotation, kind, rect,
@@ -1241,14 +1244,12 @@ Namespace Services
                 ' Filter soll die vollen Objektpixel sehen und nicht den abgeschnittenen Rest -
                 ' sonst zoege die Maskenkante ihre eigene Unschaerfe ins Bild.
                 If objectAdj IsNot Nothing Then
-                    objectAdj.SourceWidthPixels = drawn.Width
-                    objectAdj.SourceHeightPixels = drawn.Height
                     ' Bezug der oertlichen Lichter und Tiefen ist das Objektrechteck, nicht die Ebene:
                     ' der Kompositor rechnet dasselbe Objekt auf einer knappen, ungedrehten Ebene
                     ' (RenderAnnotationOverlaySk) und nimmt dort dasselbe Rechteck.
-                    Dim referenceEdge = Math.Max(rect.Width, rect.Height)
-                    Using processedLayer = WithLocalToneReference(referenceEdge, Function() WithToneMeasureMask(
-                                                imageOnLayer, drawWidth, drawHeight, Function() ProcessBitmapBase(drawn, objectAdj)))
+                    Dim objectRect = rect
+                    objectRect.Offset(-vx, -vy)
+                    Using processedLayer = ProcessObjectLayer(drawn, objectAdj, objectRect, Math.Min(sourceWidth, sourceHeight), Nothing)
                         ApplyCoverageToLayer(processedLayer, vx - offsetX, vy - offsetY, coverage, layerWidth, layerHeight)
                         DrawAnnotationLayerAt(canvas, processedLayer, blendModeName, vx - offsetX, vy - offsetY)
                     End Using
@@ -1261,49 +1262,6 @@ Namespace Services
             End Try
         End Sub
 
-        ''' <summary>Hoechstens so viele Bildflaechen gross wird die Ebene eines Objekts, das ueber das Bild
-        ''' hinausreicht; ein groesseres rechnet auf dem Teil im Bild.</summary>
-        Private Const WholeObjectLayerLimit As Integer = 4
-
-        ''' <summary>Die Ebene, die ein ueber den Bildrand reichendes Objekt ganz enthaelt, dazu das Bild; leer,
-        ''' wenn das Objekt im Bild oder auf der vorhandenen Ebene liegt.
-        '''
-        ''' In der Fassung 1 der Raender (ImageAdjustments.TransparentEdgeModel) messen Dunst und Klarheit
-        ''' das Objekt selbst. Auf einer Ebene in Bildgroesse fehlte der Teil draussen: der Dunst
-        ''' aenderte sich beim Schieben ueber den Rand und beim Zuschneiden, und die Anzeige, die das
-        ''' ganze Objekt rechnet, zeigte ihn anders als der Export.
-        '''
-        ''' Nicht mit Reglern, die sich nach der Ebene selbst richten (Vignette, Tilt-Shift, Koernung,
-        ''' Rauschen, Farbflecken, Erweiterungen): sie haben ihren Bezug am Bild, und der bliebe
-        ''' sonst nicht stehen. Auch nicht mit Verzerrung, deren Ausdehnung erst das Zeichnen
-        ''' ergibt.</summary>
-        Private Shared Function LayerOfWholeObject(annotation As ImageAnnotation, renderAnnotation As ImageAnnotation,
-                                                   objectAdj As ImageAdjustments, sourceWidth As Integer, sourceHeight As Integer,
-                                                   offsetX As Integer, offsetY As Integer,
-                                                   layerWidth As Integer, layerHeight As Integer) As SKRectI
-            If Not objectAdj.UsesTransparentEdgeModel1() OrElse HasWarp(annotation) Then Return SKRectI.Empty
-            If objectAdj.Vignette <> 0 OrElse objectAdj.TiltShiftAmount > 0 OrElse objectAdj.Grain > 0 OrElse
-               objectAdj.AddNoise <> 0 OrElse objectAdj.ColorNoiseAdd > 0 OrElse
-               Not String.IsNullOrEmpty(objectAdj.ExtensionSettings) Then Return SKRectI.Empty
-            Dim extent = ComputeAnnotationDirtyRectCore(sourceWidth, sourceHeight, renderAnnotation, insideImage:=False)
-            If extent.IsEmpty Then Return SKRectI.Empty
-            If extent.Left >= 0 AndAlso extent.Top >= 0 AndAlso extent.Right <= sourceWidth AndAlso extent.Bottom <= sourceHeight Then Return SKRectI.Empty
-            If extent.Left >= offsetX AndAlso extent.Top >= offsetY AndAlso
-               extent.Right <= offsetX + layerWidth AndAlso extent.Bottom <= offsetY + layerHeight Then Return SKRectI.Empty
-            Dim whole = SKRectI.Union(extent, New SKRectI(0, 0, sourceWidth, sourceHeight))
-            If CDbl(whole.Width) * whole.Height > CDbl(WholeObjectLayerLimit) * sourceWidth * sourceHeight Then Return SKRectI.Empty
-            Return whole
-        End Function
-
-        ''' <summary>Messmaske (WithToneMeasureMask) einer Ebene, die ueber das Bild hinausreicht.</summary>
-        Private Shared Function ImageOnLayerMask(layer As SKRectI, sourceWidth As Integer, sourceHeight As Integer) As Byte()
-            Dim mask = New Byte(layer.Width * layer.Height - 1) {}
-            For y = 0 To sourceHeight - 1
-                mask.AsSpan((y - layer.Top) * layer.Width - layer.Left, sourceWidth).Fill(255)
-            Next
-            Return mask
-        End Function
-
         ''' <summary>Haengt das Ergebnis einer Objektanpassung an mehr als dem Bildpunkt selbst, also
         ''' an seiner Umgebung, an der Lage in der Ebene oder an der Statistik des ganzen Objekts?
         ''' Dieselbe Liste wie fuer den Ausschnittweg der Maskenebenen (LayerAdjustmentsAreCropSafe),
@@ -1313,7 +1271,7 @@ Namespace Services
             If objectAdj Is Nothing Then Return False
             If Not LayerAdjustmentsAreCropSafe(objectAdj) Then Return True
             ' Ein Objekt hat fast immer durchsichtige Raender, und das Auffuellen dort liest die ganze Ebene.
-            If objectAdj.UsesTransparentEdgeModel1() Then Return True
+            If objectAdj.UsesObjectFrameModel1() Then Return True
             Return objectAdj.ReadsImageStatistics()
         End Function
 

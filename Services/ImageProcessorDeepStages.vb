@@ -819,7 +819,7 @@ Namespace Services
         Private Shared Function ApplyImageBlurDeep(deep As SKBitmap, amount As Single) As SKBitmap
             Dim a = Clamp(amount, 0, 1)
             If a <= 0 Then Return Nothing
-            Dim sigma = Math.Min(deep.Width, deep.Height) * ImageBlurSigmaShare * a * a
+            Dim sigma = BlurReferenceEdge(deep.Width, deep.Height) * ImageBlurSigmaShare * a * a
             If sigma < 0.5F Then Return Nothing
             Return DeepPlanes.Load(deep)?.BlurredLikeSkia(sigma).ToBitmap()
         End Function
@@ -1167,14 +1167,15 @@ Namespace Services
             Dim strength = Clamp(amount, 0, 1)
             If strength <= 0 Then Return Nothing
             Dim w = deep.Width, h = deep.Height
-            Dim sigma = Math.Min(w, h) * TiltShiftSigmaShare * strength
+            Dim area = StageRect(w, h)
+            Dim sigma = Math.Min(area.Width, area.Height) * TiltShiftSigmaShare * strength
             If sigma < 0.5F Then Return Nothing
 
             Dim theta = Clamp(angleDegrees, -90, 90) * CSng(Math.PI) / 180.0F
             Dim nx = CSng(Math.Sin(theta)), ny = CSng(Math.Cos(theta))
-            Dim extent = Math.Max(1.0F, Math.Abs(w * nx) + Math.Abs(h * ny))
-            Dim cx = w * Clamp(centerXPercent, 0, 100) / 100.0F
-            Dim cy = h * Clamp(centerYPercent, 0, 100) / 100.0F
+            Dim extent = Math.Max(1.0F, Math.Abs(area.Width * nx) + Math.Abs(area.Height * ny))
+            Dim cx = area.Left + area.Width * Clamp(centerXPercent, 0, 100) / 100.0F
+            Dim cy = area.Top + area.Height * Clamp(centerYPercent, 0, 100) / 100.0F
             Dim half = Clamp(focus, 0, 100) / 100.0F * 0.5F
             Dim ramp = Math.Max(0.01F, Clamp(transition, 0, 100) / 100.0F * 0.5F)
 
@@ -1288,7 +1289,7 @@ Namespace Services
             If result Is Nothing Then Return Nothing
             Dim targetPixels = result.GetPixels()
             Dim premul = deep.AlphaType = SKAlphaType.Premul
-            Dim plan = GrainFilmPlanFor(w, h, amount, sizeAmount, freqAmount, colorAmount)
+            Dim plan = GrainFilmPlanOfStage(w, h, amount, sizeAmount, freqAmount, colorAmount)
             Dim amplitude = CSng(plan.Amplitude)
             ' Die Felder kommen zeilenweise aus den Baendern; jede Zeile liest und schreibt nur sich.
             ForEachGrainFilmRow(w, h, plan,
@@ -1412,11 +1413,12 @@ Namespace Services
             Dim sourcePixels = deep.GetPixels()
             If strength <= 0 OrElse sourcePixels = IntPtr.Zero Then Return Nothing
 
-            Dim cx = w * Clamp(centerXPercent, 0, 100) / 100.0F
-            Dim cy = h * Clamp(centerYPercent, 0, 100) / 100.0F
+            Dim area = StageRect(w, h)
+            Dim cx = area.Left + area.Width * Clamp(centerXPercent, 0, 100) / 100.0F
+            Dim cy = area.Top + area.Height * Clamp(centerYPercent, 0, 100) / 100.0F
             Dim roundedness = Clamp(roundness, -100, 100) / 100.0F
-            Dim radiusX = w * (0.52F - Math.Min(0, roundedness) * 0.18F)
-            Dim radiusY = h * (0.52F + Math.Max(0, roundedness) * 0.18F)
+            Dim radiusX = area.Width * (0.52F - Math.Min(0, roundedness) * 0.18F)
+            Dim radiusY = area.Height * (0.52F + Math.Max(0, roundedness) * 0.18F)
             Dim inner = 0.2F + Clamp(transition, 0, 100) / 100.0F * 0.55F
             Dim softness = 0.04F + Clamp(feather, 0, 100) / 100.0F * 0.42F
             Dim edgeAlpha = If(amount > 0, 255.0F, 220.0F) * strength

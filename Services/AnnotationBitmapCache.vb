@@ -138,14 +138,17 @@ Namespace Services
         ''' Schluessel: ein solches Objekt am Bildrand wird beim Ziehen neu gerechnet, weil sich mit
         ''' der Lage seine Statistik aendert. Nothing fuer alle anderen, deren Schluessel die Lage
         ''' bewusst nicht kennt.</param>
+        ''' <param name="sceneShortEdge">Kurze Kante der Szene. Sie bestimmt die Korngroesse am Objekt und
+        ''' steht nur im Schluessel, wenn es Koernung traegt.</param>
         Public Function GetOrRender(annotation As ImageAnnotation, targetWidthPixels As Integer, targetHeightPixels As Integer,
-                                    Optional measureClip As SKPoint() = Nothing) As Entry
+                                    Optional measureClip As SKPoint() = Nothing,
+                                    Optional sceneShortEdge As Integer = 0) As Entry
             If annotation Is Nothing OrElse String.IsNullOrEmpty(annotation.Id) Then Return Nothing
             If targetWidthPixels <= 0 OrElse targetHeightPixels <= 0 Then Return Nothing
             Dim kind = If(annotation.Kind, "").Trim().ToLowerInvariant()
             If kind = "brush" OrElse kind = "eraser" Then Return Nothing
 
-            Dim baseKey = ComputeAppearanceKey(annotation, targetWidthPixels, targetHeightPixels)
+            Dim baseKey = AppearanceKeyInScene(annotation, targetWidthPixels, targetHeightPixels, sceneShortEdge)
             Dim key = baseKey
             If measureClip IsNot Nothing Then
                 ' Die Punkte VOLLSTAENDIG, nicht gerundet: aus genau diesen rastert die Maske. Mit
@@ -187,7 +190,8 @@ Namespace Services
             Dim rendered = ImageProcessor.RenderAnnotationOverlaySk(annotation, targetWidthPixels, targetHeightPixels,
                                                                     maxRenderDimension:=Single.PositiveInfinity,
                                                                     measureClip:=measureClip,
-                                                                    applyOwnWarp:=True)
+                                                                    applyOwnWarp:=True,
+                                                                    sceneShortEdge:=sceneShortEdge)
             If rendered Is Nothing OrElse rendered.Bitmap Is Nothing Then Return Nothing
             Dim bitmap = rendered.Bitmap
             Dim objectX = rendered.ObjectX
@@ -233,10 +237,11 @@ Namespace Services
         ''' <summary>Die Ausdehnung eines schon gerenderten Objekts mit diesem Aussehen, gleich ob mit
         ''' oder ohne Messvieleck gerechnet; leer, wenn keins da ist. Fuer ein verzerrtes Objekt, dessen
         ''' Ausdehnung erst die Verzerrung beim Rendern ergibt (OverlaySceneRenderer).</summary>
-        Public Function PeekExtent(annotation As ImageAnnotation, targetWidthPixels As Integer, targetHeightPixels As Integer) As SKRect
+        Public Function PeekExtent(annotation As ImageAnnotation, targetWidthPixels As Integer, targetHeightPixels As Integer,
+                                   Optional sceneShortEdge As Integer = 0) As SKRect
             If annotation Is Nothing OrElse String.IsNullOrEmpty(annotation.Id) Then Return SKRect.Empty
             If targetWidthPixels <= 0 OrElse targetHeightPixels <= 0 Then Return SKRect.Empty
-            Dim baseKey = ComputeAppearanceKey(annotation, targetWidthPixels, targetHeightPixels)
+            Dim baseKey = AppearanceKeyInScene(annotation, targetWidthPixels, targetHeightPixels, sceneShortEdge)
             SyncLock _lock
                 Dim existing As Entry = Nothing
                 If _entries.TryGetValue(annotation.Id, existing) AndAlso
@@ -311,6 +316,15 @@ Namespace Services
         Private Shared Function ImageBytes(image As SKImage) As Long
             If image Is Nothing Then Return 0
             Return CLng(image.Width) * image.Height * 4L
+        End Function
+
+        ''' <summary>Der Aussehens-Schluessel, bei Koernung mit der Bildgroesse (ImageProcessor.ObjectFrame).</summary>
+        Private Shared Function AppearanceKeyInScene(annotation As ImageAnnotation, targetWidthPixels As Integer, targetHeightPixels As Integer,
+                                                     sceneShortEdge As Integer) As String
+            Dim key = ComputeAppearanceKey(annotation, targetWidthPixels, targetHeightPixels)
+            Dim own = annotation.Adjustments
+            If own IsNot Nothing AndAlso own.Grain > 0 AndAlso own.UsesObjectFrameModel1() Then key &= $"|bild:{sceneShortEdge}"
+            Return key
         End Function
 
         ''' <summary>Der Aussehens-Schluessel: Rezept-Serialisierung eines Klons, an dem alles

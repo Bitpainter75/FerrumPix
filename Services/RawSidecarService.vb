@@ -950,8 +950,10 @@ Namespace Services
         '''
         ''' RefinementVersion (ObjectWarp, eine Verzerrung des Bildes oder eines Objekts): oertlich
         ''' verfeinerte Maschen des Verfluessigens fuer kleine Pinsel. Eine aeltere Fassung kennt sie
-        ''' nicht, zeichnete die Verzerrung ohne sie und verloere sie beim naechsten Stern.</summary>
-        Friend Shared ReadOnly NestedRecipeFieldsSinceFloor As String() = {"RefinementVersion"}
+        ''' nicht, zeichnete die Verzerrung ohne sie und verloere sie beim naechsten Stern.
+        ''' StrokeEdgeVersion (MaskedAdjustmentLayer): die Kante, nach der die Kontur einer Auswahl
+        ''' rechnet. Eine aeltere Fassung zeichnete sie mit der alten Rechnung.</summary>
+        Friend Shared ReadOnly NestedRecipeFieldsSinceFloor As String() = {"RefinementVersion", "StrokeEdgeVersion"}
 
         Private Shared Function NestedOnlyFieldSinceFloor(key As String, value As System.Text.Json.Nodes.JsonNode) As Boolean
             If Not NestedRecipeFieldsSinceFloor.Contains(key, StringComparer.OrdinalIgnoreCase) Then Return False

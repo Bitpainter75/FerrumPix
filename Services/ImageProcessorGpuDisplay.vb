@@ -860,7 +860,10 @@ Namespace Services
                     addStage("Rauschen", NoiseReductionOnGpu(adj.NoiseReduction / 100.0F, adj.NoiseReductionDetail / 100.0F))
                 End If
             End If
-            If adj.Blur > 0 Then addStage("Weichzeichnen", ImageBlurOnGpu(base, adj.Blur / 100.0F))
+            If adj.Blur > 0 Then
+                addStage("Weichzeichnen", ImageBlurOnGpu(base, adj.Blur / 100.0F))
+                fillArea = AreaAfterBlur(fillArea, adj, base.Width, base.Height)
+            End If
             If adj.Glow <> 0 Then addStage("Gluehen", GlowOnGpu(adj.Glow / 100.0F))
             If adj.Sharpness > 0 Then
                 Dim sharpAmount = adj.Sharpness / 100.0F *

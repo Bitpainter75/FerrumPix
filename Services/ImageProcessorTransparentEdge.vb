@@ -75,7 +75,10 @@ Namespace Services
         ''' _transparencyKey gemerkt; ein ausstehendes Bild misst die Karte, es bleibt dort.</summary>
         Private Shared Function NeedsTransparentEdgeFill(session As GpuDetailSession, ByRef processed As SKBitmap,
                                                          ByRef owned As Boolean, adj As ImageAdjustments) As TransparentEdgeArea
-            If processed Is Nothing OrElse Not adj.UsesTransparentEdgeModel1() Then Return Nothing
+            If processed Is Nothing Then Return Nothing
+            ' Der Weichzeichner eines Objekts richtet sich ebenfalls nach der gedeckten Flaeche (ObjectFrame).
+            If Not adj.UsesTransparentEdgeModel1() AndAlso
+               Not (adj.Blur > 0 AndAlso ObjectFrameFor(processed.Width, processed.Height) IsNot Nothing) Then Return Nothing
             If processed.ColorType <> SKColorType.Rgba8888 AndAlso processed.ColorType <> SKColorType.Bgra8888 Then Return Nothing
             If processed.AlphaType = SKAlphaType.Opaque Then Return Nothing
             Dim key = _transparencyKey

@@ -1199,6 +1199,28 @@ Namespace Services
                    (NoiseReduction > 0.0F AndAlso NoiseReductionMethod <> NoiseReductionMethod.Gaussian)
         End Function
 
+        ''' <summary>Traegt dieses Rezept einen Regler, der sich an einem OBJEKT nach der Ebene statt nach dem
+        ''' Objekt richtete (Weichzeichnen, Vignette, Koernung, Tilt-Shift, Rauschen, Farbflecken)? Die
+        ''' Fassung wird dann auch am Objekt gespeichert. Am Hauptbild wirkt sie an diesen Reglern nicht und
+        ''' haengt dort nicht an ihnen: ein altes Bild mit Vignette bekaeme sonst nie die neuen Raender.</summary>
+        Public Function ObjectFrameMatters() As Boolean
+            Return Blur > 0.0F OrElse Vignette <> 0.0F OrElse Grain > 0.0F OrElse TiltShiftAmount > 0.0F OrElse
+                   AddNoise <> 0.0F OrElse ColorNoiseAdd > 0.0F
+        End Function
+
+        ''' <summary>Rechnet ein Objekt mit diesen Anpassungen auf seiner eigenen Ebene und mit seinem
+        ''' Rahmen als Bezug (ImageProcessorObjectFrame.vb)?</summary>
+        Public Function UsesObjectFrameModel1() As Boolean
+            Return TransparentEdgeModel >= 1 AndAlso (TransparentEdgeMatters() OrElse ObjectFrameMatters())
+        End Function
+
+        ''' <summary>Die Fassung, die ein geladenes Objekt traegt, oder Nothing, wenn keiner seiner
+        ''' Regler daran haengt.</summary>
+        Public Shared Function TransparentEdgeModelOfObject(own As ImageAdjustments) As Integer?
+            If own Is Nothing OrElse Not (own.TransparentEdgeMatters() OrElse own.ObjectFrameMatters()) Then Return Nothing
+            Return own.TransparentEdgeModel
+        End Function
+
         ''' <summary>Die Fassung der Raender fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
         ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="MixerVersionOnOpen"/>.</summary>
         Public Shared Function TransparentEdgeModelOnOpen(loaded As ImageAdjustments) As Integer

@@ -242,6 +242,7 @@ Namespace Services
             If sceneWidth <= 0 OrElse sceneHeight <= 0 Then Return 0
 
             Dim drawn = 0
+            Dim sceneShortEdge = Math.Min(sceneWidth, sceneHeight)
             Dim startIndex = ComputeCompositorStartIndex(adj)
             For i = startIndex To adj.Annotations.Count - 1
                 Dim annotation = adj.Annotations(i)
@@ -272,40 +273,29 @@ Namespace Services
                 If readsStatistics Then
                     ' Ein verzerrtes Objekt waechst um seine Verzerrung, und wie weit, sagt erst das
                     ' Rendern; die Ausdehnung kommt dann aus dem letzten Eintrag.
-                    Dim extent = If(warped, cache.PeekExtent(renderAnnotation, targetW, targetH),
+                    Dim extent = If(warped, cache.PeekExtent(renderAnnotation, targetW, targetH, sceneShortEdge),
                                     ImageProcessor.ComputeOverlayExtent(renderAnnotation, targetW, targetH, Single.PositiveInfinity))
                     measureClip = ComputeMeasureClip(renderAnnotation, rect, targetW, targetH, sceneWidth, sceneHeight, extent)
                 End If
-                Dim entry = cache.GetOrRender(renderAnnotation, targetW, targetH, measureClip)
+                Dim entry = cache.GetOrRender(renderAnnotation, targetW, targetH, measureClip, sceneShortEdge)
                 If readsStatistics AndAlso warped AndAlso measureClip Is Nothing AndAlso entry IsNot Nothing Then
                     ' Beim ersten Rendern war die Ausdehnung unbekannt. Ragt das verzerrte Bitmap
                     ' ueber den Bildrand, einmal mit Maske nachrechnen; danach kennt PeekExtent sie.
                     measureClip = ComputeMeasureClip(renderAnnotation, rect, targetW, targetH, sceneWidth, sceneHeight, entry.Extent)
-                    If measureClip IsNot Nothing Then entry = cache.GetOrRender(renderAnnotation, targetW, targetH, measureClip)
+                    If measureClip IsNot Nothing Then entry = cache.GetOrRender(renderAnnotation, targetW, targetH, measureClip, sceneShortEdge)
                 End If
                 If entry Is Nothing OrElse entry.Image Is Nothing Then Continue For
                 If entry.ObjectWidth <= 0 OrElse entry.ObjectHeight <= 0 Then Continue For
 
-                ' Das Bild so legen, dass seine OBJEKTflaeche exakt auf dem Rechteck landet - die
-                ' Effektraender (Schatten/Gluehen) liegen aussen herum und ragen entsprechend
-                ' darueber hinaus, wie beim gebackenen Bild.
-                Dim scaleX = rect.Width / CSng(entry.ObjectWidth)
-                Dim scaleY = rect.Height / CSng(entry.ObjectHeight)
-                Dim dest = New SKRect(rect.Left - entry.ObjectX * scaleX,
-                                      rect.Top - entry.ObjectY * scaleY,
-                                      rect.Left - entry.ObjectX * scaleX + entry.Image.Width * scaleX,
-                                      rect.Top - entry.ObjectY * scaleY + entry.Image.Height * scaleY)
-
                 canvas.Save()
-                If Math.Abs(renderAnnotation.RotationDegrees) > 0.01F Then
-                    canvas.RotateDegrees(renderAnnotation.RotationDegrees, rect.MidX, rect.MidY)
-                ElseIf kind = "frame" Then
+                If kind = "frame" AndAlso Math.Abs(renderAnnotation.RotationDegrees) <= 0.01F Then
                     ' DIE LEERE MITTE DES RAHMENS NICHT ZEICHNEN. Er deckt das ganze Bild, und jeder
                     ' Blit zeichnete seine durchsichtige Mitte mit (Diagnoseprotokoll: Blit 80 ms
                     ' bei 3840x2560 je Rahmenaenderung). Ausgespart wird nur, was im Bitmap
                     ' nachweislich durchsichtig ist (Entry.ClearInterior), das Ergebnis ist also gleich.
                     Dim hole = entry.ClearInterior()
                     If Not hole.IsEmpty Then
+                        Dim dest = ObjectDestination(rect, entry.Image, entry.ObjectX, entry.ObjectY, entry.ObjectWidth, entry.ObjectHeight)
                         Dim sx = dest.Width / entry.Image.Width
                         Dim sy = dest.Height / entry.Image.Height
                         canvas.ClipRect(New SKRect(dest.Left + (hole.Left + 1) * sx, dest.Top + (hole.Top + 1) * sy,
@@ -313,18 +303,42 @@ Namespace Services
                                         SKClipOperation.Difference)
                     End If
                 End If
-                ' LINEAR abtasten: ohne Sampling zeichnet Skia das gedrehte Bild mit
-                ' Naechster-Nachbar-Abtastung, und jede Kante wird zur Treppe
-                ' (Nutzer-Screenshot 2026-07-31). Mit linearer Abtastung entspricht die Qualitaet
-                ' dem Ghost von frueher; unverdreht ist die Abbildung ohnehin 1:1.
-                Using paint As New SKPaint With {.IsAntialias = True}
-                    canvas.DrawImage(entry.Image, dest, New SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None), paint)
-                End Using
+                PlaceObject(canvas, entry.Image, renderAnnotation, rect, entry.ObjectX, entry.ObjectY, entry.ObjectWidth, entry.ObjectHeight)
                 canvas.Restore()
                 drawn += 1
             Next
             Return drawn
         End Function
+
+        ''' <summary>Wohin die Bitmap eines Objekts kommt: ihre OBJEKTflaeche landet exakt auf dem
+        ''' Rechteck, die Effektraender (Schatten/Gluehen) liegen aussen herum und ragen entsprechend
+        ''' darueber hinaus.</summary>
+        Private Shared Function ObjectDestination(rect As SKRect, image As SKImage, objectX As Integer, objectY As Integer,
+                                                  objectWidth As Integer, objectHeight As Integer) As SKRect
+            Dim scaleX = rect.Width / CSng(objectWidth)
+            Dim scaleY = rect.Height / CSng(objectHeight)
+            Return New SKRect(rect.Left - objectX * scaleX,
+                              rect.Top - objectY * scaleY,
+                              rect.Left - objectX * scaleX + image.Width * scaleX,
+                              rect.Top - objectY * scaleY + image.Height * scaleY)
+        End Function
+
+        ''' <summary>Legt die ungedrehte Bitmap eines Objekts auf sein Rechteck und dreht sie um dessen
+        ''' Mitte. Fuer die Anzeige und fuer den Bildrender (ImageProcessor.TryDrawAnnotationOnOwnLayer).
+        '''
+        ''' LINEAR abtasten: ohne Sampling zeichnet Skia das gedrehte Bild mit
+        ''' Naechster-Nachbar-Abtastung, und jede Kante wird zur Treppe; unverdreht auf ganzen
+        ''' Bildpunkten ist die Abbildung ohnehin 1:1.</summary>
+        Friend Shared Sub PlaceObject(canvas As SKCanvas, image As SKImage, annotation As ImageAnnotation, rect As SKRect,
+                                      objectX As Integer, objectY As Integer, objectWidth As Integer, objectHeight As Integer)
+            Dim dest = ObjectDestination(rect, image, objectX, objectY, objectWidth, objectHeight)
+            canvas.Save()
+            If Math.Abs(annotation.RotationDegrees) > 0.01F Then canvas.RotateDegrees(annotation.RotationDegrees, rect.MidX, rect.MidY)
+            Using paint As New SKPaint With {.IsAntialias = True}
+                canvas.DrawImage(image, dest, New SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None), paint)
+            End Using
+            canvas.Restore()
+        End Sub
 
         ''' <summary>Der Teil des Objekts, der im Bild liegt, als Vieleck im Bezug des Objekt-Bitmaps
         ''' (ImageProcessor.ComputeOverlayExtent), oder Nothing, wenn es keinen braucht.
@@ -342,7 +356,7 @@ Namespace Services
         ''' Die Ecken werden auf halbe Bildpunkte gerundet, und genau diese Punkte gehen in Schluessel
         ''' UND Maske. So gehoert zu einem Schluessel immer dieselbe Maske, auch an einer schraegen
         ''' Kante, und ein Ziehen um Bruchteile eines Bildpunkts rechnet nicht neu.</summary>
-        Private Shared Function ComputeMeasureClip(annotation As ImageAnnotation, rect As SKRect,
+        Friend Shared Function ComputeMeasureClip(annotation As ImageAnnotation, rect As SKRect,
                                                    targetW As Integer, targetH As Integer,
                                                    sceneWidth As Integer, sceneHeight As Integer,
                                                    extent As SKRect) As SKPoint()
@@ -371,7 +385,7 @@ Namespace Services
         ''' <summary>Waehlen die eigenen Anpassungen des Objekts ihre Kennlinie nach der Statistik
         ''' des Objekts (Lichter, Tiefen, Weiss)? Nur dann haengt sein
         ''' Aussehen daran, welcher Teil im Bild liegt.</summary>
-        Private Shared Function ReadsObjectStatistics(annotation As ImageAnnotation) As Boolean
+        Friend Shared Function ReadsObjectStatistics(annotation As ImageAnnotation) As Boolean
             Return annotation IsNot Nothing AndAlso Not annotation.AdjustmentsHidden AndAlso
                    annotation.Adjustments IsNot Nothing AndAlso annotation.Adjustments.HasPixelAdjustments() AndAlso
                    annotation.Adjustments.ReadsImageStatistics()
@@ -437,6 +451,7 @@ Namespace Services
                 effectPad = Math.Max(effectPad, objectSize * Math.Max(0.0F, Math.Min(100.0F, annotation.GlowBlur)) / 100.0F * 1.8F + 8.0F)
             End If
             effectPad = Math.Max(effectPad, 24.0F) ' Objektanpassungen/Antialiasing: lieber etwas zu groß.
+            effectPad += ImageProcessor.AnnotationBlurReach(annotation, objectSize + 2.0F * effectPad)
             rect = New SKRect(rect.Left - effectPad, rect.Top - effectPad, rect.Right + effectPad, rect.Bottom + effectPad)
             Return rect.Left < clipRect.Right AndAlso rect.Right > clipRect.Left AndAlso
                    rect.Top < clipRect.Bottom AndAlso rect.Bottom > clipRect.Top
