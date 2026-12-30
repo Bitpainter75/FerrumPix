@@ -16064,4 +16064,5 @@
     <value>Obok istniejącego obrazu znajduje się edycja, która jest teraz zablokowana. Aby nie trafiła na nowy obraz, niczego nie nadpisano. Spróbuj ponownie lub wybierz inną nazwę.</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Uwaga: {0} odczytuje nazwę pliku jako część polecenia. Znaki takie jak &amp; lub ; w nazwie mogą uruchomić coś innego. Lepiej podać bezpośrednio program lub plik skryptu.</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Serwer Immich przesłał niepełną odpowiedź.</value></data>
 </root>

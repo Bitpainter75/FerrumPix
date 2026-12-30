@@ -33,7 +33,17 @@
 - **Opened groups scroll into view.** Open a group of the editing column that sits at the lower edge, and the column
   scrolls until you see all of it. If the group is too long for that, its header moves to the top.
 
+- **Ready for Immich 4.** Browsing, searching, the trash and changes to photos use the current interface of the server.
+  On Immich 4, photos added or deleted while a list is loading no longer make others show up twice or go missing. Older
+  servers work as before.
+
 ### Fixes
+
+- **Immich photos stay in the list when the server answers only in part.** If a page of *All photos* failed to load while
+  something else succeeded, photos could disappear from the stored list until the next complete load.
+
+- **Searching an Immich server without smart search comes to an end.** After a match by file name, FerrumPix could keep
+  asking the server for the same pictures.
 
 - **Previews and HDR data inside a JPEG stay easy to find for other programs.** After a rating, keywords, a title or a
   location was written into the file, its list of additional pictures could point to the wrong place. Files that are

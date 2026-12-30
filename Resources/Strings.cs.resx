@@ -16064,4 +16064,5 @@
     <value>Vedle stávajícího snímku leží úpravy, které jsou právě uzamčené. Aby se nedostaly na nový snímek, nic se nepřepsalo. Zkuste to znovu nebo zvolte jiný název.</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Pozor: {0} čte název souboru jako součást příkazu. Znaky jako &amp; nebo ; v něm mohou spustit něco jiného. Lepší je zadat přímo program nebo soubor se skriptem.</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Server Immich poslal neúplnou odpověď.</value></data>
 </root>

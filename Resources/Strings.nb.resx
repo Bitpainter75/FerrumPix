@@ -16064,4 +16064,5 @@
     <value>Ved siden av det eksisterende bildet ligger en redigering som er låst akkurat nå. For at den ikke skal havne på det nye bildet, er ingenting overskrevet. Prøv igjen, eller velg et annet navn.</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Obs: {0} leser filnavnet som en del av en kommando. Tegn som &amp; eller ; i det kan kjøre noe annet. Oppgi heller programmet eller en skriptfil direkte.</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Immich-serveren sendte et ufullstendig svar.</value></data>
 </root>

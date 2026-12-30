@@ -16064,4 +16064,5 @@
     <value>Naast de bestaande afbeelding staat een bewerking die op dit moment vergrendeld is. Om te voorkomen dat die op de nieuwe afbeelding terechtkomt, is er niets overschreven. Probeer het opnieuw of kies een andere naam.</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Let op: {0} leest de bestandsnaam als deel van een opdracht. Tekens zoals &amp; of ; daarin kunnen iets anders uitvoeren. Voer liever het programma of een scriptbestand rechtstreeks in.</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>De Immich-server heeft een onvolledig antwoord gestuurd.</value></data>
 </root>

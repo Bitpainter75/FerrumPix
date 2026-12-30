@@ -16064,4 +16064,5 @@
     <value>Ved siden af det eksisterende billede ligger en redigering, som er låst lige nu. For at den ikke skal havne på det nye billede, er intet blevet overskrevet. Prøv igen, eller vælg et andet navn.</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Bemærk: {0} læser filnavnet som en del af en kommando. Tegn som &amp; eller ; i det kan udføre noget andet. Angiv hellere programmet eller en scriptfil direkte.</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Immich-serveren sendte et ufuldstændigt svar.</value></data>
 </root>

@@ -167,22 +167,22 @@ Namespace Services
             Dim result As New List(Of ServerAssetRef)()
             If Not ImmichService.IsConfigured Then Return result
             Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
-            Dim page = 1
+            Dim position As ImmichService.ImmichPagePosition = Nothing
             ' Eine Obergrenze, damit ein Server, der immer dieselbe Seite liefert, den Lauf nicht
             ' ewig drehen laesst.
             Const maxPages As Integer = 2000
-            While page <= maxPages
+            For pageCount = 1 To maxPages
                 cancellationToken.ThrowIfCancellationRequested()
-                Dim seite = Await ImmichService.GetAssetsPageAsync(page, cancellationToken:=cancellationToken).ConfigureAwait(False)
-                If seite Is Nothing OrElse seite.Items Is Nothing OrElse seite.Items.Count = 0 Then Exit While
+                ' Eine Seite ohne Treffer ist nicht das Ende: sie kann nur ausgeblendete Assets enthalten.
+                Dim seite = Await ImmichService.GetAssetsPageAsync(position, cancellationToken:=cancellationToken).ConfigureAwait(False)
                 For Each asset In seite.Items
                     If asset Is Nothing OrElse String.IsNullOrEmpty(asset.Id) Then Continue For
                     If Not seen.Add(asset.Id) Then Continue For
                     result.Add(New ServerAssetRef With {.Id = asset.Id, .Version = If(asset.UpdatedAt, "")})
                 Next
-                If seite.NextPage <= 0 Then Exit While
-                page = seite.NextPage
-            End While
+                position = seite.NextPosition
+                If position Is Nothing Then Exit For
+            Next
             Return result
         End Function
 

@@ -16068,4 +16068,5 @@
     <value>ข้างภาพที่มีอยู่มีการแก้ไขซึ่งถูกล็อกอยู่ในขณะนี้ เพื่อไม่ให้การแก้ไขนั้นไปอยู่บนภาพใหม่ จึงไม่มีการเขียนทับสิ่งใด ลองอีกครั้งหรือเลือกชื่ออื่น</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>ข้อควรระวัง: {0} อ่านชื่อไฟล์เป็นส่วนหนึ่งของคำสั่ง อักขระอย่าง &amp; หรือ ; ในชื่ออาจทำให้สิ่งอื่นทำงาน ควรระบุโปรแกรมหรือไฟล์สคริปต์โดยตรง</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>เซิร์ฟเวอร์ Immich ส่งคำตอบกลับมาไม่ครบถ้วน</value></data>
 </root>

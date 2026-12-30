@@ -16024,4 +16024,5 @@
     <value>Accanto all'immagine esistente c'è una modifica al momento bloccata. Per evitare che finisca sulla nuova immagine, non è stato sovrascritto nulla. Riprova o scegli un altro nome.</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Attenzione: {0} legge il nome del file come parte di un comando. Caratteri come &amp; o ; al suo interno possono eseguire altro. È meglio indicare direttamente il programma o un file di script.</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Il server Immich ha inviato una risposta incompleta.</value></data>
 </root>

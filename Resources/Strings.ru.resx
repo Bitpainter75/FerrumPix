@@ -16064,4 +16064,5 @@
     <value>Рядом с имеющимся снимком лежит обработка, которая сейчас заблокирована. Чтобы она не попала на новый снимок, ничего не было перезаписано. Попробуйте ещё раз или выберите другое имя.</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Внимание: {0} читает имя файла как часть команды. Такие символы, как &amp; или ;, в имени могут запустить что-то другое. Лучше указать программу или файл скрипта напрямую.</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Сервер Immich прислал неполный ответ.</value></data>
 </root>

@@ -16064,4 +16064,5 @@
     <value>既存の画像の隣にある編集が現在ロックされています。新しい画像に適用されてしまわないよう、何も上書きしていません。もう一度試すか、別の名前を選んでください。</value>
   </data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>注意: {0} はファイル名をコマンドの一部として読み取ります。ファイル名に &amp; や ; などの文字があると、別の処理が実行されることがあります。プログラムまたはスクリプトファイルを直接指定することをおすすめします。</value></data>
+  <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Immich サーバーからの応答が不完全です。</value></data>
 </root>

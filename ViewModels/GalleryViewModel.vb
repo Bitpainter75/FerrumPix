@@ -5669,7 +5669,8 @@ Namespace ViewModels
             Dim serverAssets As List(Of ImmichAsset) = If(useCatalog, New List(Of ImmichAsset)(), Nothing)
 
             Try
-                Dim page As Integer = 1
+                Dim position As ImmichService.ImmichPagePosition = Nothing
+                Dim complete = False
                 ' FilterAndSort ist O(n log n) über ALLE bisher geladenen Items und läuft auf dem UI-Thread.
                 ' Bei zehntausenden Fotos (viele Seiten) darf es NICHT pro Seite laufen (sonst O(n²) und
                 ' träge Bedienung). Erste Charge sofort anzeigen, danach höchstens alle ~600ms neu sortieren,
@@ -5677,7 +5678,7 @@ Namespace ViewModels
                 ' viewport-priorisiert selbst nach, gekoppelt an seinen Thumbnail-Ladeweg.
                 Dim lastSortTick = Environment.TickCount64
                 Do
-                    Dim result = Await ImmichService.GetAssetsPageAsync(page, albumId, thumbnailToken, personId, city)
+                    Dim result = Await ImmichService.GetAssetsPageAsync(position, albumId, thumbnailToken, personId, city)
                     If thumbnailToken.IsCancellationRequested Then Return
                     If result.Items.Count > 0 Then
                         Dim isFirstBatch = (total = 0)
@@ -5708,8 +5709,9 @@ Namespace ViewModels
                             lastSortTick = Environment.TickCount64
                         End If
                     End If
-                    If result.NextPage <= 0 OrElse total >= SafetyCap Then Exit Do
-                    page = result.NextPage
+                    position = result.NextPosition
+                    complete = position Is Nothing AndAlso Not result.Failed
+                    If position Is Nothing OrElse total >= SafetyCap Then Exit Do
                 Loop
                 FilterAndSort()
                 If total = 0 AndAlso Not String.IsNullOrEmpty(ImmichService.LastError) Then
@@ -5718,7 +5720,7 @@ Namespace ViewModels
 
                 ' Abgleich abschliessen - NUR wenn das Streaming vollstaendig und fehlerfrei war
                 ' (ein Teilstand wuerde Bilder verstecken bzw. beim naechsten Start fehlen lassen).
-                If useCatalog AndAlso String.IsNullOrEmpty(ImmichService.LastError) AndAlso
+                If useCatalog AndAlso complete AndAlso String.IsNullOrEmpty(ImmichService.LastError) AndAlso
                    Not thumbnailToken.IsCancellationRequested AndAlso total < SafetyCap Then
                     If itemsByAssetId IsNot Nothing Then
                         Dim serverIds = New HashSet(Of String)(serverAssets.Select(Function(a) a.Id), StringComparer.Ordinal)
@@ -5778,9 +5780,9 @@ Namespace ViewModels
             Dim total = 0
             Try
                 Dim expectedTotal = Await ImmichService.GetTrashedCountAsync(thumbnailToken)
-                Dim page = 1
+                Dim position As ImmichService.ImmichPagePosition = Nothing
                 Do
-                    Dim result = Await ImmichService.GetTrashedAssetsPageAsync(page, thumbnailToken)
+                    Dim result = Await ImmichService.GetTrashedAssetsPageAsync(position, thumbnailToken)
                     If thumbnailToken.IsCancellationRequested Then Return
                     If result.Items.Count > 0 Then
                         Dim items = result.Items.Select(Function(a)
@@ -5794,9 +5796,8 @@ Namespace ViewModels
                                         String.Format(LocalizationService.T("{0} von {1} geladen…"), total, expectedTotal),
                                         String.Format(LocalizationService.T("{0} geladen…"), total))
                     End If
-                    If result.NextPage <= 0 Then Exit Do
-                    page = result.NextPage
-                Loop
+                    position = result.NextPosition
+                Loop While position IsNot Nothing
                 FilterAndSort()
                 StatusText = TrashStatusText(total)
             Catch ex As OperationCanceledException
@@ -7976,12 +7977,12 @@ Namespace ViewModels
                     ' bleibt bewusst dem lokalen Katalog vorbehalten, damit ein Filter-Klick nicht
                     ' unbemerkt eine große Zahl Anfragen startet.
                     If node.PersonQueries IsNot Nothing AndAlso node.PersonQueries.Count > 0 Then Return
-                    Dim page As Integer = 1
+                    Dim position As ImmichService.ImmichPagePosition = Nothing
                     Dim added As New List(Of ImageItem)()
                     Do
                         Dim response = Await ImmichService.SearchAsync(serverText,
                             String.Equals(AppSettingsService.NormalizeSearchFavoriteMode(node.FavoriteMode), "Only", StringComparison.OrdinalIgnoreCase),
-                            If(node.Ratings IsNot Nothing AndAlso node.Ratings.Count > 0, node.Ratings.Max(), 0), page, thumbnailToken)
+                            If(node.Ratings IsNot Nothing AndAlso node.Ratings.Count > 0, node.Ratings.Max(), 0), position, thumbnailToken)
                         If searchToken.IsCancellationRequested OrElse thumbnailToken.IsCancellationRequested Then Return
                         For Each asset In response.Items
                             Dim meta = BuildSearchMetaFromImmichAsset(ImmichService.ServerKey, asset)
@@ -7994,9 +7995,8 @@ Namespace ViewModels
                             Dim item = ImageItem.CreateImmichItem(asset, thumbnailToken)
                             If item IsNot Nothing AndAlso knownPaths.Add(item.FilePath) Then added.Add(item)
                         Next
-                        If response.NextPage <= 0 OrElse added.Count >= 5000 Then Exit Do
-                        page = response.NextPage
-                    Loop
+                        position = response.NextPosition
+                    Loop While position IsNot Nothing AndAlso added.Count < 5000
                     If added.Count > 0 AndAlso Not searchToken.IsCancellationRequested Then
                         Await Dispatcher.UIThread.InvokeAsync(Sub()
                                                                   If searchToken.IsCancellationRequested Then Return
@@ -9035,16 +9035,15 @@ Namespace ViewModels
 
                 Dim assetsForName As New HashSet(Of String)(StringComparer.Ordinal)
                 For Each personId In ids
-                    Dim page = 1
+                    Dim position As ImmichService.ImmichPagePosition = Nothing
                     Do
                         token.ThrowIfCancellationRequested()
-                        Dim response = Await ImmichService.GetAssetsPageAsync(page, Nothing, token, personId)
+                        Dim response = Await ImmichService.GetAssetsPageAsync(position, Nothing, token, personId)
                         For Each asset In response.Items
                             If asset IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(asset.Id) Then assetsForName.Add(asset.Id)
                         Next
-                        If response.NextPage <= 0 Then Exit Do
-                        page = response.NextPage
-                    Loop
+                        position = response.NextPosition
+                    Loop While position IsNot Nothing
                 Next
 
                 If result Is Nothing Then

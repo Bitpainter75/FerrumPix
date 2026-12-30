@@ -41,15 +41,13 @@ Namespace Services
             If Not ImmichService.IsConfigured OrElse Not ImageTaggingService.Available Then Return result
             ImageTaggingService.ClearAbandonedWorkCopies()
             Dim assets As New List(Of ImmichAsset)()
-            Dim page = 1
+            Dim position As ImmichService.ImmichPagePosition = Nothing
             Do
                 token.ThrowIfCancellationRequested()
-                Dim batch = Await ImmichService.GetAssetsPageAsync(page, cancellationToken:=token).ConfigureAwait(False)
-                If batch Is Nothing OrElse batch.Items Is Nothing OrElse batch.Items.Count = 0 Then Exit Do
+                Dim batch = Await ImmichService.GetAssetsPageAsync(position, cancellationToken:=token).ConfigureAwait(False)
                 assets.AddRange(batch.Items.FindAll(Function(a) a IsNot Nothing AndAlso Not a.IsVideo))
-                If batch.NextPage <= 0 Then Exit Do
-                page = batch.NextPage
-            Loop
+                position = batch.NextPosition
+            Loop While position IsNot Nothing
             Return Await RunImmichAssetsAsync(assets, progress, token).ConfigureAwait(False)
         End Function
 

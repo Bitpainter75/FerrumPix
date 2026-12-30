@@ -901,12 +901,8 @@ Namespace Services
         ' Bestand - wer danach baut, zeigt dem Nutzer seine ganze Mediathek und nennt sie Papierkorb.
         ' Ausgewertet wird `trashedBefore`: ein Zeitpunkt, vor dem gelöscht wurde. Er steht bewusst
         ' einen Tag in der ZUKUNFT, damit eine abweichende Uhr auf dem Server nicht die zuletzt
-        ' gelöschten Bilder verschluckt.
-
-        ''' <summary>Eine Seite des Papierkorbs, neueste zuerst.</summary>
-        Public Shared Function GetTrashedAssetsPageAsync(page As Integer, Optional cancellationToken As CancellationToken = Nothing) As Task(Of ImmichAssetPage)
-            Return GetAssetsPageAsync(page, cancellationToken:=cancellationToken, trashed:=True)
-        End Function
+        ' gelöschten Bilder verschluckt. Ab Immich 3.2 heisst die Frage `trashedAt` ist nicht null und
+        ' kommt ohne Uhr aus. Beides steht in ImmichServiceSearch.vb, GetTrashedAssetsPageAsync.
 
         ''' <summary>Holt Assets aus dem Papierkorb zurück. Sie landen wieder dort, wo sie waren -
         ''' Alben und Metadaten bleiben, weil das Asset dasselbe bleibt.</summary>
@@ -991,8 +987,9 @@ Namespace Services
             Return -1
         End Function
 
-        ' Die Hauptversion des Servers entscheidet, wie ein vorhandenes Asset ersetzt wird (siehe
-        ' ReplaceAssetAsync). Sie ändert sich nur bei einem Server-Update, daher je Server einmal abfragen.
+        ' Die Version des Servers entscheidet, wie ein vorhandenes Asset ersetzt wird (ReplaceAssetAsync),
+        ' wie gesucht und geblättert wird (SupportsCursorAsync) und wie ein Asset geändert wird
+        ' (UpdateAssetAsync). Sie ändert sich nur bei einem Server-Update, daher je Server einmal abfragen.
         '
         ' ZWEI Regeln dabei: gemerkt wird nur eine ECHTE Antwort (>= 1). Eine 0 heisst "nicht
         ' ermittelbar" - meist, weil der Server gerade nicht erreichbar war -, und die dauerhaft zu
@@ -1000,38 +997,56 @@ Namespace Services
         ' Felder gehoeren zusammen, also stehen sie unter einer Sperre; sonst kann ein zweiter Faden
         ' die Version des einen Servers unter dem Schluessel des anderen lesen.
         Private Shared ReadOnly _serverVersionLock As New Object()
-        Private Shared _serverMajorVersion As Integer = 0
+        Private Shared _serverVersion As (Major As Integer, Minor As Integer)
         Private Shared _serverVersionKey As String = Nothing
 
-        ''' <summary>Hauptversion des Immich-Servers (GET /server/version), 0 wenn nicht ermittelbar.</summary>
+        ''' <summary>So lange darf die Frage nach der Version dauern. Sie steht vor der ersten Seite jeder
+        ''' Liste; ein stummer Server kostete sonst die volle Frist zweimal. Ohne Antwort gilt der alte Weg.</summary>
+        Private Shared ReadOnly VersionLookupTimeout As TimeSpan = TimeSpan.FromSeconds(5)
+
+        ''' <summary>Hauptversion des Immich-Servers, 0 wenn nicht ermittelbar.</summary>
         Public Shared Async Function GetServerMajorVersionAsync(Optional cancellationToken As CancellationToken = Nothing) As Task(Of Integer)
-            If Not IsConfigured Then Return 0
+            Return (Await GetServerVersionAsync(cancellationToken).ConfigureAwait(False)).Major
+        End Function
+
+        ''' <summary>Version des Immich-Servers (GET /server/version), 0.0 wenn nicht ermittelbar.</summary>
+        Private Shared Async Function GetServerVersionAsync(cancellationToken As CancellationToken) As Task(Of (Major As Integer, Minor As Integer))
+            If Not IsConfigured Then Return (0, 0)
             Dim key = NormalizeServerUrl(AppSettingsService.Load().ImmichServerUrl)
             SyncLock _serverVersionLock
-                If _serverMajorVersion >= 1 AndAlso String.Equals(_serverVersionKey, key, StringComparison.Ordinal) Then Return _serverMajorVersion
+                If _serverVersion.Major >= 1 AndAlso String.Equals(_serverVersionKey, key, StringComparison.Ordinal) Then Return _serverVersion
             End SyncLock
             Try
-                Dim client = GetClient()
-                Using resp = Await client.GetAsync(ApiUrl("server/version"), cancellationToken).ConfigureAwait(False)
-                    If Not resp.IsSuccessStatusCode Then Return 0
-                    Dim body = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                    Dim dto = JsonSerializer.Deserialize(Of ImmichVersionDto)(body, JsonOptions)
-                    Dim major = If(dto Is Nothing, 0, dto.Major)
-                    If major >= 1 Then
+                Using limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
+                    limit.CancelAfter(VersionLookupTimeout)
+                    Using resp = Await GetClient().GetAsync(ApiUrl("server/version"), limit.Token).ConfigureAwait(False)
+                        If Not resp.IsSuccessStatusCode Then Return (0, 0)
+                        Dim body = Await resp.Content.ReadAsStringAsync(limit.Token).ConfigureAwait(False)
+                        Dim dto = JsonSerializer.Deserialize(Of ImmichVersionDto)(body, JsonOptions)
+                        If dto Is Nothing OrElse dto.Major < 1 Then Return (0, 0)
+                        Dim version = (Major:=dto.Major, Minor:=dto.Minor)
                         SyncLock _serverVersionLock
-                            _serverMajorVersion = major
+                            _serverVersion = version
                             _serverVersionKey = key
                         End SyncLock
-                    End If
-                    Return major
+                        Return version
+                    End Using
                 End Using
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.ServerVersion", ex)
-                Return 0
+                Return (0, 0)
             End Try
         End Function
+
+        ''' <summary>Die gemerkte Version verwerfen: der Server hat geantwortet, wie es zu ihr nicht passt.</summary>
+        Private Shared Sub ForgetServerVersion()
+            SyncLock _serverVersionLock
+                _serverVersion = Nothing
+                _serverVersionKey = Nothing
+            End SyncLock
+        End Sub
 
         ''' <summary>Wirft alles lokal Zwischengespeicherte zu einem Asset weg: die Thumbnail-Dateien beider
         ''' Größen, die heruntergeladene Temp-Kopie des Originals und den Metadaten-Index-Eintrag. Nach
@@ -1100,322 +1115,6 @@ Namespace Services
                 DiagnosticLogService.LogException("Immich.GetAlbums", ex)
                 Return New List(Of ImmichAlbum)()
             End Try
-        End Function
-
-        Public Const AssetPageSize As Integer = 250
-
-        ''' <summary>Eine Seite der Timeline-Suche: die Assets plus die Nummer der nächsten Seite
-        ''' (0 = keine weitere). Erlaubt dem Aufrufer, seitenweise zu laden und schon geladene Fotos
-        ''' sofort anzuzeigen, statt auf die ganze (u.U. riesige) Bibliothek zu warten.</summary>
-        Public Class ImmichAssetPage
-            Public Property Items As New List(Of ImmichAsset)()
-            Public Property NextPage As Integer
-        End Class
-
-        ''' <summary>Sucht Fotos auf dem Server (für Immich-Suchlisten): bei vorhandenem Suchtext bevorzugt
-        ''' über die semantische Suche (<c>/search/smart</c>, CLIP). Ist Smart Search serverseitig
-        ''' deaktiviert, fällt die Suche auf Metadaten zurück: passende Tags werden über ihre Tag-IDs
-        ''' gesucht, sonst der Dateiname. Ohne Suchtext wird direkt die Metadaten-Suche genutzt.</summary>
-        Public Shared Async Function SearchAsync(query As String, favoriteOnly As Boolean, rating As Integer, page As Integer, Optional cancellationToken As CancellationToken = Nothing) As Task(Of ImmichAssetPage)
-            If Not IsConfigured Then Return New ImmichAssetPage()
-            Dim useSmart = Not String.IsNullOrWhiteSpace(query)
-            Try
-                If useSmart Then
-                    Dim smartBody = BuildSearchBody(query.Trim(), favoriteOnly, rating, page, Nothing, useSmartQuery:=True)
-                    Dim smartResult = Await ExecuteSearchRequestAsync("search/smart", smartBody, cancellationToken).ConfigureAwait(False)
-                    If smartResult.Ok Then Return smartResult.Page
-
-                    If smartResult.StatusCode <> 400 OrElse smartResult.ErrorBody.IndexOf("Smart search is not enabled", StringComparison.OrdinalIgnoreCase) < 0 Then
-                        LastError = StatusReason(smartResult.StatusCode)
-                        Return smartResult.Page
-                    End If
-
-                    DiagnosticLogService.LogAlways("Immich.Search", "Smart Search deaktiviert - fallback auf search/metadata")
-                End If
-
-                Return Await SearchMetadataFallbackAsync(query, favoriteOnly, rating, page, cancellationToken).ConfigureAwait(False)
-            Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
-                Throw
-            Catch ex As Exception
-                LastError = FailureReason(ex)
-                DiagnosticLogService.LogException("Immich.Search", ex)
-            End Try
-            Return New ImmichAssetPage()
-        End Function
-
-        Private Shared Function BuildSearchBody(query As String,
-                                                favoriteOnly As Boolean,
-                                                rating As Integer,
-                                                page As Integer,
-                                                tagIds As List(Of String),
-                                                useSmartQuery As Boolean,
-                                                Optional includeRatingFilter As Boolean = True,
-                                                Optional includeExif As Boolean = False) As String
-            Dim fields As New List(Of String) From {$"""page"":{Math.Max(1, page)}", $"""size"":{AssetPageSize}"}
-            If useSmartQuery AndAlso Not String.IsNullOrWhiteSpace(query) Then fields.Add("""query"":" & JsonSerializer.Serialize(query.Trim()))
-            If Not useSmartQuery AndAlso Not String.IsNullOrWhiteSpace(query) Then fields.Add("""description"":" & JsonSerializer.Serialize(query.Trim()))
-            If tagIds IsNot Nothing AndAlso tagIds.Count > 0 Then
-                fields.Add("""tagIds"":[" & String.Join(",", tagIds.Select(Function(id) JsonSerializer.Serialize(id))) & "]")
-            End If
-            If favoriteOnly Then fields.Add("""isFavorite"":true")
-            If includeRatingFilter AndAlso rating >= 1 AndAlso rating <= 5 Then fields.Add($"""rating"":{rating}")
-            If includeExif Then fields.Add("""withExif"":true")
-            Return "{" & String.Join(",", fields) & "}"
-        End Function
-
-        Private Structure ImmichSearchRequestResult
-            Public Property Ok As Boolean
-            Public Property StatusCode As Integer
-            Public Property ErrorBody As String
-            Public Property Page As ImmichAssetPage
-        End Structure
-
-        Private Shared Async Function ExecuteSearchRequestAsync(endpoint As String, requestBody As String, cancellationToken As CancellationToken) As Task(Of ImmichSearchRequestResult)
-            Dim result As New ImmichSearchRequestResult With {.Page = New ImmichAssetPage(), .ErrorBody = ""}
-            Dim client = GetClient()
-            Using content = New StringContent(requestBody, Encoding.UTF8, "application/json")
-                Using resp = Await client.PostAsync(ApiUrl(endpoint), content, cancellationToken).ConfigureAwait(False)
-                    result.StatusCode = CInt(resp.StatusCode)
-                    Dim body = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                    If Not resp.IsSuccessStatusCode Then
-                        result.ErrorBody = body
-                        DiagnosticLogService.LogAlways("Immich.Search", $"{endpoint} → HTTP {result.StatusCode} {body.Substring(0, Math.Min(300, body.Length))}")
-                        Return result
-                    End If
-
-                    Dim dto = JsonSerializer.Deserialize(Of ImmichSearchResponseDto)(body, JsonOptions)
-                    Dim items = dto?.Assets?.Items
-                    If items IsNot Nothing Then
-                        For Each a In items
-                            If a Is Nothing OrElse String.IsNullOrEmpty(a.Id) Then Continue For
-                            If Not IsBrowsableAsset(a.Visibility) Then Continue For
-                            result.Page.Items.Add(MapAsset(a))
-                        Next
-                    End If
-
-                    Dim parsedPage As Integer
-                    If Not String.IsNullOrEmpty(dto?.Assets?.NextPage) AndAlso Integer.TryParse(dto.Assets.NextPage, parsedPage) Then result.Page.NextPage = parsedPage
-                    result.Ok = True
-                    LastError = Nothing
-                    Return result
-                End Using
-            End Using
-        End Function
-
-        Private Shared Async Function SearchMetadataFallbackAsync(query As String, favoriteOnly As Boolean, rating As Integer, page As Integer, cancellationToken As CancellationToken) As Task(Of ImmichAssetPage)
-            Dim settings = AppSettingsService.Load()
-            Dim serverCanFilterRating = Not settings.ImmichStoreRatingInDescription
-
-            Dim yearBody = BuildYearSearchBody(query, favoriteOnly, rating, page, serverCanFilterRating)
-            If yearBody IsNot Nothing Then
-                Dim yearResult = Await ExecuteSearchRequestAsync("search/metadata", yearBody, cancellationToken).ConfigureAwait(False)
-                If yearResult.Ok Then Return yearResult.Page
-            End If
-
-            Dim tagIds = Await FindTagIdsForSearchAsync(query, cancellationToken).ConfigureAwait(False)
-            Dim filenameQuery = If(tagIds.Count > 0, Nothing, query)
-            Dim body = BuildSearchBody(filenameQuery, favoriteOnly, rating, page, tagIds, useSmartQuery:=False, includeRatingFilter:=serverCanFilterRating, includeExif:=True)
-            Dim metadataResult = Await ExecuteSearchRequestAsync("search/metadata", body, cancellationToken).ConfigureAwait(False)
-            If metadataResult.Ok AndAlso (String.IsNullOrWhiteSpace(query) OrElse metadataResult.Page.Items.Count > 0) AndAlso (serverCanFilterRating OrElse rating < 1 OrElse rating > 5) Then Return metadataResult.Page
-
-            Dim clientFiltered = Await SearchMetadataClientFilteredAsync(query, favoriteOnly, rating, Math.Max(1, page), cancellationToken).ConfigureAwait(False)
-            If clientFiltered IsNot Nothing Then Return clientFiltered
-
-            LastError = StatusReason(metadataResult.StatusCode)
-            Return metadataResult.Page
-        End Function
-
-        Private Shared Function BuildYearSearchBody(query As String,
-                                                    favoriteOnly As Boolean,
-                                                    rating As Integer,
-                                                    page As Integer,
-                                                    includeRatingFilter As Boolean) As String
-            Dim text = If(query, "").Trim()
-            If text.Length <> 4 Then Return Nothing
-            Dim year As Integer
-            If Not Integer.TryParse(text, year) OrElse year < 1900 OrElse year > 2200 Then Return Nothing
-
-            Dim fields As New List(Of String) From {
-                $"""page"":{Math.Max(1, page)}",
-                $"""size"":{AssetPageSize}",
-                """withExif"":true",
-                """takenAfter"":" & JsonSerializer.Serialize($"{year:0000}-01-01T00:00:00.000Z"),
-                """takenBefore"":" & JsonSerializer.Serialize($"{year + 1:0000}-01-01T00:00:00.000Z")
-            }
-            If favoriteOnly Then fields.Add("""isFavorite"":true")
-            If includeRatingFilter AndAlso rating >= 1 AndAlso rating <= 5 Then fields.Add($"""rating"":{rating}")
-            Return "{" & String.Join(",", fields) & "}"
-        End Function
-
-        Private Shared Async Function SearchMetadataClientFilteredAsync(query As String,
-                                                                        favoriteOnly As Boolean,
-                                                                        rating As Integer,
-                                                                        startPage As Integer,
-                                                                        cancellationToken As CancellationToken) As Task(Of ImmichAssetPage)
-            Dim result As New ImmichAssetPage()
-            Dim queryText = If(query, "").Trim()
-            Dim page = Math.Max(1, startPage)
-            Dim scannedPages = 0
-            Const MaxScanPagesPerCall As Integer = 20
-
-            Do
-                cancellationToken.ThrowIfCancellationRequested()
-                Dim body = BuildSearchBody(Nothing, favoriteOnly, 0, page, Nothing, useSmartQuery:=False, includeRatingFilter:=False, includeExif:=True)
-                Dim serverPage = Await ExecuteSearchRequestAsync("search/metadata", body, cancellationToken).ConfigureAwait(False)
-                If Not serverPage.Ok Then
-                    LastError = StatusReason(serverPage.StatusCode)
-                    Return result
-                End If
-
-                For Each item In serverPage.Page.Items
-                    If MatchesMetadataFallback(item, queryText, rating) Then result.Items.Add(item)
-                    If result.Items.Count >= AssetPageSize Then
-                        result.NextPage = If(serverPage.Page.NextPage > 0, serverPage.Page.NextPage, 0)
-                        LastError = Nothing
-                        Return result
-                    End If
-                Next
-
-                scannedPages += 1
-                If serverPage.Page.NextPage <= 0 Then Exit Do
-                page = serverPage.Page.NextPage
-            Loop While scannedPages < MaxScanPagesPerCall
-
-            result.NextPage = If(result.Items.Count > 0, page, 0)
-            LastError = Nothing
-            Return result
-        End Function
-
-        Private Shared Function MatchesMetadataFallback(item As ImmichAsset, query As String, rating As Integer) As Boolean
-            If item Is Nothing Then Return False
-            If rating >= 1 AndAlso rating <= 5 AndAlso item.Rating <> rating Then Return False
-            If String.IsNullOrWhiteSpace(query) Then Return True
-            If If(item.FileName, "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 Then Return True
-            If If(item.Description, "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 Then Return True
-            If item.Tags IsNot Nothing AndAlso item.Tags.Any(Function(t) If(t, "").IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0) Then Return True
-            Return False
-        End Function
-
-        Private Shared Async Function FindTagIdsForSearchAsync(query As String, cancellationToken As CancellationToken) As Task(Of List(Of String))
-            Dim trimmed = If(query, "").Trim()
-            If String.IsNullOrWhiteSpace(trimmed) Then Return New List(Of String)()
-            Try
-                Dim client = GetClient()
-                Using resp = Await client.GetAsync(ApiUrl("tags"), cancellationToken).ConfigureAwait(False)
-                    If Not resp.IsSuccessStatusCode Then Return New List(Of String)()
-                    Dim json = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                    Dim tags = JsonSerializer.Deserialize(Of List(Of ImmichTagDto))(json, JsonOptions)
-                    If tags Is Nothing Then Return New List(Of String)()
-                    Return tags.
-                        Where(Function(t) t IsNot Nothing AndAlso Not String.IsNullOrEmpty(t.Id) AndAlso
-                                           ((If(t.Value, "").IndexOf(trimmed, StringComparison.OrdinalIgnoreCase) >= 0) OrElse
-                                            (If(t.Name, "").IndexOf(trimmed, StringComparison.OrdinalIgnoreCase) >= 0))).
-                        Select(Function(t) t.Id).
-                        Distinct(StringComparer.OrdinalIgnoreCase).
-                        ToList()
-                End Using
-            Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
-                Throw
-            Catch ex As Exception
-                DiagnosticLogService.LogException("Immich.SearchTags", ex)
-                Return New List(Of String)()
-            End Try
-        End Function
-
-        ''' <summary>Holt eine Seite von Fotos über die Metadaten-Suche - optional auf ein Album
-        ''' gefiltert (v3 liefert Album-Assets NICHT über /api/albums/{id}, sondern nur so). Neueste zuerst.</summary>
-        Public Shared Async Function GetAssetsPageAsync(page As Integer, Optional albumId As String = Nothing,
-                                                        Optional cancellationToken As CancellationToken = Nothing,
-                                                        Optional personId As String = Nothing,
-                                                        Optional city As String = Nothing,
-                                                        Optional trashed As Boolean = False) As Task(Of ImmichAssetPage)
-            Dim result As New ImmichAssetPage()
-            If Not IsConfigured Then Return result
-            Try
-                Dim client = GetClient()
-                ' Ein gemeinsamer Fetcher fuer "Alle Fotos", Alben, Personen, Orte und den Papierkorb -
-                ' search/metadata filtert wahlweise per albumIds, personIds (Gesichtserkennung des
-                ' Servers), city oder trashedBefore.
-                Dim requestBody = BuildAssetPageSearchBody(page, albumId, personId, city, includeExif:=True, trashed:=trashed)
-                Dim statusCode As Integer
-                Dim body As String
-                Using content = New StringContent(requestBody, Encoding.UTF8, "application/json")
-                    Using resp = Await client.PostAsync(ApiUrl("search/metadata"), content, cancellationToken).ConfigureAwait(False)
-                        statusCode = CInt(resp.StatusCode)
-                        body = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                    End Using
-                End Using
-
-                ' Aeltere Immich-Server weisen das freiwillige Feld withExif ab, statt es zu
-                ' ignorieren. NUR fuer genau diesen Vertragsfehler ein zweites Mal fragen -
-                ' Netzausfaelle und ungueltige Filter duerfen keine zweite Anfrage ausloesen und
-                ' den urspruenglichen Fehlschlag nicht verdecken.
-                If IsWithExifRejected(statusCode, body) Then
-                    DiagnosticLogService.LogAlways("Immich.GetAssetsPage",
-                                                   $"HTTP {statusCode} für withExif - Wiederholung ohne EXIF")
-                    requestBody = BuildAssetPageSearchBody(page, albumId, personId, city, includeExif:=False, trashed:=trashed)
-                    Using content = New StringContent(requestBody, Encoding.UTF8, "application/json")
-                        Using resp = Await client.PostAsync(ApiUrl("search/metadata"), content, cancellationToken).ConfigureAwait(False)
-                            statusCode = CInt(resp.StatusCode)
-                            body = Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False)
-                        End Using
-                    End Using
-                End If
-
-                If statusCode < 200 OrElse statusCode >= 300 Then
-                    Throw New HttpRequestException($"HTTP {statusCode} bei Immich-Metadatensuche", Nothing, CType(statusCode, HttpStatusCode))
-                End If
-
-                Dim dto = JsonSerializer.Deserialize(Of ImmichSearchResponseDto)(body, JsonOptions)
-                Dim items = dto?.Assets?.Items
-                If items IsNot Nothing Then
-                    For Each a In items
-                        If a Is Nothing OrElse String.IsNullOrEmpty(a.Id) Then Continue For
-                        If Not IsBrowsableAsset(a.Visibility) Then Continue For
-                        result.Items.Add(MapAsset(a))
-                    Next
-                End If
-                Dim parsedPage As Integer
-                If Not String.IsNullOrEmpty(dto?.Assets?.NextPage) AndAlso Integer.TryParse(dto.Assets.NextPage, parsedPage) Then
-                    result.NextPage = parsedPage
-                End If
-                LastError = Nothing
-            Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
-                Throw
-            Catch ex As Exception
-                LastError = FailureReason(ex)
-                DiagnosticLogService.LogException("Immich.GetAssetsPage", ex)
-            End Try
-            Return result
-        End Function
-
-        ''' <summary>Gemeinsamer, rein funktionaler Aufbau des Requests für die Galerie-Timeline.
-        ''' Als eigene Naht lässt sich der API-Vertrag ohne einen laufenden Immich-Server prüfen.</summary>
-        Private Shared Function BuildAssetPageSearchBody(page As Integer, albumId As String,
-                                                         personId As String, city As String,
-                                                         Optional includeExif As Boolean = True,
-                                                         Optional trashed As Boolean = False) As String
-            Dim filters As New List(Of String)()
-            If Not String.IsNullOrWhiteSpace(albumId) Then filters.Add($"""albumIds"":[""{albumId}""]")
-            If Not String.IsNullOrWhiteSpace(personId) Then filters.Add($"""personIds"":[""{personId}""]")
-            If Not String.IsNullOrWhiteSpace(city) Then filters.Add($"""city"":{JsonSerializer.Serialize(city)}")
-            ' NICHT isTrashed: das Feld wird stillschweigend ignoriert und die Antwort enthaelt dann
-            ' den ganzen normalen Bestand. Ausgewertet wird der Zeitpunkt, und er liegt bewusst einen
-            ' Tag voraus, damit eine abweichende Serveruhr nichts verschluckt.
-            If trashed Then
-                filters.Add($"""trashedBefore"":{JsonSerializer.Serialize(DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", Globalization.CultureInfo.InvariantCulture))}")
-            End If
-            Dim filterPrefix = If(filters.Count > 0, String.Join(",", filters) & ",", "")
-            Dim exifPart = If(includeExif, ",""withExif"":true", "")
-            Return $"{{{filterPrefix}""page"":{Math.Max(1, page)},""size"":{AssetPageSize}{exifPart}}}"
-        End Function
-
-        Private Shared Function IsWithExifRejected(statusCode As Integer, body As String) As Boolean
-            If statusCode <> 400 AndAlso statusCode <> 422 Then Return False
-            Dim text = If(body, "")
-            Return text.IndexOf("withExif", StringComparison.OrdinalIgnoreCase) >= 0 OrElse
-                   text.IndexOf("unknown property", StringComparison.OrdinalIgnoreCase) >= 0 OrElse
-                   text.IndexOf("not allowed", StringComparison.OrdinalIgnoreCase) >= 0
         End Function
 
         ''' <summary>Benannte Personen der serverseitigen Gesichtserkennung (GET /api/people).
@@ -2204,24 +1903,40 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Ändert Felder eines Assets. Ab Immich 4 mit PATCH, dort ist PUT aus der Beschreibung
+        ''' genommen; bis v2 gibt es nur PUT, in v3 ist PATCH da, aber nicht beschrieben.</summary>
         Private Shared Async Function UpdateAssetAsync(assetId As String, jsonBody As String, cancellationToken As CancellationToken) As Task(Of Boolean)
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(assetId) Then Return False
             Try
-                Dim client = GetClient()
-                Using content = New StringContent(jsonBody, Encoding.UTF8, "application/json")
-                    Using resp = Await client.PutAsync(ApiUrl("assets/" & Uri.EscapeDataString(assetId)), content, cancellationToken).ConfigureAwait(False)
-                        If Not resp.IsSuccessStatusCode Then
-                            DiagnosticLogService.LogAlways("Immich.UpdateAsset", $"HTTP {CInt(resp.StatusCode)} für {jsonBody} (asset {assetId})")
-                        End If
-                        Return resp.IsSuccessStatusCode
-                    End Using
-                End Using
+                Dim status = 0
+                If Await GetServerMajorVersionAsync(cancellationToken).ConfigureAwait(False) >= 4 Then
+                    status = Await SendAssetUpdateAsync(HttpMethod.Patch, assetId, jsonBody, cancellationToken).ConfigureAwait(False)
+                    ' Nur wenn die Antwort sagt, dass es diesen Aufruf hier nicht gibt (auch ein Proxy davor
+                    ' kann PATCH sperren): dann ist sicher nichts geändert, und PUT darf folgen. Nach einem
+                    ' anderen Fehler oder einer Zeitüberschreitung wird nicht ein zweites Mal geschrieben.
+                    If status <> 404 AndAlso status <> 405 AndAlso status <> 501 Then Return status >= 200 AndAlso status < 300
+                End If
+                status = Await SendAssetUpdateAsync(HttpMethod.Put, assetId, jsonBody, cancellationToken).ConfigureAwait(False)
+                Return status >= 200 AndAlso status < 300
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.UpdateAsset", ex)
                 Return False
             End Try
+        End Function
+
+        Private Shared Async Function SendAssetUpdateAsync(method As HttpMethod, assetId As String, jsonBody As String,
+                                                           cancellationToken As CancellationToken) As Task(Of Integer)
+            Using request = New HttpRequestMessage(method, ApiUrl("assets/" & Uri.EscapeDataString(assetId)))
+                request.Content = New StringContent(jsonBody, Encoding.UTF8, "application/json")
+                Using resp = Await GetClient().SendAsync(request, cancellationToken).ConfigureAwait(False)
+                    If Not resp.IsSuccessStatusCode Then
+                        DiagnosticLogService.LogAlways("Immich.UpdateAsset", $"{method} HTTP {CInt(resp.StatusCode)} für {jsonBody} (asset {assetId})")
+                    End If
+                    Return CInt(resp.StatusCode)
+                End Using
+            End Using
         End Function
 
         ''' <summary>Fügt einem Asset ein Stichwort hinzu (Rückrichtung). Immich-Tags sind eigene
@@ -2568,8 +2283,11 @@ Namespace Services
             Public Property Total As Integer
             Public Property Count As Integer
             Public Property Items As List(Of ImmichAssetDto)
-            ''' Immich liefert die nächste Seite als String ("2") oder null, wenn keine folgt.
-            Public Property NextPage As String
+            ''' Immich liefert die nächste Seite als String ("2") oder null, wenn keine folgt. Roh gelesen,
+            ''' weil ein FEHLENDES Feld etwas anderes heißt als null (TryReadNextPosition).
+            Public Property NextPage As JsonElement
+            ''' Dasselbe für das Blättern mit cursor, ab Immich 3.2.
+            Public Property NextCursor As JsonElement
         End Class
 
         Private Class ImmichTagDto
