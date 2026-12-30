@@ -2407,9 +2407,13 @@ Namespace Services
         ''' fuer Aufrufer, die nur Stichwoerter oder Sterne nachziehen. Eine vorhandene Bewertung -1
         ''' bleibt bei Bewertung 0 stehen, solange die Markierung nicht ausdruecklich etwas anderes
         ''' als verworfen sagt.</param>
+        ''' <param name="removedKeywords">Vom Anwender entfernte Stichwoerter. Sie fallen auch aus den
+        ''' uebrigen Stichwortfeldern (<see cref="KeywordXmpFields"/>), ausser sie stehen in
+        ''' <paramref name="keywords"/>; alle anderen Eintraege dort bleiben.</param>
         Public Shared Function WriteXmpCatalogSidecar(imagePath As String, rating As Integer, colorLabelWord As String,
                                                       keywords As IEnumerable(Of String), createIfMissing As Boolean,
-                                                      Optional pickState As Integer? = Nothing) As Boolean
+                                                      Optional pickState As Integer? = Nothing,
+                                                      Optional removedKeywords As IEnumerable(Of String) = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(imagePath) Then Return False
 
             Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
@@ -2477,6 +2481,11 @@ Namespace Services
                                 description.SetAttributeValue(xmpDmNamespace + "good", Nothing)
                                 description.SetAttributeValue(xmpDmNamespace + "pick", Nothing)
                         End Select
+                    End If
+
+                    If removedKeywords IsNot Nothing Then
+                        KeywordXmpFields.RemoveWords(doc.Descendants(rdfNamespace + "Description"),
+                                                     removedKeywords.Except(If(keywords, Enumerable.Empty(Of String)()), StringComparer.OrdinalIgnoreCase))
                     End If
 
                     ' dc:subject als rdf:Bag neu aufbauen (vorhandenes ersetzen); leere Liste entfernt es.

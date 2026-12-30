@@ -266,6 +266,13 @@ Namespace Services
                 AddShortcut(map, "STRG+" & key, "⌘" & key)
             Next
 
+            ' Auf Control auch auf macOS. Als ganzer Hinweis, denn STRG+D steht an anderen Knoepfen fuer Command.
+            For Each tip In {"Bildgröße ändern (STRG+R)", "Konvertieren nach (STRG+D)", "Exportieren nach (STRG+T)"}
+                map(tip) = tip.Replace("STRG+", "⌃")
+                Dim translated = LocalizationService.T(tip)
+                If Not String.IsNullOrEmpty(translated) Then map(translated) = translated.Replace("STRG+", "⌃").Replace("CTRL+", "⌃")
+            Next
+
             Dim items = map.ToList()
             items.Sort(Function(a, b) b.Key.Length.CompareTo(a.Key.Length))
             _replacements = items

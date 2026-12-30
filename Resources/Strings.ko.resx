@@ -2976,6 +2976,9 @@
   <data name="Bildgr_e_ndern_ccecda91" xml:space="preserve">
     <value>이미지 크기 바꾸기</value>
   </data>
+  <data name="Bildgr_e_ndern_STRG_R_443726ba" xml:space="preserve">
+    <value>이미지 크기 바꾸기 (CTRL+R)</value>
+  </data>
   <data name="Laufende_Nummer_Stellen_Anzahl_2e2eac8c" xml:space="preserve">
     <value>일련번호 (#의 개수가 자릿수)</value>
   </data>
@@ -3212,6 +3215,9 @@
   </data>
   <data name="Konvertieren_nach_1eced4a9" xml:space="preserve">
     <value>다음으로 변환</value>
+  </data>
+  <data name="Konvertieren_nach_STRG_D_93922067" xml:space="preserve">
+    <value>다음으로 변환 (CTRL+D)</value>
   </data>
   <data name="bernehmen_59430842" xml:space="preserve">
     <value>함께 넘기기</value>
@@ -4361,6 +4367,9 @@
   </data>
   <data name="Exportieren_nach_fdc8937b" xml:space="preserve">
     <value>다음으로 내보내기</value>
+  </data>
+  <data name="Exportieren_nach_STRG_T_581c0dfa" xml:space="preserve">
+    <value>다음으로 내보내기 (CTRL+T)</value>
   </data>
   <data name="Exportiere_f97bf5c3" xml:space="preserve">
     <value>내보내는 중…</value>

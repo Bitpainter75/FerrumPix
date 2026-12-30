@@ -53,12 +53,8 @@ Namespace ViewModels
             Dim singleItemActions = isSingle AndAlso Not isParentEntry
             Dim imageBatch = Not isParentEntry AndAlso images.Count > 0
 
-            ' Bildgroesse, Wasserzeichen und Filter fragen genau die Funktion, die auch beim
-            ' Ausfuehren entscheidet. Eine eigene Ausschlussliste lief frueher auseinander.
-            Dim showResize = imageBatch AndAlso
-                               images.All(Function(i) GalleryViewModel.IsBatchImageEditReadable(i.FilePath))
-            Dim showExport = imageBatch AndAlso
-                              images.Any(Function(i) GalleryViewModel.IsBatchExportable(i.FilePath))
+            Dim showResize = OffersResize(entries)
+            Dim showExport = OffersExport(entries)
             ' Immich ist hier erlaubt: die Collage holt sich die Originale vorher in den
             ' Temp-Ordner, genau wie das Drucken. Vorher war der Eintrag sichtbar und tat nichts.
             Dim showCollage = entries.Count >= 2 AndAlso images.Count >= 2
@@ -570,6 +566,28 @@ Namespace ViewModels
         ''' braucht.</summary>
         Friend Shared Function IsDownloadable(item As ImageItem) As Boolean
             Return item IsNot Nothing AndAlso item.IsDownloadable
+        End Function
+
+        ''' <summary>Gibt es fuer diese Elemente "Bildgröße ändern"? Das Menue und die Knoepfe in der Leiste
+        ''' des Betrachters fragen hier. Bildgroesse, Wasserzeichen und Filter fragen genau die Funktion,
+        ''' die auch beim Ausfuehren entscheidet.</summary>
+        Friend Shared Function OffersResize(items As IEnumerable(Of ImageItem)) As Boolean
+            Dim images = BatchImages(items)
+            Return images.Count > 0 AndAlso images.All(Function(i) GalleryViewModel.IsBatchImageEditReadable(i.FilePath))
+        End Function
+
+        ''' <summary>Gibt es fuer diese Elemente "Konvertieren nach" und "Exportieren nach"?</summary>
+        Friend Shared Function OffersExport(items As IEnumerable(Of ImageItem)) As Boolean
+            Return BatchImages(items).Any(Function(i) GalleryViewModel.IsBatchExportable(i.FilePath))
+        End Function
+
+        ''' <summary>Die Bilder, an denen eine Stapelarbeit moeglich ist. Leer beim Eintrag "..", auf einem
+        ''' nicht erreichbaren Laufwerk und im Papierkorb; dort endet das Menue vor diesen Eintraegen.</summary>
+        Private Shared Function BatchImages(items As IEnumerable(Of ImageItem)) As List(Of ImageItem)
+            Dim entries = If(items, Enumerable.Empty(Of ImageItem)()).Where(Function(i) i IsNot Nothing).ToList()
+            If entries.Count = 0 OrElse entries(0).IsParentFolderEntry OrElse entries.Any(Function(i) i.IsOffline) OrElse
+               entries.All(Function(i) i.IsTrashed) Then Return New List(Of ImageItem)()
+            Return entries.Where(Function(i) i.IsImage).ToList()
         End Function
 
         ''' Nimmt den Eintrag nur auf, wenn der Bereich das Kommando ueberhaupt anbietet.

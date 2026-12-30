@@ -35,6 +35,9 @@
 - **Fine edge for objects in a frame.** With the new *Fine edge* switch, a frame drawn with the *Object* tool follows fur
   and uneven borders more closely. It needs the *Select subject* model, takes longer and uses more memory. Off by default.
 
+- **Resize, convert and export from the viewer's toolbar.** Three new buttons next to *Crop picture* open the same dialogs
+  as the context menu.
+
 - **Your own aspect ratios for cropping.** Add any ratio, such as 16:10 or 65:24, below the fixed buttons in the editor.
   Each one becomes a button of its own that you can use in the editor and in the viewer, and is still there after a
   restart. Right-click a button to remove it. The collage offers them too.
@@ -82,9 +85,10 @@
 
 ### Fixes
 
-- **Closing FerrumPix while an AI model is loading.** FerrumPix could crash on the way out, and the next start then
-  no longer used the graphics card for that model. It now waits up to three seconds for the loading to finish, and
-  closing it no longer blocks a model.
+- **Closing FerrumPix while it is still working.** If an AI model was loading, FerrumPix could crash on the way out,
+  and the next start then no longer used the graphics card for that model. If a batch was running, the last pictures
+  could be saved without the noise reduction you had chosen. FerrumPix now waits up to three seconds, no longer blocks
+  a model for this, and a batch only leaves finished pictures.
 
 - **Even outlines around selections.** Thin outlines around round and slanted selections no longer change between thinner
   and thicker. This applies to outlines you add from now on; those in saved edits stay as they are.
@@ -103,6 +107,14 @@
 - **Sliders on an object stay as you set them.** Haze, clarity, blur, vignette, grain, tilt-shift and added noise depended
   on the size of the area around the object, so the object could look different when you painted over it, moved it past
   the edge of the picture or cropped the picture. Edits you have already saved keep their look.
+
+- **Keywords are gone when you remove them.** Exporting with *Keywords* switched off, or removing only the keywords under
+  *Remove metadata*, left them in fields that other programs use, for example digiKam and Windows. They are now removed
+  there too; all other details stay.
+
+- **Removed keywords no longer come back.** With catalog data written to XMP files, a keyword you removed could return
+  because digiKam or another program had also stored it in a hierarchy, for example *Animals/Dog*. That entry now goes
+  too; other keywords and hierarchies stay.
 
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it

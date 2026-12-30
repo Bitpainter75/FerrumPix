@@ -124,6 +124,8 @@ Module Program
         If Not _folderWorkDeferred Then App.HandleTerminationSignals()
         Dim exitCode = builder.StartWithClassicDesktopLifetime(ForwardedArguments(args))
         TerminationSignalService.NoteLoopEnded()
+        ' Ein laufender Stapel beginnt ab hier kein Bild mehr.
+        GpuShutdownService.BeginClosing()
         ' DIE LETZTE ZEILE IST SELBST EIN BEFUND: kommt sie, hat der Aufbau des Toolkits gehalten
         ' und die Anwendung ist geordnet zu Ende gegangen. Bleibt sie aus, endete der Prozess
         ' vorher - und der Unterschied ist genau der, den ein Fehlerbericht sonst nicht hergibt.

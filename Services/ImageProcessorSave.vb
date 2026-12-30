@@ -685,12 +685,16 @@ Namespace Services
             ' auch selbst wissen (KeepsOriginalWithoutUpscale).
             If outcome Is Nothing Then outcome = New SaveOutcome()
             outcome.Failure = SaveFailureKind.None
-            Using PlanePoolScope.BeginOutput()
+            ' Das Prozessende gilt als Abbruch: Modelle und LibRaw lehnen dann ab, und ohne diese Marke
+            ' entstuende eine Datei, der der abgelehnte Schritt fehlt.
+            Using stopping = Threading.CancellationTokenSource.CreateLinkedTokenSource(cancel, GpuShutdownService.ClosingToken),
+                  fileScope = GpuShutdownService.BeginFile(),
+                  planes = PlanePoolScope.BeginOutput()
                 Using RawDecodeService.BeginDeepCapture(captureDeep)
                     Return outcome.Settle(
                         SaveImageCore(sourcePath, targetPath, adj, quality, preserveMetadata, workingFull, developRaw,
-                                      applyPendingBaked, copyrightText, cancel, denoise, missingSource, metadataParts,
-                                      bitDepth, outcome, cropAspect), cancel)
+                                      applyPendingBaked, copyrightText, stopping.Token, denoise, missingSource, metadataParts,
+                                      bitDepth, outcome, cropAspect), stopping.Token)
                 End Using
             End Using
         End Function
@@ -1126,7 +1130,7 @@ Namespace Services
                         ' Kachelgrenze aus, aber die Reglerkette darunter laeuft am Stueck und kostet
                         ' bei einem grossen Bild Sekunden. Wer in dieser Zeit abbricht, bekaeme sonst
                         ' doch noch eine Datei - und die saehe aus wie das Ergebnis.
-                        If cancel.IsCancellationRequested Then Return False
+                        If cancel.IsCancellationRequested OrElse Not GpuShutdownService.TryCommitFile() Then Return False
                         If isFpxTarget Then
                             ' composite.png ist nur das Anzeigebild des Bündels und auf dieselbe
                             ' Kantenlänge gedeckelt wie auf jedem anderen Schreibweg - die volle
@@ -1349,9 +1353,11 @@ Namespace Services
                             $"JPEG nicht umpackbar, wird neu kodiert source={IO.Path.GetFileName(sourcePath)}")
                         Return False
                     End If
-                    If Not WriteAllBytesAtomic(targetPath, packed.ToArray()) Then Return False
-                    KeywordFileWriter.CarryRecord(sourcePath, targetPath, written:=metadataParts.HasValue)
-                    Return True
+                    Using GpuShutdownService.BeginFile()
+                        If Not GpuShutdownService.TryCommitFile() OrElse Not WriteAllBytesAtomic(targetPath, packed.ToArray()) Then Return False
+                        KeywordFileWriter.CarryRecord(sourcePath, targetPath, written:=metadataParts.HasValue)
+                        Return True
+                    End Using
                 End Using
             Catch ex As Exception
                 DiagnosticLogService.LogException("ImageProcessor.TryTranscodeJpegToJxl", ex)

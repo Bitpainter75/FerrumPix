@@ -18115,7 +18115,7 @@ Namespace ViewModels
             _batchRecipeNotices.Clear()
             _batchFailures.Clear()
             _batchWhiteBalanceDropped.Clear()
-            _batchCancellation = _mainVm.BeginBusyOverlayCancellation()
+            _batchCancellation = _mainVm.BeginBusyOverlayCancellation(stopWhenClosing:=True)
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
             DenoiseModelService.Progress = AddressOf ReportBatchTiles
@@ -18303,22 +18303,25 @@ Namespace ViewModels
         ''' Bildpunkten und wird geraeumt wie beim Ueberschreiben an Ort und Stelle. False, wenn nichts
         ''' geschrieben wurde.</summary>
         Private Shared Function WriteOverBatchTarget(sourcePath As String, target As String, write As Func(Of Boolean)) As Boolean
-            If Not File.Exists(target) OrElse Not RawSidecarService.IsRecipeFormat(target) Then Return write() AndAlso File.Exists(target)
-            If PathIdentity.AreSame(VariantKey.FileOf(sourcePath), target) Then
-                ' RAW und PSD schreibt kein Stapel ueber sich selbst.
-                If RawSidecarService.IsReadOnlyFormat(target) Then Return write() AndAlso File.Exists(target)
-                Dim bakedFrom = RawSidecarService.ReadStamp(target)
+            ' Bis die Bearbeitung daneben aufgeraeumt ist, gehoert alles zu dieser einen Datei.
+            Using GpuShutdownService.BeginFile()
+                If Not File.Exists(target) OrElse Not RawSidecarService.IsRecipeFormat(target) Then Return write() AndAlso File.Exists(target)
+                If PathIdentity.AreSame(VariantKey.FileOf(sourcePath), target) Then
+                    ' RAW und PSD schreibt kein Stapel ueber sich selbst.
+                    If RawSidecarService.IsReadOnlyFormat(target) Then Return write() AndAlso File.Exists(target)
+                    Dim bakedFrom = RawSidecarService.ReadStamp(target)
+                    If Not write() OrElse Not File.Exists(target) Then Return False
+                    RemoveBakedRecipe(target, bakedFrom)
+                    Return True
+                End If
+                If RawSidecarService.HasRecipeToSetAside(target) AndAlso Not RawSidecarService.CanSetAsideRecipe(target) Then
+                    _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(target))
+                    Return False
+                End If
                 If Not write() OrElse Not File.Exists(target) Then Return False
-                RemoveBakedRecipe(target, bakedFrom)
+                If Not RawSidecarService.TrySetAsideReplacedRecipe(target) Then NoteRecipeNotRemoved(target)
                 Return True
-            End If
-            If RawSidecarService.HasRecipeToSetAside(target) AndAlso Not RawSidecarService.CanSetAsideRecipe(target) Then
-                _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(target))
-                Return False
-            End If
-            If Not write() OrElse Not File.Exists(target) Then Return False
-            If Not RawSidecarService.TrySetAsideReplacedRecipe(target) Then NoteRecipeNotRemoved(target)
-            Return True
+            End Using
         End Function
 
         Private Shared Sub NoteBatchUnreadable(source As String)
@@ -18546,6 +18549,8 @@ Namespace ViewModels
                         Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $"{TemporaryNames.StartFor(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Dim noted = BatchWhiteBalanceNotes(source)
                         Dim arrived = False
+                        ' Bis Original, Rezept und Zwischendatei stimmen, wartet das Beenden.
+                        Dim fileScope = GpuShutdownService.BeginFile()
                         Try
                             ' NUR UEBER EIN NOCH VORHANDENES ORIGINAL. Die Schreiber nehmen bei einer
                             ' fehlenden Quelle in Kauf, ohne Aufnahmedaten zu schreiben, weil sie auch
@@ -18584,6 +18589,7 @@ Namespace ViewModels
                                 If File.Exists(temp) Then File.Delete(temp)
                             Catch
                             End Try
+                            fileScope?.Dispose()
                         End Try
                         ReportBatchFileDone()
                     Next
@@ -18615,6 +18621,7 @@ Namespace ViewModels
                         Dim temp = IO.Path.Combine(IO.Path.GetDirectoryName(source), $"{TemporaryNames.StartFor(IO.Path.GetFileNameWithoutExtension(source))}.ferrumpix-{Guid.NewGuid():N}{ext}")
                         Dim noted = BatchWhiteBalanceNotes(source)
                         Dim arrived = False
+                        Dim fileScope = GpuShutdownService.BeginFile()
                         Try
                             If File.Exists(source) AndAlso writer(source, temp) AndAlso File.Exists(temp) Then
                                 Dim target = MakeUniquePath(targetFor(source))
@@ -18630,6 +18637,7 @@ Namespace ViewModels
                                 If File.Exists(temp) Then File.Delete(temp)
                             Catch
                             End Try
+                            fileScope?.Dispose()
                         End Try
                         ReportBatchFileDone()
                     Next

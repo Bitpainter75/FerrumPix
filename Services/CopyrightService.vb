@@ -41,6 +41,9 @@ Namespace Services
 
         ''' EXIF-Tag 0x8298 in IFD0. Derselbe, den <see cref="ExifService"/> beim Lesen auswertet.
         Friend Const CopyrightTag As Integer = &H8298
+        ''' EXIF-Tag 0x9C9E in IFD0 (XPKeywords): dort fuehrt Windows die Stichwoerter ein zweites Mal.
+        ''' Gelesen und geschrieben wird es nicht, nur entfernt.
+        Private Const WindowsKeywordsTag As Integer = &H9C9E
 
         ''' Ein Hinweis ist eine Zeile, kein Aufsatz. Die Grenze haelt vor allem den Fall ab, dass
         ''' ein versehentlich eingefuegter Textblock den EXIF-Block ueber die Segmentgrenze treibt.
@@ -249,6 +252,16 @@ Namespace Services
         ''' <returns>True, wenn ein Hinweis entfernt wurde.</returns>
         Friend Shared Function RemoveCopyrightFromJpeg(imagePath As String) As Boolean
             If Not GeotagService.IsJpegPath(imagePath) OrElse Not File.Exists(imagePath) Then Return False
+            Return RemoveFromJpegExif(imagePath, Function(existing) SetCopyrightInTiff(existing, ""))
+        End Function
+
+        ''' <summary>Wie <see cref="RemoveCopyrightFromJpeg"/> fuer die Stichwoerter von Windows.</summary>
+        Friend Shared Function RemoveKeywordsFromJpeg(imagePath As String) As Boolean
+            If Not GeotagService.IsJpegPath(imagePath) OrElse Not File.Exists(imagePath) Then Return False
+            Return RemoveFromJpegExif(imagePath, AddressOf RemoveKeywordsFromTiff)
+        End Function
+
+        Private Shared Function RemoveFromJpegExif(imagePath As String, remove As Func(Of Byte(), Byte())) As Boolean
             Return GeotagService.RewriteJpegExifAtomic(imagePath,
                 Function(existingSegment)
                     Dim existing(existingSegment.Length - 10 - 1) As Byte
@@ -256,7 +269,7 @@ Namespace Services
                     ' Nothing heisst beim ENTFERNEN schlicht: es stand keiner drin. Dann bleibt die
                     ' Datei unangetastet, und weil ohne EXIF-Block gar nichts angelegt wird (kein
                     ' createIfMissing), gilt dasselbe fuer eine Datei ohne jedes EXIF.
-                    Dim tiff = SetCopyrightInTiff(existing, "")
+                    Dim tiff = remove(existing)
                     Return If(tiff Is Nothing, Nothing, GeotagService.BuildExifSegment(tiff))
                 End Function)
         End Function
@@ -267,6 +280,23 @@ Namespace Services
         ''' Nothing, wenn der Block nicht sicher gelesen werden kann (dann lieber gar nichts) oder
         ''' wenn beim Entfernen gar keiner drinstand.</summary>
         Friend Shared Function SetCopyrightInTiff(tiff As Byte(), copyrightText As String) As Byte()
+            Return SetTextInTiff(tiff, CopyrightTag, copyrightText)
+        End Function
+
+        ''' <summary>Entfernt die Stichwoerter, die Windows im EXIF fuehrt, samt ihren Textbytes.
+        ''' Nothing, wenn keine darin standen oder der Block nicht lesbar ist.</summary>
+        Friend Shared Function RemoveKeywordsFromTiff(tiff As Byte()) As Byte()
+            Return SetTextInTiff(tiff, WindowsKeywordsTag, "")
+        End Function
+
+        ''' <summary>Stehen die Stichwoerter von Windows im gelesenen EXIF (IFD0)?</summary>
+        Friend Shared Function HasKeywords(directories As IEnumerable(Of MetadataExtractor.Directory)) As Boolean
+            Return directories.OfType(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)().
+                Any(Function(d) d.ContainsTag(WindowsKeywordsTag))
+        End Function
+
+        ''' <summary>Der gemeinsame Kern, siehe <see cref="SetCopyrightInTiff"/>.</summary>
+        Private Shared Function SetTextInTiff(tiff As Byte(), tag As Integer, newText As String) As Byte()
             If tiff Is Nothing OrElse tiff.Length < 8 Then Return Nothing
 
             Dim littleEndian = tiff(0) = AscW("I"c) AndAlso tiff(1) = AscW("I"c)
@@ -281,7 +311,7 @@ Namespace Services
             Dim entriesEnd = CInt(ifd0) + 2 + entryCount * 12
             If entriesEnd + 4 > tiff.Length Then Return Nothing
 
-            Dim text = NormalizeText(copyrightText)
+            Dim text = NormalizeText(newText)
             Dim value = If(text.Length = 0, Array.Empty(Of Byte)(), AsciiWithTerminator(text))
 
             Dim output As New List(Of Byte)(tiff.Length + value.Length + 64)
@@ -295,7 +325,7 @@ Namespace Services
             Dim hadEntry = False
             For i = 0 To entryCount - 1
                 Dim entryStart = CInt(ifd0) + 2 + i * 12
-                If GeotagService.ReadUInt16(tiff, entryStart, littleEndian) <> CopyrightTag Then Continue For
+                If GeotagService.ReadUInt16(tiff, entryStart, littleEndian) <> tag Then Continue For
                 hadEntry = True
                 ' Aufbau eines Eintrags: 0..1 Tag, 2..3 Typ, 4..7 Anzahl, 8..11 Wert oder Adresse.
                 Dim oldCount = CInt(GeotagService.ReadUInt32(tiff, entryStart + 4, littleEndian))
@@ -325,11 +355,11 @@ Namespace Services
             For i = 0 To entryCount - 1
                 Dim entry(11) As Byte
                 Buffer.BlockCopy(tiff, CInt(ifd0) + 2 + i * 12, entry, 0, 12)
-                If GeotagService.ReadUInt16(entry, 0, littleEndian) = CopyrightTag Then
+                If GeotagService.ReadUInt16(entry, 0, littleEndian) = tag Then
                     ' Ein vorhandener Eintrag wird UMGESCHRIEBEN statt ein zweiter angelegt: zwei
                     ' Eintraege mit derselben Tag-Nummer sind ein kaputtes IFD.
                     If text.Length = 0 Then Continue For
-                    FillCopyrightEntry(entry, value, valueOffset, littleEndian)
+                    FillTextEntry(entry, tag, value, valueOffset, littleEndian)
                     replaced = True
                 End If
                 entries.Add(entry)
@@ -337,12 +367,12 @@ Namespace Services
 
             If text.Length > 0 AndAlso Not replaced Then
                 Dim entry(11) As Byte
-                FillCopyrightEntry(entry, value, valueOffset, littleEndian)
+                FillTextEntry(entry, tag, value, valueOffset, littleEndian)
                 ' Die Eintraege eines IFD stehen nach Tag-Nummer aufsteigend; der neue gehoert an
                 ' seinen Platz, nicht ans Ende.
                 Dim insertAt = entries.Count
                 For i = 0 To entries.Count - 1
-                    If GeotagService.ReadUInt16(entries(i), 0, littleEndian) > CopyrightTag Then
+                    If GeotagService.ReadUInt16(entries(i), 0, littleEndian) > tag Then
                         insertAt = i
                         Exit For
                     End If
@@ -384,7 +414,7 @@ Namespace Services
             Const valueOffset As Integer = 26
             GeotagService.AppendUInt16(output, 1, littleEndian)
             Dim entry(11) As Byte
-            FillCopyrightEntry(entry, value, valueOffset, littleEndian)
+            FillTextEntry(entry, CopyrightTag, value, valueOffset, littleEndian)
             output.AddRange(entry)
             GeotagService.AppendUInt32(output, 0UI, littleEndian)
             If value.Length > 4 Then output.AddRange(value)
@@ -394,9 +424,9 @@ Namespace Services
         ''' <summary>Der Eintrag im IFD: Tag, Typ ASCII, Anzahl Bytes und der Wert. Bis zu VIER
         ''' Bytes stehen unmittelbar im Eintrag - der Aufbau verlangt das ausdruecklich, ein Zeiger
         ''' waere dort falsch. Erst darueber steht die Adresse.</summary>
-        Private Shared Sub FillCopyrightEntry(entry As Byte(), value As Byte(), valueOffset As Integer, littleEndian As Boolean)
+        Private Shared Sub FillTextEntry(entry As Byte(), tag As Integer, value As Byte(), valueOffset As Integer, littleEndian As Boolean)
             Array.Clear(entry, 0, entry.Length)
-            GeotagService.WriteUInt16(entry, 0, CopyrightTag, littleEndian)
+            GeotagService.WriteUInt16(entry, 0, tag, littleEndian)
             GeotagService.WriteUInt16(entry, 2, GeotagService.TiffTypeAscii, littleEndian)
             GeotagService.WriteUInt32(entry, 4, CUInt(value.Length), littleEndian)
             If value.Length <= 4 Then

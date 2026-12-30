@@ -169,6 +169,32 @@
                         <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/crop.svg"
                                Width="20" Height="20"/>
                     </Button>
+                    <!-- Dieselben Befehle wie im Menue und auf den Tasten. Eine Gruppe mit denselben Abstaenden wie
+                         die Ausrichten-Knoepfe des Editors: so passt die Leiste auch im Vergleich in das
+                         schmalste Fenster (800). -->
+                    <StackPanel Name="ViewerBatchButtons" Orientation="Horizontal" Spacing="2" Margin="6,0,0,0">
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                                Command="{Binding ResizeCurrentCommand}"
+                                IsEnabled="{Binding CanResizeCurrent}"
+                                ToolTip.Tip="Bildgröße ändern (STRG+R)">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/resize.svg"
+                                   Width="20" Height="20"/>
+                        </Button>
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                                Command="{Binding ConvertCurrentCommand}"
+                                IsEnabled="{Binding CanExportCurrent}"
+                                ToolTip.Tip="Konvertieren nach (STRG+D)">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/swap.svg"
+                                   Width="20" Height="20"/>
+                        </Button>
+                        <Button Classes="icon-btn" Width="{DynamicResource FP.Bar.Control}" Height="{DynamicResource FP.Bar.Control}"
+                                Command="{Binding ExportCurrentCommand}"
+                                IsEnabled="{Binding CanExportCurrent}"
+                                ToolTip.Tip="Exportieren nach (STRG+T)">
+                            <icons:SvgIcon Source="avares://FerrumPix/Assets/Icons/phosphor/regular/upload.svg"
+                                   Width="20" Height="20"/>
+                        </Button>
+                    </StackPanel>
                 </StackPanel>
 
                 <StackPanel Name="ViewerToolbarCenter" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Center" SizeChanged="OnViewerToolbarSizeChanged">

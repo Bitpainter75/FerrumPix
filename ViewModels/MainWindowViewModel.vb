@@ -413,9 +413,12 @@ Namespace ViewModels
         ''' Schreibschleife und von dort in die Modelldienste geht. Die Anzeige selbst schaltet der
         ''' Aufrufer mit <see cref="BeginBusyOverlay"/> - sie soll erst stehen, wenn wirklich
         ''' gerechnet wird, und nicht schon waehrend der Rueckfragen davor.</summary>
-        Public Function BeginBusyOverlayCancellation() As Threading.CancellationToken
+        ''' <param name="stopWhenClosing">Bricht auch das Beenden der Anwendung den Lauf ab?</param>
+        Public Function BeginBusyOverlayCancellation(Optional stopWhenClosing As Boolean = False) As Threading.CancellationToken
             EndBusyOverlayCancellation()
-            _busyOverlayCancellation = New Threading.CancellationTokenSource()
+            _busyOverlayCancellation = If(stopWhenClosing,
+                Threading.CancellationTokenSource.CreateLinkedTokenSource(GpuShutdownService.ClosingToken),
+                New Threading.CancellationTokenSource())
             Me.RaisePropertyChanged(NameOf(CanCancelBusyOverlay))
             Return _busyOverlayCancellation.Token
         End Function
