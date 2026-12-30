@@ -16015,4 +16015,6 @@
   <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>Le dossier de sauvegarde {0} n'est plus accessible.</value></data>
   <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>Il n'y a plus d'espace libre dans le dossier de sauvegarde {0}.</value></data>
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Une nouvelle importation reprendra avec les fichiers restants.</value></data>
+  <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>Il manque le guillemet fermant dans le champ {0}. Le programme ne se lancera pas ainsi.</value></data>
+  <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} n'a pas été lancé : dans les réglages, il manque le guillemet fermant dans le champ {1}</value></data>
 </root>

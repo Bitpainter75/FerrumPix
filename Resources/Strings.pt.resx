@@ -16014,4 +16014,6 @@
   <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>A pasta de cópia de segurança {0} já não está acessível.</value></data>
   <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>Não há mais espaço livre na pasta de cópia de segurança {0}.</value></data>
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Uma nova importação continua com os ficheiros restantes.</value></data>
+  <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>No campo {0} faltam as aspas de fecho. Assim, o programa não inicia.</value></data>
+  <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} não foi iniciado: nas definições faltam as aspas de fecho no campo {1}</value></data>
 </root>

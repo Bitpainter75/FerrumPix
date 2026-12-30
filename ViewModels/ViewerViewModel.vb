@@ -1935,8 +1935,7 @@ Namespace ViewModels
                 If Not OpenWithService.Launch(program, {path}, "Viewer.OpenWith",
                                               Sub(code) Dispatcher.UIThread.Post(
                                                   Sub() StatusInfo = OpenWithService.EarlyExitMessage(program, code))) Then
-                    StatusInfo = String.Format(LocalizationService.T("{0} konnte nicht gestartet werden"),
-                                               OpenWithService.DisplayName(program))
+                    StatusInfo = OpenWithService.LaunchFailureMessage(program)
                     Return
                 End If
                 ' Gestartet heisst nicht gelesen: ein Snap bekommt eine Datei auf der Speicherkarte nicht.

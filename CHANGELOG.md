@@ -45,6 +45,9 @@
   are still to go. Finished pictures stay, and importing again continues with the rest, also when there is no longer
   enough space for the whole selection. A single unreadable file does not stop the import.
 
+- **"Open with" points out a missing quotation mark.** If a quotation mark in the program or the parameters is not closed,
+  the settings say so below the entry, and the program is not started with a wrong command.
+
 ## 1.0.8
 
 ### Changes

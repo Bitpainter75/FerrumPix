@@ -73,9 +73,18 @@ Namespace Services
 
         ''' <summary>Zerlegt die Parameterzeile in einzelne Werte. Doppelte und einfache
         ''' Anfuehrungszeichen fassen zusammen, was Leerzeichen enthaelt; sie selbst gehoeren nicht
-        ''' zum Wert. Ein Rueckstrich hat keine Sonderbedeutung - er kommt in Windows-Pfaden vor.</summary>
+        ''' zum Wert. Ein Rueckstrich hat keine Sonderbedeutung - er kommt in Windows-Pfaden vor.
+        '''
+        ''' Fehlt das schliessende Anfuehrungszeichen, wird der Rest der Zeile EIN Wert. Gestartet wird
+        ''' so etwas nicht, siehe <see cref="UnclosedQuoteFieldOf"/>.</summary>
         Public Shared Function SplitArguments(text As String) As List(Of String)
+            Dim hasUnclosedQuote = False
+            Return SplitArguments(text, hasUnclosedQuote)
+        End Function
+
+        Private Shared Function SplitArguments(text As String, ByRef hasUnclosedQuote As Boolean) As List(Of String)
             Dim result As New List(Of String)()
+            hasUnclosedQuote = False
             If String.IsNullOrWhiteSpace(text) Then Return result
             Dim current As New StringBuilder()
             Dim inToken = False
@@ -102,7 +111,42 @@ Namespace Services
                 End If
             Next
             If inToken Then result.Add(current.ToString())
+            hasUnclosedQuote = quote <> ChrW(0)
             Return result
+        End Function
+
+        ''' <summary>In welchem Feld ein Anfuehrungszeichen ohne Gegenstueck steht, mit der
+        ''' uebersetzten Beschriftung des Felds; leer, wenn alles geschlossen ist. Gefragt wird nur nach
+        ''' Zeilen, die der Start wirklich zerlegt: ein vorhandener Programmpfad darf einen Apostroph
+        ''' tragen, und bei einem Starter gelten die Parameter nicht.</summary>
+        Friend Shared Function UnclosedQuoteFieldOf(programField As String, arguments As String) As String
+            If (If(programField, "") & arguments).IndexOfAny({""""c, "'"c}) < 0 Then Return ""
+            If DesktopEntryLauncher.IsLauncherFile(programField) Then Return ""
+            Dim hasUnclosedQuote = False
+            If IsCommandLine(If(programField, "").Trim()) Then
+                SplitArguments(programField, hasUnclosedQuote)
+                If hasUnclosedQuote Then Return LocalizationService.T("Programm")
+            End If
+            SplitArguments(arguments, hasUnclosedQuote)
+            Return If(hasUnclosedQuote, LocalizationService.T("Parameter"), "")
+        End Function
+
+        ''' <summary>Der Hinweis unter dem Eintrag in den Einstellungen, sonst leer.</summary>
+        Public Shared Function EntryProblem(programField As String, arguments As String) As String
+            Dim field = UnclosedQuoteFieldOf(programField, arguments)
+            If field.Length = 0 Then Return ""
+            Return String.Format(LocalizationService.T("Im Feld {0} fehlt das schließende Anführungszeichen. So startet das Programm nicht."), field)
+        End Function
+
+        ''' <summary>Die Meldung, wenn <see cref="Launch"/> nicht gelang: ein Fehler im Eintrag, den der
+        ''' Anwender selbst beheben kann, sonst nur, dass es nicht ging.</summary>
+        Public Shared Function LaunchFailureMessage(program As OpenWithProgramSettings) As String
+            Dim field = UnclosedQuoteFieldOf(program?.ProgramPath, program?.Arguments)
+            If field.Length > 0 Then
+                Return String.Format(LocalizationService.T("{0} nicht gestartet: In den Einstellungen fehlt im Feld {1} das schließende Anführungszeichen"),
+                                     DisplayName(program), field)
+            End If
+            Return String.Format(LocalizationService.T("{0} konnte nicht gestartet werden"), DisplayName(program))
         End Function
 
         ''' <summary>Die Werte fuer den Aufruf: jeder Parameter mit %f einmal je Datei, und ohne %f
@@ -140,13 +184,21 @@ Namespace Services
         Private Shared Function SplitProgramField(programField As String) As (Program As String, Leading As List(Of String))
             Dim program = If(programField, "").Trim()
             Dim leading As New List(Of String)()
-            If program.Length = 0 OrElse File.Exists(program) OrElse Not program.Any(AddressOf Char.IsWhiteSpace) Then
-                Return (program, leading)
-            End If
+            If Not IsCommandLine(program) Then Return (program, leading)
             Dim parts = SplitArguments(program)
             If parts.Count = 0 Then Return (program, leading)
             leading.AddRange(parts.Skip(1))
             Return (parts(0), leading)
+        End Function
+
+        Private Shared Function IsCommandLine(programField As String) As Boolean
+            If programField.Length = 0 OrElse Not programField.Any(AddressOf Char.IsWhiteSpace) OrElse File.Exists(programField) Then Return False
+            ' Ein Buendel auf dem Mac ist ein Ordner und geht als Ganzes an open.
+            Return Not IsMacBundle(programField)
+        End Function
+
+        Private Shared Function IsMacBundle(programField As String) As Boolean
+            Return OperatingSystem.IsMacOS() AndAlso programField.TrimEnd("/"c).EndsWith(".app", StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Programm und Werte fuer den Start ausserhalb eines Mac-Buendels. Die Werte aus
@@ -178,6 +230,10 @@ Namespace Services
                         Where(Function(p) Not String.IsNullOrWhiteSpace(p) AndAlso File.Exists(p)).
                         ToList()
             If files.Count = 0 Then Return False
+            If UnclosedQuoteFieldOf(program.ProgramPath, program.Arguments).Length > 0 Then
+                DiagnosticLogService.LogAlways("OpenWith", $"offenes Anfuehrungszeichen, nicht gestartet: {program.ProgramPath} {program.Arguments}")
+                Return False
+            End If
 
             Try
                 Dim infos = CreateStartInfos(program.ProgramPath.Trim(), program.Arguments, files)
@@ -399,8 +455,7 @@ Namespace Services
         Friend Shared Function CreateStartInfos(programPath As String, arguments As String,
                                                 files As List(Of String)) As List(Of ProcessStartInfo)
             Dim result As New List(Of ProcessStartInfo)()
-            If OperatingSystem.IsMacOS() AndAlso
-               programPath.TrimEnd("/"c).EndsWith(".app", StringComparison.OrdinalIgnoreCase) Then
+            If IsMacBundle(programPath) Then
                 Dim info = New ProcessStartInfo("open")
                 For Each token In BuildMacOpenArguments(programPath, arguments, files)
                     info.ArgumentList.Add(token)

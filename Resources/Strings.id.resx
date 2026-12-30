@@ -16059,4 +16059,6 @@
   <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>Folder cadangan {0} tidak dapat dijangkau lagi.</value></data>
   <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>Tidak ada lagi ruang kosong di folder cadangan {0}.</value></data>
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Impor berikutnya akan melanjutkan dengan file yang tersisa.</value></data>
+  <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>Tanda kutip penutup tidak ada di kolom {0}. Program tidak akan berjalan seperti ini.</value></data>
+  <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} tidak dijalankan: di pengaturan, tanda kutip penutup tidak ada di kolom {1}</value></data>
 </root>

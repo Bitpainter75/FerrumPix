@@ -16055,4 +16055,6 @@
   <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>Папка резервной копии {0} больше недоступна.</value></data>
   <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>В папке резервной копии {0} больше нет свободного места.</value></data>
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>При повторном импорте будут перенесены оставшиеся файлы.</value></data>
+  <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>В поле {0} нет закрывающей кавычки. В таком виде программа не запустится.</value></data>
+  <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0}: запуск не выполнен, в настройках в поле {1} нет закрывающей кавычки</value></data>
 </root>

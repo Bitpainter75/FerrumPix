@@ -24,7 +24,7 @@
                             <ItemsControl ItemsSource="{Binding OpenWithRows}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid ColumnDefinitions="170,*,Auto,190,Auto" ColumnSpacing="6" Margin="0,0,0,6"
+                                        <Grid ColumnDefinitions="170,*,Auto,190,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6" Margin="0,0,0,6"
                                               AttachedToVisualTree="OnLocalizedItemAttachedToVisualTree">
                                             <TextBox Grid.Column="0"
                                                      Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
@@ -46,6 +46,11 @@
                                                                Width="18" Height="18"
                                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Button>
+                                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Classes="no-translate"
+                                                       Margin="0,4,0,0"
+                                                       IsVisible="{Binding HasProblem}" Text="{Binding Problem}"
+                                                       Foreground="{DynamicResource FP.Text.Danger}"
+                                                       FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

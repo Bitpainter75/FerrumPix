@@ -16059,4 +16059,6 @@
   <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>ไม่สามารถเข้าถึงโฟลเดอร์สำรอง {0} ได้อีก</value></data>
   <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>ไม่มีพื้นที่ว่างเหลือในโฟลเดอร์สำรอง {0}</value></data>
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>การนำเข้าอีกครั้งจะทำต่อกับไฟล์ที่เหลือ</value></data>
+  <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>ช่อง {0} ไม่มีเครื่องหมายคำพูดปิด โปรแกรมจะไม่เริ่มทำงานในลักษณะนี้</value></data>
+  <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>ไม่ได้เริ่ม {0}: ในการตั้งค่า ช่อง {1} ไม่มีเครื่องหมายคำพูดปิด</value></data>
 </root>

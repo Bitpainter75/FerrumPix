@@ -46,6 +46,7 @@ Namespace ViewModels
                 Dim cleaned = If(value, "").Trim()
                 If cleaned = _programPath Then Return
                 Me.RaiseAndSetIfChanged(_programPath, cleaned)
+                RaiseProblem()
                 _save?.Invoke()
             End Set
         End Property
@@ -58,9 +59,29 @@ Namespace ViewModels
                 Dim cleaned = If(value, "").Trim()
                 If cleaned = _arguments Then Return
                 Me.RaiseAndSetIfChanged(_arguments, cleaned)
+                RaiseProblem()
                 _save?.Invoke()
             End Set
         End Property
+
+        ''' <summary>Was am Eintrag den Start verhindert, sonst leer. Gespeichert wird er trotzdem so,
+        ''' wie er dasteht.</summary>
+        Public ReadOnly Property Problem As String
+            Get
+                Return OpenWithService.EntryProblem(_programPath, _arguments)
+            End Get
+        End Property
+
+        Public ReadOnly Property HasProblem As Boolean
+            Get
+                Return Problem.Length > 0
+            End Get
+        End Property
+
+        Private Sub RaiseProblem()
+            Me.RaisePropertyChanged(NameOf(Problem))
+            Me.RaisePropertyChanged(NameOf(HasProblem))
+        End Sub
 
         Public ReadOnly Property RemoveCommand As ICommand
 

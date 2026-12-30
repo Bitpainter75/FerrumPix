@@ -16055,4 +16055,6 @@
   <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>バックアップフォルダー {0} にアクセスできなくなりました。</value></data>
   <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>バックアップフォルダー {0} に空き容量がありません。</value></data>
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>もう一度取り込むと、残りのファイルから続行します。</value></data>
+  <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>「{0}」欄に閉じ引用符がありません。このままではプログラムは起動しません。</value></data>
+  <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} を起動しませんでした: 設定の「{1}」欄に閉じ引用符がありません</value></data>
 </root>

@@ -16015,4 +16015,6 @@
   <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>La cartella di backup {0} non è più raggiungibile.</value></data>
   <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>Nella cartella di backup {0} non c'è più spazio libero.</value></data>
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Una nuova importazione riprenderà dai file rimanenti.</value></data>
+  <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>Nel campo {0} mancano le virgolette di chiusura. Così il programma non si avvia.</value></data>
+  <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>{0} non avviato: nelle impostazioni mancano le virgolette di chiusura nel campo {1}</value></data>
 </root>

@@ -16055,4 +16055,6 @@
   <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>Folder kopii zapasowej {0} nie jest już dostępny.</value></data>
   <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>W folderze kopii zapasowej {0} nie ma już wolnego miejsca.</value></data>
   <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Ponowny import będzie kontynuowany od pozostałych plików.</value></data>
+  <data name="Im_Feld_0_fehlt_das_schlie_ende_Anf_hrungszeiche_a7e576b9" xml:space="preserve"><value>W polu {0} brakuje zamykającego cudzysłowu. W tej postaci program się nie uruchomi.</value></data>
+  <data name="0_nicht_gestartet_In_den_Einstellungen_fehlt_im__4816a028" xml:space="preserve"><value>Nie uruchomiono {0}: w ustawieniach w polu {1} brakuje zamykającego cudzysłowu</value></data>
 </root>
