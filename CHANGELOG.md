@@ -45,8 +45,8 @@
   starting values now lift the room and hold the windows. Other series start as before.
 
 - **HEIC, AVIF and JPEG XL pictures with HDR are never replaced by an SDR version.** With *Update existing assets* on, an
-  edit of such a picture (PQ or HLG) becomes a new photo on Immich and the original stays. *Save as* no longer overwrites
-  an existing JPEG XL with HDR.
+  edit of such a picture becomes a new photo on Immich and the original stays. This covers PQ, HLG and the gain map that
+  phones store in their photos. *Save as* no longer overwrites an existing JPEG XL with HDR.
 
 ### Fixes
 

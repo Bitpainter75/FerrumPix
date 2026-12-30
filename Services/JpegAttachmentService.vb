@@ -17,6 +17,8 @@ Namespace Services
     ''' (<see cref="MotionPhotoService"/>): die Bearbeitung so einer Datei geht ins Rezept daneben.
     ''' Dieselbe Frage beantwortet, ob ein HEIF, AVIF oder JPEG XL mit PQ oder HLG kommt
     ''' (<see cref="HdrStillToneMapping"/>): geschrieben wird immer SDR, der HDR-Umfang waere ebenso weg.
+    ''' Und ob eine dieser Dateien eine eigene Gain Map traegt (<see cref="HeifExifReader.HasGainMap"/>,
+    ''' <see cref="JxlDecodeService.HasGainMap"/>).
     ''' Zweitens das Nachfuehren: wer nur die Metadaten im Kopf neu schreibt, verschiebt alles
     ''' dahinter, und das Verzeichnis muss die neuen Zahlen nennen (<see cref="PatchDirectory"/>).
     ''' Ein schon vorher falsches wird dabei berichtigt, aber nie ein Schreiben nur dafuer angestossen.
@@ -187,7 +189,8 @@ Namespace Services
             Public Length As Long
             Public WriteTicks As Long
             Public HasGainMap As Boolean
-            ''' Das Verzeichnis zeigt ins Leere, und es wurde noch nicht gesucht.
+            ''' Das Verzeichnis zeigt ins Leere, und es wurde noch nicht gesucht; bei HEIF, AVIF und
+            ''' JPEG XL: die Datei wurde noch nicht gelesen.
             Public NeedsSearch As Boolean
         End Structure
 
@@ -211,25 +214,30 @@ Namespace Services
             Return MotionPhotoService.HasVideoInFile(path) OrElse HasGainMap(path, search:=True) OrElse HdrStillToneMapping.IsHdrStill(path)
         End Function
 
-        ''' <summary>Haengt an diesem JPEG eine Gain Map? Nur nach einer JPEG-Endung gefragt, wie beim
-        ''' Film. Wirft nie.</summary>
+        ''' <summary>Haengt an diesem JPEG eine Gain Map, oder traegt dieses HEIF, AVIF oder JPEG XL eine?
+        ''' Welcher Leser antwortet, entscheidet die Endung. Wirft nie.</summary>
         ''' <param name="search">Wo das Verzeichnis ins Leere zeigt, das Zusatzbild in der Datei suchen
         ''' (<see cref="CorrectFromFile"/>). Das liest das ganze Bild und gehoert in den Hintergrund;
         ''' ohne Suche gilt so eine Datei als "keine Gain Map", bis jemand gesucht hat
-        ''' (<see cref="NeedsSearch"/>). Vor jedem Neukodieren wird gesucht.</param>
+        ''' (<see cref="NeedsSearch"/>). HEIF, AVIF und JPEG XL werden ohne Suche gar nicht gelesen.
+        ''' Vor jedem Neukodieren wird gesucht.</param>
         Public Shared Function HasGainMap(path As String, Optional search As Boolean = False) As Boolean
             Return Answer(path, search).HasGainMap
         End Function
 
         ''' <summary>Steht die Antwort von <see cref="LosesAttachment"/> erst nach einer Suche fest? Bei
         ''' einem JPEG nur, wenn an der im Verzeichnis genannten Stelle kein Bild beginnt, bei HEIF, AVIF
-        ''' und JPEG XL, solange die Farbangabe der Datei noch nicht gelesen ist.</summary>
+        ''' und JPEG XL, solange Farbangabe und Aufbau der Datei noch nicht gelesen sind.</summary>
         Public Shared Function NeedsSearch(path As String) As Boolean
-            Return Answer(path, search:=False).NeedsSearch OrElse HdrStillToneMapping.NeedsSearch(path)
+            Dim known = Answer(path, search:=False)
+            If known.HasGainMap Then Return False
+            Return known.NeedsSearch OrElse HdrStillToneMapping.NeedsSearch(path)
         End Function
 
         Private Shared Function Answer(path As String, search As Boolean) As CachedAnswer
-            If Not MotionPhotoService.IsJpegPath(path) Then Return Nothing
+            Dim isJxl = JxlDecodeService.IsSupportedJxl(path)
+            Dim isContainer = isJxl OrElse HeifDecodeService.IsSupportedHeif(path)
+            If Not isContainer AndAlso Not MotionPhotoService.IsJpegPath(path) Then Return Nothing
             Try
                 Dim file As New FileInfo(path)
                 If Not file.Exists Then Return Nothing
@@ -241,17 +249,23 @@ Namespace Services
                     Return cached
                 End If
                 Dim result As New CachedAnswer With {.Length = length, .WriteTicks = ticks}
-                Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite Or FileShare.Delete, 4096)
-                    Dim directory = ReadDirectory(stream)
-                    If directory IsNot Nothing Then
-                        result.HasGainMap = ListsGainMap(stream, directory)
-                        result.NeedsSearch = Not result.HasGainMap AndAlso PointsNowhere(stream, directory)
-                        If search AndAlso result.NeedsSearch Then
-                            result.HasGainMap = CorrectFromFile(stream, directory) AndAlso ListsGainMap(stream, directory)
-                            result.NeedsSearch = False
+                If isContainer Then
+                    result.NeedsSearch = Not search
+                    If Not search Then Return result
+                    result.HasGainMap = If(isJxl, JxlDecodeService.HasGainMap(path), HeifExifReader.HasGainMap(path))
+                Else
+                    Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite Or FileShare.Delete, 4096)
+                        Dim directory = ReadDirectory(stream)
+                        If directory IsNot Nothing Then
+                            result.HasGainMap = ListsGainMap(stream, directory)
+                            result.NeedsSearch = Not result.HasGainMap AndAlso PointsNowhere(stream, directory)
+                            If search AndAlso result.NeedsSearch Then
+                                result.HasGainMap = CorrectFromFile(stream, directory) AndAlso ListsGainMap(stream, directory)
+                                result.NeedsSearch = False
+                            End If
                         End If
-                    End If
-                End Using
+                    End Using
+                End If
                 If _answers.Count >= MaximumAnswers Then _answers.Clear()
                 _answers(path) = result
                 Return result

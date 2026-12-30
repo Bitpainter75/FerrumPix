@@ -99,6 +99,45 @@ Namespace Services
             End Try
         End Function
 
+        ''' Die Kennungen (auxC) der Hilfsbilder, die eine Gain Map sind: die der iPhones und die aelterer
+        ''' AVIF-Dateien. Tiefenkarten, Masken und Alphakanaele nennen andere und zaehlen nicht.
+        Private Shared ReadOnly GainMapAuxiliaryTypes As String() = {
+            "urn:com:apple:photo:2020:aux:hdrgainmap",
+            "urn:com:photo:aux:hdrgainmap"
+        }
+
+        ''' <summary>Traegt diese HEIF- oder AVIF-Datei eine Gain Map? Zwei Formen: ein Hilfsbild mit einer der
+        ''' Kennungen aus <see cref="GainMapAuxiliaryTypes"/> oder ein abgeleitetes Bild vom Typ "tmap", das
+        ''' Hauptbild und Gain Map nach ISO 21496-1 verbindet. Gelesen wird nur die Box "meta"; ein
+        ''' Lesefehler geht an den Aufrufer.</summary>
+        Friend Shared Function HasGainMap(path As String) As Boolean
+            Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite Or FileShare.Delete)
+                Dim meta = ReadTopLevelBox(stream, "meta")
+                If meta Is Nothing OrElse meta.Length < 4 Then Return False
+                Dim toneMapped As New HashSet(Of UInteger)
+                Dim gainMapProperties As New HashSet(Of Integer)
+                Dim associations As New Dictionary(Of UInteger, List(Of Integer))
+                For Each child In ChildBoxes(meta, 4, meta.Length)
+                    If child.Type = "iinf" Then CollectItemsOfType(meta, child.Start, child.Finish, "tmap", toneMapped)
+                    If child.Type <> "iprp" Then Continue For
+                    For Each part In ChildBoxes(meta, child.Start, child.Finish)
+                        If part.Type = "ipma" Then CollectAssociations(meta, part.Start, part.Finish, associations)
+                        If part.Type <> "ipco" Then Continue For
+                        Dim index = 0
+                        For Each prop In ChildBoxes(meta, part.Start, part.Finish)
+                            index += 1
+                            ' auxC: vier Byte Fassung und Schalter, dann die Kennung bis zum Nullbyte.
+                            If prop.Type <> "auxC" OrElse prop.Finish - prop.Start < 5 Then Continue For
+                            Dim text = System.Text.Encoding.ASCII.GetString(meta, prop.Start + 4, prop.Finish - prop.Start - 4)
+                            If GainMapAuxiliaryTypes.Contains(text.Split(ChrW(0))(0)) Then gainMapProperties.Add(index)
+                        Next
+                    Next
+                Next
+                ' Die Eigenschaft allein ist noch kein Bild: ein Eintrag muss sie tragen.
+                Return toneMapped.Count > 0 OrElse associations.Values.Any(Function(indices) indices.Any(AddressOf gainMapProperties.Contains))
+            End Using
+        End Function
+
         ''' <summary>Die Eigenschaften des Hauptbilds in der Reihenfolge der Datei, mit ihren Grenzen in
         ''' <paramref name="meta"/>. Leer, wenn die Datei keine nennt; Lesefehler wirft der Aufruf.</summary>
         Private Shared Function PrimaryProperties(path As String, ByRef meta As Byte()) As List(Of (Type As String, Start As Integer, Finish As Integer))
@@ -242,6 +281,21 @@ Namespace Services
 
         ''' <summary>Der Inhalt der ersten Box dieses Typs auf oberster Ebene, ohne ihren Kopf.</summary>
         Private Shared Function ReadTopLevelBox(stream As Stream, wanted As String) As Byte()
+            For Each box In TopLevelBoxes(stream)
+                If box.Type <> wanted Then Continue For
+                If box.Length > MaxBlockBytes Then Return Nothing
+                Dim content(CInt(box.Length) - 1) As Byte
+                stream.Position = box.Start
+                stream.ReadExactly(content, 0, content.Length)
+                Return content
+            Next
+            Return Nothing
+        End Function
+
+        ''' <summary>Die Boxen auf oberster Ebene, je mit Typ, Anfang und Laenge ihres Inhalts. Gelesen werden
+        ''' nur ihre Koepfe, ueber den Inhalt wird gesprungen. Endet still an der ersten, die nicht passt.
+        ''' Auch der Behaelter von JPEG XL ist so aufgebaut.</summary>
+        Friend Shared Iterator Function TopLevelBoxes(stream As Stream) As IEnumerable(Of (Type As String, Start As Long, Length As Long))
             Dim header(15) As Byte
             Dim position = 0L
             While position + 8 <= stream.Length
@@ -253,24 +307,16 @@ Namespace Services
                 If size = 1 Then
                     stream.ReadExactly(header, 8, 8)
                     Dim large = BinaryPrimitives.ReadUInt64BigEndian(header.AsSpan(8, 8))
-                    If large > CULng(Long.MaxValue) Then Return Nothing
+                    If large > CULng(Long.MaxValue) Then Return
                     size = CLng(large)
                     headerLength = 16
                 ElseIf size = 0 Then
                     size = stream.Length - position
                 End If
-                If size < headerLength OrElse position + size > stream.Length Then Return Nothing
-                If type = wanted Then
-                    Dim contentLength = size - headerLength
-                    If contentLength > MaxBlockBytes Then Return Nothing
-                    Dim content(CInt(contentLength) - 1) As Byte
-                    stream.Position = position + headerLength
-                    stream.ReadExactly(content, 0, content.Length)
-                    Return content
-                End If
+                If size < headerLength OrElse size > stream.Length - position Then Return
+                Yield (type, position + headerLength, size - headerLength)
                 position += size
             End While
-            Return Nothing
         End Function
 
         ''' <summary>Die Boxen zwischen <paramref name="start"/> und <paramref name="finish"/>, je mit

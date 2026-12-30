@@ -748,12 +748,34 @@ Namespace Services
             Return (fields.Width, fields.Height)
         End Function
 
+        ''' <summary>Traegt diese JPEG-XL-Datei eine Gain Map (Box "jhgm", auch gepackt in "brob")? Gelesen
+        ''' werden nur die Koepfe der Boxen, ohne Bibliothek. Eine Datei ohne Behaelter hat keine Boxen und
+        ''' damit keine. Ein Lesefehler geht an den Aufrufer.</summary>
+        Friend Shared Function HasGainMap(path As String) As Boolean
+            Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite Or FileShare.Delete)
+                Dim isContainer = False
+                For Each box In HeifExifReader.TopLevelBoxes(stream)
+                    If Not isContainer AndAlso box.Type <> "JXL " Then Return False
+                    isContainer = True
+                    If box.Type = "jhgm" Then Return True
+                    If box.Type = "brob" AndAlso box.Length >= 4 Then
+                        ' Eine gepackte Box nennt zuerst den Typ, den sie ausgepackt hat.
+                        Dim inner(3) As Byte
+                        stream.Position = box.Start
+                        stream.ReadExactly(inner, 0, 4)
+                        If Text.Encoding.ASCII.GetString(inner) = "jhgm" Then Return True
+                    End If
+                Next
+                Return False
+            End Using
+        End Function
+
         ''' <summary>Darf eine VORHANDENE JPEG-XL-Datei durch ein neues Bild ersetzt werden?
         '''
         ''' Dieselbe Frage wie bei TIFF (TiffWriterService.CanReplaceExisting): geschrieben wird mit
         ''' 8 Bit und einem Einzelbild. Traegt die vorhandene Datei mehr, also hoehere Bittiefe,
         ''' Gleitkomma (HDR) oder eine Animation, ginge das still verloren. Ebenso der HDR-Umfang einer
-        ''' Datei mit PQ oder HLG, gleich mit welcher Bittiefe: geschrieben wird SDR. Was sich nicht
+        ''' Datei mit PQ, HLG oder Gain Map, gleich mit welcher Bittiefe: geschrieben wird SDR. Was sich nicht
         ''' lesen laesst, gilt als nicht ersetzbar.</summary>
         Public Shared Function CanReplaceExisting(path As String, Optional writesDeep As Boolean = False) As Boolean
             ' <writesDeep>: das neue Bild geht mit 16 Bit hinein; dann darf auch eine vorhandene
@@ -761,7 +783,7 @@ Namespace Services
             If String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return True
             Dim fields = TryReadBasicFields(path)
             If fields Is Nothing Then Return False
-            If HdrStillToneMapping.IsHdrStill(path) Then Return False
+            If JpegAttachmentService.LosesAttachmentInFile(path) Then Return False
             Return fields.BitsPerSample <= If(writesDeep, 16, 8) AndAlso fields.ExponentBits = 0 AndAlso Not fields.HasAnimation
         End Function
 

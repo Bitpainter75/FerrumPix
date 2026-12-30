@@ -6133,6 +6133,8 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(IsCurrentDocumentFpx))
                 Me.RaisePropertyChanged(NameOf(CanSaveSidecar))
                 Me.RaisePropertyChanged(NameOf(CanSaveInPlace))
+                ' Meldet die Knoepfe noch einmal, wenn das Bild einen Anhang traegt.
+                Dim attachmentSearch = ResolveAttachmentAsync()
                 Me.RaisePropertyChanged(NameOf(TransparencyBackgroundBrush))
                 Me.RaisePropertyChanged(NameOf(HasDocument))
                 Me.RaisePropertyChanged(NameOf(CanSaveAdjustmentPreset))
@@ -19706,9 +19708,9 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Vor der Wahl des Speicherwegs: zeigt das Verzeichnis der Zusatzbilder ins Leere,
-        ''' wird die Gain Map im Hintergrund gesucht, und bei HEIF, AVIF und JPEG XL die Farbangabe
-        ''' gelesen, falls das noch aussteht. Die Eigenschaften, die nach dem Anhang fragen,
+        ''' <summary>Beim Oeffnen und vor der Wahl des Speicherwegs: zeigt das Verzeichnis der Zusatzbilder ins Leere,
+        ''' wird die Gain Map im Hintergrund gesucht, und bei HEIF, AVIF und JPEG XL werden Farbangabe und
+        ''' Aufbau gelesen, falls das noch aussteht. Die Eigenschaften, die nach dem Anhang fragen,
         ''' laufen auf dem Anzeigefaden und kennen nur das Ergebnis.</summary>
         Private Async Function ResolveAttachmentAsync() As Task
             Dim path = _currentImagePath
