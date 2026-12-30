@@ -2978,6 +2978,9 @@
   <data name="Bildgr_e_ndern_ccecda91" xml:space="preserve">
     <value>Cambiar tamaño de imagen</value>
   </data>
+  <data name="Bildgr_e_ndern_STRG_R_443726ba" xml:space="preserve">
+    <value>Cambiar tamaño de imagen (CTRL+R)</value>
+  </data>
   <data name="Laufende_Nummer_Stellen_Anzahl_2e2eac8c" xml:space="preserve">
     <value>Número correlativo (dígitos = cantidad de #)</value>
   </data>
@@ -3214,6 +3217,9 @@
   </data>
   <data name="Konvertieren_nach_1eced4a9" xml:space="preserve">
     <value>Convertir a</value>
+  </data>
+  <data name="Konvertieren_nach_STRG_D_93922067" xml:space="preserve">
+    <value>Convertir a (CTRL+D)</value>
   </data>
   <data name="bernehmen_59430842" xml:space="preserve">
     <value>Transferir</value>
@@ -4363,6 +4369,9 @@
   </data>
   <data name="Exportieren_nach_fdc8937b" xml:space="preserve">
     <value>Exportar a</value>
+  </data>
+  <data name="Exportieren_nach_STRG_T_581c0dfa" xml:space="preserve">
+    <value>Exportar a (CTRL+T)</value>
   </data>
   <data name="Exportiere_f97bf5c3" xml:space="preserve">
     <value>Exportando…</value>

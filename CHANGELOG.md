@@ -35,6 +35,9 @@
 - **Fine edge for objects in a frame.** With the new *Fine edge* switch, a frame drawn with the *Object* tool follows fur
   and uneven borders more closely. It needs the *Select subject* model, takes longer and uses more memory. Off by default.
 
+- **Resize, convert and export from the viewer's toolbar.** Three new buttons next to *Crop picture* open the same dialogs
+  as the context menu.
+
 - **Your own aspect ratios for cropping.** Add any ratio, such as 16:10 or 65:24, below the fixed buttons in the editor.
   Each one becomes a button of its own that you can use in the editor and in the viewer, and is still there after a
   restart. Right-click a button to remove it. The collage offers them too.

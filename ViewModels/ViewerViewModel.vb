@@ -73,6 +73,7 @@ Namespace ViewModels
         ''' <summary>Zieht die Knoepfe nach, die an <see cref="ShownFileBelongsToCurrentItem"/> haengen.</summary>
         Private Sub RaiseShownFileState()
             Me.RaisePropertyChanged(NameOf(CanEdit))
+            RaiseBatchButtons()
             Me.RaisePropertyChanged(NameOf(CanDeleteCurrent))
         End Sub
         Private _currentImage As Bitmap
@@ -521,6 +522,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(ShowBitmapLoading))
                 Me.RaisePropertyChanged(NameOf(ShowTransitionImage))
                 Me.RaisePropertyChanged(NameOf(CanCrop))
+                RaiseBatchButtons()
                 RaiseRecipeNotice()
                 If Not Object.ReferenceEquals(previous, value) Then
                     ' Die Akzentfarbe des Titels haengt am gezeigten Bild (IsRawDeveloped).
@@ -3039,6 +3041,7 @@ Namespace ViewModels
             LoadInfoPanelData(path)
             ApplyCatalogAttributes(path)
             Me.RaisePropertyChanged(NameOf(CanEdit))
+            RaiseBatchButtons()
         End Sub
 
         ''' <summary>Bewertung, Favorit oder Farbetikett haben sich im Katalog geaendert, etwa in der
@@ -3978,6 +3981,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(ShowVideoUnavailableNotice))
             Me.RaisePropertyChanged(NameOf(HasNoMedia))
             Me.RaisePropertyChanged(NameOf(CanEdit))
+            RaiseBatchButtons()
         End Sub
 
         ''' <summary>Öffnet eine unabhängige, noch nicht gespeicherte Editor-Vorschau im Viewer.
@@ -6080,6 +6084,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(ShowVideoUnavailableNotice))
             Me.RaisePropertyChanged(NameOf(HasNoMedia))
             Me.RaisePropertyChanged(NameOf(CanEdit))
+            RaiseBatchButtons()
         End Sub
 
         ''' <summary>Angeheftet, aber noch kein Vergleich: das angesteuerte Bild oeffnet ihn, mit der
@@ -6419,6 +6424,39 @@ Namespace ViewModels
             If String.IsNullOrWhiteSpace(path) Then Return False
             Return New ImageItem(path).IsVideoFile
         End Function
+
+        ''' <summary>Das gezeigte Bild als Element, im Vergleich das des aktiven Feldes. Eine zusaetzliche
+        ''' Variante ist ihr eigenes Element, der Filmstreifen fuehrt Dateien.</summary>
+        Friend Function StageItem() As ImageItem
+            If String.IsNullOrWhiteSpace(_currentImagePath) Then Return Nothing
+            If Not VariantKey.IsVariant(CurrentItemPath) Then
+                Dim shown = FilmstripItems.FirstOrDefault(Function(i) i IsNot Nothing AndAlso
+                                                              PathIdentity.AreSame(i.FilePath, _currentImagePath))
+                If shown IsNot Nothing Then Return shown
+            End If
+            If Not IO.File.Exists(_currentImagePath) Then Return Nothing
+            Return New ImageItem(CurrentItemPath)
+        End Function
+
+        ''' <summary>Der Knopf "Bildgröße ändern" in der Leiste: dieselbe Regel wie der Menueeintrag. Beim
+        ''' Zuschneiden ruht er, denn dort gibt es auch das Menue nicht.</summary>
+        Public ReadOnly Property CanResizeCurrent As Boolean
+            Get
+                Return Not _isCropping AndAlso ShownFileBelongsToCurrentItem AndAlso ContextMenuBuilder.OffersResize({StageItem()})
+            End Get
+        End Property
+
+        ''' <summary>Die Knoepfe "Konvertieren nach" und "Exportieren nach", ebenso.</summary>
+        Public ReadOnly Property CanExportCurrent As Boolean
+            Get
+                Return Not _isCropping AndAlso ShownFileBelongsToCurrentItem AndAlso ContextMenuBuilder.OffersExport({StageItem()})
+            End Get
+        End Property
+
+        Private Sub RaiseBatchButtons()
+            Me.RaisePropertyChanged(NameOf(CanResizeCurrent))
+            Me.RaisePropertyChanged(NameOf(CanExportCurrent))
+        End Sub
 
         ''' <summary>Der Pfad, auf den sich eine Menueaktion bezieht. Leer, solange die gezeigte Datei
         ''' nicht zum aktuellen Serverbild gehoert: dann tut die Aktion nichts.</summary>

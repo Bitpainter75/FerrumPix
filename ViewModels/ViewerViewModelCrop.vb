@@ -185,6 +185,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(IsCropping))
             Me.RaisePropertyChanged(NameOf(IsCropEditable))
             Me.RaisePropertyChanged(NameOf(CanRotateView))
+            RaiseBatchButtons()
             Me.RaisePropertyChanged(NameOf(ShowsMotionPlayOverlay))
         End Sub
 
