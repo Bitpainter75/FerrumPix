@@ -1073,7 +1073,7 @@ Namespace Services
             ' ForeignImageDecoder); eine Wandlung waere also keine. Liefert der Leser nichts, bleibt
             ' es beim alten Weg und damit bei dessen Rueckfall auf die Datei selbst.
             If ForeignImageDecoder.CanDecode(path) Then
-                Dim foreign = ForeignImageDecoder.TryDecode(path)
+                Dim foreign = ForeignImageDecoder.TryDecode(path, If(lensChoice Is Nothing, ImageAdjustments.CurrentHdrStillVersion, lensChoice.HdrStillVersion))
                 If foreign IsNot Nothing Then Return foreign
             End If
             ' SKCodec.Create(Stream) übernimmt den Stream, und manche Codecs (insbesondere WebP) schließen
@@ -1890,6 +1890,7 @@ Namespace Services
                 .ChdkDevelopmentVersion = adj.ChdkDevelopmentVersion,
                 .HighlightColorVersion = adj.HighlightColorVersion,
                 .CameraVignettingVersion = adj.CameraVignettingVersion,
+                .HdrStillVersion = adj.HdrStillVersion,
                 .CameraProfile = adj.CameraProfile,
                 .CameraProfileName = adj.CameraProfileName,
                 .CameraProfileDigest = adj.CameraProfileDigest,

@@ -349,6 +349,9 @@ Namespace Services
             ' Vorgaenge sind also noch anzuwenden.
             Dim stored = adjustments.Clone()
             stored.MarkBakedOperationsOpen()
+            ' Ohne Angabe gilt die Variante als bearbeitet: eine Angabe zu viel ist an einer unbearbeiteten ohne
+            ' Wirkung, eine fehlende liesse ihre Bearbeitung beim naechsten Lesen als eine von vorher gelten.
+            StampHdrStill(file, stored, edited.GetValueOrDefault(True))
             Dim json = FpxService.SerializeAdjustments(stored)
             Return ModifyVariantsDocument(file,
                 Function(root, variants)

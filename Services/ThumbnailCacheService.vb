@@ -649,7 +649,7 @@ Namespace Services
                    $"{LiftedRecipeTileSuffix(filePath, developedSuffix)}" &
                    $"{StartValuesTileSuffix(filePath, developedSuffix)}" &
                    $"{CameraAspectTileSuffix(filePath, developedSuffix)}" &
-                   $"{DemosaicSuffix(filePath)}{TiffTileSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
+                   $"{DemosaicSuffix(filePath)}{TiffTileSuffix(filePath)}{HdrStillTileSuffix(filePath)}{VideoTileSuffix(filePath)}_v{CacheFormatVersion}.jpg"
         End Function
 
         ''' <summary>Teil des Namens nur fuer ein TIFF, das gestuerzt in der Datei steht oder
@@ -658,6 +658,19 @@ Namespace Services
         ''' Ohne diesen Teil bliebe die alte Kachel stehen. Jedes andere TIFF behaelt seinen Namen.</summary>
         Private Shared Function TiffTileSuffix(filePath As String) As String
             Return If(TiffPreviewService.HasTurnedPageOrAlpha(filePath), "_tif1", "")
+        End Function
+
+        ''' <summary>Teil des Namens nur fuer ein HEIF, AVIF oder JPEG XL mit PQ- oder HLG-Kurve, dessen Kachel
+        ''' gewandelt entsteht (HdrStillToneMapping): ohne Bearbeitung oder mit einer in der aktuellen Fassung
+        ''' (ImageAdjustments.HdrStillVersion). An der Datei hat sich nichts geaendert, ohne diesen Teil bliebe die
+        ''' flache Kachel stehen. Eine Bearbeitung von vorher und jede andere Datei behalten ihren Namen.</summary>
+        Private Shared Function HdrStillTileSuffix(filePath As String) As String
+            If Not HdrStillToneMapping.IsHdrStill(filePath) Then Return ""
+            If RendersRecipeTile(filePath) Then
+                Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
+                If adj IsNot Nothing AndAlso adj.HdrStillVersion = ImageAdjustments.SupersededHdrStillVersion Then Return ""
+            End If
+            Return "_hdr" & ImageAdjustments.CurrentHdrStillVersion.ToString(Globalization.CultureInfo.InvariantCulture)
         End Function
 
         ''' <summary>Teil des Namens nur fuer eine CHDK-DNG oder Telefon-DNG, deren Kachel in der aktuellen Fassung

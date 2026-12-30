@@ -1257,6 +1257,9 @@ Namespace Services
             ''' Die Fassung des Randabfalls aus den Kameradaten (ImageAdjustments.CameraVignettingVersion);
             ''' die Vorgabe ist die aktuelle, wie ohne Wahl.
             Public Property CameraVignettingVersion As Integer = ImageAdjustments.CurrentCameraVignettingVersion
+            ''' Die Fassung der Wandlung eines Bildes mit PQ- oder HLG-Kurve (ImageAdjustments.HdrStillVersion),
+            ''' aus demselben Grund an der Wahl; die Vorgabe ist die aktuelle, wie ohne Wahl.
+            Public Property HdrStillVersion As Integer = ImageAdjustments.CurrentHdrStillVersion
             ''' Das Kameraprofil (ImageAdjustments.CameraProfile, Pfad unter dem Profilordner), sein
             ''' Name und Fingerabdruck, aus demselben Grund an der Wahl. Leer: Standard.
             Public Property CameraProfile As String = ""

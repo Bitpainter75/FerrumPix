@@ -45,7 +45,10 @@ Namespace Services
 
         ''' <summary>Das Bild in der Form, die das Einlesen eines PNG ergab (Besitz beim
         ''' Aufrufer), oder Nothing.</summary>
-        Public Shared Function TryDecode(path As String) As SKBitmap
+        ''' <param name="hdrStillVersion">ImageAdjustments.HdrStillVersion aus dem Rezept. Wer ein Rezept auf das
+        ''' Bild rechnet, MUSS sie mitgeben (ueber LensDataService.Wahl); ohne Rezept gilt die aktuelle.</param>
+        Public Shared Function TryDecode(path As String,
+                                         Optional hdrStillVersion As Integer = ImageAdjustments.CurrentHdrStillVersion) As SKBitmap
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
             Dim raw As SKBitmap
             If IcoPreviewService.IsSupportedIco(path) Then
@@ -53,9 +56,9 @@ Namespace Services
             ElseIf PsdPreviewService.IsSupportedPsd(path) Then
                 raw = PsdPreviewService.TryDecode(path)
             ElseIf HeifDecodeService.IsSupportedHeif(path) Then
-                raw = HeifDecodeService.TryDecode(path)
+                raw = HeifDecodeService.TryDecode(path, hdrStillVersion)
             ElseIf JxlDecodeService.IsSupportedJxl(path) Then
-                raw = JxlDecodeService.TryDecode(path)
+                raw = JxlDecodeService.TryDecode(path, hdrStillVersion)
             ElseIf TiffPreviewService.IsSupportedTiff(path) Then
                 raw = TiffPreviewService.TryDecode(path)
             ElseIf Jpeg2000DecodeService.IsSupportedJpeg2000(path) Then

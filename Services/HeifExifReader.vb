@@ -65,48 +65,75 @@ Namespace Services
         ''' gezaehlt) und in "ipma" ihre Zuordnung zu den Eintraegen.</summary>
         Public Shared Function ReadPrimaryRotation(path As String) As (RotationCcw As Integer, Width As Integer, Height As Integer)
             Try
-                Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
-                    Dim meta = ReadTopLevelBox(stream, "meta")
-                    If meta Is Nothing OrElse meta.Length < 4 Then Return (0, 0, 0)
-                    Dim primary As Long = -1
-                    Dim properties As New List(Of (Type As String, Start As Integer, Finish As Integer))
-                    Dim associations As New Dictionary(Of UInteger, List(Of Integer))
-                    For Each child In ChildBoxes(meta, 4, meta.Length)
-                        Select Case child.Type
-                            Case "pitm"
-                                If child.Finish - child.Start >= 6 Then
-                                    primary = If(meta(child.Start) = 0,
-                                                 BinaryPrimitives.ReadUInt16BigEndian(meta.AsSpan(child.Start + 4, 2)),
-                                                 If(child.Finish - child.Start >= 8, CLng(BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(child.Start + 4, 4))), -1L))
-                                End If
-                            Case "iprp"
-                                For Each part In ChildBoxes(meta, child.Start, child.Finish)
-                                    If part.Type = "ipco" Then
-                                        properties.AddRange(ChildBoxes(meta, part.Start, part.Finish))
-                                    ElseIf part.Type = "ipma" Then
-                                        CollectAssociations(meta, part.Start, part.Finish, associations)
-                                    End If
-                                Next
-                        End Select
-                    Next
-                    Dim indices As List(Of Integer) = Nothing
-                    If primary < 0 OrElse Not associations.TryGetValue(CUInt(primary), indices) Then Return (0, 0, 0)
-                    Dim rotation = 0, width = 0, height = 0
-                    For Each index In indices
-                        If index < 1 OrElse index > properties.Count Then Continue For
-                        Dim prop = properties(index - 1)
-                        If prop.Type = "irot" AndAlso prop.Finish > prop.Start Then
-                            rotation = (meta(prop.Start) And 3) * 90
-                        ElseIf prop.Type = "ispe" AndAlso prop.Finish - prop.Start >= 12 Then
-                            width = CInt(Math.Min(Integer.MaxValue, BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(prop.Start + 4, 4))))
-                            height = CInt(Math.Min(Integer.MaxValue, BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(prop.Start + 8, 4))))
-                        End If
-                    Next
-                    Return (rotation, width, height)
-                End Using
+                Dim meta As Byte() = Nothing
+                Dim rotation = 0, width = 0, height = 0
+                For Each prop In PrimaryProperties(path, meta)
+                    If prop.Type = "irot" AndAlso prop.Finish > prop.Start Then
+                        rotation = (meta(prop.Start) And 3) * 90
+                    ElseIf prop.Type = "ispe" AndAlso prop.Finish - prop.Start >= 12 Then
+                        width = CInt(Math.Min(Integer.MaxValue, BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(prop.Start + 4, 4))))
+                        height = CInt(Math.Min(Integer.MaxValue, BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(prop.Start + 8, 4))))
+                    End If
+                Next
+                Return (rotation, width, height)
             Catch
                 Return (0, 0, 0)
             End Try
+        End Function
+
+        ''' <summary>Die Kurve des Hauptbilds nach H.273 aus seiner nclx-Angabe (colr), 0 ohne eine, -1, wenn
+        ''' sich die Datei nicht lesen laesst. Dasselbe Feld, das libheif und libavif melden.</summary>
+        Public Shared Function ReadPrimaryTransfer(path As String) As Integer
+            Try
+                Dim meta As Byte() = Nothing
+                For Each prop In PrimaryProperties(path, meta)
+                    ' colr: vier Zeichen Art, dann je zwei Byte Primaerfarben, Kurve, Matrix.
+                    If prop.Type = "colr" AndAlso prop.Finish - prop.Start >= 10 AndAlso
+                       Text.Encoding.ASCII.GetString(meta, prop.Start, 4) = "nclx" Then
+                        Return BinaryPrimitives.ReadUInt16BigEndian(meta.AsSpan(prop.Start + 6, 2))
+                    End If
+                Next
+                Return 0
+            Catch
+                Return -1
+            End Try
+        End Function
+
+        ''' <summary>Die Eigenschaften des Hauptbilds in der Reihenfolge der Datei, mit ihren Grenzen in
+        ''' <paramref name="meta"/>. Leer, wenn die Datei keine nennt; Lesefehler wirft der Aufruf.</summary>
+        Private Shared Function PrimaryProperties(path As String, ByRef meta As Byte()) As List(Of (Type As String, Start As Integer, Finish As Integer))
+            Dim result As New List(Of (Type As String, Start As Integer, Finish As Integer))
+            Using stream = New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)
+                meta = ReadTopLevelBox(stream, "meta")
+                If meta Is Nothing OrElse meta.Length < 4 Then Return result
+                Dim primary As Long = -1
+                Dim properties As New List(Of (Type As String, Start As Integer, Finish As Integer))
+                Dim associations As New Dictionary(Of UInteger, List(Of Integer))
+                For Each child In ChildBoxes(meta, 4, meta.Length)
+                    Select Case child.Type
+                        Case "pitm"
+                            If child.Finish - child.Start >= 6 Then
+                                primary = If(meta(child.Start) = 0,
+                                             BinaryPrimitives.ReadUInt16BigEndian(meta.AsSpan(child.Start + 4, 2)),
+                                             If(child.Finish - child.Start >= 8, CLng(BinaryPrimitives.ReadUInt32BigEndian(meta.AsSpan(child.Start + 4, 4))), -1L))
+                            End If
+                        Case "iprp"
+                            For Each part In ChildBoxes(meta, child.Start, child.Finish)
+                                If part.Type = "ipco" Then
+                                    properties.AddRange(ChildBoxes(meta, part.Start, part.Finish))
+                                ElseIf part.Type = "ipma" Then
+                                    CollectAssociations(meta, part.Start, part.Finish, associations)
+                                End If
+                            Next
+                    End Select
+                Next
+                Dim indices As List(Of Integer) = Nothing
+                If primary < 0 OrElse Not associations.TryGetValue(CUInt(primary), indices) Then Return result
+                For Each index In indices
+                    If index >= 1 AndAlso index <= properties.Count Then result.Add(properties(index - 1))
+                Next
+                Return result
+            End Using
         End Function
 
         ''' <summary>Aus "ipma" je Eintrag die Nummern seiner Eigenschaften (ab 1 gezaehlt).</summary>

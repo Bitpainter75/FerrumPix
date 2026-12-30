@@ -244,24 +244,25 @@ Namespace Services
 
         ''' <summary>Das Bild als Bgra8888, unvormultipliziert, in sRGB, gedreht wie die Datei es
         ''' sagt; Besitz beim Aufrufer. Nothing, wenn die Datei nicht lesbar ist.</summary>
-        Public Shared Function TryDecode(path As String) As SKBitmap
+        ''' <param name="toneMap">Ein Bild mit PQ- oder HLG-Kurve nach SDR wandeln (HdrStillToneMapping).</param>
+        Public Shared Function TryDecode(path As String, toneMap As Boolean) As SKBitmap
             If Not IsSupportedAvif(path) OrElse Not IsAvailable Then Return Nothing
             Return DecodeGate.Run(Of SKBitmap)(
                 Function()
                     SyncLock _nativeLock
-                        Return DecodeCore(path, deepOnly:=False)
+                        Return DecodeCore(path, deepOnly:=False, toneMap:=toneMap)
                     End SyncLock
                 End Function)
         End Function
 
         ''' <summary>Das tiefe Bild (Rgba16161616, deckend, in sRGB), Nothing ohne mehr als 8 Bit
         ''' oder mit Alpha. Das 8-Bit-Bild aus <see cref="TryDecode"/> ist genau dieses, gerundet.</summary>
-        Friend Shared Function TryDecodeDeep(path As String) As SKBitmap
+        Friend Shared Function TryDecodeDeep(path As String, toneMap As Boolean) As SKBitmap
             If Not IsSupportedAvif(path) OrElse Not IsAvailable Then Return Nothing
             Return DecodeGate.Run(Of SKBitmap)(
                 Function()
                     SyncLock _nativeLock
-                        Return DecodeCore(path, deepOnly:=True)
+                        Return DecodeCore(path, deepOnly:=True, toneMap:=toneMap)
                     End SyncLock
                 End Function)
         End Function
@@ -325,7 +326,7 @@ Namespace Services
             Return False
         End Function
 
-        Private Shared Function DecodeCore(path As String, deepOnly As Boolean) As SKBitmap
+        Private Shared Function DecodeCore(path As String, deepOnly As Boolean, toneMap As Boolean) As SKBitmap
             Dim result As SKBitmap = Nothing
             WithDecoder(path, parseOnly:=False,
                 Sub(decoder, image)
@@ -334,7 +335,7 @@ Namespace Services
                     If deepOnly AndAlso (Not deep OrElse hasAlpha) Then Return
                     Dim bitmap As SKBitmap
                     If deep Then
-                        Dim deepBitmap = ConvertDeep(image, opaque:=Not hasAlpha)
+                        Dim deepBitmap = ConvertDeep(image, opaque:=Not hasAlpha, toneMap:=toneMap)
                         If deepBitmap Is Nothing Then Return
                         If deepOnly Then
                             bitmap = deepBitmap
@@ -344,7 +345,7 @@ Namespace Services
                             End Using
                         End If
                     Else
-                        bitmap = Convert8(image)
+                        bitmap = Convert8(image, toneMap)
                     End If
                     If bitmap Is Nothing Then Return
                     ' Scheitern Beschnitt oder Drehung, wird das fertige Bild freigegeben, bevor
@@ -387,7 +388,7 @@ Namespace Services
         End Function
 
         ''' <summary>8 Bit: libavif schreibt BGRA direkt in der Anordnung von Skia.</summary>
-        Private Shared Function Convert8(image As IntPtr) As SKBitmap
+        Private Shared Function Convert8(image As IntPtr, toneMap As Boolean) As SKBitmap
             Dim bitmap As SKBitmap = Nothing
             ConvertToRgb(image, 8, RgbFormatBgra,
                 Sub(pixels, rowBytes, width, height)
@@ -409,12 +410,12 @@ Namespace Services
                     End Try
                     bitmap = made
                 End Sub)
-            Return ManageColor(image, bitmap)
+            Return ManageColor(image, bitmap, toneMap)
         End Function
 
         ''' <summary>10 und 12 Bit: libavif rechnet beim Wandeln nach RGB mit Tiefe 16 auf den vollen
         ''' Bereich hoch; die Werte gehen so in das tiefe Bild der Anwendung.</summary>
-        Private Shared Function ConvertDeep(image As IntPtr, opaque As Boolean) As SKBitmap
+        Private Shared Function ConvertDeep(image As IntPtr, opaque As Boolean, toneMap As Boolean) As SKBitmap
             Dim bitmap As SKBitmap = Nothing
             ConvertToRgb(image, 16, RgbFormatRgba,
                 Sub(pixels, rowBytes, width, height)
@@ -442,13 +443,19 @@ Namespace Services
                     End Try
                     bitmap = made
                 End Sub)
-            Return ManageColor(image, bitmap)
+            Return ManageColor(image, bitmap, toneMap)
         End Function
 
-        ''' <summary>Nach sRGB, sanft an den Raendern wie bei HEIF. ICC vor CICP.</summary>
-        Private Shared Function ManageColor(image As IntPtr, bitmap As SKBitmap) As SKBitmap
+        ''' <summary>Nach sRGB, sanft an den Raendern wie bei HEIF. ICC vor CICP, nur PQ und HLG
+        ''' vor dem ICC.</summary>
+        Private Shared Function ManageColor(image As IntPtr, bitmap As SKBitmap, toneMap As Boolean) As SKBitmap
             If bitmap Is Nothing Then Return Nothing
             Try
+                If toneMap Then
+                    Dim sdr = HdrStillToneMapping.ConsumeToSdr(bitmap, CInt(Marshal.ReadInt16(image, ImageColorPrimaries)) And &HFFFF,
+                                                               CInt(Marshal.ReadInt16(image, ImageTransferCharacteristics)) And &HFFFF, "AVIF")
+                    If sdr IsNot Nothing Then Return sdr
+                End If
                 Using profile = ReadColorSpace(image)
                     Dim managed = ColorManagementService.ToSrgbSoftGamut(bitmap, profile)
                     If Not Object.ReferenceEquals(managed, bitmap) Then bitmap.Dispose()

@@ -2287,6 +2287,38 @@ Namespace Services
             Return If(CanonLensCurve.IsPresent(path), CurrentCameraVignettingVersion, 0)
         End Function
 
+        ''' <summary>Fassung der Wandlung eines Standbilds mit PQ- oder HLG-Kurve nach SDR (HEIF, AVIF, JPEG XL,
+        ''' HdrStillToneMapping). Fuer jede andere Datei bedeutungslos und dort immer 0.
+        '''
+        ''' 1 (<see cref="CurrentHdrStillVersion"/>) wandelt. -1 (<see cref="SupersededHdrStillVersion"/>) nimmt
+        ''' die Zahlen der Datei wie zuvor als sRGB, flach und grau: so bleibt eine Bearbeitung aus der Zeit davor,
+        ''' wie sie beim Speichern aussah. 0 heisst NICHT ANGEGEBEN und wandelt ebenfalls. Das ist anders als bei
+        ''' <see cref="ChdkDevelopmentVersion"/>, wo 0 der alte Weg ist: viele Wege rechnen ein fertiges Bild mit
+        ''' einem leeren Rezept, das seine Datei nicht kennt, und sie sollen das Bild zeigen, wie es ohne Rezept
+        ''' aussieht.
+        '''
+        ''' IN DER DATEI steht nur die 1, und nur an der Bearbeitung eines solchen Bildes
+        ''' (<see cref="HdrStillVersionForFile"/>, gesetzt von RawSidecarService und FpxService beim Schreiben). Fehlt
+        ''' sie dort, ist die Bearbeitung von vorher, und der Leser setzt -1 (RawSidecarService.MarkHdrStillOnRead).
+        ''' Zuruecksetzen aller Bearbeitungen im Editor geht auf die aktuelle.
+        '''
+        ''' Gehoert der Datei wie die Fassung der CHDK-Entwicklung: es wandert nicht mit Kopieren, Vorlagen oder
+        ''' Stapeln und zaehlt allein nie als Bearbeitung. Durch die Decode-Wege reist es an der Wahl
+        ''' (LensDataService.Wahl.HdrStillVersion).</summary>
+        Public Property HdrStillVersion As Integer = 0
+        ''' <summary>Die Fassung eines neuen Rezepts (siehe <see cref="HdrStillVersion"/>).</summary>
+        Public Const CurrentHdrStillVersion As Integer = 1
+        ''' <summary>Der Weg ohne Wandlung, fuer Bearbeitungen von vorher (siehe <see cref="HdrStillVersion"/>).</summary>
+        Public Const SupersededHdrStillVersion As Integer = -1
+
+        ''' <summary>Der Wert, der fuer dieses Rezept in die Datei neben <paramref name="path"/> geht: 1 an der
+        ''' Bearbeitung eines Bildes mit PQ oder HLG, sonst 0. Eine Bearbeitung von vorher bleibt ohne Angabe und
+        ''' damit fuer aeltere Fassungen von FerrumPix lesbar.</summary>
+        Friend Shared Function HdrStillVersionForFile(path As String, version As Integer) As Integer
+            If version = SupersededHdrStillVersion OrElse Not HdrStillToneMapping.IsHdrStill(path) Then Return 0
+            Return CurrentHdrStillVersion
+        End Function
+
         ''' <summary>Das Kameraprofil (DCP) der RAW-Stufe: Pfad unter dem Profilordner mit "/"
         ''' getrennt (CameraProfileLibrary), leer fuer Standard. Ein Rezept ohne das Feld ist Standard
         ''' und rechnet bitgleich wie vorher.
@@ -2896,7 +2928,7 @@ Namespace Services
         Private Shared ReadOnly StructuralPropertyNames As New HashSet(Of String)(StringComparer.Ordinal) From {
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
-            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion",
+            "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion", "HdrStillVersion",
             "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
@@ -3898,7 +3930,7 @@ Namespace Services
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
             "WorkingImageVersion", "WorkingImageHasTransparency", "WorkingImageExposure", "BakedOperationsApplied",
-            "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
+            "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion", "HdrStillVersion", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "SelectionScopeEnabled", "HasActiveSelection", "ActiveSelectionIsMask",
             "SelectionXPercent", "SelectionYPercent", "SelectionWidthPercent", "SelectionHeightPercent",
             "SelectionShapeMode", "SelectionShapePointsX", "SelectionShapePointsY",
@@ -4086,6 +4118,7 @@ Namespace Services
                 .ChdkDevelopmentVersion = ChdkDevelopmentVersion,
                 .HighlightColorVersion = HighlightColorVersion,
                 .CameraVignettingVersion = CameraVignettingVersion,
+                .HdrStillVersion = HdrStillVersion,
                 .CameraProfile = CameraProfile,
                 .CameraProfileName = CameraProfileName,
                 .CameraProfileDigest = CameraProfileDigest,

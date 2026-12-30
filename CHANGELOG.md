@@ -42,6 +42,10 @@
 
 ### Fixes
 
+- **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show
+  natural brightness and colors in the gallery, viewer, editor and exports. Pictures you have already edited keep their
+  look; *Reset all edits* in the editor switches them over.
+
 - **Uploading to Immich servers older than version 3 works.** The server refused every upload and every update of an
   existing photo. When FerrumPix updates a photo there, its description, rating and tags stay.
 

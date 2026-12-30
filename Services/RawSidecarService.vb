@@ -614,8 +614,12 @@ Namespace Services
         '''
         ''' WhiteBalanceBakedGains: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten
         ''' Stern, und ein eigener Weissabgleich an Sonys Groessen M und S kaeme danach ohne die
-        ''' Helligkeit von Weissabgleich Modell 5. Es steht nur in Rezepten solcher Dateien.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "HighlightsChromaVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "CameraVignettingVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "TransparentEdgeModel", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains"}
+        ''' Helligkeit von Weissabgleich Modell 5. Es steht nur in Rezepten solcher Dateien.
+        '''
+        ''' HdrStillVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern, und die
+        ''' Bearbeitung eines HDR-Bildes saesse danach wieder auf dem ungewandelten Bild. Es steht nur an
+        ''' Bearbeitungen solcher Dateien (ImageAdjustments.HdrStillVersionForFile).</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "HighlightsChromaVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "CameraVignettingVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "TransparentEdgeModel", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains", "HdrStillVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
@@ -992,7 +996,8 @@ Namespace Services
             ' Fassung mit der gespeicherten und hielte sie fuer eine eigene Aenderung.
             Dim storedAspectCrop = adjustments.RawCameraAspectCrop
             ApplyChdkVersionOnRead(rawPath, adjustments, editedMark)
-            If adjustments.ChdkDevelopmentVersion <> 0 OrElse adjustments.HighlightColorVersion <> 0 OrElse
+            MarkHdrStillOnRead(rawPath, adjustments, editedMark)
+            If adjustments.ChdkDevelopmentVersion <> 0 OrElse adjustments.HdrStillVersion <> 0 OrElse adjustments.HighlightColorVersion <> 0 OrElse
                adjustments.CameraVignettingVersion <> 0 OrElse adjustments.RawCameraAspectCrop <> storedAspectCrop Then key = NormalizedRecipe(adjustments)
             Return key
         End Function
@@ -1005,6 +1010,8 @@ Namespace Services
             Dim copy = adjustments.Clone()
             copy.MarkBakedOperationsOpen()
             copy.WhiteBalanceMode = "Wie Aufnahme"
+            ' "Nicht angegeben" und die aktuelle Fassung sind dasselbe Bild (ImageAdjustments.HdrStillVersion).
+            copy.HdrStillVersion = Math.Min(0, copy.HdrStillVersion)
             Return FpxService.SerializeAdjustments(copy)
         End Function
 
@@ -1517,6 +1524,7 @@ Namespace Services
                     ' spaeter eine .fpxmp oder eine .fpx daraus wird.
                     Dim sidecarAdj = adjustments.Clone()
                     sidecarAdj.MarkBakedOperationsOpen()
+                    StampHdrStill(rawPath, sidecarAdj, keepEdited)
                     Dim json = FpxService.SerializeAdjustments(sidecarAdj)
                     ' Den Katalogblock tragen nur RAW und PSD. Sterne, Etikett und Stichwoerter eines
                     ' JPG oder PNG stehen in der Datenbank und je nach Einstellung in der Datei oder
@@ -3217,6 +3225,27 @@ Namespace Services
             adjustments.CameraVignettingVersion = version
         End Sub
 
+        ''' <summary>Kennzeichnet eine Bearbeitung aus der Zeit vor der Wandlung von PQ- und HLG-Bildern
+        ''' (ImageAdjustments.HdrStillVersion): sie behaelt ihr Aussehen. Eine Begleitdatei ohne Bearbeitung zeigt
+        ''' das Bild wie ohne sie.
+        '''
+        ''' ANDERS ALS DIE UEBRIGEN REGELN BEIM LESEN gilt das auch fuer den gespeicherten Stand
+        ''' (<see cref="ReadStoredRecipe"/>): ein Stern schreibt das gelesene Rezept zurueck, und ohne das
+        ''' Kennzeichen naehme <see cref="StampHdrStill"/> es fuer ein neues.</summary>
+        Private Shared Sub MarkHdrStillOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
+            If adjustments Is Nothing OrElse adjustments.HdrStillVersion <> 0 Then Return
+            If Not HdrStillToneMapping.IsHdrStill(VariantKey.FileOf(rawPath)) Then Return
+            If IsEditedByRule(rawPath, adjustments, editedMark) Then adjustments.HdrStillVersion = ImageAdjustments.SupersededHdrStillVersion
+        End Sub
+
+        ''' <summary>Schreibt die Fassung ins Rezept, das in die Datei geht
+        ''' (ImageAdjustments.HdrStillVersionForFile). Ohne Bearbeitung bleibt sie weg: eine Begleitdatei nur mit
+        ''' Sternen bleibt fuer aeltere Fassungen lesbar.</summary>
+        Private Shared Sub StampHdrStill(rawPath As String, adjustments As ImageAdjustments, edited As Boolean?)
+            Dim isEdited = If(edited.HasValue, edited.Value, Not CarriesNoRecipe(adjustments, Nothing))
+            adjustments.HdrStillVersion = If(isEdited, ImageAdjustments.HdrStillVersionForFile(VariantKey.FileOf(rawPath), adjustments.HdrStillVersion), 0)
+        End Sub
+
         ''' <summary>Das Seitenverhaeltnis der Kamera eines GELESENEN Rezepts an einer ORF
         ''' (<see cref="KeepFullFrameOfEarlierRecipe"/>), nach derselben Regel wie
         ''' <see cref="ApplyChdkVersionOnRead"/>: nur eine Bearbeitung behaelt ihren Rahmen, eine
@@ -3772,6 +3801,7 @@ Namespace Services
                 adjustments = FpxService.DeserializeAdjustments(json)
                 ' Ein Entrauschen aus der Zeit der 8-Bit-Modelle geht bei einer RAW in die RAW-Stufe.
                 DenoiseModelService.MigrateLegacyRecipe(adjustments, file)
+                MarkHdrStillOnRead(rawPath, adjustments, edited)
                 Return If(adjustments Is Nothing, SidecarReadResult.Unreadable, SidecarReadResult.Read)
             Catch
                 adjustments = Nothing

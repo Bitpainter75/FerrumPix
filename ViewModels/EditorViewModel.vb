@@ -8444,6 +8444,9 @@ Namespace ViewModels
         ''' Auf das in der Kamera gewaehlte Seitenverhaeltnis schneiden
         ''' (ImageAdjustments.RawCameraAspectCrop). Ebenfalls im Decode.
         Private _rawCameraAspectCrop As Boolean = False
+        ''' Die Fassung der Wandlung eines Bildes mit PQ- oder HLG-Kurve (ImageAdjustments.HdrStillVersion).
+        ''' Ebenfalls im Decode und ohne Regler; nur eine Bearbeitung von vorher traegt eine andere als 0.
+        Private _hdrStillVersion As Integer = 0
         ''' Die Fassung der Entwicklung einer CHDK-DNG (ImageAdjustments.ChdkDevelopmentVersion).
         ''' Ebenfalls im Decode; ohne Regler. Sie kommt aus dem Rezept oder den Startwerten der Datei
         ''' und aendert sich nur mit dem Zuruecksetzen aller Bearbeitungen. Fuer jede andere Datei 0.
@@ -9141,6 +9144,7 @@ Namespace ViewModels
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .HighlightColorVersion = _highlightColorVersion,
                 .CameraVignettingVersion = _cameraVignettingVersion,
+                .HdrStillVersion = _hdrStillVersion,
                 .CameraProfile = _cameraProfile,
                 .CameraProfileName = _cameraProfileName,
                 .CameraProfileDigest = _cameraProfileDigest,
@@ -24965,7 +24969,10 @@ Namespace ViewModels
             ' das hat oben schon Vorrang.
             ' Die Uebergabe traegt die Belichtung nicht (der Betrachter zeigt die Datei ohne
             ' Rezept); der Neuaufbau nach dem Oeffnen zieht sie nach (ScheduleRawExposureRebuild).
-            If fullDecode Is Nothing AndAlso Not bakedFromFpx Then fullDecode = DecodedImageHandoff.TryTake(imagePath)
+            ' Nicht fuer eine Bearbeitung von vorher an einem PQ- oder HLG-Bild: der Betrachter zeigt es
+            ' gewandelt, die Bearbeitung sitzt auf dem ungewandelten (ImageAdjustments.HdrStillVersion).
+            If fullDecode Is Nothing AndAlso Not bakedFromFpx AndAlso
+               (lensChoice Is Nothing OrElse lensChoice.HdrStillVersion >= 0) Then fullDecode = DecodedImageHandoff.TryTake(imagePath)
             Dim fromRawStage = False
             If fullDecode Is Nothing Then
                 fullDecode = ImageProcessor.DecodeWorkingImageWithExposure(imagePath, lensChoice, recoverHighlights,
@@ -25897,7 +25904,8 @@ Namespace ViewModels
                 .CropCameraAspect = _rawCameraAspectCrop,
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .HighlightColorVersion = _highlightColorVersion,
-                .CameraVignettingVersion = _cameraVignettingVersion}
+                .CameraVignettingVersion = _cameraVignettingVersion,
+                .HdrStillVersion = _hdrStillVersion}
         End Function
 
         ''' <summary>Der Schluessel eines zwischengespeicherten Original-Decodes: Pfad UND Beschnitte,
@@ -25908,6 +25916,7 @@ Namespace ViewModels
             If String.IsNullOrEmpty(path) Then Return ""
             Return path & If(_rawSensorEdgeCrop, "|rand", "") & If(_rawCameraAspectCrop, "|format", "") &
                    If(RawDecodeService.ChdkOnLegacyPath(path, _chdkDevelopmentVersion), "|chdk0", "") &
+                   If(_hdrStillVersion < 0, "|hdrflach", "") &
                    If(_highlightColorVersion <> 0, "|hc" & _highlightColorVersion.ToString(Globalization.CultureInfo.InvariantCulture), "") &
                    If(_cameraVignettingVersion <> 0, "|cv" & _cameraVignettingVersion.ToString(Globalization.CultureInfo.InvariantCulture), "")
         End Function
@@ -28129,6 +28138,7 @@ Namespace ViewModels
                 .ChdkDevelopmentVersion = _chdkDevelopmentVersion,
                 .HighlightColorVersion = _highlightColorVersion,
                 .CameraVignettingVersion = _cameraVignettingVersion,
+                .HdrStillVersion = _hdrStillVersion,
                 .CameraProfile = _cameraProfile,
                 .CameraProfileName = _cameraProfileName,
                 .CameraProfileDigest = _cameraProfileDigest,
@@ -29766,6 +29776,8 @@ Namespace ViewModels
             If _rawCameraAspectCrop <> adj.RawCameraAspectCrop Then note("RawCameraAspectCrop", _rawCameraAspectCrop, adj.RawCameraAspectCrop)
             If _chdkDevelopmentVersion <> adj.ChdkDevelopmentVersion Then note("ChdkDevelopmentVersion", _chdkDevelopmentVersion, adj.ChdkDevelopmentVersion)
             If _highlightColorVersion <> adj.HighlightColorVersion Then note("HighlightColorVersion", _highlightColorVersion, adj.HighlightColorVersion)
+            ' 0 und 1 sind dasselbe Bild (ImageAdjustments.HdrStillVersion).
+            If (_hdrStillVersion < 0) <> (adj.HdrStillVersion < 0) Then note("HdrStillVersion", _hdrStillVersion, adj.HdrStillVersion)
             If _cameraVignettingVersion <> adj.CameraVignettingVersion Then note("CameraVignettingVersion", _cameraVignettingVersion, adj.CameraVignettingVersion)
             If Not String.Equals(_cameraProfile, If(adj.CameraProfile, ""), StringComparison.Ordinal) OrElse
                Not String.Equals(_cameraProfileDigest, If(adj.CameraProfileDigest, ""), StringComparison.Ordinal) OrElse
@@ -29796,6 +29808,7 @@ Namespace ViewModels
             _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
             _highlightColorVersion = adj.HighlightColorVersion
             _cameraVignettingVersion = adj.CameraVignettingVersion
+            _hdrStillVersion = adj.HdrStillVersion
             TakeCameraProfileFrom(adj)
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
@@ -29884,6 +29897,7 @@ Namespace ViewModels
             _chdkDevelopmentVersion = adj.ChdkDevelopmentVersion
             _highlightColorVersion = adj.HighlightColorVersion
             _cameraVignettingVersion = adj.CameraVignettingVersion
+            _hdrStillVersion = adj.HdrStillVersion
             TakeCameraProfileFrom(adj)
             _rawModelDenoise = adj.RawModelDenoise
             _rawModelDenoiseStrength = adj.RawModelDenoiseStrength
@@ -30485,6 +30499,7 @@ Namespace ViewModels
             Dim chdkVersionBefore = _chdkDevelopmentVersion
             Dim highlightColorBefore = _highlightColorVersion
             Dim cameraVignettingBefore = _cameraVignettingVersion
+            Dim hdrStillBefore = _hdrStillVersion
             Dim cameraProfileBefore = _cameraProfile
             Dim tcaRedBefore = _lensTcaRed
             Dim tcaBlueBefore = _lensTcaBlue
@@ -30494,6 +30509,9 @@ Namespace ViewModels
             ' alte zurueck (ApplyAdjustments, LensFieldDifferences). Vor dem Zuruecksetzen, weil das
             ' Aufnahmeweiss einer umgewandelten linearen DNG daran haengt.
             _chdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(RenderSourcePath)
+            ' Ein Bild mit PQ oder HLG kommt danach gewandelt, wie ohne Rezept geoeffnet. Auch das vor dem
+            ' Zuruecksetzen: mit gebackenem Inhalt entwickelt es das Arbeitsbild schon neu.
+            _hdrStillVersion = 0
             ResetAdjustmentsInternal()
             ClearCameraProfileFields()
             ' Die Startwerte des UNBEARBEITETEN Bildes, samt der Profilvorgabe der Kamera
@@ -30526,6 +30544,7 @@ Namespace ViewModels
             If sensorEdgeBefore <> _rawSensorEdgeCrop OrElse cameraAspectBefore <> _rawCameraAspectCrop OrElse
                modelDenoiseBefore <> _rawModelDenoise OrElse chdkVersionBefore <> _chdkDevelopmentVersion OrElse
                highlightColorBefore <> _highlightColorVersion OrElse cameraVignettingBefore <> _cameraVignettingVersion OrElse
+               hdrStillBefore < 0 OrElse
                Not String.Equals(cameraProfileBefore, _cameraProfile, StringComparison.Ordinal) OrElse
                tcaRedBefore <> _lensTcaRed OrElse tcaBlueBefore <> _lensTcaBlue Then
                 Me.RaisePropertyChanged(NameOf(RawSensorEdgeCropEnabled))
@@ -30730,6 +30749,8 @@ Namespace ViewModels
             If resetEditorUi Then _highlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(RenderSourcePath)
             ' Und die des Randabfalls aus den Kameradaten.
             If resetEditorUi Then _cameraVignettingVersion = ImageAdjustments.CameraVignettingVersionForNewRecipe(RenderSourcePath)
+            ' Und die der Wandlung von PQ und HLG.
+            If resetEditorUi Then _hdrStillVersion = 0
             ' Das Kameraprofil nur beim Oeffnen auf Standard; ein Rezept setzt danach seines
             ' (TakeDecodeFieldsFrom). Das Zuruecksetzen aller Bearbeitungen setzt es selbst und
             ' entwickelt neu (ResetAllAdjustmentsAsync).

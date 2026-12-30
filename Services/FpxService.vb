@@ -466,6 +466,7 @@ Namespace Services
             ' Auf einer Kopie arbeiten: die Objekt-Bildpfade werden auf bündel-relative Namen umgeschrieben,
             ' ohne die im Editor lebende Bearbeitung anzufassen.
             Dim recipeAdj = adjustments.Clone()
+            recipeAdj.HdrStillVersion = ImageAdjustments.HdrStillVersionForFile(baseImagePath, recipeAdj.HdrStillVersion)
             ' Persistente lokale Korrekturen liegen in Masks + MaskedAdjustmentLayers. Ob daneben gerade
             ' eine Auswahl lief, welcher Art sie war und wie sie aussah, ist nur UI-Zustand und darf beim
             ' Wiederladen weder die Auswahl reaktivieren noch ein rotes Overlay heraufholen noch globale
@@ -766,6 +767,11 @@ Namespace Services
                     ' anderem Seitenverhaeltnis, behaelt es diesen Rahmen, wie eine Begleitdatei.
                     RawSidecarService.KeepFullFrameOfEarlierRecipe(basePath, recipe.Adjustments)
                     RawSidecarService.LiftChdkDevelopment(basePath, recipe.Adjustments)
+                    ' Ein Projekt ohne die Angabe an einem PQ- oder HLG-Bild ist von vorher und behaelt sein
+                    ' Aussehen (ImageAdjustments.HdrStillVersion).
+                    If recipe.Adjustments.HdrStillVersion = 0 AndAlso HdrStillToneMapping.IsHdrStill(basePath) Then
+                        recipe.Adjustments.HdrStillVersion = ImageAdjustments.SupersededHdrStillVersion
+                    End If
 
                     ' Objekt-Bildpfade von bündel-relativ auf die entpackten Temp-Dateien umschreiben.
                     If recipe.Adjustments.Annotations IsNot Nothing Then

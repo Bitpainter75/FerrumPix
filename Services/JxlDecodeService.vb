@@ -66,6 +66,8 @@ Namespace Services
         ''' Vor 0.9: dazwischen ein Zeiger auf ein Pixelformat, den die Bibliothek nicht benutzt.
         Private Delegate Function IccSizeLegacyFn(dec As IntPtr, format As IntPtr, target As Integer, ByRef size As UIntPtr) As Integer
         Private Delegate Function IccLegacyFn(dec As IntPtr, format As IntPtr, target As Integer, buffer As IntPtr, size As UIntPtr) As Integer
+        ''' Farbangabe als Kennzahlen (JxlColorEncoding), ab 0.9.
+        Private Delegate Function EncodedProfileFn(dec As IntPtr, target As Integer, encoding As IntPtr) As Integer
         Private Delegate Function RunnerCreateFn(memoryManager As IntPtr, workers As UIntPtr) As IntPtr
         Private Delegate Sub RunnerDestroyFn(runner As IntPtr)
         Private Delegate Function DefaultWorkersFn() As UIntPtr
@@ -100,6 +102,7 @@ Namespace Services
 
         Private Const TypeFloat As Integer = 0
         Private Const TypeUint8 As Integer = 2
+        Private Const TypeUint16 As Integer = 3
         Private Const NativeEndian As Integer = 0
         Private Const ProfileTargetData As Integer = 1
 
@@ -153,6 +156,7 @@ Namespace Services
         Private Shared _icc As IccFn
         Private Shared _iccSizeLegacy As IccSizeLegacyFn
         Private Shared _iccLegacy As IccLegacyFn
+        Private Shared _encodedProfile As EncodedProfileFn
         Private Shared _runnerCreate As RunnerCreateFn
         Private Shared _runnerDestroy As RunnerDestroyFn
         Private Shared _defaultWorkers As DefaultWorkersFn
@@ -342,6 +346,7 @@ Namespace Services
                 If _version >= 9000UI Then
                     _iccSize = TryGetExport(Of IccSizeFn)(handle, "JxlDecoderGetICCProfileSize")
                     _icc = TryGetExport(Of IccFn)(handle, "JxlDecoderGetColorAsICCProfile")
+                    _encodedProfile = TryGetExport(Of EncodedProfileFn)(handle, "JxlDecoderGetColorAsEncodedProfile")
                 Else
                     _iccSizeLegacy = TryGetExport(Of IccSizeLegacyFn)(handle, "JxlDecoderGetICCProfileSize")
                     _iccLegacy = TryGetExport(Of IccLegacyFn)(handle, "JxlDecoderGetColorAsICCProfile")
@@ -399,11 +404,15 @@ Namespace Services
 
         ''' <summary>Dekodiert das erste Bild als Bgra8888 (Besitz beim Aufrufer) oder Nothing.
         ''' Gedreht ist es schon, siehe Klassenkommentar.</summary>
-        Public Shared Function TryDecode(path As String) As SKBitmap
+        ''' <param name="hdrStillVersion">ImageAdjustments.HdrStillVersion aus dem Rezept: ob ein Bild mit PQ-
+        ''' oder HLG-Kurve gewandelt wird (HdrStillToneMapping).</param>
+        Public Shared Function TryDecode(path As String,
+                                         Optional hdrStillVersion As Integer = ImageAdjustments.CurrentHdrStillVersion) As SKBitmap
             If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return Nothing
+            Dim toneMap = HdrStillToneMapping.ConvertsFile(path, hdrStillVersion)
             Return DecodeGate.Run(Function()
                                       SyncLock _nativeLock
-                                          Return DecodeCore(path)
+                                          Return DecodeCore(path, toneMap)
                                       End SyncLock
                                   End Function)
         End Function
@@ -412,9 +421,10 @@ Namespace Services
         ''' erwarten (gleiches Muster wie HEIF, PSD und TIFF).</summary>
         Public Shared Function ExtractPreview(path As String) As MemoryStream
             If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return Nothing
+            Dim toneMap = HdrStillToneMapping.IsHdrStill(path)
             Return DecodeGate.Run(Function()
                                       SyncLock _nativeLock
-                                          Using bmp = DecodeCore(path)
+                                          Using bmp = DecodeCore(path, toneMap)
                                               Return PngEncoder.EncodeToStream(bmp, PngPurpose.Transient)
                                           End Using
                                       End SyncLock
@@ -428,7 +438,7 @@ Namespace Services
             If bytes Is Nothing OrElse bytes.Length = 0 OrElse Not IsAvailable Then Return Nothing
             Return DecodeGate.Run(Function()
                                       SyncLock _nativeLock
-                                          Return DecodeBytesCore(bytes)
+                                          Return DecodeBytesCore(bytes, toneMap:=False)
                                       End SyncLock
                                   End Function)
         End Function
@@ -522,17 +532,17 @@ Namespace Services
             End Try
         End Function
 
-        Private Shared Function DecodeCore(path As String) As SKBitmap
+        Private Shared Function DecodeCore(path As String, toneMap As Boolean) As SKBitmap
             Dim bytes As Byte()
             Try
                 bytes = File.ReadAllBytes(path)
             Catch
                 Return Nothing
             End Try
-            Return DecodeBytesCore(bytes)
+            Return DecodeBytesCore(bytes, toneMap)
         End Function
 
-        Private Shared Function DecodeBytesCore(bytes As Byte()) As SKBitmap
+        Private Shared Function DecodeBytesCore(bytes As Byte(), toneMap As Boolean) As SKBitmap
             If bytes Is Nothing OrElse bytes.Length = 0 Then Return Nothing
 
             Dim dec As IntPtr = IntPtr.Zero
@@ -542,6 +552,8 @@ Namespace Services
             Dim bitmap As SKBitmap = Nothing
             Dim profile As SKColorSpace = Nothing
             Dim complete = False
+            Dim hdr As (Primaries As Integer, Transfer As Integer) = (0, 0)
+            Dim isHdr = False
             Try
                 dec = _create(IntPtr.Zero)
                 If dec = IntPtr.Zero Then Return Nothing
@@ -577,6 +589,11 @@ Namespace Services
 
                         Case StatusColorEncoding
                             profile = ReadColorProfile(dec)
+                            ' PQ und HLG mit 16 Bit lesen: auf 8 Bit gerundet reissen die Tiefen auf,
+                            ' sobald die Kurve abgewickelt ist.
+                            If toneMap Then hdr = ReadColorCode(dec)
+                            isHdr = HdrStillToneMapping.Applies(hdr.Transfer)
+                            If isHdr Then format.DataType = TypeUint16
 
                         Case StatusNeedImageOutBuffer
                             If width <= 0 OrElse height <= 0 Then Return Nothing
@@ -584,9 +601,10 @@ Namespace Services
                             If _outBufferSize(dec, format, needed) <> StatusSuccess Then Return Nothing
                             ' Stimmt die Groesse nicht mit den Massen ueberein, ist die Annahme ueber
                             ' die Drehung falsch. Dann lieber nichts als ein verschobenes Bild.
-                            If needed.ToUInt64() <> CULng(width) * CULng(height) * 4UL Then Return Nothing
-                            bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul))
-                            If bitmap.GetPixels() = IntPtr.Zero OrElse bitmap.RowBytes <> width * 4 Then Return Nothing
+                            Dim pixelBytes = If(isHdr, 8, 4)
+                            If needed.ToUInt64() <> CULng(width) * CULng(height) * CULng(pixelBytes) Then Return Nothing
+                            bitmap = New SKBitmap(New SKImageInfo(width, height, If(isHdr, SKColorType.Rgba16161616, SKColorType.Rgba8888), SKAlphaType.Unpremul))
+                            If bitmap.GetPixels() = IntPtr.Zero OrElse bitmap.RowBytes <> width * pixelBytes Then Return Nothing
                             If _setOutBuffer(dec, format, bitmap.GetPixels(), needed) <> StatusSuccess Then Return Nothing
 
                         Case StatusFullImage
@@ -609,6 +627,13 @@ Namespace Services
                 Loop
 
                 If Not complete OrElse bitmap Is Nothing Then Return Nothing
+
+                ' Scheitert die Wandlung, geht das 16-Bit-Bild unten wie jedes andere nach 8 Bit.
+                If isHdr Then
+                    Using sdr = HdrStillToneMapping.ToSdr(bitmap, hdr.Primaries, hdr.Transfer, "JXL")
+                        If sdr IsNot Nothing Then Return HeifDecodeService.RoundDeepToBgra(sdr)
+                    End Using
+                End If
 
                 ' Die Pipeline arbeitet in Bgra8888. Die Kopie ist zugleich der Punkt, an dem das
                 ' Farbprofil angewandt wird: danach ist es weg (siehe ColorManagementService).
@@ -653,6 +678,21 @@ Namespace Services
             Dim orientation = Marshal.ReadInt32(info, BasicInfoOrientationOffset)
             If orientation >= 5 AndAlso orientation <= 8 Then Return (ysize, xsize)
             Return (xsize, ysize)
+        End Function
+
+        ''' <summary>Primaerfarben und Kurve der ausgegebenen Pixel als Kennzahlen nach H.273, (0, 0), wenn der
+        ''' Datenstrom sie nicht als Aufzaehlung nennt. JxlColorEncoding: Primaerfarben bei Byte 24, Kurve
+        ''' bei Byte 80; libjxl benutzt dieselben Zahlen, nur P3 heisst dort 11.</summary>
+        Private Shared Function ReadColorCode(dec As IntPtr) As (Primaries As Integer, Transfer As Integer)
+            If _encodedProfile Is Nothing Then Return (0, 0)
+            Dim buffer = Marshal.AllocHGlobal(256)
+            Try
+                If _encodedProfile(dec, ProfileTargetData, buffer) <> StatusSuccess Then Return (0, 0)
+                Dim primaries = Marshal.ReadInt32(buffer, 24)
+                Return (If(primaries = 11, 12, primaries), Marshal.ReadInt32(buffer, 80))
+            Finally
+                Marshal.FreeHGlobal(buffer)
+            End Try
         End Function
 
         ''' <summary>Der Farbraum der ausgegebenen Pixel, oder Nothing.
@@ -794,6 +834,42 @@ Namespace Services
             Finally
                 If dec <> IntPtr.Zero Then _destroy(dec)
                 If info <> IntPtr.Zero Then Marshal.FreeHGlobal(info)
+                If pin.IsAllocated Then pin.Free()
+            End Try
+        End Function
+
+        ''' <summary>Die Kurve der ausgegebenen Pixel als Kennzahl nach H.273, 0, wenn der Datenstrom sie nicht
+        ''' als Aufzaehlung nennt, -1, wenn die Datei nicht lesbar ist. Nur die Kopfdaten.
+        '''
+        ''' BEWUSST OHNE DAS SCHLOSS dieses Dienstes: die Galerie fragt beim Kachelnamen, und dahinter haengt
+        ''' sonst ein laufender Decode. Jeder Aufruf hat seinen eigenen Dekoder, und libjxl haelt keinen
+        ''' gemeinsamen Zustand.</summary>
+        Friend Shared Function ReadTransfer(path As String) As Integer
+            If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable OrElse _encodedProfile Is Nothing Then Return 0
+            Dim length = New FileInfo(path).Length
+            If length <= 0 Then Return -1
+            Dim probe = ReadHead(path, CInt(Math.Min(length, HeaderProbeBytes)))
+            Dim transfer = ReadTransferCore(probe)
+            If transfer >= 0 OrElse probe.Length >= length OrElse length > Integer.MaxValue Then Return Math.Max(0, transfer)
+            ' Die Kopfdaten lagen weiter hinten, etwa hinter einer grossen EXIF-Box.
+            Return Math.Max(0, ReadTransferCore(File.ReadAllBytes(path)))
+        End Function
+
+        ''' <summary>-1, wenn die Farbangabe in diesen Bytes noch nicht kommt.</summary>
+        Private Shared Function ReadTransferCore(bytes As Byte()) As Integer
+            If bytes Is Nothing OrElse bytes.Length = 0 Then Return -1
+            Dim dec As IntPtr = IntPtr.Zero
+            Dim pin As GCHandle
+            Try
+                dec = _create(IntPtr.Zero)
+                If dec = IntPtr.Zero Then Return -1
+                If _subscribeEvents(dec, StatusColorEncoding) <> StatusSuccess Then Return -1
+                pin = GCHandle.Alloc(bytes, GCHandleType.Pinned)
+                If _setInput(dec, pin.AddrOfPinnedObject(), CType(bytes.Length, UIntPtr)) <> StatusSuccess Then Return -1
+                If _processInput(dec) <> StatusColorEncoding Then Return -1
+                Return ReadColorCode(dec).Transfer
+            Finally
+                If dec <> IntPtr.Zero Then _destroy(dec)
                 If pin.IsAllocated Then pin.Free()
             End Try
         End Function

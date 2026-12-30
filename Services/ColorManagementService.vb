@@ -474,7 +474,7 @@ Namespace Services
         ''' die Oberflaeche seines Wuerfels (je Seite 17 x 17 Punkte) durch dieselbe Wandlung wie das
         ''' Bild, und je Kanal der groesste Abstand vom Grau. Damit gilt dasselbe fuer nclx und fuer
         ''' jedes ICC-Profil, das Skia lesen kann.</summary>
-        Private Shared Function GamutCompressionScales(profile As SKColorSpace) As Double()
+        Friend Shared Function GamutCompressionScales(profile As SKColorSpace) As Double()
             Const n As Integer = 17
             Dim count = 6 * n * n
             Dim samples(count * 4 - 1) As Single
@@ -539,7 +539,7 @@ Namespace Services
 
         ''' <summary>Die Abbildung selbst, auf RGBA in linearem sRGB (Gleitkomma, an Ort und
         ''' Stelle). Alpha bleibt unberuehrt.</summary>
-        Private Shared Sub CompressGamut(values As Single(), scales As Double())
+        Friend Shared Sub CompressGamut(values As Single(), scales As Double())
             For i = 0 To values.Length - 4 Step 4
                 Dim r As Double = values(i)
                 Dim g As Double = values(i + 1)

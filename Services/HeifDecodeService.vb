@@ -489,11 +489,16 @@ Namespace Services
         ''' seine Standard-Dekodieroptionen, ImageIO über kCGImageSourceCreateThumbnailWithTransform)
         ''' - es braucht also KEINE zusätzliche Orientierungskorrektur, anders als beim eingebetteten
         ''' RAW-Vorschaubild.</summary>
-        Public Shared Function TryDecode(path As String) As SKBitmap
+        ''' <param name="hdrStillVersion">ImageAdjustments.HdrStillVersion aus dem Rezept: ob ein Bild mit PQ-
+        ''' oder HLG-Kurve gewandelt wird (HdrStillToneMapping). Fuer jede andere Datei ohne Wirkung. Die Wege
+        ''' ueber ImageIO und WIC bleiben davon unberuehrt.</param>
+        Public Shared Function TryDecode(path As String,
+                                         Optional hdrStillVersion As Integer = ImageAdjustments.CurrentHdrStillVersion) As SKBitmap
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
-            If AvifDecodeService.IsSupportedAvif(path) Then Return DecodeAvif(path)
+            Dim toneMap = HdrStillToneMapping.ConvertsFile(path, hdrStillVersion)
+            If AvifDecodeService.IsSupportedAvif(path) Then Return DecodeAvif(path, toneMap)
             If Not IsAvailable Then Return TryDecodeEmbeddedJpeg(path)
-            Return If(DecodeGate.Run(Function() DecodeWithFallback(path)), TryDecodeEmbeddedJpeg(path))
+            Return If(DecodeGate.Run(Function() DecodeWithFallback(path, toneMap)), TryDecodeEmbeddedJpeg(path))
         End Function
 
         ' ── Die Weiche fuer AVIF ─────────────────────────────────────────────────
@@ -504,7 +509,7 @@ Namespace Services
         ' beim Weg darueber. Alle Aufrufer fragen weiter diesen Dienst; die Weiche steht hier,
         ' damit keiner von ihnen die Formate auseinanderhalten muss.
 
-        Private Shared Function DecodeAvif(path As String) As SKBitmap
+        Private Shared Function DecodeAvif(path As String, toneMap As Boolean) As SKBitmap
             If MacImageIoService.IsAvailable Then
                 Dim viaSystem = DecodeGate.Run(Function()
                                                    SyncLock _nativeLock
@@ -516,7 +521,7 @@ Namespace Services
                                                End Function)
                 If viaSystem IsNot Nothing Then Return viaSystem
             End If
-            Dim viaAvif = AvifDecodeService.TryDecode(path)
+            Dim viaAvif = AvifDecodeService.TryDecode(path, toneMap)
             If viaAvif IsNot Nothing Then Return viaAvif
             If Not LibheifReady Then Return Nothing
             If Threading.Interlocked.Exchange(_avifFallbackLogged, 1) = 0 Then
@@ -524,7 +529,7 @@ Namespace Services
             End If
             Return DecodeGate.Run(Function()
                                       SyncLock _nativeLock
-                                          Return DecodeCore(_api, path)
+                                          Return DecodeCore(_api, path, toneMap)
                                       End SyncLock
                                   End Function)
         End Function
@@ -676,7 +681,7 @@ Namespace Services
 
         ''' <summary>Unter macOS erst der Weg des Systems, bei leerem Ergebnis libheif. Unter Windows
         ''' umgekehrt: erst libheif, dahinter Windows (Grund im Klassenkommentar).</summary>
-        Private Shared Function DecodeWithFallback(path As String) As SKBitmap
+        Private Shared Function DecodeWithFallback(path As String, toneMap As Boolean) As SKBitmap
             SyncLock _nativeLock
                 If MacImageIoService.IsAvailable Then
                     Using preview = MacImageIoService.TryExtractPng(path)
@@ -688,7 +693,7 @@ Namespace Services
                     If Not LibheifReady Then Return Nothing
                     NoteFallbackToLibheif("das Bild")
                 End If
-                Dim viaLibheif = If(LibheifReady, DecodeCore(_api, path), Nothing)
+                Dim viaLibheif = If(LibheifReady, DecodeCore(_api, path, toneMap), Nothing)
                 Return If(viaLibheif, WindowsImagingService.TryDecode(path))
             End SyncLock
         End Function
@@ -805,7 +810,7 @@ Namespace Services
             End Try
         End Function
 
-        Private Shared Function DecodeCore(api As LibheifApi, path As String) As SKBitmap
+        Private Shared Function DecodeCore(api As LibheifApi, path As String, toneMap As Boolean) As SKBitmap
             Dim ctx As IntPtr = IntPtr.Zero
             Dim handle As IntPtr = IntPtr.Zero
             Dim pathPtr As IntPtr = IntPtr.Zero
@@ -816,7 +821,7 @@ Namespace Services
                 pathPtr = StringToUtf8(path)
                 If api.ReadFromFile(ctx, pathPtr, IntPtr.Zero).Code <> 0 Then Return Nothing
                 If api.GetPrimaryHandle(ctx, handle).Code <> 0 OrElse handle = IntPtr.Zero Then Return Nothing
-                Return DecodeHandle(api, handle, handle)
+                Return DecodeHandle(api, handle, handle, toneMap)
             Catch
                 Return Nothing
             Finally
@@ -840,15 +845,16 @@ Namespace Services
         ''' <see cref="ApplyPrimaryTransforms"/> die des Hauptbilds darauf.</summary>
         Public Shared Function TryDecodeEmbeddedThumbnail(path As String) As SKBitmap
             If String.IsNullOrWhiteSpace(path) OrElse Not IsAvailable Then Return Nothing
+            Dim toneMap = HdrStillToneMapping.IsHdrStill(path)
             Return DecodeGate.Run(Function()
                                       SyncLock _nativeLock
                                           If Not LibheifReady OrElse _api.ThumbnailCount Is Nothing Then Return Nothing
-                                          Return DecodeThumbnailCore(_api, path)
+                                          Return DecodeThumbnailCore(_api, path, toneMap)
                                       End SyncLock
                                   End Function)
         End Function
 
-        Private Shared Function DecodeThumbnailCore(api As LibheifApi, path As String) As SKBitmap
+        Private Shared Function DecodeThumbnailCore(api As LibheifApi, path As String, toneMap As Boolean) As SKBitmap
             If api.ThumbnailCount Is Nothing Then Return Nothing
             Dim ctx As IntPtr = IntPtr.Zero
             Dim handle As IntPtr = IntPtr.Zero
@@ -867,7 +873,7 @@ Namespace Services
                 If api.Thumbnail(handle, ids(0), thumb).Code <> 0 OrElse thumb = IntPtr.Zero Then Return Nothing
                 ' Ein Vorschaubild ohne eigenes Profil teilt das der Hauptaufnahme.
                 Dim hasOwnProfile = (api.ProfileSize IsNot Nothing AndAlso api.ProfileSize(thumb) <> IntPtr.Zero)
-                Dim decoded = DecodeHandle(api, thumb, If(hasOwnProfile, thumb, handle))
+                Dim decoded = DecodeHandle(api, thumb, If(hasOwnProfile, thumb, handle), toneMap)
                 If decoded Is Nothing Then Return Nothing
                 Return ApplyPrimaryTransforms(api, ctx, handle, thumb, decoded)
             Catch
@@ -1023,18 +1029,21 @@ Namespace Services
         ''' (<see cref="IsDeepHeif"/>). DAS TIEFE GEGENSTUECK ZU <see cref="TryDecode"/>: dasselbe
         ''' Bild, dieselbe Drehung, dieselbe Wandlung des Profils; das 8-Bit-Bild einer solchen
         ''' Datei ist genau dieses Bild, gerundet.</summary>
-        Friend Shared Function TryDecodeDeep(path As String) As SKBitmap
+        ''' <param name="hdrStillVersion">Wie bei <see cref="TryDecode"/>; beide muessen dieselbe bekommen.</param>
+        Friend Shared Function TryDecodeDeep(path As String,
+                                             Optional hdrStillVersion As Integer = ImageAdjustments.CurrentHdrStillVersion) As SKBitmap
             If String.IsNullOrWhiteSpace(path) OrElse Not IsDeepHeif(path) Then Return Nothing
-            If AvifDecodeService.IsSupportedAvif(path) AndAlso AvifDecodeService.IsAvailable Then Return AvifDecodeService.TryDecodeDeep(path)
+            Dim toneMap = HdrStillToneMapping.ConvertsFile(path, hdrStillVersion)
+            If AvifDecodeService.IsSupportedAvif(path) AndAlso AvifDecodeService.IsAvailable Then Return AvifDecodeService.TryDecodeDeep(path, toneMap)
             Return DecodeGate.Run(Function()
                                       SyncLock _nativeLock
                                           If Not LibheifReady Then Return Nothing
-                                          Return DecodeDeepCore(_api, path)
+                                          Return DecodeDeepCore(_api, path, toneMap)
                                       End SyncLock
                                   End Function)
         End Function
 
-        Private Shared Function DecodeDeepCore(api As LibheifApi, path As String) As SKBitmap
+        Private Shared Function DecodeDeepCore(api As LibheifApi, path As String, toneMap As Boolean) As SKBitmap
             If api.HasAlpha Is Nothing Then Return Nothing
             Dim ctx As IntPtr = IntPtr.Zero
             Dim handle As IntPtr = IntPtr.Zero
@@ -1046,7 +1055,7 @@ Namespace Services
                 If api.ReadFromFile(ctx, pathPtr, IntPtr.Zero).Code <> 0 Then Return Nothing
                 If api.GetPrimaryHandle(ctx, handle).Code <> 0 OrElse handle = IntPtr.Zero Then Return Nothing
                 If Not IsHighBitDepth(api, handle) OrElse api.HasAlpha(handle) <> 0 Then Return Nothing
-                Return DecodeDeepHandle(api, handle, handle, True)
+                Return DecodeDeepHandle(api, handle, handle, True, toneMap)
             Catch ex As Exception
                 DiagnosticLogService.LogException("HEIF.TryDecodeDeep", ex)
                 Return Nothing
@@ -1066,7 +1075,8 @@ Namespace Services
         ''' (<see cref="ColorManagementService.ToSrgbSoftGamut"/>).</summary>
         ''' <param name="opaque">Deckend anlegen (die tiefe Quelle der Kette); sonst
         ''' unvormultipliziert mit dem Alpha der Datei.</param>
-        Private Shared Function DecodeDeepHandle(api As LibheifApi, handle As IntPtr, profileHandle As IntPtr, opaque As Boolean) As SKBitmap
+        ''' <param name="toneMap">Ein Bild mit PQ- oder HLG-Kurve nach SDR wandeln (HdrStillToneMapping).</param>
+        Private Shared Function DecodeDeepHandle(api As LibheifApi, handle As IntPtr, profileHandle As IntPtr, opaque As Boolean, toneMap As Boolean) As SKBitmap
             Dim img As IntPtr = IntPtr.Zero
             Try
                 If DecodeImageThreaded(api, handle, img, ColorspaceRgb, ChromaInterleavedRrggbbaaLe).Code <> 0 OrElse img = IntPtr.Zero Then Return Nothing
@@ -1105,6 +1115,12 @@ Namespace Services
                             Marshal.Copy(row, 0, New IntPtr(target.ToInt64() + CLng(y) * targetStride), width * 4)
                         End Sub)
 
+                    ' PQ und HLG vor dem Profil: ein ICC daneben beschreibt diese Kurven nur genaehert.
+                    If toneMap Then
+                        Dim hdr = ReadNclxCode(api, profileHandle)
+                        Dim sdr = HdrStillToneMapping.ConsumeToSdr(bitmap, hdr.Primaries, hdr.Transfer, "HEIF")
+                        If sdr IsNot Nothing Then Return sdr
+                    End If
                     Using profile = ReadColorProfile(api, profileHandle)
                         Dim managed = ColorManagementService.ToSrgbSoftGamut(bitmap, profile)
                         If Not Object.ReferenceEquals(managed, bitmap) Then bitmap.Dispose()
@@ -1124,7 +1140,7 @@ Namespace Services
         ''' <summary>Das 8-Bit-Bild (Bgra8888, unvormultipliziert, wie der 8-Bit-Weg) aus dem
         ''' tiefen, je Kanal gerundet: 65535 wird 255, 128 wird 0, 129 wird 1 - dieselbe Rundung
         ''' wie beim TIFF mit 16 Bit. Die Quelle bleibt beim Aufrufer.</summary>
-        Private Shared Function RoundDeepToBgra(deep As SKBitmap) As SKBitmap
+        Friend Shared Function RoundDeepToBgra(deep As SKBitmap) As SKBitmap
             Dim width = deep.Width
             Dim height = deep.Height
             Dim bitmap = New SKBitmap(New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul))
@@ -1165,10 +1181,10 @@ Namespace Services
         ''' erst am Ende gerundet: die Wandlung des Profils rechnet so auf den Werten der Datei und
         ''' nicht auf schon gerundeten. Scheitert das, bleibt der 8-Bit-Weg darunter. Ein Bild mit
         ''' 8 Bit nimmt ihn unveraendert, ohne Profil oder mit sRGB also Byte fuer Byte wie bisher.</summary>
-        Private Shared Function DecodeHandle(api As LibheifApi, handle As IntPtr, profileHandle As IntPtr) As SKBitmap
+        Private Shared Function DecodeHandle(api As LibheifApi, handle As IntPtr, profileHandle As IntPtr, toneMap As Boolean) As SKBitmap
             If IsHighBitDepth(api, handle) Then
                 Dim hasAlpha = api.HasAlpha IsNot Nothing AndAlso api.HasAlpha(handle) <> 0
-                Using deep = DecodeDeepHandle(api, handle, profileHandle, Not hasAlpha)
+                Using deep = DecodeDeepHandle(api, handle, profileHandle, Not hasAlpha, toneMap)
                     If deep IsNot Nothing Then
                         Dim rounded = RoundDeepToBgra(deep)
                         If rounded IsNot Nothing Then Return rounded
@@ -1220,6 +1236,12 @@ Namespace Services
                     ' Ordner voller HEIC erzeugt eines je Datei. Gewandelt wird sanft an den
                     ' Raendern von sRGB, wie im tiefen Weg (DecodeDeepHandle): ein HEIC in
                     ' Display P3 kommt mit 8 und mit 10 Bit gleich an.
+                    ' PQ und HLG vor dem Profil: ein ICC daneben beschreibt diese Kurven nur genaehert.
+                    If toneMap Then
+                        Dim hdr = ReadNclxCode(api, profileHandle)
+                        Dim sdr = HdrStillToneMapping.ConsumeToSdr(bitmap, hdr.Primaries, hdr.Transfer, "HEIF")
+                        If sdr IsNot Nothing Then Return sdr
+                    End If
                     Using profile = ReadColorProfile(api, profileHandle)
                         Dim managed = ColorManagementService.ToSrgbSoftGamut(bitmap, profile)
                         If Not Object.ReferenceEquals(managed, bitmap) Then bitmap.Dispose()
@@ -1246,6 +1268,21 @@ Namespace Services
             Dim icc = ReadIccProfile(api, handle)
             If icc IsNot Nothing Then Return icc
             Return ReadNclxProfile(api, handle)
+        End Function
+
+        ''' <summary>Primaerfarben und Kurve der nclx-Angabe als Kennzahlen, (0, 0) ohne Angabe.</summary>
+        Private Shared Function ReadNclxCode(api As LibheifApi, handle As IntPtr) As (Primaries As Integer, Transfer As Integer)
+            If handle = IntPtr.Zero OrElse api.NclxProfile Is Nothing Then Return (0, 0)
+            Dim raw As IntPtr = IntPtr.Zero
+            Try
+                If api.NclxProfile(handle, raw).Code <> 0 OrElse raw = IntPtr.Zero Then Return (0, 0)
+                Dim nclx = Marshal.PtrToStructure(Of HeifNclx)(raw)
+                Return (nclx.ColorPrimaries, nclx.TransferCharacteristics)
+            Catch
+                Return (0, 0)
+            Finally
+                If raw <> IntPtr.Zero Then api.FreeNclx?.Invoke(raw)
+            End Try
         End Function
 
         ''' <summary>Die nclx-Angabe als Farbraum, oder Nothing.
@@ -1345,12 +1382,13 @@ Namespace Services
         Public Shared Function ExtractPreview(path As String) As MemoryStream
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
             If AvifDecodeService.IsSupportedAvif(path) Then
-                Using avif = DecodeAvif(path)
+                Using avif = DecodeAvif(path, HdrStillToneMapping.IsHdrStill(path))
                     If avif Is Nothing Then Return Nothing
                     Return PngEncoder.EncodeToStream(avif, PngPurpose.Transient)
                 End Using
             End If
-            Dim decoded = If(IsAvailable, DecodeGate.Run(Function() ExtractPreviewWithFallback(path)), Nothing)
+            Dim toneMap = HdrStillToneMapping.IsHdrStill(path)
+            Dim decoded = If(IsAvailable, DecodeGate.Run(Function() ExtractPreviewWithFallback(path, toneMap)), Nothing)
             If decoded IsNot Nothing Then Return decoded
             ' Ohne Dekoder fuer das Hauptbild bleibt das eingebettete JPEG, wenn es eins gibt.
             Using embedded = TryDecodeEmbeddedJpeg(path)
@@ -1359,7 +1397,7 @@ Namespace Services
             End Using
         End Function
 
-        Private Shared Function ExtractPreviewWithFallback(path As String) As MemoryStream
+        Private Shared Function ExtractPreviewWithFallback(path As String, toneMap As Boolean) As MemoryStream
             SyncLock _nativeLock
                 ' Der Weg des Systems liefert den PNG-Strom direkt, ohne den Umweg über ein SKBitmap.
                 If MacImageIoService.IsAvailable Then
@@ -1369,7 +1407,7 @@ Namespace Services
                     NoteFallbackToLibheif("die Vorschau")
                 End If
 
-                Using bmp = If(If(LibheifReady, DecodeCore(_api, path), Nothing), WindowsImagingService.TryDecode(path))
+                Using bmp = If(If(LibheifReady, DecodeCore(_api, path, toneMap), Nothing), WindowsImagingService.TryDecode(path))
                     Return PngEncoder.EncodeToStream(bmp, PngPurpose.Transient)
                 End Using
             End SyncLock

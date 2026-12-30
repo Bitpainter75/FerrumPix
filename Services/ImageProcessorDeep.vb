@@ -294,8 +294,8 @@ Namespace Services
         End Function
 
         ''' <summary>Das tiefe Bild einer solchen Datei, oder Nothing.</summary>
-        Private Shared Function DecodeDeepFileSource(path As String) As SKBitmap
-            If HeifDecodeService.IsSupportedHeif(path) Then Return HeifDecodeService.TryDecodeDeep(path)
+        Private Shared Function DecodeDeepFileSource(path As String, adj As ImageAdjustments) As SKBitmap
+            If HeifDecodeService.IsSupportedHeif(path) Then Return HeifDecodeService.TryDecodeDeep(path, If(adj Is Nothing, ImageAdjustments.CurrentHdrStillVersion, adj.HdrStillVersion))
             If Jpeg2000DecodeService.IsSupportedJpeg2000(path) Then Return Jpeg2000DecodeService.TryDecodeDeep(path)
             Return TiffPreviewService.TryDecodeDeep(path)
         End Function
@@ -373,7 +373,7 @@ Namespace Services
             Dim deep As SKBitmap
             If IsDeepFileSource(path) Then
                 ' Eine Datei, die selbst 16 Bit traegt: ihr tiefes Bild ist die Datei.
-                deep = DecodeDeepFileSource(path)
+                deep = DecodeDeepFileSource(path, adj)
             Else
                 If Not developRaw OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return
                 If Not RawDecodeService.DevelopsThroughRawStageFor(path, LensChoiceFrom(adj)) Then Return
@@ -413,7 +413,7 @@ Namespace Services
             If working IsNot Nothing AndAlso adj IsNot Nothing AndAlso IsDeepFileSource(path) Then
                 ' Das Arbeitsbild einer 16-Bit-Datei: die Datei, tief bis auf die Stellen, an denen
                 ' es von ihr abweicht.
-                AttachPatchedDeep(working, DecodeDeepFileSource(path), adj)
+                AttachPatchedDeep(working, DecodeDeepFileSource(path, adj), adj)
                 Return
             End If
             If working Is Nothing OrElse adj Is Nothing OrElse Not developRaw OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return
@@ -431,7 +431,7 @@ Namespace Services
         Friend Shared Sub AttachDeepEditedRawSource(edited As SKBitmap, path As String, adj As ImageAdjustments,
                                                     developRaw As Boolean)
             If edited IsNot Nothing AndAlso IsDeepFileSource(path) Then
-                AttachPatchedDeep(edited, DecodeDeepFileSource(path), adj)
+                AttachPatchedDeep(edited, DecodeDeepFileSource(path, adj), adj)
                 Return
             End If
             If edited Is Nothing OrElse Not developRaw OrElse Not RawPreviewService.IsSupportedRaw(path) Then Return
