@@ -16032,4 +16032,5 @@
   <data name="Es_lie_sich_nicht_in_den_Papierkorb_legen_Pr_fe__003349c1" xml:space="preserve"><value>No se pudo mover a la papelera. Comprueba los permisos de la clave API.</value></data>
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>No se transfirieron los álbumes, las pilas o los enlaces compartidos. Comprueba los permisos de la clave API.</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>No se pudo confirmar la descripción, la valoración o las palabras clave en el recurso nuevo. Comprueba los permisos de la clave API.</value></data>
+  <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Mostrar después solo las imágenes importadas</value></data>
 </root>

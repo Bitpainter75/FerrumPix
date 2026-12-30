@@ -165,6 +165,11 @@
             </Button>
         </Grid>
 
+        <!-- DANACH: was die Galerie nach dem Import zeigt. -->
+        <CheckBox IsChecked="{Binding DialogImportShowOnlyImported, Mode=TwoWay}">
+            <TextBlock Text="Danach nur die importierten Bilder zeigen" TextWrapping="Wrap"/>
+        </CheckBox>
+
         <!-- ZUSAMMENFASSUNG: was beim Bestätigen passiert. -->
         <Border Background="{DynamicResource FP.Bg.Input}"
                 BorderBrush="{DynamicResource FP.Border.Subtle}"

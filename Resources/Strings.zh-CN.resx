@@ -16030,4 +16030,5 @@
   <data name="Es_lie_sich_nicht_in_den_Papierkorb_legen_Pr_fe__003349c1" xml:space="preserve"><value>无法将其移到回收站。请检查 API 密钥的权限。</value></data>
   <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>相册、堆叠或共享链接未能转移。请检查 API 密钥的权限。</value></data>
   <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>无法确认新资源上的描述、评分或关键词。请检查 API 密钥的权限。</value></data>
+  <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>之后只显示导入的图片</value></data>
 </root>

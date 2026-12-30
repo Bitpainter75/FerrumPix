@@ -1,5 +1,6 @@
 Imports System
 Imports System.Collections.Generic
+Imports System.Linq
 Imports System.Threading.Tasks
 Imports System.Windows.Input
 Imports FerrumPix.Services
@@ -22,8 +23,7 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Dialog, Lauf, Meldung. Danach zeigt die Galerie das Eingelesene, damit man gleich
-        ''' mit dem Sichten anfangen kann: hat der Lauf neue Dateien in mehr als einen Ordner gelegt,
-        ''' alles zusammen ("Letzter Import"), sonst den Ordner der ersten Aufnahme.</summary>
+        ''' mit dem Sichten anfangen kann (<see cref="ShowImportResultAsync"/>).</summary>
         Public Async Function ImportAsync() As Task
             If _mainVm Is Nothing Then Return
             Dim suggested = If(CurrentFolder IsNot Nothing AndAlso IO.Directory.Exists(CurrentFolder), CurrentFolder, "")
@@ -35,8 +35,22 @@ Namespace ViewModels
             Dim outcome = DescribeImport(result)
             StatusText = outcome.Status
             If outcome.Message.Length > 0 Then Await _mainVm.ShowMessageAsync(outcome.Title, outcome.Message)
-            If result.Recorded AndAlso SpansSeveralFolders(result.NewFiles) Then
-                ShowLastImportAfterRun()
+            Await ShowImportResultAsync(result, request.ShowOnlyImported)
+        End Function
+
+        ''' <summary>Was die Galerie nach einem Lauf zeigt: mit dem Schalter des Dialogs alles neu
+        ''' Angelegte zusammen ("Letzter Import"), gleich in wie vielen Ordnern es liegt, sonst den
+        ''' Ordner der ersten Aufnahme.
+        '''
+        ''' Auch mit dem Schalter bleibt es beim Ordner, wenn die Liste leer waere oder einen aelteren
+        ''' Lauf zeigte: nichts Neues, nichts festgehalten, oder nichts davon zeigt die Trefferliste
+        ''' (etwa ein Ziel in einem versteckten Ordner).</summary>
+        Private Async Function ShowImportResultAsync(result As ImportResult, showOnlyImported As Boolean) As Task
+            Dim showList = False
+            ' Fragt die Platte, deshalb nicht auf dem Anzeigefaden.
+            If showOnlyImported AndAlso result.Recorded Then showList = Await Task.Run(Function() result.NewFiles.Any(AddressOf IsShownImportFile))
+            If showList Then
+                ShowLastImportAfterRun(result.FirstTargetFolder)
             ElseIf Not String.IsNullOrEmpty(result.FirstTargetFolder) AndAlso IO.Directory.Exists(result.FirstTargetFolder) Then
                 Await NavigateToFolderAsync(result.FirstTargetFolder)
             End If

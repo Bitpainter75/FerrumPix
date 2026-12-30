@@ -141,13 +141,16 @@ Namespace ViewModels
             RaiseSidebarTabProperties()
         End Sub
 
-        ''' <summary>Nach einem Import in mehrere Ordner: der ganze Lauf als Trefferliste. Was vorher
+        ''' <summary>Nach einem Import: der ganze Lauf als Trefferliste. Was vorher
         ''' gesucht oder gewaehlt war, faellt weg, sonst fehlte ein Teil des Imports; aufheben fuehrt
         ''' dorthin zurueck, wo die Galerie vor dem Import stand.</summary>
-        Private Sub ShowLastImportAfterRun()
+        ''' <param name="fallbackFolder">Wohin das Aufheben fuehrt, wenn vorher kein Ordner offen war;
+        ''' sonst bliebe die Liste ohne Rueckweg stehen.</param>
+        Private Sub ShowLastImportAfterRun(fallbackFolder As String)
             RememberFilterOrigin()
             Dim originFolder = _folderBeforeTagFilter
             Dim originNode = _nodeBeforeTagFilter
+            If originNode Is Nothing AndAlso String.IsNullOrEmpty(originFolder) Then originFolder = fallbackFolder
             SelectedFavoriteNode = Nothing
             SidebarTab = "Folders"
             ClearButtonFiltersSilently(scopeChanged:=False)
@@ -157,14 +160,6 @@ Namespace ViewModels
             RefreshLastImportState()
             ApplyButtonFilters()
         End Sub
-
-        ''' <summary>Hat der Lauf NEUE Dateien in mehr als einen Ordner gelegt? Eine RAW und ihr JPEG
-        ''' im selben Ordner zaehlen einmal, schon Vorhandenes gar nicht.</summary>
-        Friend Shared Function SpansSeveralFolders(newFiles As IEnumerable(Of String)) As Boolean
-            Return If(newFiles, Enumerable.Empty(Of String)()).
-                Select(Function(p) If(Path.GetDirectoryName(p), "")).
-                Distinct(PathIdentity.Comparer).Skip(1).Any()
-        End Function
 
         ''' <summary>Gehoert diese Datei des Imports in die Trefferliste? Dieselben Fragen wie im
         ''' Katalogdurchlauf (EnumerateCatalogSearchMetasLazy). Nur im Hintergrund rufen.</summary>

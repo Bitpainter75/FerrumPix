@@ -24,6 +24,8 @@ Namespace ViewModels
         Public Property JobName As String = ""
         ''' <summary>Die Vorlage fuer den Dateinamen; leer behaelt den Namen der Quelle.</summary>
         Public Property NameTemplate As String = ""
+        ''' <summary>Danach nur die neu angelegten Bilder zeigen; aus oeffnet den Zielordner.</summary>
+        Public Property ShowOnlyImported As Boolean = True
     End Class
 
     ''' <summary>Der Dialog "Importieren" und der Lauf danach (CardImportService).
@@ -47,6 +49,7 @@ Namespace ViewModels
         Private _dialogImportBackupFolder As String = ""
         Private _dialogImportJobName As String = ""
         Private _dialogImportNameTemplate As String = ""
+        Private _dialogImportShowOnlyImported As Boolean = True
         ' Die zweite Stufe des Lesens: wie viele Dateien ihre EXIF-Daten schon haben.
         Private _dialogImportResolving As Boolean
         Private _dialogImportResolved As Integer
@@ -226,6 +229,17 @@ Namespace ViewModels
                 If _dialogImportNameTemplate = value Then Return
                 Me.RaiseAndSetIfChanged(_dialogImportNameTemplate, value)
                 RaiseDialogImportSummary()
+            End Set
+        End Property
+
+        ''' <summary>Was die Galerie nach dem Lauf zeigt (GalleryViewModel.ShowImportResultAsync): an
+        ''' nur die neu angelegten Bilder, aus den Zielordner.</summary>
+        Public Property DialogImportShowOnlyImported As Boolean
+            Get
+                Return _dialogImportShowOnlyImported
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_dialogImportShowOnlyImported, value)
             End Set
         End Property
 
@@ -843,6 +857,8 @@ Namespace ViewModels
             _dialogImportBackupFolder = If(settings.ImportBackupFolder, "")
             _dialogImportJobName = If(settings.ImportJobName, "")
             _dialogImportNameTemplate = If(settings.ImportNameTemplate, "")
+            _dialogImportShowOnlyImported = settings.ImportShowOnlyImported
+            Me.RaisePropertyChanged(NameOf(DialogImportShowOnlyImported))
             DialogImportNameChoices.Clear()
             DialogImportNameChoices.Add(New ImportTargetChoice With {.Pattern = "", .Label = LocalizationService.T("Name der Quelle")})
             For Each defined In If(settings.ImportNameTemplates, New List(Of ImportTargetSettings)())
@@ -909,12 +925,14 @@ Namespace ViewModels
                                           s.ImportBackupFolder = _dialogImportBackupFolder
                                           s.ImportJobName = _dialogImportJobName.Trim()
                                           s.ImportNameTemplate = _dialogImportNameTemplate.Trim()
+                                          s.ImportShowOnlyImported = _dialogImportShowOnlyImported
                                       End Sub)
             Return New ImportDialogResult With {
                 .Candidates = chosen, .TargetFolder = _dialogImportTargetFolder, .FolderPattern = pattern,
                 .BackupFolder = backup, .TotalBytes = chosen.Sum(Function(c) c.Size),
                 .SourceFolder = _dialogImportSourceFolder,
-                .JobName = _dialogImportJobName.Trim(), .NameTemplate = _dialogImportNameTemplate.Trim()}
+                .JobName = _dialogImportJobName.Trim(), .NameTemplate = _dialogImportNameTemplate.Trim(),
+                .ShowOnlyImported = _dialogImportShowOnlyImported}
         End Function
 
         ''' <summary>Der Lauf mit Warteanzeige, abbrechbar. Vorher der Platz: reicht er an einem der

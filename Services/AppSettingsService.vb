@@ -816,6 +816,9 @@ Namespace Services
         Public Property ImportJobName As String = ""
         ''' Die Vorlage fuer den Dateinamen im Ziel; leer behaelt der Import den Namen der Quelle.
         Public Property ImportNameTemplate As String = ""
+        ''' Zeigt die Galerie nach dem Import nur die neu angelegten Bilder ("Letzter Import")? Aus
+        ''' oeffnet sie den Zielordner. Fehlt der Eintrag, gilt an.
+        Public Property ImportShowOnlyImported As Boolean = True
         ''' Die Muster fuer Dateinamen, die der Import neben dem Namen der Quelle zur Wahl anbietet,
         ''' wie die Zielordner (Name und Vorlage, CardImportService.TargetFileNameFor).
         Public Property ImportNameTemplates As New List(Of ImportTargetSettings) From {
