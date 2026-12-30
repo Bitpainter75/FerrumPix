@@ -297,15 +297,29 @@ Namespace Services
         ''' RAW oder ein Video kam über eine langsame Leitung nie an. Abgebrochen wird stattdessen, wenn
         ''' nichts mehr vorangeht (<see cref="UploadStallTimeout"/>, <see cref="UploadAnswerTimeout"/>).
         ''' Der Client gehört diesem einen Upload: geänderte Zugangsdaten reißen ihn nicht mittendrin ab.</summary>
+        ''' <param name="withDeviceFields">Immich 1 und 2 lehnen das Formular ohne deviceAssetId und deviceId
+        ''' ab, ab 3 gibt es die Felder nicht mehr (<see cref="NeedsDeviceFields"/>). Der Server legt sie nur
+        ''' ab; ein Doppel erkennt er allein an der Prüfsumme der Datei. Genau die ist deshalb die Kennung:
+        ''' gleich für dieselbe Datei, verschieden für verschiedene, und ohne Pfad, Datei- oder Rechnername.</param>
         ''' <returns>Statuscode und Antworttext; Abbruch und Fehler kommen als Ausnahme.</returns>
         Private Shared Async Function SendFileAsync(method As HttpMethod, url As String, filePath As String,
-                                                    createdIso As String, modifiedIso As String,
+                                                    createdIso As String, modifiedIso As String, withDeviceFields As Boolean,
                                                     cancellationToken As CancellationToken) As Task(Of (Status As Integer, Body As String))
+            Dim deviceAssetId As String = Nothing
+            If withDeviceFields Then
+                Using content = File.OpenRead(filePath)
+                    deviceAssetId = Convert.ToHexString(Await SHA1.HashDataAsync(content, cancellationToken).ConfigureAwait(False)).ToLowerInvariant()
+                End Using
+            End If
             Using watch = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
                 watch.CancelAfter(UploadStallTimeout)
                 Dim s = AppSettingsService.Load()
                 Using client = BuildClient(s.ImmichServerUrl, UsableApiKey(s), Timeout.InfiniteTimeSpan)
                     Using form = New MultipartFormDataContent()
+                        If withDeviceFields Then
+                            form.Add(New StringContent(deviceAssetId), "deviceAssetId")
+                            form.Add(New StringContent("FerrumPix"), "deviceId")
+                        End If
                         form.Add(New StringContent(createdIso), "fileCreatedAt")
                         form.Add(New StringContent(modifiedIso), "fileModifiedAt")
                         form.Add(New StringContent(IO.Path.GetFileName(filePath)), "filename")
@@ -559,13 +573,26 @@ Namespace Services
                                                       Optional cancellationToken As CancellationToken = Nothing,
                                                       Optional fileCreatedAtIso As String = Nothing) As Task(Of String)
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(filePath) OrElse Not File.Exists(filePath) Then Return Nothing
+            Dim major = Await GetServerMajorVersionAsync(cancellationToken).ConfigureAwait(False)
+            Return Await UploadFileAsync(filePath, fileCreatedAtIso, NeedsDeviceFields(major), cancellationToken).ConfigureAwait(False)
+        End Function
+
+        ''' <summary>Ob diese Hauptversion beim Hochladen und Ersetzen die Gerätefelder verlangt. Eine
+        ''' unbekannte (0) bekommt sie nicht: ab 3 geht die Anfrage dann wie immer hinaus, und ein älterer
+        ''' Server lehnt sie ab, bevor er etwas anlegt.</summary>
+        Private Shared Function NeedsDeviceFields(major As Integer) As Boolean
+            Return major >= 1 AndAlso major < 3
+        End Function
+
+        Private Shared Async Function UploadFileAsync(filePath As String, fileCreatedAtIso As String, withDeviceFields As Boolean,
+                                                      cancellationToken As CancellationToken) As Task(Of String)
             Try
                 Dim info = New FileInfo(filePath)
                 Dim createdIso = If(String.IsNullOrWhiteSpace(fileCreatedAtIso),
                                     info.CreationTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
                                     fileCreatedAtIso)
                 Dim modifiedIso = info.LastWriteTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture)
-                Dim answer = Await SendFileAsync(HttpMethod.Post, ApiUrl("assets"), filePath, createdIso, modifiedIso, cancellationToken).ConfigureAwait(False)
+                Dim answer = Await SendFileAsync(HttpMethod.Post, ApiUrl("assets"), filePath, createdIso, modifiedIso, withDeviceFields, cancellationToken).ConfigureAwait(False)
                 If answer.Status < 200 OrElse answer.Status > 299 Then
                     DiagnosticLogService.LogAlways("Immich.Upload", $"HTTP {answer.Status} {IO.Path.GetFileName(filePath)} {answer.Body.Substring(0, Math.Min(300, answer.Body.Length))}")
                     Return Nothing
@@ -680,7 +707,8 @@ Namespace Services
         ''' Asset-ID des Ergebnisses (Nothing bei Fehler).
         '''
         ''' Bis Immich v2 erledigt das ein Aufruf (PUT /assets/{id}/original), die Asset-ID bleibt. In v3
-        ''' ist dieser Endpunkt entfallen; der von Immich vorgesehene Weg ist: neu hochladen, die
+        ''' ist dieser Endpunkt entfallen (was der Server bis v2 dabei verliert, holt
+        ''' <see cref="RestoreMetadataAfterReplaceAsync"/> zurück); der von Immich vorgesehene Weg ist: neu hochladen, die
         ''' Verknüpfungen (Alben, Favorit, Stack, geteilte Links, Sidecar) per PUT /assets/copy übernehmen,
         ''' Beschreibung/Bewertung/Stichwörter nachziehen und das alte Asset in den Papierkorb legen. Die
         ''' Asset-ID ändert sich dabei zwangsläufig - Aufrufer müssen mit der zurückgegebenen ID
@@ -704,14 +732,28 @@ Namespace Services
             ' Aufruf deshalb durch auf den Weg darunter, der ein ZWEITES Asset anlegt.
             Dim major = Await GetServerMajorVersionAsync(cancellationToken).ConfigureAwait(False)
             If major < 3 AndAlso formatStays Then
-                If Await ReplaceOriginalLegacyAsync(assetId, filePath, cancellationToken).ConfigureAwait(False) Then
+                ' Ohne den Serverzustand des Originals wären Beschreibung, Bewertung und Stichwörter nach dem
+                ' Ersetzen verloren (RestoreMetadataAfterReplaceAsync): dann gar nicht erst ersetzen.
+                If NeedsDeviceFields(major) AndAlso source Is Nothing Then Return Nothing
+                If Await ReplaceOriginalLegacyAsync(assetId, filePath, source?.FileCreatedAt, NeedsDeviceFields(major), cancellationToken).ConfigureAwait(False) Then
+                    Await RestoreMetadataAfterReplaceAsync(source, filePath, cancellationToken).ConfigureAwait(False)
                     InvalidateAssetCaches(assetId)
                     Await RefreshAssetDetailCacheAsync(assetId, "nach ReplaceAsset (bis v2)", cancellationToken).ConfigureAwait(False)
                     Return assetId
                 End If
+                ' Der Weg darunter ist für Server, die den Aufruf nicht mehr kennen. Ein alter Server, der
+                ' ihn nur ablehnt, bekäme dort ein zweites Bild neben dem Original. Die gemerkte Version
+                ' kann überholt sein (Update während der Sitzung), deshalb wird neu gefragt.
+                If NeedsDeviceFields(major) Then
+                    ForgetServerVersion()
+                    major = Await GetServerMajorVersionAsync(cancellationToken).ConfigureAwait(False)
+                    If NeedsDeviceFields(major) Then Return Nothing
+                End If
             End If
 
-            Dim newAssetId = Await UploadAssetAsync(filePath, cancellationToken, fileCreatedAtIso:=source?.FileCreatedAt).ConfigureAwait(False)
+            ' Mit der Version von eben, nicht mit einer neuen Frage: war sie unbekannt, lehnt ein alter
+            ' Server auch diesen Upload ab, statt ein zweites Bild anzulegen.
+            Dim newAssetId = Await UploadFileAsync(filePath, source?.FileCreatedAt, NeedsDeviceFields(major), cancellationToken).ConfigureAwait(False)
             If String.IsNullOrEmpty(newAssetId) Then Return Nothing
             ' Immich dedupliziert per Prüfsumme: ist die "neue" Datei byteweise die alte, kommt dieselbe
             ' ID zurück. Dann gibt es nichts zu kopieren und erst recht nichts zu löschen.
@@ -773,15 +815,54 @@ Namespace Services
             Return If(e = "jpeg", "jpg", e)
         End Function
 
-        ''' <summary>Der Ein-Aufruf-Weg bis Immich v2. False, wenn der Server den Endpunkt nicht (mehr) kennt.</summary>
-        Private Shared Async Function ReplaceOriginalLegacyAsync(assetId As String, filePath As String, cancellationToken As CancellationToken) As Task(Of Boolean)
+        ''' <summary>So lange wird nach dem Ersetzen auf die Extraktion des Servers gewartet.</summary>
+        Private Shared ReadOnly ReplaceExtractionTimeout As TimeSpan = TimeSpan.FromSeconds(15)
+
+        ''' <summary>Schreibt Beschreibung, Bewertung und Stichwörter nach dem Ersetzen an Ort und Stelle
+        ''' zurück. Immich 1 und 2 lösen dabei den XMP-Beileger vom Asset und lesen im Hintergrund alles neu
+        ''' aus der Datei; was nur am Server stand, ist danach fort. Geschrieben wird erst, wenn das durch
+        ''' ist, sonst überschreibt es den Nachtrag. Erkennbar ist es am Änderungsdatum in exifInfo: dort
+        ''' steht dann das der neuen Datei. Meldet der Server es nicht, gilt nach der Frist: trotzdem
+        ''' schreiben, denn der neue Beileger bleibt am Asset.</summary>
+        Private Shared Async Function RestoreMetadataAfterReplaceAsync(source As ImmichAssetDto, filePath As String, cancellationToken As CancellationToken) As Task
+            If source Is Nothing Then Return
+            If String.IsNullOrEmpty(source.ExifInfo?.Description) AndAlso Not If(source.ExifInfo?.Rating, 0) >= 1 AndAlso
+               If(source.Tags?.Count, 0) = 0 Then Return
+
+            Dim modified = File.GetLastWriteTimeUtc(filePath)
+            Dim started = System.Diagnostics.Stopwatch.StartNew()
+            Do While started.Elapsed < ReplaceExtractionTimeout
+                Dim current = Await GetAssetDetailRawAsync(source.Id, cancellationToken).ConfigureAwait(False)
+                Dim stamp As DateTimeOffset
+                If DateTimeOffset.TryParse(current?.ExifInfo?.ModifyDate, Globalization.CultureInfo.InvariantCulture,
+                                           Globalization.DateTimeStyles.AssumeUniversal, stamp) AndAlso
+                   Math.Abs((stamp.UtcDateTime - modified).TotalSeconds) < 1 Then Exit Do
+                Await Task.Delay(500, cancellationToken).ConfigureAwait(False)
+            Loop
+            Await CopyAssetMetadataAsync(source, source.Id, cancellationToken).ConfigureAwait(False)
+        End Function
+
+        ''' <summary>Der Ein-Aufruf-Weg bis Immich v2. False, wenn der Server den Endpunkt nicht (mehr) kennt
+        ''' oder nichts ersetzt hat.</summary>
+        Private Shared Async Function ReplaceOriginalLegacyAsync(assetId As String, filePath As String, fileCreatedAtIso As String,
+                                                                 withDeviceFields As Boolean, cancellationToken As CancellationToken) As Task(Of Boolean)
             Try
                 Dim info = New FileInfo(filePath)
                 Dim answer = Await SendFileAsync(HttpMethod.Put, ApiUrl($"assets/{Uri.EscapeDataString(assetId)}/original"), filePath,
-                                                 info.CreationTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
+                                                 If(String.IsNullOrWhiteSpace(fileCreatedAtIso),
+                                                    info.CreationTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
+                                                    fileCreatedAtIso),
                                                  info.LastWriteTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
-                                                 cancellationToken).ConfigureAwait(False)
-                If answer.Status >= 200 AndAlso answer.Status <= 299 Then Return True
+                                                 withDeviceFields, cancellationToken).ConfigureAwait(False)
+                If answer.Status >= 200 AndAlso answer.Status <= 299 Then
+                    ' Liegt dieselbe Datei schon an einem ANDEREN Asset, auch im Papierkorb, antwortet der
+                    ' Server mit 200 und "duplicate" und hat nichts ersetzt.
+                    Dim dto = JsonSerializer.Deserialize(Of ImmichUploadResponseDto)(answer.Body, JsonOptions)
+                    If Not String.Equals(dto?.Status, "duplicate", StringComparison.OrdinalIgnoreCase) OrElse
+                       String.Equals(dto.Id, assetId, StringComparison.Ordinal) Then Return True
+                    DiagnosticLogService.LogAlways("Immich.ReplaceAsset", $"asset={assetId} nicht ersetzt, die Datei liegt schon an {dto.Id}")
+                    Return False
+                End If
                 DiagnosticLogService.LogAlways("Immich.ReplaceAsset", $"HTTP {answer.Status} asset={assetId} {answer.Body.Substring(0, Math.Min(300, answer.Body.Length))}")
                 Return False
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
@@ -988,6 +1069,7 @@ Namespace Services
         End Function
 
         ' Die Version des Servers entscheidet, wie ein vorhandenes Asset ersetzt wird (ReplaceAssetAsync),
+        ' welche Felder das Hochladen braucht (NeedsDeviceFields),
         ' wie gesucht und geblättert wird (SupportsCursorAsync) und wie ein Asset geändert wird
         ' (UpdateAssetAsync). Sie ändert sich nur bei einem Server-Update, daher je Server einmal abfragen.
         '

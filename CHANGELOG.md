@@ -39,6 +39,9 @@
 
 ### Fixes
 
+- **Uploading to Immich servers older than version 3 works.** The server refused every upload and every update of an
+  existing photo. When FerrumPix updates a photo there, its description, rating and tags stay.
+
 - **Immich photos stay in the list when the server answers only in part.** If a page of *All photos* failed to load while
   something else succeeded, photos could disappear from the stored list until the next complete load.
 
