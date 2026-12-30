@@ -763,8 +763,9 @@ Namespace Services
             Return True
         End Function
 
-        ''' <summary>Dasselbe fuer das Entrauschen, aber nur im Stapel: beim Ersetzen durch eine
-        ''' Nachbardatei (<see cref="ReplacingSource"/>) oder mit einem Auftrag zum Entrauschen.</summary>
+        ''' <summary>Dasselbe fuer das Entrauschen: beim Ersetzen durch eine Nachbardatei
+        ''' (<see cref="ReplacingSource"/>), mit einem Auftrag zum Entrauschen oder mit der Zustimmung,
+        ''' die im Rezept vermerkten Vorgaenge nachzuziehen.</summary>
         Private Shared Function KeepsOriginalWithoutDenoise(outcome As SaveOutcome, sourcePath As String, targetPath As String,
                                                             requested As Boolean, missingSource As MissingSourceMetadata) As Boolean
             If Not outcome.DenoiseFailed Then Return False
@@ -945,7 +946,7 @@ Namespace Services
                     End If
                 End If
 
-                If KeepsOriginalWithoutDenoise(outcome, sourcePath, targetPath, denoise IsNot Nothing, missingSource) Then
+                If KeepsOriginalWithoutDenoise(outcome, sourcePath, targetPath, denoise IsNot Nothing OrElse applyPendingBaked, missingSource) Then
                     decoded?.Dispose()
                     Return False
                 End If
