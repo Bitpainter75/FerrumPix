@@ -146,6 +146,11 @@
   files are saved without these steps, an original that was to be overwritten stays as it is. The editor says which
   part of a saved edit could not be applied.
 
+- **Saved edits you put off are no longer lost.** If you chose *Later* for a saved object removal, retouching or
+  noise reduction, or if applying it was canceled or failed, saving over the picture deleted these steps for good. The
+  editor now asks first and keeps the complete edits next to the picture as *.fpxmp.other*. Automatic saving leaves
+  such pictures alone.
+
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 

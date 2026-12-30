@@ -16030,5 +16030,9 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Gemte trin som fjernelse af objekter eller retouchering mislykkedes for {0} billeder. De blev ikke ændret:</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Gemte trin som fjernelse af objekter eller retouchering mislykkedes. Billedet blev gemt uden dem: {0}</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Gemte trin som fjernelse af objekter eller retouchering mislykkedes for {0} billeder. De blev gemt uden dem:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Gem uden den gemte redigering?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>En del af den gemte redigering er ikke i billedet. Når du gemmer, erstatter billedet uden denne del originalen. En redigering ved siden af billedet bevares under et andet navn.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Gem alligevel</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den gemte redigering kun delvist anvendt, mislykkedes: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Gemt, men ikke alle gemte trin som objektfjernelse eller retouchering er med i billedet. Den fuldstændige redigering ligger ved siden af som {0}.</value></data>
 </root>

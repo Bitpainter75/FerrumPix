@@ -16030,5 +16030,9 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>{0} 枚の画像でオブジェクトの削除やレタッチなどの保存された手順に失敗しました。変更されていません:</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>オブジェクトの削除やレタッチなどの保存された手順に失敗しました。画像はそれらなしで保存されました: {0}</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>{0} 枚の画像でオブジェクトの削除やレタッチなどの保存された手順に失敗しました。それらなしで保存されました:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>保存された編集なしで保存しますか？</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>保存された編集の一部が画像に含まれていません。保存すると、その部分のない画像が元の画像を置き換えます。画像の横にある編集は別の名前で残ります。</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>それでも保存</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>保存された編集を一部だけ適用しました。失敗: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>保存しましたが、オブジェクトの除去やレタッチなど、保存されている手順の一部が画像に含まれていません。完全な編集内容は {0} として横に残してあります。</value></data>
 </root>

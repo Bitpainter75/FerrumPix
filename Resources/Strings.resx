@@ -16009,5 +16009,9 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Saved steps such as object removal or retouching failed for {0} pictures. They were not changed:</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Saved steps such as object removal or retouching failed. The picture was saved without them: {0}</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Saved steps such as object removal or retouching failed for {0} pictures. They were saved without them:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Save without the saved edit?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Part of the saved edit is not in the picture. Saving replaces the original with the picture without that part. An edit stored next to the picture is kept under another name.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Save anyway</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Saved edit applied only in part, failed: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Saved, but not all stored steps such as object removal or retouching are in the picture. The complete edit is kept next to it as {0}.</value></data>
 </root>

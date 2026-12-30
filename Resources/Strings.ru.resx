@@ -16030,5 +16030,9 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Не удалось выполнить сохранённые шаги, например удаление объекта или ретушь, изображений: {0}. Они не изменены:</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Не удалось выполнить сохранённые шаги, например удаление объекта или ретушь. Изображение сохранено без них: {0}</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Не удалось выполнить сохранённые шаги, например удаление объекта или ретушь, изображений: {0}. Они сохранены без этих шагов:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Сохранить без сохранённой обработки?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Часть сохранённой обработки отсутствует в изображении. При сохранении изображение без этой части заменит оригинал. Обработка рядом с изображением останется под другим именем.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Всё равно сохранить</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Сохранённая обработка применена лишь частично, не удалось: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Сохранено, но не все сохранённые шаги, такие как удаление объекта или ретушь, есть в изображении. Полная обработка лежит рядом как {0}.</value></data>
 </root>

@@ -13452,11 +13452,11 @@ Namespace ViewModels
                                       _carriedPaintStrokes.Count > 0
         End Sub
 
-        ''' <summary>Fehlt dem Arbeitsbild ein vermerktes Hochskalieren, weil es beim Anwenden der
-        ''' gespeicherten Bearbeitung ausfiel?</summary>
-        Private ReadOnly Property UpscaleMissingInPixels As Boolean
+        ''' <summary>Fehlt dem Arbeitsbild etwas aus der gespeicherten Bearbeitung: mit "Spaeter"
+        ''' vertagt, abgebrochen oder beim Anwenden ganz oder teilweise ausgefallen?</summary>
+        Private ReadOnly Property RecipeEditsMissingInPixels As Boolean
             Get
-                Return _bakedOperations.Any(Function(o) o.MissingInPixels AndAlso ImageProcessor.IsUpscaleOperation(o))
+                Return _pendingBakedFromRecipe OrElse _bakedOperations.Any(Function(o) o.MissingInPixels)
             End Get
         End Property
 
@@ -13490,16 +13490,29 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Vor jedem Speichern, das das Original ersetzt (Datei, Immich-Asset, Original auf
-        ''' der Nextcloud): fehlt dem Bild das vermerkte Hochskalieren, wird gefragt. Danach waere mit
-        ''' dem Rezept auch der Vermerk fort. False heisst abgebrochen; bis hierher ist nichts
-        ''' geschrieben und am Dokument nichts veraendert.</summary>
-        Private Async Function ConfirmReplaceWithoutUpscaleAsync() As Task(Of Boolean)
-            If Not UpscaleMissingInPixels OrElse _mainVm Is Nothing Then Return True
-            Dim confirmed = Await _mainVm.ShowConfirmAsync(
-                LocalizationService.T("Ohne Vergrößerung speichern?"),
-                LocalizationService.T("Das gespeicherte Hochskalieren ist fehlgeschlagen. Beim Speichern ersetzt das nicht vergrößerte Bild das Original."),
-                LocalizationService.T("Ohne Vergrößerung speichern"), LocalizationService.T("Abbrechen"))
-            DiagnosticLogService.LogAlways("Editor.Save", $"upscaleMissing confirmed={confirmed}")
+        ''' der Nextcloud): fehlt dem Bild etwas aus der gespeicherten Bearbeitung, wird gefragt.
+        ''' False heisst abgebrochen; bis hierher ist nichts geschrieben und am Dokument nichts
+        ''' veraendert. Nach einem Ja legt der Speicherweg das Rezept neben der Datei beiseite, statt
+        ''' es zu loeschen: nur dort steht noch, was fehlt.</summary>
+        Private Async Function ConfirmReplaceWithoutEditsAsync() As Task(Of Boolean)
+            If Not RecipeEditsMissingInPixels OrElse _mainVm Is Nothing Then Return True
+            ' Fehlt nur die Vergroesserung, nennt die Frage sie beim Namen.
+            Dim missing = If(_pendingBakedFromRecipe, _bakedOperations, _bakedOperations.Where(Function(o) o.MissingInPixels))
+            Dim onlyUpscale = missing.Any() AndAlso missing.All(Function(o) o.MissingInPixels AndAlso ImageProcessor.IsUpscaleOperation(o)) AndAlso
+                              Not (_pendingBakedFromRecipe AndAlso (_carriedRetouchSpots.Count > 0 OrElse _carriedPaintStrokes.Count > 0))
+            Dim confirmed As Boolean
+            If onlyUpscale Then
+                confirmed = Await _mainVm.ShowConfirmAsync(
+                    LocalizationService.T("Ohne Vergrößerung speichern?"),
+                    LocalizationService.T("Das gespeicherte Hochskalieren ist fehlgeschlagen. Beim Speichern ersetzt das nicht vergrößerte Bild das Original."),
+                    LocalizationService.T("Ohne Vergrößerung speichern"), LocalizationService.T("Abbrechen"))
+            Else
+                confirmed = Await _mainVm.ShowConfirmAsync(
+                    LocalizationService.T("Ohne die gespeicherte Bearbeitung speichern?"),
+                    LocalizationService.T("Ein Teil der gespeicherten Bearbeitung steckt nicht im Bild. Beim Speichern ersetzt das Bild ohne ihn das Original. Eine Bearbeitung neben dem Bild bleibt unter einem anderen Namen erhalten."),
+                    LocalizationService.T("Trotzdem speichern"), LocalizationService.T("Abbrechen"))
+            End If
+            DiagnosticLogService.LogAlways("Editor.Save", $"recipeEditsMissing onlyUpscale={onlyUpscale} confirmed={confirmed}")
             Return confirmed
         End Function
 
@@ -26596,7 +26609,7 @@ Namespace ViewModels
             ' Nicht bei RAW und PSD: deren "Speichern" ist das Rezept am Asset, eine Zeile darunter.
             If Not saveAs AndAlso SavesBackToImmich AndAlso
                Not (IsCurrentImageSidecarFormat AndAlso String.IsNullOrEmpty(_currentFpxPath)) Then
-                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
+                If Not Await ConfirmReplaceWithoutEditsAsync() Then Return False
                 Return Await SaveBackToImmichAsync()
             End If
             ' "Speichern" bei RAW oder PSD = Rezept in die Begleitdatei (.fpxmp) schreiben -
@@ -26642,7 +26655,7 @@ Namespace ViewModels
             ' "Speichern" bei einem Nextcloud-Bild mit der Einstellung "Originale ersetzen": die
             ' Bearbeitung geht an die Stelle des Originals auf dem Server.
             If Not saveAs AndAlso SavesBackToNextcloud Then
-                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
+                If Not Await ConfirmReplaceWithoutEditsAsync() Then Return False
                 Return Await ReplaceNextcloudOriginalAsync()
             End If
             ' Ab hier schreibt "Speichern" UEBER die geoeffnete Datei (JPEG, PNG, WebP an Ort und
@@ -26856,10 +26869,9 @@ Namespace ViewModels
             ' geoeffnete Datei selbst (auch ueber Speichern unter) und das Immich-Asset, das
             ' Speichern unter mit "Vorhandene Assets aktualisieren" austauscht. Ein Projekt laesst
             ' sein Basisbild unberuehrt.
-            If Not isFpxSave AndAlso UpscaleMissingInPixels AndAlso
-               If(saveToImmich, SavesBackToImmich, IsOpenSourceFile(targetPath)) Then
-                If Not Await ConfirmReplaceWithoutUpscaleAsync() Then Return False
-            End If
+            Dim leavesEditsOut = Not isFpxSave AndAlso RecipeEditsMissingInPixels AndAlso
+                                 If(saveToImmich, SavesBackToImmich, IsOpenSourceFile(targetPath))
+            If leavesEditsOut AndAlso Not Await ConfirmReplaceWithoutEditsAsync() Then Return False
 
             ' Neben der Datei, deren Bildpunkte gleich neu entstehen, kann eine Bearbeitung liegen, die
             ' dieser Editor nicht lesen konnte. Sie wird danach beiseitegelegt; geht das nicht, weil
@@ -26884,7 +26896,7 @@ Namespace ViewModels
                                       IO.Path.GetFileName(RawSidecarService.OtherVersionPaths(targetPath)(0)) & "*"))
                     Return False
                 End If
-                Dim holdsOtherRecipe = If(replacesOtherFile, RawSidecarService.HasRecipeToSetAside(targetPath),
+                Dim holdsOtherRecipe = If(replacesOtherFile OrElse leavesEditsOut, RawSidecarService.HasRecipeToSetAside(targetPath),
                                           RawSidecarService.RecipeChangedSince(targetPath, bakedFrom))
                 If holdsOtherRecipe AndAlso Not RawSidecarService.CanSetAsideRecipe(targetPath) Then
                     Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"), GalleryViewModel.NoFreeAsideNameMessage(targetPath))
@@ -27208,15 +27220,19 @@ Namespace ViewModels
                     ' weg, sonst kaeme derselbe Zuschnitt beim Neuoeffnen gleich darunter ein zweites
                     ' Mal darauf. RAW und PSD werden nie neu geschrieben und kommen hier nicht an.
                     ' Eine Bearbeitung, die sich nicht lesen liess, steckt nicht in den Bildpunkten: sie
-                    ' wird beiseitegelegt, und die Statuszeile nennt den Namen.
+                    ' wird beiseitegelegt, und die Statuszeile nennt den Namen. Ebenso eine, von der dem
+                    ' Bild etwas fehlt.
                     If replacesPixelsOfOpenFile AndAlso RawSidecarService.MayHaveRecipeBeside(targetPath) Then
                         Dim setAsidePath As String = Nothing
-                        If Not RawSidecarService.TryRemoveRecipe(targetPath, keepRecipeAside, setAsidePath, bakedFrom) Then
+                        If Not RawSidecarService.TryRemoveRecipe(targetPath, keepRecipeAside OrElse leavesEditsOut, setAsidePath, bakedFrom) Then
                             DiagnosticLogService.LogAlways("Editor.Save", $"recipeNotRemoved {IO.Path.GetFileName(targetPath)}")
                             StatusText = String.Format(LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
                                                        IO.Path.GetFileName(If(setAsidePath, RawSidecarService.SidecarPathFor(targetPath))))
                         ElseIf setAsidePath IsNot Nothing AndAlso keepRecipeAside Then
                             StatusText = String.Format(LocalizationService.T("Gespeichert. Die nicht lesbare Bearbeitung liegt daneben als {0}."),
+                                                       IO.Path.GetFileName(setAsidePath))
+                        ElseIf setAsidePath IsNot Nothing AndAlso leavesEditsOut Then
+                            StatusText = String.Format(LocalizationService.T("Gespeichert, aber nicht alle gespeicherten Schritte wie Objektentfernung oder Retusche sind im Bild. Die vollständige Bearbeitung liegt daneben als {0}."),
                                                        IO.Path.GetFileName(setAsidePath))
                         ElseIf setAsidePath IsNot Nothing Then
                             StatusText = String.Format(LocalizationService.T("Bearbeitung gespeichert. Die inzwischen anderswo geänderte Fassung liegt daneben als {0}."),
@@ -27861,11 +27877,11 @@ Namespace ViewModels
                 If Not Await WaitForDocumentWorkAsync() Then Return False
                 If Not _hasChanges Then Return True
             End If
-            ' Fehlt das vermerkte Hochskalieren, fragte das Speichern ueber das Original: dann erst
+            ' Fehlt etwas aus der gespeicherten Bearbeitung, fragte das Speichern ueber das Original: dann erst
             ' die gewohnte Frage. Ins Rezept und ins Projekt geht es weiter von selbst.
             If autoSave AndAlso CanSaveInPlace AndAlso
                (Not SavesRecipeBesideCurrentImage OrElse CanSaveSidecar) AndAlso
-               (Not UpscaleMissingInPixels OrElse SavesRecipeBesideCurrentImage OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
+               (Not RecipeEditsMissingInPixels OrElse SavesRecipeBesideCurrentImage OrElse Not String.IsNullOrEmpty(_currentFpxPath)) Then
                 DiagnosticLogService.LogAlways("Editor.Save", $"autoSave action={actionDescription}")
                 If Await SaveImageAsync(False) Then Return True
             End If

@@ -15990,5 +15990,9 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Échec d'étapes enregistrées comme la suppression d'objet ou la retouche pour {0} images. Elles n'ont pas été modifiées :</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Échec d'étapes enregistrées comme la suppression d'objet ou la retouche. L'image a été enregistrée sans elles : {0}</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Échec d'étapes enregistrées comme la suppression d'objet ou la retouche pour {0} images. Elles ont été enregistrées sans ces étapes :</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Enregistrer sans la retouche enregistrée ?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Une partie de la retouche enregistrée n'est pas dans l'image. À l'enregistrement, l'image sans cette partie remplace l'original. Une retouche placée à côté de l'image est conservée sous un autre nom.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Enregistrer quand même</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Retouche enregistrée appliquée en partie seulement, échec : {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Enregistré, mais toutes les étapes mémorisées, comme la suppression d’objet ou la retouche, ne sont pas dans l’image. La modification complète se trouve à côté sous le nom {0}.</value></data>
 </root>

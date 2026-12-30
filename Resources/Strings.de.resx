@@ -16008,5 +16008,9 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__e33da3cc" xml:space="preserve"><value>Gespeicherte Schritte wie Objektentfernung oder Retusche bei {0} Bildern fehlgeschlagen. Sie wurden nicht geändert:</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__0fe23da6" xml:space="preserve"><value>Gespeicherte Schritte wie Objektentfernung oder Retusche fehlgeschlagen. Das Bild wurde ohne sie gespeichert: {0}</value></data>
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Gespeicherte Schritte wie Objektentfernung oder Retusche bei {0} Bildern fehlgeschlagen. Sie wurden ohne sie gespeichert:</value></data>
+  <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Ohne die gespeicherte Bearbeitung speichern?</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Ein Teil der gespeicherten Bearbeitung steckt nicht im Bild. Beim Speichern ersetzt das Bild ohne ihn das Original. Eine Bearbeitung neben dem Bild bleibt unter einem anderen Namen erhalten.</value></data>
+  <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Trotzdem speichern</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Gespeicherte Bearbeitung nur teilweise angewendet, fehlgeschlagen: {0}</value></data>
+  <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Gespeichert, aber nicht alle gespeicherten Schritte wie Objektentfernung oder Retusche sind im Bild. Die vollständige Bearbeitung liegt daneben als {0}.</value></data>
 </root>
