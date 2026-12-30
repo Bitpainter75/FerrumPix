@@ -685,6 +685,9 @@ Namespace Services
             ' auch selbst wissen (KeepsOriginalWithoutUpscale).
             If outcome Is Nothing Then outcome = New SaveOutcome()
             outcome.Failure = SaveFailureKind.None
+            If (EffectiveMetadataParts(metadataParts, preserveMetadata) And SavedMetadataParts.Keywords) <> 0 Then
+                KeywordFileWriter.AdoptBeforeSave(sourcePath, targetPath)
+            End If
             ' Das Prozessende gilt als Abbruch: Modelle und LibRaw lehnen dann ab, und ohne diese Marke
             ' entstuende eine Datei, der der abgelehnte Schritt fehlt.
             Using stopping = Threading.CancellationTokenSource.CreateLinkedTokenSource(cancel, GpuShutdownService.ClosingToken),
@@ -1393,7 +1396,10 @@ Namespace Services
             Try
                 Directory.CreateDirectory(folder)
                 File.WriteAllBytes(copy, jpeg)
-                If (parts And SavedMetadataParts.Keywords) <> 0 Then ApplyCatalogKeywords(sourcePath, copy, noteTarget:=False)
+                If (parts And SavedMetadataParts.Keywords) <> 0 Then
+                    KeywordFileWriter.AdoptBeforeSave(sourcePath, copy)
+                    ApplyCatalogKeywords(sourcePath, copy, noteTarget:=False)
+                End If
                 CarryShownMetadataIntoSavedFile(sourcePath, copy, "", parts, removeUnselected:=True)
                 Return File.ReadAllBytes(copy)
             Catch ex As Exception

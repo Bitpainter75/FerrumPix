@@ -38,6 +38,12 @@ Namespace Services
         ''' Schreiben und Vermerken gehoeren zusammen.</summary>
         Private Shared ReadOnly _fileGate As New Object()
 
+        ''' <summary>Je wartender Datei die Woerter, die der Anwender entfernt hat und die noch in der
+        ''' Datei stehen. Nur daran ist ein entferntes Wort von einem zu unterscheiden, das der Katalog
+        ''' noch nicht gelesen hat. Der Zugriff laeuft unter <see cref="_removedGate"/>.</summary>
+        Private Shared ReadOnly _removedWords As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
+        Private Shared ReadOnly _removedGate As New Object()
+
         Private Sub New()
         End Sub
 
@@ -62,10 +68,89 @@ Namespace Services
         ''' <summary>Reiht eine Datei ein, wenn die Einstellung an ist und das Format Stichwoerter
         ''' aufnehmen kann. Serverbilder und Dateien, die es nicht gibt, fallen weg.</summary>
         Public Shared Sub Queue(filePath As String)
-            If String.IsNullOrWhiteSpace(filePath) Then Return
-            If ConfiguredFields() = KeywordFileFields.None Then Return
-            If LibraryService.IsServerPseudoPath(filePath) OrElse Not ImageProcessor.CanWriteKeywordsInto(filePath) Then Return
-            _queue.Add(filePath)
+            If WritesOwnInto(filePath) Then _queue.Add(filePath)
+        End Sub
+
+        Private Shared Function WritesOwnInto(filePath As String) As Boolean
+            Return Not String.IsNullOrWhiteSpace(filePath) AndAlso ConfiguredFields() <> KeywordFileFields.None AndAlso
+                   Not LibraryService.IsServerPseudoPath(filePath) AndAlso ImageProcessor.CanWriteKeywordsInto(filePath)
+        End Function
+
+        ''' <summary>Vor dem Speichern einer bewussten Aenderung im Katalog, unter
+        ''' <see cref="LibraryService.KeywordGate"/>: merkt sich die entfernten Woerter, bis sie auch aus der
+        ''' Datei sind. Ein wieder vergebenes zaehlt nicht mehr als entfernt.</summary>
+        Friend Shared Sub NoteOwnChange(filePath As String, former As IEnumerable(Of String), wanted As IEnumerable(Of String))
+            If Not WritesOwnInto(filePath) Then Return
+            SyncLock _removedGate
+                Dim words As HashSet(Of String) = Nothing
+                If Not _removedWords.TryGetValue(filePath, words) Then words = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                words.UnionWith(former)
+                words.ExceptWith(wanted)
+                If words.Count > 0 Then _removedWords(filePath) = words Else _removedWords.Remove(filePath)
+            End SyncLock
+        End Sub
+
+        ''' <summary>Die Woerter der Datei ohne die, deren Entfernen noch aussteht.</summary>
+        Friend Shared Function WithoutRemovedWords(filePath As String, words As List(Of String)) As List(Of String)
+            SyncLock _removedGate
+                Dim removed As HashSet(Of String) = Nothing
+                If words Is Nothing OrElse Not _removedWords.TryGetValue(filePath, removed) Then Return words
+                Return LibraryService.WithoutWords(words, removed)
+            End SyncLock
+        End Function
+
+        ''' <summary>Nach dem Schreiben: gemerkt bleibt nur, was noch in der Datei steht. Vergibt ein
+        ''' anderes Programm ein entferntes Wort spaeter neu, gilt es wieder.</summary>
+        Private Shared Sub ForgetRemovedWords(filePath As String)
+            SyncLock _removedGate
+                If Not _removedWords.ContainsKey(filePath) Then Return
+            End SyncLock
+            Dim embedded = ReadEmbedded(filePath)
+            SyncLock _removedGate
+                Dim removed As HashSet(Of String) = Nothing
+                If Not _removedWords.TryGetValue(filePath, removed) Then Return
+                Dim remaining = Common(removed.ToList(), embedded)
+                If remaining.Count = 0 Then
+                    _removedWords.Remove(filePath)
+                Else
+                    removed.IntersectWith(remaining)
+                End If
+            End SyncLock
+        End Sub
+
+        ''' <summary>Vor dem Ersetzen: Woerter, die in der Datei stehen und die der Katalog noch nicht
+        ''' gelesen hat, kommen in den Katalog, sonst gingen sie ungesehen verloren.
+        '''
+        ''' Nur wenn der Katalog den heutigen Stand der Datei nicht kennt. Kennt er ihn, hat der Anwender
+        ''' ein fehlendes Wort entfernt, und es bleibt weg. Uebernommen wird nach der Regel des Einlesens
+        ''' (<see cref="KeywordImportService"/>): KI-Woerter von uns nicht.</summary>
+        Private Shared Sub AdoptUnreadWords(filePath As String)
+            Dim library = LibraryService.Instance
+            If library.HasReadCurrentFile(filePath) Then Return
+            Dim embedded = ReadEmbedded(filePath)
+            If embedded.Count = 0 Then Return
+            Dim merged As List(Of String)
+            SyncLock library.KeywordGate
+                merged = library.ImportFileKeywords(filePath, library.WithoutOwnAiFileWords(filePath, WithoutRemovedWords(filePath, embedded)))
+            End SyncLock
+            ' Offene Info-Leisten und Kacheln zeigen sonst weiter die alte Liste.
+            If merged IsNot Nothing Then library.NotifyTagsImported(filePath, merged)
+        End Sub
+
+        ''' <summary>Vor dem Speichern eines Bildes, solange die Quelle noch unveraendert ist: ihre
+        ''' ungelesenen Stichwoerter in den Katalog, denn <see cref="ApplyOnSave"/> ersetzt mit dessen
+        ''' Liste, was aus der Quelle mitkam. Wirft nie.</summary>
+        Friend Shared Sub AdoptBeforeSave(sourcePath As String, targetPath As String)
+            Try
+                If String.IsNullOrWhiteSpace(sourcePath) OrElse ConfiguredFields() = KeywordFileFields.None OrElse
+                   Not IO.File.Exists(sourcePath) OrElse LibraryService.IsServerPseudoPath(sourcePath) OrElse
+                   ImmichService.IsImmichTempPath(sourcePath) OrElse NextcloudService.IsNextcloudTempPath(sourcePath) Then Return
+                ' In eine neue Datei schreibt eine leere Liste nichts, dort geht also auch nichts verloren.
+                If Not PathIdentity.AreSame(sourcePath, targetPath) AndAlso LibraryService.Instance.GetTags(sourcePath).Count = 0 Then Return
+                AdoptUnreadWords(sourcePath)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Keywords.AdoptBeforeSave", ex)
+            End Try
         End Sub
 
         ''' <summary>Ein Bild wurde neu erkannt: eingereiht wird nur mit eingeschaltetem Schalter. Ohne
@@ -88,7 +173,11 @@ Namespace Services
         Private Shared Sub WriteConfiguredOwn(path As String)
             Dim fields = ConfiguredFields()
             If fields = KeywordFileFields.None Then Return
-            Apply(path, path, fields, KeywordFileFields.None)
+            SyncLock _fileGate
+                AdoptUnreadWords(path)
+                Apply(path, path, fields, KeywordFileFields.None)
+                ForgetRemovedWords(path)
+            End SyncLock
         End Sub
 
         ''' <summary>Schreibt die KI-Stichwoerter nach den Schaltern und in die Felder, die schon
@@ -355,6 +444,14 @@ Namespace Services
         ''' <summary>Eine Datei oder ein Ordner ist umgezogen: wartende Eintraege ziehen mit. Gerufen
         ''' von LibraryService.MoveEverythingForPath, nachdem der Katalog am neuen Ort steht.</summary>
         Friend Shared Sub MovePath(oldPath As String, newPath As String)
+            SyncLock _removedGate
+                For Each waiting In _removedWords.Keys.ToList()
+                    Dim moved = ShareStore.MovedPath(waiting, oldPath, newPath)
+                    If moved Is Nothing OrElse String.Equals(moved, waiting, StringComparison.Ordinal) Then Continue For
+                    _removedWords(moved) = _removedWords(waiting)
+                    _removedWords.Remove(waiting)
+                Next
+            End SyncLock
             _queue.MovePath(oldPath, newPath)
             _aiQueue.MovePath(oldPath, newPath)
         End Sub
