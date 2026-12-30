@@ -16046,4 +16046,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Niet alle metagegevens verwijderd</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 afbeelding is overgeslagen, omdat de video (Motion Photo) of de HDR-gegevens (Ultra HDR) ervan verloren zouden gaan. De metagegevens staan nog in het bestand, ook de opnamelocatie.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} afbeeldingen zijn overgeslagen, omdat de video's (Motion Photo) of de HDR-gegevens (Ultra HDR) ervan verloren zouden gaan. De metagegevens staan nog in de bestanden, ook de opnamelocatie.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Afzonderlijke gegevens kun je ook hier verwijderen, de video en de HDR-gegevens blijven daarbij behouden: kies nogmaals "{0}", haal het vinkje weg bij "{1}" en zet het bijvoorbeeld bij "{2}".</value></data>
 </root>

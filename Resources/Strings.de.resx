@@ -16024,4 +16024,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Nicht alle Metadaten entfernt</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 Bild wurde ausgelassen, weil sein Film (Motion Photo) oder seine HDR-Daten (Ultra HDR) dabei verloren gingen. Seine Metadaten stehen noch in der Datei, auch der Aufnahmeort.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} Bilder wurden ausgelassen, weil ihr Film (Motion Photo) oder ihre HDR-Daten (Ultra HDR) dabei verloren gingen. Ihre Metadaten stehen noch in den Dateien, auch der Aufnahmeort.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Einzelne Angaben lassen sich auch hier entfernen, Film und HDR-Daten bleiben dabei erhalten: Wähle noch einmal "{0}", nimm den Haken bei "{1}" heraus und setze ihn zum Beispiel bei "{2}".</value></data>
 </root>

@@ -16006,4 +16006,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Non tutti i metadati sono stati rimossi</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 immagine è stata saltata perché il suo video (Motion Photo) o i suoi dati HDR (Ultra HDR) sarebbero andati persi. I suoi metadati sono ancora nel file, compreso il luogo di scatto.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} immagini sono state saltate perché i loro video (Motion Photo) o i loro dati HDR (Ultra HDR) sarebbero andati persi. I loro metadati sono ancora nei file, compreso il luogo di scatto.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Anche qui si possono rimuovere singoli dati, e il video e i dati HDR vengono conservati: scegli di nuovo "{0}", togli la spunta da "{1}" e mettila per esempio su "{2}".</value></data>
 </root>

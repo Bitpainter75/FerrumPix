@@ -17910,10 +17910,18 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Was der Anwender erfaehrt, wenn "Metadaten entfernen" Bilder mit Film oder Gain Map
-        ''' ausgelassen hat (<see cref="RewriteImagesInPlaceAsync"/>).</summary>
+        ''' ausgelassen hat (<see cref="RewriteImagesInPlaceAsync"/>), und der Ausweg: einzelne Angaben
+        ''' entfernt CatalogMetadataService.RemoveFromFile, ohne das Bild neu zu kodieren. Die Namen aus
+        ''' dem Dialog kommen aus dessen eigenen Texten.</summary>
         Private Shared Function MetadataKeptMessage(count As Integer) As String
-            If count = 1 Then Return LocalizationService.T("1 Bild wurde ausgelassen, weil sein Film (Motion Photo) oder seine HDR-Daten (Ultra HDR) dabei verloren gingen. Seine Metadaten stehen noch in der Datei, auch der Aufnahmeort.")
-            Return String.Format(LocalizationService.T("{0} Bilder wurden ausgelassen, weil ihr Film (Motion Photo) oder ihre HDR-Daten (Ultra HDR) dabei verloren gingen. Ihre Metadaten stehen noch in den Dateien, auch der Aufnahmeort."), count)
+            Dim kept = If(count = 1,
+                LocalizationService.T("1 Bild wurde ausgelassen, weil sein Film (Motion Photo) oder seine HDR-Daten (Ultra HDR) dabei verloren gingen. Seine Metadaten stehen noch in der Datei, auch der Aufnahmeort."),
+                String.Format(LocalizationService.T("{0} Bilder wurden ausgelassen, weil ihr Film (Motion Photo) oder ihre HDR-Daten (Ultra HDR) dabei verloren gingen. Ihre Metadaten stehen noch in den Dateien, auch der Aufnahmeort."), count))
+            Dim wayOut = String.Format(LocalizationService.T("Einzelne Angaben lassen sich auch hier entfernen, Film und HDR-Daten bleiben dabei erhalten: Wähle noch einmal ""{0}"", nimm den Haken bei ""{1}"" heraus und setze ihn zum Beispiel bei ""{2}""."),
+                                       LocalizationService.T("Metadaten entfernen"),
+                                       LocalizationService.T("Alles: Aufnahmedaten, IPTC, XMP und Farbprofil"),
+                                       LocalizationService.T("Aufnahmeort"))
+            Return kept & ControlChars.Lf & ControlChars.Lf & wayOut
         End Function
 
         ''' <summary>"Metadaten entfernen" fuer eine VORGEGEBENE Liste. Betrachter und Editor loesen

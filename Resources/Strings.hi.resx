@@ -16050,4 +16050,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>सारा मेटाडेटा नहीं हटाया गया</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 छवि छोड़ दी गई, क्योंकि उसका वीडियो (Motion Photo) या HDR डेटा (Ultra HDR) खो जाता। उसका मेटाडेटा अब भी फ़ाइल में है, शूट की जगह भी।</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} छवियाँ छोड़ दी गईं, क्योंकि उनके वीडियो (Motion Photo) या HDR डेटा (Ultra HDR) खो जाते। उनका मेटाडेटा अब भी फ़ाइलों में है, शूट की जगह भी।</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>अलग-अलग जानकारी यहाँ भी हटाई जा सकती है, वीडियो और HDR डेटा बने रहते हैं: फिर से "{0}" चुनें, "{1}" से सही का निशान हटाएँ और उदाहरण के लिए "{2}" पर लगाएँ।</value></data>
 </root>

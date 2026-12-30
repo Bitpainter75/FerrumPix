@@ -16050,4 +16050,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Üstverilerin tümü kaldırılmadı</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 görüntü atlandı, çünkü videosu (Motion Photo) veya HDR verileri (Ultra HDR) kaybolurdu. Çekim yeri dahil üstverisi hâlâ dosyada duruyor.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} görüntü atlandı, çünkü videoları (Motion Photo) veya HDR verileri (Ultra HDR) kaybolurdu. Çekim yeri dahil üstverileri hâlâ dosyalarda duruyor.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Tek tek bilgiler burada da kaldırılabilir, video ve HDR verileri korunur: "{0}" komutunu yeniden seç, "{1}" işaretini kaldır ve örneğin "{2}" seçeneğini işaretle.</value></data>
 </root>

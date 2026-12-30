@@ -16046,4 +16046,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Удалены не все метаданные</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>Пропущено 1 изображение: его видео (Motion Photo) или данные HDR (Ultra HDR) были бы потеряны. Его метаданные остались в файле, включая место съёмки.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>Пропущено изображений: {0}. Их видео (Motion Photo) или данные HDR (Ultra HDR) были бы потеряны. Их метаданные остались в файлах, включая место съёмки.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Отдельные данные можно удалить и здесь, видео и данные HDR при этом сохранятся: снова выберите "{0}", снимите флажок "{1}" и установите, например, "{2}".</value></data>
 </root>

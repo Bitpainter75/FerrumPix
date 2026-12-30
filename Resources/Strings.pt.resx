@@ -16005,4 +16005,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Nem todos os metadados foram removidos</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 imagem foi ignorada porque o seu vídeo (Motion Photo) ou os seus dados HDR (Ultra HDR) seriam perdidos. Os seus metadados continuam no ficheiro, incluindo o local da captura.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} imagens foram ignoradas porque os seus vídeos (Motion Photo) ou os seus dados HDR (Ultra HDR) seriam perdidos. Os seus metadados continuam nos ficheiros, incluindo o local da captura.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Também aqui é possível remover dados específicos, e o vídeo e os dados HDR são mantidos: escolhe de novo "{0}", desmarca "{1}" e marca, por exemplo, "{2}".</value></data>
 </root>

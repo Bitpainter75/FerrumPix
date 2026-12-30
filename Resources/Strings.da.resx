@@ -16046,4 +16046,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Ikke alle metadata blev fjernet</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 billede blev sprunget over, fordi dets video (Motion Photo) eller HDR-data (Ultra HDR) ville være gået tabt. Billedets metadata er stadig i filen, også optagestedet.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} billeder blev sprunget over, fordi deres videoer (Motion Photo) eller HDR-data (Ultra HDR) ville være gået tabt. Billedernes metadata er stadig i filerne, også optagestedet.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Enkelte oplysninger kan også fjernes her, og videoen og HDR-data bevares: Vælg "{0}" igen, fjern fluebenet ved "{1}", og sæt det for eksempel ved "{2}".</value></data>
 </root>

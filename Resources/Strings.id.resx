@@ -16050,4 +16050,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Tidak semua metadata dihapus</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 gambar dilewati karena video (Motion Photo) atau data HDR (Ultra HDR) miliknya akan hilang. Metadatanya masih ada di dalam file, termasuk tempat pemotretan.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} gambar dilewati karena video (Motion Photo) atau data HDR (Ultra HDR) miliknya akan hilang. Metadatanya masih ada di dalam file, termasuk tempat pemotretan.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Data tertentu tetap dapat dihapus di sini, dan video serta data HDR tetap dipertahankan: pilih "{0}" sekali lagi, hapus centang pada "{1}", lalu centang misalnya "{2}".</value></data>
 </root>

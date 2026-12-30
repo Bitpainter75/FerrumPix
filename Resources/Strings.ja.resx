@@ -16046,4 +16046,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>一部のメタデータは削除されていません</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>動画（Motion Photo）または HDR データ（Ultra HDR）が失われるため、1 枚の画像をスキップしました。撮影場所を含むメタデータはファイルに残っています。</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>動画（Motion Photo）または HDR データ（Ultra HDR）が失われるため、{0} 枚の画像をスキップしました。撮影場所を含むメタデータはファイルに残っています。</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>個別の情報はここでも削除でき、動画と HDR データは残ります。もう一度「{0}」を選び、「{1}」のチェックを外して、たとえば「{2}」にチェックを入れてください。</value></data>
 </root>

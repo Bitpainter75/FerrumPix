@@ -16004,4 +16004,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>未能移除全部元数据</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>已跳过 1 张图像，因为其视频（Motion Photo）或 HDR 数据（Ultra HDR）会丢失。其元数据仍保留在文件中，包括拍摄地点。</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>已跳过 {0} 张图像，因为其视频（Motion Photo）或 HDR 数据（Ultra HDR）会丢失。其元数据仍保留在文件中，包括拍摄地点。</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>此处也可以移除个别信息，视频和 HDR 数据会保留：再次选择“{0}”，取消勾选“{1}”，然后勾选例如“{2}”。</value></data>
 </root>

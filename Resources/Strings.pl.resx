@@ -16046,4 +16046,5 @@
   <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Nie usunięto wszystkich metadanych</value></data>
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>Pominięto 1 obraz, ponieważ utracono by jego wideo (Motion Photo) lub dane HDR (Ultra HDR). Jego metadane są nadal w pliku, także miejsce wykonania.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>Liczba pominiętych obrazów: {0}. Utracono by ich wideo (Motion Photo) lub dane HDR (Ultra HDR). Ich metadane są nadal w plikach, także miejsce wykonania.</value></data>
+  <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Także tutaj można usunąć pojedyncze dane, a wideo i dane HDR zostają zachowane: wybierz ponownie "{0}", usuń zaznaczenie przy "{1}" i zaznacz na przykład "{2}".</value></data>
 </root>
