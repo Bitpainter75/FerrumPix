@@ -17448,11 +17448,12 @@ Namespace ViewModels
         ''' Schritt auf null zurueckdreht, nimmt ihn dagegen samt seinen Feldern weg.</summary>
         Private Function OpenTransformReplacing(represented As GeometryOperation) As GeometryOperation
             Dim open = OpenTransformOperation()
-            ' Auch der Vermerk, dass die Begradigung zu einem Zuschnitt gehoert; ein geaenderter Winkel
-            ' hebt ihn von selbst auf. Eine Spiegelung kehrt beide um.
+            ' Auch die Vermerke, dass die Begradigung zu einem Zuschnitt gehoert oder aus einer XMP kam;
+            ' ein geaenderter Winkel hebt sie von selbst auf. Eine Spiegelung kehrt sie mit ihm um.
             If open IsNot Nothing AndAlso represented IsNot Nothing Then
-                open.CropStraightenDegrees = If(ImageGeometryMapper.MirrorsTurn(TurnSinceStep(represented)),
-                                                -represented.CropStraightenDegrees, represented.CropStraightenDegrees)
+                Dim direction = If(ImageGeometryMapper.MirrorsTurn(TurnSinceStep(represented)), -1.0F, 1.0F)
+                open.CropStraightenDegrees = direction * represented.CropStraightenDegrees
+                open.LoadedStraightenDegrees = direction * represented.LoadedStraightenDegrees
             End If
             If represented Is Nothing OrElse Not HasForeignGeometryFields(represented) Then Return open
             If open Is Nothing Then
@@ -37002,45 +37003,22 @@ Namespace ViewModels
             If extras Is Nothing Then Return ""
             Dim changed = False
             Dim merged = GetCurrentAdjustments()
-            ' EIN VOLLSTAENDIGER ZUSCHNITT ERSETZT DEN VORHANDENEN, samt der Begradigung, die zu ihm
-            ' gehoert, und kommt an dessen Stelle. Einzelne Kanten kommen dagegen hinten dazu.
-            Dim place = merged.GeometryOperations.Count
-            If ImportXmpCrop AndAlso extras.HasCropLeft AndAlso extras.HasCropTop AndAlso extras.HasCropRight AndAlso extras.HasCropBottom AndAlso
-               XmpCropAfter(extras, merged, merged.GeometryOperations).Count > 0 Then
-                place = XmpPresetService.RemoveCrops(merged.GeometryOperations,
-                    Function(before) {XmpCropAfter(extras, merged, before), XmpCropAfter(extras, merged, before, asShown:=True)})
-                ' Die oberen Felder tragen den Stand der Drehregler, und der kam vielleicht aus der eben
-                ' entfernten Begradigung. Ohne einen Schritt, den sie vertreten, haengten sie ihn neu an.
+            ' WAS DIE DATEI NENNT, ERSETZT, WAS EIN FRUEHERES LADEN ANGELEGT HAT; ein vollstaendiger
+            ' Zuschnitt ersetzt jeden vorhandenen. Einzelne Kanten kommen dagegen hinten dazu.
+            Dim transform = If(ImportXmpTransform AndAlso extras.HasTransform, XmpPresetService.TransformSteps(extras), Nothing)
+            Dim takesCrop = ImportXmpCrop AndAlso extras.HasCrop
+            If transform IsNot Nothing OrElse takesCrop Then
+                Dim replacesCrop = takesCrop AndAlso extras.HasCropLeft AndAlso extras.HasCropTop AndAlso extras.HasCropRight AndAlso extras.HasCropBottom AndAlso
+                                   XmpCropAfter(extras, merged, merged.GeometryOperations).Count > 0
+                Dim cropAfter As Func(Of List(Of GeometryOperation), IList(Of List(Of GeometryOperation))) = Nothing
+                If takesCrop Then cropAfter = Function(before) {XmpCropAfter(extras, merged, before), XmpCropAfter(extras, merged, before, asShown:=True)}
+                XmpPresetService.PlaceGeometry(merged.GeometryOperations, transform, cropAfter, replacesCrop)
+                ' Die oberen Felder tragen den Stand der Drehregler, und der kam vielleicht aus einem eben
+                ' entfernten Schritt. Ohne einen Schritt, den sie vertreten, haengten sie ihn neu an.
                 merged.RotationDegrees = 0
                 merged.StraightenDegrees = 0
                 merged.FlipHorizontal = False
                 merged.FlipVertical = False
-            End If
-            If ImportXmpTransform AndAlso extras.HasTransform Then
-                ' Ausrichten und Perspektive sind verschiedene Geometrieschritte. Sie duerfen
-                ' nicht gemeinsam als "transform" gespeichert werden: dessen kompakter Clone
-                ' traegt absichtlich nur Vierteldrehung/Ausrichten/Spiegeln, waehrend die
-                ' Perspektivwerte sonst beim Uebernehmen des Rezepts verloren gingen.
-                If Math.Abs(extras.Geometry.StraightenDegrees) >= 0.0001 Then
-                    merged.GeometryOperations.Insert(place, New GeometryOperation With {.Kind = "transform", .Adjustments = New ImageAdjustments With {
-                        .StraightenDegrees = extras.Geometry.StraightenDegrees}})
-                    place += 1
-                End If
-                If Math.Abs(extras.Geometry.PerspectiveHorizontal) >= 0.0001 OrElse
-                   Math.Abs(extras.Geometry.PerspectiveVertical) >= 0.0001 OrElse
-                   Math.Abs(extras.Geometry.PerspectiveAspect) >= 0.0001 OrElse
-                   Math.Abs(extras.Geometry.PerspectiveScale) >= 0.0001 Then
-                    merged.GeometryOperations.Insert(place, New GeometryOperation With {.Kind = "perspective", .Adjustments = New ImageAdjustments With {
-                    .PerspectiveHorizontal = extras.Geometry.PerspectiveHorizontal,
-                    .PerspectiveVertical = extras.Geometry.PerspectiveVertical,
-                    .PerspectiveAspect = extras.Geometry.PerspectiveAspect,
-                    .PerspectiveScale = extras.Geometry.PerspectiveScale}})
-                    place += 1
-                End If
-                changed = True
-            End If
-            If ImportXmpCrop AndAlso extras.HasCrop Then
-                merged.GeometryOperations.InsertRange(place, XmpCropAfter(extras, merged, merged.GeometryOperations.Take(place)))
                 changed = True
             End If
             If changed Then ApplyAdjustments(merged, scheduleRender:=False)

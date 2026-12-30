@@ -187,9 +187,152 @@ Namespace Services
             Return steps
         End Function
 
+        ''' <summary>"Ausrichten und Perspektive" einer XMP als Schritte, mit dem Vermerk ihrer Herkunft.
+        ''' Leer, wenn alle Werte neutral sind.
+        '''
+        ''' Ausrichten und Perspektive sind verschiedene Geometrieschritte. Sie duerfen nicht gemeinsam
+        ''' als "transform" gespeichert werden: dessen kompakter Clone traegt absichtlich nur
+        ''' Vierteldrehung/Ausrichten/Spiegeln, waehrend die Perspektivwerte sonst beim Uebernehmen des
+        ''' Rezepts verloren gingen.</summary>
+        Public Shared Function TransformSteps(extras As ImportExtras) As List(Of GeometryOperation)
+            Dim steps As New List(Of GeometryOperation)()
+            If extras Is Nothing OrElse Not extras.HasTransform Then Return steps
+            Dim g = extras.Geometry
+            If Math.Abs(g.StraightenDegrees) >= 0.0001 Then
+                steps.Add(New GeometryOperation With {.Kind = "transform", .LoadedStraightenDegrees = g.StraightenDegrees,
+                    .Adjustments = New ImageAdjustments With {.StraightenDegrees = g.StraightenDegrees}})
+            End If
+            If Math.Abs(g.PerspectiveHorizontal) >= 0.0001 OrElse Math.Abs(g.PerspectiveVertical) >= 0.0001 OrElse
+               Math.Abs(g.PerspectiveAspect) >= 0.0001 OrElse Math.Abs(g.PerspectiveScale) >= 0.0001 Then
+                steps.Add(New GeometryOperation With {.Kind = "perspective", .LoadedPerspective = True,
+                    .Adjustments = New ImageAdjustments With {
+                        .PerspectiveHorizontal = g.PerspectiveHorizontal, .PerspectiveVertical = g.PerspectiveVertical,
+                        .PerspectiveAspect = g.PerspectiveAspect, .PerspectiveScale = g.PerspectiveScale}})
+            End If
+            Return steps
+        End Function
+
+        ''' <summary>Setzt die Geometrie einer XMP in die vorhandenen Schritte ein.
+        '''
+        ''' Neues kommt an die Stelle dessen, was es ersetzt, damit spaetere Schritte dahinter bleiben und
+        ''' dieselbe Datei zweimal geladen dieselben Schritte ergibt. Ersetzt es nichts, kommt es ans
+        ''' Ende, "Ausrichten und Perspektive" dabei vor den Zuschnitt derselben Datei.</summary>
+        ''' <param name="transform">Die Schritte aus <see cref="TransformSteps"/>, Nothing ohne den Haken
+        ''' oder die Angabe. Leer nimmt nur weg, was ein frueheres Laden angelegt hat.</param>
+        ''' <param name="cropAfter">Was der Zuschnitt der Datei hinter diesen Schritten anlegt, Nothing ohne:
+        ''' zuerst, was gilt, danach fruehere Lesarten zum Wiedererkennen.</param>
+        ''' <param name="replacesCrop">Der Zuschnitt ersetzt jeden vorhandenen, statt dazuzukommen.</param>
+        Public Shared Sub PlaceGeometry(steps As List(Of GeometryOperation), transform As List(Of GeometryOperation),
+                                        cropAfter As Func(Of List(Of GeometryOperation), IList(Of List(Of GeometryOperation))),
+                                        replacesCrop As Boolean)
+            Dim ownTurn = SplitOwnTurn(steps)
+            Dim transformPlace = If(transform Is Nothing, -1, RemoveLoadedTransform(steps, transform))
+            If transformPlace >= 0 Then steps.InsertRange(transformPlace, transform)
+            Dim cropPlace = steps.Count
+            If replacesCrop Then cropPlace = RemoveCrops(steps, cropAfter)
+            If replacesCrop AndAlso transformPlace >= 0 AndAlso transform.Count > 0 AndAlso cropPlace <= steps.IndexOf(transform(0)) Then
+                ' Der alte Zuschnitt stand davor, weil beides einzeln geladen wurde: jetzt gilt die Folge der Datei.
+                steps.RemoveRange(steps.IndexOf(transform(0)), transform.Count)
+                transformPlace = -1
+            End If
+            If transform IsNot Nothing AndAlso transformPlace < 0 Then
+                steps.InsertRange(cropPlace, transform)
+                cropPlace += transform.Count
+            End If
+            If cropAfter IsNot Nothing Then steps.InsertRange(cropPlace, cropAfter(steps.Take(cropPlace).ToList())(0))
+            If ownTurn IsNot Nothing Then JoinOwnTurn(steps, ownTurn)
+        End Sub
+
+        ''' <summary>Loest eine Vierteldrehung oder Spiegelung aus dem Schritt, den eine XMP angelegt hat.
+        ''' Der Editor fuehrt sie dort, sie kam aber erst nach dem Laden dazu und ist vom Nutzer. Danach
+        ''' steht sie fuer sich hinter allem, was sich umschreiben laesst; das Bild ist dasselbe.</summary>
+        ''' <returns>Der Schritt mit der eigenen Lage, Nothing ohne.</returns>
+        Private Shared Function SplitOwnTurn(steps As List(Of GeometryOperation)) As GeometryOperation
+            Dim index = steps.FindLastIndex(Function(item) IsStep(item, "transform"))
+            If index < 0 OrElse Not (steps(index).StraightensCrop() OrElse steps(index).IsLoadedTransform()) Then Return Nothing
+            Dim turn = ImageGeometryMapper.TurnOf(steps(index).Adjustments)
+            If turn = 0 Then Return Nothing
+            Dim own As New GeometryOperation With {.Kind = "transform", .Adjustments = New ImageAdjustments With {
+                .RotationDegrees = steps(index).Adjustments.RotationDegrees,
+                .FlipHorizontal = steps(index).Adjustments.FlipHorizontal, .FlipVertical = steps(index).Adjustments.FlipVertical}}
+            steps(index) = WithTurn(steps(index), New ImageAdjustments(), ImageGeometryMapper.MirrorsTurn(turn))
+            Dim back = ImageGeometryMapper.TurnBetween(turn, 0)
+            index += 1
+            While index < steps.Count
+                Dim before = ImageGeometryMapper.StepBehindTurn(steps(index), back)
+                If before Is Nothing Then Exit While
+                steps(index) = before
+                index += 1
+            End While
+            steps.Insert(index, own)
+            Return own
+        End Function
+
+        ''' <summary>Das Gegenstueck zu <see cref="SplitOwnTurn"/>: die eigene Lage zurueck in die letzte
+        ''' Begradigung davor, wo der Editor sie bedient. Geht das nicht, bleibt sie ein eigener Schritt.</summary>
+        Private Shared Sub JoinOwnTurn(steps As List(Of GeometryOperation), own As GeometryOperation)
+            Dim place = steps.IndexOf(own)
+            If place < 1 Then Return
+            Dim index = steps.FindLastIndex(place - 1, Function(item) IsStep(item, "transform"))
+            If index < 0 OrElse ImageGeometryMapper.TurnOf(steps(index).Adjustments) <> 0 Then Return
+            Dim turn = ImageGeometryMapper.TurnOf(own.Adjustments)
+            Dim turned = steps.Skip(index + 1).Take(place - index - 1).Select(Function(item) ImageGeometryMapper.StepBehindTurn(item, turn)).ToList()
+            If turned.Contains(Nothing) Then Return
+            steps(index) = WithTurn(steps(index), own.Adjustments, ImageGeometryMapper.MirrorsTurn(turn))
+            steps.RemoveRange(index + 1, place - index)
+            steps.InsertRange(index + 1, turned)
+        End Sub
+
+        ''' <summary>Der Schritt mit einer anderen Lage; bei umgekehrtem Drehsinn mit umgekehrtem Winkel
+        ''' samt seinen Vermerken.</summary>
+        Private Shared Function WithTurn(item As GeometryOperation, turn As ImageAdjustments, mirrored As Boolean) As GeometryOperation
+            Dim result = item.Clone()
+            result.Adjustments.RotationDegrees = turn.RotationDegrees
+            result.Adjustments.FlipHorizontal = turn.FlipHorizontal
+            result.Adjustments.FlipVertical = turn.FlipVertical
+            If mirrored Then
+                result.Adjustments.StraightenDegrees = -result.Adjustments.StraightenDegrees
+                result.CropStraightenDegrees = -result.CropStraightenDegrees
+                result.LoadedStraightenDegrees = -result.LoadedStraightenDegrees
+            End If
+            Return result
+        End Function
+
+        ''' <summary>Nimmt weg, was ein frueheres Laden von "Ausrichten und Perspektive" angelegt hat:
+        ''' Schritte mit dem Vermerk, und in Rezepten aus der Zeit davor nur, was genau die Schritte
+        ''' dieser Datei sind, in mindestens zwei Werten. Alles andere kann von Hand sein und bleibt;
+        ''' ein einzelner gleicher Winkel ist noch kein Beleg.</summary>
+        ''' <returns>Die Stelle des ersten entfernten Schritts, -1 ohne.</returns>
+        Private Shared Function RemoveLoadedTransform(steps As List(Of GeometryOperation), created As List(Of GeometryOperation)) As Integer
+            Dim values = created.Sum(Function(item) {item.Adjustments.StraightenDegrees, item.Adjustments.PerspectiveHorizontal,
+                item.Adjustments.PerspectiveVertical, item.Adjustments.PerspectiveAspect, item.Adjustments.PerspectiveScale}.Count(Function(value) value <> 0))
+            Dim place = -1
+            Dim index = 0
+            While index < steps.Count
+                Dim count = If(steps(index) IsNot Nothing AndAlso steps(index).IsLoadedTransform(), 1,
+                               If(values >= 2 AndAlso StartsWithSteps(steps, index, created), created.Count, 0))
+                If count = 0 Then
+                    index += 1
+                Else
+                    steps.RemoveRange(index, count)
+                    If place < 0 Then place = index
+                End If
+            End While
+            Return place
+        End Function
+
+        Private Shared Function StartsWithSteps(steps As List(Of GeometryOperation), index As Integer, created As List(Of GeometryOperation)) As Boolean
+            If created.Count = 0 OrElse index + created.Count > steps.Count Then Return False
+            For i = 0 To created.Count - 1
+                If Not IsStep(steps(index + i), created(i).Kind) OrElse
+                   Not String.Equals(ImageProcessor.GeometryOperationsKey({steps(index + i)}.ToList()),
+                                     ImageProcessor.GeometryOperationsKey({created(i)}.ToList()), StringComparison.Ordinal) Then Return False
+            Next
+            Return True
+        End Function
+
         ''' <summary>Nimmt alle Zuschnitte aus <paramref name="steps"/>, dazu jede Begradigung, die zu einem
-        ''' gehoert. Alles andere bleibt: Vierteldrehungen und Spiegelungen, auch im selben Schritt,
-        ''' eigene Begradigungen, Perspektive, Bildgroesse.
+        ''' gehoert. Alles andere bleibt: eigene Begradigungen, Perspektive, Bildgroesse.
         '''
         ''' Rezepte aus der Zeit vor dem Vermerk (GeometryOperation.CropStraightenDegrees) sagen nicht,
         ''' wessen Begradigung vor dem Zuschnitt steht. Sie faellt dort nur weg, wenn sie mit dem
@@ -199,26 +342,15 @@ Namespace Services
         ''' die es dafuer gibt oder gab.</param>
         ''' <returns>Die Stelle, an die der neue Zuschnitt gehoert: die des ersten entfernten, damit
         ''' spaetere Schritte hinter ihm bleiben. Ohne einen das Ende.</returns>
-        Public Shared Function RemoveCrops(steps As List(Of GeometryOperation),
-                                           cropAfter As Func(Of List(Of GeometryOperation), IEnumerable(Of List(Of GeometryOperation)))) As Integer
+        Private Shared Function RemoveCrops(steps As List(Of GeometryOperation),
+                                            cropAfter As Func(Of List(Of GeometryOperation), IList(Of List(Of GeometryOperation)))) As Integer
             Dim before = steps.ToList()
             Dim place = -1
             steps.Clear()
             For index = 0 To before.Count - 1
                 Dim item = before(index)
-                If IsStep(item, "crop") Then
-                    If place < 0 Then place = steps.Count
-                ElseIf IsStep(item, "transform") AndAlso
-                       (item.StraightensCrop() OrElse IsUnmarkedCropStraighten(before, index, cropAfter)) Then
-                    Dim a = item.Adjustments
-                    If a.RotationDegrees <> 0 OrElse a.FlipHorizontal OrElse a.FlipVertical Then
-                        ' Die Vierteldrehung kam spaeter in denselben Schritt, sie ist vom Nutzer.
-                        Dim kept = item.Clone()
-                        kept.CropStraightenDegrees = 0
-                        kept.Adjustments.StraightenDegrees = 0
-                        kept.Adjustments.StraightenExpandCanvas = False
-                        steps.Add(kept)
-                    End If
+                If IsStep(item, "crop") OrElse
+                   (IsStep(item, "transform") AndAlso (item.StraightensCrop() OrElse IsUnmarkedCropStraighten(before, index, cropAfter))) Then
                     If place < 0 Then place = steps.Count
                 Else
                     steps.Add(item)
@@ -228,7 +360,7 @@ Namespace Services
         End Function
 
         Private Shared Function IsUnmarkedCropStraighten(steps As List(Of GeometryOperation), index As Integer,
-                                                         cropAfter As Func(Of List(Of GeometryOperation), IEnumerable(Of List(Of GeometryOperation)))) As Boolean
+                                                         cropAfter As Func(Of List(Of GeometryOperation), IList(Of List(Of GeometryOperation)))) As Boolean
             If index + 1 >= steps.Count OrElse Not IsStep(steps(index + 1), "crop") Then Return False
             Dim a = steps(index).Adjustments
             If a.StraightenDegrees = 0 OrElse Not a.StraightenExpandCanvas OrElse
@@ -377,7 +509,7 @@ Namespace Services
         ''' am Ende ungedreht da, bleibt es bei den Feldern, wie sie sind.
         '''
         ''' Der neue Zuschnitt zaehlt auf dem Bild nach diesen Schritten. Soll er einen vorhandenen
-        ''' ersetzen, nimmt ihn der Aufrufer vorher heraus (<see cref="RemoveCrops"/>).</summary>
+        ''' ersetzen, ist der vorher herausgenommen (<see cref="PlaceGeometry"/>).</summary>
         ''' <param name="flip">LibRaws flip der Datei.</param>
         ''' <param name="frame">Lage in der Bezugsflaeche, wie der Decode das Bild ausgibt.</param>
         ''' <param name="imageWidth">Masse des Bildes nach den vorhandenen Schritten.</param>

@@ -157,6 +157,23 @@ Namespace Services
                    Math.Abs(Adjustments.StraightenDegrees - CropStraightenDegrees) < 0.0001F
         End Function
 
+        ''' <summary>Derselbe Vermerk fuer eine Begradigung, die "Ausrichten und Perspektive" beim Laden
+        ''' einer XMP angelegt hat (XmpPresetService.TransformSteps).</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property LoadedStraightenDegrees As Single = 0
+
+        ''' <summary>Hat das Laden einer XMP diese Perspektive angelegt? Ein Perspektivschritt wird nach
+        ''' dem Anlegen nicht mehr geaendert, der Vermerk braucht deshalb keinen Vergleichswert.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property LoadedPerspective As Boolean = False
+
+        ''' <summary>Kam dieser Schritt aus einer XMP, und ist er noch, wie sie ihn angelegt hat?</summary>
+        Public Function IsLoadedTransform() As Boolean
+            Return LoadedPerspective OrElse
+                   (LoadedStraightenDegrees <> 0 AndAlso Adjustments IsNot Nothing AndAlso
+                    Math.Abs(Adjustments.StraightenDegrees - LoadedStraightenDegrees) < 0.0001F)
+        End Function
+
         ''' <summary>Felder einer neueren Fassung am Schritt selbst, neben Art und Werten (siehe
         ''' <see cref="RecipeUnknownFields"/>). Die unbekannten Felder IN den Werten des Schritts
         ''' traegt <see cref="ImageAdjustments.UnknownFields"/> der Schritt-Werte.</summary>
@@ -175,6 +192,7 @@ Namespace Services
             ' und sie trifft nur Schritte, die diese Fassung ohnehin nicht ausfuehrt.
             Return New GeometryOperation With {.Kind = Kind, .Adjustments = CloneGeometryAdjustmentsForRecipe(Kind, Adjustments),
                                                .CropStraightenDegrees = CropStraightenDegrees,
+                                               .LoadedStraightenDegrees = LoadedStraightenDegrees, .LoadedPerspective = LoadedPerspective,
                                                .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)}
         End Function
 

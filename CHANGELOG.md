@@ -41,7 +41,8 @@
   or with the crop tool open, the crop moved to another part. Mirroring a straightened picture no longer tilts it.
 
 - **Loading an XMP file with a crop no longer crops twice.** With *Crop* switched on, the crop from the file now replaces
-  the one the picture already has. Rotations and straightening of your own stay.
+  the one the picture already has. Rotations and straightening of your own stay. The same goes for
+  *Straighten & perspective*: loading a file again no longer applies the values twice.
 
 - **The import stops when the card, the destination or the backup folder is gone or full.** Before, it tried every
   remaining file and reported all of them as failed. Now it tells you the reason, how many pictures are done and how many

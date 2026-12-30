@@ -177,6 +177,11 @@ Namespace Services
             Dim remaining = existing.Where(Function(o) o IsNot Nothing AndAlso Not replacesKind(o)).ToList()
             ' Ohne seinen Zuschnitt ist eine Begradigung hier die gewaehlte und nicht mehr dessen.
             If Not transferCrop Then front.ForEach(Sub(o) o.CropStraightenDegrees = 0)
+            ' Ebenso ist eine eingefuegte Lage gewaehlt und nicht aus einer XMP geladen.
+            front.ForEach(Sub(o)
+                              o.LoadedStraightenDegrees = 0
+                              o.LoadedPerspective = False
+                          End Sub)
             Dim result As New List(Of GeometryOperation)(front)
             result.AddRange(remaining)
             If transferCrop Then result.AddRange(incomingCrop)
