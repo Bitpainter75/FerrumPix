@@ -1401,6 +1401,12 @@ Namespace Views
             Dim left = Me.FindControl(Of StackPanel)("ViewerToolbarLeft")
             Dim center = Me.FindControl(Of StackPanel)("ViewerToolbarCenter")
             If bar Is Nothing OrElse left Is Nothing OrElse center Is Nothing Then Return
+            ' Unter 820 Fensterbreite (16 Rand je Seite) reicht der Platz im Vergleich nicht fuer 8 Punkt
+            ' Abstand. Nur nach der Breite der Leiste entschieden, damit nichts hin und her springt.
+            Dim gap = If(bar.Bounds.Width < 788, 7.0, 8.0)
+            left.Spacing = gap
+            Dim batch = Me.FindControl(Of StackPanel)("ViewerBatchButtons")
+            If batch IsNot Nothing Then batch.Spacing = gap
             Dim centered = (bar.Bounds.Width - center.Bounds.Width) / 2.0
             Dim shift = Math.Max(0.0, left.Bounds.Width + left.Spacing - centered)
             center.RenderTransform = If(shift > 0, New Avalonia.Media.TranslateTransform(shift, 0), Nothing)
