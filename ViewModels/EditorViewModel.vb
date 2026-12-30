@@ -13162,13 +13162,14 @@ Namespace ViewModels
                             CommitPreparedUndo(undoItem)
 
                             ' Der Vermerk fuers Rezept: ohne ihn waere die Wartezeit beim naechsten
-                            ' Oeffnen einer RAW-Datei spurlos weg. Ein ausgefallenes Hochskalieren
-                            ' aus dem Rezept ist damit ersetzt: bliebe es daneben stehen, wuerde das
+                            ' Oeffnen einer RAW-Datei spurlos weg. Ein ausgefallenes oder vertagtes
+                            ' Hochskalieren aus dem Rezept ist damit ersetzt: bliebe es daneben stehen, wuerde das
                             ' Bild beim naechsten Oeffnen zweimal vergroessert.
                             ReplaceMissingOperations(AddressOf ImageProcessor.IsUpscaleOperation)
                             _bakedOperations.Add(New BakedOperation With {
                                 .Kind = BakedOperation.KindUpscale,
-                                .UpscaleModel = key})
+                                .UpscaleModel = key,
+                                .InWorkingImage = True})
                             MarkBakedIntoWorkingImage()
                             _hasChanges = True
                             ' Die Groessenfelder stehen jetzt auf der NEUEN Groesse - mitgezogen in
@@ -13449,7 +13450,11 @@ Namespace ViewModels
         ''' Zurueckholen eines Zuruecksetzens, das die Pixel frisch aus der Datei nahm. Bliebe der
         ''' Vermerk wahr, gaelte die Bearbeitung in einem Projekt als erledigt und fehlte dort.</summary>
         Private Sub ReopenBakedWithoutPixels()
-            If Not _bakedOperationsApplied OrElse Not _workingImage.IsInitialized OrElse _workingImage.HasBakedContent Then Return
+            If Not _workingImage.IsInitialized OrElse _workingImage.HasBakedContent Then Return
+            For Each operation In _bakedOperations
+                operation.InWorkingImage = False
+            Next
+            If Not _bakedOperationsApplied Then Return
             _bakedOperationsApplied = False
             _pendingBakedFromRecipe = _bakedOperations.Count > 0 OrElse _carriedRetouchSpots.Count > 0 OrElse
                                       _carriedPaintStrokes.Count > 0
@@ -13463,11 +13468,12 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Nimmt ausgefallene Vorgaenge dieser Art aus der Liste, weil der Nutzer denselben
-        ''' Schritt eben selbst gemacht hat. War sonst nichts offen, ist es danach nichts mehr.</summary>
+        ''' <summary>Nimmt ausgefallene und vertagte Vorgaenge dieser Art aus der Liste, weil der Nutzer
+        ''' denselben Schritt eben selbst gemacht hat. War sonst nichts offen, ist es danach nichts
+        ''' mehr.</summary>
         Private Sub ReplaceMissingOperations(isKind As Func(Of BakedOperation, Boolean))
-            If _bakedOperations.RemoveAll(Function(o) o.MissingInPixels AndAlso isKind(o)) > 0 AndAlso
-               _bakedOperations.Count = 0 AndAlso _carriedRetouchSpots.Count = 0 AndAlso _carriedPaintStrokes.Count = 0 Then
+            If _bakedOperations.RemoveAll(Function(o) (o.MissingInPixels OrElse (_pendingBakedFromRecipe AndAlso Not o.InWorkingImage)) AndAlso isKind(o)) > 0 AndAlso
+               _bakedOperations.All(Function(o) o.InWorkingImage) AndAlso _carriedRetouchSpots.Count = 0 AndAlso _carriedPaintStrokes.Count = 0 Then
                 _pendingBakedFromRecipe = False
             End If
         End Sub
@@ -13821,12 +13827,13 @@ Namespace ViewModels
                     ' Der Vermerk fuers Rezept. Er ist der einzige Grund, warum dieser Durchlauf ein
                     ' RAW ueberlebt: die Pixel daneben entstehen beim naechsten Oeffnen neu, und ohne
                     ' diesen Eintrag waere die Wartezeit von eben spurlos weg. Er ersetzt ein
-                    ' ausgefallenes Entrauschen aus dem Rezept, sonst liefe es spaeter doppelt.
+                    ' ausgefallenes oder vertagtes Entrauschen aus dem Rezept, sonst liefe es spaeter doppelt.
                     ReplaceMissingOperations(AddressOf ImageProcessor.IsDenoiseOperation)
                     _bakedOperations.Add(New BakedOperation With {
                         .Kind = BakedOperation.KindDenoise,
                         .DenoiseModel = "fast",
-                        .DenoiseStrength = CSng(strength * 100.0)})
+                        .DenoiseStrength = CSng(strength * 100.0),
+                        .InWorkingImage = True})
                     MarkBakedIntoWorkingImage()
                     RaiseStoredDenoiseChanged()
                     Dim report = DenoiseModelService.LastReport
@@ -14370,7 +14377,8 @@ Namespace ViewModels
                     If removalMask IsNot Nothing Then
                         _bakedOperations.Add(New BakedOperation With {
                             .Kind = BakedOperation.KindObjectRemoval,
-                            .Mask = removalMask.Clone()})
+                            .Mask = removalMask.Clone(),
+                            .InWorkingImage = True})
                         MarkBakedIntoWorkingImage()
                     End If
                     Dim report = ObjectRemovalService.LastReport
@@ -27988,7 +27996,7 @@ Namespace ViewModels
         '''
         ''' Fiel beim Anwenden ein Teil der gespeicherten Bearbeitung aus, steht nur er offen im Projekt.
         ''' Was gelang, steckt im mitgespeicherten Arbeitsbild und liefe sonst nach dem naechsten
-        ''' Oeffnen ein zweites Mal darueber.</summary>
+        ''' Oeffnen ein zweites Mal darueber. Ebenso ein eigener Schritt neben Vertagtem.</summary>
         Private Function GetCurrentFpxSaveAdjustments() As ImageAdjustments
             Dim adj = GetCurrentAdjustments()
             adj.GeometryOperations = GeometryOperationsForFpxSave()
@@ -27997,6 +28005,8 @@ Namespace ViewModels
                 adj.RetouchSpots.Clear()
                 adj.RasterPaintStrokes.Clear()
                 adj.BakedOperationsApplied = False
+            ElseIf Not adj.BakedOperationsApplied Then
+                adj.BakedOperations.RemoveAll(Function(o) o.InWorkingImage)
             End If
             Return adj
         End Function

@@ -301,6 +301,12 @@ Namespace Services
         <JsonIgnore>
         Public Property MissingInPixels As Boolean = False
 
+        ''' <summary>Nur in der laufenden Sitzung: den Vorgang hat der Nutzer selbst ausgefuehrt, er
+        ''' steckt im Arbeitsbild, auch wenn daneben noch Vertagtes offen ist. Ein Projekt traegt das
+        ''' Arbeitsbild mit und fuehrt ihn dann nicht als offen; ein Rezept neben dem Bild schon.</summary>
+        <JsonIgnore>
+        Public Property InWorkingImage As Boolean = False
+
         ''' <summary>Felder einer neueren Fassung (siehe <see cref="RecipeUnknownFields"/>).</summary>
         <JsonExtensionData>
         Public Property UnknownFields As Dictionary(Of String, System.Text.Json.JsonElement)
@@ -308,7 +314,7 @@ Namespace Services
         Public Function Clone() As BakedOperation
             Return New BakedOperation With {
                 .Kind = Kind, .DenoiseModel = DenoiseModel, .DenoiseStrength = DenoiseStrength,
-                .UpscaleModel = UpscaleModel, .MissingInPixels = MissingInPixels,
+                .UpscaleModel = UpscaleModel, .MissingInPixels = MissingInPixels, .InWorkingImage = InWorkingImage,
                 .Mask = If(Mask Is Nothing, Nothing, Mask.Clone()),
                 .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }
