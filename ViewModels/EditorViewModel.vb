@@ -36886,7 +36886,13 @@ Namespace ViewModels
                     frame = RawDecodeService.ShownFrameInReferenceArea(RenderSourcePath, _rawSensorEdgeCrop, _rawCameraAspectCrop)
                 End If
                 Dim before = ImageProcessor.ComputeGeometryOutputSize(GetBaseWidth(), GetBaseHeight(), merged)
-                merged.GeometryOperations.AddRange(XmpPresetService.CropSteps(extras, frame, before.Width, before.Height))
+                ' Und sie zaehlen im ungedrehten Sensorbild: bei einer RAW wandern sie mit der Drehung
+                ' der Kamera und der eigenen. Fuer andere Dateien ist die Lesart nicht belegt.
+                merged.GeometryOperations.AddRange(
+                    If(RawPreviewService.IsSupportedRaw(RenderSourcePath),
+                       XmpPresetService.CropStepsForRaw(extras, XmpRetouchService.FrameOf(RenderSourcePath).Flip, frame,
+                                                        merged.GeometryOperations, before.Width, before.Height),
+                       XmpPresetService.CropSteps(extras, frame, before.Width, before.Height)))
                 changed = True
             End If
             If changed Then ApplyAdjustments(merged, scheduleRender:=False)

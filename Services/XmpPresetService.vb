@@ -225,6 +225,15 @@ Namespace Services
                 .HasCrop = True, .HasCropLeft = True, .HasCropTop = True, .HasCropRight = True, .HasCropBottom = True}
             If Not crop.HasRotatedCrop Then
                 Dim g = crop.Geometry
+                ' Welche Kanten die Quelle nennt, wandert mit ihnen.
+                Dim namedColumns = If(mirrorColumns, (First:=crop.HasCropRight, Last:=crop.HasCropLeft),
+                                                     (First:=crop.HasCropLeft, Last:=crop.HasCropRight))
+                Dim namedRows = If(mirrorRows, (First:=crop.HasCropBottom, Last:=crop.HasCropTop),
+                                               (First:=crop.HasCropTop, Last:=crop.HasCropBottom))
+                result.HasCropLeft = If(swapAxes, namedRows.First, namedColumns.First)
+                result.HasCropTop = If(swapAxes, namedColumns.First, namedRows.First)
+                result.HasCropRight = If(swapAxes, namedRows.Last, namedColumns.Last)
+                result.HasCropBottom = If(swapAxes, namedColumns.Last, namedRows.Last)
                 Dim columns = If(mirrorColumns, (First:=g.CropRightPercent, Last:=g.CropLeftPercent),
                                                 (First:=g.CropLeftPercent, Last:=g.CropRightPercent))
                 Dim rows = If(mirrorRows, (First:=g.CropBottomPercent, Last:=g.CropTopPercent),
@@ -270,6 +279,63 @@ Namespace Services
             result.CropCornerRight = centerX + halfX
             result.CropCornerBottom = centerY + halfY
             Return result
+        End Function
+
+        ''' <summary>Der Zuschnitt eines Presets fuer eine RAW, die im Editor steht, als Schritte HINTER
+        ''' ihren vorhandenen Schritten <paramref name="existing"/>. Die Felder zaehlen auch hier im
+        ''' ungedrehten Sensorbild (<see cref="OrientCrop"/>). Gedreht hat es die Kamera und dazu jede
+        ''' Vierteldrehung und Spiegelung der vorhandenen Schritte: das Referenzprogramm schneidet
+        ''' dasselbe Stueck aus, wie auch immer das Foto danach gedreht ist (gemessen). Steht das Bild
+        ''' am Ende ungedreht da, bleibt es bei den Feldern, wie sie sind.
+        '''
+        ''' Ein vorhandener Zuschnitt oder eine Begradigung bleibt; der neue zaehlt auf dem Bild danach.</summary>
+        ''' <param name="flip">LibRaws flip der Datei.</param>
+        ''' <param name="frame">Lage in der Bezugsflaeche, wie der Decode das Bild ausgibt.</param>
+        ''' <param name="imageWidth">Masse des Bildes nach den vorhandenen Schritten.</param>
+        Public Shared Function CropStepsForRaw(extras As ImportExtras, flip As Integer,
+                                               frame As (Left As Double, Top As Double, Right As Double, Bottom As Double)?,
+                                               existing As IEnumerable(Of GeometryOperation),
+                                               imageWidth As Integer, imageHeight As Integer) As List(Of GeometryOperation)
+            Dim turn = TurnOfSteps(existing)
+            Dim total = CombineFlips(If(flip >= 0 AndAlso flip <= 7, flip, 0), turn)
+            Dim shown = frame
+            If frame.HasValue AndAlso turn <> 0 Then
+                Dim f = frame.Value
+                If (turn And 1) <> 0 Then f = (1 - f.Right, f.Top, 1 - f.Left, f.Bottom)
+                If (turn And 2) <> 0 Then f = (f.Left, 1 - f.Bottom, f.Right, 1 - f.Top)
+                If (turn And 4) <> 0 Then f = (f.Top, f.Left, f.Bottom, f.Right)
+                shown = f
+            End If
+            If total = 0 Then Return CropSteps(extras, shown, imageWidth, imageHeight)
+            Dim referenceWidth = CDbl(imageWidth), referenceHeight = CDbl(imageHeight)
+            If shown.HasValue Then
+                referenceWidth /= shown.Value.Right - shown.Value.Left
+                referenceHeight /= shown.Value.Bottom - shown.Value.Top
+            End If
+            Return CropSteps(OrientCrop(extras, total, referenceWidth, referenceHeight), shown, imageWidth, imageHeight)
+        End Function
+
+        ''' <summary>Die Vierteldrehungen und Spiegelungen aller Schritte zusammen, in der Zaehlung von
+        ''' LibRaws flip (<see cref="OrientCrop"/>).</summary>
+        Private Shared Function TurnOfSteps(steps As IEnumerable(Of GeometryOperation)) As Integer
+            Dim total = 0
+            If steps Is Nothing Then Return total
+            For Each item In steps
+                If item?.Adjustments Is Nothing OrElse Not String.Equals(If(item.Kind, "").Trim(), "transform", StringComparison.OrdinalIgnoreCase) Then Continue For
+                ' Je Schritt erst die Drehung im Uhrzeigersinn, dann die Spiegelung.
+                total = CombineFlips(total, {0, 6, 3, 5}(ImageOrientationService.NormalizeQuarterTurn(item.Adjustments.RotationDegrees) \ 90))
+                If item.Adjustments.FlipHorizontal Then total = CombineFlips(total, 1)
+                If item.Adjustments.FlipVertical Then total = CombineFlips(total, 2)
+            Next
+            Return total
+        End Function
+
+        ''' <summary>Zwei Lagen hintereinander als eine. Jede spiegelt erst und tauscht dann die
+        ''' Achsen; nach einem Tausch trifft die Spiegelung der zweiten also die jeweils andere Achse.</summary>
+        Private Shared Function CombineFlips(first As Integer, second As Integer) As Integer
+            Dim mirrors = second And 3
+            If (first And 4) <> 0 Then mirrors = ((mirrors And 1) << 1) Or (mirrors >> 1)
+            Return first Xor mirrors Xor (second And 4)
         End Function
 
         ''' <summary>Liest die importierbaren Zusatzteile. Adobe speichert in XMP normalerweise

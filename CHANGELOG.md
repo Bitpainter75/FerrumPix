@@ -32,6 +32,9 @@
   already affected are corrected the next time FerrumPix writes such details into them, if the pictures can be found
   beyond doubt.
 
+- **The crop of an XMP preset fits photos taken in portrait format.** With *Crop* switched on, a RAW file taken in
+  portrait format, or turned or mirrored in the editor, got a different part of the picture than intended.
+
 ## 1.0.8
 
 ### Changes
