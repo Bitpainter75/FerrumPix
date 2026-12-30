@@ -3151,7 +3151,8 @@ Namespace Services
         ''' Drei Bedingungen, alle nötig: nur für RAW/PSD (eine XMP neben einem JPG wird bewusst nicht
         ''' übernommen: das wäre eine sichtbare Änderung an vielen Bildern auf einmal), nur wenn noch
         ''' keine .fpxmp existiert (ein eigenes Rezept wird NIE überschrieben),
-        ''' und nur wenn die Sidecar wirklich Reglerwerte, Retusche, Masken oder einen Zuschnitt trägt. Letzteres ist wichtig: die allermeisten
+        ''' und nur wenn die Sidecar wirklich Reglerwerte, Retusche, Masken, einen Zuschnitt oder eine
+        ''' andere Lage als die Datei trägt. Letzteres ist wichtig: die allermeisten
         ''' XMP-Beistelldateien enthalten nur Katalogdaten, und eine neutrale .fpxmp neben jedes Foto zu
         ''' legen wäre eine Dateiflut ohne jeden Inhalt.</summary>
         Public Shared Function TryImportFromXmpSidecar(rawPath As String) As Boolean
@@ -3174,16 +3175,30 @@ Namespace Services
                 If look Is Nothing Then Return False
                 ' Und der Zuschnitt, wenn er dem unbearbeiteten Bild etwas nimmt.
                 Dim crop = XmpPresetService.LoadPhotoCrop(xmpText)
-                If spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look) AndAlso Not ForeignCropIsEdit(rawPath, crop) Then Return False
+                ' Nennt die Beistelldatei die Lage, gilt sie auch fuer die Drehung, wie fuer alles andere.
+                ' Nur RAW: neben eine PSD legt das Referenzprogramm keine Beistelldatei.
+                Dim orientation = If(RawPreviewService.IsSupportedRaw(VariantKey.FileOf(rawPath)), XmpPresetService.LoadPhotoOrientation(xmpText), 0)
+                If spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look) AndAlso Not ForeignCropIsEdit(rawPath, crop) Then
+                    ' Gedreht und sonst nichts: ein Rezept aus den Startwerten der Datei, wie beim Drehen
+                    ' im Betrachter. Haelt der Katalog mehr bereit, kommt es von dort samt seiner Drehung;
+                    ' die neue .fpxmp sperrte es sonst fuer immer aus.
+                    Dim turnOnly = ForeignTurn(rawPath, orientation)
+                    If turnOnly Is Nothing OrElse ForeignCatalogHoldsMore(rawPath) Then Return False
+                    Dim turned = StartValuesFor(rawPath)
+                    turned.ForeignMasksSkipped = look.ForeignMasksSkipped
+                    turned.GeometryOperations.Add(turnOnly)
+                    Return TryWrite(rawPath, turned, requireAbsent:=True, edited:=True)
+                End If
                 ApplyImportedRecipeStart(look, rawPath, xmpText)
                 look.GeometryOperations.AddRange(ForeignCropSteps(rawPath, crop, look))
-                ' Eine Drehung im Referenzprogramm steht nur in dessen Katalog, nicht in den Reglern der
-                ' Beistelldatei. Sie muss hier mit: mit der neuen .fpxmp ist der Weg ueber den Katalog zu.
-                Dim turn = ForeignCatalogTurn(rawPath, ForeignCatalogService.Lookup(rawPath))
+                ' Ohne die Angabe hier wird der Katalog gefragt: mit der neuen .fpxmp ist der Weg ueber
+                ' ihn zu. Immer nur eine der beiden Quellen, nie die Drehung doppelt.
+                If orientation = 0 Then orientation = If(ForeignCatalogService.Lookup(rawPath)?.Orientation, 0)
+                Dim turn = ForeignTurn(rawPath, orientation)
                 If turn IsNot Nothing Then look.GeometryOperations.Add(turn)
                 ' Nur anlegen, wenn noch immer keine .fpxmp da ist: zwischen der Pruefung oben und
                 ' hier kann eine entstanden sein, und ein eigenes Rezept wird NIE ueberschrieben.
-                ' Bearbeitet: die Uebernahme laeuft nur, wenn die fremde Datei Regler setzt.
+                ' Bearbeitet: die Uebernahme laeuft nur, wenn die fremde Datei eine Bearbeitung traegt.
                 Return TryWrite(rawPath, look, requireAbsent:=True, edited:=True)
             Catch
                 Return False
@@ -3193,7 +3208,7 @@ Namespace Services
         ''' <summary>Dasselbe fuer die Entwicklung aus einem Katalog des Referenzprogramms (ForeignCatalogService):
         ''' EINMALIG in eine neue .fpxmp, nur fuer RAW und PSD ohne eigene, und nur fuer ein Foto, das
         ''' das Referenzprogramm selbst als bearbeitet fuehrt oder das dort gedreht, gespiegelt
-        ''' (<see cref="ForeignCatalogTurn"/>) oder zugeschnitten wurde (<see cref="ForeignCropSteps"/>);
+        ''' (<see cref="ForeignTurn"/>) oder zugeschnitten wurde (<see cref="ForeignCropSteps"/>);
         ''' ohne Bearbeitung mit den Startwerten der Datei, wie beim Drehen im Betrachter. Ohne die letzte Bedingung bekaeme jedes Foto des
         ''' Katalogs eine .fpxmp, denn auch eine unbearbeitete Entwicklung traegt dort Werte (die
         ''' Vorgaben fuer Schaerfe und Rauschminderung). Die Lua-Tabelle wird vorher in ein XMP mit
@@ -3215,7 +3230,7 @@ Namespace Services
                     Return False
                 End If
                 Dim crop = XmpPresetService.LoadPhotoCrop(xmp)
-                Dim turn = ForeignCatalogTurn(rawPath, entry)
+                Dim turn = ForeignTurn(rawPath, entry.Orientation)
                 Dim look = If(entry.Edited, ForeignCatalogDevelopment(rawPath, xmp), Nothing)
                 If look Is Nothing Then
                     If Not ForeignCropIsEdit(rawPath, crop) Then crop = Nothing
@@ -3267,7 +3282,7 @@ Namespace Services
         '''
         ''' DIE REIHENFOLGE: die Felder zaehlen im ungedrehten Sensorbild. Die Drehung der Kamera steckt
         ''' schon in unserem Bild, sie wird hier eingerechnet (XmpPresetService.OrientCrop); eine Drehung
-        ''' aus dem Katalog (<see cref="ForeignCatalogTurn"/>) kommt als eigener Schritt DANACH. Retusche
+        ''' im Referenzprogramm (<see cref="ForeignTurn"/>) kommt als eigener Schritt DANACH. Retusche
         ''' und Masken liegen im Quellraum vor aller Geometrie und merken von beidem nichts.
         '''
         ''' Kein Decode: Masse und Lage liest open_file, und nur bei einem Foto mit Zuschnitt.</summary>
@@ -3307,40 +3322,51 @@ Namespace Services
         End Function
 
         ''' <summary>Die Vierteldrehung und Spiegelung, die ein Foto im Referenzprogramm bekommen hat, als
-        ''' Geometrieschritt; Nothing ohne eine. Der Katalog nennt die ENDGUELTIGE Lage, unser Bild steht
+        ''' Geometrieschritt; Nothing ohne eine. <paramref name="orientation"/> ist die ENDGUELTIGE Lage aus
+        ''' Katalog oder Beistelldatei (EXIF, 0 ohne Angabe), unser Bild steht
         ''' schon in der Lage der Datei: uebernommen wird nur der Unterschied, sonst zaehlte die Drehung
         ''' der Kamera doppelt. Retusche und Masken liegen im Quellraum und wandern mit dem Schritt mit.
         '''
-        ''' Gefragt wird das EXIF der Datei, und nur wenn der Katalog davon abweicht, auch LibRaw. Stimmt
-        ''' eine der beiden Angaben mit dem Katalog ueberein, wurde nicht gedreht. Widersprechen sie
+        ''' Gefragt wird das EXIF der Datei, und nur wenn die Quelle davon abweicht, auch LibRaw. Stimmt
+        ''' eine der beiden Angaben mit ihr ueberein, wurde nicht gedreht. Widersprechen sie
         ''' einander, ist unklar, von wo aus gedreht wurde; dann bleibt das Foto, wie es ist.</summary>
-        Private Shared Function ForeignCatalogTurn(rawPath As String, entry As ForeignCatalogService.CatalogEntry) As GeometryOperation
-            If entry Is Nothing OrElse entry.Orientation = 0 Then Return Nothing
+        Private Shared Function ForeignTurn(rawPath As String, orientation As Integer) As GeometryOperation
+            If orientation = 0 Then Return Nothing
             Dim file = VariantKey.FileOf(rawPath)
             Dim current = ImageOrientationService.ReadExifOrientation(file)
-            If current = entry.Orientation Then Return Nothing
+            If current = orientation Then Return Nothing
             If RawPreviewService.IsSupportedRaw(file) Then
                 Dim facts = RawDecodeService.ReadFileMetadata(file)
                 If facts Is Nothing OrElse facts.Flip < 0 OrElse facts.Flip > 7 Then Return Nothing
                 ' LibRaws flip als EXIF-Wert: Bit 1 spiegelt die Spalten, Bit 2 die Zeilen, Bit 4
                 ' tauscht die Achsen.
                 Dim decoded = {1, 2, 4, 3, 5, 8, 6, 7}(facts.Flip)
-                If decoded = entry.Orientation Then Return Nothing
+                If decoded = orientation Then Return Nothing
                 If current = 0 Then current = decoded
                 If current <> decoded Then
-                    DiagnosticLogService.LogAlways("ForeignCatalog",
-                        $"Lage unklar (EXIF {current}, Decode {decoded}, Katalog {entry.Orientation}), Drehung nicht uebernommen: {Path.GetFileName(file)}")
+                    DiagnosticLogService.LogAlways("ForeignTurn",
+                        $"Lage unklar (EXIF {current}, Decode {decoded}, Quelle {orientation}), Drehung nicht uebernommen: {Path.GetFileName(file)}")
                     Return Nothing
                 End If
             ElseIf current = 0 Then
                 ' Ohne Angabe steht das Bild so, wie es gespeichert ist.
                 current = 1
             End If
-            Dim turn = ForeignCatalogService.TurnBetween(current, entry.Orientation)
+            Dim turn = ForeignCatalogService.TurnBetween(current, orientation)
             If turn.Degrees = 0 AndAlso Not turn.Mirrored Then Return Nothing
             Return New GeometryOperation With {
                 .Kind = "transform",
                 .Adjustments = New ImageAdjustments With {.RotationDegrees = turn.Degrees, .FlipHorizontal = turn.Mirrored}}
+        End Function
+
+        ''' <summary>Traegt der Katalog fuer dieses Foto eine Entwicklung oder einen Zuschnitt? Auch dann,
+        ''' wenn er sich gerade nicht lesen laesst und es offen ist.</summary>
+        Private Shared Function ForeignCatalogHoldsMore(rawPath As String) As Boolean
+            Dim entry = ForeignCatalogService.Lookup(rawPath)
+            If entry Is Nothing Then Return False
+            If entry.Edited Then Return True
+            Dim crop = ""
+            Return Not ForeignCatalogService.TryReadCropOfUnedited(entry, crop) OrElse crop.Length > 0
         End Function
 
         ''' <summary>Wie viele Masken der fremden Entwicklung dieser Datei nicht ankamen, fuer die

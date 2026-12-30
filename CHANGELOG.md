@@ -18,9 +18,10 @@
   remove everything from the file, because their video or HDR data would be lost. A message now tells you how many were
   skipped and that their metadata, including the location, is still in the file.
 
-- **The crop from Lightroom comes along.** When FerrumPix takes over the edit of a RAW or PSD file from a Lightroom
-  sidecar file or catalog, it now includes the crop and its angle, also for photos that were only cropped there. Edits
-  you already have in FerrumPix stay as they are.
+- **The crop and rotation from Lightroom come along.** When FerrumPix takes over the edit of a RAW or PSD file from a
+  Lightroom sidecar file or catalog, it now includes the crop and its angle, also for photos that were only cropped
+  there. For RAW files, a photo turned or mirrored in Lightroom arrives that way from the sidecar file too, not only
+  from the catalog. Edits you already have in FerrumPix stay as they are.
 
 - **Drop a file on the viewer to open it.** Drag a picture, RAW file or video from your file manager onto the viewer, and
   FerrumPix shows it and switches to its folder. Nothing is copied or moved.

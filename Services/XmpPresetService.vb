@@ -203,10 +203,34 @@ Namespace Services
             Return crop
         End Function
 
+        ''' <summary>Die ENDGUELTIGE Lage (EXIF, 1 bis 8), die eine Beistelldatei des Referenzprogramms
+        ''' ihrem Foto gibt, oder 0. Dass sie die endgueltige ist und nicht die der Kamera, ist gemessen.
+        '''
+        ''' Das Feld schreiben auch andere Programme, als Abschrift der Kameralage oder mit eigener
+        ''' Bedeutung. Es zaehlt deshalb nur, wenn die Datei vom Baukasten des Referenzprogramms
+        ''' geschrieben ist (x:xmptk; wer sie mit einem anderen neu schreibt, traegt dort seinen ein) und
+        ''' eine Entwicklung mit Fassung und Prozessversion traegt, beides in der Attributform, die auch
+        ''' der Reglerleser versteht. Nennt sie zwei verschiedene Lagen, zaehlt keine.</summary>
+        Public Shared Function LoadPhotoOrientation(xmpText As String) As Integer
+            If String.IsNullOrWhiteSpace(xmpText) Then Return 0
+            If Not Regex.IsMatch(xmpText, "<x:xmpmeta\s[^>]*x:xmptk\s*=\s*[""']Adobe XMP Core\b") Then Return 0
+            Dim text = StripNestedCrsBlocks(xmpText)
+            Dim values = ParseXmpValues(text)
+            If GetXmpString(values, "Version").Length = 0 OrElse GetXmpString(values, "ProcessVersion").Length = 0 Then Return 0
+            If GetXmpString(values, "HasSettings").Length > 0 AndAlso Not IsXmpTrue(values, "HasSettings") Then Return 0
+            ' Die Beschreibung einer Vorlage ist kein Foto.
+            If values.ContainsKey("PresetType") Then Return 0
+            Dim named = Regex.Matches(text, "\stiff:Orientation\s*=\s*""(?<value>[^""]*)""").
+                Select(Function(m) m.Groups("value").Value.Trim()).Distinct().ToList()
+            Dim result As Integer
+            If named.Count <> 1 OrElse Not Integer.TryParse(named(0), NumberStyles.None, CultureInfo.InvariantCulture, result) Then Return 0
+            Return If(result >= 1 AndAlso result <= 8, result, 0)
+        End Function
+
         ''' <summary>Legt den Zuschnitt eines Fotos aus dem UNGEDREHTEN Sensorbild in das Bild, wie es
         ''' der Decode ausgibt. Kanten und Winkel zaehlen im Sensorbild, vor der Drehung, die die
         ''' Kamera vermerkt hat, wie Retusche und Masken (XmpRetouchService). Gegen das
-        ''' Referenzprogramm gemessen an sieben der acht Lagen, auch den gespiegelten.
+        ''' Referenzprogramm gemessen an allen acht Lagen.
         '''
         ''' Eine Vierteldrehung laesst den Winkel, wie er ist, eine Spiegelung kehrt ihn um. Die erste
         ''' Ecke ist danach eine andere: die, die im gezeigten Bild links oben liegt. Nothing bei einem
