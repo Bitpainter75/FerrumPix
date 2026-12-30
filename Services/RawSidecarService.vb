@@ -3151,7 +3151,7 @@ Namespace Services
         ''' Drei Bedingungen, alle nötig: nur für RAW/PSD (eine XMP neben einem JPG wird bewusst nicht
         ''' übernommen: das wäre eine sichtbare Änderung an vielen Bildern auf einmal), nur wenn noch
         ''' keine .fpxmp existiert (ein eigenes Rezept wird NIE überschrieben),
-        ''' und nur wenn die Sidecar wirklich Reglerwerte trägt. Letzteres ist wichtig: die allermeisten
+        ''' und nur wenn die Sidecar wirklich Reglerwerte, Retusche, Masken oder einen Zuschnitt trägt. Letzteres ist wichtig: die allermeisten
         ''' XMP-Beistelldateien enthalten nur Katalogdaten, und eine neutrale .fpxmp neben jedes Foto zu
         ''' legen wäre eine Dateiflut ohne jeden Inhalt.</summary>
         Public Shared Function TryImportFromXmpSidecar(rawPath As String) As Boolean
@@ -3171,8 +3171,12 @@ Namespace Services
                 Dim spots = If(look Is Nothing, 0, XmpRetouchService.AddToRecipe(look, xmpText, rawPath))
                 ' Ebenso die Masken: ein Verlauf allein ist eine Bearbeitung.
                 Dim masks = If(look Is Nothing, 0, XmpMaskService.AddToRecipe(look, xmpText, rawPath))
-                If look Is Nothing OrElse (spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look)) Then Return False
+                If look Is Nothing Then Return False
+                ' Und der Zuschnitt, wenn er dem unbearbeiteten Bild etwas nimmt.
+                Dim crop = XmpPresetService.LoadPhotoCrop(xmpText)
+                If spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look) AndAlso Not ForeignCropIsEdit(rawPath, crop) Then Return False
                 ApplyImportedRecipeStart(look, rawPath, xmpText)
+                look.GeometryOperations.AddRange(ForeignCropSteps(rawPath, crop, look))
                 ' Eine Drehung im Referenzprogramm steht nur in dessen Katalog, nicht in den Reglern der
                 ' Beistelldatei. Sie muss hier mit: mit der neuen .fpxmp ist der Weg ueber den Katalog zu.
                 Dim turn = ForeignCatalogTurn(rawPath, ForeignCatalogService.Lookup(rawPath))
@@ -3188,9 +3192,9 @@ Namespace Services
 
         ''' <summary>Dasselbe fuer die Entwicklung aus einem Katalog des Referenzprogramms (ForeignCatalogService):
         ''' EINMALIG in eine neue .fpxmp, nur fuer RAW und PSD ohne eigene, und nur fuer ein Foto, das
-        ''' das Referenzprogramm selbst als bearbeitet fuehrt oder das dort gedreht oder gespiegelt wurde
-        ''' (<see cref="ForeignCatalogTurn"/>; ohne Bearbeitung mit den Startwerten der Datei, wie beim
-        ''' Drehen im Betrachter). Ohne die letzte Bedingung bekaeme jedes Foto des
+        ''' das Referenzprogramm selbst als bearbeitet fuehrt oder das dort gedreht, gespiegelt
+        ''' (<see cref="ForeignCatalogTurn"/>) oder zugeschnitten wurde (<see cref="ForeignCropSteps"/>);
+        ''' ohne Bearbeitung mit den Startwerten der Datei, wie beim Drehen im Betrachter. Ohne die letzte Bedingung bekaeme jedes Foto des
         ''' Katalogs eine .fpxmp, denn auch eine unbearbeitete Entwicklung traegt dort Werte (die
         ''' Vorgaben fuer Schaerfe und Rauschminderung). Die Lua-Tabelle wird vorher in ein XMP mit
         ''' denselben Schluesseln gebracht, uebersetzt wird sie dann vom selben Leser wie eine
@@ -3201,19 +3205,30 @@ Namespace Services
             Try
                 Dim entry = ForeignCatalogService.Lookup(rawPath)
                 If entry Is Nothing Then Return False
-                Dim xmp = If(entry.Edited, ForeignCatalogService.DevelopAsXmp(entry), "")
-                ' Bearbeitet, aber gerade nicht zu lesen (Katalog offen, Speicher weg): dann auch die
-                ' Drehung nicht. Sie legte die .fpxmp an, und die Entwicklung kaeme nie mehr.
-                If entry.Edited AndAlso String.IsNullOrEmpty(xmp) Then Return False
+                Dim xmp = ""
+                ' Gerade nicht zu lesen (Katalog offen, Speicher weg): dann auch die Drehung nicht. Sie
+                ' legte die .fpxmp an, und Entwicklung oder Zuschnitt kaemen nie mehr.
+                If entry.Edited Then
+                    xmp = ForeignCatalogService.DevelopAsXmp(entry)
+                    If String.IsNullOrEmpty(xmp) Then Return False
+                ElseIf Not ForeignCatalogService.TryReadCropOfUnedited(entry, xmp) Then
+                    Return False
+                End If
+                Dim crop = XmpPresetService.LoadPhotoCrop(xmp)
                 Dim turn = ForeignCatalogTurn(rawPath, entry)
                 Dim look = If(entry.Edited, ForeignCatalogDevelopment(rawPath, xmp), Nothing)
                 If look Is Nothing Then
-                    If turn Is Nothing Then Return False
+                    If Not ForeignCropIsEdit(rawPath, crop) Then crop = Nothing
+                    If turn Is Nothing AndAlso crop Is Nothing Then Return False
                     look = StartValuesFor(rawPath)
+                    ' Ein Zuschnitt kann ueber das Seitenverhaeltnis der Kamera hinausreichen, das dort
+                    ' nur ein vorbelegter Zuschnitt ist. Er ersetzt es deshalb.
+                    If crop IsNot Nothing Then look.RawCameraAspectCrop = False
                     ' Trug die Entwicklung nur Masken ohne Gegenstueck, nennt das Rezept ihre Zahl:
                     ' mit der .fpxmp wird der Katalog danach nicht mehr gefragt (ForeignMasksLeftOut).
-                    If xmp.Length > 0 Then look.ForeignMasksSkipped = XmpMaskService.Parse(xmp).Skipped
+                    If entry.Edited Then look.ForeignMasksSkipped = XmpMaskService.Parse(xmp).Skipped
                 End If
+                look.GeometryOperations.AddRange(ForeignCropSteps(rawPath, crop, look))
                 If turn IsNot Nothing Then look.GeometryOperations.Add(turn)
                 Return TryWrite(rawPath, look, requireAbsent:=True, edited:=True)
             Catch ex As Exception
@@ -3232,6 +3247,63 @@ Namespace Services
             If spots = 0 AndAlso masks = 0 AndAlso Not HasAnyAdjustment(look) Then Return Nothing
             ApplyImportedRecipeStart(look, rawPath, xmp)
             Return look
+        End Function
+
+        ''' So viel Prozent der Bildkante darf ein Zuschnitt wegnehmen und gilt noch als keiner. Der
+        ''' vorbelegte Zuschnitt des Kameraformats trifft unser Bild nur auf wenige Zeilen genau.
+        Private Const ForeignCropTolerancePercent As Single = 0.5F
+
+        ''' <summary>Ist der Zuschnitt fuer sich eine Bearbeitung, nimmt er also dem UNBEARBEITETEN Bild
+        ''' etwas? Das steht im Seitenverhaeltnis der Kamera; deren vorbelegter Zuschnitt nimmt ihm
+        ''' nichts und legt kein Rezept an.</summary>
+        Private Shared Function ForeignCropIsEdit(rawPath As String, crop As XmpPresetService.ImportExtras) As Boolean
+            If crop Is Nothing Then Return False
+            Return ForeignCropSteps(rawPath, crop, New ImageAdjustments With {.RawSensorEdgeCrop = True, .RawCameraAspectCrop = True}).Count > 0
+        End Function
+
+        ''' <summary>Der Zuschnitt samt Winkel aus den fremden Einstellungen eines Fotos als
+        ''' Geometrieschritte des Rezepts <paramref name="look"/>; leer ohne einen, wenn er dessen Bild
+        ''' nichts nimmt oder die Masse der Datei nicht zu lesen sind.
+        '''
+        ''' DIE REIHENFOLGE: die Felder zaehlen im ungedrehten Sensorbild. Die Drehung der Kamera steckt
+        ''' schon in unserem Bild, sie wird hier eingerechnet (XmpPresetService.OrientCrop); eine Drehung
+        ''' aus dem Katalog (<see cref="ForeignCatalogTurn"/>) kommt als eigener Schritt DANACH. Retusche
+        ''' und Masken liegen im Quellraum vor aller Geometrie und merken von beidem nichts.
+        '''
+        ''' Kein Decode: Masse und Lage liest open_file, und nur bei einem Foto mit Zuschnitt.</summary>
+        Private Shared Function ForeignCropSteps(rawPath As String, crop As XmpPresetService.ImportExtras, look As ImageAdjustments) As List(Of GeometryOperation)
+            Dim none As New List(Of GeometryOperation)()
+            If crop Is Nothing Then Return none
+            Dim file = VariantKey.FileOf(rawPath)
+            Dim source = XmpRetouchService.FrameOf(file)
+            If source.Width < 2 OrElse source.Height < 2 Then
+                DiagnosticLogService.LogAlways("XmpCrop", $"keine Bildmasse, Zuschnitt nicht uebernommen: {Path.GetFileName(file)}")
+                Return none
+            End If
+            Dim width = source.Width, height = source.Height
+            Dim frame As (Left As Double, Top As Double, Right As Double, Bottom As Double)? = Nothing
+            If RawPreviewService.IsSupportedRaw(file) Then
+                Dim edge = RawDecodeService.SensorEdgeCropFor(file, ImageProcessor.LensChoiceFrom(look))
+                If edge.HasValue Then
+                    width -= edge.Value.Left + edge.Value.Right
+                    height -= edge.Value.Top + edge.Value.Bottom
+                End If
+                frame = RawDecodeService.ShownFrameInReferenceArea(file, look.RawSensorEdgeCrop, look.RawCameraAspectCrop)
+            End If
+            Dim referenceWidth = CDbl(width), referenceHeight = CDbl(height)
+            If frame.HasValue Then
+                referenceWidth /= frame.Value.Right - frame.Value.Left
+                referenceHeight /= frame.Value.Bottom - frame.Value.Top
+            End If
+            Dim oriented = XmpPresetService.OrientCrop(crop, source.Flip, referenceWidth, referenceHeight)
+            If oriented Is Nothing Then Return none
+            Dim steps = XmpPresetService.CropSteps(oriented, frame, width, height)
+            ' Zwei Schritte heisst Zuschnitt mit Winkel: der ist immer eine Bearbeitung.
+            If steps.Count > 1 Then Return steps
+            Dim edges = steps(0).Adjustments
+            If edges.CropLeftPercent <= ForeignCropTolerancePercent AndAlso edges.CropTopPercent <= ForeignCropTolerancePercent AndAlso
+               edges.CropRightPercent <= ForeignCropTolerancePercent AndAlso edges.CropBottomPercent <= ForeignCropTolerancePercent Then Return none
+            Return steps
         End Function
 
         ''' <summary>Die Vierteldrehung und Spiegelung, die ein Foto im Referenzprogramm bekommen hat, als

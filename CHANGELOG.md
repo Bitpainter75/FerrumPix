@@ -10,6 +10,10 @@
   JPEG in the Ultra HDR format. The edit goes beside the picture, as with motion photos. Exports are ordinary JPEGs as
   before.
 
+- **The crop from Lightroom comes along.** When FerrumPix takes over the edit of a RAW or PSD file from a Lightroom
+  sidecar file or catalog, it now includes the crop and its angle, also for photos that were only cropped there. Edits
+  you already have in FerrumPix stay as they are.
+
 ### Fixes
 
 - **Previews and HDR data inside a JPEG stay easy to find for other programs.** After a rating, keywords, a title or a

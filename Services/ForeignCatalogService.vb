@@ -76,6 +76,13 @@ Namespace Services
             ''' Katalogs gilt.</summary>
             Friend Imported As ImportedMetadata
             Friend ImportedRead As Boolean
+            ''' <summary>Ein unbearbeitetes Foto, dessen Einstellungen schon gelesen sind und keinen
+            ''' Zuschnitt tragen (<see cref="TryReadCropOfUnedited"/>); gilt wie oben.</summary>
+            Friend KnownWithoutCrop As Boolean
+            ''' <summary>Die Zeile der Entwicklung in Adobe_imageDevelopSettings, 0 wenn unbekannt.
+            ''' Seit der Zuschnitt auch bei unbearbeiteten Fotos zaehlt, wird sie fuer jedes gelesen;
+            ''' ueber die Spalte image kostet das ohne Index je Foto einen Gang durch die Tabelle.</summary>
+            Friend DevelopRow As Long
         End Class
 
         ''' <summary>Was aus dem Katalog des Referenzprogramms an die Datei uebernommen wird: Copyright,
@@ -242,24 +249,97 @@ Namespace Services
         ''' <summary>Die Entwicklung eines Fotos als XMP-Text mit crs:-Schluesseln, in der Form, die
         ''' XmpPresetService.LoadLookFromText liest; leer, wenn es keine gibt.</summary>
         Public Shared Function DevelopAsXmp(entry As CatalogEntry) As String
-            If entry Is Nothing OrElse Not IsEnabled Then Return ""
+            Dim text = ""
+            If Not TryReadDevelopText(entry, text) OrElse String.IsNullOrWhiteSpace(text) Then Return ""
             Try
-                Dim path = ConfiguredPath
-                If File.Exists(path & ".lock") Then Return ""
-                Dim text As String = Nothing
-                Using conn = Open(path)
-                    Using cmd = conn.CreateCommand()
-                        cmd.CommandText = "SELECT text FROM Adobe_imageDevelopSettings WHERE image = $id"
-                        cmd.Parameters.AddWithValue("$id", entry.Id)
-                        Dim value = cmd.ExecuteScalar()
-                        If value IsNot Nothing AndAlso Not TypeOf value Is DBNull Then text = Convert.ToString(value, CultureInfo.InvariantCulture)
-                    End Using
-                End Using
-                If String.IsNullOrWhiteSpace(text) Then Return ""
                 Return LuaDevelopToXmp(text)
             Catch ex As Exception
                 DiagnosticLogService.LogException("ForeignCatalog.Entwicklung", ex)
                 Return ""
+            End Try
+        End Function
+
+        ''' <summary>Der Zuschnitt eines Fotos, das der Katalog als UNBEARBEITET fuehrt: das Kennzeichen
+        ''' hasDevelopAdjustmentsEx schliesst ihn nicht ein, ein nur zugeschnittenes Foto traegt dort -1.
+        ''' <paramref name="xmp"/> ist dieselbe Form wie bei <see cref="DevelopAsXmp"/>, leer ohne
+        ''' Zuschnitt; die uebrigen Werte darin sind blosse Vorgaben und keine Bearbeitung.</summary>
+        ''' <returns>False, wenn sich der Katalog gerade nicht lesen laesst (offen, Speicher weg): dann
+        ''' ist offen, ob es einen Zuschnitt gibt.</returns>
+        Public Shared Function TryReadCropOfUnedited(entry As CatalogEntry, ByRef xmp As String) As Boolean
+            xmp = ""
+            If entry Is Nothing Then Return False
+            If entry.KnownWithoutCrop Then Return True
+            Dim text = ""
+            If Not TryReadDevelopText(entry, text) Then Return False
+            Try
+                If text.Contains("Crop", StringComparison.Ordinal) Then xmp = LuaDevelopToXmp(text)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("ForeignCatalog.Zuschnitt", ex)
+            End Try
+            Dim crop = XmpPresetService.LoadPhotoCrop(xmp)
+            If crop Is Nothing OrElse IsDefaultCrop(entry, crop) Then
+                xmp = ""
+                entry.KnownWithoutCrop = True
+            End If
+            Return True
+        End Function
+
+        ''' <summary>Ist es der Zuschnitt, den die Kamera mit ihrem Seitenverhaeltnis vorgab? Der Katalog
+        ''' fuehrt ihn je Foto in Adobe_imageProperties.propertiesString (defaultCropLeft, -Top, -Right,
+        ''' -Bottom). Das deckt auch Kameras ab, deren Format wir in der RAW nicht kennen. False ohne
+        ''' die Angabe.</summary>
+        Private Shared Function IsDefaultCrop(entry As CatalogEntry, crop As XmpPresetService.ImportExtras) As Boolean
+            If crop.HasRotatedCrop Then Return False
+            Try
+                Dim properties As String
+                Using conn = Open(ConfiguredPath)
+                    properties = ScalarText(conn, "SELECT propertiesString FROM Adobe_imageProperties WHERE image = $id", entry.Id)
+                End Using
+                Dim edges As New Dictionary(Of String, Double)(StringComparer.Ordinal)
+                For Each m As Match In Regex.Matches(properties, "defaultCrop(?<edge>Left|Top|Right|Bottom)""?\]?\s*=\s*(?<value>[0-9.eE+-]+)")
+                    Dim value As Double
+                    If Double.TryParse(m.Groups("value").Value, NumberStyles.Float, CultureInfo.InvariantCulture, value) Then edges(m.Groups("edge").Value) = value
+                Next
+                If edges.Count < 4 Then Return False
+                ' Prozente in einfacher Genauigkeit: 0,0005 davon sind 0,000005 der Kante.
+                Const Same As Double = 0.0005
+                Return Math.Abs(crop.Geometry.CropLeftPercent - edges("Left") * 100) < Same AndAlso
+                       Math.Abs(crop.Geometry.CropTopPercent - edges("Top") * 100) < Same AndAlso
+                       Math.Abs(crop.Geometry.CropRightPercent - (1 - edges("Right")) * 100) < Same AndAlso
+                       Math.Abs(crop.Geometry.CropBottomPercent - (1 - edges("Bottom")) * 100) < Same
+            Catch ex As Exception
+                DiagnosticLogService.LogException("ForeignCatalog.Zuschnitt", ex)
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Die Lua-Tabelle der Entwicklung eines Fotos, leer ohne eine. False, wenn der
+        ''' Katalog gerade nicht zu lesen ist; eine fehlende Tabelle oder Spalte zaehlt als leer.</summary>
+        Private Shared Function TryReadDevelopText(entry As CatalogEntry, ByRef text As String) As Boolean
+            text = ""
+            If entry Is Nothing OrElse Not IsEnabled Then Return False
+            Try
+                Dim path = ConfiguredPath
+                If File.Exists(path & ".lock") Then Return False
+                Using conn = Open(path)
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "SELECT text FROM Adobe_imageDevelopSettings WHERE image = $id"
+                        cmd.Parameters.AddWithValue("$id", entry.Id)
+                        If entry.DevelopRow <> 0 Then
+                            cmd.CommandText &= " AND rowid = $row"
+                            cmd.Parameters.AddWithValue("$row", entry.DevelopRow)
+                        End If
+                        Dim value = cmd.ExecuteScalar()
+                        If value IsNot Nothing AndAlso Not TypeOf value Is DBNull Then text = Convert.ToString(value, CultureInfo.InvariantCulture)
+                    End Using
+                End Using
+                If text Is Nothing Then text = ""
+                Return True
+            Catch ex As SqliteException When ex.Message.Contains("no such", StringComparison.OrdinalIgnoreCase)
+                Return True
+            Catch ex As Exception
+                DiagnosticLogService.LogException("ForeignCatalog.Entwicklung", ex)
+                Return False
             End Try
         End Function
 
@@ -600,11 +680,12 @@ Namespace Services
             Dim unknown As New HashSet(Of Long)(byId.Keys)
             Try
                 Using cmd = conn.CreateCommand()
-                    cmd.CommandText = "SELECT image, hasDevelopAdjustmentsEx FROM Adobe_imageDevelopSettings"
+                    cmd.CommandText = "SELECT image, hasDevelopAdjustmentsEx, rowid FROM Adobe_imageDevelopSettings"
                     Using reader = cmd.ExecuteReader()
                         While reader.Read()
                             Dim entry As CatalogEntry = Nothing
                             If Not byId.TryGetValue(reader.GetInt64(0), entry) Then Continue While
+                            If entry.DevelopRow = 0 Then entry.DevelopRow = reader.GetInt64(2)
                             Dim flag = NumberAt(reader, 1)
                             If Not flag.HasValue Then Continue While
                             entry.Edited = flag.Value > 0

@@ -42,6 +42,9 @@ Namespace Services
             Public Property CropCornerTop As Double
             Public Property CropCornerRight As Double
             Public Property CropCornerBottom As Double
+            ''' Die Quelle sagt ausdruecklich, dass sie keinen Zuschnitt hat (HasCrop="False"). Zaehlt
+            ''' nur fuer die eigenen Einstellungen eines Fotos (<see cref="LoadPhotoCrop"/>).
+            Public Property CropSwitchedOff As Boolean
             Public Property HasLensCorrection As Boolean
             Public Property HasChromaticAberration As Boolean
             ''' Das Preset schaltet die Profilkorrektur ausdruecklich ab (LensProfileEnable="0").
@@ -132,14 +135,159 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Der Zuschnitt aus <paramref name="extras"/> als Geometrieschritte: ohne Winkel ein
+        ''' crop-Schritt, mit Winkel eine Begradigung auf erweiterter Leinwand und ein crop-Schritt
+        ''' darauf. EINE Rechnung fuer das Preset im Editor und fuer die Uebernahme der eigenen
+        ''' Einstellungen eines Fotos (RawSidecarService). Die Drehung gehoert zum Zuschnitt und nicht
+        ''' zum Ausrichten, weil der Ausschnitt ohne sie ein anderer waere.</summary>
+        ''' <param name="frame">Wo das Bild in der Bezugsflaeche liegt, siehe <see cref="CropInFrame"/>.</param>
+        ''' <param name="imageWidth">Masse des Bildes, auf das die Schritte folgen; nur ein Zuschnitt
+        ''' mit Winkel haengt davon ab.</param>
+        Public Shared Function CropSteps(extras As ImportExtras,
+                                         frame As (Left As Double, Top As Double, Right As Double, Bottom As Double)?,
+                                         imageWidth As Integer, imageHeight As Integer) As List(Of GeometryOperation)
+            Dim steps As New List(Of GeometryOperation)()
+            If extras Is Nothing OrElse Not extras.HasCrop Then Return steps
+            ' NUR die Kanten, die die Quelle wirklich nennt. Ein Preset mit einer einzelnen Kante
+            ' fuehrt die uebrigen drei als 0 - wer sie mit uebernimmt, loescht damit den Zuschnitt,
+            ' den der Nutzer am Bild bereits gesetzt hat.
+            Dim crop As New ImageAdjustments()
+            Dim rotated As RotatedCrop = Nothing
+            If extras.HasRotatedCrop Then
+                Dim corners = CropInFrame(extras.CropCornerLeft, extras.CropCornerTop,
+                                          extras.CropCornerRight, extras.CropCornerBottom, frame)
+                rotated = ResolveRotatedCrop(corners.Left, corners.Top, corners.Right, corners.Bottom,
+                                             extras.CropAngleDegrees, imageWidth, imageHeight)
+            End If
+            If rotated.Valid Then
+                steps.Add(New GeometryOperation With {.Kind = "transform", .Adjustments = New ImageAdjustments With {
+                    .StraightenDegrees = rotated.StraightenDegrees, .StraightenExpandCanvas = True}})
+                crop.CropLeftPercent = rotated.LeftPercent
+                crop.CropTopPercent = rotated.TopPercent
+                crop.CropRightPercent = rotated.RightPercent
+                crop.CropBottomPercent = rotated.BottomPercent
+            ElseIf frame.HasValue Then
+                ' Jede Kante einzeln: eine, die die Quelle nicht nennt, bleibt wie sie ist.
+                Dim edges = CropInFrame(extras.Geometry.CropLeftPercent / 100.0,
+                                        extras.Geometry.CropTopPercent / 100.0,
+                                        1 - extras.Geometry.CropRightPercent / 100.0,
+                                        1 - extras.Geometry.CropBottomPercent / 100.0, frame)
+                If extras.HasCropLeft Then crop.CropLeftPercent = CSng(Math.Clamp(edges.Left * 100, 0, 99))
+                If extras.HasCropTop Then crop.CropTopPercent = CSng(Math.Clamp(edges.Top * 100, 0, 99))
+                If extras.HasCropRight Then crop.CropRightPercent = CSng(Math.Clamp((1 - edges.Right) * 100, 0, 99))
+                If extras.HasCropBottom Then crop.CropBottomPercent = CSng(Math.Clamp((1 - edges.Bottom) * 100, 0, 99))
+            Else
+                If extras.HasCropLeft Then crop.CropLeftPercent = extras.Geometry.CropLeftPercent
+                If extras.HasCropTop Then crop.CropTopPercent = extras.Geometry.CropTopPercent
+                If extras.HasCropRight Then crop.CropRightPercent = extras.Geometry.CropRightPercent
+                If extras.HasCropBottom Then crop.CropBottomPercent = extras.Geometry.CropBottomPercent
+            End If
+            steps.Add(New GeometryOperation With {.Kind = "crop", .Adjustments = crop})
+            Return steps
+        End Function
+
+        ''' <summary>Der Zuschnitt aus den EIGENEN Einstellungen eines Fotos, wie er dort steht (im
+        ''' ungedrehten Sensorbild, siehe <see cref="OrientCrop"/>), oder Nothing, wenn die Quelle
+        ''' keinen hat: ausdruecklich keiner (HasCrop="False"), keine Kante genannt, das volle Bild
+        ''' oder Kanten ohne Flaeche dazwischen. Anders als bei einem Preset steht eine nicht
+        ''' genannte Kante hier fuer den Bildrand. Liest nur den Text, nie die Bilddatei.</summary>
+        Public Shared Function LoadPhotoCrop(xmpText As String) As ImportExtras
+            Dim crop = LoadImportExtrasFromText(xmpText)
+            If crop Is Nothing OrElse Not crop.HasCrop OrElse crop.CropSwitchedOff Then Return Nothing
+            If crop.HasRotatedCrop Then Return crop
+            Dim g = crop.Geometry
+            Const FullEdge As Single = 0.0001F
+            If g.CropLeftPercent <= FullEdge AndAlso g.CropTopPercent <= FullEdge AndAlso
+               g.CropRightPercent <= FullEdge AndAlso g.CropBottomPercent <= FullEdge Then Return Nothing
+            If g.CropLeftPercent + g.CropRightPercent >= 99 OrElse g.CropTopPercent + g.CropBottomPercent >= 99 Then Return Nothing
+            Return crop
+        End Function
+
+        ''' <summary>Legt den Zuschnitt eines Fotos aus dem UNGEDREHTEN Sensorbild in das Bild, wie es
+        ''' der Decode ausgibt. Kanten und Winkel zaehlen im Sensorbild, vor der Drehung, die die
+        ''' Kamera vermerkt hat, wie Retusche und Masken (XmpRetouchService). Gegen das
+        ''' Referenzprogramm gemessen an sieben der acht Lagen, auch den gespiegelten.
+        '''
+        ''' Eine Vierteldrehung laesst den Winkel, wie er ist, eine Spiegelung kehrt ihn um. Die erste
+        ''' Ecke ist danach eine andere: die, die im gezeigten Bild links oben liegt. Nothing bei einem
+        ''' Zuschnitt ohne Flaeche.</summary>
+        ''' <param name="flip">LibRaws flip: Bit 1 spiegelt die Spalten, Bit 2 die Zeilen, Bit 4
+        ''' tauscht die Achsen.</param>
+        ''' <param name="referenceWidth">Masse der Bezugsflaeche in der Lage des gezeigten Bildes; nur
+        ''' ihr Verhaeltnis zaehlt, und nur bei einem Winkel.</param>
+        Public Shared Function OrientCrop(crop As ImportExtras, flip As Integer,
+                                          referenceWidth As Double, referenceHeight As Double) As ImportExtras
+            If crop Is Nothing OrElse Not crop.HasCrop OrElse flip < 0 OrElse flip > 7 Then Return Nothing
+            Dim mirrorColumns = (flip And 1) <> 0
+            Dim mirrorRows = (flip And 2) <> 0
+            Dim swapAxes = (flip And 4) <> 0
+            Dim result As New ImportExtras With {
+                .HasCrop = True, .HasCropLeft = True, .HasCropTop = True, .HasCropRight = True, .HasCropBottom = True}
+            If Not crop.HasRotatedCrop Then
+                Dim g = crop.Geometry
+                Dim columns = If(mirrorColumns, (First:=g.CropRightPercent, Last:=g.CropLeftPercent),
+                                                (First:=g.CropLeftPercent, Last:=g.CropRightPercent))
+                Dim rows = If(mirrorRows, (First:=g.CropBottomPercent, Last:=g.CropTopPercent),
+                                          (First:=g.CropTopPercent, Last:=g.CropBottomPercent))
+                result.Geometry.CropLeftPercent = If(swapAxes, rows.First, columns.First)
+                result.Geometry.CropTopPercent = If(swapAxes, columns.First, rows.First)
+                result.Geometry.CropRightPercent = If(swapAxes, rows.Last, columns.Last)
+                result.Geometry.CropBottomPercent = If(swapAxes, columns.Last, rows.Last)
+                Return result
+            End If
+
+            If referenceWidth < 1 OrElse referenceHeight < 1 Then Return Nothing
+            Dim sensorWidth = If(swapAxes, referenceHeight, referenceWidth)
+            Dim sensorHeight = If(swapAxes, referenceWidth, referenceHeight)
+            Dim radians = crop.CropAngleDegrees * Math.PI / 180.0
+            Dim dx = (crop.CropCornerRight - crop.CropCornerLeft) * sensorWidth
+            Dim dy = (crop.CropCornerBottom - crop.CropCornerTop) * sensorHeight
+            Dim cropWidth = dx * Math.Cos(radians) + dy * Math.Sin(radians)
+            Dim cropHeight = dy * Math.Cos(radians) - dx * Math.Sin(radians)
+            If cropWidth < 1 OrElse cropHeight < 1 Then Return Nothing
+            ' Die Mitte des Rechtecks wandert mit dem Bild, Breite und Hoehe tauschen mit den Achsen.
+            Dim centerX = (crop.CropCornerLeft + crop.CropCornerRight) / 2.0
+            Dim centerY = (crop.CropCornerTop + crop.CropCornerBottom) / 2.0
+            If mirrorColumns Then centerX = 1 - centerX
+            If mirrorRows Then centerY = 1 - centerY
+            If swapAxes Then
+                Dim oldX = centerX
+                centerX = centerY
+                centerY = oldX
+                Dim oldWidth = cropWidth
+                cropWidth = cropHeight
+                cropHeight = oldWidth
+            End If
+            ' Jede der drei Bewegungen ist fuer sich eine Spiegelung; zwei zusammen sind eine Drehung.
+            Dim mirrored = mirrorColumns Xor mirrorRows Xor swapAxes
+            result.HasRotatedCrop = True
+            result.CropAngleDegrees = If(mirrored, -crop.CropAngleDegrees, crop.CropAngleDegrees)
+            Dim turned = result.CropAngleDegrees * Math.PI / 180.0
+            Dim halfX = (cropWidth * Math.Cos(turned) - cropHeight * Math.Sin(turned)) / 2.0 / referenceWidth
+            Dim halfY = (cropWidth * Math.Sin(turned) + cropHeight * Math.Cos(turned)) / 2.0 / referenceHeight
+            result.CropCornerLeft = centerX - halfX
+            result.CropCornerTop = centerY - halfY
+            result.CropCornerRight = centerX + halfX
+            result.CropCornerBottom = centerY + halfY
+            Return result
+        End Function
+
         ''' <summary>Liest die importierbaren Zusatzteile. Adobe speichert in XMP normalerweise
         ''' nur eine Profil-REFERENZ; die 3D-Daten bleiben im Camera-Raw-Installationsordner. Daher
         ''' wird der Name bewusst getrennt gemeldet und nicht als vermeintlich exakte LUT behandelt.</summary>
         Public Shared Function LoadImportExtras(xmpPath As String) As ImportExtras
             If String.IsNullOrWhiteSpace(xmpPath) OrElse Not File.Exists(xmpPath) Then Return Nothing
-            Dim text = File.ReadAllText(xmpPath)
+            Return LoadImportExtrasFromText(File.ReadAllText(xmpPath))
+        End Function
+
+        ''' <summary>Wie <see cref="LoadImportExtras"/>, aber aus dem Text eines XMP; Nothing ohne
+        ''' Text.</summary>
+        Friend Shared Function LoadImportExtrasFromText(text As String) As ImportExtras
+            If String.IsNullOrWhiteSpace(text) Then Return Nothing
             Dim values = ParseXmpValues(StripNestedCrsBlocks(text))
             Dim result As New ImportExtras()
+            Dim cropFlag = GetXmpString(values, "HasCrop")
+            result.CropSwitchedOff = cropFlag.Length > 0 AndAlso Not IsXmpTrue(values, "HasCrop")
             Dim profile = ParseLookProfile(text)
             If profile IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(profile.Name) Then
                 result.ProfileName = profile.Name

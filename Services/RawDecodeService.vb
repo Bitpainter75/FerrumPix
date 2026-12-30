@@ -1210,14 +1210,10 @@ Namespace Services
         ''' gilt der schmalste Rand des Kamera-Ausschnitts ringsum: an der gemessenen Kamera laesst
         ''' der Ausschnitt quer zu seinem Format genau den Sensorrand stehen.</summary>
         Public Shared Function ShownFrameInReferenceArea(path As String, cropSensorEdge As Boolean, cropCameraAspect As Boolean) As (Left As Double, Top As Double, Right As Double, Bottom As Double)?
+            ' Die Masse aus derselben Antwort und nicht aus dem gemerkten Feld: ein Ordnerlauf daneben
+            ' kann dort schon die naechste Datei eingetragen haben.
             Dim edges = EdgesFor(path)
-            Dim fullWidth, fullHeight As Integer
-            SyncLock _sensorEdgeLock
-                If Not String.Equals(_sensorEdgePath, path, StringComparison.Ordinal) Then Return Nothing
-                fullWidth = _sensorEdgeFullWidth
-                fullHeight = _sensorEdgeFullHeight
-            End SyncLock
-            Return ShownFrameInReferenceArea(fullWidth, fullHeight, edges.Sensor, edges.CameraAspect, cropSensorEdge, cropCameraAspect)
+            Return ShownFrameInReferenceArea(edges.FullWidth, edges.FullHeight, edges.Sensor, edges.CameraAspect, cropSensorEdge, cropCameraAspect)
         End Function
 
         ''' <summary>Die Rechnung von <see cref="ShownFrameInReferenceArea(String, Boolean, Boolean)"/>

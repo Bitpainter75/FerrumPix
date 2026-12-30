@@ -36877,15 +36877,6 @@ Namespace ViewModels
                 changed = True
             End If
             If ImportXmpCrop AndAlso extras.HasCrop Then
-                ' NUR die Kanten, die im Preset wirklich stehen. Ein Preset mit einer einzelnen
-                ' Kante fuehrt die uebrigen drei als 0 - wer sie mit uebernimmt, loescht damit den
-                ' Zuschnitt, den der Nutzer am Bild bereits gesetzt hat.
-                Dim crop As New ImageAdjustments()
-                ' Ein Zuschnitt MIT Winkel ist kein Rechteck aus vier Raendern: die Werte sind dann
-                ' zwei Ecken, und das Rechteck liegt gedreht im Bild. Daraus werden eine
-                ' Begradigung auf erweiterter Leinwand und vier Kanten darauf. Die Drehung gehoert
-                ' hier zum Zuschnitt und nicht zum Ausrichten, weil der Ausschnitt ohne sie ein
-                ' anderer waere.
                 ' Die Felder zaehlen von der Bezugsflaeche des Referenzprogramms (ganzes Sensorbild
                 ' ohne Rand), nicht von dem Bild, das hier steht. Mit dem Seitenverhaeltnis der
                 ' Kamera ist unser Bild nur ein Ausschnitt davon; ohne Umrechnung naehme ein
@@ -36894,38 +36885,8 @@ Namespace ViewModels
                 If IsRawDeveloped Then
                     frame = RawDecodeService.ShownFrameInReferenceArea(RenderSourcePath, _rawSensorEdgeCrop, _rawCameraAspectCrop)
                 End If
-                Dim rotated As XmpPresetService.RotatedCrop = Nothing
-                If extras.HasRotatedCrop Then
-                    Dim before = ImageProcessor.ComputeGeometryOutputSize(GetBaseWidth(), GetBaseHeight(), merged)
-                    Dim corners = XmpPresetService.CropInFrame(extras.CropCornerLeft, extras.CropCornerTop,
-                                                               extras.CropCornerRight, extras.CropCornerBottom, frame)
-                    rotated = XmpPresetService.ResolveRotatedCrop(corners.Left, corners.Top, corners.Right, corners.Bottom,
-                                                                  extras.CropAngleDegrees, before.Width, before.Height)
-                End If
-                If rotated.Valid Then
-                    merged.GeometryOperations.Add(New GeometryOperation With {.Kind = "transform", .Adjustments = New ImageAdjustments With {
-                        .StraightenDegrees = rotated.StraightenDegrees, .StraightenExpandCanvas = True}})
-                    crop.CropLeftPercent = rotated.LeftPercent
-                    crop.CropTopPercent = rotated.TopPercent
-                    crop.CropRightPercent = rotated.RightPercent
-                    crop.CropBottomPercent = rotated.BottomPercent
-                ElseIf frame.HasValue Then
-                    ' Jede Kante einzeln: eine, die das Preset nicht nennt, bleibt wie sie ist.
-                    Dim edges = XmpPresetService.CropInFrame(extras.Geometry.CropLeftPercent / 100.0,
-                                                             extras.Geometry.CropTopPercent / 100.0,
-                                                             1 - extras.Geometry.CropRightPercent / 100.0,
-                                                             1 - extras.Geometry.CropBottomPercent / 100.0, frame)
-                    If extras.HasCropLeft Then crop.CropLeftPercent = CSng(Math.Clamp(edges.Left * 100, 0, 99))
-                    If extras.HasCropTop Then crop.CropTopPercent = CSng(Math.Clamp(edges.Top * 100, 0, 99))
-                    If extras.HasCropRight Then crop.CropRightPercent = CSng(Math.Clamp((1 - edges.Right) * 100, 0, 99))
-                    If extras.HasCropBottom Then crop.CropBottomPercent = CSng(Math.Clamp((1 - edges.Bottom) * 100, 0, 99))
-                Else
-                    If extras.HasCropLeft Then crop.CropLeftPercent = extras.Geometry.CropLeftPercent
-                    If extras.HasCropTop Then crop.CropTopPercent = extras.Geometry.CropTopPercent
-                    If extras.HasCropRight Then crop.CropRightPercent = extras.Geometry.CropRightPercent
-                    If extras.HasCropBottom Then crop.CropBottomPercent = extras.Geometry.CropBottomPercent
-                End If
-                merged.GeometryOperations.Add(New GeometryOperation With {.Kind = "crop", .Adjustments = crop})
+                Dim before = ImageProcessor.ComputeGeometryOutputSize(GetBaseWidth(), GetBaseHeight(), merged)
+                merged.GeometryOperations.AddRange(XmpPresetService.CropSteps(extras, frame, before.Width, before.Height))
                 changed = True
             End If
             If changed Then ApplyAdjustments(merged, scheduleRender:=False)
