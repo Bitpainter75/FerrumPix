@@ -112,6 +112,26 @@
 
   <releases>
 
+    <release version="1.0.8-1" date="2026-12-30">
+      <description>
+        <p>This update makes selections and masks more precise and saving more reliable:</p>
+        <p xml:lang="de">Dieses Update macht Auswahlen und Masken genauer und das Speichern sicherer:</p>
+        <ul>
+          <li>Selections and masks follow the subject more closely: draw a frame around an object, get cleaner edges, and select the subject faster.</li>
+          <li xml:lang="de">Auswahlen und Masken folgen dem Motiv genauer: Objekte wählst du auch mit einem Rahmen aus, die Kanten sind sauberer, und Motiv auswählen geht schneller.</li>
+          <li>Linear gradients can be moved across the whole picture and fade to both sides.</li>
+          <li xml:lang="de">Lineare Verläufe lassen sich über das ganze Bild verschieben und laufen auf Wunsch nach beiden Seiten aus.</li>
+          <li>Add your own aspect ratios for cropping, and crop pictures to a ratio during export.</li>
+          <li xml:lang="de">Eigene Seitenverhältnisse zum Zuschneiden, auch direkt beim Export.</li>
+          <li>Sort and group the gallery by folder, and show file names in the collage.</li>
+          <li xml:lang="de">Die Galerie sortiert und gruppiert nach Ordnern, und die Collage zeigt auf Wunsch die Dateinamen.</li>
+          <li>RAW files open with a more accurate brightness, and dark HDR pictures come out brighter.</li>
+          <li xml:lang="de">RAW-Dateien öffnen sich mit genauerer Helligkeit, und dunkle HDR-Bilder werden heller.</li>
+          <li>Fixes: edits and keywords are no longer lost when saving, the picture no longer jumps while you drag the exposure, FerrumPix no longer crashes on closing, and many more.</li>
+          <li xml:lang="de">Behoben: Bearbeitungen und Stichwörter gehen beim Speichern nicht mehr verloren, das Bild springt beim Ziehen der Belichtung nicht mehr, FerrumPix stürzt beim Schließen nicht mehr ab und vieles mehr.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.7-1" date="2026-12-28">
       <description>
         <p>This update makes editing faster and adds a map for setting the location:</p>
