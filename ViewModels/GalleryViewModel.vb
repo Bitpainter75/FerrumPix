@@ -16196,14 +16196,22 @@ Namespace ViewModels
         ''' im Dialog: das Bild nach der Drehung der Kamera, mit der Geometrie seines Rezepts, aber
         ''' ohne dessen Groessenschritt, denn den ersetzt der Stapel (<see cref="SetBatchResizeStep"/>).
         ''' (0, 0), wenn nichts zu haben ist.</summary>
+        ''' <param name="itemPath">Der Pfad oder der Schluessel einer Variante: dann gilt deren Geometrie.</param>
         ''' <param name="denoises">Der Lauf entrauscht: dann wird die RAW in jedem Fall entwickelt.</param>
-        Friend Shared Function BatchResizeBaseSize(sourcePath As String, denoises As Boolean) As (Width As Integer, Height As Integer)
+        ''' <param name="cropAspect">Der Zuschnitt des Exports auf ein Seitenverhaeltnis; geschrieben wird
+        ''' erst er, dann die Groesse (ImageProcessor.AddAspectCropStep).</param>
+        Friend Shared Function BatchResizeBaseSize(itemPath As String, denoises As Boolean,
+                                                   Optional cropAspect As String = "") As (Width As Integer, Height As Integer)
+            Dim sourcePath = VariantKey.FileOf(itemPath)
             Dim size = ImageProcessor.GetOrientedImageSize(sourcePath, developRaw:=denoises OrElse BatchDevelopsRaw(sourcePath))
             If size.Width <= 0 OrElse size.Height <= 0 Then Return (0, 0)
             Dim recipe As ImageAdjustments = Nothing
-            If RawSidecarService.ReadRecipeBeside(sourcePath, recipe) <> RawSidecarService.SidecarReadResult.Read OrElse
-               recipe?.GeometryOperations Is Nothing Then Return size
+            If RawSidecarService.ReadRecipeBeside(itemPath, recipe) <> RawSidecarService.SidecarReadResult.Read OrElse
+               recipe Is Nothing Then recipe = New ImageAdjustments()
+            If recipe.GeometryOperations Is Nothing Then recipe.GeometryOperations = New List(Of GeometryOperation)()
             recipe.GeometryOperations.RemoveAll(Function(operation) String.Equals(operation?.Kind, "resize", StringComparison.OrdinalIgnoreCase))
+            If Not String.IsNullOrEmpty(cropAspect) Then ImageProcessor.AddAspectCropStep(recipe, size.Width, size.Height, cropAspect)
+            If recipe.GeometryOperations.Count = 0 Then Return size
             Dim shown = ImageProcessor.ComputeGeometryOutputSize(size.Width, size.Height, recipe)
             If shown.Width <= 0 OrElse shown.Height <= 0 Then Return size
             Return (shown.Width, shown.Height)
@@ -16755,12 +16763,12 @@ Namespace ViewModels
             Dim targetItems = If(items, New List(Of ImageItem)()).Where(Function(i) i IsNot Nothing).ToList()
             If targetItems.Count = 0 Then Return
 
-            Dim samplePath = Await EnsureLocalPathForBatchAsync(targetItems(0))
+            Dim samplePath = If(targetItems(0).IsVariant, targetItems(0).ItemPath, Await EnsureLocalPathForBatchAsync(targetItems(0)))
             Dim folderHint = BatchFolderHint(targetItems)
             ' Ueberschreiben nur anbieten, wenn JEDE Quelle ihr eigenes Format auch schreiben kann
             ' (BMP/GIF koennen es nicht - dort entstehen neue Dateien).
             Dim ueberschreibbar = Await AllPixelsOverwritableAsync(targetItems)
-            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.FilePath))
+            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.ItemPath))
             Dim resize =Await _mainVm.ShowBatchResizeAsync(samplePath, folderHint, ueberschreibbar,
                                                            singleImage:=targetItems.Count = 1,
                                                            sourcesIncludeJpg:=BatchIncludesJpg(targetItems),
@@ -17012,7 +17020,7 @@ Namespace ViewModels
             ' Oberflaeche nicht anhaelt.
             Dim recipeTargets = targetItems.Where(Function(i) IsBatchRecipeWritable(i)).Select(Function(i) i.FilePath).ToList()
             Dim denoiseBlockedCount = Await Task.Run(Function() recipeTargets.Where(Function(p) Not DenoiseModelService.StoredRecipeTakesRawStageDenoise(p)).Count())
-            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.FilePath))
+            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.ItemPath))
             Dim result = Await _mainVm.ShowBatchFilterAsync(targetItems.Count, folderHint, ueberschreibbar,
                                                             sourcesIncludeJpg:=BatchIncludesJpg(targetItems),
                                                             recipeCount:=recipeCount,
@@ -17894,7 +17902,7 @@ Namespace ViewModels
             If targetItems.Count = 0 Then Return
 
             Dim ueberschreibbar = Await AllPixelsOverwritableAsync(targetItems)
-            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.FilePath))
+            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.ItemPath))
             Dim result = Await _mainVm.ShowWatermarkPresetDialogAsync(ueberschreibbar,
                                                                       currentFolder:=BatchFolderHint(targetItems),
                                                                       sourcesIncludeJpg:=BatchIncludesJpg(targetItems),
@@ -19565,9 +19573,9 @@ Namespace ViewModels
             If targetItems.Count = 0 Then Return
 
             Dim folderHint = BatchFolderHint(targetItems)
-            Dim samplePath = targetItems.Select(Function(i) i.FilePath).
-                FirstOrDefault(Function(pth) Not String.IsNullOrEmpty(pth) AndAlso File.Exists(pth))
-            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.FilePath))
+            Dim samplePath = targetItems.Where(Function(i) Not String.IsNullOrEmpty(i.FilePath) AndAlso File.Exists(i.FilePath)).
+                Select(Function(i) i.ItemPath).FirstOrDefault()
+            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.ItemPath))
             Dim result = Await _mainVm.ShowExportToAsync(targetItems.Count, folderHint, samplePath,
                                                          deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems),
                                                          denoiseSources:=targetItems.Select(Function(i) i.FilePath).ToList())
@@ -19830,7 +19838,7 @@ Namespace ViewModels
             DiagnosticLogService.LogAlways("Gallery.BatchConvert", $"selected={GetSelectedImageItems().Count} convertible={targetItems.Count}")
             If targetItems.Count = 0 Then Return
 
-            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.FilePath))
+            Await _mainVm.PreparePendingBakedOptionAsync(targetItems.Select(Function(i) i.ItemPath))
             Dim result = Await _mainVm.ShowBatchConvertAsync(targetItems.Count, MainWindowViewModel.DefaultSaveFormat(),
                                                              currentFolder:=BatchFolderHint(targetItems),
                                                              deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems),

@@ -3126,7 +3126,7 @@ Namespace ViewModels
             _dialogBatchResizeSourceWidth = 0
             _dialogBatchResizeSourceHeight = 0
             _dialogExportSamplePath = If(samplePath, "")
-            If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
+            If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(VariantKey.FileOf(samplePath)) Then
                 Try
                     Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath, _dialogExportUseDenoise)
                     _dialogBatchResizeSourceWidth = size.Width
@@ -3439,7 +3439,7 @@ Namespace ViewModels
         ''' eingebetteten Vorschau: die Groesse, auf die sich die Prozentwerte im Export beziehen,
         ''' wechselt mit dem Haken.</summary>
         Private Sub RefreshDialogExportBaseSize()
-            If String.IsNullOrWhiteSpace(_dialogExportSamplePath) OrElse Not File.Exists(_dialogExportSamplePath) Then Return
+            If String.IsNullOrWhiteSpace(_dialogExportSamplePath) OrElse Not File.Exists(VariantKey.FileOf(_dialogExportSamplePath)) Then Return
             Dim size = GalleryViewModel.BatchResizeBaseSize(_dialogExportSamplePath, _dialogExportUseDenoise)
             If size.Width = _dialogBatchResizeSourceWidth AndAlso size.Height = _dialogBatchResizeSourceHeight Then Return
             _dialogBatchResizeSourceWidth = size.Width
@@ -6916,7 +6916,7 @@ Namespace ViewModels
             ResetDialogSaveAsTarget()
             InitDialogTargetFolder(currentFolder)
 
-            If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(samplePath) Then
+            If Not String.IsNullOrWhiteSpace(samplePath) AndAlso File.Exists(VariantKey.FileOf(samplePath)) Then
                 Try
                     Dim size = GalleryViewModel.BatchResizeBaseSize(samplePath, denoises:=False)
                     _dialogBatchResizeSourceWidth = size.Width

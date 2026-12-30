@@ -574,7 +574,8 @@ Namespace Services
 
         ''' <summary>Wie viele dieser Dateien tragen einen offenen Vorgang? Fuer die Frage vor dem
         ''' Drucken oder vor einer Collage: "es dauert laenger" muss man begruenden koennen, und bei
-        ''' null betroffenen Bildern wird gar nicht erst gefragt.</summary>
+        ''' null betroffenen Bildern wird gar nicht erst gefragt. Ein Eintrag darf der Schluessel einer
+        ''' Variante sein, dann zaehlt deren Bearbeitung.</summary>
         Public Shared Function CountPathsWithPendingBakedOperations(paths As IEnumerable(Of String)) As Integer
             If paths Is Nothing Then Return 0
             Dim count = 0
@@ -586,7 +587,7 @@ Namespace Services
                 End If
                 If Not RawSidecarService.HasRecipeBeside(path) Then Continue For
                 Dim recipe = RawSidecarService.TryRead(path)
-                If HasPendingBakedOperations(recipe) OrElse NeedsModelDenoiseRun(path, recipe) Then count += 1
+                If HasPendingBakedOperations(recipe) OrElse NeedsModelDenoiseRun(VariantKey.FileOf(path), recipe) Then count += 1
             Next
             Return count
         End Function

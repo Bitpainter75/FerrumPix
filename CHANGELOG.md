@@ -158,6 +158,9 @@
   originals* and left out saved steps such as object removal or retouching, those steps were deleted. The edits are now
   kept next to the picture as *.fpxmp.other*, and FerrumPix names the file at the end.
 
+- **Resizing in the viewer uses the version you see.** For a virtual copy, *Resize image* (CTRL+R) took the main version
+  of the picture instead.
+
 - **CTRL+Z while painting a mask for HDR or a focus stack.** Pressing it in the middle of a stroke could leave a stroke that
   could no longer be undone. As in the editor, it now takes back the step before, and the stroke goes on.
 
