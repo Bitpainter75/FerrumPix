@@ -959,8 +959,8 @@ Namespace Services
         ''' geeicht (Werte im Eintrag "continuous" der Kurvendatei). Auch darin springt das obere Ende
         ''' noch, wenn die Nachbarn wechseln: auf den obersten Stufen hat kaum ein Eichbild Punkte.
         ''' 2 (<see cref="CurrentHighlightsShapeVersion"/>): mehr Nachbarn mit breiterem Uebergang, und
-        ''' jedes Eichbild behaelt ueber seiner letzten gut besetzten Stufe seine Wirkung, die bis Weiss
-        ''' auslaeuft (Eintrag "smooth", ToneSliderCurves.HoldTopLevels).
+        ''' jedes Eichbild behaelt ueber seiner letzten gut besetzten Stufe seine Wirkung bis Weiss
+        ''' (Eintrag "smooth", ToneSliderCurves.HoldTopLevels).
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="ToneRuleVersion"/>. Die
         ''' Fassung wirkt nur mit Lichtern (<see cref="HighlightsShapeMatters"/>) und wird nur dann

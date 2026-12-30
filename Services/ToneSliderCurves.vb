@@ -396,7 +396,7 @@ Namespace Services
         ''' <summary>Setzt in <paramref name="rule"/> die Eichbilder mit gehaltenem oberem Ende: ueber der
         ''' letzten Stufe, auf der ein Bild mindestens den Anteil <paramref name="share"/> seiner Punkte
         ''' hat, behaelt es deren Gewicht, und sein Hub laeuft von dort bis zur obersten Stufe linear auf
-        ''' das <paramref name="ending"/>-fache aus. Ohne das hat ein Bild auf den obersten Stufen Hub 0
+        ''' das <paramref name="ending"/>-fache aus; bei 1 bleibt er gleich. Ohne das hat ein Bild auf den obersten Stufen Hub 0
         ''' oder folgt wenigen Punkten, und mit jedem Wechsel der Nachbarn steht dort ein anderes Ende;
         ''' ueber die Monotonie der Tonzonen springen dann alle hellen Stellen.</summary>
         Private Shared Sub HoldTopLevels(entry As NeighbourSetEntry, rule As NeighbourRule, share As Double, ending As Double)
