@@ -16809,6 +16809,7 @@ Namespace ViewModels
                              ' ohne sie. Beim Ueberschreiben haelt RewriteImagesInPlaceAsync den Fall
                              ' selbst auf (siehe dort), deshalb gilt die Regel fuer beide Wege.
                              Dim outcome As New ImageProcessor.SaveOutcome()
+                             NotePixelStepsLeftOut(adj, applyPendingBaked)
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, jpgQuality, preserveMetadata,
                                                              developRaw:=BatchDevelopsRaw(source),
                                                              applyPendingBaked:=applyPendingBaked,
@@ -17069,6 +17070,7 @@ Namespace ViewModels
                              ' Speicherweg am frisch entwickelten Bild - hier gibt es noch keine Pixel.
                              ' Fehlende Quelle: siehe ResizeImageItemsCoreAsync.
                              Dim outcome As New ImageProcessor.SaveOutcome()
+                             NotePixelStepsLeftOut(adj, applyPendingBaked)
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, preserveMetadata,
                                                              developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,
@@ -17442,6 +17444,7 @@ Namespace ViewModels
                                  adj.ForgetTransferredNegativeGrayBalance(template)
                                  ImageProcessor.MeasureFilmNegativeGrayBalanceFor(adj, source)
                                  Dim outcome As New ImageProcessor.SaveOutcome()
+                                 NotePixelStepsLeftOut(adj, False)
                                  Dim saved = NoteBatchFailure(
                                      ImageProcessor.SaveImage(source, target, adj, quality, preserveMetadata:=True,
                                                               developRaw:=BatchDevelopsRaw(source),
@@ -17921,6 +17924,7 @@ Namespace ViewModels
                              adj.Annotations.Add(annotation.Clone())
                              ' Fehlende Quelle: siehe ResizeImageItemsCoreAsync.
                              Dim outcome As New ImageProcessor.SaveOutcome()
+                             NotePixelStepsLeftOut(adj, applyPendingBaked)
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, preserveMetadata,
                                                              developRaw:=BatchDevelopsRaw(source),
                                                              applyPendingBaked:=applyPendingBaked,
@@ -18269,6 +18273,18 @@ Namespace ViewModels
         ' Gefuellt und gemeldet wie oben.
         Private Shared ReadOnly _batchFailures As New System.Collections.Concurrent.ConcurrentQueue(Of SaveFailureKind)()
 
+        ''' <summary>Laesst die Datei, die dieser Faden im Stapel gerade schreibt, vermerkte
+        ''' Pixelschritte ihres Rezepts aus? Gesetzt in <see cref="NotePixelStepsLeftOut"/>, gefragt
+        ''' gleich nach dem Schreiber, bevor das Rezept der ersetzten Quelle geraeumt wird.</summary>
+        <ThreadStatic>
+        Private Shared _batchPixelStepsLeftOut As Boolean
+
+        ''' <summary>Jeder Schreiber eines Stapels, der ein Rezept einrechnet, ruft das vor dem Speichern:
+        ''' ohne den Haken zum Mitrechnen bleiben Objektentfernen, Retusche und Striche aus.</summary>
+        Private Shared Sub NotePixelStepsLeftOut(adj As ImageAdjustments, applyPendingBaked As Boolean)
+            _batchPixelStepsLeftOut = Not applyPendingBaked AndAlso ImageProcessor.HasPendingBakedOperations(adj)
+        End Sub
+
         ''' <summary>Vermerkt den Fehlschlag einer Datei fuer die Schlussmeldung und reicht
         ''' <paramref name="wasSaved"/> durch. Nicht vermerkt werden ein Abbruch und ein Original, das
         ''' wegen eines ausgefallenen Vorgangs blieb: das meldet UpscaleFailures.</summary>
@@ -18287,17 +18303,28 @@ Namespace ViewModels
 
         ''' <summary>Raeumt das Rezept einer Datei, deren Bildpunkte der Stapel gerade MIT ihm neu
         ''' geschrieben hat. Hat ein anderer es seit <paramref name="bakedFrom"/> geaendert, kommt seine
-        ''' Fassung beiseite; das und ein Fehlschlag stehen in der Schlussmeldung.</summary>
-        Private Shared Sub RemoveBakedRecipe(source As String, bakedFrom As RawSidecarService.SidecarStamp)
+        ''' Fassung beiseite, ebenso die eigene, wenn dem Bild Pixelschritte fehlen
+        ''' (<paramref name="stepsLeftOut"/>); das und ein Fehlschlag stehen in der Schlussmeldung.</summary>
+        Private Shared Sub RemoveBakedRecipe(source As String, bakedFrom As RawSidecarService.SidecarStamp, stepsLeftOut As Boolean)
             Dim setAsidePath As String = Nothing
-            If Not RawSidecarService.TryRemoveRecipe(source, False, setAsidePath, bakedFrom) Then
+            If Not RawSidecarService.TryRemoveRecipe(source, stepsLeftOut, setAsidePath, bakedFrom) Then
                 NoteRecipeNotRemoved(source, setAsidePath)
+            ElseIf setAsidePath IsNot Nothing AndAlso stepsLeftOut Then
+                _batchRecipeNotices.Enqueue(StepsLeftOutMessage(setAsidePath))
             ElseIf setAsidePath IsNot Nothing Then
                 _batchRecipeNotices.Enqueue(String.Format(
                     LocalizationService.T("Bearbeitung gespeichert. Die inzwischen anderswo geänderte Fassung liegt daneben als {0}."),
                     IO.Path.GetFileName(setAsidePath)))
             End If
         End Sub
+
+        ''' <summary>Der Satz, wenn ein Bild ohne einen Teil seiner vermerkten Pixelschritte ueber sich
+        ''' selbst gespeichert wurde und seine Bearbeitung deshalb beiseiteliegt.</summary>
+        Friend Shared Function StepsLeftOutMessage(setAsidePath As String) As String
+            Return String.Format(
+                LocalizationService.T("Gespeichert, aber nicht alle gespeicherten Schritte wie Objektentfernung oder Retusche sind im Bild. Die vollständige Bearbeitung liegt daneben als {0}."),
+                IO.Path.GetFileName(setAsidePath))
+        End Function
 
         Private Shared Sub NoteRecipeNotRemoved(imagePath As String, Optional leftoverPath As String = Nothing)
             _batchRecipeNotices.Enqueue(String.Format(
@@ -18308,7 +18335,8 @@ Namespace ViewModels
         ''' <summary>Schreibt ein Bild des Stapels nach <paramref name="target"/>. Lag dort schon eine
         ''' andere Datei, kommt deren Bearbeitung nach dem Ersetzen beiseite: sie laege sonst auf den
         ''' neuen Bildpunkten. Faellt das Ziel auf die eigene Quelle, steckt deren Rezept jetzt in den
-        ''' Bildpunkten und wird geraeumt wie beim Ueberschreiben an Ort und Stelle. False, wenn nichts
+        ''' Bildpunkten und wird geraeumt wie beim Ueberschreiben an Ort und Stelle; fehlen dem Bild
+        ''' vermerkte Pixelschritte, kommt es stattdessen beiseite. False, wenn nichts
         ''' geschrieben wurde.</summary>
         Private Shared Function WriteOverBatchTarget(sourcePath As String, target As String, write As Func(Of Boolean)) As Boolean
             ' Bis die Bearbeitung daneben aufgeraeumt ist, gehoert alles zu dieser einen Datei.
@@ -18318,8 +18346,16 @@ Namespace ViewModels
                     ' RAW und PSD schreibt kein Stapel ueber sich selbst.
                     If RawSidecarService.IsReadOnlyFormat(target) Then Return write() AndAlso File.Exists(target)
                     Dim bakedFrom = RawSidecarService.ReadStamp(target)
+                    ' Ob ein vermerkter Pixelschritt ausbleibt, steht erst nach dem Schreiben fest, und
+                    ' dann ist die Quelle schon ersetzt: der freie Name muss vorher da sein.
+                    If ImageProcessor.HasPendingBakedOperations(RawSidecarService.TryRead(target)) AndAlso
+                       Not RawSidecarService.CanSetAsideRecipe(target) Then
+                        _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(target))
+                        Return False
+                    End If
+                    _batchPixelStepsLeftOut = False
                     If Not write() OrElse Not File.Exists(target) Then Return False
-                    RemoveBakedRecipe(target, bakedFrom)
+                    RemoveBakedRecipe(target, bakedFrom, _batchPixelStepsLeftOut)
                     Return True
                 End If
                 If RawSidecarService.HasRecipeToSetAside(target) AndAlso Not RawSidecarService.CanSetAsideRecipe(target) Then
@@ -18606,12 +18642,15 @@ Namespace ViewModels
                             Dim written As Boolean
                             ' VOR dem Lesen des Rezepts durch den Schreiber (RawSidecarService.ReadStamp).
                             Dim bakedFrom = If(bakesRecipe, RawSidecarService.ReadStamp(source), Nothing)
+                            _batchPixelStepsLeftOut = False
                             Using ImageProcessor.ReplacingSource()
                                 written = writer(source, temp)
                             End Using
-                            ' Ein fremdes Rezept, das inzwischen daneben liegt und keinen freien Namen mehr
-                            ' faende: dann bleibt das Original.
-                            If written AndAlso RawSidecarService.RecipeChangedSince(source, bakedFrom) AndAlso
+                            Dim stepsLeftOut = bakesRecipe AndAlso _batchPixelStepsLeftOut
+                            ' Ein fremdes Rezept, das inzwischen daneben liegt, oder ein eigenes mit
+                            ' ausgelassenen Pixelschritten, und kein freier Name mehr: dann bleibt das
+                            ' Original.
+                            If written AndAlso (stepsLeftOut OrElse RawSidecarService.RecipeChangedSince(source, bakedFrom)) AndAlso
                                Not RawSidecarService.CanSetAsideRecipe(source) Then
                                 _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(source))
                                 ReportBatchFileDone()
@@ -18625,7 +18664,7 @@ Namespace ViewModels
                                 rewritten?.Add(source)
                                 ExifService.Invalidate(source)
                                 ' Die EINE Stelle, an der ein Stapel ein mitgebackenes Rezept raeumt.
-                                If bakesRecipe Then RemoveBakedRecipe(source, bakedFrom)
+                                If bakesRecipe Then RemoveBakedRecipe(source, bakedFrom, stepsLeftOut)
                             ElseIf Not File.Exists(source) Then
                                 _batchMissing.Enqueue(source)
                             End If
@@ -19654,6 +19693,7 @@ Namespace ViewModels
                              ' Export schreibt immer neue Dateien: fehlt die Quelle beim Lesen der
                              ' Aufnahmedaten, entsteht die Datei ohne sie.
                              Dim outcome As New ImageProcessor.SaveOutcome()
+                             NotePixelStepsLeftOut(adj, applyPendingBaked)
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, result.PreserveMetadata,
                                                              developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,
@@ -19896,6 +19936,7 @@ Namespace ViewModels
                              ' Konvertieren schreibt immer neue Dateien: fehlt die Quelle beim Lesen
                              ' der Aufnahmedaten, entsteht die Datei ohne sie.
                              Dim outcome As New ImageProcessor.SaveOutcome()
+                             NotePixelStepsLeftOut(adj, applyPendingBaked)
                              Dim saved = ImageProcessor.SaveImage(source, target, adj, result.JpgQuality, preserveMetadata,
                                                              developRaw:=developsRaw,
                                                              applyPendingBaked:=applyPendingBaked,

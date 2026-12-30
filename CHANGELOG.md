@@ -154,6 +154,10 @@
 - **An overwritten picture no longer passes on its edits.** When *Save as* or an export replaced another picture, the
   edits of the old picture were applied to the new one. They are now kept next to it as *.fpxmp.other*.
 
+- **Object removal and retouching are not lost in batches.** If you resized pictures or added a watermark with *Overwrite
+  originals* and left out saved steps such as object removal or retouching, those steps were deleted. The edits are now
+  kept next to the picture as *.fpxmp.other*, and FerrumPix names the file at the end.
+
 - **Noise reduction always works in batch functions.** With *Develop unedited RAWs in batch runs* turned off, exporting,
   converting or applying adjustments to unedited RAW files ignored the requested noise reduction without a word. These
   files are now developed whenever you ask for noise reduction, or when a preset brings a camera profile for the camera. A
