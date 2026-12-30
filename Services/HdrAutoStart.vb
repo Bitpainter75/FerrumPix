@@ -29,6 +29,9 @@ Namespace Services
     ''' <see cref="HighlightSteps"/>, dann von der besten Stellung aus die Belichtung in Schritten von
     ''' <see cref="ExposureStep"/> in die Richtung, die hilft, dabei je die naechst staerkeren und
     ''' schwaecheren Lichter.</item>
+    ''' <item>Zeigt das Ergebnis einen dunklen Raum neben hellen Fenstern, hebt <see cref="LiftDarkRoom"/> ihn
+    ''' an und haelt die Lichter. Dort ist schon die Bezugsaufnahme zu dunkel, und die helleren
+    ''' Aufnahmen der Reihe haben saubere Tiefen.</item>
     ''' </list></summary>
     Public NotInheritable Class HdrAutoStart
 
@@ -52,6 +55,31 @@ Namespace Services
         Public Const MidtoneLow As Integer = 20
         Public Const MidtoneHigh As Integer = 200
 
+        ''' <summary>Wann ein dunkler Raum angehoben wird: jeder der drei Werte laeuft von 0 am ersten bis 1 am
+        ''' zweiten Ende, die Staerke ist ihr Produkt (<see cref="DarkRoomStrength"/>). Anteil der Punkte unter
+        ''' <see cref="DarkLevel"/> im Startbild; Blenden zwischen der dunklen Flaeche und den Lichtern; Blenden
+        ''' zwischen dunkelster und hellster Aufnahme.</summary>
+        Public Const DarkShareFrom As Double = 0.15
+        Public Const DarkShareFull As Double = 0.3
+        Public Const DarkContrastFrom As Double = 6.5
+        Public Const DarkContrastFull As Double = 7.5
+        Public Const SeriesStopsFrom As Double = 2.0
+        Public Const SeriesStopsFull As Double = 3.5
+
+        ''' <summary>Unter dieser Helligkeit gilt ein Punkt des Startbilds als dunkel, unter
+        ''' <see cref="DarkAreaLevel"/> gehoert er zur dunklen Flaeche.</summary>
+        Public Const DarkLevel As Integer = 20
+        Public Const DarkAreaLevel As Integer = 40
+
+        ''' <summary>Wie weit das Anheben bei voller Staerke geht: Punkte Belichtung und Anteil des Weges der Tiefen
+        ''' bis 100. Weiter gehoben entstehen Saeume an den Fenstern.</summary>
+        Public Const DarkRoomExposure As Double = 21.0
+        Public Const DarkRoomShadows As Double = 0.7
+
+        ''' <summary>So weit darf die Belichtung dabei ausweichen, wenn Lichter abgeschnitten wuerden.</summary>
+        Private Shared ReadOnly DarkRoomDetours As Single() = {0.0F, 4.0F, -4.0F, 8.0F, -8.0F, 12.0F, -12.0F}
+        Private Const DetourCost As Double = 0.4
+
         ''' <summary>Laengere Seite der Messbilder.</summary>
         Public Const MeasureLongSide As Integer = 1024
 
@@ -72,8 +100,10 @@ Namespace Services
         ''' (<see cref="SetLight"/>). Mit <paramref name="region"/> (Anteile 0
         ''' bis 1) misst alles nur in diesem Ausschnitt, dem gemeinsamen Bereich, wenn das Ergebnis darauf
         ''' zugeschnitten oeffnet: der Rand, den nicht alle Aufnahmen decken, gehoert dann nicht zum
-        ''' Bild.</summary>
-        Public Shared Sub ApplyTo(adj As ImageAdjustments, dngPath As String, image As LinearDngImage, Optional region As SKRect? = Nothing)
+        ''' Bild. <paramref name="seriesStops"/> sind die Blenden zwischen der dunkelsten und der hellsten
+        ''' Aufnahme; ohne sie wird kein dunkler Raum angehoben.</summary>
+        Public Shared Sub ApplyTo(adj As ImageAdjustments, dngPath As String, image As LinearDngImage, Optional region As SKRect? = Nothing,
+                                  Optional seriesStops As Double = 0.0)
             If adj Is Nothing OrElse String.IsNullOrWhiteSpace(dngPath) Then Return
             Dim own = adj.Clone()
             Dim editor = adj.Clone()
@@ -90,7 +120,10 @@ Namespace Services
             Using halfSizeData = RawDecodeService.KeepHalfSizeData(dngPath), target = Render(adj, dngPath)
                 SetLight(adj, own, baseLevel, own.Highlights, shadowsLift)
                 If target Is Nothing OrElse image?.Pixels Is Nothing Then Return
-                If Double.IsNaN(MeasureRendered(target, image, region).ClippedHeadroomShare) Then Return
+                If Double.IsNaN(MeasureRendered(target, image, region).ClippedHeadroomShare) Then
+                    LiftDarkRoom(adj, own, dngPath, image, region, seriesStops)
+                    Return
+                End If
 
                 Dim costs As New Dictionary(Of (Exposure As Single, Highlights As Single), Double)()
                 Dim costOf = Function(offset As Single, highlights As Single) As Double
@@ -134,8 +167,94 @@ Namespace Services
                     If improved Then Exit For
                 Next
                 SetLight(adj, own, baseLevel + bestOffset, steps(bestStep), shadowsLift)
+                LiftDarkRoom(adj, own, dngPath, image, region, seriesStops)
             End Using
         End Sub
+
+        ''' <summary>Hebt einen dunklen Raum neben hellen Fenstern an: Lichter schon bei kleiner Staerke voll zurueck,
+        ''' Belichtung und Tiefen nach der Staerke (<see cref="DarkRoomStrength"/>). Die Belichtung weicht aus, wo
+        ''' sonst Lichter abgeschnitten wuerden. Hat das Rezept der Bezugsaufnahme eigene Tiefen, bleibt alles, wie
+        ''' es ist: dann ist ueber die dunklen Stellen schon entschieden.</summary>
+        Private Shared Sub LiftDarkRoom(adj As ImageAdjustments, own As ImageAdjustments, dngPath As String, image As LinearDngImage,
+                                        region As SKRect?, seriesStops As Double)
+            If own.ShadowsLevel <> 0.0F OrElse Not (seriesStops > SeriesStopsFrom) Then Return
+            Dim strength As Double
+            Using current = Render(adj, dngPath)
+                If current Is Nothing Then Return
+                strength = DarkRoomStrength(current, image, seriesStops, region)
+            End Using
+            If Not (strength > 0.0) Then Return
+            Dim startExposure = adj.Exposure, startHighlights = adj.Highlights, startShadows = adj.ShadowsLevel
+            Dim highlights = CSng(Math.Round(startHighlights + (-100.0 - startHighlights) * Math.Min(1.0, 4.0 * strength)))
+            Dim shadowsLevel = CSng(Math.Round(startShadows + (100.0 - startShadows) * strength * DarkRoomShadows))
+            Dim lift = CSng(Math.Round(DarkRoomExposure * strength))
+            Dim bestExposure = startExposure
+            Dim best = Double.MaxValue
+            For Each detour In DarkRoomDetours
+                Dim exposure = startExposure + Math.Max(0.0F, lift + detour)
+                SetLight(adj, own, exposure, highlights, shadowsLevel)
+                Using rendered = Render(adj, dngPath)
+                    If rendered Is Nothing Then Continue For
+                    Dim share = MeasureRendered(rendered, image, region).ClippedHeadroomShare
+                    Dim cost = DetourCost * Math.Abs(detour) + If(Double.IsNaN(share), 0.0, ClippedCost * 100.0 * share)
+                    If cost < best Then best = cost : bestExposure = exposure
+                End Using
+            Next
+            If best = Double.MaxValue Then
+                SetLight(adj, own, startExposure, startHighlights, startShadows)
+            Else
+                SetLight(adj, own, bestExposure, highlights, shadowsLevel)
+            End If
+        End Sub
+
+        ''' <summary>Wie sehr das Startbild ein dunkler Raum neben hellen Fenstern ist, 0 bis 1. Drei Bedingungen,
+        ''' jede mit weichem Anlauf: viel Dunkles in <paramref name="rendered"/>, grosser Abstand der dunklen Flaeche
+        ''' zu den Lichtern in <paramref name="image"/> (sonst ist es eine dunkle Szene, die dunkel bleiben soll), und
+        ''' eine Reihe, die weit genug reicht (sonst sind die Tiefen nicht sauberer als in einer Aufnahme).</summary>
+        Friend Shared Function DarkRoomStrength(rendered As SKBitmap, image As LinearDngImage, seriesStops As Double, Optional region As SKRect? = Nothing) As Double
+            If rendered Is Nothing OrElse image?.Pixels Is Nothing Then Return 0.0
+            Dim part = MeasuredPart(rendered.Width, rendered.Height, region)
+            Dim pixels = rendered.Pixels
+            Dim dark = 0L, area = 0L
+            For y = part.Top To part.Bottom - 1
+                For x = part.Left To part.Right - 1
+                    Dim c = pixels(y * rendered.Width + x)
+                    Dim luma = 0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue
+                    If luma < DarkLevel Then dark += 1
+                    If luma < DarkAreaLevel Then area += 1
+                Next
+            Next
+            Dim total = CDbl(part.Width) * part.Height
+            Dim strength = Ramp(dark / total, DarkShareFrom, DarkShareFull) * Ramp(seriesStops, SeriesStopsFrom, SeriesStopsFull)
+            If strength <= 0.0 Then Return 0.0
+            Return strength * Ramp(DarkAreaContrast(image, area / total, region), DarkContrastFrom, DarkContrastFull)
+        End Function
+
+        ''' <summary>Blenden zwischen der Mitte der dunklen Flaeche (den dunkelsten <paramref name="areaShare"/> der
+        ''' Punkte) und dem Wert, unter dem 99 Prozent liegen, an einer Auswahl der Punkte der DNG.</summary>
+        Private Shared Function DarkAreaContrast(image As LinearDngImage, areaShare As Double, region As SKRect?) As Double
+            Dim part = MeasuredPart(image.Width, image.Height, region)
+            Dim count = CLng(part.Width) * part.Height
+            Dim stride = Math.Max(37L, count \ 200000L)
+            ' Kein Teiler der Breite, sonst kaemen alle Punkte aus denselben Spalten.
+            Do While part.Width Mod stride = 0
+                stride += 1
+            Loop
+            Dim values As New List(Of Single)()
+            For n = 0L To count - 1 Step stride
+                Dim o = (CLng(part.Top + CInt(n \ part.Width)) * image.Width + part.Left + n Mod part.Width) * 3
+                values.Add(0.25F * image.Pixels(CInt(o)) + 0.5F * image.Pixels(CInt(o + 1)) + 0.25F * image.Pixels(CInt(o + 2)))
+            Next
+            If values.Count < 100 Then Return 0.0
+            values.Sort()
+            Dim bright = values(CInt(Math.Floor(values.Count * 0.99)))
+            Dim darkMedian = values(CInt(Math.Floor(values.Count * areaShare / 2.0)))
+            Return Math.Log(Math.Max(0.000001, bright) / Math.Max(0.000001, darkMedian), 2.0)
+        End Function
+
+        Private Shared Function Ramp(value As Double, from As Double, full As Double) As Double
+            Return Math.Max(0.0, Math.Min(1.0, (value - from) / (full - from)))
+        End Function
 
         ''' <summary>Die Belichtung, von der die Suche ausgeht. <paramref name="fileStart"/> ist der Startwert,
         ''' den der Editor der Datei gibt (ImageAdjustments.ForUneditedRaw, im Startrezept schon enthalten),

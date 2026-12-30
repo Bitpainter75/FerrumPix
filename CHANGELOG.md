@@ -40,6 +40,9 @@
 - **Objects with a vignette or the Median noise reduction save faster.** Large pictures with an object that was edited
   this way in an earlier version needed many seconds to save or export. The result looks exactly as before.
 
+- **HDR from RAW files opens brighter in dark rooms.** If a series shows a dark room next to bright windows, the automatic
+  starting values now lift the room and hold the windows. Other series start as before.
+
 ### Fixes
 
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show

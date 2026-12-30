@@ -69,6 +69,15 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Blenden zwischen der dunkelsten und der hellsten Aufnahme (<see cref="HdrAutoStart"/>); 0 ohne
+        ''' Zeiten.</summary>
+        Public Function StopsAcrossSeries() As Double
+            Dim frames = Sources.Select(Function(s) New HdrMergeFrame With {.ExposureSeconds = s.ExposureSeconds, .Aperture = s.Aperture, .Iso = s.Iso}).ToList()
+            Dim values = frames.Select(Function(f) HdrMergeService.RelativeExposure(f, frames)).ToList()
+            If values.Count = 0 OrElse values.Any(Function(v) Not (v > 0)) Then Return 0.0
+            Return Math.Log(values.Max() / values.Min(), 2.0)
+        End Function
+
         ''' <summary>Blenden zwischen der Aufnahme <paramref name="reference"/> und der dunkelsten
         ''' (wie viel Licht ueber dem Weiss der Bezugsaufnahme die Reihe traegt); NaN ohne Zeiten.</summary>
         Public Function StopsAboveReference(reference As Integer) As Double
@@ -357,7 +366,8 @@ Namespace Services
                     Function(dngPath)
                         cancellation.ThrowIfCancellationRequested()
                         Dim measured = If(start?.Clone(), ImageAdjustments.ForUneditedRaw(dngPath))
-                        HdrAutoStart.ApplyTo(measured, dngPath, image, If(options.CropToCommon, MergeCommonCrop.RegionOf(result.CommonRect, image.Width, image.Height), Nothing))
+                        HdrAutoStart.ApplyTo(measured, dngPath, image, If(options.CropToCommon, MergeCommonCrop.RegionOf(result.CommonRect, image.Width, image.Height), Nothing),
+                                              check.StopsAcrossSeries())
                         auto = measured
                         Return measured
                     End Function
