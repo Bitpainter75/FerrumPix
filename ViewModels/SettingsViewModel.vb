@@ -190,6 +190,9 @@ Namespace ViewModels
         Private _immichEnabled As Boolean = False
         Private _immichServerUrl As String = ""
         Private _immichApiKey As String = ""
+        ''' Der gespeicherte Schluessel samt seinem Server; _immichApiKey ist, was davon fuer die
+        ''' jetzige Adresse gilt und im Feld steht.
+        Private _immichCredential As ServerCredential = ServerCredential.Entered("", "")
         Private _immichStoreRatingInDescription As Boolean = False
         Private _immichStoreTagsInDescription As Boolean = False
         Private _immichUpdateExistingAssets As Boolean = False
@@ -203,6 +206,8 @@ Namespace ViewModels
         Private _nextcloudServerUrl As String = ""
         Private _nextcloudUserName As String = ""
         Private _nextcloudAppPassword As String = ""
+        ''' Wie _immichCredential, fuer das App-Passwort.
+        Private _nextcloudCredential As ServerCredential = ServerCredential.Entered("", "")
         Private _nextcloudAllowDelete As Boolean = False
         Private _nextcloudCacheMessage As String = ""
         Private _nextcloudConnectionMessage As String = ""
@@ -210,7 +215,7 @@ Namespace ViewModels
         Private _savedNextcloudEnabled As Boolean = False
         Private _savedNextcloudServerUrl As String = ""
         Private _savedNextcloudUserName As String = ""
-        Private _savedNextcloudAppPassword As String = ""
+        Private _savedNextcloudCredential As ServerCredential = _nextcloudCredential
         Private _savedNextcloudAllowDelete As Boolean = False
         Private _nextcloudUploadFolder As String = "/Photos"
         Private _nextcloudReplaceOriginal As Boolean = False
@@ -220,7 +225,7 @@ Namespace ViewModels
         Private _savedNextcloudDeletePermanently As Boolean = False
         Private _savedImmichEnabled As Boolean = False
         Private _savedImmichServerUrl As String = ""
-        Private _savedImmichApiKey As String = ""
+        Private _savedImmichCredential As ServerCredential = _immichCredential
         Private _savedImmichStoreRatingInDescription As Boolean = False
         Private _savedImmichStoreTagsInDescription As Boolean = False
         Private _savedImmichUpdateExistingAssets As Boolean = False
@@ -4765,7 +4770,8 @@ Namespace ViewModels
 
         ''' <summary>Basis-URL des Immich-Servers (z.B. http://nas:2283). Wird beim Speichern normalisiert
         ''' (ohne "/api", ohne Schrägstrich am Ende). Kein Netzabruf beim Tippen - erst beim Verbindungstest
-        ''' bzw. beim Aktivieren.</summary>
+        ''' bzw. beim Aktivieren. Zeigt die Adresse auf einen anderen Server, gilt der Schlüssel dort
+        ''' nicht (<see cref="ServerCredential"/>).</summary>
         Public Property ImmichServerUrl As String
             Get
                 Return _immichServerUrl
@@ -4773,6 +4779,7 @@ Namespace ViewModels
             Set(value As String)
                 If String.Equals(_immichServerUrl, value, StringComparison.Ordinal) Then Return
                 Me.RaiseAndSetIfChanged(_immichServerUrl, If(value, ""))
+                ApplyImmichCredential(_immichCredential.WithAddress(_immichServerUrl))
                 PersistImmichSettings()
                 If _immichEnabled Then _mainVm?.Gallery?.ReinitializeImmich()
             End Set
@@ -4785,11 +4792,33 @@ Namespace ViewModels
             End Get
             Set(value As String)
                 If String.Equals(_immichApiKey, value, StringComparison.Ordinal) Then Return
-                Me.RaiseAndSetIfChanged(_immichApiKey, If(value, ""))
+                ApplyImmichCredential(ServerCredential.Entered(value, _immichServerUrl))
                 PersistImmichSettings()
                 If _immichEnabled Then _mainVm?.Gallery?.ReinitializeImmich()
             End Set
         End Property
+
+        ''' <summary>Übernimmt Schlüssel und zugehörigen Server und zeigt im Feld, was davon für die
+        ''' jetzige Adresse gilt. Speichert nicht.</summary>
+        Private Sub ApplyImmichCredential(credential As ServerCredential)
+            _immichCredential = credential
+            Me.RaiseAndSetIfChanged(_immichApiKey, credential.ValueFor(_immichServerUrl), NameOf(ImmichApiKey))
+            ShowImmichKeyNotice()
+        End Sub
+
+        Private _immichKeyNoticeShown As Boolean
+
+        ''' <summary>Sagt neben dem Verbindungstest, warum das Schlüsselfeld leer ist, und nimmt den
+        ''' Hinweis wieder weg, sobald der Schlüssel gilt.</summary>
+        Private Sub ShowImmichKeyNotice()
+            Dim heldBack = _immichCredential.IsHeldBack(_immichServerUrl)
+            If heldBack Then
+                ImmichConnectionMessage = String.Format(LocalizationService.T("Der gespeicherte API-Key gehört zu {0} und wird an diese Adresse nicht gesendet. Bitte den API-Key für diesen Server eintragen oder zur bisherigen Adresse zurückkehren."), _immichCredential.Server)
+            ElseIf _immichKeyNoticeShown Then
+                ImmichConnectionMessage = ""
+            End If
+            _immichKeyNoticeShown = heldBack
+        End Sub
 
         Public Property ImmichStoreRatingInDescription As Boolean
             Get
@@ -4902,8 +4931,12 @@ Namespace ViewModels
             End Get
             Set(value As String)
                 If String.Equals(_nextcloudServerUrl, value, StringComparison.Ordinal) Then Return
+                Dim wasHeldBack = _nextcloudCredential.IsHeldBack(_nextcloudServerUrl)
                 Me.RaiseAndSetIfChanged(_nextcloudServerUrl, If(value, ""))
+                ApplyNextcloudCredential(_nextcloudCredential.WithAddress(_nextcloudServerUrl))
                 PersistNextcloudSettings()
+                ' Der Nextcloud-Bereich der Galerie verschwindet mit dem Passwort und kommt mit ihm wieder.
+                If _nextcloudEnabled AndAlso wasHeldBack <> _nextcloudCredential.IsHeldBack(_nextcloudServerUrl) Then _mainVm?.Gallery?.ReinitializeNextcloud()
             End Set
         End Property
 
@@ -4926,10 +4959,32 @@ Namespace ViewModels
             End Get
             Set(value As String)
                 If String.Equals(_nextcloudAppPassword, value, StringComparison.Ordinal) Then Return
-                Me.RaiseAndSetIfChanged(_nextcloudAppPassword, If(value, ""))
+                Dim wasHeldBack = _nextcloudCredential.IsHeldBack(_nextcloudServerUrl)
+                ApplyNextcloudCredential(ServerCredential.Entered(value, _nextcloudServerUrl))
                 PersistNextcloudSettings()
+                If _nextcloudEnabled AndAlso wasHeldBack Then _mainVm?.Gallery?.ReinitializeNextcloud()
             End Set
         End Property
+
+        ''' <summary>Wie <see cref="ApplyImmichCredential"/>, für das App-Passwort.</summary>
+        Private Sub ApplyNextcloudCredential(credential As ServerCredential)
+            _nextcloudCredential = credential
+            Me.RaiseAndSetIfChanged(_nextcloudAppPassword, credential.ValueFor(_nextcloudServerUrl), NameOf(NextcloudAppPassword))
+            ShowNextcloudPasswordNotice()
+        End Sub
+
+        Private _nextcloudPasswordNoticeShown As Boolean
+
+        ''' <summary>Wie <see cref="ShowImmichKeyNotice"/>, für das App-Passwort.</summary>
+        Private Sub ShowNextcloudPasswordNotice()
+            Dim heldBack = _nextcloudCredential.IsHeldBack(_nextcloudServerUrl)
+            If heldBack Then
+                NextcloudConnectionMessage = String.Format(LocalizationService.T("Das gespeicherte App-Passwort gehört zu {0} und wird an diese Adresse nicht gesendet. Bitte das App-Passwort für diesen Server eintragen oder zur bisherigen Adresse zurückkehren."), _nextcloudCredential.Server)
+            ElseIf _nextcloudPasswordNoticeShown Then
+                NextcloudConnectionMessage = ""
+            End If
+            _nextcloudPasswordNoticeShown = heldBack
+        End Sub
 
         Public Property NextcloudAllowDelete As Boolean
             Get
@@ -6228,7 +6283,8 @@ Namespace ViewModels
             _viewerCropDrag = _appSettings.ViewerCropDrag
             _immichEnabled = _appSettings.ImmichEnabled
             _immichServerUrl = _appSettings.ImmichServerUrl
-            _immichApiKey = _appSettings.ImmichApiKey
+            _immichCredential = ServerCredential.FromSettings(_appSettings.ImmichApiKey, _appSettings.ImmichApiKeyServer, _immichServerUrl)
+            _immichApiKey = _immichCredential.ValueFor(_immichServerUrl)
             _immichStoreRatingInDescription = _appSettings.ImmichStoreRatingInDescription
             _immichStoreTagsInDescription = _appSettings.ImmichStoreTagsInDescription
             _immichUpdateExistingAssets = _appSettings.ImmichUpdateExistingAssets
@@ -6238,7 +6294,8 @@ Namespace ViewModels
             _nextcloudEnabled = _appSettings.NextcloudEnabled
             _nextcloudServerUrl = _appSettings.NextcloudServerUrl
             _nextcloudUserName = _appSettings.NextcloudUserName
-            _nextcloudAppPassword = _appSettings.NextcloudAppPassword
+            _nextcloudCredential = ServerCredential.FromSettings(_appSettings.NextcloudAppPassword, _appSettings.NextcloudAppPasswordServer, _nextcloudServerUrl)
+            _nextcloudAppPassword = _nextcloudCredential.ValueFor(_nextcloudServerUrl)
             _nextcloudAllowDelete = _appSettings.NextcloudAllowDelete
             _nextcloudUploadFolder = _appSettings.NextcloudUploadFolder
             _nextcloudReplaceOriginal = _appSettings.NextcloudReplaceOriginal
@@ -6436,7 +6493,8 @@ Namespace ViewModels
             AppSettingsService.Update(Sub(s)
                                           s.ImmichEnabled = _immichEnabled
                                           s.ImmichServerUrl = ImmichService.NormalizeServerUrl(_immichServerUrl)
-                                          s.ImmichApiKey = If(_immichApiKey, "").Trim()
+                                          s.ImmichApiKey = _immichCredential.Secret.Trim()
+                                          s.ImmichApiKeyServer = _immichCredential.StoredServerFor(_immichServerUrl)
                                           s.ImmichStoreRatingInDescription = _immichStoreRatingInDescription
                                           s.ImmichStoreTagsInDescription = _immichStoreTagsInDescription
                                           s.ImmichUpdateExistingAssets = _immichUpdateExistingAssets
@@ -6451,7 +6509,8 @@ Namespace ViewModels
                                           s.NextcloudEnabled = _nextcloudEnabled
                                           s.NextcloudServerUrl = NextcloudService.NormalizeServerUrl(_nextcloudServerUrl)
                                           s.NextcloudUserName = If(_nextcloudUserName, "").Trim()
-                                          s.NextcloudAppPassword = If(_nextcloudAppPassword, "").Trim()
+                                          s.NextcloudAppPassword = _nextcloudCredential.Secret.Trim()
+                                          s.NextcloudAppPasswordServer = _nextcloudCredential.StoredServerFor(_nextcloudServerUrl)
                                           s.NextcloudAllowDelete = _nextcloudAllowDelete
                                           s.NextcloudUploadFolder = If(_nextcloudUploadFolder, "").Trim()
                                           s.NextcloudReplaceOriginal = _nextcloudReplaceOriginal
@@ -6465,6 +6524,10 @@ Namespace ViewModels
         Private Async Function TestNextcloudConnectionAsync() As Task
             If NextcloudIsTesting Then Return
             PersistNextcloudSettings()
+            If _nextcloudCredential.IsHeldBack(_nextcloudServerUrl) Then
+                ShowNextcloudPasswordNotice()
+                Return
+            End If
             NextcloudIsTesting = True
             NextcloudConnectionMessage = LocalizationService.T("Teste Verbindung…")
             Try
@@ -6493,6 +6556,10 @@ Namespace ViewModels
         Private Async Function TestImmichConnectionAsync() As Task
             If ImmichIsTesting Then Return
             PersistImmichSettings()
+            If _immichCredential.IsHeldBack(_immichServerUrl) Then
+                ShowImmichKeyNotice()
+                Return
+            End If
             ImmichIsTesting = True
             ImmichConnectionMessage = LocalizationService.T("Teste Verbindung…")
             Try
@@ -6531,6 +6598,9 @@ Namespace ViewModels
             ' Der Zugang hat keinen Schnappschuss, er wirkt nur mit "Anwenden" oder "Speichern": was
             ' davon beim letzten Mal vorgemerkt und nicht uebernommen wurde (Abbrechen), faellt hier weg.
             DiscardAccessDraft()
+            ' Nach einem Neustart steht der Grund fuer ein leeres Schluesselfeld sonst nirgends.
+            ShowImmichKeyNotice()
+            ShowNextcloudPasswordNotice()
         End Sub
 
         Private Sub SnapshotSettings()
@@ -6602,7 +6672,7 @@ Namespace ViewModels
             _savedThumbnailCacheEnabled = _thumbnailCacheEnabled
             _savedImmichEnabled = _immichEnabled
             _savedImmichServerUrl = _immichServerUrl
-            _savedImmichApiKey = _immichApiKey
+            _savedImmichCredential = _immichCredential
             _savedImmichStoreRatingInDescription = _immichStoreRatingInDescription
             _savedImmichStoreTagsInDescription = _immichStoreTagsInDescription
             _savedImmichUpdateExistingAssets = _immichUpdateExistingAssets
@@ -6612,7 +6682,7 @@ Namespace ViewModels
             _savedNextcloudEnabled = _nextcloudEnabled
             _savedNextcloudServerUrl = _nextcloudServerUrl
             _savedNextcloudUserName = _nextcloudUserName
-            _savedNextcloudAppPassword = _nextcloudAppPassword
+            _savedNextcloudCredential = _nextcloudCredential
             _savedNextcloudAllowDelete = _nextcloudAllowDelete
             _savedNextcloudUploadFolder = _nextcloudUploadFolder
             _savedNextcloudReplaceOriginal = _nextcloudReplaceOriginal
@@ -6858,7 +6928,13 @@ Namespace ViewModels
             WarmEditorFromGallery = _savedWarmEditorFromGallery
             ThumbnailCacheEnabled = _savedThumbnailCacheEnabled
             ImmichServerUrl = _savedImmichServerUrl
-            ImmichApiKey = _savedImmichApiKey
+            ' Der Schluessel samt seinem Server, nicht ueber das Feld: dort steht ein zurueckgehaltener
+            ' nicht, und ein neu eingetragener ersetzte ihn sonst fuer immer.
+            If _immichCredential IsNot _savedImmichCredential Then
+                ApplyImmichCredential(_savedImmichCredential)
+                PersistImmichSettings()
+                If _immichEnabled Then _mainVm?.Gallery?.ReinitializeImmich()
+            End If
             ImmichStoreRatingInDescription = _savedImmichStoreRatingInDescription
             ImmichStoreTagsInDescription = _savedImmichStoreTagsInDescription
             ImmichUpdateExistingAssets = _savedImmichUpdateExistingAssets
@@ -6870,7 +6946,11 @@ Namespace ViewModels
             ' stehen, bevor das Einschalten wirkt.
             NextcloudServerUrl = _savedNextcloudServerUrl
             NextcloudUserName = _savedNextcloudUserName
-            NextcloudAppPassword = _savedNextcloudAppPassword
+            If _nextcloudCredential IsNot _savedNextcloudCredential Then
+                ApplyNextcloudCredential(_savedNextcloudCredential)
+                PersistNextcloudSettings()
+                If _nextcloudEnabled Then _mainVm?.Gallery?.ReinitializeNextcloud()
+            End If
             NextcloudAllowDelete = _savedNextcloudAllowDelete
             NextcloudUploadFolder = _savedNextcloudUploadFolder
             NextcloudReplaceOriginal = _savedNextcloudReplaceOriginal

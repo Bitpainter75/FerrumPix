@@ -16037,5 +16037,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>그래도 저장</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>저장된 편집을 일부만 적용했습니다. 실패: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>저장했지만 개체 제거나 리터치 같은 저장된 단계가 모두 이미지에 들어가지는 않았습니다. 전체 편집 내용은 옆에 {0}(으)로 남아 있습니다.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>저장된 API 키는 {0}에 속하며 이 주소로 전송되지 않습니다. 이 서버의 API 키를 입력하거나 이전 주소로 되돌리세요.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>저장된 앱 비밀번호는 {0}에 속하며 이 주소로 전송되지 않습니다. 이 서버의 앱 비밀번호를 입력하거나 이전 주소로 되돌리세요.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>요청이 취소되었습니다. 로그인 정보가 다른 서버에 속합니다.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>선택한 대로 항목 {0}개를 유지합니다.</value></data>
 </root>

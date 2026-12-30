@@ -16011,5 +16011,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Trotzdem speichern</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Gespeicherte Bearbeitung nur teilweise angewendet, fehlgeschlagen: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Gespeichert, aber nicht alle gespeicherten Schritte wie Objektentfernung oder Retusche sind im Bild. Die vollständige Bearbeitung liegt daneben als {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>Der gespeicherte API-Key gehört zu {0} und wird an diese Adresse nicht gesendet. Bitte den API-Key für diesen Server eintragen oder zur bisherigen Adresse zurückkehren.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Das gespeicherte App-Passwort gehört zu {0} und wird an diese Adresse nicht gesendet. Bitte das App-Passwort für diesen Server eintragen oder zur bisherigen Adresse zurückkehren.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Abruf abgebrochen: Die Zugangsdaten gehören zu einem anderen Server.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} Einträge bleiben wie gewünscht stehen.</value></data>
 </root>

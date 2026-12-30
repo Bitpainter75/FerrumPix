@@ -74,7 +74,7 @@ Namespace Services
         ''' dem Client UND erkannter Weg haengen: nach einem Kontowechsel gilt beides nicht mehr.</summary>
         Private Shared Function ConnectionSignature() As String
             Dim s = AppSettingsService.Load()
-            Return NormalizeServerUrl(s.NextcloudServerUrl) & "|" & If(s.NextcloudUserName, "") & "|" & If(s.NextcloudAppPassword, "")
+            Return NormalizeServerUrl(s.NextcloudServerUrl) & "|" & If(s.NextcloudUserName, "") & "|" & UsableAppPassword(s)
         End Function
 
         ''' <summary>Zwingt den Rueckfall, auch wenn Memories antwortet.

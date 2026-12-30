@@ -16037,5 +16037,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>บันทึกต่อไป</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>ใช้การแก้ไขที่บันทึกไว้เพียงบางส่วน ล้มเหลว: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>บันทึกแล้ว แต่ขั้นตอนที่เก็บไว้บางส่วน เช่น การลบวัตถุหรือการรีทัช ไม่ได้อยู่ในภาพ การแก้ไขฉบับสมบูรณ์อยู่ข้างกันในชื่อ {0}</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>คีย์ API ที่บันทึกไว้เป็นของ {0} และจะไม่ถูกส่งไปยังที่อยู่นี้ โปรดใส่คีย์ API ของเซิร์ฟเวอร์นี้ หรือกลับไปใช้ที่อยู่เดิม</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>รหัสผ่านแอปที่บันทึกไว้เป็นของ {0} และจะไม่ถูกส่งไปยังที่อยู่นี้ โปรดใส่รหัสผ่านแอปของเซิร์ฟเวอร์นี้ หรือกลับไปใช้ที่อยู่เดิม</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>ยกเลิกคำขอแล้ว: ข้อมูลเข้าสู่ระบบเป็นของเซิร์ฟเวอร์อื่น</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>เก็บรายการ {0} รายการไว้ตามที่ต้องการ</value></data>
 </root>

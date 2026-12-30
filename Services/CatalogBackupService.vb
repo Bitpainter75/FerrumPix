@@ -122,8 +122,12 @@ Namespace Services
         '''
         ''' Ebenso der Hash des verbrauchten Startkennworts (InitialPasswordUsedHash): er gehoert zum
         ''' Kennwort des Eigentuemers, das damit festgelegt wurde.
+        '''
+        ''' Und der Server, zu dem ein Serverschluessel gehoert, solange die Adresse auf einen anderen
+        ''' zeigt (ServerCredential): er gilt nur fuer genau diesen Schluessel.
         Private Shared ReadOnly SecretFieldNames As String() = {
             "ImmichApiKey", "NextcloudAppPassword", "MailSmtpPassword",
+            NameOf(AppSettings.ImmichApiKeyServer), NameOf(AppSettings.NextcloudAppPasswordServer),
             NameOf(AppSettings.AppLockPasswordHash), NameOf(AppSettings.BrowserOwnerPasswordHash),
             NameOf(AppSettings.OwnerPasswordMigrated), NameOf(AppSettings.InitialPasswordUsedHash),
             NameOf(AppSettings.BrowserUserPasswordHashes),
@@ -539,7 +543,9 @@ Namespace Services
                     Dim settingsTarget = KnownFiles().First(Function(k) k.Name = "settings.json").Target
                     Dim keep As IEnumerable(Of String) = LocalFieldNames
                     If Not useBackupSecrets Then keep = keep.Concat(SecretFieldNames)
-                    File.WriteAllText(settingsStaged, WithFieldsFrom(File.ReadAllText(settingsStaged), settingsTarget, keep))
+                    Dim restored = WithFieldsFrom(File.ReadAllText(settingsStaged), settingsTarget, keep)
+                    If Not useBackupSecrets Then restored = WithKeyServersFrom(restored, settingsTarget)
+                    File.WriteAllText(settingsStaged, restored)
                 End If
                 ReplaceAllOrNothing(staging)
                 ' Ab hier gelten die zurueckgeholten Einstellungen, auch fuer den Ordner der
@@ -825,6 +831,38 @@ Namespace Services
             Catch
                 Return json
             End Try
+        End Function
+
+        ''' <summary>Vermerkt an den behaltenen Serverschluesseln, zu welchem Server sie gehoeren, wenn
+        ''' die Sicherung eine andere Adresse mitbringt: sonst gingen sie nach dem Zurueckholen dorthin
+        ''' (<see cref="ServerCredential"/>).</summary>
+        Private Shared Function WithKeyServersFrom(json As String, currentFile As String) As String
+            If Not File.Exists(currentFile) Then Return json
+            Dim root, current As JsonObject
+            Try
+                root = TryCast(JsonNode.Parse(json), JsonObject)
+                current = TryCast(JsonNode.Parse(File.ReadAllText(currentFile)), JsonObject)
+            Catch
+                ' Eine unlesbare Datei: dann hat auch WithFieldsFrom keinen Schluessel behalten.
+                Return json
+            End Try
+            If root Is Nothing OrElse current Is Nothing Then Return json
+            For Each names In {
+                (Secret:=NameOf(AppSettings.ImmichApiKey), Server:=NameOf(AppSettings.ImmichApiKeyServer), Address:=NameOf(AppSettings.ImmichServerUrl)),
+                (Secret:=NameOf(AppSettings.NextcloudAppPassword), Server:=NameOf(AppSettings.NextcloudAppPasswordServer), Address:=NameOf(AppSettings.NextcloudServerUrl))}
+                Dim credential = ServerCredential.FromSettings(TextOf(current, names.Secret), TextOf(current, names.Server), TextOf(current, names.Address))
+                root(names.Server) = credential.StoredServerFor(TextOf(root, names.Address))
+            Next
+            Return root.ToJsonString(New JsonSerializerOptions With {.WriteIndented = True})
+        End Function
+
+        Private Shared Function TextOf(root As JsonObject, name As String) As String
+            Dim node As JsonNode = Nothing
+            Dim text As String = Nothing
+            If Not root.TryGetPropertyValue(name, node) Then Return ""
+            Dim value = TryCast(node, JsonValue)
+            If value Is Nothing OrElse Not value.TryGetValue(text) Then Return ""
+            Return If(text, "")
         End Function
 
         Private Shared Function HashOf(file As String) As String

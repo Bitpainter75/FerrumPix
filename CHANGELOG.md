@@ -293,6 +293,10 @@
 - **Removed rejections stay removed.** Some programs store "rejected" as a rating of -1. Removing the mark in FerrumPix
   left that rating in the file, and the picture came back as rejected.
 
+- **The Immich API key stays with its server.** After you changed the server URL, FerrumPix sent the saved key to the new
+  address as well, and the same went for the Nextcloud app password. Both now go only to the server you entered them
+  for. For a new server, enter its own; if you go back to the previous address, the saved one works again.
+
 - **Cleaning the database keeps what is only out of reach.** Ratings, keywords and people of pictures in folders you have
   no access to, or on a drive mounted in an unusual place that is not connected, were removed as if the pictures had been
   deleted. FerrumPix now asks first. It also asks about a folder that is completely empty.

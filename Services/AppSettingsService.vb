@@ -1568,6 +1568,9 @@ Namespace Services
         Public Property ImmichEnabled As Boolean = False
         Public Property ImmichServerUrl As String = ""
         Public Property ImmichApiKey As String = ""
+        ''' <summary>Der Server, zu dem <see cref="ImmichApiKey"/> gehoert, solange ImmichServerUrl auf
+        ''' einen anderen zeigt; sonst leer. Regeln in <see cref="ServerCredential"/>.</summary>
+        Public Property ImmichApiKeyServer As String = ""
         Public Property ImmichStoreRatingInDescription As Boolean = False
         Public Property ImmichStoreTagsInDescription As Boolean = False
         ' Bearbeitete Immich-Bilder: Standard ist, ein neues Asset anzulegen (das Original bleibt
@@ -1601,6 +1604,8 @@ Namespace Services
         Public Property NextcloudServerUrl As String = ""
         Public Property NextcloudUserName As String = ""
         Public Property NextcloudAppPassword As String = ""
+        ''' <summary>Wie <see cref="ImmichApiKeyServer"/>, fuer das App-Passwort.</summary>
+        Public Property NextcloudAppPasswordServer As String = ""
         ''' <summary>Ab Werk AUS, aus demselben Grund wie bei Immich: ohne bewussten Schalter wirft
         ''' ein Entf in der Galerie nichts vom Server. Geloescht wird in den Nextcloud-Papierkorb.</summary>
         Public Property NextcloudAllowDelete As Boolean = False

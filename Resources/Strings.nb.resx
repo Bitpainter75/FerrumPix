@@ -16033,5 +16033,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Lagre likevel</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den lagrede redigeringen bare delvis brukt, mislyktes: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Lagret, men ikke alle lagrede trinn som objektfjerning eller retusjering er med i bildet. Den fullstendige redigeringen ligger ved siden av som {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>Den lagrede API-nøkkelen hører til {0} og sendes ikke til denne adressen. Skriv inn API-nøkkelen for denne serveren, eller gå tilbake til den forrige adressen.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Det lagrede app-passordet hører til {0} og sendes ikke til denne adressen. Skriv inn app-passordet for denne serveren, eller gå tilbake til den forrige adressen.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Forespørselen ble avbrutt: påloggingsopplysningene hører til en annen server.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} oppføringer beholdes som ønsket.</value></data>
 </root>

@@ -16037,5 +16037,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Tetap simpan</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Suntingan yang tersimpan hanya diterapkan sebagian, gagal: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Tersimpan, tetapi tidak semua langkah yang disimpan, seperti penghapusan objek atau retus, ada di gambar. Suntingan lengkap ada di sampingnya sebagai {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>Kunci API yang tersimpan milik {0} dan tidak dikirim ke alamat ini. Masukkan kunci API untuk server ini atau kembali ke alamat sebelumnya.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Sandi aplikasi yang tersimpan milik {0} dan tidak dikirim ke alamat ini. Masukkan sandi aplikasi untuk server ini atau kembali ke alamat sebelumnya.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Permintaan dibatalkan: kredensial tersebut milik server lain.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} entri tetap disimpan sesuai pilihan Anda.</value></data>
 </root>

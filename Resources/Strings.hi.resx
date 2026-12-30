@@ -16037,5 +16037,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>फिर भी सहेजें</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>सहेजा गया संपादन केवल आंशिक रूप से लागू हुआ, विफल: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>सहेजा गया, लेकिन ऑब्जेक्ट हटाने या रीटच जैसे सभी सहेजे गए चरण चित्र में नहीं हैं। पूरा संपादन साथ में {0} के रूप में रखा है।</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>सहेजी गई API कुंजी {0} की है और इस पते पर नहीं भेजी जाती। कृपया इस सर्वर की API कुंजी दर्ज करें या पिछले पते पर वापस जाएँ।</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>सहेजा गया ऐप पासवर्ड {0} का है और इस पते पर नहीं भेजा जाता। कृपया इस सर्वर का ऐप पासवर्ड दर्ज करें या पिछले पते पर वापस जाएँ।</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>अनुरोध रद्द किया गया: लॉगिन जानकारी किसी दूसरे सर्वर की है।</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} प्रविष्टियाँ आपकी इच्छा के अनुसार बनी रहती हैं।</value></data>
 </root>

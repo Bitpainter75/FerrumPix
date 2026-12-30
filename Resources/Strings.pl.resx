@@ -16033,5 +16033,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Zapisz mimo to</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Zapisana obróbka zastosowana tylko częściowo, nie powiodło się: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Zapisano, ale nie wszystkie zapisane kroki, takie jak usunięcie obiektu lub retusz, są w obrazie. Pełna obróbka leży obok jako {0}.</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>Zapisany klucz API należy do {0} i nie jest wysyłany na ten adres. Wpisz klucz API tego serwera lub wróć do poprzedniego adresu.</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Zapisane hasło aplikacji należy do {0} i nie jest wysyłane na ten adres. Wpisz hasło aplikacji dla tego serwera lub wróć do poprzedniego adresu.</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Żądanie przerwane: dane logowania należą do innego serwera.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>Wpisy zachowane zgodnie z życzeniem: {0}.</value></data>
 </root>

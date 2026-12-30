@@ -52,9 +52,15 @@ Namespace Services
                 Return s.NextcloudEnabled AndAlso
                        Not String.IsNullOrWhiteSpace(s.NextcloudServerUrl) AndAlso
                        Not String.IsNullOrWhiteSpace(s.NextcloudUserName) AndAlso
-                       Not String.IsNullOrWhiteSpace(s.NextcloudAppPassword)
+                       Not String.IsNullOrWhiteSpace(UsableAppPassword(s))
             End Get
         End Property
+
+        ''' <summary>Das gespeicherte App-Passwort, wenn es fuer die gespeicherte Adresse eingetragen
+        ''' wurde, sonst leer (<see cref="ServerCredential"/>). Kein Abruf liest es daran vorbei.</summary>
+        Private Shared Function UsableAppPassword(s As AppSettings) As String
+            Return ServerCredential.FromSettings(s.NextcloudAppPassword, s.NextcloudAppPasswordServer, s.NextcloudServerUrl).ValueFor(s.NextcloudServerUrl)
+        End Function
 
         ''' <summary>Normalisiert die eingegebene Adresse auf die reine Basis. Abgeschnitten werden
         ''' der Schraegstrich am Ende und ein mitkopiertes "/index.php" oder "/apps/memories" - beim
@@ -88,7 +94,7 @@ Namespace Services
         End Function
 
         Private Shared Function BuildClient(serverUrl As String, userName As String, appPassword As String, timeoutSeconds As Integer) As HttpClient
-            Dim client = New HttpClient With {.Timeout = TimeSpan.FromSeconds(timeoutSeconds)}
+            Dim client = New HttpClient(New CredentialServerGuardHandler(serverUrl, New HttpClientHandler())) With {.Timeout = TimeSpan.FromSeconds(timeoutSeconds)}
             Dim raw = If(userName, "").Trim() & ":" & If(appPassword, "").Trim()
             client.DefaultRequestHeaders.Authorization =
                 New AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(raw)))
@@ -101,11 +107,11 @@ Namespace Services
 
         Private Shared Function GetClient() As HttpClient
             Dim s = AppSettingsService.Load()
-            Dim signature = NormalizeServerUrl(s.NextcloudServerUrl) & "|" & If(s.NextcloudUserName, "") & "|" & If(s.NextcloudAppPassword, "")
+            Dim signature = NormalizeServerUrl(s.NextcloudServerUrl) & "|" & If(s.NextcloudUserName, "") & "|" & UsableAppPassword(s)
             SyncLock _clientLock
                 If _client IsNot Nothing AndAlso String.Equals(_clientSignature, signature, StringComparison.Ordinal) Then Return _client
                 _client?.Dispose()
-                _client = BuildClient(s.NextcloudServerUrl, s.NextcloudUserName, s.NextcloudAppPassword, 30)
+                _client = BuildClient(s.NextcloudServerUrl, s.NextcloudUserName, UsableAppPassword(s), 30)
                 _clientSignature = signature
                 Return _client
             End SyncLock
@@ -124,11 +130,11 @@ Namespace Services
         ''' abgebrochen; jeder Aufruf dieses Clients MUSS deshalb darueber laufen.</summary>
         Private Shared Function GetTransferClient() As HttpClient
             Dim s = AppSettingsService.Load()
-            Dim signature = NormalizeServerUrl(s.NextcloudServerUrl) & "|" & If(s.NextcloudUserName, "") & "|" & If(s.NextcloudAppPassword, "")
+            Dim signature = NormalizeServerUrl(s.NextcloudServerUrl) & "|" & If(s.NextcloudUserName, "") & "|" & UsableAppPassword(s)
             SyncLock _clientLock
                 If _transferClient IsNot Nothing AndAlso String.Equals(_transferSignature, signature, StringComparison.Ordinal) Then Return _transferClient
                 _transferClient?.Dispose()
-                _transferClient = BuildClient(s.NextcloudServerUrl, s.NextcloudUserName, s.NextcloudAppPassword, 30)
+                _transferClient = BuildClient(s.NextcloudServerUrl, s.NextcloudUserName, UsableAppPassword(s), 30)
                 _transferClient.Timeout = Timeout.InfiniteTimeSpan
                 _transferSignature = signature
                 Return _transferClient

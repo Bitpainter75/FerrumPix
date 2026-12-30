@@ -15991,5 +15991,8 @@
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>仍然保存</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>已保存的编辑仅部分应用，失败：{0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>已保存，但对象移除或修饰等已存储的步骤并未全部体现在图像中。完整的编辑保存在旁边，名为 {0}。</value></data>
+  <data name="Der_gespeicherte_API_Key_geh_rt_zu_0_und_wird_an_ffdd9828" xml:space="preserve"><value>已保存的 API 密钥属于 {0}，不会发送到此地址。请填写此服务器的 API 密钥，或改回之前的地址。</value></data>
+  <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>已保存的应用密码属于 {0}，不会发送到此地址。请填写此服务器的应用密码，或改回之前的地址。</value></data>
+  <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>请求已取消：登录信息属于另一台服务器。</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>已按您的选择保留 {0} 条记录。</value></data>
 </root>

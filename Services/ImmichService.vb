@@ -235,9 +235,15 @@ Namespace Services
                 Dim s = AppSettingsService.Load()
                 Return s.ImmichEnabled AndAlso
                        Not String.IsNullOrWhiteSpace(s.ImmichServerUrl) AndAlso
-                       Not String.IsNullOrWhiteSpace(s.ImmichApiKey)
+                       Not String.IsNullOrWhiteSpace(UsableApiKey(s))
             End Get
         End Property
+
+        ''' <summary>Der gespeicherte Schlüssel, wenn er für die gespeicherte Adresse eingetragen wurde,
+        ''' sonst leer (<see cref="ServerCredential"/>). Kein Abruf liest den Schlüssel daran vorbei.</summary>
+        Private Shared Function UsableApiKey(s As AppSettings) As String
+            Return ServerCredential.FromSettings(s.ImmichApiKey, s.ImmichApiKeyServer, s.ImmichServerUrl).ValueFor(s.ImmichServerUrl).Trim()
+        End Function
 
         ''' <summary>Normalisiert die vom Benutzer eingegebene Server-URL auf die reine Basis ohne
         ''' abschließenden Schrägstrich und ohne angehängtes "/api" - beides wird beim Bau der
@@ -254,7 +260,7 @@ Namespace Services
         Private Shared Function GetClient() As HttpClient
             Dim s = AppSettingsService.Load()
             Dim baseUrl = NormalizeServerUrl(s.ImmichServerUrl)
-            Dim apiKey = If(s.ImmichApiKey, "").Trim()
+            Dim apiKey = UsableApiKey(s)
             Dim signature = baseUrl & "|" & apiKey
 
             SyncLock _clientLock
@@ -263,15 +269,16 @@ Namespace Services
                 End If
 
                 _client?.Dispose()
-                _client = BuildClient(apiKey, TimeSpan.FromSeconds(30))
+                _client = BuildClient(baseUrl, apiKey, TimeSpan.FromSeconds(30))
                 _clientSignature = signature
                 Return _client
             End SyncLock
         End Function
 
-        Private Shared Function BuildClient(apiKey As String, timeout As TimeSpan) As HttpClient
-            ' Ohne automatische Weiterleitung: der Schlüssel darf nur an die eingetragene Adresse.
-            Dim client = New HttpClient(New ImmichRedirectGuardHandler()) With {.Timeout = timeout}
+        Private Shared Function BuildClient(address As String, apiKey As String, timeout As TimeSpan) As HttpClient
+            ' Der Schlüssel darf nur an die eingetragene Adresse: keine automatische Weiterleitung, und
+            ' keine Anfrage an einen anderen Server als den dieses Clients.
+            Dim client = New HttpClient(New CredentialServerGuardHandler(address, New ImmichRedirectGuardHandler())) With {.Timeout = timeout}
             If Not String.IsNullOrEmpty(apiKey) Then client.DefaultRequestHeaders.Add("x-api-key", apiKey)
             client.DefaultRequestHeaders.Accept.Add(New MediaTypeWithQualityHeaderValue("application/json"))
             Return client
@@ -296,7 +303,8 @@ Namespace Services
                                                     cancellationToken As CancellationToken) As Task(Of (Status As Integer, Body As String))
             Using watch = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken)
                 watch.CancelAfter(UploadStallTimeout)
-                Using client = BuildClient(If(AppSettingsService.Load().ImmichApiKey, "").Trim(), Timeout.InfiniteTimeSpan)
+                Dim s = AppSettingsService.Load()
+                Using client = BuildClient(s.ImmichServerUrl, UsableApiKey(s), Timeout.InfiniteTimeSpan)
                     Using form = New MultipartFormDataContent()
                         form.Add(New StringContent(createdIso), "fileCreatedAt")
                         form.Add(New StringContent(modifiedIso), "fileModifiedAt")
