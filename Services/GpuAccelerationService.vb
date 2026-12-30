@@ -575,6 +575,8 @@ Namespace Services
             ' (etwa beim Anlegen der Optionen). Er darf dann auch nicht bei der gerade aktiven landen,
             ' die womoeglich eine andere ist. Das "Pruefung laeuft" der Probe loest Probe selbst auf.
             If String.IsNullOrEmpty(deviceKey) Then Return
+            ' Was beim Prozessende scheitert, sagt nichts ueber die Karte und darf nicht in die Einstellungen.
+            If result = ProbeResult.Failed AndAlso GpuShutdownService.IsShuttingDown Then Return
             SyncLock _lock
                 RememberProbe(deviceKey, If(result = ProbeResult.Works, "works", "failed:" & message))
                 If Not String.Equals(deviceKey, _active?.Key, StringComparison.Ordinal) Then Return
@@ -660,6 +662,9 @@ Namespace Services
                 Dim lastModelError = ""
                 Dim attachedOn = ""
                 For Each file In files
+                    ' Beim Prozessende beginnt kein weiterer Versuch, und das Ergebnis bleibt offen.
+                    Dim work = GpuShutdownService.TryEnter()
+                    If work Is Nothing Then Return ProbeResult.Untested
                     ' Vor dem Try: auch das Scheitern gehoert zu der Karte, auf der geprobt wurde.
                     ' Scheitert schon das Anhaengen, ist das die Karte, an die angehaengt werden SOLLTE.
                     Dim probedOn As String = ""
@@ -702,6 +707,8 @@ Namespace Services
                         NoteSuccess(probedOn)
                         DiagnosticLogService.LogAlways("Grafik", $"Probe bestanden auf {DisplayNameOf(ActiveDevice)} ({BackendName}) mit {Path.GetFileName(file)}")
                         Return ProbeResult.Works
+                    Catch ex As Exception When GpuShutdownService.IsShuttingDown
+                        Return ProbeResult.Untested
                     Catch ex As TimeoutException When abandoned
                         ' Die Karte kam nicht zurueck. Das ist ein Fehler der KARTE, schon gemerkt;
                         ' ein weiteres Modell zu versuchen hiesse, noch einmal so lange zu warten.
@@ -730,6 +737,7 @@ Namespace Services
                             $"Probe mit {Path.GetFileName(file)} gescheitert, naechstes Modell: {lastModelError}")
                     Finally
                         If Not abandoned Then options?.Dispose()
+                        work.Dispose()
                     End Try
                 Next
                 ' Kein Modell lief, obwohl die Karte jedes Mal angehaengt war. Das liegt an den
@@ -893,6 +901,9 @@ Namespace Services
         Private Shared Sub CheckOnceCore(ByRef ranNow As Boolean)
             SyncLock _lock
                 If _checked Then Return
+                ' Laedt Laufzeit und Grafiktreiber: beim Prozessende nicht mehr.
+                Dim work = GpuShutdownService.TryEnter()
+                If work Is Nothing Then Return
                 _checked = True
                 ranNow = True
                 Dim guarded = False
@@ -979,6 +990,7 @@ Namespace Services
                     DiagnosticLogService.LogAlways("Grafik", $"Beschleunigung steht nicht bereit: {_setupError}")
                 Finally
                     If guarded Then NativeStartGuard.Leave(NativeStartGuard.GpuDevices)
+                    work.Dispose()
                 End Try
             End SyncLock
         End Sub

@@ -6,18 +6,24 @@ Imports System.Threading
 
 Namespace Services
 
-    ''' <summary>Keine Arbeit auf der Grafikkarte ueber das Prozessende hinaus.
+    ''' <summary>Keine Arbeit auf der Grafikkarte und kein Laden von Modellen ueber das Prozessende hinaus.
     '''
     ''' Endet der Prozess, bauen exit() und die Treiberbibliotheken ihren Zustand ab. Rechnet ein
-    ''' Faden dann noch auf der Karte, stuerzt er dort ab. Bildkette (<see cref="GpuImageService"/>)
-    ''' und Modelle (<see cref="GpuModelRunService"/>) melden deshalb jeden Auftrag hier an. Beim
+    ''' Faden dann noch auf der Karte, stuerzt er dort ab. Ebenso, wenn die Modelllaufzeit gerade
+    ''' startet oder ein Modell laedt, auch auf dem Prozessor. Bildkette (<see cref="GpuImageService"/>),
+    ''' Modelllaeufe (<see cref="GpuModelRunService"/>), Start der Laufzeit, Abfrage der Karten und jeder
+    ''' Sitzungsaufbau (AiModelService, GpuAccelerationService) melden sich deshalb hier an. Beim
     ''' Prozessende nimmt <see cref="TryEnter"/> nichts mehr an, und gewartet wird begrenzt auf das,
     ''' was laeuft, mit EINER Frist fuer beide. Dasselbe Verfahren wie bei LibRaw
     ''' (RawDecodeServiceShutdown.vb), nur ohne Abbruch: ein Auftrag im Treiber laesst sich nicht
     ''' anhalten.
     '''
     ''' Die Frist ist zugleich der Schutz vor einer Verklemmung: wartet der Auftrag selbst auf den
-    ''' Faden, der gerade beendet, endet der Prozess nach ihrem Ablauf trotzdem.</summary>
+    ''' Faden, der gerade beendet, endet der Prozess nach ihrem Ablauf trotzdem.
+    '''
+    ''' NACH DEM WARTEN fallen die Marken dieses Prozesses (GpuModelBlockService, NativeStartGuard):
+    ''' langsam ist nicht abgestuerzt, und wer beendet, waehrend ein Modell laedt, soll es beim naechsten
+    ''' Start nicht gesperrt finden. Stuerzt der Treiber waehrend des Wartens ab, liegen sie noch.</summary>
     Public NotInheritable Class GpuShutdownService
 
         ''' <summary>Laengste Wartezeit beim Prozessende. Die schwerste Stufe der Bildkette braucht
@@ -39,6 +45,12 @@ Namespace Services
             End Get
         End Property
 
+        ''' <summary>Der Fehler fuer Arbeit, die beim Prozessende nicht mehr beginnt. Ein Abbruch, kein
+        ''' Fehler der Karte oder des Modells: niemand versucht danach einen anderen Weg.</summary>
+        Friend Shared Function ClosingError() As OperationCanceledException
+            Return New OperationCanceledException("the application is closing")
+        End Function
+
         ''' <summary>Vor jeder Arbeit auf der Karte, auf dem Faden, der sie ausfuehrt. Dispose meldet
         ''' sie ab. Nothing beim Prozessende: dann wird sie nicht mehr begonnen.</summary>
         Friend Shared Function TryEnter() As IDisposable
@@ -50,6 +62,8 @@ Namespace Services
                         Sub(sender As Object, e As EventArgs)
                             StopAndWait(ShutdownWaitMs)
                             GpuImageService.DisarmMarkerAtExit()
+                            GpuModelBlockService.ReleaseMarkersAtExit()
+                            NativeStartGuard.ReleaseMarkersAtExit()
                         End Sub
                 End If
                 Dim work As New RunningWork(Environment.CurrentManagedThreadId)
@@ -79,8 +93,8 @@ Namespace Services
                 End SyncLock
                 DiagnosticLogService.LogAlways("GpuShutdown",
                     If(remaining = 0,
-                       $"laufende Arbeit auf der Grafikkarte abgewartet in {clock.ElapsedMilliseconds} ms",
-                       $"nach {clock.ElapsedMilliseconds} ms rechnet die Grafikkarte noch ({remaining})"))
+                       $"laufende Arbeit abgewartet in {clock.ElapsedMilliseconds} ms",
+                       $"nach {clock.ElapsedMilliseconds} ms rechnet oder laedt noch etwas ({remaining})"))
                 Return remaining = 0
             Catch
                 Return False

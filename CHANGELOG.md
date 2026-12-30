@@ -87,6 +87,10 @@
 
 ### Fixes
 
+- **Closing FerrumPix while an AI model is loading.** FerrumPix could crash on the way out, and the next start then
+  no longer used the graphics card for that model. It now waits up to three seconds for the loading to finish, and
+  closing it no longer blocks a model.
+
 - **Even outlines around selections.** Thin outlines around round and slanted selections no longer change between thinner
   and thicker. This applies to outlines you add from now on; those in saved edits stay as they are.
 

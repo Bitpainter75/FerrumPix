@@ -54,6 +54,11 @@ Namespace Services
 
         Private Shared ReadOnly _blocked As New HashSet(Of String)(StringComparer.Ordinal)
 
+        ''' Die Teile, in denen dieser Prozess gerade steckt, und ob das Prozessende ihre Marken schon
+        ''' weggeraeumt hat; beides unter _entered.
+        Private Shared ReadOnly _entered As New HashSet(Of String)(StringComparer.Ordinal)
+        Private Shared _released As Boolean
+
         Friend Shared ReadOnly Property GuardDirectory As String
             Get
                 If Not String.IsNullOrEmpty(DirectoryOverride) Then Return DirectoryOverride
@@ -98,9 +103,13 @@ Namespace Services
         Public Shared Function TryEnter(name As String) As Boolean
             If HasCrashMarker(name) Then Return False
             Try
-                Directory.CreateDirectory(GuardDirectory)
-                File.WriteAllLines(OwnMarkerPath(name),
-                                   {CurrentStamp(), Environment.ProcessId.ToString(Globalization.CultureInfo.InvariantCulture)})
+                Dim lines = {CurrentStamp(), Environment.ProcessId.ToString(Globalization.CultureInfo.InvariantCulture)}
+                SyncLock _entered
+                    If _released Then Return True
+                    _entered.Add(name)
+                    Directory.CreateDirectory(GuardDirectory)
+                    File.WriteAllLines(OwnMarkerPath(name), lines)
+                End SyncLock
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("Startschutz", $"{name}: Merkdatei nicht nutzbar - {ex.Message}")
             End Try
@@ -152,8 +161,26 @@ Namespace Services
         ''' <summary>Nach dem heiklen Aufruf, ob er gelang oder mit einer Ausnahme scheiterte: der
         ''' Prozess lebt, also war es kein Absturz. Geloescht wird nur die EIGENE Marke.</summary>
         Public Shared Sub Leave(name As String)
+            SyncLock _entered
+                _entered.Remove(name)
+            End SyncLock
             Try
                 File.Delete(OwnMarkerPath(name))
+            Catch
+            End Try
+        End Sub
+
+        ''' <summary>Beim Prozessende, nach dem Warten (<see cref="GpuShutdownService"/>): laeuft der Start der
+        ''' Laufzeit oder die Abfrage der Karten noch, faellt die Marke, und es kommt keine neue. Nur was
+        ''' DIESER Prozess geschrieben hat; die Marke der Fensterkarte hat ihren eigenen Weg.</summary>
+        Friend Shared Sub ReleaseMarkersAtExit()
+            Try
+                SyncLock _entered
+                    _released = True
+                    For Each name In {ModelRuntime, GpuDevices}
+                        If _entered.Remove(name) Then File.Delete(OwnMarkerPath(name))
+                    Next
+                End SyncLock
             Catch
             End Try
         End Sub

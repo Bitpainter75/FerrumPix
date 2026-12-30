@@ -254,49 +254,58 @@ Namespace Services
         Private Shared Sub CheckRuntime()
             SyncLock _lock
                 If _runtimeChecked Then Return
-                _runtimeChecked = True
-                ' DIE C++-LAUFZEIT ZUERST, nur unter Windows: die mitgelieferte vorladen, bevor
-                ' irgendetwas die native Bibliothek anfasst. Steckt schon eine zu alte im Prozess,
-                ' stuerzte ONNX Runtime beim Laden ab; dann bleibt sie aus, und die KI-Funktionen
-                ' melden sich wie bei jeder anderen fehlenden Laufzeit. Siehe VcRuntimePreloader.
-                If Not VcRuntimePreloader.EnsureLoaded() Then
-                    _runtimeReady = False
-                    _runtimeError = "outdated Visual C++ runtime: " & VcRuntimePreloader.Outcome
-                    Threading.Volatile.Write(_runtimeSettled, True)
-                    Return
-                End If
-                ' DER STARTSCHUTZ: stirbt der Prozess beim Anlegen der Umgebung (Zugriffsverletzung,
-                ' nicht zu fangen; gesehen unter Windows 10 22H2), bleibt die Laufzeit beim naechsten
-                ' Start aus, statt die Anwendung erneut mitzureissen. Siehe NativeStartGuard.
-                If Not NativeStartGuard.TryEnter(NativeStartGuard.ModelRuntime) Then
-                    _runtimeReady = False
-                    _runtimeError = "crashed during the previous start"
-                    Threading.Volatile.Write(_runtimeSettled, True)
-                    Return
-                End If
-                Try
-                    ' TELEMETRIE AUS, und zwar als ERSTES - bevor irgendetwas anderes die Laufzeit
-                    ' benutzt. Der Riegel davor (die Umgebungsvariable) gehoert an den Programmstart
-                    ' und steht in Program.vb; hier steht er ein zweites Mal, weil der Pruefstand
-                    ' diese Klasse ohne den Programmstart benutzt. Beide Aufrufe sind harmlos, wenn
-                    ' der andere schon gewirkt hat.
-                    SuppressRuntimeTelemetry()
-                    CreateEnvironment().DisableTelemetryEvents()
-                    _telemetryOff = True
-
-                    ' Eine Sitzungsoption zu bauen laedt die native Bibliothek - genau das, woran es
-                    ' scheitern kann. Ein blosser Typzugriff wuerde noch nichts laden.
-                    Using o = New SessionOptions()
-                        _runtimeReady = True
-                    End Using
-                Catch ex As Exception
-                    _runtimeReady = False
-                    _runtimeError = ex.GetType().Name & ": " & ex.Message
-                Finally
-                    NativeStartGuard.Leave(NativeStartGuard.ModelRuntime)
-                    Threading.Volatile.Write(_runtimeSettled, True)
-                End Try
+                ' Beim Prozessende startet sie nicht mehr; das ist kein Fehler der Laufzeit.
+                Using work = GpuShutdownService.TryEnter()
+                    If work Is Nothing Then Return
+                    CheckRuntimeCore()
+                End Using
             End SyncLock
+        End Sub
+
+        ''' <summary>Unter _lock und beim Prozessende angemeldet, siehe <see cref="CheckRuntime"/>.</summary>
+        Private Shared Sub CheckRuntimeCore()
+            _runtimeChecked = True
+            ' DIE C++-LAUFZEIT ZUERST, nur unter Windows: die mitgelieferte vorladen, bevor
+            ' irgendetwas die native Bibliothek anfasst. Steckt schon eine zu alte im Prozess,
+            ' stuerzte ONNX Runtime beim Laden ab; dann bleibt sie aus, und die KI-Funktionen
+            ' melden sich wie bei jeder anderen fehlenden Laufzeit. Siehe VcRuntimePreloader.
+            If Not VcRuntimePreloader.EnsureLoaded() Then
+                _runtimeReady = False
+                _runtimeError = "outdated Visual C++ runtime: " & VcRuntimePreloader.Outcome
+                Threading.Volatile.Write(_runtimeSettled, True)
+                Return
+            End If
+            ' DER STARTSCHUTZ: stirbt der Prozess beim Anlegen der Umgebung (Zugriffsverletzung,
+            ' nicht zu fangen; gesehen unter Windows 10 22H2), bleibt die Laufzeit beim naechsten
+            ' Start aus, statt die Anwendung erneut mitzureissen. Siehe NativeStartGuard.
+            If Not NativeStartGuard.TryEnter(NativeStartGuard.ModelRuntime) Then
+                _runtimeReady = False
+                _runtimeError = "crashed during the previous start"
+                Threading.Volatile.Write(_runtimeSettled, True)
+                Return
+            End If
+            Try
+                ' TELEMETRIE AUS, und zwar als ERSTES - bevor irgendetwas anderes die Laufzeit
+                ' benutzt. Der Riegel davor (die Umgebungsvariable) gehoert an den Programmstart
+                ' und steht in Program.vb; hier steht er ein zweites Mal, weil der Pruefstand
+                ' diese Klasse ohne den Programmstart benutzt. Beide Aufrufe sind harmlos, wenn
+                ' der andere schon gewirkt hat.
+                SuppressRuntimeTelemetry()
+                CreateEnvironment().DisableTelemetryEvents()
+                _telemetryOff = True
+
+                ' Eine Sitzungsoption zu bauen laedt die native Bibliothek - genau das, woran es
+                ' scheitern kann. Ein blosser Typzugriff wuerde noch nichts laden.
+                Using o = New SessionOptions()
+                    _runtimeReady = True
+                End Using
+            Catch ex As Exception
+                _runtimeReady = False
+                _runtimeError = ex.GetType().Name & ": " & ex.Message
+            Finally
+                NativeStartGuard.Leave(NativeStartGuard.ModelRuntime)
+                Threading.Volatile.Write(_runtimeSettled, True)
+            End Try
         End Sub
 
         ''' <summary>Wurde die Telemetrie der Laufzeit wirklich abgeschaltet? Nicht Kosmetik: der
@@ -1120,9 +1129,11 @@ Namespace Services
                   entry.Predecessors.Any(Function(older) String.Equals(older, fileName, StringComparison.OrdinalIgnoreCase)))))
         End Function
 
-        ''' <summary>Eine Sitzung auf dem Prozessor bauen, die eine Stelle dafuer.</summary>
+        ''' <summary>Eine Sitzung auf dem Prozessor bauen, die eine Stelle dafuer. Beim Prozessende nicht mehr
+        ''' (<see cref="GpuShutdownService"/>): auch nicht als Ersatz fuer eine, die auf der Karte ausfiel.</summary>
         Private Shared Function BuildProcessorSession(filePath As String, fileName As String, threads As Integer) As InferenceSession
-            Using options = BuildOptions(threads, fileName)
+            Using work = GpuShutdownService.TryEnter(), options = If(work Is Nothing, Nothing, BuildOptions(threads, fileName))
+                If work Is Nothing Then Throw GpuShutdownService.ClosingError()
                 If AnyEntryOfFile(fileName, Function(entry) entry.WithoutMemoryPattern) Then options.EnableMemoryPattern = False
                 Dim session = New InferenceSession(filePath, options)
                 If FileReturnsMemoryAfterRun(fileName) Then _memoryReturning.AddOrUpdate(session, fileName)
@@ -1322,7 +1333,10 @@ Namespace Services
                     Dim options As SessionOptions = Nothing
                     Dim abandoned = False
                     Dim memoryErrors = GpuMemoryBudget.MemoryErrors
+                    ' Angemeldet ueber Optionen, Anhaengen und Aufbau: alles davon laedt nativ.
+                    Dim work = GpuShutdownService.TryEnter()
                     Try
+                        If work Is Nothing Then Throw GpuShutdownService.ClosingError()
                         options = BuildOptions(threads, fileName)
                         ' Vermerkt wird die Karte, die WIRKLICH angehaengt wurde, nicht das
                         ' vorhin gelesene Ziel: dazwischen kann eine andere gewaehlt worden
@@ -1352,6 +1366,10 @@ Namespace Services
                             ' jeder folgende Aufbau versuchte die Karte erneut.
                             GpuAccelerationService.NoteFailure(attemptedOn, "")
                         End If
+                    Catch ex As Exception When GpuShutdownService.IsShuttingDown
+                        ' Der Prozess endet: weder ein Fehler der Karte noch des Modells, und der
+                        ' Aufbau auf dem Prozessor darunter lehnt aus demselben Grund ab.
+                        created = Nothing
                     Catch ex As TimeoutException When abandoned
                         ' Die Karte kam nicht zurueck. Das ist ein Fehler der KARTE, und den hat
                         ' CreateSessionWithin schon gemerkt; das Modell bleibt ungesperrt. Gleich
@@ -1382,6 +1400,7 @@ Namespace Services
                         created = Nothing
                     Finally
                         If Not abandoned Then options?.Dispose()
+                        work?.Dispose()
                     End Try
                 End If
                 Try

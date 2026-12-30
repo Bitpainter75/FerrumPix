@@ -122,6 +122,8 @@ Namespace Services
         Private Const CrossProcessLockTimeoutMs As Integer = 30000
         ''' Die offenen Laeufe dieses Prozesses je Paar, fuer die eine Marke liegt.
         Private Shared ReadOnly _running As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+        ''' Hat das Prozessende die Marken schon weggeraeumt? Dann kommt keine neue. Unter _running.
+        Private Shared _released As Boolean
         ''' Zu jeder Sitzung auf der Karte: Modelldatei und Kartenschluessel.
         Private Shared ReadOnly _sessions As New ConditionalWeakTable(Of InferenceSession, Tuple(Of String, String))()
 
@@ -192,14 +194,32 @@ Namespace Services
                                  Environment.ProcessId.ToString(Globalization.CultureInfo.InvariantCulture),
                                  fileName, deviceKey, GpuAccelerationService.DeviceLabelFor(deviceKey),
                                  ExecutionPathName, CurrentDriver(deviceKey)}
-                    Directory.CreateDirectory(NativeStartGuard.GuardDirectory)
-                    File.WriteAllLines(OwnMarkerPath(baseName), lines)
+                    SyncLock _running
+                        If _released Then Return New RunScope(baseName)
+                        Directory.CreateDirectory(NativeStartGuard.GuardDirectory)
+                        File.WriteAllLines(OwnMarkerPath(baseName), lines)
+                    End SyncLock
                 Catch ex As Exception
                     DiagnosticLogService.LogAlways("Startschutz", $"{baseName}: Laufmarke nicht nutzbar - {ex.Message}")
                 End Try
             End If
             Return New RunScope(baseName)
         End Function
+
+        ''' <summary>Beim Prozessende, nach dem Warten (<see cref="GpuShutdownService"/>): laedt oder rechnet ein
+        ''' Modell noch, faellt seine Marke, und es kommt keine neue. Nur die Paare, mit denen DIESER Prozess
+        ''' gerade beschaeftigt ist: Marken eines zweiten FerrumPix und die eines frueheren Absturzes bleiben.</summary>
+        Friend Shared Sub ReleaseMarkersAtExit()
+            Try
+                SyncLock _running
+                    _released = True
+                    For Each baseName In _running.Keys
+                        File.Delete(OwnMarkerPath(baseName))
+                    Next
+                End SyncLock
+            Catch
+            End Try
+        End Sub
 
         Private Shared Function OwnMarkerPath(baseName As String) As String
             Return Path.Combine(NativeStartGuard.GuardDirectory,
