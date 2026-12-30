@@ -27232,8 +27232,7 @@ Namespace ViewModels
                             StatusText = String.Format(LocalizationService.T("Gespeichert. Die nicht lesbare Bearbeitung liegt daneben als {0}."),
                                                        IO.Path.GetFileName(setAsidePath))
                         ElseIf setAsidePath IsNot Nothing AndAlso leavesEditsOut Then
-                            StatusText = String.Format(LocalizationService.T("Gespeichert, aber nicht alle gespeicherten Schritte wie Objektentfernung oder Retusche sind im Bild. Die vollständige Bearbeitung liegt daneben als {0}."),
-                                                       IO.Path.GetFileName(setAsidePath))
+                            StatusText = GalleryViewModel.StepsLeftOutMessage(setAsidePath)
                         ElseIf setAsidePath IsNot Nothing Then
                             StatusText = String.Format(LocalizationService.T("Bearbeitung gespeichert. Die inzwischen anderswo geänderte Fassung liegt daneben als {0}."),
                                                        IO.Path.GetFileName(setAsidePath))
