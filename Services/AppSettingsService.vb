@@ -1441,6 +1441,10 @@ Namespace Services
         ''' Eigene Seitenverhaeltnisse beim Zuschneiden, in der Reihenfolge des Anlegens, als "65:24" oder
         ''' "2.39:1" (immer mit Punkt). Gelesen und geaendert ueber CropAspectRatios.
         Public Property CustomCropAspects As New List(Of String)()
+        ''' <summary>Die vom Anwender zuletzt vergebenen Stichwoerter, das juengste zuerst. Sie stehen in der
+        ''' Vorschlagsliste des Stichwortfelds oben (InfoPanelViewModel.ArrangeTagSuggestions). Geschrieben
+        ''' nur ueber <see cref="AppSettingsService.RememberRecentKeywords"/>.</summary>
+        Public Property RecentKeywords As New List(Of String)()
         Public Property WatermarkPresets As New List(Of WatermarkPresetSettings)()
         ''' <summary>Eigene Verlaufsvorlagen der Gruppe Füllung, in der Reihenfolge des Anlegens.</summary>
         Public Property GradientPresets As New List(Of GradientPresetSettings)()
@@ -4019,6 +4023,29 @@ Namespace Services
                 If String.Equals(Load().LastGalleryFolder, NormalizeFolderPath(folder), StringComparison.Ordinal) Then Return
                 Dim settings = CloneSettings(Load())
                 settings.LastGalleryFolder = folder
+                SaveState(settings, countsAsChange:=False)
+            End SyncLock
+        End Sub
+
+        ''' <summary>So viele zuletzt vergebene Stichwoerter werden gemerkt. Mehr, als die Liste zeigt:
+        ''' geloeschte Woerter und solche, die nur auf einem Server stehen, fallen beim Anzeigen heraus.</summary>
+        Friend Const RecentKeywordLimit As Integer = 30
+
+        ''' <summary>Merkt Stichwoerter, die der Anwender gerade vergeben hat, in der Reihenfolge der
+        ''' Eingabe; das letzte steht danach vorn. Kein <see cref="Update"/>: das zaehlte als geaenderte
+        ''' Einstellung, und der Betrachter verwuerfe nach jedem Stichwort seine vorentwickelten
+        ''' Nachbarbilder (siehe SaveState).</summary>
+        Public Shared Sub RememberRecentKeywords(words As IEnumerable(Of String))
+            Dim given = If(words, Enumerable.Empty(Of String)()).
+                Where(Function(word) Not String.IsNullOrWhiteSpace(word)).Reverse().ToList()
+            If given.Count = 0 Then Return
+            SyncLock _updateLock
+                Dim former = If(Load().RecentKeywords, New List(Of String)())
+                Dim updated = given.Concat(former).Where(Function(word) Not String.IsNullOrWhiteSpace(word)).
+                    Distinct(StringComparer.OrdinalIgnoreCase).Take(RecentKeywordLimit).ToList()
+                If updated.SequenceEqual(former, StringComparer.Ordinal) Then Return
+                Dim settings = CloneSettings(Load())
+                settings.RecentKeywords = updated
                 SaveState(settings, countsAsChange:=False)
             End SyncLock
         End Sub

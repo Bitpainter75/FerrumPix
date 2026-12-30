@@ -27,6 +27,9 @@
   onto the viewer, and FerrumPix shows it and switches to its folder. A folder opens in the gallery. Nothing is copied
   or moved.
 
+- **Keywords you used last come first.** The suggestions in the keyword field start with the keywords you assigned most
+  recently, followed by all others in alphabetical order. FerrumPix remembers them after a restart.
+
 ### Fixes
 
 - **Previews and HDR data inside a JPEG stay easy to find for other programs.** After a rating, keywords, a title or a

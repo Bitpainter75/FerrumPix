@@ -1972,17 +1972,20 @@ Namespace ViewModels
             ' Ein Komma trennt mehrere Stichwoerter. Als EIN Wort kaeme "Urlaub, Strand" beim
             ' naechsten Lesen des Katalogs als zwei zurueck, auf einem Server bliebe es eines.
             Dim handled = False
+            Dim assigned As New List(Of String)()
             For Each entry In KeywordTree.SplitInput(NewTagText)
-                If AddSingleTag(entry) Then handled = True
+                If AddSingleTag(entry, assigned) Then handled = True
             Next
             If Not handled Then Return
+            AppSettingsService.RememberRecentKeywords(assigned)
             NewTagText = ""
             RefreshTagSuggestions()
         End Sub
 
         ''' <summary>Vergibt eine einzelne Eingabe. False, wenn damit nichts geschah: leer, oder das
         ''' Bild traegt das Wort schon.</summary>
-        Private Function AddSingleTag(tag As String) As Boolean
+        ''' <param name="assigned">Nimmt das Wort auf, wenn es wirklich vergeben wurde.</param>
+        Private Function AddSingleTag(tag As String, assigned As List(Of String)) As Boolean
             ' Die Schreibweise bleibt, wie sie getippt wurde: aus einer Beistelldatei kommen
             ' Stichwoerter ebenfalls mit Grossbuchstaben, und Immich behaelt sie auch. Verglichen
             ' wird dafuer ohne Ruecksicht darauf - sonst stuende "Berlin" zweimal da.
@@ -1999,12 +2002,14 @@ Namespace ViewModels
                Tags.Any(Function(existing) String.Equals(existing, tag, StringComparison.OrdinalIgnoreCase)) Then Return False
             Tags.Add(tag)
             WriteTag(tag, add:=True)
+            assigned.Add(tag)
             Return True
         End Function
 
         Private Sub RemoveTag(tag As String)
             If IsReadOnly OrElse Not Tags.Remove(tag) Then Return
             WriteTag(tag, add:=False)
+            RefreshTagSuggestions()
         End Sub
 
         ''' <summary>Ein Stichwort hinzufuegen oder entfernen wirkt auf JEDES betroffene Bild.
@@ -2033,12 +2038,30 @@ Namespace ViewModels
             If changed.Count > 0 AndAlso PersistTag IsNot Nothing Then PersistTag.Invoke(changed, tag, add)
         End Sub
 
+        ''' <summary>So viele zuletzt vergebene Stichwoerter stehen hoechstens oben.</summary>
+        Friend Const RecentSuggestionLimit As Integer = 8
+
         Private Sub RefreshTagSuggestions()
             TagSuggestions.Clear()
-            For Each tag In LibraryService.Instance.GetAllTags()
+            For Each tag In ArrangeTagSuggestions(LibraryService.Instance.GetAllTags(), AppSettingsService.Load().RecentKeywords)
                 TagSuggestions.Add(tag)
             Next
         End Sub
+
+        ''' <summary>Die Reihenfolge der Vorschlagsliste: oben die zuletzt vergebenen Stichwoerter, das
+        ''' juengste zuerst, darunter die uebrigen, wie sie kommen. Jedes Wort steht einmal da, in der
+        ''' Schreibweise des Katalogs. Was der Katalog nicht mehr kennt, steht auch oben nicht.</summary>
+        Friend Shared Function ArrangeTagSuggestions(known As List(Of String), recent As IEnumerable(Of String)) As List(Of String)
+            Dim top As New List(Of String)()
+            For Each word In If(recent, Enumerable.Empty(Of String)())
+                If top.Count >= RecentSuggestionLimit Then Exit For
+                Dim index = known.FindIndex(Function(tag) String.Equals(tag, word, StringComparison.OrdinalIgnoreCase))
+                If index >= 0 AndAlso Not top.Contains(known(index)) Then top.Add(known(index))
+            Next
+            If top.Count = 0 Then Return known
+            Dim raised As New HashSet(Of String)(top, StringComparer.Ordinal)
+            Return top.Concat(known.Where(Function(tag) Not raised.Contains(tag))).ToList()
+        End Function
 
         Public Property SelectedInfoTab As InfoSidebarTab
             Get
