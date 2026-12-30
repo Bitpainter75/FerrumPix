@@ -16003,4 +16003,7 @@
   <data name="IMPORT_b034fe86" xml:space="preserve"><value>IMPORTACIÓN</value></data>
   <data name="Letzter_Import_37960e26" xml:space="preserve"><value>Última importación</value></data>
   <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, {1} imágenes</value></data>
+  <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>No se han eliminado todos los metadatos</value></data>
+  <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>Se ha omitido 1 imagen porque se habría perdido su vídeo (Motion Photo) o sus datos HDR (Ultra HDR). Sus metadatos siguen en el archivo, también el lugar de la toma.</value></data>
+  <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>Se han omitido {0} imágenes porque se habrían perdido sus vídeos (Motion Photo) o sus datos HDR (Ultra HDR). Sus metadatos siguen en los archivos, también el lugar de la toma.</value></data>
 </root>

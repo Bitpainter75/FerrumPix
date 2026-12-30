@@ -16043,4 +16043,7 @@
   <data name="IMPORT_b034fe86" xml:space="preserve"><value>IMPORT</value></data>
   <data name="Letzter_Import_37960e26" xml:space="preserve"><value>Siste import</value></data>
   <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, {1} bilder</value></data>
+  <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Ikke alle metadata ble fjernet</value></data>
+  <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 bilde ble hoppet over fordi videoen (Motion Photo) eller HDR-dataene (Ultra HDR) ville ha gått tapt. Metadataene til bildet er fortsatt i filen, også opptaksstedet.</value></data>
+  <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} bilder ble hoppet over fordi videoene (Motion Photo) eller HDR-dataene (Ultra HDR) ville ha gått tapt. Metadataene til bildene er fortsatt i filene, også opptaksstedet.</value></data>
 </root>

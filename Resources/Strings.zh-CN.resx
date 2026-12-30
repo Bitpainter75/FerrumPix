@@ -16001,4 +16001,7 @@
   <data name="IMPORT_b034fe86" xml:space="preserve"><value>导入</value></data>
   <data name="Letzter_Import_37960e26" xml:space="preserve"><value>最近一次导入</value></data>
   <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}，{1} 张图片</value></data>
+  <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>未能移除全部元数据</value></data>
+  <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>已跳过 1 张图像，因为其视频（Motion Photo）或 HDR 数据（Ultra HDR）会丢失。其元数据仍保留在文件中，包括拍摄地点。</value></data>
+  <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>已跳过 {0} 张图像，因为其视频（Motion Photo）或 HDR 数据（Ultra HDR）会丢失。其元数据仍保留在文件中，包括拍摄地点。</value></data>
 </root>

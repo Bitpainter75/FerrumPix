@@ -16047,4 +16047,7 @@
   <data name="IMPORT_b034fe86" xml:space="preserve"><value>가져오기</value></data>
   <data name="Letzter_Import_37960e26" xml:space="preserve"><value>마지막 가져오기</value></data>
   <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, 사진 {1}장</value></data>
+  <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>일부 메타데이터가 지워지지 않음</value></data>
+  <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>동영상(Motion Photo) 또는 HDR 데이터(Ultra HDR)가 손실되므로 이미지 1개를 건너뛰었습니다. 촬영 장소를 포함한 메타데이터가 파일에 그대로 남아 있습니다.</value></data>
+  <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>동영상(Motion Photo) 또는 HDR 데이터(Ultra HDR)가 손실되므로 이미지 {0}개를 건너뛰었습니다. 촬영 장소를 포함한 메타데이터가 파일에 그대로 남아 있습니다.</value></data>
 </root>

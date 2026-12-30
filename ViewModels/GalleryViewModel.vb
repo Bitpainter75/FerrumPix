@@ -17806,6 +17806,7 @@ Namespace ViewModels
         ''' <returns>Wie viele Dateien tatsaechlich neu geschrieben wurden. Null heisst auch:
         ''' abgebrochen - der Betrachter laedt sein Bild dann nicht ohne Grund neu.</returns>
         Private Async Function RemoveMetadataSelectedAsync(Optional preset As IList(Of ImageItem) = Nothing) As Task(Of Integer)
+            Dim result = 0
             Try
                 Dim targets = GetMetadataTargetPaths(preset)
                 If targets.Count = 0 Then
@@ -17890,14 +17891,28 @@ Namespace ViewModels
                 UpdateInfoPanelTarget()
                 InfoPanel.Refresh()
                 RefreshContextActions()
-                Return changedCount
+                result = changedCount
             Catch ex As Exception
                 DiagnosticLogService.LogException("GalleryViewModel.RemoveMetadataSelected", ex)
                 StatusText = LocalizationService.T("Aktion fehlgeschlagen")
-                Return 0
             Finally
                 EndBatchRun()
             End Try
+            ' Als Meldung und nicht nur in der Statuszeile: wer Bilder vor dem Weitergeben bereinigt,
+            ' darf nicht uebersehen, dass bei diesen der Ort noch in der Datei steht. Erst nach dem
+            ' Lauf, sonst gaelte der Stapel bis zum Schliessen der Meldung als laufend.
+            Dim kept = DrainBatchQueue(_batchKeptAttachment).Count
+            If kept > 0 Then
+                Await _mainVm.ShowMessageAsync(LocalizationService.T("Nicht alle Metadaten entfernt"), MetadataKeptMessage(kept))
+            End If
+            Return result
+        End Function
+
+        ''' <summary>Was der Anwender erfaehrt, wenn "Metadaten entfernen" Bilder mit Film oder Gain Map
+        ''' ausgelassen hat (<see cref="RewriteImagesInPlaceAsync"/>).</summary>
+        Private Shared Function MetadataKeptMessage(count As Integer) As String
+            If count = 1 Then Return LocalizationService.T("1 Bild wurde ausgelassen, weil sein Film (Motion Photo) oder seine HDR-Daten (Ultra HDR) dabei verloren gingen. Seine Metadaten stehen noch in der Datei, auch der Aufnahmeort.")
+            Return String.Format(LocalizationService.T("{0} Bilder wurden ausgelassen, weil ihr Film (Motion Photo) oder ihre HDR-Daten (Ultra HDR) dabei verloren gingen. Ihre Metadaten stehen noch in den Dateien, auch der Aufnahmeort."), count)
         End Function
 
         ''' <summary>"Metadaten entfernen" fuer eine VORGEGEBENE Liste. Betrachter und Editor loesen
@@ -18160,6 +18175,7 @@ Namespace ViewModels
             _batchNewerVersion.Clear()
             _batchMissing.Clear()
             _batchRecipeNotices.Clear()
+            _batchKeptAttachment.Clear()
             _batchFailures.Clear()
             _batchWhiteBalanceDropped.Clear()
             _batchCancellation = _mainVm.BeginBusyOverlayCancellation(stopWhenClosing:=True)
@@ -18307,6 +18323,10 @@ Namespace ViewModels
         Private Shared ReadOnly _batchUnreadable As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
         Private Shared ReadOnly _batchNewerVersion As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
         Private Shared ReadOnly _batchMissing As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+
+        ' Ausgelassen, weil ein Film oder eine Gain Map am Bild haengt; nicht, was an einem Fehler oder
+        ' am Abbruch lag. Geleert in BeginBatchRun, gemeldet nur beim Entfernen der Metadaten.
+        Private Shared ReadOnly _batchKeptAttachment As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
 
         ' Fertige Saetze zu Begleitdateien, die der Lauf beiseitelegte, nicht entfernen konnte oder
         ' derentwegen er ein Bild ausliess. Gefuellt und gemeldet wie oben.
@@ -18667,6 +18687,9 @@ Namespace ViewModels
                         If Not ImageProcessor.CanReplaceOriginal(source) OrElse ImageProcessor.OriginalCarriesAttachment(source) Then
                             DiagnosticLogService.LogAlways("Gallery.RewriteInPlace",
                                 $"refused: Original darf nicht ersetzt werden source={IO.Path.GetFileName(source)}")
+                            If JpegAttachmentService.LosesAttachment(source) OrElse JpegAttachmentService.LosesAttachmentInFile(source) Then
+                                _batchKeptAttachment.Enqueue(source)
+                            End If
                             ReportBatchFileDone()
                             Continue For
                         End If

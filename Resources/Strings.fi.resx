@@ -16043,4 +16043,7 @@
   <data name="IMPORT_b034fe86" xml:space="preserve"><value>TUONTI</value></data>
   <data name="Letzter_Import_37960e26" xml:space="preserve"><value>Viimeisin tuonti</value></data>
   <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, {1} kuvaa</value></data>
+  <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>Kaikkia metatietoja ei poistettu</value></data>
+  <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 kuva ohitettiin, koska sen video (Motion Photo) tai HDR-tiedot (Ultra HDR) olisivat kadonneet. Kuvan metatiedot ovat edelleen tiedostossa, myös kuvauspaikka.</value></data>
+  <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} kuvaa ohitettiin, koska niiden videot (Motion Photo) tai HDR-tiedot (Ultra HDR) olisivat kadonneet. Kuvien metatiedot ovat edelleen tiedostoissa, myös kuvauspaikka.</value></data>
 </root>

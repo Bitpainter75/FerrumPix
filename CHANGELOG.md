@@ -14,6 +14,10 @@
   JPEG in the Ultra HDR format. The edit goes beside the picture, as with motion photos. Exports are ordinary JPEGs as
   before.
 
+- **"Remove metadata" says which pictures still have theirs.** Motion photos and Ultra HDR pictures are skipped when you
+  remove everything from the file, because their video or HDR data would be lost. A message now tells you how many were
+  skipped and that their metadata, including the location, is still in the file.
+
 - **The crop from Lightroom comes along.** When FerrumPix takes over the edit of a RAW or PSD file from a Lightroom
   sidecar file or catalog, it now includes the crop and its angle, also for photos that were only cropped there. Edits
   you already have in FerrumPix stay as they are.

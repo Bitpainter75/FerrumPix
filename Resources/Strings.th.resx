@@ -16047,4 +16047,7 @@
   <data name="IMPORT_b034fe86" xml:space="preserve"><value>นำเข้า</value></data>
   <data name="Letzter_Import_37960e26" xml:space="preserve"><value>การนำเข้าล่าสุด</value></data>
   <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, {1} ภาพ</value></data>
+  <data name="Nicht_alle_Metadaten_entfernt_fd98f712" xml:space="preserve"><value>ลบข้อมูลกำกับไม่ครบทั้งหมด</value></data>
+  <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>ข้าม 1 ภาพ เพราะวิดีโอ (Motion Photo) หรือข้อมูล HDR (Ultra HDR) ของภาพจะสูญหาย ข้อมูลกำกับยังอยู่ในไฟล์ รวมถึงสถานที่ถ่าย</value></data>
+  <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>ข้าม {0} ภาพ เพราะวิดีโอ (Motion Photo) หรือข้อมูล HDR (Ultra HDR) ของภาพจะสูญหาย ข้อมูลกำกับยังอยู่ในไฟล์ รวมถึงสถานที่ถ่าย</value></data>
 </root>
