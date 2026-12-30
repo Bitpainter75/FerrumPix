@@ -3985,7 +3985,7 @@ Namespace ViewModels
                     ' anders als der Pfad im Dateibaum braucht sie kein Nachladen.
                     Dim ignored = WriteNextcloudTagAsync(item, tag, add)
                 Else
-                    LibraryService.Instance.SetTags(item.ItemPath, If(item.Tags, New List(Of String)()), syncToXmp:=True)
+                    item.Tags = LibraryService.Instance.ChangeTag(item.ItemPath, tag, add, item.Tags)
                 End If
             Next
             RefreshTagFilterOptions()

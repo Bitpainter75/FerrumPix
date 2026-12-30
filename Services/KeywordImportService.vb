@@ -55,9 +55,15 @@ Namespace Services
             ' reicht sie herein.
             If pp3 Is Nothing Then pp3 = Pp3SidecarService.Read(filePath)
             If pp3 IsNot Nothing Then all.AddRange(pp3.Keywords)
-            If embeddedKeywords IsNot Nothing Then all.AddRange(LibraryService.Instance.WithoutOwnAiFileWords(filePath, embeddedKeywords.ToList()))
-            If all.Count = 0 Then Return Nothing
-            Return LibraryService.Instance.ImportFileKeywords(filePath, all)
+            ' Ein eben entferntes Wort steht in der Bilddatei, bis KeywordFileWriter sie geschrieben hat.
+            SyncLock LibraryService.Instance.KeywordGate
+                If embeddedKeywords IsNot Nothing Then
+                    all.AddRange(LibraryService.Instance.WithoutOwnAiFileWords(
+                        filePath, KeywordFileWriter.WithoutRemovedWords(filePath, embeddedKeywords.ToList())))
+                End If
+                If all.Count = 0 Then Return Nothing
+                Return LibraryService.Instance.ImportFileKeywords(filePath, all)
+            End SyncLock
         End Function
 
         ''' <summary>Die Stichwoerter der XMP-Beistelldatei, falls eine danebenliegt.</summary>

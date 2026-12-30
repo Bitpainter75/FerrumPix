@@ -5641,9 +5641,8 @@ Namespace ViewModels
                                               End If
                                           End Sub
 
-            ' Gezielt DAS EINE Stichwort setzen oder entfernen. Beim Server geht es ohnehin nur so,
-            ' und lokal wird die angezeigte Liste zurueckgeschrieben - sie gehoert hier zu genau
-            ' einem Bild, anders als im Sammelmodus der Galerie.
+            ' Gezielt DAS EINE Stichwort setzen oder entfernen, auf dem Server wie im Katalog: der
+            ' angezeigten Liste koennen Woerter fehlen, die gerade aus der Datei uebernommen wurden.
             InfoPanel.PersistTag = Sub(items, tag, gesetzt)
                                        Dim immichAssetId = CurrentImmichAssetId()
                                        If immichAssetId IsNot Nothing Then
@@ -5657,7 +5656,7 @@ Namespace ViewModels
                                            ' den Katalog, wo es niemand wiederfindet.
                                            Dim ignored = NextcloudService.SetTagByPathAsync(_nextcloudSourcePath, tag, gesetzt)
                                        ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                           LibraryService.Instance.SetTags(CurrentItemPath, InfoPanel.Tags, syncToXmp:=True)
+                                           LibraryService.Instance.ChangeTag(CurrentItemPath, tag, gesetzt, InfoPanel.Tags)
                                        End If
                                    End Sub
         End Sub
