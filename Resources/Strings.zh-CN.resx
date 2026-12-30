@@ -15990,6 +15990,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>{0} 张图片的移除对象或修饰等已保存的步骤失败。它们已在不含这些步骤的情况下保存：</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>不包含已保存的编辑直接保存？</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>已保存编辑的一部分不在图片中。保存时，缺少该部分的图片将替换原图。图片旁边的编辑会以其他名称保留。</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>已保存编辑的一部分不在图片中。保存时，缺少该部分的图片将替换原图。</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>仍然保存</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>已保存的编辑仅部分应用，失败：{0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>已保存，但对象移除或修饰等已存储的步骤并未全部体现在图像中。完整的编辑保存在旁边，名为 {0}。</value></data>

@@ -16036,6 +16036,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>ขั้นตอนที่บันทึกไว้ เช่น การลบวัตถุหรือการรีทัช ล้มเหลวสำหรับ {0} ภาพ บันทึกโดยไม่มีขั้นตอนเหล่านั้น:</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>บันทึกโดยไม่มีการแก้ไขที่บันทึกไว้หรือไม่</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>การแก้ไขที่บันทึกไว้บางส่วนไม่อยู่ในภาพ เมื่อบันทึก ภาพที่ไม่มีส่วนนั้นจะแทนที่ต้นฉบับ การแก้ไขที่อยู่ข้างภาพจะยังคงอยู่ภายใต้ชื่ออื่น</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>การแก้ไขที่บันทึกไว้บางส่วนไม่อยู่ในภาพ เมื่อบันทึก ภาพที่ไม่มีส่วนนั้นจะแทนที่ต้นฉบับ</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>บันทึกต่อไป</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>ใช้การแก้ไขที่บันทึกไว้เพียงบางส่วน ล้มเหลว: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>บันทึกแล้ว แต่ขั้นตอนที่เก็บไว้บางส่วน เช่น การลบวัตถุหรือการรีทัช ไม่ได้อยู่ในภาพ การแก้ไขฉบับสมบูรณ์อยู่ข้างกันในชื่อ {0}</value></data>

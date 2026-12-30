@@ -16036,6 +16036,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Langkah tersimpan seperti penghapusan objek atau retus gagal untuk {0} gambar. Gambar disimpan tanpa langkah itu:</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Simpan tanpa suntingan yang tersimpan?</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Sebagian suntingan yang tersimpan tidak ada dalam gambar. Saat disimpan, gambar tanpa bagian itu akan menggantikan aslinya. Suntingan di samping gambar tetap disimpan dengan nama lain.</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>Sebagian suntingan yang tersimpan tidak ada dalam gambar. Saat disimpan, gambar tanpa bagian itu akan menggantikan aslinya.</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Tetap simpan</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Suntingan yang tersimpan hanya diterapkan sebagian, gagal: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Tersimpan, tetapi tidak semua langkah yang disimpan, seperti penghapusan objek atau retus, ada di gambar. Suntingan lengkap ada di sampingnya sebagai {0}.</value></data>

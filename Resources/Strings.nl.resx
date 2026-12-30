@@ -16032,6 +16032,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Opgeslagen stappen zoals objectverwijdering of retouche mislukt voor {0} afbeeldingen. Ze zijn zonder deze stappen opgeslagen:</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Opslaan zonder de opgeslagen bewerking?</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Een deel van de opgeslagen bewerking zit niet in de afbeelding. Bij het opslaan vervangt de afbeelding zonder dat deel het origineel. Een bewerking naast de afbeelding blijft onder een andere naam bewaard.</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>Een deel van de opgeslagen bewerking zit niet in de afbeelding. Bij het opslaan vervangt de afbeelding zonder dat deel het origineel.</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Toch opslaan</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Opgeslagen bewerking slechts gedeeltelijk toegepast, mislukt: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Opgeslagen, maar niet alle opgeslagen stappen, zoals objectverwijdering of retouche, zitten in de afbeelding. De volledige bewerking staat ernaast als {0}.</value></data>

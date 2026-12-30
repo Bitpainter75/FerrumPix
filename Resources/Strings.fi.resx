@@ -16032,6 +16032,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Tallennetut vaiheet, kuten kohteen poisto tai retusointi, epäonnistuivat {0} kuvassa. Kuvat tallennettiin ilman niitä:</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Tallennetaanko ilman tallennettua muokkausta?</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Osa tallennetusta muokkauksesta ei ole kuvassa. Tallennettaessa kuva ilman tätä osaa korvaa alkuperäisen. Kuvan vieressä oleva muokkaus säilyy toisella nimellä.</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>Osa tallennetusta muokkauksesta ei ole kuvassa. Tallennettaessa kuva ilman tätä osaa korvaa alkuperäisen.</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Tallenna silti</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Tallennettu muokkaus otettu käyttöön vain osittain, epäonnistui: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Tallennettu, mutta kaikki tallennetut vaiheet, kuten kohteen poisto tai retusointi, eivät ole kuvassa. Täydellinen muokkaus on vieressä nimellä {0}.</value></data>

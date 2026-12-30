@@ -15992,6 +15992,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Error en pasos guardados como la eliminación de objetos o el retoque en {0} imágenes. Se guardaron sin ellos:</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>¿Guardar sin la edición guardada?</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>Una parte de la edición guardada no está en la imagen. Al guardar, la imagen sin esa parte sustituye al original. Una edición guardada junto a la imagen se conserva con otro nombre.</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>Una parte de la edición guardada no está en la imagen. Al guardar, la imagen sin esa parte sustituye al original.</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Guardar de todos modos</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Edición guardada aplicada solo en parte, ha fallado: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Guardado, pero no todos los pasos guardados, como la eliminación de objetos o el retoque, están en la imagen. La edición completa está al lado como {0}.</value></data>

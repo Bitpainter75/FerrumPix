@@ -16032,6 +16032,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Sparade steg som objektborttagning eller retuschering misslyckades för {0} bilder. De sparades utan dem:</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Spara utan den sparade redigeringen?</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>En del av den sparade redigeringen finns inte i bilden. När du sparar ersätter bilden utan den delen originalet. En redigering bredvid bilden behålls under ett annat namn.</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>En del av den sparade redigeringen finns inte i bilden. När du sparar ersätter bilden utan den delen originalet.</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Spara ändå</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den sparade redigeringen tillämpad bara delvis, misslyckades: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Sparat, men alla sparade steg som objektborttagning eller retuschering finns inte i bilden. Den fullständiga redigeringen ligger bredvid som {0}.</value></data>

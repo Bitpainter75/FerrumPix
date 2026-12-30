@@ -13502,8 +13502,9 @@ Namespace ViewModels
         ''' der Nextcloud): fehlt dem Bild etwas aus der gespeicherten Bearbeitung, wird gefragt.
         ''' False heisst abgebrochen; bis hierher ist nichts geschrieben und am Dokument nichts
         ''' veraendert. Nach einem Ja legt der Speicherweg das Rezept neben der Datei beiseite, statt
-        ''' es zu loeschen: nur dort steht noch, was fehlt.</summary>
-        Private Async Function ConfirmReplaceWithoutEditsAsync() As Task(Of Boolean)
+        ''' es zu loeschen: nur dort steht noch, was fehlt. Beim Ersetzen auf dem Server
+        ''' (<paramref name="onServer"/>) gibt es kein Beiseitelegen, die Frage verspricht es dann nicht.</summary>
+        Private Async Function ConfirmReplaceWithoutEditsAsync(onServer As Boolean) As Task(Of Boolean)
             If Not RecipeEditsMissingInPixels OrElse _mainVm Is Nothing Then Return True
             ' Fehlt nur die Vergroesserung, nennt die Frage sie beim Namen.
             Dim missing = If(_pendingBakedFromRecipe, _bakedOperations, _bakedOperations.Where(Function(o) o.MissingInPixels))
@@ -13518,7 +13519,9 @@ Namespace ViewModels
             Else
                 confirmed = Await _mainVm.ShowConfirmAsync(
                     LocalizationService.T("Ohne die gespeicherte Bearbeitung speichern?"),
-                    LocalizationService.T("Ein Teil der gespeicherten Bearbeitung steckt nicht im Bild. Beim Speichern ersetzt das Bild ohne ihn das Original. Eine Bearbeitung neben dem Bild bleibt unter einem anderen Namen erhalten."),
+                    If(onServer,
+                       LocalizationService.T("Ein Teil der gespeicherten Bearbeitung steckt nicht im Bild. Beim Speichern ersetzt das Bild ohne ihn das Original."),
+                       LocalizationService.T("Ein Teil der gespeicherten Bearbeitung steckt nicht im Bild. Beim Speichern ersetzt das Bild ohne ihn das Original. Eine Bearbeitung neben dem Bild bleibt unter einem anderen Namen erhalten.")),
                     LocalizationService.T("Trotzdem speichern"), LocalizationService.T("Abbrechen"))
             End If
             DiagnosticLogService.LogAlways("Editor.Save", $"recipeEditsMissing onlyUpscale={onlyUpscale} confirmed={confirmed}")
@@ -26620,7 +26623,7 @@ Namespace ViewModels
             ' Nicht bei RAW und PSD: deren "Speichern" ist das Rezept am Asset, eine Zeile darunter.
             If Not saveAs AndAlso SavesBackToImmich AndAlso
                Not (IsCurrentImageSidecarFormat AndAlso String.IsNullOrEmpty(_currentFpxPath)) Then
-                If Not Await ConfirmReplaceWithoutEditsAsync() Then Return False
+                If Not Await ConfirmReplaceWithoutEditsAsync(onServer:=True) Then Return False
                 Return Await SaveBackToImmichAsync()
             End If
             ' "Speichern" bei RAW oder PSD = Rezept in die Begleitdatei (.fpxmp) schreiben -
@@ -26666,7 +26669,7 @@ Namespace ViewModels
             ' "Speichern" bei einem Nextcloud-Bild mit der Einstellung "Originale ersetzen": die
             ' Bearbeitung geht an die Stelle des Originals auf dem Server.
             If Not saveAs AndAlso SavesBackToNextcloud Then
-                If Not Await ConfirmReplaceWithoutEditsAsync() Then Return False
+                If Not Await ConfirmReplaceWithoutEditsAsync(onServer:=True) Then Return False
                 Return Await ReplaceNextcloudOriginalAsync()
             End If
             ' Ab hier schreibt "Speichern" UEBER die geoeffnete Datei (JPEG, PNG, WebP an Ort und
@@ -26882,7 +26885,7 @@ Namespace ViewModels
             ' sein Basisbild unberuehrt.
             Dim leavesEditsOut = Not isFpxSave AndAlso RecipeEditsMissingInPixels AndAlso
                                  If(saveToImmich, SavesBackToImmich, IsOpenSourceFile(targetPath))
-            If leavesEditsOut AndAlso Not Await ConfirmReplaceWithoutEditsAsync() Then Return False
+            If leavesEditsOut AndAlso Not Await ConfirmReplaceWithoutEditsAsync(onServer:=saveToImmich) Then Return False
 
             ' Neben der Datei, deren Bildpunkte gleich neu entstehen, kann eine Bearbeitung liegen, die
             ' dieser Editor nicht lesen konnte. Sie wird danach beiseitegelegt; geht das nicht, weil

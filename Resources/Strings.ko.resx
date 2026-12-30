@@ -16036,6 +16036,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>이미지 {0}개에서 개체 제거나 리터칭 같은 저장된 단계에 실패했습니다. 해당 단계 없이 저장했습니다:</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>저장된 편집 없이 저장할까요?</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>저장된 편집의 일부가 이미지에 들어 있지 않습니다. 저장하면 그 부분이 빠진 이미지가 원본을 대체합니다. 이미지 옆에 있는 편집은 다른 이름으로 유지됩니다.</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>저장된 편집의 일부가 이미지에 들어 있지 않습니다. 저장하면 그 부분이 빠진 이미지가 원본을 대체합니다.</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>그래도 저장</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>저장된 편집을 일부만 적용했습니다. 실패: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>저장했지만 개체 제거나 리터치 같은 저장된 단계가 모두 이미지에 들어가지는 않았습니다. 전체 편집 내용은 옆에 {0}(으)로 남아 있습니다.</value></data>

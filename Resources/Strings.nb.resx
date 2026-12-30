@@ -16032,6 +16032,7 @@
   <data name="Gespeicherte_Schritte_wie_Objektentfernung_oder__87867b7f" xml:space="preserve"><value>Lagrede trinn som fjerning av objekter eller retusjering mislyktes for {0} bilder. De ble lagret uten dem:</value></data>
   <data name="Ohne_die_gespeicherte_Bearbeitung_speichern_78f17482" xml:space="preserve"><value>Lagre uten den lagrede redigeringen?</value></data>
   <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_5e0a43b3" xml:space="preserve"><value>En del av den lagrede redigeringen er ikke i bildet. Når du lagrer, erstatter bildet uten denne delen originalen. En redigering ved siden av bildet beholdes under et annet navn.</value></data>
+  <data name="Ein_Teil_der_gespeicherten_Bearbeitung_steckt_ni_3dedb7b3" xml:space="preserve"><value>En del av den lagrede redigeringen er ikke i bildet. Når du lagrer, erstatter bildet uten denne delen originalen.</value></data>
   <data name="Trotzdem_speichern_34a87ab7" xml:space="preserve"><value>Lagre likevel</value></data>
   <data name="Gespeicherte_Bearbeitung_nur_teilweise_angewende_97a1f660" xml:space="preserve"><value>Den lagrede redigeringen bare delvis brukt, mislyktes: {0}</value></data>
   <data name="Gespeichert_aber_nicht_alle_gespeicherten_Schrit_f11586d9" xml:space="preserve"><value>Lagret, men ikke alle lagrede trinn som objektfjerning eller retusjering er med i bildet. Den fullstendige redigeringen ligger ved siden av som {0}.</value></data>
