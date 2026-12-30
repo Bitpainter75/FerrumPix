@@ -16047,4 +16047,12 @@
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 afbeelding is overgeslagen, omdat de video (Motion Photo) of de HDR-gegevens (Ultra HDR) ervan verloren zouden gaan. De metagegevens staan nog in het bestand, ook de opnamelocatie.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} afbeeldingen zijn overgeslagen, omdat de video's (Motion Photo) of de HDR-gegevens (Ultra HDR) ervan verloren zouden gaan. De metagegevens staan nog in de bestanden, ook de opnamelocatie.</value></data>
   <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Afzonderlijke gegevens kun je ook hier verwijderen, de video en de HDR-gegevens blijven daarbij behouden: kies nogmaals "{0}", haal het vinkje weg bij "{1}" en zet het bijvoorbeeld bij "{2}".</value></data>
+  <data name="Import_angehalten_22ecc4d0" xml:space="preserve"><value>Importeren gestopt</value></data>
+  <data name="0_noch_ausstehend_4c3069f1" xml:space="preserve"><value>{0} nog te doen</value></data>
+  <data name="Die_Quelle_0_ist_nicht_mehr_erreichbar_1b10b061" xml:space="preserve"><value>De bron {0} is niet meer bereikbaar.</value></data>
+  <data name="Das_Ziel_0_ist_nicht_mehr_erreichbar_993732ee" xml:space="preserve"><value>Het doel {0} is niet meer bereikbaar.</value></data>
+  <data name="Am_Ziel_0_ist_kein_Platz_mehr_frei_13f91dfa" xml:space="preserve"><value>Op het doel {0} is geen ruimte meer vrij.</value></data>
+  <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>De back-upmap {0} is niet meer bereikbaar.</value></data>
+  <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>In de back-upmap {0} is geen ruimte meer vrij.</value></data>
+  <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Een nieuwe import gaat verder met de overige bestanden.</value></data>
 </root>

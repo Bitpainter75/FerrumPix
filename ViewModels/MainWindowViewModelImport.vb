@@ -56,6 +56,7 @@ Namespace ViewModels
         Private _dialogImportCheckPending As Boolean
         Private _dialogImportCheckPresent As Integer
         Private _dialogImportCheckFree As Long = -1
+        Private _dialogImportCheckNeeded As Long
         Private _dialogImportCheckInSource As Boolean
         ' Der Grund, aus dem die Sicherung bei einer Vorlage fuer eine der Aufnahmen abgewiesen ist,
         ' sonst leer (DialogImportBackupDenial).
@@ -319,7 +320,7 @@ Namespace ViewModels
                         If _dialogImportCheckPresent > 0 Then
                             text &= ". " & String.Format(LocalizationService.T("{0} davon liegen schon im Ziel und werden übersprungen"), _dialogImportCheckPresent)
                         End If
-                        If _dialogImportCheckFree >= 0 AndAlso _dialogImportCheckFree < bytes Then
+                        If _dialogImportCheckFree >= 0 AndAlso _dialogImportCheckFree < _dialogImportCheckNeeded Then
                             text &= ". " & String.Format(LocalizationService.T("Am Ziel sind nur {0} frei"), CardImportService.FormatBytes(_dialogImportCheckFree))
                         End If
                     End If
@@ -572,6 +573,7 @@ Namespace ViewModels
                     If generation <> _dialogImportCheckGeneration Then Return
                     Dim present = 0
                     Dim free = -1L
+                    Dim needed = 0L
                     Dim inSource = False
                     Dim backupDenial = ""
                     Try
@@ -589,6 +591,7 @@ Namespace ViewModels
                         If Not String.IsNullOrEmpty(target) Then
                             present = CardImportService.CountProbablyPresent(chosen, target, "", job, nameTemplate)
                             free = CardImportService.FreeSpace(target)
+                            needed = CardImportService.BytesNeeded(chosen, target, "", job, nameTemplate)
                         End If
                     Catch ex As Exception
                         DiagnosticLogService.LogException("Import.CheckDialog", ex)
@@ -598,6 +601,7 @@ Namespace ViewModels
                             If generation <> _dialogImportCheckGeneration Then Return
                             _dialogImportCheckPresent = present
                             _dialogImportCheckFree = free
+                            _dialogImportCheckNeeded = needed
                             _dialogImportCheckInSource = inSource
                             If backupNeedsCandidates Then _dialogImportCheckBackupDenial = backupDenial
                             _dialogImportCheckPending = False
@@ -932,10 +936,18 @@ Namespace ViewModels
                     Return Nothing
                 End If
                 Dim free = CardImportService.FreeSpace(root)
-                If free >= 0 AndAlso free < request.TotalBytes Then
+                Dim needed = request.TotalBytes
+                If free >= 0 AndAlso free < needed Then
+                    ' Reicht es nicht fuer alles, zaehlt, was dort noch fehlt. Je Datei ein Blick ins
+                    ' Ziel, deshalb nicht auf dem UI-Faden.
+                    Dim target = root
+                    needed = Await Task.Run(Function() CardImportService.BytesNeeded(request.Candidates, target, request.FolderPattern,
+                                                                                     request.JobName, request.NameTemplate))
+                End If
+                If free >= 0 AndAlso free < needed Then
                     Await ShowMessageAsync(LocalizationService.T("Nicht genug Platz"),
                                            String.Format(LocalizationService.T("Am Ziel {0} sind {1} frei, gebraucht werden {2}. Es wurde nichts kopiert."),
-                                                         root, CardImportService.FormatBytes(free), CardImportService.FormatBytes(request.TotalBytes)))
+                                                         root, CardImportService.FormatBytes(free), CardImportService.FormatBytes(needed)))
                     Return Nothing
                 End If
             Next

@@ -16047,4 +16047,12 @@
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>Пропущено 1 изображение: его видео (Motion Photo) или данные HDR (Ultra HDR) были бы потеряны. Его метаданные остались в файле, включая место съёмки.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>Пропущено изображений: {0}. Их видео (Motion Photo) или данные HDR (Ultra HDR) были бы потеряны. Их метаданные остались в файлах, включая место съёмки.</value></data>
   <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Отдельные данные можно удалить и здесь, видео и данные HDR при этом сохранятся: снова выберите "{0}", снимите флажок "{1}" и установите, например, "{2}".</value></data>
+  <data name="Import_angehalten_22ecc4d0" xml:space="preserve"><value>Импорт остановлен</value></data>
+  <data name="0_noch_ausstehend_4c3069f1" xml:space="preserve"><value>осталось {0}</value></data>
+  <data name="Die_Quelle_0_ist_nicht_mehr_erreichbar_1b10b061" xml:space="preserve"><value>Источник {0} больше недоступен.</value></data>
+  <data name="Das_Ziel_0_ist_nicht_mehr_erreichbar_993732ee" xml:space="preserve"><value>Папка назначения {0} больше недоступна.</value></data>
+  <data name="Am_Ziel_0_ist_kein_Platz_mehr_frei_13f91dfa" xml:space="preserve"><value>В папке назначения {0} больше нет свободного места.</value></data>
+  <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>Папка резервной копии {0} больше недоступна.</value></data>
+  <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>В папке резервной копии {0} больше нет свободного места.</value></data>
+  <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>При повторном импорте будут перенесены оставшиеся файлы.</value></data>
 </root>

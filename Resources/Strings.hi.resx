@@ -16051,4 +16051,12 @@
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 छवि छोड़ दी गई, क्योंकि उसका वीडियो (Motion Photo) या HDR डेटा (Ultra HDR) खो जाता। उसका मेटाडेटा अब भी फ़ाइल में है, शूट की जगह भी।</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} छवियाँ छोड़ दी गईं, क्योंकि उनके वीडियो (Motion Photo) या HDR डेटा (Ultra HDR) खो जाते। उनका मेटाडेटा अब भी फ़ाइलों में है, शूट की जगह भी।</value></data>
   <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>अलग-अलग जानकारी यहाँ भी हटाई जा सकती है, वीडियो और HDR डेटा बने रहते हैं: फिर से "{0}" चुनें, "{1}" से सही का निशान हटाएँ और उदाहरण के लिए "{2}" पर लगाएँ।</value></data>
+  <data name="Import_angehalten_22ecc4d0" xml:space="preserve"><value>इंपोर्ट रोका गया</value></data>
+  <data name="0_noch_ausstehend_4c3069f1" xml:space="preserve"><value>{0} बाकी</value></data>
+  <data name="Die_Quelle_0_ist_nicht_mehr_erreichbar_1b10b061" xml:space="preserve"><value>स्रोत {0} अब उपलब्ध नहीं है।</value></data>
+  <data name="Das_Ziel_0_ist_nicht_mehr_erreichbar_993732ee" xml:space="preserve"><value>गंतव्य {0} अब उपलब्ध नहीं है।</value></data>
+  <data name="Am_Ziel_0_ist_kein_Platz_mehr_frei_13f91dfa" xml:space="preserve"><value>गंतव्य {0} में अब जगह नहीं बची है।</value></data>
+  <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>बैकअप फ़ोल्डर {0} अब उपलब्ध नहीं है।</value></data>
+  <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>बैकअप फ़ोल्डर {0} में अब जगह नहीं बची है।</value></data>
+  <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>दोबारा इंपोर्ट करने पर बाकी फ़ाइलों से काम आगे बढ़ेगा।</value></data>
 </root>

@@ -16047,4 +16047,12 @@
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>動画（Motion Photo）または HDR データ（Ultra HDR）が失われるため、1 枚の画像をスキップしました。撮影場所を含むメタデータはファイルに残っています。</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>動画（Motion Photo）または HDR データ（Ultra HDR）が失われるため、{0} 枚の画像をスキップしました。撮影場所を含むメタデータはファイルに残っています。</value></data>
   <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>個別の情報はここでも削除でき、動画と HDR データは残ります。もう一度「{0}」を選び、「{1}」のチェックを外して、たとえば「{2}」にチェックを入れてください。</value></data>
+  <data name="Import_angehalten_22ecc4d0" xml:space="preserve"><value>取り込みを停止しました</value></data>
+  <data name="0_noch_ausstehend_4c3069f1" xml:space="preserve"><value>残り {0}</value></data>
+  <data name="Die_Quelle_0_ist_nicht_mehr_erreichbar_1b10b061" xml:space="preserve"><value>取り込み元 {0} にアクセスできなくなりました。</value></data>
+  <data name="Das_Ziel_0_ist_nicht_mehr_erreichbar_993732ee" xml:space="preserve"><value>保存先 {0} にアクセスできなくなりました。</value></data>
+  <data name="Am_Ziel_0_ist_kein_Platz_mehr_frei_13f91dfa" xml:space="preserve"><value>保存先 {0} に空き容量がありません。</value></data>
+  <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>バックアップフォルダー {0} にアクセスできなくなりました。</value></data>
+  <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>バックアップフォルダー {0} に空き容量がありません。</value></data>
+  <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>もう一度取り込むと、残りのファイルから続行します。</value></data>
 </root>

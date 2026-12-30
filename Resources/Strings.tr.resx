@@ -16051,4 +16051,12 @@
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 görüntü atlandı, çünkü videosu (Motion Photo) veya HDR verileri (Ultra HDR) kaybolurdu. Çekim yeri dahil üstverisi hâlâ dosyada duruyor.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} görüntü atlandı, çünkü videoları (Motion Photo) veya HDR verileri (Ultra HDR) kaybolurdu. Çekim yeri dahil üstverileri hâlâ dosyalarda duruyor.</value></data>
   <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Tek tek bilgiler burada da kaldırılabilir, video ve HDR verileri korunur: "{0}" komutunu yeniden seç, "{1}" işaretini kaldır ve örneğin "{2}" seçeneğini işaretle.</value></data>
+  <data name="Import_angehalten_22ecc4d0" xml:space="preserve"><value>İçe aktarma durduruldu</value></data>
+  <data name="0_noch_ausstehend_4c3069f1" xml:space="preserve"><value>{0} kaldı</value></data>
+  <data name="Die_Quelle_0_ist_nicht_mehr_erreichbar_1b10b061" xml:space="preserve"><value>{0} kaynağına artık erişilemiyor.</value></data>
+  <data name="Das_Ziel_0_ist_nicht_mehr_erreichbar_993732ee" xml:space="preserve"><value>{0} hedefine artık erişilemiyor.</value></data>
+  <data name="Am_Ziel_0_ist_kein_Platz_mehr_frei_13f91dfa" xml:space="preserve"><value>{0} hedefinde boş alan kalmadı.</value></data>
+  <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>{0} yedekleme klasörüne artık erişilemiyor.</value></data>
+  <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>{0} yedekleme klasöründe boş alan kalmadı.</value></data>
+  <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Yeniden içe aktarma kalan dosyalarla devam eder.</value></data>
 </root>

@@ -40,6 +40,11 @@
 - **Loading an XMP file with a crop no longer crops twice.** With *Crop* switched on, the crop from the file now replaces
   the one the picture already has. Rotations and straightening of your own stay.
 
+- **The import stops when the card, the destination or the backup folder is gone or full.** Before, it tried every
+  remaining file and reported all of them as failed. Now it tells you the reason, how many pictures are done and how many
+  are still to go. Finished pictures stay, and importing again continues with the rest, also when there is no longer
+  enough space for the whole selection. A single unreadable file does not stop the import.
+
 ## 1.0.8
 
 ### Changes

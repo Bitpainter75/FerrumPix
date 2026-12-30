@@ -16007,4 +16007,12 @@
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>Se ha omitido 1 imagen porque se habría perdido su vídeo (Motion Photo) o sus datos HDR (Ultra HDR). Sus metadatos siguen en el archivo, también el lugar de la toma.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>Se han omitido {0} imágenes porque se habrían perdido sus vídeos (Motion Photo) o sus datos HDR (Ultra HDR). Sus metadatos siguen en los archivos, también el lugar de la toma.</value></data>
   <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>También aquí se pueden eliminar datos concretos, y el vídeo y los datos HDR se conservan: elige de nuevo "{0}", desmarca "{1}" y marca, por ejemplo, "{2}".</value></data>
+  <data name="Import_angehalten_22ecc4d0" xml:space="preserve"><value>Importación detenida</value></data>
+  <data name="0_noch_ausstehend_4c3069f1" xml:space="preserve"><value>{0} pendientes</value></data>
+  <data name="Die_Quelle_0_ist_nicht_mehr_erreichbar_1b10b061" xml:space="preserve"><value>Ya no se puede acceder al origen {0}.</value></data>
+  <data name="Das_Ziel_0_ist_nicht_mehr_erreichbar_993732ee" xml:space="preserve"><value>Ya no se puede acceder al destino {0}.</value></data>
+  <data name="Am_Ziel_0_ist_kein_Platz_mehr_frei_13f91dfa" xml:space="preserve"><value>No queda espacio libre en el destino {0}.</value></data>
+  <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>Ya no se puede acceder a la carpeta de copia de seguridad {0}.</value></data>
+  <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>No queda espacio libre en la carpeta de copia de seguridad {0}.</value></data>
+  <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Si vuelve a importar, se continuará con los archivos restantes.</value></data>
 </root>

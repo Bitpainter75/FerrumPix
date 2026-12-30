@@ -16025,4 +16025,12 @@
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 Bild wurde ausgelassen, weil sein Film (Motion Photo) oder seine HDR-Daten (Ultra HDR) dabei verloren gingen. Seine Metadaten stehen noch in der Datei, auch der Aufnahmeort.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>{0} Bilder wurden ausgelassen, weil ihr Film (Motion Photo) oder ihre HDR-Daten (Ultra HDR) dabei verloren gingen. Ihre Metadaten stehen noch in den Dateien, auch der Aufnahmeort.</value></data>
   <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Einzelne Angaben lassen sich auch hier entfernen, Film und HDR-Daten bleiben dabei erhalten: Wähle noch einmal "{0}", nimm den Haken bei "{1}" heraus und setze ihn zum Beispiel bei "{2}".</value></data>
+  <data name="Import_angehalten_22ecc4d0" xml:space="preserve"><value>Import angehalten</value></data>
+  <data name="0_noch_ausstehend_4c3069f1" xml:space="preserve"><value>{0} noch ausstehend</value></data>
+  <data name="Die_Quelle_0_ist_nicht_mehr_erreichbar_1b10b061" xml:space="preserve"><value>Die Quelle {0} ist nicht mehr erreichbar.</value></data>
+  <data name="Das_Ziel_0_ist_nicht_mehr_erreichbar_993732ee" xml:space="preserve"><value>Das Ziel {0} ist nicht mehr erreichbar.</value></data>
+  <data name="Am_Ziel_0_ist_kein_Platz_mehr_frei_13f91dfa" xml:space="preserve"><value>Am Ziel {0} ist kein Platz mehr frei.</value></data>
+  <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>Der Sicherungsordner {0} ist nicht mehr erreichbar.</value></data>
+  <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>Im Sicherungsordner {0} ist kein Platz mehr frei.</value></data>
+  <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Ein erneuter Import macht mit den übrigen Dateien weiter.</value></data>
 </root>

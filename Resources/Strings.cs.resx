@@ -16047,4 +16047,12 @@
   <data name="1_Bild_wurde_ausgelassen_weil_sein_Film_Motion_P_577b4f88" xml:space="preserve"><value>1 obrázek byl vynechán, protože by se ztratilo jeho video (Motion Photo) nebo data HDR (Ultra HDR). Jeho metadata jsou stále v souboru, včetně místa pořízení.</value></data>
   <data name="0_Bilder_wurden_ausgelassen_weil_ihr_Film_Motion_2d6a67b3" xml:space="preserve"><value>Počet vynechaných obrázků: {0}. Ztratila by se jejich videa (Motion Photo) nebo data HDR (Ultra HDR). Jejich metadata jsou stále v souborech, včetně místa pořízení.</value></data>
   <data name="Einzelne_Angaben_lassen_sich_auch_hier_entfernen_77c85d34" xml:space="preserve"><value>Jednotlivé údaje lze odstranit i zde, video a data HDR přitom zůstanou zachovány: zvolte znovu "{0}", zrušte zaškrtnutí u "{1}" a zaškrtněte například "{2}".</value></data>
+  <data name="Import_angehalten_22ecc4d0" xml:space="preserve"><value>Import zastaven</value></data>
+  <data name="0_noch_ausstehend_4c3069f1" xml:space="preserve"><value>zbývá {0}</value></data>
+  <data name="Die_Quelle_0_ist_nicht_mehr_erreichbar_1b10b061" xml:space="preserve"><value>Zdroj {0} už není dostupný.</value></data>
+  <data name="Das_Ziel_0_ist_nicht_mehr_erreichbar_993732ee" xml:space="preserve"><value>Cíl {0} už není dostupný.</value></data>
+  <data name="Am_Ziel_0_ist_kein_Platz_mehr_frei_13f91dfa" xml:space="preserve"><value>V cíli {0} už není volné místo.</value></data>
+  <data name="Der_Sicherungsordner_0_ist_nicht_mehr_erreichbar_fcdec873" xml:space="preserve"><value>Záložní složka {0} už není dostupná.</value></data>
+  <data name="Im_Sicherungsordner_0_ist_kein_Platz_mehr_frei_da8362b3" xml:space="preserve"><value>V záložní složce {0} už není volné místo.</value></data>
+  <data name="Ein_erneuter_Import_macht_mit_den_brigen_Dateien_451631f4" xml:space="preserve"><value>Nový import bude pokračovat zbývajícími soubory.</value></data>
 </root>

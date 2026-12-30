@@ -156,6 +156,20 @@ Namespace Services
         ''' <summary>Steht der Lauf als letzter Import im Katalog? Siehe
         ''' <see cref="CardImportService.RunAndRecord"/>.</summary>
         Public Property Recorded As Boolean
+        ''' <summary>Warum der Lauf vor dem Ende angehalten hat; None, wenn er durchlief oder
+        ''' abgebrochen wurde.</summary>
+        Public Property StopReason As ImportStopReason
+        ''' <summary>Der Ordner zu <see cref="StopReason"/>: Quelle, Ziel oder Sicherung.</summary>
+        Public Property StoppedAt As String = ""
+        ''' <summary>Was beim Anhalten noch ausstand, samt der Datei, an der es sich zeigte.</summary>
+        Public Property Remaining As Integer
+
+        Friend Sub StopRun(reason As ImportStopReason, folder As String, pending As Integer)
+            StopReason = reason
+            StoppedAt = folder
+            Remaining = pending
+            DiagnosticLogService.LogAlways("Import.Stopped", $"{reason}: {folder}, {pending} offen")
+        End Sub
     End Class
 
     ''' <summary>
@@ -180,6 +194,9 @@ Namespace Services
     ''' Lauf ab, bleibt hoechstens eine Zwischendatei liegen, nie eine halbe Datei unter echtem
     ''' Namen; uebrig gebliebene raeumt der naechste Lauf in den Zielordnern weg.</item>
     ''' <item>Vor dem Kopieren wird der freie Platz geprueft.</item>
+    ''' <item>Ist Quelle, Ziel oder Sicherung unterwegs weg oder voll, haelt der Lauf an und nennt den
+    ''' Grund (<see cref="ImportResult.StopReason"/>). Eine einzelne Datei, die scheitert, zaehlt als
+    ''' fehlgeschlagen, und es geht weiter, siehe <see cref="CardImportReachability"/>.</item>
     ''' </list>
     '''
     ''' Die Aenderungszeit der Kopie ist die der Quelle, damit Sortierung und Katalog die Aufnahme
@@ -618,19 +635,35 @@ Namespace Services
         Public Shared Function CountProbablyPresent(candidates As IEnumerable(Of ImportCandidate), targetRoot As String, pattern As String,
                                                     Optional job As String = "", Optional nameTemplate As String = "") As Integer
             If String.IsNullOrWhiteSpace(targetRoot) Then Return 0
+            Return ProbablyPresent(candidates.ToList(), targetRoot, pattern, job, nameTemplate).Count
+        End Function
+
+        ''' <summary>Wie viel Platz der Import am Ziel braucht: die Dateien, die dort noch fehlen, dazu
+        ''' die groesste schon vorhandene, denn auch sie laeuft durch eine Zwischendatei, bevor sie als
+        ''' vorhanden gilt. So kommt der Rest eines angehaltenen Imports auch dann nach, wenn am Ziel
+        ''' nicht mehr Platz fuer die ganze Auswahl ist.</summary>
+        Public Shared Function BytesNeeded(candidates As IEnumerable(Of ImportCandidate), targetRoot As String, pattern As String,
+                                           Optional job As String = "", Optional nameTemplate As String = "") As Long
             Dim list = candidates.ToList()
-            Dim numbers = NumbersByStem(list)
-            Dim count = 0
-            For Each candidate In list
+            Dim present = ProbablyPresent(list, targetRoot, pattern, job, nameTemplate)
+            Return list.Where(Function(c) Not present.Contains(c)).Sum(Function(c) c.Size) +
+                   present.Select(Function(c) c.Size).DefaultIfEmpty(0L).Max()
+        End Function
+
+        Private Shared Function ProbablyPresent(candidates As List(Of ImportCandidate), targetRoot As String, pattern As String,
+                                                job As String, nameTemplate As String) As HashSet(Of ImportCandidate)
+            Dim numbers = NumbersByStem(candidates)
+            Dim present As New HashSet(Of ImportCandidate)()
+            For Each candidate In candidates
                 Try
                     Dim target = Path.Combine(TargetFolderFor(targetRoot, pattern, candidate, job),
                                               TargetFileNameFor(nameTemplate, candidate, job, NumberOf(numbers, candidate)))
                     Dim info As New FileInfo(target)
-                    If info.Exists AndAlso info.Length = candidate.Size Then count += 1
+                    If info.Exists AndAlso info.Length = candidate.Size Then present.Add(candidate)
                 Catch
                 End Try
             Next
-            Return count
+            Return present
         End Function
 
         ''' <summary>Freier Platz am Ziel in Byte, oder -1, wenn er sich nicht bestimmen laesst.</summary>
@@ -737,6 +770,7 @@ Namespace Services
                 watched = If(AppSettingsService.Load().CatalogWatchFolders, New List(Of String)())
             End If
             Dim cleaned As New HashSet(Of String)(PathIdentity.Comparer)
+            Dim reach As New CardImportReachability(candidates, sourceRoot, roots)
             Dim mtp As MtpSession = Nothing
             Try
                 For index = 0 To candidates.Count - 1
@@ -748,6 +782,20 @@ Namespace Services
                     Dim ok = True
                     Dim present = False
                     Dim fileName = Path.GetFileName(candidate.SourcePath)
+                    Dim pending = candidates.Count - index
+                    ' Die Datei fehlt: ist es die ganze Quelle, haelt der Lauf an. Vor allem anderen,
+                    ' denn ohne Datei gaebe es auch keine Aufnahmezeit, und am Ziel entstuende ein
+                    ' Ordner fuer das Jahr 1601.
+                    If candidate.MtpStorage Is Nothing AndAlso Not File.Exists(candidate.SourcePath) Then
+                        If reach.IsSourceGone(index) Then
+                            result.StopRun(ImportStopReason.SourceGone, sourceRoot, pending)
+                            Exit For
+                        End If
+                        DiagnosticLogService.LogAlways("Import.SourceMissing", candidate.SourcePath)
+                        result.Failed.Add(fileName)
+                        progress?.Invoke(index + 1, candidates.Count)
+                        Continue For
+                    End If
                     ' Hat das schnelle Lesen der Quelle die EXIF-Daten offen gelassen, kommen sie
                     ' jetzt: Ordner und Name haengen an der Aufnahmezeit.
                     ResolveCaptureData(candidate)
@@ -769,6 +817,10 @@ Namespace Services
                     ' gewohnten geprueften Kopie.
                     Dim fetched = ""
                     If candidate.MtpStorage IsNot Nothing Then
+                        If reach.IsTargetVanished(0) Then
+                            result.StopRun(ImportStopReason.TargetGone, reach.FixedRootAt(0), pending)
+                            Exit For
+                        End If
                         Try
                             If mtp Is Nothing Then mtp = MtpSession.TryOpen()
                             If mtp Is Nothing Then Throw New IOException("Kein Zugang zu kmtpd")
@@ -779,11 +831,25 @@ Namespace Services
                         Catch ex As Exception
                             DiagnosticLogService.LogException("Import.MtpFetch", ex)
                             ok = False
+                            Dim reason = If(reach.IsTooSmallFor(0, candidate.Size), ImportStopReason.TargetFull,
+                                            reach.TargetReasonAfter(0, ex))
+                            If reason <> ImportStopReason.None Then
+                                result.StopRun(reason, reach.FixedRootAt(0), pending)
+                                Exit For
+                            End If
+                            If reach.IsSourceGone(index) Then
+                                result.StopRun(ImportStopReason.SourceGone, sourceRoot, pending)
+                                Exit For
+                            End If
                         End Try
                     End If
                     Try
                         For rootIndex = 0 To roots.Count - 1
                             If Not ok AndAlso candidate.MtpStorage IsNot Nothing Then Exit For
+                            If reach.IsTargetVanished(rootIndex) Then
+                                result.StopRun(CardImportReachability.GoneReason(rootIndex), reach.FixedRootAt(rootIndex), pending)
+                                Exit For
+                            End If
                             Dim folder = TargetFolderFor(roots(rootIndex), pattern, candidate, job)
                             If IsWithin(folder, sourceRoot) Then
                                 DiagnosticLogService.LogAlways("Import.TargetInSource", folder)
@@ -799,6 +865,7 @@ Namespace Services
                             End If
                             Try
                                 Directory.CreateDirectory(folder)
+                                reach.NoteFolder(rootIndex)
                                 If cleaned.Add(folder) Then RemoveStaleParts(folder)
                                 Dim source = If(fetched.Length > 0, fetched, candidate.SourcePath)
                                 Dim targetName = TargetFileNameFor(nameTemplate, candidate, job, NumberOf(numbers, candidate))
@@ -809,6 +876,7 @@ Namespace Services
                                 ' Gleich hier und nicht erst nach der Sicherung: scheitert die oder
                                 ' wird sie abgebrochen, liegt die Datei trotzdem neu im Ziel.
                                 If rootIndex = 0 AndAlso Not outcome.Present Then result.NewFiles.Add(outcome.FinalPath)
+                                reach.NoteFile(rootIndex, outcome.FinalPath)
                                 ' Vorhanden zaehlt nur am Hauptziel; die Sicherung darf es schon haben.
                                 If rootIndex = 0 AndAlso outcome.Present Then present = True
                                 If rootIndex = 0 AndAlso String.IsNullOrEmpty(result.FirstTargetFolder) Then result.FirstTargetFolder = folder
@@ -819,6 +887,15 @@ Namespace Services
                             Catch ex As Exception
                                 DiagnosticLogService.LogException("Import.Copy", ex)
                                 ok = False
+                                Dim reason = reach.TargetReasonAfter(rootIndex, ex)
+                                If reason <> ImportStopReason.None Then
+                                    result.StopRun(reason, reach.FixedRootAt(rootIndex), pending)
+                                    Exit For
+                                End If
+                                If reach.IsSourceGone(index) Then
+                                    result.StopRun(ImportStopReason.SourceGone, sourceRoot, pending)
+                                    Exit For
+                                End If
                             End Try
                         Next
                     Finally
@@ -830,7 +907,7 @@ Namespace Services
                             End Try
                         End If
                     End Try
-                    If result.Cancelled Then Exit For
+                    If result.Cancelled OrElse result.StopReason <> ImportStopReason.None Then Exit For
                     If Not ok Then
                         result.Failed.Add(fileName)
                     ElseIf present Then
@@ -880,6 +957,23 @@ Namespace Services
                 Throw
             End Try
         End Function
+
+        ''' <summary>Schreibt eine kleine Zwischendatei in den Ordner und nimmt sie wieder weg. Wirft,
+        ''' wenn sich dort nicht schreiben laesst.</summary>
+        Friend Shared Sub ProbeWrite(folder As String)
+            Dim probe = PartPathFor(folder, "probe")
+            Try
+                Using output As New FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None)
+                    output.WriteByte(0)
+                    output.Flush(flushToDisk:=True)
+                End Using
+            Finally
+                Try
+                    File.Delete(probe)
+                Catch
+                End Try
+            End Try
+        End Sub
 
         Private Shared Function PartPathFor(folder As String, fileName As String) As String
             Return Path.Combine(folder, TemporaryNames.StartFor(fileName) & "." & DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) &
