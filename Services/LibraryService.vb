@@ -2292,6 +2292,19 @@ Namespace Services
             Return TryGetCurrentMotion(filePath, kind, motionId)
         End Function
 
+        ''' <summary>Hat der Katalog den heutigen Stand der XMP-Beistelldatei gelesen? Verglichen wird nur
+        ''' ihr Teil des Stempels (<see cref="SidecarStamp"/>): die .fpxmp schreiben wir selbst.</summary>
+        Friend Function HasReadCurrentXmpSidecar(filePath As String) As Boolean
+            Dim sidecar = XmpSidecarService.FindSidecar(filePath)
+            If String.IsNullOrEmpty(sidecar) Then Return True
+            Dim stored = If(GetMetaForPaths({filePath}).Values.FirstOrDefault()?.ScannedSidecarModifiedAt, "")
+            Try
+                Return FileTimeStamp.Matches(stored.Split("|"c)(0), File.GetLastWriteTime(sidecar))
+            Catch
+                Return False
+            End Try
+        End Function
+
         ''' <summary>Nur die drei Stempel, an denen der Katalogindex erkennt, ob eine Datei erneut
         ''' gelesen werden muss - fuer den Ordner UND alles darunter, in EINER Abfrage.
         '''

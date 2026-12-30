@@ -80,7 +80,10 @@ Namespace Services
         ''' <see cref="LibraryService.KeywordGate"/>: merkt sich die entfernten Woerter, bis sie auch aus der
         ''' Datei sind. Ein wieder vergebenes zaehlt nicht mehr als entfernt.</summary>
         Friend Shared Sub NoteOwnChange(filePath As String, former As IEnumerable(Of String), wanted As IEnumerable(Of String))
-            If Not WritesOwnInto(filePath) Then Return
+            ' Eine Arbeitskopie vom Server auch in einem Format, das wir nicht beschreiben: ihre Woerter
+            ' liest AdoptUnreadWords bei jedem Speichern neu.
+            If Not WritesOwnInto(filePath) AndAlso
+               Not (LibraryService.IsServerTempPath(filePath) AndAlso ConfiguredFields() <> KeywordFileFields.None) Then Return
             SyncLock _removedGate
                 Dim words As HashSet(Of String) = Nothing
                 If Not _removedWords.TryGetValue(filePath, words) Then words = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
@@ -124,14 +127,22 @@ Namespace Services
         ''' Nur wenn der Katalog den heutigen Stand der Datei nicht kennt. Kennt er ihn, hat der Anwender
         ''' ein fehlendes Wort entfernt, und es bleibt weg. Uebernommen wird nach der Regel des Einlesens
         ''' (<see cref="KeywordImportService"/>): KI-Woerter von uns nicht.</summary>
-        Private Shared Sub AdoptUnreadWords(filePath As String)
+        ''' <param name="fromSidecar">Auch die der XMP-Beistelldatei, wenn sie ebenfalls ersetzt wird.</param>
+        Private Shared Sub AdoptUnreadWords(filePath As String, Optional fromSidecar As Boolean = False)
             Dim library = LibraryService.Instance
-            If library.HasReadCurrentFile(filePath) Then Return
-            Dim embedded = ReadEmbedded(filePath)
-            If embedded.Count = 0 Then Return
+            Dim unread As New List(Of String)()
+            If fromSidecar AndAlso Not library.HasReadCurrentXmpSidecar(filePath) Then
+                unread.AddRange(library.WithoutOwnAiTags(filePath, If(KeywordImportService.ReadSidecarKeywords(filePath), New List(Of String)())))
+            End If
+            ' Von einer Arbeitskopie vom Server uebernimmt das Einlesen keine Stichwoerter, auch wenn sie
+            ' als gelesen gilt (FileCatalogImportService).
+            If LibraryService.IsServerTempPath(filePath) OrElse Not library.HasReadCurrentFile(filePath) Then
+                unread.AddRange(library.WithoutOwnAiFileWords(filePath, ReadEmbedded(filePath)))
+            End If
+            If unread.Count = 0 Then Return
             Dim merged As List(Of String)
             SyncLock library.KeywordGate
-                merged = library.ImportFileKeywords(filePath, library.WithoutOwnAiFileWords(filePath, WithoutRemovedWords(filePath, embedded)))
+                merged = library.ImportFileKeywords(filePath, WithoutRemovedWords(filePath, unread))
             End SyncLock
             ' Offene Info-Leisten und Kacheln zeigen sonst weiter die alte Liste.
             If merged IsNot Nothing Then library.NotifyTagsImported(filePath, merged)
@@ -143,8 +154,7 @@ Namespace Services
         Friend Shared Sub AdoptBeforeSave(sourcePath As String, targetPath As String)
             Try
                 If String.IsNullOrWhiteSpace(sourcePath) OrElse ConfiguredFields() = KeywordFileFields.None OrElse
-                   Not IO.File.Exists(sourcePath) OrElse LibraryService.IsServerPseudoPath(sourcePath) OrElse
-                   ImmichService.IsImmichTempPath(sourcePath) OrElse NextcloudService.IsNextcloudTempPath(sourcePath) Then Return
+                   Not IO.File.Exists(sourcePath) OrElse LibraryService.IsServerPseudoPath(sourcePath) Then Return
                 ' In eine neue Datei schreibt eine leere Liste nichts, dort geht also auch nichts verloren.
                 ' Leer ist sie nur ohne KI-Woerter: die ersetzten die mitgekommenen sonst allein.
                 If Not PathIdentity.AreSame(sourcePath, targetPath) AndAlso LibraryService.Instance.GetTags(sourcePath).Count = 0 AndAlso
@@ -200,6 +210,18 @@ Namespace Services
         ''' IPTC, unabhaengig von den Schaltern. True, wenn die Woerter danach in der Datei stehen.</summary>
         Public Shared Function WriteOwnNow(path As String) As Boolean
             Return ReplaceOwn(path, KeywordFileFields.Xmp Or KeywordFileFields.Iptc)
+        End Function
+
+        ''' <summary>Fuer "Katalogdaten in die Dateien schreiben": <paramref name="write"/> ersetzt die
+        ''' Stichwoerter in Datei und Beistelldatei durch die des Katalogs. Was der davon noch nicht
+        ''' gelesen hat, uebernimmt er vorher.</summary>
+        Friend Shared Function ReplaceFromCatalog(path As String, write As Func(Of MetadataWriteResult)) As MetadataWriteResult
+            SyncLock _fileGate
+                AdoptUnreadWords(path, fromSidecar:=True)
+                Dim result = write()
+                ForgetRemovedWords(path)
+                Return result
+            End SyncLock
         End Function
 
         ''' <summary>Der Menuebefehl "KI-Stichwoerter in die Bilddatei schreiben", sonst wie

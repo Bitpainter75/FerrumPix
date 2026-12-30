@@ -3791,7 +3791,7 @@ Namespace ViewModels
                                     End SyncLock
                                     succeeded += 1
                                 Else
-                                    Dim result = CatalogMetadataService.WriteToFile(path, CatalogMetadataService.ReadCatalog(path), choice.Fields)
+                                    Dim result = CatalogMetadataService.WriteCatalogToFile(path, choice.Fields)
                                     If result.Success Then succeeded += 1 Else failed += 1
                                 End If
                             Catch ex As Exception
