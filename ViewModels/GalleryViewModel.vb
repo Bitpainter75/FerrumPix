@@ -1447,7 +1447,7 @@ Namespace ViewModels
                 Return _filterFavorite <> "All" OrElse _filterRatings.Count > 0 OrElse
                        _filterFileType <> "All" OrElse _filterColorLabels.Count > 0 OrElse
                        _filterRejected <> "Show" OrElse _filterEdited <> "All" OrElse HasShotFilter OrElse IsSimilarView OrElse
-                       Not IsFilterDateAll
+                       Not IsFilterDateAll OrElse _lastImportFilter
             End Get
         End Property
 
@@ -1457,11 +1457,13 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Favorit, Bewertung, Etikett und Dateityp zurueck auf "alles zeigen".
+        ''' <summary>Favorit, Bewertung, Etikett, Dateityp und letzter Import zurueck auf "alles zeigen".
         '''
         ''' Eine eigene Methode und nicht nur der Rumpf des Befehls: sie haengt am Eintrag im Menue
         ''' UND am Mausradklick auf den Knopf, und zwei Wege sollen nicht zwei Fassungen bedeuten.</summary>
         Public Sub ClearFilters()
+            Dim endsLastImport = _lastImportFilter
+            _lastImportFilter = False
             _filterFavorite = "All"
             _filterRatings.Clear()
             _filterFileType = "All"
@@ -1498,6 +1500,12 @@ Namespace ViewModels
             Next
             FilterAndSort()
             SaveGalleryFilters()
+            ' Der letzte Import ist eine Trefferliste: ohne ihn geht es zurueck an den Ausgangspunkt
+            ' oder in die Treffer der uebrigen Knoepfe.
+            If endsLastImport Then
+                RaiseLastImportState()
+                ApplyButtonFilters()
+            End If
         End Sub
 
         ''' <summary>Sortierung zurueck auf den Standard: Name, aufsteigend.
@@ -6311,7 +6319,7 @@ Namespace ViewModels
                 Return
             End If
             _favoriteButtonFilterPaths = Nothing
-            If tags.Count = 0 AndAlso places.Count = 0 AndAlso people.Count = 0 AndAlso text.Length = 0 Then
+            If tags.Count = 0 AndAlso places.Count = 0 AndAlso people.Count = 0 AndAlso text.Length = 0 AndAlso Not _lastImportFilter Then
                 _catalogTextQuery = ""
                 ReturnToFilterOrigin()
                 Return
@@ -6320,10 +6328,12 @@ Namespace ViewModels
             ' Im Umfang "Ordner" sucht der Knoten in dem, was die Galerie dort zeigt: im Ordner selbst
             ' und, wenn die Unterordner einbezogen sind, auch in ihnen. Leer heisst ganzer Katalog,
             ' und so bleibt es auch dort, wo es keinen Ordner gibt.
-            Dim scopeFolder = If(IsFolderFilterScope(), FilterScopeFolder(), "")
+            ' Der letzte Import gilt immer ueber alle seine Zielordner, gleich was der Umfang sagt.
+            Dim scopeFolder = If(Not _lastImportFilter AndAlso IsFolderFilterScope(), FilterScopeFolder(), "")
             _catalogTextQuery = text
             Dim source = ActiveFilterSource()
             Dim nameParts = people.Concat(places).Concat(tags).ToList()
+            If _lastImportFilter Then nameParts.Insert(0, LocalizationService.T("Letzter Import"))
             If text.Length > 0 Then nameParts.Add(text)
             Dim node As New VirtualNavigationNode(String.Join(", ", nameParts), "SavedSearch") With {
                 .Source = source,
@@ -6334,6 +6344,7 @@ Namespace ViewModels
                 .NextcloudPlaceIds = _activeNextcloudPlaceIds.ToList(),
                 .PersonQueries = people,
                 .PlaceQueries = places,
+                .LastImportOnly = _lastImportFilter,
                 .RootFolder = scopeFolder,
                 .IncludeSubfolders = String.IsNullOrEmpty(scopeFolder) OrElse IncludesSubfoldersOf(scopeFolder),
                 .IsRemovable = False
@@ -6395,6 +6406,10 @@ Namespace ViewModels
             ' startet mitten in der Navigation den Rueckweg.
             _catalogTextQuery = ""
             _favoriteButtonFilterPaths = Nothing
+            ' Der letzte Import steht im Filtermenue, ist aber eine Trefferliste wie Stichwort,
+            ' Person und Ort: er endet mit jedem Wechsel, auch von Ordner zu Ordner.
+            _lastImportFilter = False
+            RaiseLastImportState()
             If Not String.IsNullOrEmpty(_searchText) Then SearchText = ""
             _activeTagFilters = New List(Of String)()
             _activeNextcloudTagIds = New List(Of String)()
@@ -8723,9 +8738,18 @@ Namespace ViewModels
             ResetAiTagCache()
 
             ' Laesst sich die Menge vorab eingrenzen, dann nur diese Eintraege - sonst alle.
-            Dim narrowed = NarrowSearchMetas(node)
-            Dim source As IEnumerable(Of LibraryImageMeta) =
-                If(narrowed, DirectCast(LibraryService.Instance.GetAllImages(), IEnumerable(Of LibraryImageMeta)))
+            Dim source As IEnumerable(Of LibraryImageMeta)
+            If node IsNot Nothing AndAlso node.LastImportOnly Then
+                source = LastImportSource(node, token)
+            Else
+                Dim narrowed = NarrowSearchMetas(node)
+                source = If(narrowed, DirectCast(LibraryService.Instance.GetAllImages(), IEnumerable(Of LibraryImageMeta)))
+                ' Eine gerade eingelesene Datei hat noch keine Katalogzeile. Fragt der Suchtext nach
+                ' dem letzten Import, gehoert sie trotzdem dazu, wie beim Filter.
+                If narrowed Is Nothing AndAlso Not onlyCatalogOnly AndAlso SearchTextQuery.MentionsLastImport(node?.TextQuery) Then
+                    source = source.Concat(EnumerateLastImportMetas(True, token))
+                End If
+            End If
 
             ' DIESELBE REGEL WIE IM ORDNERDURCHLAUF (siehe EnumerateImageFilesForSearch). Der
             ' Durchlauf ueber die Ordner steigt nicht in Papierkorb und versteckte Ordner - der
@@ -20124,6 +20148,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(FooterStatusText))
             Me.RaisePropertyChanged(NameOf(CurrentFolderName))
             Me.RaisePropertyChanged(NameOf(BreadcrumbItems))
+            Me.RaisePropertyChanged(NameOf(LastImportText))
             FilterAndSort()
             ' Ein neues Datumsformat kommt ebenfalls hier an, und die Zeile unter der Kachel
             ' zeigt Daten.

@@ -1298,6 +1298,7 @@ Namespace Services
                                     End If
                                 Else
                                     IO.File.Delete(doomed)
+                                    LibraryService.Instance.ForgetImportPath(doomed)
                                 End If
                                 result.Deleted.Add(doomed)
                                 result.LeftBehind.AddRange(RawSidecarService.AccompanyDelete(doomed, useTrash))

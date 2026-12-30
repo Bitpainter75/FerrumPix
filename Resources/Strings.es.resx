@@ -16000,4 +16000,7 @@
   <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>No se pudo leer la edición de la toma de referencia y falta en el resultado: {0}.</value></data>
   <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>Faltan en el resultado pasos guardados como la eliminación de objetos o el retoque en {0} imagen(es):</value></data>
   <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>Abre los proyectos (.fpx) en el editor, aplica los pasos pendientes y guarda. Después estarán en la imagen.</value></data>
+  <data name="IMPORT_b034fe86" xml:space="preserve"><value>IMPORTACIÓN</value></data>
+  <data name="Letzter_Import_37960e26" xml:space="preserve"><value>Última importación</value></data>
+  <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, {1} imágenes</value></data>
 </root>

@@ -970,7 +970,8 @@ Namespace ViewModels
             Try
                 BeginBusyOverlay(String.Format(LocalizationService.T("Wird importiert: {0} von {1}"), 0, total))
                 Return Await Task.Run(
-                    Function() CardImportService.Run(request.Candidates, request.TargetFolder, request.FolderPattern,
+                    Function() CardImportService.RunAndRecord(
+                                                     request.Candidates, request.TargetFolder, request.FolderPattern,
                                                      request.BackupFolder, token,
                                                      Sub(done, count)
                                                          Dispatcher.UIThread.Post(Sub()

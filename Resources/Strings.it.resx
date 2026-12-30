@@ -16000,4 +16000,7 @@
   <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>Le modifiche dello scatto di riferimento non sono leggibili e mancano nel risultato: {0}.</value></data>
   <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>Nel risultato mancano passaggi salvati come la rimozione di oggetti o il ritocco per {0} immagini:</value></data>
   <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>Apri i progetti (.fpx) nell'editor, applica i passaggi in sospeso e salva. Dopo saranno nell'immagine.</value></data>
+  <data name="IMPORT_b034fe86" xml:space="preserve"><value>IMPORTAZIONE</value></data>
+  <data name="Letzter_Import_37960e26" xml:space="preserve"><value>Ultima importazione</value></data>
+  <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, {1} immagini</value></data>
 </root>

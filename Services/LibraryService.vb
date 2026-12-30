@@ -186,7 +186,8 @@ Namespace Services
         ''' - Face und ScannedImage: es bleibt der Stand EINER Schreibweise, und zwar der mit von Hand
         '''   angefassten Gesichtern, sonst der mit den meisten, sonst der juengste Lauf. Beide
         '''   zusammen behalten hiesse, dieselben Gesichter doppelt zu fuehren.
-        ''' - AiImageTag und AiTagScan: ebenso der Stand einer Schreibweise, der juengste Lauf.</summary>
+        ''' - AiImageTag und AiTagScan: ebenso der Stand einer Schreibweise, der juengste Lauf.
+        ''' - ImportFile: der juengste Import.</summary>
         Friend Sub NormalizeStoredPaths()
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
@@ -198,6 +199,7 @@ Namespace Services
                     Dim aiRows = NormalizeGroupedPaths(conn, tx, {"AiImageTag", "AiTagScan"},
                         "SELECT FilePath, 0, COUNT(*), '' FROM AiImageTag WHERE FilePath IN ({0}) GROUP BY FilePath " &
                         "UNION ALL SELECT FilePath, 0, 0, GeneratedAt FROM AiTagScan WHERE FilePath IN ({0})")
+                    NormalizeImportPaths(conn, tx)
                     Using cmd = conn.CreateCommand()
                         cmd.Transaction = tx
                         cmd.CommandText = "PRAGMA user_version = 1"
@@ -436,6 +438,7 @@ Namespace Services
                 EnsureKeywordTreeTable(conn)
                 EnsureXmpMarkSyncTable(conn)
                 EnsureSeenMountTable(conn)
+                EnsureImportTables(conn)
                 If Not PathIdentity.IgnoresCase Then Return
                 Using cmd = conn.CreateCommand()
                     cmd.CommandText = "PRAGMA user_version"
@@ -2470,8 +2473,10 @@ Namespace Services
             Return moved
         End Function
 
-        ''' <summary>Die Tabellen, deren Zeilen am Pfad einer Datei haengen und mit ihr umziehen.</summary>
-        Private Shared ReadOnly MovedTables As String() = {"ImageMeta", "Face", "ScannedImage", "AiImageTag", "AiTagScan"}
+        ''' <summary>Die Tabellen, deren Zeilen am Pfad einer Datei haengen und mit ihr umziehen.
+        ''' ImportFile gehoert dazu: eine umbenannte oder verschobene Datei bleibt Teil ihres
+        ''' Imports (LibraryServiceImports.vb).</summary>
+        Private Shared ReadOnly MovedTables As String() = {"ImageMeta", "Face", "ScannedImage", "AiImageTag", "AiTagScan", "ImportFile"}
 
         ''' <summary>Schreibt die Zeilen eines Pfads und alles darunter um, in der Transaktion des
         ''' Aufrufers. Beide Pfade in Katalogform, ohne Trennzeichen am Ende. Was am Ziel steht,
@@ -2592,7 +2597,8 @@ Namespace Services
         ''' <summary>Die Katalogzeilen einer Quelle auf ein Ziel KOPIEREN, nachdem eine Kopie ein
         ''' vorhandenes Ziel überschrieben hat: Bewertung, Favorit, Etikett, Stichwörter, Personen
         ''' und KI-Stichwörter des Ziels werden die der Quelle. Für eine Datei oder einen ganzen
-        ''' Ordner, in denselben fünf Tabellen wie <see cref="MoveCatalogEntries"/>.
+        ''' Ordner, in denselben Tabellen wie <see cref="MoveCatalogEntries"/>, bis auf den Vermerk
+        ''' eines Imports: eine Kopie ist keiner.
         '''
         ''' WARUM: beim Überschreiben gilt für das Ziel alles, was zur Quelle gehört, auch Katalog und
         ''' Beistelldateien. Ohne diesen Schritt blieben die Zeilen des
@@ -2668,6 +2674,9 @@ Namespace Services
                                 copied += ins.ExecuteNonQuery()
                             End Using
                         Next
+                        ' Der Vermerk eines Imports weicht am Ziel und wird NICHT mitkopiert: eine
+                        ' Kopie ist kein Import, und die ersetzte Datei gibt es nicht mehr.
+                        ClearRows(conn, tx, "ImportFile", target)
                         tx.Commit()
                     End Using
                 End Using
@@ -3253,7 +3262,8 @@ Namespace Services
                     Using cmd = conn.CreateCommand()
                         cmd.Transaction = tx
                         cmd.CommandText = "DELETE FROM AiImageTag WHERE FilePath LIKE $p" & LikeEscapeClause &
-                                          "; DELETE FROM AiTagScan WHERE FilePath LIKE $p" & LikeEscapeClause
+                                          "; DELETE FROM AiTagScan WHERE FilePath LIKE $p" & LikeEscapeClause &
+                                          "; DELETE FROM ImportFile WHERE FilePath LIKE $p" & LikeEscapeClause
                         cmd.Parameters.AddWithValue("$p", prefix)
                         cmd.ExecuteNonQuery()
                     End Using
@@ -3314,7 +3324,8 @@ Namespace Services
                     Using cmd = conn.CreateCommand()
                         cmd.Transaction = tx
                         cmd.CommandText = "DELETE FROM Face; DELETE FROM Person; DELETE FROM ScannedImage;" &
-                                          "DELETE FROM AiImageTag; DELETE FROM AiTagScan; DELETE FROM XmpMarkSync;"
+                                          "DELETE FROM AiImageTag; DELETE FROM AiTagScan; DELETE FROM XmpMarkSync;" &
+                                          "DELETE FROM ImportFile; DELETE FROM ImportRun;"
                         cmd.ExecuteNonQuery()
                     End Using
                     Using cmd = conn.CreateCommand()
@@ -3565,6 +3576,7 @@ Namespace Services
                 Next
                 If token.IsCancellationRequested Then Return 0
 
+                DeleteImportRows(conn, orphans)
                 DeleteRowsForPaths(conn, orphans)
                 orphans.AddRange(Enumerable.Repeat("", DeleteEmptyUnnamedPeople(conn)))
             End Using

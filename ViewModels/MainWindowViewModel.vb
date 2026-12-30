@@ -8252,10 +8252,12 @@ Namespace ViewModels
 
             If IO.File.Exists(itemPath) Then
                 IO.File.Delete(itemPath)
+                LibraryService.Instance.ForgetImportPath(itemPath)
                 ImageItem.ForgetRetainedThumbnails(itemPath)
                 ReportFailedCompanionDeletion(RawSidecarService.AccompanyDelete(itemPath, useTrash:=False))
             ElseIf IO.Directory.Exists(itemPath) Then
                 IO.Directory.Delete(itemPath, True)
+                LibraryService.Instance.ForgetImportPath(itemPath)
                 ' Endgueltig weg: Katalogzeilen und Kacheln gehen mit, sonst stuende der Ordner
                 ' danach als "nicht mehr vorhanden" im Baum. Der Weg in den Papierkorb oben
                 ' behaelt beides, der Ordner kann zurueckkommen (TrashedFolders).

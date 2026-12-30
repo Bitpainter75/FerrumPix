@@ -16040,4 +16040,7 @@
   <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>基準ショットの編集内容を読み込めず、結果に含まれていません: {0}。</value></data>
   <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>{0} 枚の画像で、オブジェクトの削除やレタッチなどの保存された手順が結果に含まれていません:</value></data>
   <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>プロジェクト (.fpx) をエディターで開き、未適用の手順を適用して保存してください。その後は画像に反映されます。</value></data>
+  <data name="IMPORT_b034fe86" xml:space="preserve"><value>取り込み</value></data>
+  <data name="Letzter_Import_37960e26" xml:space="preserve"><value>前回の取り込み</value></data>
+  <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}、画像 {1} 枚</value></data>
 </root>

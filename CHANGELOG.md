@@ -1,3 +1,11 @@
+## Unreleased
+
+### Changes
+
+- **Show the last import.** *Last import* in the gallery's filter menu lists everything the last import added, across all
+  folders, and works together with the other filters. After an import into more than one folder, the gallery opens this
+  list by itself. The search term `import:last` finds the same pictures, also in saved searches and on the phone page.
+
 ## 1.0.8
 
 ### Changes

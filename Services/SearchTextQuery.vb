@@ -134,7 +134,23 @@ Namespace Services
             Return Not hasFree OrElse freeHit OrElse Not freeTermsAsAny
         End Function
 
+        ''' <summary>Der Suchbegriff fuer die Dateien des letzten Imports, in allen Sprachen gleich.</summary>
+        Friend Const LastImportTerm As String = "import:last"
+
+        ''' <summary>Fragt dieser Suchtext nach dem letzten Import, mit oder ohne Zeichen davor?</summary>
+        Friend Shared Function MentionsLastImport(textQuery As String) As Boolean
+            If String.IsNullOrWhiteSpace(textQuery) Then Return False
+            Return ParseSearchText(textQuery).Groups.Any(Function(group) group.Any(Function(term) IsLastImportTerm(term.Text)))
+        End Function
+
+        Private Shared Function IsLastImportTerm(term As String) As Boolean
+            Return String.Equals(term, LastImportTerm, StringComparison.OrdinalIgnoreCase)
+        End Function
+
         Private Shared Function MatchesSingleSearchTerm(term As String, fileName As String, haystack As String) As Boolean
+            ' Verglichen wird ueber die Marke und nicht ueber die Woerter: die stuenden sonst im
+            ' Vorrat, und wer "import" sucht, bekaeme den ganzen letzten Import.
+            If IsLastImportTerm(term) Then Return If(haystack, "").Contains(SearchVocabulary.LastImportMark, StringComparison.Ordinal)
             If IsWildcardTerm(term) AndAlso IsBoundedWildcard(term) Then Return WildcardMatches(term, If(fileName, ""))
             Return If(haystack, "").Contains(term, StringComparison.OrdinalIgnoreCase)
         End Function

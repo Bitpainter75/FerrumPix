@@ -662,13 +662,13 @@
                             <Flyout Placement="BottomEdgeAlignedRight"
                                     VerticalOffset="2"
                                     FlyoutPresenterClasses="filter-flyout"
-                                    Opened="OnLocalizedFlyoutOpened">
+                                    Opened="OnFilterFlyoutOpened">
                                 <StackPanel Spacing="1" MinWidth="248">
 
                                     <!-- DREI SPALTEN nebeneinander statt einer langen Liste: links, was man
                                          dem Bild selbst gibt (Favorit, Bewertung, Etikett), in der Mitte
                                          Ansicht und Stand (ähnliche Bilder, Stapel, behalten, bearbeitet,
-                                         Dateityp), rechts die Aufnahmedaten (Kamera, Objektiv, Brennweite,
+                                         Import, Dateityp), rechts die Aufnahmedaten (Kamera, Objektiv, Brennweite,
                                          ISO). Die rechte Spalte gibt es nur, wenn der Bestand
                                          Aufnahmedaten trägt. "Alle Filter zurücksetzen" steht darunter
                                          über die ganze Breite. -->
@@ -1062,6 +1062,39 @@
                                             <Grid ColumnDefinitions="*,20">
                                                 <TextBlock Text="Nur unbearbeitete" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsFilterEditedHide}"
+                                                           Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                            </Grid>
+                                        </Button>
+
+                                        <Separator Margin="4,6"/>
+
+                                        <!-- IMPORT: alles oder nur, was der letzte Import neu angelegt hat.
+                                             Datum und Zahl darunter kommen aus dem Katalog. -->
+                                        <TextBlock Text="IMPORT" FontSize="{DynamicResource FP.Font.Caption}" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource FP.Text.Muted}"
+                                                   Margin="10,4,10,4"/>
+                                        <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch" Padding="10,8"
+                                                Command="{Binding SetFilterImportCommand}" CommandParameter="All">
+                                            <Grid ColumnDefinitions="*,20">
+                                                <TextBlock Text="Alle" VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsFilterImportAll}"
+                                                           Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
+                                            </Grid>
+                                        </Button>
+                                        <Button Classes="ghost" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch" Padding="10,8"
+                                                IsEnabled="{Binding CanFilterLastImport}"
+                                                Command="{Binding SetFilterImportCommand}" CommandParameter="Last">
+                                            <Grid ColumnDefinitions="*,20">
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="Letzter Import"/>
+                                                    <TextBlock Classes="no-translate" Text="{Binding LastImportText}"
+                                                               IsVisible="{Binding HasLastImportText}"
+                                                               FontSize="{DynamicResource FP.Font.Small}"
+                                                               Foreground="{DynamicResource FP.Text.Muted}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="✓" IsVisible="{Binding IsFilterImportLast}"
                                                            Foreground="{DynamicResource FP.Accent}" HorizontalAlignment="Center" FontWeight="Bold"/>
                                             </Grid>
                                         </Button>

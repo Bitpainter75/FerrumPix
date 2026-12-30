@@ -16040,4 +16040,7 @@
   <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>Úpravy referenčního snímku nešlo načíst a ve výsledku chybí: {0}.</value></data>
   <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>Ve výsledku chybí uložené kroky, například odstranění objektu nebo retuš, počet obrázků: {0}:</value></data>
   <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>Otevřete projekty (.fpx) v editoru, použijte čekající kroky a uložte. Potom budou v obrázku.</value></data>
+  <data name="IMPORT_b034fe86" xml:space="preserve"><value>IMPORT</value></data>
+  <data name="Letzter_Import_37960e26" xml:space="preserve"><value>Poslední import</value></data>
+  <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, snímky: {1}</value></data>
 </root>

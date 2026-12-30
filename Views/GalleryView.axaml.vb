@@ -416,6 +416,13 @@ Namespace Views
             If content IsNot Nothing Then LocalizationService.ApplyTo(content)
         End Sub
 
+        ''' <summary>Das Filtermenue liest beim Oeffnen, welcher Import der letzte war. Hier und nicht
+        ''' am Druck der Maus: der Knopf laesst sich auch mit der Tastatur oeffnen.</summary>
+        Private Sub OnFilterFlyoutOpened(sender As Object, e As EventArgs)
+            GetVm()?.RefreshLastImportState()
+            OnLocalizedFlyoutOpened(sender, e)
+        End Sub
+
         ''' <summary>Ein Kontextmenue entsteht erst aus dem Template, wenn es geoeffnet wird - beim
         ''' einmaligen Durchlauf ueber das Fenster gibt es es noch nicht. Ohne diesen Einstieg bleiben
         ''' seine Eintraege in der Ausgangssprache stehen, obwohl die uebrige Oberflaeche umgeschaltet

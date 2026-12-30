@@ -16,28 +16,38 @@ Namespace Services
     '''
     ''' <para>Der Vorrat: Dateiname, Stichwoerter, Katalogtexte (Titel, Beschreibung, Urheber ...),
     ''' Ort (Stadt, Land wie angezeigt und wie in der Datei), Bewertung und Favorit als Woerter,
-    ''' KI-Begriffe (kanonisch und uebersetzt) und die Namen der benannten Personen auf dem Bild.
-    ''' Die beiden letzten liegen in eigenen Tabellen und kommen hier je Bestand EINMAL aus dem
-    ''' Katalog, nicht je Bild.</para>
+    ''' KI-Begriffe (kanonisch und uebersetzt), die Namen der benannten Personen auf dem Bild und
+    ''' die Marke des letzten Imports (<see cref="LastImportMark"/>). Die drei letzten liegen in
+    ''' eigenen Tabellen und kommen hier je Bestand EINMAL aus dem Katalog, nicht je Bild.</para>
     ''' </summary>
     Public NotInheritable Class SearchVocabulary
 
         Private Sub New()
         End Sub
 
-        ''' <summary>Eine Momentaufnahme der Zuordnungen Pfad zu KI-Begriffen und Personennamen.
+        ''' <summary>Steht im Vorrat jeder Datei, die der letzte Import neu angelegt hat; der
+        ''' Suchbegriff <c>import:last</c> fragt danach (SearchTextQuery). Zwei Zeichen aus dem
+        ''' privaten Bereich: kein eingetippter Text trifft sie, und angezeigt wird der Vorrat
+        ''' nirgends.</summary>
+        Friend Shared ReadOnly LastImportMark As String = ChrW(&HE000) & ChrW(&HE001)
+
+        ''' <summary>Eine Momentaufnahme der Zuordnungen Pfad zu KI-Begriffen und Personennamen
+        ''' und der Dateien des letzten Imports (in Katalogform).
         ''' Unveraenderlich, sobald sie steht: die Leser nehmen sie einmal und lesen nur aus ihr,
         ''' ein Neuladen ersetzt sie als Ganzes. Die Listen darin aendert niemand mehr.</summary>
         Private NotInheritable Class Snapshot
             Public ReadOnly AiTags As IReadOnlyDictionary(Of String, List(Of String))
             Public ReadOnly People As IReadOnlyDictionary(Of String, List(Of String))
+            Public ReadOnly LastImport As HashSet(Of String)
             ''' Der Stand des Zaehlers, als das Laden begann.
             Public ReadOnly Version As Long
             Public ReadOnly LoadedAt As Long
 
-            Public Sub New(aiTags As Dictionary(Of String, List(Of String)), people As Dictionary(Of String, List(Of String)), version As Long)
+            Public Sub New(aiTags As Dictionary(Of String, List(Of String)), people As Dictionary(Of String, List(Of String)),
+                           lastImport As IEnumerable(Of String), version As Long)
                 Me.AiTags = If(aiTags, New Dictionary(Of String, List(Of String))())
                 Me.People = If(people, New Dictionary(Of String, List(Of String))())
+                Me.LastImport = New HashSet(Of String)(If(lastImport, Enumerable.Empty(Of String)()), StringComparer.Ordinal)
                 Me.Version = version
                 LoadedAt = Environment.TickCount64
             End Sub
@@ -49,7 +59,7 @@ Namespace Services
         Private Const SafetyLifetimeMs As Long = 5 * 60 * 1000
 
         Private Shared _snapshot As Snapshot
-        ''' <summary>Zaehlt jede gemeldete Aenderung (KI-Begriffe, Gesichter, Personen, Pfade im
+        ''' <summary>Zaehlt jede gemeldete Aenderung (KI-Begriffe, Gesichter, Personen, Importe, Pfade im
         ''' Katalog). Eine Momentaufnahme mit kleinerem Stand ist veraltet.</summary>
         Private Shared _version As Long
         Private Shared ReadOnly LoadLock As New Object()
@@ -67,7 +77,7 @@ Namespace Services
             Volatile.Write(_snapshot, Nothing)
         End Sub
 
-        ''' <summary>Der Katalog hat KI-Begriffe, Gesichter, Personen oder Pfade geaendert. Die
+        ''' <summary>Der Katalog hat KI-Begriffe, Gesichter, Personen, Importe oder Pfade geaendert. Die
         ''' Momentaufnahme gilt danach als veraltet; gelesen wird beim naechsten Vergleich, auf dem
         ''' Anzeigefaden im Hintergrund.</summary>
         Public Shared Sub Invalidate()
@@ -107,7 +117,8 @@ Namespace Services
 
         ''' <summary>Was der Katalog je Bild in eigenen Tabellen traegt: KI-Begriffe (kanonisch und in
         ''' der Anzeigeform, damit "dog" und "Hund" denselben Treffer finden) und die Namen der
-        ''' benannten Personen (ohne die Sammelgruppe der Unbekannten). Leer, wenn es nichts gibt.
+        ''' benannten Personen (ohne die Sammelgruppe der Unbekannten), dazu die Marke des letzten
+        ''' Imports, die alle Varianten einer Datei tragen. Leer, wenn es nichts gibt.
         ''' <paramref name="allowSingleLookups"/> aus: Serverbilder ohne eigene Abfrage je Bild
         ''' (fuer das Filtern beim Tippen auf dem Anzeigefaden).</summary>
         Public Shared Function CatalogWordsFor(filePath As String, Optional allowSingleLookups As Boolean = True) As String
@@ -126,6 +137,8 @@ Namespace Services
                         current.AiTags.TryGetValue(filePath, canonicals)
                         Dim names As List(Of String) = Nothing
                         If current.People.TryGetValue(filePath, names) AndAlso names IsNot Nothing Then words.AddRange(names)
+                        If current.LastImport.Count > 0 AndAlso
+                           current.LastImport.Contains(LibraryService.PathKey(VariantKey.FileOf(filePath))) Then words.Add(LastImportMark)
                     End If
                 End If
                 If canonicals IsNot Nothing Then
@@ -177,7 +190,8 @@ Namespace Services
                 ' Der Stand VOR dem Lesen: eine Aenderung waehrend des Ladens macht die neue
                 ' Aufnahme gleich wieder veraltet, statt verloren zu gehen.
                 Dim version = Interlocked.Read(_version)
-                Dim fresh As New Snapshot(LibraryService.Instance.GetAiTagsByPath(), LibraryService.Instance.GetPersonNamesByPath(), version)
+                Dim fresh As New Snapshot(LibraryService.Instance.GetAiTagsByPath(), LibraryService.Instance.GetPersonNamesByPath(),
+                                          LibraryService.Instance.GetLastImport()?.Files, version)
                 Volatile.Write(_snapshot, fresh)
                 Return fresh
             End SyncLock

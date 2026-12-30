@@ -149,6 +149,13 @@ Namespace Services
         Public Property Cancelled As Boolean
         ''' <summary>Der Ordner der ersten kopierten (oder vorhandenen) Datei, zum Hinspringen.</summary>
         Public Property FirstTargetFolder As String = ""
+        ''' <summary>Die Dateien, die der Lauf am Hauptziel NEU angelegt hat, mit ihrem Pfad dort.
+        ''' Schon Vorhandenes und die Kopien der Sicherung stehen nicht darin; was vor einem Abbruch
+        ''' ankam, schon.</summary>
+        Public Property NewFiles As New List(Of String)()
+        ''' <summary>Steht der Lauf als letzter Import im Katalog? Siehe
+        ''' <see cref="CardImportService.RunAndRecord"/>.</summary>
+        Public Property Recorded As Boolean
     End Class
 
     ''' <summary>
@@ -683,6 +690,19 @@ Namespace Services
             Return watchedFolders.FirstOrDefault(Function(w) Not String.IsNullOrWhiteSpace(w) AndAlso PathIdentity.IsWithinOnDisk(folder, w))
         End Function
 
+        ''' <summary><see cref="Run"/>, und danach steht der Lauf als letzter Import im Katalog, auch
+        ''' nach einem Abbruch. Ein Lauf ohne neue Datei wird nicht festgehalten, und scheitert das
+        ''' Festhalten, gilt der Import trotzdem (LibraryService.RecordImport).</summary>
+        Public Shared Function RunAndRecord(candidates As IList(Of ImportCandidate), targetRoot As String, pattern As String,
+                                            backupRoot As String, token As CancellationToken,
+                                            progress As Action(Of Integer, Integer),
+                                            Optional sourceRoot As String = "",
+                                            Optional job As String = "", Optional nameTemplate As String = "") As ImportResult
+            Dim result = Run(candidates, targetRoot, pattern, backupRoot, token, progress, sourceRoot, job, nameTemplate)
+            result.Recorded = LibraryService.Instance.RecordImport(result.NewFiles)
+            Return result
+        End Function
+
         ''' <summary>Liest die Dateien ein, siehe Klassenbeschreibung. <paramref name="backupRoot"/>
         ''' leer heisst: kein zweites Ziel. Meldet nach jeder Datei den Stand.</summary>
         ''' <param name="sourceRoot">Die Quelle. Ein Zielordner darin wird nie beschrieben: die Datei
@@ -785,6 +805,9 @@ Namespace Services
                                 ' zugleich Platz, sucht die Datei fuer sich ab dem Namen selbst.
                                 Dim suffix = planner.SuffixFor(candidate, source, roots(rootIndex), folder, targetName, token)
                                 Dim outcome = CopyVerified(source, targetName, folder, Math.Max(0, suffix), token)
+                                ' Gleich hier und nicht erst nach der Sicherung: scheitert die oder
+                                ' wird sie abgebrochen, liegt die Datei trotzdem neu im Ziel.
+                                If rootIndex = 0 AndAlso Not outcome.Present Then result.NewFiles.Add(outcome.FinalPath)
                                 ' Vorhanden zaehlt nur am Hauptziel; die Sicherung darf es schon haben.
                                 If rootIndex = 0 AndAlso outcome.Present Then present = True
                                 If rootIndex = 0 AndAlso String.IsNullOrEmpty(result.FirstTargetFolder) Then result.FirstTargetFolder = folder

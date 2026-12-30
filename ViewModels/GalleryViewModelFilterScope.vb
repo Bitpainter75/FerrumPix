@@ -102,6 +102,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanToggleFilterScope))
             Me.RaisePropertyChanged(NameOf(FilterScopeToolTip))
             Me.RaisePropertyChanged(NameOf(IsCatalogScopeFiltering))
+            Me.RaisePropertyChanged(NameOf(CanFilterLastImport))
             Me.RaisePropertyChanged(NameOf(CanIncludeSubfolders))
             Me.RaisePropertyChanged(NameOf(IncludeSubfoldersToolTip))
         End Sub
@@ -109,7 +110,7 @@ Namespace ViewModels
         ''' <summary>Ist eine Knopfauswahl oder eine Katalogsuche aus dem Suchfeld aktiv?</summary>
         Private Function HasAnyButtonFilter() As Boolean
             Return _activeTagFilters.Count > 0 OrElse _activePersonFilters.Count > 0 OrElse
-                   _activePlaceFilters.Count > 0 OrElse _catalogTextQuery.Length > 0
+                   _activePlaceFilters.Count > 0 OrElse _catalogTextQuery.Length > 0 OrElse _lastImportFilter
         End Function
 
         ''' <summary>Der Ordner, auf den sich Suche und Filter beziehen: der offene, oder bei einer
@@ -157,7 +158,7 @@ Namespace ViewModels
         Private Sub ReapplyFilterScope()
             Dim text = If(_searchText, "").Trim()
             Dim hasLists = _activeTagFilters.Count > 0 OrElse _activePersonFilters.Count > 0 OrElse
-                           _activePlaceFilters.Count > 0
+                           _activePlaceFilters.Count > 0 OrElse _lastImportFilter
             Dim needsRun = hasLists OrElse _catalogTextQuery.Length > 0 OrElse
                            (text.Length > 0 AndAlso UsesCatalogTextSearch())
             If needsRun Then

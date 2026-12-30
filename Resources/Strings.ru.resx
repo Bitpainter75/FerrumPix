@@ -16040,4 +16040,7 @@
   <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>Обработку опорного снимка не удалось прочитать, её нет в результате: {0}.</value></data>
   <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>В результате нет сохранённых шагов, например удаления объекта или ретуши, изображений: {0}:</value></data>
   <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>Откройте проекты (.fpx) в редакторе, примените ожидающие шаги и сохраните. После этого они будут в изображении.</value></data>
+  <data name="IMPORT_b034fe86" xml:space="preserve"><value>ИМПОРТ</value></data>
+  <data name="Letzter_Import_37960e26" xml:space="preserve"><value>Последний импорт</value></data>
+  <data name="0_1_Bilder_e1ad5769" xml:space="preserve"><value>{0}, снимков: {1}</value></data>
 </root>

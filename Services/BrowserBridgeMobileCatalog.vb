@@ -645,7 +645,7 @@ Namespace Services
         ''' <summary>GET /api/m/search?q=. Derselbe Suchtext wie in der Galerie: dieselbe Auswertung
         ''' (SearchTextQuery: +Wort, -Wort, freie Woerter als ODER, Anfuehrungszeichen, OR/ODER,
         ''' Muster) gegen denselben Wortvorrat (SearchVocabulary: Dateiname, Stichwoerter, Katalogtexte,
-        ''' Ort, Bewertung und Favorit, KI-Begriffe, Personen).</summary>
+        ''' Ort, Bewertung und Favorit, KI-Begriffe, Personen, letzter Import).</summary>
         Private Shared Async Function HandleMobileSearchAsync(context As HttpListenerContext, mobile As MobileContext) As Task
             Dim query = If(context.Request.QueryString("q"), "").Trim()
             If query.Length > 200 Then query = query.Substring(0, 200)

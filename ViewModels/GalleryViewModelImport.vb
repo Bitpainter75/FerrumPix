@@ -20,8 +20,9 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Dialog, Lauf, Meldung. Danach steht die Galerie im Ordner der ersten
-        ''' eingelesenen Aufnahme, damit man gleich mit dem Sichten anfangen kann.</summary>
+        ''' <summary>Dialog, Lauf, Meldung. Danach zeigt die Galerie das Eingelesene, damit man gleich
+        ''' mit dem Sichten anfangen kann: hat der Lauf neue Dateien in mehr als einen Ordner gelegt,
+        ''' alles zusammen ("Letzter Import"), sonst den Ordner der ersten Aufnahme.</summary>
         Public Async Function ImportAsync() As Task
             If _mainVm Is Nothing Then Return
             Dim suggested = If(CurrentFolder IsNot Nothing AndAlso IO.Directory.Exists(CurrentFolder), CurrentFolder, "")
@@ -40,7 +41,9 @@ Namespace ViewModels
                 Await _mainVm.ShowMessageAsync(LocalizationService.T("Nicht alles importiert"),
                                                text & Environment.NewLine & String.Join(", ", result.Failed))
             End If
-            If Not String.IsNullOrEmpty(result.FirstTargetFolder) AndAlso IO.Directory.Exists(result.FirstTargetFolder) Then
+            If result.Recorded AndAlso SpansSeveralFolders(result.NewFiles) Then
+                ShowLastImportAfterRun()
+            ElseIf Not String.IsNullOrEmpty(result.FirstTargetFolder) AndAlso IO.Directory.Exists(result.FirstTargetFolder) Then
                 Await NavigateToFolderAsync(result.FirstTargetFolder)
             End If
         End Function

@@ -51,6 +51,10 @@ Namespace Models
         ''' <summary>Genau diese Orte, verglichen gegen Ort UND Land. Mehrere wirken als ODER: ein
         ''' Bild hat genau einen Aufnahmeort, ein UND ergaebe immer eine leere Liste.</summary>
         Public Property PlaceQueries As New List(Of String)()
+        ''' <summary>Nur, was der letzte Import neu angelegt hat (Filter "Letzter Import"). Verundet
+        ''' sich mit den Listen darueber. Nicht gespeichert; eine gespeicherte Suche nimmt den
+        ''' Suchbegriff <c>import:last</c>.</summary>
+        Public Property LastImportOnly As Boolean
         Public Property RootFolder As String
         Public Property IncludeSubfolders As Boolean = True
         ''' <summary>Lokale Suchlisten bleiben standardmäßig lokal. Nur ein ausdrücklich

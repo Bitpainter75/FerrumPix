@@ -975,7 +975,7 @@ Namespace Services
                 Using conn As New SqliteConnection(New SqliteConnectionStringBuilder With {.DataSource = catalog, .Pooling = False}.ToString())
                     conn.Open()
                     Using transaction = conn.BeginTransaction()
-                        For Each table In {"ImageMeta", "Face", "ScannedImage", "AiImageTag", "AiTagScan"}
+                        For Each table In {"ImageMeta", "Face", "ScannedImage", "AiImageTag", "AiTagScan", "ImportFile"}
                             Dim pathsInTable As New List(Of String)()
                             Using cmd = conn.CreateCommand()
                                 cmd.Transaction = transaction
