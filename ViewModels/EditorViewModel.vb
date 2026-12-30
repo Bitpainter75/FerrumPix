@@ -17447,8 +17447,11 @@ Namespace ViewModels
         Private Function OpenTransformReplacing(represented As GeometryOperation) As GeometryOperation
             Dim open = OpenTransformOperation()
             ' Auch der Vermerk, dass die Begradigung zu einem Zuschnitt gehoert; ein geaenderter Winkel
-            ' hebt ihn von selbst auf.
-            If open IsNot Nothing AndAlso represented IsNot Nothing Then open.CropStraightenDegrees = represented.CropStraightenDegrees
+            ' hebt ihn von selbst auf. Eine Spiegelung kehrt beide um.
+            If open IsNot Nothing AndAlso represented IsNot Nothing Then
+                open.CropStraightenDegrees = If(ImageGeometryMapper.MirrorsTurn(TurnSinceStep(represented)),
+                                                -represented.CropStraightenDegrees, represented.CropStraightenDegrees)
+            End If
             If represented Is Nothing OrElse Not HasForeignGeometryFields(represented) Then Return open
             If open Is Nothing Then
                 Return If(IsIdentityByKnownValues(represented), represented.Clone(), Nothing)
@@ -17484,6 +17487,54 @@ Namespace ViewModels
             _editingCommittedTransform = step_
         End Sub
 
+        ''' <summary>Welche Vierteldrehung oder Spiegelung die Regler gegenueber dem vertretenen Schritt
+        ''' dazugetan haben (Zaehlung: ImageGeometryMapper.TurnOf); 0, wenn keine.</summary>
+        Private Function TurnSinceStep(represented As GeometryOperation) As Integer
+            If represented?.Adjustments Is Nothing Then Return 0
+            Dim shown As New ImageAdjustments With {.RotationDegrees = _rotationDegrees, .FlipHorizontal = _flipH, .FlipVertical = _flipV}
+            Return ImageGeometryMapper.TurnBetween(ImageGeometryMapper.TurnOf(represented.Adjustments), ImageGeometryMapper.TurnOf(shown))
+        End Function
+
+        ''' <summary>Dreht oder spiegelt alles mit, was HINTER dem vertretenen Schritt steht.
+        '''
+        ''' Der Knopf meint das Bild, das man sieht, also das Ende der Kette. Die neue Lage steht aber im
+        ''' vertretenen Schritt, meist vor einem Zuschnitt; blieben dessen Kanten stehen, traefen sie
+        ''' eine andere Bildregion. Gerechnet wird aus dem Unterschied zwischen Reglern und Schritt:
+        ''' ein Rezept, an dem niemand dreht, bleibt unveraendert.
+        '''
+        ''' Steht dahinter etwas, das sich nicht umschreiben laesst (Perspektive, Verzerrung), behaelt
+        ''' der Schritt seine Lage, und die neue kommt als eigener Schritt ans Ende.</summary>
+        ''' <returns>True, wenn die neue Lage am Ende steht und nicht im vertretenen Schritt.</returns>
+        Private Function TurnStepsBehind(steps As List(Of GeometryOperation), index As Integer) As Boolean
+            Dim represented = steps(index)
+            Dim turn = TurnSinceStep(represented)
+            If turn = 0 OrElse index = steps.Count - 1 Then Return False
+            Dim behind As New List(Of GeometryOperation)()
+            For i = index + 1 To steps.Count - 1
+                If steps(i) Is Nothing Then Continue For
+                Dim turned = ImageGeometryMapper.StepBehindTurn(steps(i), turn)
+                If turned Is Nothing Then
+                    ' Der Regler zeigt den Winkel im gespiegelten Bild, der Schritt steht davor.
+                    Dim kept = represented.Clone()
+                    Dim mirrored = ImageGeometryMapper.MirrorsTurn(turn)
+                    kept.Adjustments.StraightenDegrees = CSng(If(mirrored, -_straightenDegrees, _straightenDegrees))
+                    kept.Adjustments.StraightenExpandCanvas = _straightenExpandCanvas
+                    kept.Adjustments.StraightenAutoCrop = _straightenAutoCrop
+                    steps(index) = kept
+                    steps.Add(New GeometryOperation With {.Kind = "transform", .Adjustments = New ImageAdjustments With {
+                        .RotationDegrees = {0, 0, 0, 180, 90, 270, 90, 90}(turn),
+                        .FlipHorizontal = (turn = 1 OrElse turn = 4),
+                        .FlipVertical = (turn = 2 OrElse turn = 7),
+                        .StraightenExpandCanvas = _straightenExpandCanvas, .StraightenAutoCrop = _straightenAutoCrop}})
+                    Return True
+                End If
+                behind.Add(turned)
+            Next
+            steps.RemoveRange(index + 1, steps.Count - index - 1)
+            steps.AddRange(behind)
+            Return False
+        End Function
+
         ''' <summary>Setzt in eine Rezeptkopie den Stand der Drehregler ein: ERSETZT den vertretenen
         ''' Schritt an seiner Stelle (oder entfernt ihn, wenn die Regler nichts mehr drehen), sonst
         ''' hängt er hinten an.
@@ -17503,6 +17554,7 @@ Namespace ViewModels
                 result.Add(open)
                 Return result.Count - 1
             End If
+            If TurnStepsBehind(result, editableIndex) Then Return editableIndex
             If open Is Nothing Then
                 result.RemoveAt(editableIndex)
                 Return -1
@@ -17538,6 +17590,12 @@ Namespace ViewModels
             Dim index = EditableTransformIndex()
             Dim open = OpenTransformReplacing(If(index >= 0, _geometryOperations(index), Nothing))
             If index >= 0 Then
+                If TurnStepsBehind(_geometryOperations, index) Then
+                    If IsNoOpGeometryOperation(_geometryOperations(index)) Then _geometryOperations.RemoveAt(index)
+                    ' Die Regler vertreten jetzt den neuen letzten Schritt.
+                    RestoreEditableTransformTail()
+                    Return
+                End If
                 If open Is Nothing Then
                     _geometryOperations.RemoveAt(index)
                 Else
@@ -17744,19 +17802,19 @@ Namespace ViewModels
         ''' Ohne Restkette bleiben die Werte unverändert: dann IST der Anzeigeraum der Eingangsraum
         ''' des Schrittes.</summary>
         Private Function AppliedCropDisplayMarginsFromCropStep() As (Left As Double, Top As Double, Right As Double, Bottom As Double)
-            Dim crop = AppliedCropValues()
-            Dim cropIndex = LastCropBearingGeometryOperationIndex()
-            If cropIndex < 0 Then Return crop
+            If LastCropBearingGeometryOperationIndex() < 0 Then Return AppliedCropValues()
+
+            ' Mit dem Stand der Drehregler, der auch den Zuschnitt mitnimmt (TurnStepsBehind).
+            Dim steps = _geometryOperations.Select(Function(operation) operation.Clone()).ToList()
+            ApplyOpenTransformInPlace(steps, EditableTransformIndex())
+            Dim cropIndex = LastIndexOfKind(steps, "crop")
+            Dim applied = steps(cropIndex).Adjustments
+            Dim crop = (Left:=CDbl(applied.CropLeftPercent), Top:=CDbl(applied.CropTopPercent),
+                        Right:=CDbl(applied.CropRightPercent), Bottom:=CDbl(applied.CropBottomPercent))
 
             ' Die Kette HINTER dem Zuschnitt - bestätigte Schritte und, weil sie am Ende der Kette
             ' laufen, auch die offenen Regler.
-            Dim rest As New List(Of GeometryOperation)()
-            For index = cropIndex + 1 To _geometryOperations.Count - 1
-                rest.Add(_geometryOperations(index).Clone())
-            Next
-            ' Der vertretene Drehschritt kann in dieser Teilkette liegen; sein Index verschiebt
-            ' sich dabei um den abgeschnittenen Anfang.
-            ApplyOpenTransformInPlace(rest, EditableTransformIndex() - (cropIndex + 1))
+            Dim rest = steps.Skip(cropIndex + 1).ToList()
             AppendOpenGeometryOperationsWithoutTransform(rest)
             rest = NormalizeGeometryOperations(rest)
             If rest.Count = 0 Then Return crop
@@ -17766,10 +17824,7 @@ Namespace ViewModels
             If baseWidth <= 0 OrElse baseHeight <= 0 Then Return crop
 
             ' Eingangsmaße des Zuschnitts: die Ausgabe der Schritte VOR ihm.
-            Dim prefix As New List(Of GeometryOperation)()
-            For index = 0 To cropIndex - 1
-                prefix.Add(_geometryOperations(index).Clone())
-            Next
+            Dim prefix = steps.Take(cropIndex).ToList()
             Dim inSize = ImageProcessor.ComputeGeometryOutputSize(baseWidth, baseHeight,
                 New ImageAdjustments With {.GeometryOperations = prefix})
             If inSize.Width <= 0 OrElse inSize.Height <= 0 Then Return crop
@@ -28563,6 +28618,8 @@ Namespace ViewModels
                         Me.RaisePropertyChanged(NameOf(StraightenDegrees))
                         Me.RaisePropertyChanged(NameOf(StraightenExpandCanvas))
                         Me.RaisePropertyChanged(NameOf(StraightenAutoCrop))
+                        ' Der Rahmen hat die Drehung mitgemacht und geht mit ihr zurueck.
+                        If ShowsFullImageWhileCropping Then SyncCropFrameToApplied()
                         reverted = True
                         discarded.Add(LocalizationService.T("Drehen"))
                     End If
@@ -30284,7 +30341,7 @@ Namespace ViewModels
             ' Gerechnet wird erst die Drehung, dann die Spiegelung (ImageProcessor.ApplyGeometryTransforms).
             ' Bei genau einer Spiegelung laeuft die Drehung im sichtbaren Bild deshalb andersherum.
             Dim turn = If(_flipH Xor _flipV, -degrees, degrees)
-            _rotationDegrees = ((_rotationDegrees + turn) Mod 360 + 360) Mod 360
+            TurnShownImage(If(degrees < 0, 5, 6), Sub() _rotationDegrees = ((_rotationDegrees + turn) Mod 360 + 360) Mod 360)
             ' Ein Vierteldreh vertauscht Breite und Höhe des sichtbaren Bildes. Ein manueller
             ' Zoom würde dadurch denselben Maßstab/Ausschnitt auf die neue Geometrie übertragen
             ' und das Bild häufig abschneiden. Nach einer Ganzbild-Drehung deshalb bewusst wieder
@@ -30298,6 +30355,25 @@ Namespace ViewModels
             Await UpdatePreviewAsync()
             RaiseEvent ImageGeometryChanged(Me, EventArgs.Empty)
         End Function
+
+        ''' <summary>Was beim Drehen und Spiegeln des ganzen Bildes mitgeht: der Winkel am Regler (eine
+        ''' Spiegelung kehrt ihn um, sonst kippte ein begradigtes Bild doppelt) und der Rahmen des
+        ''' Zuschneide-Werkzeugs. Den bestaetigten Zuschnitt nimmt <see cref="TurnStepsBehind"/> mit.</summary>
+        ''' <param name="turn">Die dazukommende Lage in der Zaehlung von ImageGeometryMapper.TurnOf.</param>
+        Private Sub TurnShownImage(turn As Integer, change As Action)
+            Dim frameWasOpen = HasCropChanges
+            change()
+            If ImageGeometryMapper.MirrorsTurn(turn) AndAlso _straightenDegrees <> 0 Then
+                _straightenDegrees = -_straightenDegrees
+                Me.RaisePropertyChanged(NameOf(StraightenDegrees))
+            End If
+            If frameWasOpen Then
+                Dim frame = ImageGeometryMapper.TurnMargins(turn, _cropLeft, _cropTop, _cropRight, _cropBottom)
+                SetCropValues(frame.Left, frame.Top, frame.Right, frame.Bottom)
+            Else
+                SyncCropFrameToApplied()
+            End If
+        End Sub
 
         ''' <summary>Setzt die Drehung des Markierten auf 0 zurück - Doppelklick auf den Drehgriff.
         ''' Bei einer Mehrfachauswahl beschreibt der Wert die gemeinsame Box: der Setter dreht die
@@ -30321,7 +30397,7 @@ Namespace ViewModels
                 Return
             End If
             CaptureUndoState("Horizontal spiegeln")
-            _flipH = Not _flipH
+            TurnShownImage(1, Sub() _flipH = Not _flipH)
             Me.RaisePropertyChanged(NameOf(HasRotateChanges))
             Me.RaisePropertyChanged(NameOf(HasTransformChanges))
             Me.RaisePropertyChanged(NameOf(CanApplyTransform))
@@ -30339,7 +30415,7 @@ Namespace ViewModels
                 Return
             End If
             CaptureUndoState("Vertikal spiegeln")
-            _flipV = Not _flipV
+            TurnShownImage(2, Sub() _flipV = Not _flipV)
             Me.RaisePropertyChanged(NameOf(HasRotateChanges))
             Me.RaisePropertyChanged(NameOf(HasTransformChanges))
             Me.RaisePropertyChanged(NameOf(CanApplyTransform))

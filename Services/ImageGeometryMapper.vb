@@ -26,6 +26,102 @@ Namespace Services
             Return ((degrees Mod 360.0) + 540.0) Mod 360.0 - 180.0
         End Function
 
+        ' ── Vierteldrehung und Spiegelung als EINE Lage ─────────────────────────
+        '
+        ' Gezaehlt wie LibRaws flip: Bit 1 spiegelt die Spalten, Bit 2 die Zeilen, danach tauscht
+        ' Bit 4 die Achsen. Damit ist jede der acht Lagen eine Zahl, auch wenn sie sich als Drehung
+        ' und Spiegelung auf zwei Arten schreiben laesst.
+
+        ''' <summary>Die Lage, in die ein Transform-Schritt das Bild bringt, ohne seine Begradigung:
+        ''' erst die Drehung im Uhrzeigersinn, dann die Spiegelung.</summary>
+        Public Shared Function TurnOf(transform As ImageAdjustments) As Integer
+            If transform Is Nothing Then Return 0
+            Dim turn = {0, 6, 3, 5}(NormalizeQuarterTurn(transform.RotationDegrees) \ 90)
+            If transform.FlipHorizontal Then turn = CombineTurns(turn, 1)
+            If transform.FlipVertical Then turn = CombineTurns(turn, 2)
+            Return turn
+        End Function
+
+        ''' <summary>Zwei Lagen hintereinander als eine. Jede spiegelt erst und tauscht dann die
+        ''' Achsen; nach einem Tausch trifft die Spiegelung der zweiten also die jeweils andere Achse.</summary>
+        Public Shared Function CombineTurns(first As Integer, second As Integer) As Integer
+            Dim mirrors = second And 3
+            If (first And 4) <> 0 Then mirrors = ((mirrors And 1) << 1) Or (mirrors >> 1)
+            Return first Xor mirrors Xor (second And 4)
+        End Function
+
+        ''' <summary>Die Lage, die von <paramref name="fromTurn"/> nach <paramref name="toTurn"/> fuehrt.</summary>
+        Public Shared Function TurnBetween(fromTurn As Integer, toTurn As Integer) As Integer
+            For turn = 0 To 7
+                If CombineTurns(fromTurn, turn) = toTurn Then Return turn
+            Next
+            Return 0
+        End Function
+
+        ''' <summary>Kehrt die Lage den Drehsinn um (genau eine Spiegelung)?</summary>
+        Public Shared Function MirrorsTurn(turn As Integer) As Boolean
+            Return ((turn And 1) <> 0) Xor ((turn And 2) <> 0) Xor ((turn And 4) <> 0)
+        End Function
+
+        ''' <summary>Vier Raender eines Rechtecks in dem Bild, das in diese Lage gebracht wurde.</summary>
+        Public Shared Function TurnMargins(turn As Integer, left As Double, top As Double,
+                                           right As Double, bottom As Double) As (Left As Double, Top As Double, Right As Double, Bottom As Double)
+            Dim columns = If((turn And 1) <> 0, (First:=right, Last:=left), (First:=left, Last:=right))
+            Dim rows = If((turn And 2) <> 0, (First:=bottom, Last:=top), (First:=top, Last:=bottom))
+            Return If((turn And 4) <> 0, (rows.First, columns.First, rows.Last, columns.Last),
+                                         (columns.First, rows.First, columns.Last, rows.Last))
+        End Function
+
+        ''' <summary>Derselbe Schritt fuer ein Bild, das VOR ihm in diese Lage gebracht wurde: Schritt und
+        ''' Lage lassen sich damit vertauschen, das Ergebnis ist das in die Lage gebrachte alte Bild.
+        ''' Nothing, wenn es fuer die Art keine solche Fassung gibt (Perspektive, Verzerrung,
+        ''' Unbekanntes).</summary>
+        Public Shared Function StepBehindTurn(item As GeometryOperation, turn As Integer) As GeometryOperation
+            If item?.Adjustments Is Nothing Then Return Nothing
+            Dim result = item.Clone()
+            Dim a = result.Adjustments
+            Dim swapsAxes = (turn And 4) <> 0
+            Select Case If(item.Kind, "").Trim().ToLowerInvariant()
+                Case "crop"
+                    Dim margins = TurnMargins(turn, a.CropLeftPercent, a.CropTopPercent, a.CropRightPercent, a.CropBottomPercent)
+                    a.CropLeftPercent = CSng(margins.Left)
+                    a.CropTopPercent = CSng(margins.Top)
+                    a.CropRightPercent = CSng(margins.Right)
+                    a.CropBottomPercent = CSng(margins.Bottom)
+                Case "resize"
+                    If swapsAxes Then
+                        Dim width = a.ResizeWidth
+                        a.ResizeWidth = a.ResizeHeight
+                        a.ResizeHeight = width
+                    End If
+                Case "canvas"
+                    If swapsAxes Then
+                        Dim width = a.CanvasWidth
+                        a.CanvasWidth = a.CanvasHeight
+                        a.CanvasHeight = width
+                    End If
+                    a.CanvasAnchor = AnchorBehindTurn(a.CanvasAnchor, turn)
+                Case Else
+                    Return Nothing
+            End Select
+            Return result
+        End Function
+
+        Private Shared Function AnchorBehindTurn(anchor As String, turn As Integer) As String
+            Dim name = If(anchor, "")
+            Dim column = If(name.EndsWith("Left", StringComparison.Ordinal), -1, If(name.EndsWith("Right", StringComparison.Ordinal), 1, 0))
+            Dim row = If(name.StartsWith("Top", StringComparison.Ordinal), -1, If(name.StartsWith("Bottom", StringComparison.Ordinal), 1, 0))
+            If column = 0 AndAlso row = 0 Then Return anchor
+            If (turn And 1) <> 0 Then column = -column
+            If (turn And 2) <> 0 Then row = -row
+            If (turn And 4) <> 0 Then
+                Dim oldColumn = column
+                column = row
+                row = oldColumn
+            End If
+            Return {"Top", "", "Bottom"}(row + 1) & {"Left", "", "Right"}(column + 1)
+        End Function
+
         Public Shared Function DisplaySize(sourceWidth As Integer, sourceHeight As Integer, rotationDegrees As Integer) As SKSizeI
             Dim q = NormalizeQuarterTurn(rotationDegrees)
             If q = 90 OrElse q = 270 Then Return New SKSizeI(sourceHeight, sourceWidth)

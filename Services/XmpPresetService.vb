@@ -386,7 +386,7 @@ Namespace Services
                                                existing As IEnumerable(Of GeometryOperation),
                                                imageWidth As Integer, imageHeight As Integer) As List(Of GeometryOperation)
             Dim turn = TurnOfSteps(existing)
-            Dim total = CombineFlips(If(flip >= 0 AndAlso flip <= 7, flip, 0), turn)
+            Dim total = ImageGeometryMapper.CombineTurns(If(flip >= 0 AndAlso flip <= 7, flip, 0), turn)
             Dim shown = frame
             If frame.HasValue AndAlso turn <> 0 Then
                 Dim f = frame.Value
@@ -411,20 +411,9 @@ Namespace Services
             If steps Is Nothing Then Return total
             For Each item In steps
                 If Not IsStep(item, "transform") Then Continue For
-                ' Je Schritt erst die Drehung im Uhrzeigersinn, dann die Spiegelung.
-                total = CombineFlips(total, {0, 6, 3, 5}(ImageOrientationService.NormalizeQuarterTurn(item.Adjustments.RotationDegrees) \ 90))
-                If item.Adjustments.FlipHorizontal Then total = CombineFlips(total, 1)
-                If item.Adjustments.FlipVertical Then total = CombineFlips(total, 2)
+                total = ImageGeometryMapper.CombineTurns(total, ImageGeometryMapper.TurnOf(item.Adjustments))
             Next
             Return total
-        End Function
-
-        ''' <summary>Zwei Lagen hintereinander als eine. Jede spiegelt erst und tauscht dann die
-        ''' Achsen; nach einem Tausch trifft die Spiegelung der zweiten also die jeweils andere Achse.</summary>
-        Private Shared Function CombineFlips(first As Integer, second As Integer) As Integer
-            Dim mirrors = second And 3
-            If (first And 4) <> 0 Then mirrors = ((mirrors And 1) << 1) Or (mirrors >> 1)
-            Return first Xor mirrors Xor (second And 4)
         End Function
 
         ''' <summary>Liest die importierbaren Zusatzteile. Adobe speichert in XMP normalerweise

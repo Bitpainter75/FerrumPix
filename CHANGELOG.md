@@ -37,6 +37,9 @@
 - **The crop of an XMP preset fits photos taken in portrait format.** With *Crop* switched on, a RAW file taken in
   portrait format, or turned or mirrored in the editor, got a different part of the picture than intended.
 
+- **Rotating and mirroring keep the crop on the same part of the picture.** In the editor, after a crop with straightening
+  or with the crop tool open, the crop moved to another part. Mirroring a straightened picture no longer tilts it.
+
 - **Loading an XMP file with a crop no longer crops twice.** With *Crop* switched on, the crop from the file now replaces
   the one the picture already has. Rotations and straightening of your own stay.
 
