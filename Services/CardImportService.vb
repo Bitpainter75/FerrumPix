@@ -174,7 +174,8 @@ Namespace Services
     ''' <see cref="GroupSuffixPlanner"/>.</item>
     ''' <item>Unter ihrem Namen erscheint eine Datei erst, wenn sie vollstaendig und geprueft ist.
     ''' Kopiert wird in eine versteckte Zwischendatei daneben, auf die Platte gezwungen, dann noch
-    ''' einmal gelesen und mit der Pruefsumme (SHA-256) der Quelle verglichen, die beim Lesen
+    ''' einmal gelesen, wo es geht vom Datentraeger statt aus dem Zwischenspeicher des Systems
+    ''' (<see cref="DiskReadback"/>), und mit der Pruefsumme (SHA-256) der Quelle verglichen, die beim Lesen
     ''' gerechnet wurde. Erst danach bekommt sie ihren Namen, und zwar ohne Ueberschreiben. Bricht der
     ''' Lauf ab, bleibt hoechstens eine Zwischendatei liegen, nie eine halbe Datei unter echtem
     ''' Namen; uebrig gebliebene raeumt der naechste Lauf in den Zielordnern weg.</item>
@@ -910,7 +911,7 @@ Namespace Services
                     output.Flush(flushToDisk:=True)
                     sourceHash = hasher.GetHashAndReset()
                 End Using
-                If Not HashOf(partPath, token).AsSpan().SequenceEqual(sourceHash) Then
+                If Not HashOfFreshCopy(partPath, token).AsSpan().SequenceEqual(sourceHash) Then
                     Throw New IOException("Die Kopie weicht von der Quelle ab: " & fileName)
                 End If
                 File.SetLastWriteTimeUtc(partPath, sourceInfo.LastWriteTimeUtc)
@@ -1080,6 +1081,20 @@ Namespace Services
                 Return HashOf(finalPath, token).AsSpan().SequenceEqual(sourceHash)
             End Function
         End Class
+
+        ''' <summary>Die Pruefsumme der gerade geschriebenen Zwischendatei, vom Datentraeger gelesen
+        ''' statt aus dem Zwischenspeicher des Systems, siehe <see cref="DiskReadback"/>. Wo das nicht
+        ''' geht, wird auf dem normalen Weg gelesen. Die Datei muss schon auf die Platte gezwungen
+        ''' sein.</summary>
+        Private Shared Function HashOfFreshCopy(filePath As String, token As CancellationToken) As Byte()
+            If OperatingSystem.IsWindows() Then
+                Dim unbuffered = DiskReadback.TryHashUnbuffered(filePath, token)
+                If unbuffered IsNot Nothing Then Return unbuffered
+            Else
+                DiskReadback.TryDiscardCache(filePath)
+            End If
+            Return HashOf(filePath, token)
+        End Function
 
         Private Shared Function HashOf(filePath As String, token As CancellationToken) As Byte()
             Using stream As New FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, FileOptions.SequentialScan),

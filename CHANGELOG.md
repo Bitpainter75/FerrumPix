@@ -6,6 +6,10 @@
   folders, and works together with the other filters. After an import into more than one folder, the gallery opens this
   list by itself. The search term `import:last` finds the same pictures, also in saved searches and on the phone page.
 
+- **The import checks what is really on the disk.** After copying, every file is read back from the drive itself instead
+  of from the system's memory, wherever the system allows it, before it counts as imported. This also applies to the
+  backup folder. The import can take a little longer.
+
 - **HDR photos from phones keep their HDR data.** Saving in the editor and rotating in the viewer no longer overwrite a
   JPEG in the Ultra HDR format. The edit goes beside the picture, as with motion photos. Exports are ordinary JPEGs as
   before.
