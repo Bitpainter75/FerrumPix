@@ -19204,7 +19204,7 @@ Namespace ViewModels
                         Continue For
                     End If
 
-                    ' Ein Bild mit angehaengtem Film oder Gain Map wird auch im
+                    ' Ein Bild mit angehaengtem Film, Gain Map, PQ oder HLG wird auch im
                     ' Aktualisieren-Modus nicht ersetzt: das Ergebnis traegt nur das neu kodierte
                     ' Bild, der Anhang am Original waere fort. Dafuer entsteht ein neues Asset.
                     Dim replaces = updateExisting AndAlso Not Await Task.Run(Function() JpegAttachmentService.LosesAttachment(source, search:=True))

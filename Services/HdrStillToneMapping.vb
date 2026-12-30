@@ -47,7 +47,9 @@ Namespace Services
         ''' ohne Bilddekodierung und ohne das Schloss eines laufenden Decodes, je Datei gemerkt: die Galerie
         ''' fragt fuer jeden Kachelnamen. DIE EINE ANTWORT fuer Leser, Rezept und Kachelname; fragte jeder
         ''' selbst, koennte ein Bild gewandelt sein und sein Rezept nichts davon wissen.</summary>
-        Public Shared Function IsHdrStill(path As String) As Boolean
+        ''' <param name="search">False liest die Datei nicht: es gilt die gemerkte Antwort, und ohne eine
+        ''' "nein" (<see cref="NeedsSearch"/>). Fuer Getter auf dem Anzeigefaden.</param>
+        Public Shared Function IsHdrStill(path As String, Optional search As Boolean = True) As Boolean
             If String.IsNullOrWhiteSpace(path) Then Return False
             Dim isJxl = JxlDecodeService.IsSupportedJxl(path)
             If Not isJxl AndAlso Not HeifDecodeService.IsSupportedHeif(path) Then Return False
@@ -57,11 +59,27 @@ Namespace Services
                 If Not info.Exists Then Return False
                 Dim known As (WriteTime As DateTime, Length As Long, IsHdr As Boolean) = Nothing
                 If _hdrByPath.TryGetValue(path, known) AndAlso known.WriteTime = info.LastWriteTimeUtc AndAlso known.Length = info.Length Then Return known.IsHdr
+                If Not search Then Return False
                 Dim transfer = If(isJxl, JxlDecodeService.ReadTransfer(path), HeifExifReader.ReadPrimaryTransfer(path))
                 ' Nicht lesbar (Netzlaufwerk weg) wird nicht gemerkt.
                 If transfer < 0 Then Return False
                 _hdrByPath(path) = (info.LastWriteTimeUtc, info.Length, Applies(transfer))
                 Return Applies(transfer)
+            Catch
+                Return False
+            End Try
+        End Function
+
+        ''' <summary>Muesste <see cref="IsHdrStill"/> fuer die Antwort erst die Datei lesen? Meist sind das nur
+        ''' die Kopfdaten, bei einem JPEG XL mit grossem EXIF davor aber die ganze Datei.</summary>
+        Public Shared Function NeedsSearch(path As String) As Boolean
+            If String.IsNullOrWhiteSpace(path) Then Return False
+            If Not JxlDecodeService.IsSupportedJxl(path) AndAlso Not HeifDecodeService.IsSupportedHeif(path) Then Return False
+            Try
+                Dim info As New IO.FileInfo(path)
+                If Not info.Exists Then Return False
+                Dim known As (WriteTime As DateTime, Length As Long, IsHdr As Boolean) = Nothing
+                Return Not (_hdrByPath.TryGetValue(path, known) AndAlso known.WriteTime = info.LastWriteTimeUtc AndAlso known.Length = info.Length)
             Catch
                 Return False
             End Try

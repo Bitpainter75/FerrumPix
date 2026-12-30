@@ -43,6 +43,10 @@
 - **HDR from RAW files opens brighter in dark rooms.** If a series shows a dark room next to bright windows, the automatic
   starting values now lift the room and hold the windows. Other series start as before.
 
+- **HEIC, AVIF and JPEG XL pictures with HDR are never replaced by an SDR version.** With *Update existing assets* on, an
+  edit of such a picture (PQ or HLG) becomes a new photo on Immich and the original stays. *Save as* no longer overwrites
+  an existing JPEG XL with HDR.
+
 ### Fixes
 
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show

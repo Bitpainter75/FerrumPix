@@ -871,7 +871,7 @@ Namespace Services
             ' Und genauso fuer ein vorhandenes JPEG XL als Ziel: 16 Bit, HDR oder eine Animation
             ' gingen beim Ersetzen verloren.
             If JxlDecodeService.IsSupportedJxl(targetPath) AndAlso Not JxlDecodeService.CanReplaceExisting(targetPath, wantsDeep) Then
-                outcome.NoteRefusal($"refused: vorhandenes JPEG XL traegt mehr als 8 Bit, Gleitkomma oder eine Animation target={IO.Path.GetFileName(targetPath)}")
+                outcome.NoteRefusal($"refused: vorhandenes JPEG XL traegt mehr als 8 Bit, Gleitkomma, PQ, HLG oder eine Animation target={IO.Path.GetFileName(targetPath)}")
                 workingFull?.Dispose()
                 Return False
             End If

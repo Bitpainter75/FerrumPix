@@ -19683,8 +19683,8 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Haengt an der offenen Datei ein Film (Motion Photo) oder eine Gain Map
-        ''' (JpegAttachmentService.LosesAttachment)? Dann darf kein Weg das Original durch das neu
+        ''' <summary>Haengt an der offenen Datei ein Film (Motion Photo) oder eine Gain Map, oder traegt
+        ''' sie PQ oder HLG (JpegAttachmentService.LosesAttachment)? Dann darf kein Weg das Original durch das neu
         ''' kodierte Bild ersetzen, auch nicht auf dem Server: der Anhang waere dort fort. Lokal geht "Speichern" ins Rezept daneben
         ''' (RawSidecarService.SavesRecipeBeside); an der Arbeitskopie eines Serverbildes, fuer die
         ''' es diesen Weg nicht gibt, bleibt "Speichern unter", und dabei entsteht ein neues Asset
@@ -19707,12 +19707,13 @@ Namespace ViewModels
         End Property
 
         ''' <summary>Vor der Wahl des Speicherwegs: zeigt das Verzeichnis der Zusatzbilder ins Leere,
-        ''' wird die Gain Map im Hintergrund gesucht. Die Eigenschaften, die nach dem Anhang fragen,
+        ''' wird die Gain Map im Hintergrund gesucht, und bei HEIF, AVIF und JPEG XL die Farbangabe
+        ''' gelesen, falls das noch aussteht. Die Eigenschaften, die nach dem Anhang fragen,
         ''' laufen auf dem Anzeigefaden und kennen nur das Ergebnis.</summary>
         Private Async Function ResolveAttachmentAsync() As Task
             Dim path = _currentImagePath
             If Not JpegAttachmentService.NeedsSearch(path) Then Return
-            If Not Await Task.Run(Function() JpegAttachmentService.HasGainMap(path, search:=True)) Then Return
+            If Not Await Task.Run(Function() JpegAttachmentService.LosesAttachment(path, search:=True)) Then Return
             Me.RaisePropertyChanged(NameOf(SavesRecipeBesideCurrentImage))
             Me.RaisePropertyChanged(NameOf(CanSaveSidecar))
             Me.RaisePropertyChanged(NameOf(CanSaveInPlace))
@@ -27286,7 +27287,7 @@ Namespace ViewModels
                     ' beim Speichern-unter, ob ein neues Asset entsteht oder das Original
                     ' ueberschrieben wird); ohne Immich-Quelle oder mit ausgeschaltetem Setting
                     ' entsteht wie bisher ein neues Asset.
-                    ' Ein Bild mit angehaengtem Film oder Gain Map wird nie ersetzt
+                    ' Ein Bild mit angehaengtem Film, Gain Map, PQ oder HLG wird nie ersetzt
                     ' (CurrentImageCarriesAttachment): es entsteht ein neues Asset, das Original bleibt.
                     Dim replaceAssetId = CurrentImmichAssetId()
                     If Not String.IsNullOrEmpty(replaceAssetId) AndAlso AppSettingsService.Load().ImmichUpdateExistingAssets AndAlso

@@ -15,6 +15,8 @@ Namespace Services
     ''' Gain Map waere still weg. Die Speicherwege fragen deshalb hier nach
     ''' (<see cref="LosesAttachment"/>), zusammen mit der Frage nach dem Film eines Motion Photos
     ''' (<see cref="MotionPhotoService"/>): die Bearbeitung so einer Datei geht ins Rezept daneben.
+    ''' Dieselbe Frage beantwortet, ob ein HEIF, AVIF oder JPEG XL mit PQ oder HLG kommt
+    ''' (<see cref="HdrStillToneMapping"/>): geschrieben wird immer SDR, der HDR-Umfang waere ebenso weg.
     ''' Zweitens das Nachfuehren: wer nur die Metadaten im Kopf neu schreibt, verschiebt alles
     ''' dahinter, und das Verzeichnis muss die neuen Zahlen nennen (<see cref="PatchDirectory"/>).
     ''' Ein schon vorher falsches wird dabei berichtigt, aber nie ein Schreiben nur dafuer angestossen.
@@ -194,19 +196,19 @@ Namespace Services
         Private Shared ReadOnly _answers As New ConcurrentDictionary(Of String, CachedAnswer)(StringComparer.Ordinal)
         Private Const MaximumAnswers As Integer = 4096
 
-        ''' <summary>Ginge beim Neukodieren dieser Datei etwas verloren, das hinter dem Bild haengt:
-        ''' der Film eines Motion Photos oder eine Gain Map? Die Frage der Speicherwege. Nach dem Film
+        ''' <summary>Ginge beim Neukodieren dieser Datei etwas verloren, das wir nicht schreiben: der Film
+        ''' eines Motion Photos, eine Gain Map oder der HDR-Umfang eines Bildes mit PQ oder HLG? Die Frage der Speicherwege. Nach dem Film
         ''' antwortet zuerst der Katalog (<see cref="MotionPhotoService.HasVideo"/>), nach der Gain
         ''' Map immer die Datei; ueber viele Dateien deshalb im Hintergrund fragen.</summary>
         ''' <param name="search">Siehe <see cref="HasGainMap(String, Boolean)"/>.</param>
         Public Shared Function LosesAttachment(path As String, Optional search As Boolean = False) As Boolean
-            Return MotionPhotoService.HasVideo(path) OrElse HasGainMap(path, search)
+            Return MotionPhotoService.HasVideo(path) OrElse HasGainMap(path, search) OrElse HdrStillToneMapping.IsHdrStill(path, search)
         End Function
 
         ''' <summary>Dieselbe Frage, auch nach dem Film an der Datei selbst beantwortet, und die Gain
         ''' Map notfalls gesucht. Fuer die letzte Sperre vor dem Ueberschreiben; im Hintergrund rufen.</summary>
         Public Shared Function LosesAttachmentInFile(path As String) As Boolean
-            Return MotionPhotoService.HasVideoInFile(path) OrElse HasGainMap(path, search:=True)
+            Return MotionPhotoService.HasVideoInFile(path) OrElse HasGainMap(path, search:=True) OrElse HdrStillToneMapping.IsHdrStill(path)
         End Function
 
         ''' <summary>Haengt an diesem JPEG eine Gain Map? Nur nach einer JPEG-Endung gefragt, wie beim
@@ -219,10 +221,11 @@ Namespace Services
             Return Answer(path, search).HasGainMap
         End Function
 
-        ''' <summary>Steht die Antwort von <see cref="HasGainMap(String, Boolean)"/> erst nach einer
-        ''' Suche fest? Nur bei einem Verzeichnis, an dessen genannter Stelle kein Bild beginnt.</summary>
+        ''' <summary>Steht die Antwort von <see cref="LosesAttachment"/> erst nach einer Suche fest? Bei
+        ''' einem JPEG nur, wenn an der im Verzeichnis genannten Stelle kein Bild beginnt, bei HEIF, AVIF
+        ''' und JPEG XL, solange die Farbangabe der Datei noch nicht gelesen ist.</summary>
         Public Shared Function NeedsSearch(path As String) As Boolean
-            Return Answer(path, search:=False).NeedsSearch
+            Return Answer(path, search:=False).NeedsSearch OrElse HdrStillToneMapping.NeedsSearch(path)
         End Function
 
         Private Shared Function Answer(path As String, search As Boolean) As CachedAnswer
