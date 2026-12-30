@@ -15758,6 +15758,7 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Collage wird erstellt...")
                 Dim ok = Await Task.Run(Function() CollageService.SaveCollage(paths, options))
                 _mainVm.ReportUnreadableOutput(options.UnreadableSources)
+                If ok Then _mainVm.ReportIncompleteOutput(options.IncompleteSources)
                 StatusText = If(ok, $"Collage gespeichert: {IO.Path.GetFileName(target)}", "Collage konnte nicht erstellt werden")
                 ' 16 Bit gewaehlt, 8 geschrieben: das darf nicht nur im Protokoll stehen.
                 If ok AndAlso options.BitDepth = 16 AndAlso options.WrittenBitDepth <> 16 Then
@@ -18230,11 +18231,11 @@ Namespace ViewModels
             End If
             If notUpscaled IsNot Nothing AndAlso notUpscaled.SavedIncomplete.Count > 0 Then
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) gespeichert, aber nicht mit allen gespeicherten Schritten."), notUpscaled.SavedIncomplete.Count)
-                _mainVm.ReportFileWarning(SavedIncompleteMessage(notUpscaled.SavedIncomplete))
+                _mainVm.ReportFileWarning(MainWindowViewModel.WithOpenProjectHint(SavedIncompleteMessage(notUpscaled.SavedIncomplete), notUpscaled.SavedIncomplete))
             End If
             If notUpscaled IsNot Nothing AndAlso notUpscaled.UnchangedIncomplete.Count > 0 Then
                 note &= " " & String.Format(LocalizationService.T("{0} Datei(en) nicht geändert, gespeicherte Schritte fehlgeschlagen."), notUpscaled.UnchangedIncomplete.Count)
-                _mainVm.ReportFileWarning(NotReplacedIncompleteMessage(notUpscaled.UnchangedIncomplete))
+                _mainVm.ReportFileWarning(MainWindowViewModel.WithOpenProjectHint(NotReplacedIncompleteMessage(notUpscaled.UnchangedIncomplete), notUpscaled.UnchangedIncomplete))
             End If
             Dim failureNote = SaveFailures.BatchNote(DrainBatchQueue(_batchFailures))
             If failureNote.Length > 0 Then note &= " " & failureNote

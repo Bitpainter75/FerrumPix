@@ -18,6 +18,9 @@ Namespace Services
         Public Property AllowUnreadableRecipes As Boolean = False
         ''' <summary>Nach dem Speichern: die Bilder, die deshalb fehlen.</summary>
         Public ReadOnly Property UnreadableSources As New Concurrent.ConcurrentQueue(Of String)()
+        ''' <summary>Danach: die Bilder, denen gespeicherte Schritte fehlen, weil sie ausfielen oder in einem
+        ''' Projekt noch offen sind.</summary>
+        Public ReadOnly Property IncompleteSources As New Concurrent.ConcurrentQueue(Of String)()
         Public Property OutputPath As String
         Public Property Width As Integer = 2400
         Public Property Columns As Integer = 3
@@ -345,9 +348,10 @@ Namespace Services
                         ' Eine RAW ohne brauchbare Vorschau wird auch hier entwickelt.
                         Dim applyPending = options.ApplyPendingBakedOperations
                         Dim refuses = developRaw AndAlso Not options.AllowUnreadableRecipes
+                        Dim outcome As New ImageProcessor.SaveOutcome()
                         Using source = If(developRaw,
                                           ImageProcessor.DecodeDevelopedForOutput(path, True, applyPending, withDeep:=deepSurface IsNot Nothing,
-                                                                                  refuseUnreadable:=refuses),
+                                                                                  refuseUnreadable:=refuses, outcome:=outcome),
                                           PreviewImageCache.GetCopy(path, $"raw=False;pending={applyPending}", cacheGeneration,
                                               Function() ImageProcessor.DecodeDevelopedForDisplay(path, Not ImageProcessor.HasUndevelopedSource(path), applyPending))),
                               sourceDeepGuard = ImageProcessor.DeepGuard(source)
@@ -356,6 +360,7 @@ Namespace Services
                                 If refuses AndAlso RawSidecarService.HasUnreadableRecipe(path) Then options.UnreadableSources.Enqueue(path)
                                 Continue For
                             End If
+                            If outcome.MissesSavedSteps Then options.IncompleteSources.Enqueue(path)
                             Dim centerX = slot.X + slot.Width / 2.0F
                             Dim centerY = slot.Y + slot.Height / 2.0F
                             canvas.Save()

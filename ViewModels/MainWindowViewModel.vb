@@ -6149,6 +6149,25 @@ Namespace ViewModels
                 Concat(sources.Take(10).Select(Function(p) IO.Path.GetFileName(p)))))
         End Sub
 
+        ''' <summary>Nennt die Bilder, denen in einem Ausdruck oder einer Collage gespeicherte Schritte
+        ''' fehlen.</summary>
+        Friend Sub ReportIncompleteOutput(sources As IEnumerable(Of String))
+            Dim affected = sources.Distinct(PathIdentity.Comparer).ToList()
+            If affected.Count = 0 Then Return
+            Dim lines As New List(Of String) From {
+                String.Format(LocalizationService.T("Bei {0} Bild(ern) fehlen im Ergebnis gespeicherte Schritte wie Objektentfernung oder Retusche:"), affected.Count)}
+            lines.AddRange(affected.Take(10).Select(Function(p) IO.Path.GetFileName(p)))
+            ReportFileWarning(WithOpenProjectHint(String.Join(ControlChars.Lf, lines), affected))
+        End Sub
+
+        ''' <summary>Haengt an eine Meldung ueber fehlende Schritte, was bei einem Projekt hilft: mit
+        ''' Arbeitsbild zieht nur der Editor Offenes nach.</summary>
+        Friend Shared Function WithOpenProjectHint(message As String, sources As IEnumerable(Of String)) As String
+            If Not sources.Any(Function(p) FpxService.IsFpx(p)) Then Return message
+            Return message & ControlChars.Lf &
+                LocalizationService.T("Projekte (.fpx) im Editor öffnen, die offenen Schritte anwenden und speichern. Danach sind sie im Bild.")
+        End Function
+
         Public Async Function ShowConfirmAsync(titleText As String, messageText As String, Optional confirmText As String = "OK", Optional cancelText As String = "Abbrechen") As Task(Of Boolean) Implements IViewerHost.ShowConfirmAsync, IEditorHost.ShowConfirmAsync
             Dim result = Await ShowDialogAsync(AppDialogKind.Message, titleText, messageText, "",
                                                LocalizationService.T(confirmText), LocalizationService.T(cancelText))
@@ -8772,6 +8791,7 @@ Namespace ViewModels
                 DeletePrintTempFile(tempFile)
                 _printPaths = New List(Of String)()
                 ReportUnreadableOutput(options.UnreadableSources)
+                If ok Then ReportIncompleteOutput(options.IncompleteSources)
 
                 If Not ok Then
                     Await ShowMessageAsync(LocalizationService.T("Drucken fehlgeschlagen"),

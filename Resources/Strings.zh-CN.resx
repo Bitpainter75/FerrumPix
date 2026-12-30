@@ -15996,4 +15996,6 @@
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>请求已取消：登录信息属于另一台服务器。</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>已按您的选择保留 {0} 条记录。</value></data>
   <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>无法读取参考照片的编辑，结果中缺少它：{0}。</value></data>
+  <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>{0} 张图片的结果中缺少移除对象或修饰等已保存的步骤：</value></data>
+  <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>请在编辑器中打开项目 (.fpx)，应用待处理的步骤并保存。之后它们就会包含在图像中。</value></data>
 </root>

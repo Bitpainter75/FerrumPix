@@ -16042,4 +16042,6 @@
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>ยกเลิกคำขอแล้ว: ข้อมูลเข้าสู่ระบบเป็นของเซิร์ฟเวอร์อื่น</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>เก็บรายการ {0} รายการไว้ตามที่ต้องการ</value></data>
   <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>อ่านการปรับแต่งของภาพอ้างอิงไม่ได้ และไม่มีในผลลัพธ์: {0}</value></data>
+  <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>ผลลัพธ์ของภาพ {0} ภาพไม่มีขั้นตอนที่บันทึกไว้ เช่น การลบวัตถุหรือการรีทัช:</value></data>
+  <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>เปิดโปรเจกต์ (.fpx) ในตัวแก้ไข ใช้ขั้นตอนที่ค้างอยู่ แล้วบันทึก หลังจากนั้นขั้นตอนเหล่านั้นจะอยู่ในภาพ</value></data>
 </root>

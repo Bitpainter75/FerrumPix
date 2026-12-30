@@ -56,12 +56,20 @@ Namespace Services
             ''' Stellen in ImageAdjustments.BakedOperations. Nur von ApplyPendingBakedOperations gefuellt.
             Public ReadOnly Property FailedOperations As New List(Of Integer)()
             ''' Fiel beim Nachziehen ein Objektentfernen aus oder kamen Retusche oder Pinselstriche nicht
-            ''' ins Bild? Ein Abbruch durch den Nutzer zaehlt nicht.
+            ''' ins Bild, oder traegt ein Projekt mit Arbeitsbild noch Offenes? Ein Abbruch durch den
+            ''' Nutzer zaehlt nicht.
             Public Property EditsFailed As Boolean = False
             ''' War ein Entrauschen mit Modell verlangt (Auftrag des Stapels oder im Rezept vermerkt und
             ''' nachgezogen) und ist ausgefallen: Modell fehlt, Speicher reicht nicht, Fehler beim Rechnen.
             ''' Kein Ausfall sind ein Bild, das die Automatik als sauber auslaesst, und ein Abbruch.
             Public Property DenoiseFailed As Boolean = False
+            ''' Fehlt dem Bild irgendein gespeicherter Schritt? Fuer Druck und Collage, die nicht nach der
+            ''' Art unterscheiden.
+            Friend ReadOnly Property MissesSavedSteps As Boolean
+                Get
+                    Return UpscaleFailed OrElse DenoiseFailed OrElse EditsFailed
+                End Get
+            End Property
             ''' Das Hochskalieren, das Entrauschen oder ein anderer vermerkter Vorgang (EditsFailed) fiel
             ''' aus und das Ziel war das Original: es wurde nichts geschrieben (ImageProcessor.ReplacesOriginal). SaveImage gibt dann False zurueck.
             Public Property OriginalKept As Boolean = False

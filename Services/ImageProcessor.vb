@@ -500,11 +500,14 @@ Namespace Services
         ''' <param name="refuseUnreadable">Nothing liefern, wenn neben der Datei eine Bearbeitung liegt, die
         ''' sich nicht lesen laesst. Fuer jeden Weg, der ein Bild AUSGIBT: ohne das kaeme es still
         ''' unbearbeitet heraus. Eine Vorschau laesst es aus und zeigt die Quelle.</param>
+        ''' <param name="outcome">Nimmt auf, welche gespeicherten Schritte trotz
+        ''' <paramref name="applyPendingBaked"/> nicht im Bild sind (<see cref="SaveOutcome.MissesSavedSteps"/>).</param>
         Friend Shared Function DecodeDevelopedForOutput(path As String, Optional developRaw As Boolean = True,
                                                         Optional applyPendingBaked As Boolean = False,
                                                         Optional withDeep As Boolean = False,
-                                                        Optional refuseUnreadable As Boolean = False) As SKBitmap
-            If FpxService.IsFpx(path) Then Return RenderFpxFullResolution(path, applyPendingBaked)
+                                                        Optional refuseUnreadable As Boolean = False,
+                                                        Optional outcome As SaveOutcome = Nothing) As SKBitmap
+            If FpxService.IsFpx(path) Then Return RenderFpxFullResolution(path, applyPendingBaked, outcome:=outcome)
 
             Dim rezept As ImageAdjustments = Nothing
             If RawSidecarService.ReadRecipeBeside(path, rezept) = RawSidecarService.SidecarReadResult.Unreadable AndAlso
@@ -524,7 +527,7 @@ Namespace Services
             ' nur mit derselben Zustimmung (CountPathsWithPendingBakedOperations zaehlt es mit). Eine
             ' passende .fpdnz braucht keine: sie wird immer geladen, auch ohne Modell.
             If applyPendingBaked Then
-                PrepareRecipeModelDenoise(path, rezept)
+                If Not PrepareRecipeModelDenoise(path, rezept) AndAlso outcome IsNot Nothing Then outcome.DenoiseFailed = True
             Else
                 LoadRecipeModelDenoiseFile(path, rezept)
             End If
@@ -538,7 +541,7 @@ Namespace Services
                 Dim reapplied As SKBitmap = Nothing
                 Try
                     If applyPendingBaked Then
-                        reapplied = ApplyPendingBakedOperations(decoded, rezept)
+                        reapplied = ApplyPendingBakedOperations(decoded, rezept, outcome:=outcome)
                         If reapplied IsNot Nothing Then input = reapplied
                     End If
                     If withDeep Then
