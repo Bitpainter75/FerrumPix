@@ -104,6 +104,10 @@
   on the size of the area around the object, so the object could look different when you painted over it, moved it past
   the edge of the picture or cropped the picture. Edits you have already saved keep their look.
 
+- **Keywords are gone when you remove them.** Exporting with *Keywords* switched off, or removing only the keywords under
+  *Remove metadata*, left them in fields that other programs use, for example digiKam and Windows. They are now removed
+  there too; all other details stay.
+
 - **Photoshop files keep keywords, title, copyright and location.** When you save a RAW, DNG, TIFF or HEIC picture as PSD
   in the editor, the file now carries the same details as a JPEG would, and the switches in the save dialog apply to it
   as well.

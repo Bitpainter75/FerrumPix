@@ -373,7 +373,8 @@ Namespace Services
 
         ' ---------------------------------------------------------------- Entfernen
 
-        ''' <summary>Die XMP-Felder je Angabe, wie FerrumPix sie selbst liest oder schreibt. Fremde
+        ''' <summary>Die XMP-Felder je Angabe, wie FerrumPix sie selbst liest oder schreibt; die der
+        ''' Stichwoerter stehen in <see cref="KeywordXmpFields"/>. Fremde
         ''' Knoten, etwa das Entwicklungsrezept eines anderen Programms, stehen in keiner Liste und
         ''' bleiben deshalb immer stehen: es wird bereinigt, nicht geloescht.</summary>
         Private Shared Function XmpNamesFor(what As MetadataRemovalFields) As List(Of XName)
@@ -385,10 +386,6 @@ Namespace Services
             End If
             If everything OrElse (what And MetadataRemovalFields.ColorLabel) <> 0 Then names.Add(XmpNs + "Label")
             If everything OrElse (what And MetadataRemovalFields.PickState) <> 0 Then names.AddRange({XmpDmNs + "good", XmpDmNs + "pick"})
-            If everything OrElse (what And MetadataRemovalFields.Keywords) <> 0 Then
-                names.Add(DcNs + "subject")
-                names.Add(LrNs + "hierarchicalSubject")
-            End If
             If everything OrElse (what And MetadataRemovalFields.Description) <> 0 Then
                 names.AddRange({DcNs + "title", DcNs + "description", DcNs + "creator", PhotoshopNs + "Headline", PhotoshopNs + "Credit"})
             End If
@@ -411,7 +408,8 @@ Namespace Services
                               result(number) = New List(Of String)()
                           Next
                       End Sub
-            If (what And MetadataRemovalFields.Keywords) <> 0 Then add({25})
+            ' 255: die Stichwortpfade ("CatalogSets") einer Bildverwaltung.
+            If (what And MetadataRemovalFields.Keywords) <> 0 Then add({25, 255})
             If (what And MetadataRemovalFields.Description) <> 0 Then add({5, 80, 105, 110, 120})
             If (what And MetadataRemovalFields.Copyright) <> 0 Then add({116})
             ' Stadt, Ortsteil, Bundesland, Laenderkuerzel, Land.
@@ -427,6 +425,9 @@ Namespace Services
             For Each name In XmpNamesFor(what)
                 changed = RemoveEverywhere(all, name) Or changed
             Next
+            If (what And (MetadataRemovalFields.Keywords Or MetadataRemovalFields.Everything)) <> 0 Then
+                changed = KeywordXmpFields.RemoveAll(all) Or changed
+            End If
             ' Eine Bewertung unter 0 ist keine Bewertung, sondern "abgelehnt": ohne diesen Schritt
             ' kaeme die entfernte Markierung beim naechsten Einlesen aus ihr zurueck.
             If (what And MetadataRemovalFields.PickState) <> 0 AndAlso
@@ -475,7 +476,7 @@ Namespace Services
         End Function
 
         ''' <summary>Entfernt die genannten Angaben GEZIELT aus der Bilddatei (JPEG, PNG, WebP): aus
-        ''' dem XMP und aus IPTC, beim Copyright aus dem EXIF-Feld und beim Ort die Koordinate aus
+        ''' dem XMP und aus IPTC, bei Stichwoertern und Copyright aus dem EXIF-Feld und beim Ort die Koordinate aus
         ''' dem EXIF; im PNG auch aus Textbloecken und "Raw profile". In PNG und WebP geschieht das in
         ''' EINEM Schreibvorgang (ImageProcessor.RemoveFieldsFromBlocks): laesst sich ein betroffener
         ''' Block nicht lesen, bleibt die Datei ganz, wie sie ist. Die Beistelldatei bleibt unberuehrt. Fuer "alles" gibt es den
@@ -491,6 +492,7 @@ Namespace Services
                         ExifService.Invalidate(imagePath)
                     End If
                     If (what And MetadataRemovalFields.Copyright) <> 0 Then CopyrightService.RemoveCopyrightFromJpeg(imagePath)
+                    If (what And MetadataRemovalFields.Keywords) <> 0 Then CopyrightService.RemoveKeywordsFromJpeg(imagePath)
                     If (what And MetadataRemovalFields.Place) <> 0 Then GeotagService.RemoveCoordinatesFromJpeg(imagePath)
                 Else
                     ImageProcessor.RemoveFieldsFromBlocks(imagePath, what,
@@ -500,13 +502,18 @@ Namespace Services
                 ExifService.Invalidate(imagePath)
                 KeywordFileWriter.RefreshRecord(imagePath)
 
-                ' Die beiden EXIF-Wege des JPEG melden False sowohl fuer "stand nichts drin" als auch fuer
+                ' Die EXIF-Wege des JPEG melden False sowohl fuer "stand nichts drin" als auch fuer
                 ' "EXIF-Block nicht lesbar"; am Rueckgabewert laesst sich der Erfolg nicht ablesen.
                 ' Deshalb wird die Datei selbst gefragt: steht noch ein Hinweis oder eine Koordinate
                 ' im eingebetteten EXIF, ist das Bild NICHT bereinigt, und Beistelldatei und Katalog
                 ' bleiben (beim Aufrufer) unangetastet.
                 If (what And MetadataRemovalFields.Copyright) <> 0 AndAlso EmbeddedExifHasCopyright(imagePath) Then
                     DiagnosticLogService.LogAlways("CatalogMetadata.RemoveFromFile", "Copyright steht noch im EXIF: " & imagePath)
+                    Return False
+                End If
+                If (what And MetadataRemovalFields.Keywords) <> 0 AndAlso
+                   CopyrightService.HasKeywords(MetadataExtractor.ImageMetadataReader.ReadMetadata(imagePath)) Then
+                    DiagnosticLogService.LogAlways("CatalogMetadata.RemoveFromFile", "Stichwoerter stehen noch im EXIF: " & imagePath)
                     Return False
                 End If
                 If (what And MetadataRemovalFields.Place) <> 0 AndAlso EmbeddedExifHasCoordinates(imagePath) Then

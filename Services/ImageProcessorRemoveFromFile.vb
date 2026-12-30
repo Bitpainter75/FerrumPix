@@ -125,6 +125,8 @@ Namespace Services
             Select Case name
                 Case "copyright", "exif:copyright"
                     Return MetadataRemovalFields.Copyright
+                Case "keywords", "exif:winxp-keywords"
+                    Return MetadataRemovalFields.Keywords
                 Case "title", "author", "description"
                     Return MetadataRemovalFields.Description
                 Case Else
@@ -140,7 +142,7 @@ Namespace Services
                                                   editXmp As Func(Of IEnumerable(Of XElement), Boolean),
                                                   iptcReplacements As Dictionary(Of Integer, List(Of String))) As Byte()
             Dim kind = keyword.Substring("Raw profile type ".Length).Trim().ToLowerInvariant()
-            Dim touchesExif = (removal And (MetadataRemovalFields.Place Or MetadataRemovalFields.Copyright)) <> 0
+            Dim touchesExif = (removal And (MetadataRemovalFields.Place Or MetadataRemovalFields.Copyright Or MetadataRemovalFields.Keywords)) <> 0
             Dim touchesIptc = iptcReplacements IsNot Nothing AndAlso iptcReplacements.Count > 0
             Select Case kind
                 Case "exif"
@@ -233,13 +235,14 @@ Namespace Services
             Return If(result.SequenceEqual(profile), Nothing, result)
         End Function
 
-        ''' <summary>Der EXIF-Block ohne Koordinate und Copyright, soweit sie genannt sind, mit dem
+        ''' <summary>Der EXIF-Block ohne Koordinate, Copyright und Stichwoerter, soweit sie genannt sind, mit dem
         ''' Vorspann "Exif", falls er einen traegt. Nothing, wenn keine der Angaben darin steht.
         ''' Wirft, wenn sich der Block nicht lesen laesst oder die Angabe danach noch darin steht.</summary>
         Private Shared Function CleanedExifBlock(block As Byte(), removal As MetadataRemovalFields) As Byte()
             Dim removePlace = (removal And MetadataRemovalFields.Place) <> 0
             Dim removeCopyright = (removal And MetadataRemovalFields.Copyright) <> 0
-            If Not removePlace AndAlso Not removeCopyright Then Return Nothing
+            Dim removeKeywords = (removal And MetadataRemovalFields.Keywords) <> 0
+            If Not removePlace AndAlso Not removeCopyright AndAlso Not removeKeywords Then Return Nothing
             Dim tiff = WithoutExifPreamble(block)
             If Not HasReadableIfd0(tiff) Then Throw New InvalidDataException("EXIF-Block nicht lesbar")
 
@@ -247,8 +250,10 @@ Namespace Services
             Dim result = tiff
             If removePlace Then result = If(GeotagService.RemoveGpsFromTiff(result), result)
             If removeCopyright Then result = If(CopyrightService.SetCopyrightInTiff(result, ""), result)
+            If removeKeywords Then result = If(CopyrightService.RemoveKeywordsFromTiff(result), result)
             Dim directories = New ExifReader().Extract(New MetadataExtractor.IO.ByteArrayReader(result), 0)
-            If (removePlace AndAlso directories.OfType(Of GpsDirectory)().Any(Function(d) d.GetGeoLocation() IsNot Nothing)) OrElse
+            If (removeKeywords AndAlso CopyrightService.HasKeywords(directories)) OrElse
+               (removePlace AndAlso directories.OfType(Of GpsDirectory)().Any(Function(d) d.GetGeoLocation() IsNot Nothing)) OrElse
                (removeCopyright AndAlso directories.OfType(Of ExifIfd0Directory)().
                     Any(Function(d) Not String.IsNullOrWhiteSpace(d.GetDescription(ExifDirectoryBase.TagCopyright)))) Then
                 Throw New InvalidDataException("Angabe laesst sich nicht aus dem EXIF-Block entfernen")
