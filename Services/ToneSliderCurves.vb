@@ -104,6 +104,10 @@ Namespace Services
             ''' "continuous": Anteil des Uebergangs, Boden je Stufe und eigene Verstaerkung. Nothing,
             ''' wenn der Eintrag fehlt; dann rechnet auch Fassung 1 wie Fassung 0.</summary>
             Public Continuous As NeighbourRule
+            ''' <summary>Die geglaettete Fassung (ImageAdjustments.HighlightsShapeVersion 2), Eintrag
+            ''' "smooth": mehr Nachbarn, breiterer Uebergang und gehaltene obere Enden. Nothing, wenn der
+            ''' Eintrag fehlt; dann rechnet Fassung 2 wie Fassung 1.</summary>
+            Public Smooth As NeighbourRule
         End Class
 
         ''' <summary>Wie die Nachbarn zu einer Kurve gemischt werden: der Anteil des Uebergangs
@@ -115,6 +119,12 @@ Namespace Services
             Public LevelFloor As Double
             Public PriorToPool As Boolean
             Public Gains As Double()
+            ''' <summary>Wie viele Nachbarn zaehlen; 0 die Zahl des Eintrags.</summary>
+            Public Count As Integer
+            ''' <summary>Gewichte und Kurven der Eichbilder mit gehaltenem oberem Ende
+            ''' (<see cref="HoldTopLevels"/>); Nothing die des Eintrags.</summary>
+            Public Weights As Double()()
+            Public Curves As Double()()()
         End Class
 
         ''' <summary>Die Grenze, ueber der ein Bildpunkt als hell zaehlt, in L. Muss mit
@@ -371,8 +381,41 @@ Namespace Services
                     .LevelFloor = continuous.GetProperty("floor").GetDouble(),
                     .Gains = ReadStanceGains(continuous)}
             End If
+            Dim smooth As JsonElement
+            If element.TryGetProperty("smooth", smooth) Then
+                entry.Smooth = New NeighbourRule With {
+                    .Count = Math.Min(images, smooth.GetProperty("neighbours").GetInt32()),
+                    .FadeShare = smooth.GetProperty("fade").GetDouble(),
+                    .LevelFloor = smooth.GetProperty("floor").GetDouble(),
+                    .Gains = ReadStanceGains(smooth)}
+                HoldTopLevels(entry, entry.Smooth, smooth.GetProperty("hold").GetDouble(), smooth.GetProperty("end").GetDouble())
+            End If
             Return entry
         End Function
+
+        ''' <summary>Setzt in <paramref name="rule"/> die Eichbilder mit gehaltenem oberem Ende: ueber der
+        ''' letzten Stufe, auf der ein Bild mindestens den Anteil <paramref name="share"/> seiner Punkte
+        ''' hat, behaelt es deren Gewicht, und sein Hub laeuft von dort bis zur obersten Stufe linear auf
+        ''' das <paramref name="ending"/>-fache aus. Ohne das hat ein Bild auf den obersten Stufen Hub 0
+        ''' oder folgt wenigen Punkten, und mit jedem Wechsel der Nachbarn steht dort ein anderes Ende;
+        ''' ueber die Monotonie der Tonzonen springen dann alle hellen Stellen.</summary>
+        Private Shared Sub HoldTopLevels(entry As NeighbourSetEntry, rule As NeighbourRule, share As Double, ending As Double)
+            rule.Weights = entry.Weights.Select(Function(w) CType(w.Clone(), Double())).ToArray()
+            rule.Curves = entry.Curves.Select(Function(stance) stance.Select(Function(c) CType(c.Clone(), Double())).ToArray()).ToArray()
+            For n = 0 To rule.Weights.Length - 1
+                Dim weights = rule.Weights(n)
+                Dim top = weights.Length - 1
+                Dim last = Array.FindLastIndex(weights, Function(w) w >= share)
+                If last < 0 Then Continue For
+                For s = last + 1 To top
+                    Dim factor = 1.0 + (ending - 1.0) * (s - last) / (top - last)
+                    weights(s) = weights(last)
+                    For k = 0 To 3
+                        rule.Curves(k)(n)(s) = rule.Curves(k)(n)(last) * factor
+                    Next
+                Next
+            Next
+        End Sub
 
         ''' <summary>Faecher des Histogramms von L fuer die Merkmale (je ein L breit), wie
         ''' histogrammregel.py (bildmerkmale).</summary>
@@ -385,7 +428,7 @@ Namespace Services
         ''' Tonzonen ankommt. Nothing, wenn fuer den Regler keine solche Regel vorliegt; dann gelten
         ''' die Gruppen. <paramref name="highlightsShapeVersion"/> ist die Fassung der Lichter
         ''' (ImageAdjustments.HighlightsShapeVersion): ab 1 mischen die Nachbarn stetig (Eintrag
-        ''' "continuous"), 0 wie bis 0.9.95.</summary>
+        ''' "continuous"), ab 2 geglaettet (Eintrag "smooth"), 0 wie bis 0.9.95.</summary>
         Public Shared Function ShapeCurves(slider As String, shape As Double(),
                                            Optional highlightsShapeVersion As Integer = 0) As Double()()
             If Curves Is Nothing OrElse shape Is Nothing OrElse shape.Length < 1001 Then Return Nothing
@@ -404,9 +447,11 @@ Namespace Services
 
         ''' <summary>Die Mischregel der Nachbarn fuer eine Fassung der Lichter. Fassung 0 ist die harte
         ''' Wahl mit der Verstaerkung des Eintrags; die Messschalter NeighbourFadeShare,
-        ''' NeighbourLevelFloor und NeighbourLevelPrior wirken nur auf sie (ab Werk aus). Ab Fassung 1
-        ''' der Eintrag "continuous", ueberschreibbar mit den Messschaltern Continuous*Override.</summary>
+        ''' NeighbourLevelFloor und NeighbourLevelPrior wirken nur auf sie (ab Werk aus). Fassung 1 ist
+        ''' der Eintrag "continuous", ueberschreibbar mit den Messschaltern Continuous*Override, ab
+        ''' Fassung 2 gilt der Eintrag "smooth".</summary>
         Private Shared Function RuleFor(entry As NeighbourSetEntry, version As Integer) As NeighbourRule
+            If version >= 2 AndAlso entry.Smooth IsNot Nothing Then Return entry.Smooth
             If version >= 1 AndAlso entry.Continuous IsNot Nothing Then
                 Dim c = entry.Continuous
                 Return New NeighbourRule With {
@@ -544,6 +589,9 @@ Namespace Services
                 cdf(i) = running
             Next
             Dim images = entry.Cdfs.Length
+            Dim count = If(rule.Count > 0, rule.Count, entry.Count)
+            Dim weights = If(rule.Weights, entry.Weights)
+            Dim curves = If(rule.Curves, entry.Curves)
             Dim distance = New Double(images - 1) {}
             For n = 0 To images - 1
                 Dim d = 0.0
@@ -554,16 +602,16 @@ Namespace Services
                 distance(n) = d
             Next
             Dim order = Enumerable.Range(0, images).OrderBy(Function(n) distance(n)).ToArray()
-            Dim nearest = order.Take(entry.Count).ToArray()
+            Dim nearest = order.Take(count).ToArray()
             ' Der stetige Uebergang (Fassung 1 oder Messschalter NeighbourFadeShare); in Fassung 0 ab
             ' Werk 0, dann bleibt fade Nothing.
             Dim fade As Double() = Nothing
-            If rule.FadeShare > 0.0 AndAlso images > entry.Count Then
-                Dim limit = distance(order(entry.Count))
+            If rule.FadeShare > 0.0 AndAlso images > count Then
+                Dim limit = distance(order(count))
                 Dim span = Math.Max(rule.FadeShare * limit, 0.000000001)
                 fade = nearest.Select(Function(n) Math.Max(0.0, Math.Min(1.0, (limit - distance(n)) / span))).ToArray()
             End If
-            Dim levels = entry.Weights(0).Length
+            Dim levels = weights(0).Length
             Dim result = New Double(3)() {}
             For k = 0 To 3
                 ' Je Stufe der Basis das gewichtete Mittel, dann auf das Raster der Kurven.
@@ -572,9 +620,9 @@ Namespace Services
                     Dim sum = 0.0, weight = 0.0
                     For i = 0 To nearest.Length - 1
                         Dim n = nearest(i)
-                        Dim w = entry.Weights(n)(s) / (distance(n) + 1.0)
+                        Dim w = weights(n)(s) / (distance(n) + 1.0)
                         If fade IsNot Nothing Then w *= fade(i)
-                        sum += entry.Curves(k)(n)(s) * w
+                        sum += curves(k)(n)(s) * w
                         weight += w
                     Next
                     ' Der Boden je Stufe (Fassung 1 oder Messschalter NeighbourLevelFloor); in Fassung

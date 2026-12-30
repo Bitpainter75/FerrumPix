@@ -953,10 +953,14 @@ Namespace Services
         ''' einziger Nachbar mit fast keinen Bildpunkten dort die Kurve ganz. Ueber die Monotonie der
         ''' Tonzonen verschob das an manchen Bildern auf eine Belichtungsaenderung von 0,05 Blenden
         ''' das ganze Bild um mehrere L (Diagnostics/Lichterkippe, LIGHTROOM_ANGLEICH.md, "Die
-        ''' Kippstelle der Lichter nach den Nachbarn"). 1 (<see cref="CurrentHighlightsShapeVersion"/>):
+        ''' Kippstelle der Lichter nach den Nachbarn"). 1:
         ''' der fuenfte Nachbar blendet die vier stetig aus, jede Stufe laeuft mit einem Boden im
         ''' Nenner gegen 0, wo die Nachbarn kaum Bildpunkte haben, und die Verstaerkung ist dafuer neu
-        ''' geeicht (Werte im Eintrag "continuous" der Kurvendatei).
+        ''' geeicht (Werte im Eintrag "continuous" der Kurvendatei). Auch darin springt das obere Ende
+        ''' noch, wenn die Nachbarn wechseln: auf den obersten Stufen hat kaum ein Eichbild Punkte.
+        ''' 2 (<see cref="CurrentHighlightsShapeVersion"/>): mehr Nachbarn mit breiterem Uebergang, und
+        ''' jedes Eichbild behaelt ueber seiner letzten gut besetzten Stufe seine Wirkung, die bis Weiss
+        ''' auslaeuft (Eintrag "smooth", ToneSliderCurves.HoldTopLevels).
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="ToneRuleVersion"/>. Die
         ''' Fassung wirkt nur mit Lichtern (<see cref="HighlightsShapeMatters"/>) und wird nur dann
@@ -974,7 +978,7 @@ Namespace Services
         ''' Fassung der jeweils anderen festgehalten.</summary>
         Public Property HighlightsShapeVersion As Integer = 0
         ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="HighlightsShapeVersion"/>).</summary>
-        Public Const CurrentHighlightsShapeVersion As Integer = 1
+        Public Const CurrentHighlightsShapeVersion As Integer = 2
 
         ''' <summary>Wirkt die Fassung der Lichter nach den Nachbarn in diesem Rezept? Nur mit Lichtern.</summary>
         Public Function HighlightsShapeMatters() As Boolean
