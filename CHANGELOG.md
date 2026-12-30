@@ -25,7 +25,9 @@
 ### Fixes
 
 - **Previews and HDR data inside a JPEG stay easy to find for other programs.** After a rating, keywords, a title or a
-  location was written into the file, its list of additional pictures could point to the wrong place.
+  location was written into the file, its list of additional pictures could point to the wrong place. Files that are
+  already affected are corrected the next time FerrumPix writes such details into them, if the pictures can be found
+  beyond doubt.
 
 ## 1.0.8
 

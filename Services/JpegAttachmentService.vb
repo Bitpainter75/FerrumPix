@@ -17,14 +17,16 @@ Namespace Services
     ''' (<see cref="MotionPhotoService"/>): die Bearbeitung so einer Datei geht ins Rezept daneben.
     ''' Zweitens das Nachfuehren: wer nur die Metadaten im Kopf neu schreibt, verschiebt alles
     ''' dahinter, und das Verzeichnis muss die neuen Zahlen nennen (<see cref="PatchDirectory"/>).
+    ''' Ein schon vorher falsches wird dabei berichtigt, aber nie ein Schreiben nur dafuer angestossen.
     '''
     ''' EIN VERZEICHNIS ALLEIN SCHUETZT NICHT. Viele Kameras haengen eine groessere Vorschau an; sie
     ''' laesst sich aus dem Bild neu rechnen. Geschuetzt ist nur, wo ein Zusatzbild selbst sagt, dass
     ''' es eine Gain Map ist: mit der Kennung nach ISO 21496-1 oder dem Namensraum hdr-gain-map im
     ''' XMP. Was das Hauptbild darueber behauptet, zaehlt nicht.
     '''
-    ''' Gelesen werden nur die Koepfe der Bilder, nie Bilddaten. Keine Datei wird dabei veraendert,
-    ''' und eine unlesbare ergibt "kein Verzeichnis", nie eine Ausnahme.
+    ''' Gelesen werden nur die Koepfe der Bilder; allein das Berichtigen geht auch durch die
+    ''' Bilddaten. Keine Datei wird dabei veraendert, und eine unlesbare ergibt "kein Verzeichnis",
+    ''' nie eine Ausnahme.
     ''' </summary>
     Public NotInheritable Class JpegAttachmentService
 
@@ -287,16 +289,22 @@ Namespace Services
         ''' sich HINTER dem Verzeichnis aendert. Alle anderen Angaben bleiben, auch die Laengen im
         ''' Verzeichnis des XMP: sie nennen nur die Zusatzteile, und die aendern sich nicht.
         '''
-        ''' Nothing, wenn nichts zu tun ist: kein Verzeichnis, gleiche Laenge, oder das Verzeichnis
-        ''' passt schon vorher nicht zur Datei. Dann bleibt es, wie es ist; geraten wird nicht.</summary>
+        ''' Passt das Verzeichnis schon vorher nicht zur Datei, wird es dabei berichtigt, wenn die
+        ''' Zusatzbilder eindeutig zu finden sind (<see cref="CorrectFromFile"/>).
+        '''
+        ''' Nothing, wenn nichts zu tun ist: kein Verzeichnis, gleiche Laenge, oder ein unstimmiges
+        ''' Verzeichnis, das sich nicht sicher berichtigen laesst. Dann bleibt es, wie es ist;
+        ''' geraten wird nicht.</summary>
         Friend Shared Function PatchDirectory(path As String, changes As IEnumerable(Of HeaderChange)) As DirectoryPatch
             Dim total = changes.Sum(Function(change) change.NewLength - change.OldLength)
             Try
                 Dim directory As ImageDirectory
+                Dim corrected As Boolean
                 Using stream As New FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096)
                     directory = ReadDirectory(stream)
                     If directory Is Nothing Then Return Nothing
-                    If Not MatchesFile(stream, directory) Then
+                    corrected = Not MatchesFile(stream, directory)
+                    If corrected AndAlso Not CorrectFromFile(stream, directory) Then
                         DiagnosticLogService.LogAlways("JpegAttachment.PatchDirectory",
                             $"MPF passt nicht zur Datei, bleibt unveraendert file={IO.Path.GetFileName(path)}")
                         Return Nothing
@@ -305,7 +313,7 @@ Namespace Services
                 Dim before = changes.Where(Function(change) change.Offset <= directory.SegmentOffset).
                                      Sum(Function(change) change.NewLength - change.OldLength)
                 Dim after = total - before
-                If total = 0 AndAlso after = 0 Then Return Nothing
+                If total = 0 AndAlso after = 0 AndAlso Not corrected Then Return Nothing
                 For i = 0 To directory.Images.Count - 1
                     Dim image = directory.Images(i)
                     If i = 0 Then
@@ -338,6 +346,119 @@ Namespace Services
                 If position = main.Length Then endsAtNext = True
             Next
             Return endsAtNext OrElse HasMarkerAt(stream, main.Length - 2, &HD9)
+        End Function
+
+        ''' <summary>Setzt in einem unstimmigen Verzeichnis die Laenge des Hauptbilds und die Versaetze
+        ''' auf das, was wirklich in der Datei steht. False bei jedem Zweifel, dann ist nichts geaendert.
+        '''
+        ''' GESUCHT WIRD NICHTS. Das Hauptbild wird bis zu seiner Endmarke durchlaufen
+        ''' (<see cref="FindImageEnd"/>). Fuer ein Zusatzbild kommen dann nur zwei Stellen in Frage:
+        ''' gleich hinter dem vorigen Bild, hoechstens Nullen dazwischen, und die, die das Verzeichnis
+        ''' nennt. Die zweite braucht es, weil manche Kameras die Luecke mit beliebigen Bytes fuellen
+        ''' und oft nur die Laenge des Hauptbilds falsch ist. An der Stelle muss ein ganzes Bild von
+        ''' genau der Laenge im Verzeichnis stehen (<see cref="IsWholeImage"/>); steht an beiden eines,
+        ''' ist es nicht eindeutig. Anfangsmarken in einer EXIF-Vorschau oder im Film dahinter kommen
+        ''' so nicht in Betracht. Folgt auf das letzte Zusatzbild noch ein Bild, ist unklar, welches
+        ''' gemeint war. Die Laengen der Zusatzbilder bleiben in jedem Fall: sie sind der Beleg.</summary>
+        Private Shared Function CorrectFromFile(stream As Stream, directory As ImageDirectory) As Boolean
+            If directory.Images(0).Offset <> 0 Then Return False
+            Dim mainEnd = FindImageEnd(stream, directory.HeaderEnd)
+            If mainEnd < 0 Then Return False
+            Dim images = directory.Images.ToList()
+            images(0) = WithPlace(images(0), length:=mainEnd, offset:=0)
+            Dim position = mainEnd
+            Dim found = 0
+            For i = 1 To images.Count - 1
+                Dim image = images(i)
+                If image.Offset = 0 AndAlso image.Length = 0 Then Continue For
+                If image.Offset = 0 OrElse image.Length = 0 Then Return False
+                Dim adjacent = SkipZeros(stream, position, stream.Length)
+                Dim stated = directory.PositionOf(image)
+                Dim isAdjacent = IsWholeImage(stream, adjacent, image.Length)
+                Dim isStated = stated >= position AndAlso stated <> adjacent AndAlso IsWholeImage(stream, stated, image.Length)
+                If isAdjacent = isStated Then Return False
+                Dim start = If(isAdjacent, adjacent, stated)
+                images(i) = WithPlace(image, length:=image.Length, offset:=start - directory.SegmentOffset - TiffStart)
+                position = start + image.Length
+                found += 1
+            Next
+            If found = 0 OrElse HasMarkerAt(stream, SkipZeros(stream, position, stream.Length), &HD8) Then Return False
+            directory.Images = images
+            Return True
+        End Function
+
+        ''' <summary>Steht hier ein Bild von genau dieser Laenge: Anfangsmarke, lesbarer Kopf und die
+        ''' eigene Endmarke am Schluss, dahinter hoechstens Nullen?</summary>
+        Private Shared Function IsWholeImage(stream As Stream, start As Long, length As Long) As Boolean
+            Dim imageEnd = start + length
+            If imageEnd > stream.Length Then Return False
+            Dim ownEnd = FindImageEnd(stream, WalkHeader(stream, start, Function(marker, offset, total) True))
+            Return ownEnd >= 0 AndAlso ownEnd <= imageEnd AndAlso SkipZeros(stream, ownEnd, imageEnd) = imageEnd
+        End Function
+
+        Private Shared Function WithPlace(image As DirectoryImage, length As Long, offset As Long) As DirectoryImage
+            image.Length = length
+            image.Offset = offset
+            Return image
+        End Function
+
+        ''' <summary>Die erste Stelle ab <paramref name="position"/>, an der keine Null steht,
+        ''' hoechstens <paramref name="limit"/>.</summary>
+        Private Shared Function SkipZeros(stream As Stream, position As Long, limit As Long) As Long
+            Dim buffer(4095) As Byte
+            While position < limit
+                stream.Seek(position, SeekOrigin.Begin)
+                Dim count = stream.Read(buffer, 0, CInt(Math.Min(buffer.Length, limit - position)))
+                If count <= 0 Then Return position
+                For i = 0 To count - 1
+                    If buffer(i) <> 0 Then Return position + i
+                Next
+                position += count
+            End While
+            Return limit
+        End Function
+
+        ''' <summary>Wo ein Bild hinter seiner Endmarke (FF D9) aufhoert, ab der Marke seines ersten
+        ''' Bildstroms durchlaufen; -1, wenn der Strom vorher abbricht oder nicht aufgeht. Zwischen den
+        ''' Durchgaengen eines progressiven JPEG stehen ganze Segmente, sie werden uebersprungen.</summary>
+        Private Shared Function FindImageEnd(stream As Stream, scanStart As Long) As Long
+            If scanStart < 0 Then Return -1
+            Dim buffer(65535) As Byte
+            Dim position = scanStart
+            Do
+                stream.Seek(position, SeekOrigin.Begin)
+                Dim count = stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream:=False)
+                If count < 2 Then Return -1
+                ' Ab index ist noch zu lesen; er kann nach einem Segment hinter dem Puffer liegen.
+                Dim index = 0
+                Do
+                    Dim hit = If(index >= count - 1, -1, Array.IndexOf(buffer, CByte(&HFF), index, count - 1 - index))
+                    If hit < 0 Then
+                        index = Math.Max(index, count - 1)
+                        Exit Do
+                    End If
+                    index = hit
+                    Dim marker = CInt(buffer(hit + 1))
+                    If marker = &HD9 Then Return position + hit + 2
+                    If marker = &HFF Then
+                        index += 1
+                    ElseIf marker = 0 OrElse (marker >= &HD0 AndAlso marker <= &HD7) Then
+                        index += 2
+                    ElseIf marker < &HC0 OrElse marker = &HD8 Then
+                        Return -1
+                    ElseIf hit + 3 < count Then
+                        Dim length = (CInt(buffer(hit + 2)) << 8) Or CInt(buffer(hit + 3))
+                        If length < 2 Then Return -1
+                        index += 2 + length
+                    ElseIf count < buffer.Length Then
+                        ' Die Datei endet mitten im Segment.
+                        Return -1
+                    Else
+                        Exit Do
+                    End If
+                Loop
+                position += index
+            Loop
         End Function
 
         Private Shared Function HasMarkerAt(stream As Stream, position As Long, marker As Integer) As Boolean
