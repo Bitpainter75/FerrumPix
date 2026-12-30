@@ -100,7 +100,8 @@
   and width of a gradient in its mask as soon as you let go. The gradient now stays exactly as you saw it while dragging.
 
 - **New edits always use the latest calculation.** After you clicked an object from an older edit, light and color sliders you
-  then moved elsewhere could still use its older calculation.
+  then moved elsewhere could still use its older calculation. The same happened with the exposure of some RAW files when
+  you copied it to a finished picture such as a JPEG.
 
 - **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
   you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now

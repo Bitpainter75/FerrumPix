@@ -2993,6 +2993,9 @@ Namespace Services
                            (chdkVersion = 0 AndAlso Not String.IsNullOrWhiteSpace(path) AndAlso RawDecodeService.IsChdkDngFile(path))
             Dim stops = If(fromZero, 0.0, RawDecodeService.BaselineExposureStops(path, values.ChdkDevelopmentVersion))
             If stops <> 0.0 Then values.Exposure = CSng(stops * ExposurePointsPerStop)
+            ' In der aktuellen Fassung (ExposureShapeVersion): an der RAW aendert sie nichts, aber die
+            ' Belichtung nimmt sie mit, wenn sie auf ein fertiges Bild kopiert wird.
+            values.ExposureShapeVersion = If(values.ExposureShapeMatters(), CurrentExposureShapeVersion, 0)
             ' Das Kameraprofil, das der Nutzer fuer dieses Kameramodell als Vorgabe gewaehlt hat
             ' (CameraProfileDefaults). Nur hier, also nur ohne Rezept; ohne Vorgabe bleibt es beim
             ' Standard wie vorher. Beim Negativ nicht: dort wirkt kein Profil (linearer Weg). Fehlt
@@ -3915,9 +3918,9 @@ Namespace Services
             ' Die Fassung von Schwarz wirkt nur mit Schwarz unter 0.
             If Not own.BlacksShapeMatters() Then own.BlacksShapeVersion = 0
             If Not reference.BlacksShapeMatters() Then reference.BlacksShapeVersion = 0
-            ' Die Fassung der Belichtung wirkt nur mit Belichtung.
-            If Not own.ExposureShapeMatters() Then own.ExposureShapeVersion = 0
-            If Not reference.ExposureShapeMatters() Then reference.ExposureShapeVersion = 0
+            ' Die Fassung der Belichtung ist allein nie eine Bearbeitung: eine RAW mit Startbelichtung und
+            ' gespeichertem Rezept der Fassung 0 gilt gegen die Startwerte der Fassung 1 als unbearbeitet.
+            own.ExposureShapeVersion = reference.ExposureShapeVersion
             ' Die Fassung des Restores der Tonstufe wirkt nur mit einem Tonregler oder einer Kurve.
             If Not own.ToneRestoreMatters() Then own.ToneRestoreVersion = 0
             If Not reference.ToneRestoreMatters() Then reference.ToneRestoreVersion = 0
