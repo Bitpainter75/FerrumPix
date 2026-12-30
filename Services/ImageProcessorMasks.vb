@@ -3750,32 +3750,99 @@ Namespace Services
             Dim sw = CDbl(Math.Max(1, mask.SourceWidthPixels))
             Dim sh = CDbl(Math.Max(1, mask.SourceHeightPixels))
 
-            Dim mapPercent = Sub(ByRef xPercent As Double, ByRef yPercent As Double)
-                                 Dim mapped = map(xPercent / 100.0 * sw, yPercent / 100.0 * sh)
-                                 xPercent = mapped.X / sw * 100.0
-                                 yPercent = mapped.Y / sh * 100.0
-                             End Sub
-
             If IsGradientMaskKind(mask.Kind) Then
-                Dim sx = mask.GradientStartXPercent, sy = mask.GradientStartYPercent
-                Dim ex = mask.GradientEndXPercent, ey = mask.GradientEndYPercent
-                mapPercent(sx, sy)
-                mapPercent(ex, ey)
-                mask.GradientStartXPercent = sx : mask.GradientStartYPercent = sy
-                mask.GradientEndXPercent = ex : mask.GradientEndYPercent = ey
+                Dim mapped = MapGradientAxis(map, mask.IsRadialGradient, mask.GradientTwoSided, mask.GradientRadiusRatio,
+                                             mask.GradientStartXPercent / 100.0 * sw, mask.GradientStartYPercent / 100.0 * sh,
+                                             mask.GradientEndXPercent / 100.0 * sw, mask.GradientEndYPercent / 100.0 * sh)
+                mask.GradientStartXPercent = mapped.StartX / sw * 100.0 : mask.GradientStartYPercent = mapped.StartY / sh * 100.0
+                mask.GradientEndXPercent = mapped.EndX / sw * 100.0 : mask.GradientEndYPercent = mapped.EndY / sh * 100.0
+                mask.GradientRadiusRatio = mapped.Ratio
             End If
 
             If mask.ExtraComponents Is Nothing Then Return
             For Each c In mask.ExtraComponents
                 If c Is Nothing OrElse Not IsGradientMaskKind(c.Kind) Then Continue For
-                Dim csx = c.GradientStartXPercent, csy = c.GradientStartYPercent
-                Dim cex = c.GradientEndXPercent, cey = c.GradientEndYPercent
-                mapPercent(csx, csy)
-                mapPercent(cex, cey)
-                c.GradientStartXPercent = csx : c.GradientStartYPercent = csy
-                c.GradientEndXPercent = cex : c.GradientEndYPercent = cey
+                Dim mapped = MapGradientAxis(map, c.IsRadialGradient, c.GradientTwoSided, c.GradientRadiusRatio,
+                                             c.GradientStartXPercent / 100.0 * sw, c.GradientStartYPercent / 100.0 * sh,
+                                             c.GradientEndXPercent / 100.0 * sw, c.GradientEndYPercent / 100.0 * sh)
+                c.GradientStartXPercent = mapped.StartX / sw * 100.0 : c.GradientStartYPercent = mapped.StartY / sh * 100.0
+                c.GradientEndXPercent = mapped.EndX / sw * 100.0 : c.GradientEndYPercent = mapped.EndY / sh * 100.0
+                c.GradientRadiusRatio = mapped.Ratio
             Next
         End Sub
+
+        ''' <summary>Achse und Halbachsenverhältnis eines Verlaufs nach einer affinen Abbildung, in
+        ''' Bildpunkten des Quellraums. Die Deckung danach ist die abgebildete Deckung von vorher, so wie
+        ''' sie der Renderer während des Zuges zeigt.
+        '''
+        ''' Verschieben, Drehen, Spiegeln und gleichmäßiges Skalieren bilden einfach die beiden Punkte ab.
+        ''' Ungleichmäßig skaliert genügt das nicht: eine Linie quer zur Achse steht danach nicht mehr
+        ''' quer zur abgebildeten Achse, und die Halbachsen einer Ellipse stehen nicht mehr senkrecht
+        ''' aufeinander.
+        '''
+        ''' LINEAR: die neue Achse steht senkrecht auf den abgebildeten Grenzlinien und ist so lang wie
+        ''' ihr Abstand. Fest bleibt die Mitte, beim beidseitigen Verlauf also der Startpunkt. Der
+        ''' Übergang in Prozent gilt unverändert, weil die Abbildung Abstände entlang der Achse alle im
+        ''' selben Verhältnis ändert.
+        '''
+        ''' RADIAL: Halbachsen und Richtung der abgebildeten Ellipse. Erste Halbachse ist die, die der
+        ''' abgebildeten alten am nächsten liegt, damit der Griff am Endpunkt nicht springt.</summary>
+        Private Shared Function MapGradientAxis(map As MaskPointMap, radial As Boolean, twoSided As Boolean, ratio As Double,
+                                                startX As Double, startY As Double, endX As Double, endY As Double) _
+                                                As (StartX As Double, StartY As Double, EndX As Double, EndY As Double, Ratio As Double)
+            Dim s = map(startX, startY), e = map(endX, endY)
+            Dim plain = (s.X, s.Y, e.X, e.Y, ratio)
+
+            ' Der lineare Teil der Abbildung.
+            Dim o = map(0, 0), px = map(1, 0), py = map(0, 1)
+            Dim a = px.X - o.X, b = py.X - o.X, c = px.Y - o.Y, d = py.Y - o.Y
+            Dim det = a * d - b * c
+            Dim size = Math.Max(Math.Max(Math.Abs(a), Math.Abs(b)), Math.Max(Math.Abs(c), Math.Abs(d)))
+            Dim tolerance = 0.0001 * size
+            Dim similar = (Math.Abs(a - d) <= tolerance AndAlso Math.Abs(b + c) <= tolerance) OrElse
+                          (Math.Abs(a + d) <= tolerance AndAlso Math.Abs(b - c) <= tolerance)
+            Dim axisX = endX - startX, axisY = endY - startY
+            Dim length2 = axisX * axisX + axisY * axisY
+            If similar OrElse Math.Abs(det) < 0.000000000001 OrElse length2 < 0.000001 Then Return plain
+
+            If Not radial Then
+                ' Normale der abgebildeten Grenzlinien: die inverse transponierte Abbildung mal der Achse.
+                Dim nx = (d * axisX - c * axisY) / det / length2
+                Dim ny = (a * axisY - b * axisX) / det / length2
+                Dim n2 = nx * nx + ny * ny
+                Dim newX = nx / n2, newY = ny / n2
+                If twoSided Then Return (s.X, s.Y, s.X + newX, s.Y + newY, ratio)
+                Dim midX = (s.X + e.X) / 2.0, midY = (s.Y + e.Y) / 2.0
+                Return (midX - newX / 2.0, midY - newY / 2.0, midX + newX / 2.0, midY + newY / 2.0, ratio)
+            End If
+
+            ' Die beiden abgebildeten Halbachsen spannen die Ellipse auf; ihre eigenen Halbachsen liegen
+            ' in den Eigenrichtungen von u*uT + v*vT.
+            Dim squeeze = Math.Max(MaskGradientHandles.MinRadiusRatio, ratio)
+            Dim ux = e.X - s.X, uy = e.Y - s.Y
+            Dim wx = -axisY * squeeze, wy = axisX * squeeze
+            Dim vx = a * wx + b * wy, vy = c * wx + d * wy
+            Dim angle = 0.5 * Math.Atan2(2.0 * (ux * uy + vx * vy), (ux * ux + vx * vx) - (uy * uy + vy * vy))
+            Dim cosA = Math.Cos(angle), sinA = Math.Sin(angle)
+            Dim along = Math.Sqrt((ux * cosA + uy * sinA) ^ 2 + (vx * cosA + vy * sinA) ^ 2)
+            Dim across = Math.Sqrt((uy * cosA - ux * sinA) ^ 2 + (vy * cosA - vx * sinA) ^ 2)
+            Dim useAlong = Math.Abs(ux * cosA + uy * sinA) >= Math.Abs(uy * cosA - ux * sinA)
+            ' Die andere Halbachse, wenn das Verhältnis sonst aus den Grenzen fiele. Unter der unteren
+            ' Grenze rechnet der Renderer nicht, ein großes Verhältnis zeichnet er unverändert.
+            Dim wanted = If(useAlong, across / along, along / across)
+            If wanted < MaskGradientHandles.MinRadiusRatio OrElse
+               (wanted > MaskGradientHandles.MaxRadiusRatio AndAlso 1.0 / wanted >= MaskGradientHandles.MinRadiusRatio) Then
+                useAlong = Not useAlong
+                wanted = 1.0 / wanted
+            End If
+            Dim radius = If(useAlong, along, across)
+            Dim dirX = If(useAlong, cosA, -sinA), dirY = If(useAlong, sinA, cosA)
+            If dirX * ux + dirY * uy < 0 Then
+                dirX = -dirX
+                dirY = -dirY
+            End If
+            Return (s.X, s.Y, s.X + dirX * radius, s.Y + dirY * radius, wanted)
+        End Function
 
         ''' <summary>Schiebt die Pinselkorrektur eines Verlaufs mit. Sie liegt als eigenes Raster mit
         ''' eigenem Rechteck neben dem gerechneten Verlauf; bei einer reinen VERSCHIEBUNG genügt es,

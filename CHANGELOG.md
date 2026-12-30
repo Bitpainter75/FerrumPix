@@ -96,6 +96,9 @@
 - **No more dark corners in merged drone pictures.** HDR, focus stacks and panoramas from DNG files of DJI and Hasselblad
   drones could come out with corners that were too dark or slightly tinted. They now look like the pictures in the editor.
 
+- **Gradient masks keep their shape when you stretch an object.** Making an object wider or flatter changed the direction
+  and width of a gradient in its mask as soon as you let go. The gradient now stays exactly as you saw it while dragging.
+
 - **DELETE removes what you have selected in the picture.** With a light, a perspective line, a point of a path or a path
   you were still drawing, DELETE in the editor could remove a layer or ask to delete the picture file instead. It now
   removes exactly that, for paths only the selected points, and in a gradient the selected color stop. Holding the key
