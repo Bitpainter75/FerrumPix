@@ -29,6 +29,10 @@
   onto the viewer, and FerrumPix shows it and switches to its folder. A folder opens in the gallery. Nothing is copied
   or moved.
 
+- **Double-click to zoom in the viewer.** Under *On double-clicking the image* in the settings, choose *Zoom*, and a
+  double-click switches between 100 % and fit at the spot under the mouse pointer. This also works in fullscreen and in
+  the fields of the comparison. By default, a double-click still opens the editor.
+
 - **Start every picture fitted to the window.** Turn off *Keep zoom when changing pictures* in the settings of the viewer,
   and the zoom no longer carries over to the next picture.
 

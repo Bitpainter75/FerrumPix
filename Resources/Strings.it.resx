@@ -4697,8 +4697,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>Doppio clic su un lato</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>Aprire quella foto nell'editor</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>Aprire quella foto nell'editor o ingrandire, come scelto nelle impostazioni</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>Trascinare con il tasto sinistro o destro</value>
@@ -8665,7 +8665,7 @@
     <value>Esposizione (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>Con doppio clic sull’immagine</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>Con doppio clic apre l’editor o torna alla galleria.</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>Apre l’editor, torna alla galleria o alterna tra 100 % e adattamento nel punto sotto il puntatore del mouse.</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>Durante una pennellata: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL blocca la direzione dopo il primo breve tratto; ALT dipinge orizzontalmente, SHIFT verticalmente. Vale per pennello, gomma, pennelli maschera e selezione, riparazione e sfocatura; il timbro clone supporta solo CTRL (ALT imposta la sorgente).</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">

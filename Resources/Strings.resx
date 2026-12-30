@@ -4698,8 +4698,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>Double-click a side</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>Open that photo in the editor</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>Open that photo in the editor or zoom, as chosen in the settings</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>Drag with left or right button</value>
@@ -8682,8 +8682,8 @@
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve">
     <value>On double-clicking the image</value>
   </data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve">
-    <value>On double-click, opens the editor or returns to the gallery.</value>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve">
+    <value>Opens the editor, returns to the gallery or switches between 100 % and fit at the spot under the mouse pointer.</value>
   </data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>During a brush stroke: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL locks the direction after the initial short stroke; ALT paints horizontally, SHIFT vertically. Applies to painting, eraser, mask and selection brushes, repair and smudge; clone stamp supports CTRL only (ALT sets its source).</value></data>

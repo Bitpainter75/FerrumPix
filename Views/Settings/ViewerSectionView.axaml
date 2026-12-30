@@ -57,7 +57,7 @@
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660" Margin="0,0,40,0">
                                 <TextBlock Text="Beim Doppelklick auf das Bild" FontSize="{DynamicResource FP.Font.Body}"/>
-                                <TextBlock Text="Öffnet bei Doppelklick auf das Bild den Editor oder kehrt zur Galerie zurück." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Öffnet den Editor, kehrt zur Galerie zurück oder wechselt unter dem Mauszeiger zwischen 100 % und Einpassen." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                 <Button Classes="ghost"
@@ -70,6 +70,11 @@
                                         Padding="10,6"
                                         Command="{Binding SetViewerDoubleClickTargetCommand}"
                                         CommandParameter="Editor">Editor</Button>
+                                <Button Classes="ghost"
+                                        Classes.active="{Binding IsViewerDoubleClickZoom}"
+                                        Padding="10,6"
+                                        Command="{Binding SetViewerDoubleClickTargetCommand}"
+                                        CommandParameter="Zoom">Zoomen</Button>
                             </StackPanel>
                         </Grid>
 

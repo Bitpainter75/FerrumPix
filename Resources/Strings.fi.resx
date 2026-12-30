@@ -4695,8 +4695,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>Kaksoisnapsautus alueella</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>Avaa kyseinen kuva muokkaimessa</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>Avaa kyseinen kuva muokkaimessa tai zoomaa asetusten mukaan</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>Vetäminen vasemmalla tai oikealla painikkeella</value>
@@ -8705,7 +8705,7 @@
     <value>Valotus (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>Kun kuvaa kaksoisnapsautetaan</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>Kaksoisnapsautus avaa editorin tai palaa galleriaan.</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>Avaa editorin, palaa galleriaan tai vaihtaa 100 %:n ja sovitetun näkymän välillä hiiren osoittimen kohdalla.</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>Siveltimen vedon aikana: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL lukitsee suunnan ensimmäisen lyhyen vedon jälkeen; ALT maalaa vaakasuoraan, SHIFT pystysuoraan. Koskee maalausta, pyyhekumia, maski- ja valintasiveltimiä, korjausta ja häivytystä; kloonausleima tukee vain CTRL:ää (ALT asettaa lähteen).</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">

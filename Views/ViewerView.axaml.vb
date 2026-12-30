@@ -941,7 +941,11 @@ Namespace Views
 
         Private Sub OnImageDoubleTapped(sender As Object, e As TappedEventArgs)
             Dim vm = GetVm()
-            If vm Is Nothing OrElse Not vm.CanEdit OrElse vm.IsCropping Then Return
+            If vm Is Nothing OrElse vm.IsCropping Then Return
+            Dim zooms = IsDoubleClickZoom()
+            ' Zoomen geht auch bei Bildern, die der Editor nicht oeffnet. Beim Markieren eines Gesichts
+            ' gehoert der Druck dem Rechteck, und solange das Bild laedt, gibt es keine Stelle darin.
+            If If(zooms, vm.IsMarkingFace OrElse vm.CurrentImage Is Nothing, Not vm.CanEdit) Then Return
             ' Der Handler haengt am Panel der Buehne (der Zuschneide-Zug faengt dort den Zeiger,
             ' am Bild kam der Doppelklick nicht mehr an). Ob das BILD gemeint war, entscheidet
             ' deshalb die Geometrie - ein Doppelklick ins Leere oeffnet weiterhin nichts.
@@ -951,6 +955,21 @@ Namespace Views
             If position.X < 0 OrElse position.Y < 0 OrElse
                position.X > image.Bounds.Width OrElse position.Y > image.Bounds.Height Then Return
             EndPanning()
+            If zooms Then
+                ' Auch der angefangene Zuschneidezug des zweiten Drucks endet: das Bild wechselt unter
+                ' ihm die Groesse.
+                If _isCropDragging Then
+                    _isCropDragging = False
+                    _cropDragMoved = False
+                    HideCropSelectionVisual()
+                End If
+                Dim pane = Me.FindControl(Of ScrollViewer)("ImageScrollViewer")
+                If pane IsNot Nothing AndAlso image.Bounds.Width > 0 AndAlso image.Bounds.Height > 0 Then
+                    vm.ToggleActualZoomAt(position.X / image.Bounds.Width, position.Y / image.Bounds.Height, e.GetPosition(pane))
+                End If
+                e.Handled = True
+                Return
+            End If
             ' Die Vorgabe bleibt der Editor. "Galerie" geht absichtlich über denselben Befehl wie
             ' die Zurück-Schaltfläche: so bleibt das aktuelle Bild ausgewählt, aktive Filter bleiben
             ' erhalten und eventuelle ungespeicherte Viewer-Änderungen werden nicht still verworfen.
@@ -960,6 +979,35 @@ Namespace Views
             Else
                 vm.EditCommand.Execute(Nothing)
             End If
+            e.Handled = True
+        End Sub
+
+        ''' <summary>Schaltet der Doppelklick auf das Bild zwischen 100 Prozent und Einpassen um
+        ''' (Einstellung ViewerDoubleClickTarget)?</summary>
+        Private Function IsDoubleClickZoom() As Boolean
+            Dim mainVm = TryCast(TopLevel.GetTopLevel(Me)?.DataContext, MainWindowViewModel)
+            Return String.Equals(mainVm?.Settings?.ViewerDoubleClickTarget, "Zoom", StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>Der Doppelklick im Vollbild: er schaltet den Zoom des Vollbilds um, an der Stelle
+        ''' unter dem Zeiger. Editor und Galerie oeffnet er dort nicht. Leisten, Filmstreifen und
+        ''' Knoepfe liegen in derselben Flaeche, ihre Klicks zaehlen nicht.</summary>
+        Public Sub OnFullscreenViewportDoubleTapped(sender As Object, e As TappedEventArgs)
+            Dim vm = GetVm()
+            If vm Is Nothing OrElse vm.ShowsVideoStage OrElse
+               vm.FullscreenImage Is Nothing OrElse Not IsDoubleClickZoom() Then Return
+            Dim viewport = TryCast(sender, Control)
+            Dim background = Me.FindControl(Of Border)("FullscreenImageBackgroundBorder")
+            Dim image = Me.FindControl(Of Image)("FullscreenImage")
+            Dim source = TryCast(e.Source, Visual)
+            If viewport Is Nothing OrElse background Is Nothing OrElse image Is Nothing OrElse source Is Nothing Then Return
+            ' Gezoomt faengt die Flaeche selbst den Zeiger (OnFullscreenViewportPointerPressed).
+            If source IsNot viewport AndAlso source IsNot background AndAlso Not Avalonia.VisualTree.VisualExtensions.IsVisualAncestorOf(background, source) Then Return
+            Dim position = e.GetPosition(image)
+            If position.X < 0 OrElse position.Y < 0 OrElse
+               position.X > image.Bounds.Width OrElse position.Y > image.Bounds.Height Then Return
+            ToggleFullscreenActualZoom(e.GetPosition(viewport))
+            _fullscreenPanning = False
             e.Handled = True
         End Sub
 
@@ -1502,9 +1550,9 @@ Namespace Views
             ApplyCompareFitMode()
         End Sub
 
-        ''' <summary>Doppelklick auf eine Vergleichsflaeche oeffnet DEREN Bild im Editor - dasselbe,
-        ''' was der Doppelklick in der Einzelansicht tut. Ohne das war der Vergleich die einzige
-        ''' Ansicht, aus der man nicht per Doppelklick weiterkam.</summary>
+        ''' <summary>Doppelklick auf eine Vergleichsflaeche oeffnet DEREN Bild im Editor. Ist in den
+        ''' Einstellungen das Zoomen gewaehlt, schaltet er wie Z den Zoom aller Flaechen um, an der
+        ''' Stelle unter dem Zeiger; neben dem Bild tut er dann nichts.</summary>
         Private Sub OnComparePaneDoubleTapped(sender As Object, e As TappedEventArgs)
             Dim vm = GetVm()
             If vm Is Nothing OrElse Not vm.IsCompareMode Then Return
@@ -1513,8 +1561,26 @@ Namespace Views
             ' Ein laufendes Ziehen beenden, sonst haengt der Zeiger-Fang am ScrollViewer, waehrend
             ' der Editor nach vorn kommt.
             _compareZiehtScroll = Nothing
+            If IsDoubleClickZoom() Then
+                ToggleCompareZoomAt(vm, sv, e)
+                e.Handled = True
+                Return
+            End If
             vm.OpenComparePaneInEditor(ComparePaneIndexOf(sv))
             e.Handled = True
+        End Sub
+
+        Private Sub ToggleCompareZoomAt(vm As ViewerViewModel, pane As ScrollViewer, e As TappedEventArgs)
+            Dim index = ComparePaneIndexOf(pane)
+            vm.FocusedComparePane = index
+            ' Eine leere Flaeche nimmt den Fokus nicht an, eine ladende hat noch kein Bild.
+            If index < 0 OrElse vm.FocusedComparePane <> index OrElse vm.ComparePanes(index).Image Is Nothing Then Return
+            Dim image = ComparePaneViews()(index).PaneImage
+            If image Is Nothing OrElse image.Bounds.Width <= 0 OrElse image.Bounds.Height <= 0 Then Return
+            Dim position = e.GetPosition(image)
+            If position.X < 0 OrElse position.Y < 0 OrElse
+               position.X > image.Bounds.Width OrElse position.Y > image.Bounds.Height Then Return
+            vm.ToggleActualZoomAt(position.X / image.Bounds.Width, position.Y / image.Bounds.Height, e.GetPosition(pane))
         End Sub
 
         ''' <summary>Ziehen mit der Maus im Vergleich. Ein ScrollViewer kann das von sich aus nicht -
@@ -2113,17 +2179,18 @@ Namespace Views
             Dim vm = GetVm()
             If vm Is Nothing Then Return
             ' Z bei sichtbaren Fokusfeldern: nicht die Mitte des Sichtfensters halten, sondern das
-            ' Feld in die Mitte ruecken. Im Vergleich das Feld der AKTIVEN Flaeche; gekoppelt
-            ' folgen die anderen ueber die Spiegelung.
+            ' Feld in die Mitte ruecken; beim Doppelklick die Stelle unter dem Zeiger dort lassen. Im
+            ' Vergleich gilt das der AKTIVEN Flaeche; gekoppelt folgen die anderen ueber die Spiegelung.
             Dim target = TryCast(e, ZoomAnchorEventArgs)
             If target IsNot Nothing Then
                 If vm.IsCompareMode Then
                     Dim focusedPane = vm.FocusedComparePane
-                    Dispatcher.UIThread.Post(Sub() CenterComparePaneOnImagePoint(focusedPane, target.X, target.Y), DispatcherPriority.Background)
+                    Dispatcher.UIThread.Post(Sub() PlaceComparePanePoint(focusedPane, target), DispatcherPriority.Background)
                 Else
-                    Dispatcher.UIThread.Post(Sub() CenterOnImagePoint(target.X, target.Y), DispatcherPriority.Background)
+                    Dispatcher.UIThread.Post(Sub() PlaceImagePoint(target), DispatcherPriority.Background)
                 End If
-                Return
+                ' Doppelklick bei entkoppelten Flaechen: die uebrigen behalten unten jede ihre Mitte.
+                If Not target.ViewportPoint.HasValue OrElse Not vm.IsCompareMode OrElse vm.IsCompareViewportLinked Then Return
             End If
             Dim panes As New List(Of ScrollViewer)()
             If Not vm.IsCompareMode Then
@@ -2132,6 +2199,7 @@ Namespace Views
                 panes.Add(CompareScrollAt(vm.FocusedComparePane))
             Else
                 panes.AddRange(VisibleCompareScrolls())
+                If target IsNot Nothing Then panes.Remove(CompareScrollAt(vm.FocusedComparePane))
             End If
 
             Dim anchors As New List(Of (Pane As ScrollViewer, X As Double, Y As Double))()
@@ -2153,39 +2221,39 @@ Namespace Views
                 End Sub, DispatcherPriority.Background)
         End Sub
 
-        ''' <summary>Rueckt eine Stelle des Bildes (Anteile des gezeigten Bildes) in die Mitte des
-        ''' Sichtfensters, am Rand geklemmt. NACH dem Layoutlauf zu rufen, der den neuen Zoom
-        ''' vermessen hat. Die Stelle geht ueber TranslatePoint durch die Huelle des Bildes, Drehen
-        ''' und Spiegeln des Betrachters sind damit eingerechnet.</summary>
-        Private Sub CenterOnImagePoint(x As Double, y As Double)
-            Dim image = Me.FindControl(Of Image)("MainImage")
-            Dim pane = Me.FindControl(Of ScrollViewer)("ImageScrollViewer")
-            Dim content = TryCast(pane?.Content, Visual)
-            If image Is Nothing OrElse pane Is Nothing OrElse content Is Nothing Then Return
-            Dim size = image.Bounds.Size
-            Dim extent = pane.Extent
-            If size.Width <= 0 OrElse size.Height <= 0 OrElse extent.Width <= 0 OrElse extent.Height <= 0 Then Return
-            Dim mapped = image.TranslatePoint(New Point(x * size.Width, y * size.Height), content)
-            If Not mapped.HasValue Then Return
-            pane.Offset = New Vector(OffsetForAnchor(mapped.Value.X / extent.Width, pane.Viewport.Width, extent.Width),
-                                     OffsetForAnchor(mapped.Value.Y / extent.Height, pane.Viewport.Height, extent.Height))
+        ''' <summary>Rueckt die gewuenschte Stelle des Bildes an ihren Platz im Sichtfenster der
+        ''' Einzelansicht.</summary>
+        Private Sub PlaceImagePoint(target As ZoomAnchorEventArgs)
+            PlacePointInPane(Me.FindControl(Of Image)("MainImage"), Me.FindControl(Of ScrollViewer)("ImageScrollViewer"), target)
         End Sub
 
-        ''' <summary>Dasselbe fuer eine Flaeche des Vergleichs: die Stelle ihres Bildes in die Mitte
-        ''' ihres Sichtfensters. Im Vergleich wird nicht gedreht und nicht gespiegelt; die Stelle
-        ''' geht trotzdem ueber TranslatePoint, weil das Bild in seiner Flaeche zentriert liegt.</summary>
-        Private Sub CenterComparePaneOnImagePoint(paneIndex As Integer, x As Double, y As Double)
+        ''' <summary>Dasselbe fuer eine Flaeche des Vergleichs. Dort wird nicht gedreht und nicht
+        ''' gespiegelt.</summary>
+        Private Sub PlaceComparePanePoint(paneIndex As Integer, target As ZoomAnchorEventArgs)
             Dim views = ComparePaneViews()
             If paneIndex < 0 OrElse paneIndex >= views.Count Then Return
-            Dim image = views(paneIndex).PaneImage
-            Dim pane = views(paneIndex).Scroll
+            PlacePointInPane(views(paneIndex).PaneImage, views(paneIndex).Scroll, target)
+        End Sub
+
+        ''' <summary>Schiebt den Ausschnitt so, dass eine Stelle des Bildes (Anteile des gezeigten
+        ''' Bildes) in der Mitte des Sichtfensters steht oder an dem mitgegebenen Punkt, am Rand
+        ''' geklemmt. NACH dem Layoutlauf zu rufen, der den neuen Zoom vermessen hat. Die Stelle geht
+        ''' ueber TranslatePoint durch die Huelle des Bildes: Drehen und Spiegeln des Betrachters und
+        ''' die Lage in der Mitte der Flaeche sind damit eingerechnet.</summary>
+        Private Shared Sub PlacePointInPane(image As Image, pane As ScrollViewer, target As ZoomAnchorEventArgs)
             Dim content = TryCast(pane?.Content, Visual)
             If image Is Nothing OrElse pane Is Nothing OrElse content Is Nothing Then Return
             Dim size = image.Bounds.Size
             Dim extent = pane.Extent
             If size.Width <= 0 OrElse size.Height <= 0 OrElse extent.Width <= 0 OrElse extent.Height <= 0 Then Return
-            Dim mapped = image.TranslatePoint(New Point(x * size.Width, y * size.Height), content)
+            Dim mapped = image.TranslatePoint(New Point(target.X * size.Width, target.Y * size.Height), content)
             If Not mapped.HasValue Then Return
+            If target.ViewportPoint.HasValue Then
+                Dim wanted = mapped.Value - target.ViewportPoint.Value
+                pane.Offset = New Vector(Math.Max(0, Math.Min(wanted.X, extent.Width - pane.Viewport.Width)),
+                                         Math.Max(0, Math.Min(wanted.Y, extent.Height - pane.Viewport.Height)))
+                Return
+            End If
             pane.Offset = New Vector(OffsetForAnchor(mapped.Value.X / extent.Width, pane.Viewport.Width, extent.Width),
                                      OffsetForAnchor(mapped.Value.Y / extent.Height, pane.Viewport.Height, extent.Height))
         End Sub
@@ -2985,8 +3053,9 @@ Namespace Views
             ApplyFullscreenImageMode()
         End Sub
 
-        ''' <summary>Z im Vollbild: zwischen 100 Prozent und Einpassen.</summary>
-        Private Sub ToggleFullscreenActualZoom()
+        ''' <summary>Z und der Doppelklick im Vollbild: zwischen 100 Prozent und Einpassen, verankert am
+        ''' Punkt <paramref name="anchor"/> der Flaeche (Nothing: die Mitte).</summary>
+        Private Sub ToggleFullscreenActualZoom(anchor As Point?)
             If _fullscreenZoom > 0 AndAlso Math.Abs(_fullscreenZoom - 1.0) < 0.0001 Then
                 ResetFullscreenZoom()
                 Return
@@ -2999,7 +3068,7 @@ Namespace Views
                                          viewport.Bounds.Width, viewport.Bounds.Height)
             Dim current = If(_fullscreenZoom > 0, _fullscreenZoom, fit)
             If current <= 0 Then Return
-            ZoomFullscreen(1.0 / current, Nothing)
+            ZoomFullscreen(1.0 / current, anchor)
         End Sub
 
         ''' <summary>Im Vollbild zoomen dieselben Tasten wie im Fenster, aber den Zoom des Vollbilds;
@@ -3018,7 +3087,7 @@ Namespace Views
                 Case Key.F
                     ResetFullscreenZoom()
                 Case Key.Z
-                    ToggleFullscreenActualZoom()
+                    ToggleFullscreenActualZoom(Nothing)
                 Case Else
                     Return False
             End Select

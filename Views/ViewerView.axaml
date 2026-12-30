@@ -310,7 +310,7 @@
                              werden koennen (die Rechnung klemmt die Punkte ohnehin auf das Bild).
                              Dafuer braucht das Panel einen transparenten Hintergrund - ohne ihn ist
                              die freie Flaeche nicht treffbar. Doppelklick und Verlassen bleiben am
-                             Bild: ein Doppelklick ins Leere soll nicht den Editor oeffnen. -->
+                             Bild: ein Doppelklick ins Leere soll nichts tun. -->
                         <!-- Auch der Doppelklick haengt am PANEL: der Zuschneide-Zug faengt den Zeiger
                              dort, und ein am Bild angemeldeter DoubleTapped kam dadurch nie mehr an
                              (Befund: Doppelklick oeffnete den Editor nicht mehr). Ob der Klick das
@@ -1011,6 +1011,7 @@
               PointerPressed="OnFullscreenViewportPointerPressed"
               PointerMoved="OnFullscreenViewportPointerMoved"
               PointerReleased="OnFullscreenViewportPointerReleased"
+              DoubleTapped="OnFullscreenViewportDoubleTapped"
               IsVisible="{Binding IsFullscreenMode}">
             <!-- Auch im Vollbild fuellt die Kachel die Flaeche, bis das Bild entwickelt ist. -->
             <Image Source="{Binding TransitionImage, Converter={x:Static icons:ColorManagedBitmapConverter.Instance}}"

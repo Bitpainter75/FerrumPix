@@ -4695,8 +4695,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>किसी किनारे पर दो बार क्लिक करें</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>उस तस्वीर को संपादक में खोलें</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>सेटिंग्स के अनुसार उस तस्वीर को संपादक में खोलें या ज़ूम करें</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>बाएँ या दाएँ बटन से खींचें</value>
@@ -8709,7 +8709,7 @@
     <value>एक्सपोज़र (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>चित्र पर डबल-क्लिक करने पर</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>चित्र पर डबल-क्लिक करने पर संपादक खुलता है या गैलरी पर वापस जाता है।</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>संपादक खोलता है, गैलरी पर वापस जाता है या माउस पॉइंटर के नीचे की जगह पर 100 % और फ़िट के बीच बदलता है।</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>ब्रश स्ट्रोक के दौरान: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL शुरुआती छोटे स्ट्रोक के बाद दिशा लॉक करता है; ALT क्षैतिज और SHIFT लंबवत पेंट करता है। यह पेंटिंग, इरेज़र, मास्क व चयन ब्रश, रिपेयर और स्मज पर लागू है; क्लोन स्टैम्प केवल CTRL का समर्थन करता है (ALT स्रोत सेट करता है)।</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">

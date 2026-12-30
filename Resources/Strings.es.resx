@@ -4697,8 +4697,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>Doble clic en un lado</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>Abrir esa foto en el editor</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>Abrir esa foto en el editor o ampliar, según los ajustes</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>Arrastrar con el botón izquierdo o derecho</value>
@@ -8665,7 +8665,7 @@
     <value>Exposicion (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>Al hacer doble clic en la imagen</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>Al hacer doble clic en la imagen, abre el editor o vuelve a la galería.</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>Abre el editor, vuelve a la galería o alterna entre 100 % y ajustar en el punto bajo el puntero del ratón.</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>Durante un trazo de pincel: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL fija la dirección tras el primer trazo corto; ALT pinta horizontalmente y SHIFT verticalmente. Se aplica a pintar, borrador, pinceles de máscara y selección, reparación y difuminado; el tampón de clonar solo admite CTRL (ALT fija la fuente).</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">

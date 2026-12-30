@@ -4695,8 +4695,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>Klik ganda pada salah satu sisi</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>Buka foto itu di penyunting</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>Buka foto itu di penyunting atau perbesar, sesuai pengaturan</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>Seret dengan tombol kiri atau kanan</value>
@@ -8709,7 +8709,7 @@
     <value>Pencahayaan (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>Saat gambar diklik dua kali</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>Klik dua kali membuka editor atau kembali ke galeri.</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>Membuka editor, kembali ke galeri, atau beralih antara 100 % dan pas jendela di titik di bawah penunjuk tetikus.</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>Saat membuat goresan kuas: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL mengunci arah setelah goresan pendek pertama; ALT melukis mendatar, SHIFT tegak. Berlaku untuk melukis, penghapus, kuas masker dan seleksi, perbaikan serta smudge; stempel klon hanya mendukung CTRL (ALT menetapkan sumber).</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">

@@ -4695,8 +4695,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>Dvojklik na plochu</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>Otevřít tento obrázek v editoru</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>Otevřít tento obrázek v editoru nebo přiblížit, podle nastavení</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>Tažení levým nebo pravým tlačítkem</value>
@@ -8705,7 +8705,7 @@
     <value>Expozice (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>Při dvojitém kliknutí na obrázek</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>Dvojitým kliknutím otevřete editor nebo se vrátíte do galerie.</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>Otevře editor, vrátí se do galerie nebo v místě pod ukazatelem myši přepne mezi 100 % a zobrazením celého obrázku.</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>Během tahu štětcem: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL uzamkne směr po krátkém počátečním tahu; ALT maluje vodorovně, SHIFT svisle. Platí pro malování, gumu, maskovací a výběrový štětec, opravu a rozmazání; klonovací razítko podporuje jen CTRL (ALT nastaví zdroj).</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">

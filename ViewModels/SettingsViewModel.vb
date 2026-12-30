@@ -1483,8 +1483,9 @@ Namespace ViewModels
             End Set
         End Property
 
-        ''' <summary>Legt fest, ob der Doppelklick im Viewer wie bisher in den Editor wechselt
-        ''' oder zum aktuell geöffneten Bild in die Galerie zurückkehrt.</summary>
+        ''' <summary>Legt fest, ob der Doppelklick im Viewer in den Editor wechselt, zum aktuell
+        ''' geöffneten Bild in die Galerie zurückkehrt oder zwischen 100 Prozent und Einpassen
+        ''' umschaltet.</summary>
         Public Property ViewerDoubleClickTarget As String
             Get
                 Return _viewerDoubleClickTarget
@@ -1495,6 +1496,7 @@ Namespace ViewModels
                 Me.RaiseAndSetIfChanged(_viewerDoubleClickTarget, value)
                 Me.RaisePropertyChanged(NameOf(IsViewerDoubleClickEditor))
                 Me.RaisePropertyChanged(NameOf(IsViewerDoubleClickGallery))
+                Me.RaisePropertyChanged(NameOf(IsViewerDoubleClickZoom))
                 SaveLayoutSettings()
             End Set
         End Property
@@ -1508,6 +1510,12 @@ Namespace ViewModels
         Public ReadOnly Property IsViewerDoubleClickGallery As Boolean
             Get
                 Return _viewerDoubleClickTarget = "Gallery"
+            End Get
+        End Property
+
+        Public ReadOnly Property IsViewerDoubleClickZoom As Boolean
+            Get
+                Return _viewerDoubleClickTarget = "Zoom"
             End Get
         End Property
 

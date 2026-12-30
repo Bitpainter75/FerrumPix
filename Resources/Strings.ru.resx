@@ -4695,8 +4695,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>Двойной щелчок по области</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>Открыть это изображение в редакторе</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>Открыть это изображение в редакторе или изменить масштаб, как выбрано в настройках</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>Перетаскивание левой или правой кнопкой</value>
@@ -8705,7 +8705,7 @@
     <value>Экспозиция (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>При двойном щелчке по изображению</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>Двойной щелчок открывает редактор или возвращает в галерею.</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>Открывает редактор, возвращает в галерею или переключает между 100 % и вписыванием в точке под указателем мыши.</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>Во время мазка кистью: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL фиксирует направление после первого короткого мазка; ALT рисует горизонтально, SHIFT вертикально. Работает для рисования, ластика, кистей маски и выделения, восстановления и размытия; штамп клонирования поддерживает только CTRL (ALT задаёт источник).</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">

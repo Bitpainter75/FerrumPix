@@ -4695,8 +4695,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>한 변을 두 번 클릭하세요</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>그 사진을 편집기에서 열기</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>설정에 따라 그 사진을 편집기에서 열거나 확대</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>왼쪽 또는 오른쪽 단추로 끌기</value>
@@ -8709,7 +8709,7 @@
     <value>노출 (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>이미지를 두 번 클릭할 때</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>이미지를 두 번 클릭하면 편집기를 열거나 갤러리로 돌아갑니다.</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>편집기를 열거나, 갤러리로 돌아가거나, 마우스 포인터 아래 위치에서 100 %와 맞춤 사이를 전환합니다.</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>브러시 스트로크 중: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL은 첫 짧은 스트로크 뒤에 방향을 고정합니다. ALT는 가로로, SHIFT는 세로로 칠합니다. 그리기, 지우개, 마스크 및 선택 브러시, 복구와 흐리기에 적용됩니다. 복제 도장은 CTRL만 지원하며 ALT는 원본을 설정합니다.</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">

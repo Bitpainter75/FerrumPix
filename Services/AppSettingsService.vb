@@ -601,9 +601,10 @@ Namespace Services
         ''' <summary>Der Zoom bleibt im Viewer beim Blättern stehen (Vorgabe). Aus: jedes neue Bild
         ''' beginnt eingepasst.</summary>
         Public Property ViewerKeepZoom As Boolean = True
-        ''' <summary>Ziel des Doppelklicks auf das Bild im Viewer: "Editor" (Vorgabe) oder
-        ''' "Gallery". Der Rückweg verwendet den normalen Galeriepfad und behält damit Auswahl,
-        ''' Filter und gegebenenfalls die Rückfrage zu ungespeicherten Viewer-Änderungen bei.</summary>
+        ''' <summary>Was der Doppelklick auf das Bild im Viewer tut: "Editor" (Vorgabe), "Gallery"
+        ''' oder "Zoom" (zwischen 100 Prozent und Einpassen umschalten). Der Rückweg verwendet den
+        ''' normalen Galeriepfad und behält damit Auswahl, Filter und gegebenenfalls die Rückfrage zu
+        ''' ungespeicherten Viewer-Änderungen bei.</summary>
         Public Property ViewerDoubleClickTarget As String = "Editor"
         ''' <summary>Ziel des Haus-Knopfs im Editor: "Back" (Vorgabe) fuehrt dorthin zurueck, woher der
         ''' Editor geoeffnet wurde (Betrachter oder Galerie), "Gallery" immer in die Galerie. Esc und
@@ -2872,6 +2873,7 @@ Namespace Services
         ''' Einstellungen bleiben absichtlich beim bisherigen Verhalten, also im Editor.</summary>
         Public Shared Function NormalizeViewerDoubleClickTarget(value As String) As String
             If String.Equals(If(value, "").Trim(), "Gallery", StringComparison.OrdinalIgnoreCase) Then Return "Gallery"
+            If String.Equals(If(value, "").Trim(), "Zoom", StringComparison.OrdinalIgnoreCase) Then Return "Zoom"
             Return "Editor"
         End Function
 

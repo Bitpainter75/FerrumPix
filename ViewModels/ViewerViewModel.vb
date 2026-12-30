@@ -2002,12 +2002,12 @@ Namespace ViewModels
             ZoomActualCommand = ReactiveCommand.Create(Sub()
                                                            ' Um die Mitte, siehe CenteredZoomRequested: aus
                                                            ' dem Einpassen heraus ist das die Bildmitte.
-                                                           ' Nur Z bei sichtbaren Fokusfeldern gibt
-                                                           ' stattdessen eine Stelle im Bild mit.
-                                                           Dim anchor = _pendingZoomAnchor
+                                                           ' Nur Z bei sichtbaren Fokusfeldern und
+                                                           ' der Doppelklick geben stattdessen eine
+                                                           ' Stelle im Bild mit.
+                                                           Dim anchor As EventArgs = _pendingZoomAnchor
                                                            _pendingZoomAnchor = Nothing
-                                                           RaiseEvent CenteredZoomRequested(Me, If(anchor.HasValue,
-                                                               New ZoomAnchorEventArgs(anchor.Value.X, anchor.Value.Y), EventArgs.Empty))
+                                                           RaiseEvent CenteredZoomRequested(Me, If(anchor, EventArgs.Empty))
                                                            ActiveZoomPreset = ZoomPresetMode.Actual
                                                            IsFitToWindow = False
                                                            ZoomLevel = 1.0
@@ -4763,6 +4763,9 @@ Namespace ViewModels
                     Return
                 End If
                 If full Is Nothing Then Return
+                ' Das volle Bild loest das kleinere Komposit ab. Bei 100 Prozent wird es dadurch auf der
+                ' Buehne groesser; die Stelle in der Mitte des Sichtfensters bleibt dabei stehen.
+                If Not _isFitToWindow AndAlso Not _isCompareMode Then RaiseEvent CenteredZoomRequested(Me, EventArgs.Empty)
                 CurrentImage = full
                 ImageWidth = CInt(full.Size.Width)
                 ImageHeight = CInt(full.Size.Height)
@@ -6949,9 +6952,9 @@ Namespace ViewModels
             ZoomLevel = ZoomLevel / 1.25
         End Sub
 
-        ' Die Stelle, die der naechste Sprung auf 100 Prozent in die Mitte ruecken soll. Nur von
-        ' ToggleActualZoom gesetzt und vom Kommando sofort verbraucht.
-        Private _pendingZoomAnchor As (X As Double, Y As Double)?
+        ' Die Stelle, um die der naechste Sprung auf 100 Prozent gehen soll. Nur von ToggleActualZoom
+        ' und ToggleActualZoomAt gesetzt und vom Kommando sofort verbraucht.
+        Private _pendingZoomAnchor As ZoomAnchorEventArgs
 
         ''' <summary>Z: zwischen 100 Prozent und Einpassen wechseln. Aus einem freien Zoom geht es
         ''' auf 100 Prozent, erst das zweite Z passt wieder ein. Sind Fokusfelder zu sehen, geht
@@ -6959,10 +6962,23 @@ Namespace ViewModels
         ''' Mitte des Sichtfensters: dafuer blendet man sie ein, um dort die Schaerfe zu pruefen.
         ''' Der Knopf fuer 100 Prozent bleibt bei der Mitte.</summary>
         Public Sub ToggleActualZoom()
+            Dim focus = FocusZoomAnchor
+            ToggleActualZoomAround(If(focus.HasValue, New ZoomAnchorEventArgs(focus.Value.X, focus.Value.Y), Nothing))
+        End Sub
+
+        ''' <summary>Dasselbe per Doppelklick: der Sprung auf 100 Prozent laesst die Stelle
+        ''' (<paramref name="x"/>, <paramref name="y"/>; Anteile des gezeigten Bildes) am Punkt
+        ''' <paramref name="viewportPoint"/> des Sichtfensters stehen, auch bei sichtbaren
+        ''' Fokusfeldern: gezeigt hat man auf sie. Im Vergleich gilt sie fuer die aktive Flaeche.</summary>
+        Public Sub ToggleActualZoomAt(x As Double, y As Double, viewportPoint As Avalonia.Point)
+            ToggleActualZoomAround(New ZoomAnchorEventArgs(x, y, viewportPoint))
+        End Sub
+
+        Private Sub ToggleActualZoomAround(anchor As ZoomAnchorEventArgs)
             If ActiveZoomPreset = ZoomPresetMode.Actual Then
                 ZoomFitCommand.Execute(Nothing)
             Else
-                _pendingZoomAnchor = FocusZoomAnchor
+                _pendingZoomAnchor = anchor
                 ZoomActualCommand.Execute(Nothing)
                 _pendingZoomAnchor = Nothing
             End If

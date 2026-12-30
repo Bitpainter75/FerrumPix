@@ -4695,8 +4695,8 @@
   <data name="Doppelklick_auf_eine_Fl_che_b28710b4" xml:space="preserve">
     <value>Dobbeltklik på en flade</value>
   </data>
-  <data name="Dieses_Bild_im_Editor_ffnen_b01164aa" xml:space="preserve">
-    <value>Åbn det billede i redigeringen</value>
+  <data name="Dieses_Bild_im_Editor_ffnen_oder_zoomen_wie_in_d_7a7975c1" xml:space="preserve">
+    <value>Åbn det billede i redigeringen eller zoom, som valgt i indstillingerne</value>
   </data>
   <data name="Ziehen_mit_links_oder_rechts_bac5657f" xml:space="preserve">
     <value>Træk med venstre eller højre knap</value>
@@ -8705,7 +8705,7 @@
     <value>Eksponering (EV)</value>
   </data>
   <data name="Beim_Doppelklick_auf_das_Bild_8c50523e" xml:space="preserve"><value>Ved dobbeltklik på billedet</value></data>
-  <data name="ffnet_bei_Doppelklick_auf_das_Bild_den_Editor_od_d7f39cca" xml:space="preserve"><value>Åbner editoren ved dobbeltklik på billedet eller vender tilbage til galleriet.</value></data>
+  <data name="ffnet_den_Editor_kehrt_zur_Galerie_zur_ck_oder_w_60ebf7ff" xml:space="preserve"><value>Åbner editoren, vender tilbage til galleriet eller skifter mellem 100 % og tilpasset visning på stedet under musemarkøren.</value></data>
   <data name="Beim_Pinselzug_STRG_ALT_SHIFT_a2100fca" xml:space="preserve"><value>Under et penselstrøg: CTRL / ALT / SHIFT</value></data>
   <data name="STRG_h_lt_die_Richtung_des_ersten_kleinen_Zuges__077c64f0" xml:space="preserve"><value>CTRL låser retningen efter det første korte strøg; ALT maler vandret, SHIFT lodret. Gælder maling, viskelæder, maske- og markeringspensler, reparation og udtværing; klonstempel understøtter kun CTRL (ALT vælger kilden).</value></data>
   <data name="Kamerabild_49086c1e" xml:space="preserve">
