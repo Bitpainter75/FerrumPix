@@ -73,11 +73,6 @@
   much light the lens loses towards the corners. FerrumPix now uses this when it has no such data for the lens itself,
   for example for the RF 14mm F1.4, RF 50mm F1.4 or RF 20-50mm F4. Edits you have already saved keep their look.
 
-- **Very old edits can look slightly different.** For edits made with versions before 0.9.95, FerrumPix now uses newer
-  calculations for added haze, grain, the white balance of RAW files, film negatives, the shadows of light sources, and
-  highlights in brightened RAW files. The biggest change is in edited DNG files from Canon compacts with CHDK, which
-  become noticeably brighter. Your files stay as they are until you save them again.
-
 - **The graphics card is tested more thoroughly.** Before FerrumPix edits pictures on your graphics card, it now compares
   more tools with the processor, among them structure, haze and grain, always the way new edits use them. If the card
   gets one of them wrong, the processor does the work.
