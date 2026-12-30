@@ -16066,4 +16066,10 @@
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Внимание: {0} читает имя файла как часть команды. Такие символы, как &amp; или ;, в имени могут запустить что-то другое. Лучше указать программу или файл скрипта напрямую.</value></data>
   <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Сервер Immich прислал неполный ответ.</value></data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_828f6e5a" xml:space="preserve"><value>Внимание: {0} читает имя файла как часть команды. Такие символы, как &amp; или ;, в имени могут запустить что-то другое. Лучше поставить ключ -File перед скриптом.</value></data>
+  <data name="Vorhandene_Assets_ersetzen_geht_erst_ab_Immich_2_23bedadc" xml:space="preserve"><value>Замена существующих объектов возможна начиная с Immich 2.2. Оригинал не изменён. Чтобы сохранить правку как новый объект, отключите «Обновлять существующие объекты» в настройках Immich.</value></data>
+  <data name="Die_Version_des_Immich_Servers_lie_sich_nicht_er_48196930" xml:space="preserve"><value>Не удалось определить версию сервера Immich. Оригинал не изменён. Повторите попытку позже.</value></data>
+  <data name="Dieselbe_Datei_liegt_schon_als_anderes_Asset_auf_abb024c9" xml:space="preserve"><value>Этот же файл уже есть на сервере как другой объект, возможно, в корзине. Оригинал не изменён.</value></data>
+  <data name="Es_lie_sich_nicht_in_den_Papierkorb_legen_Pr_fe__003349c1" xml:space="preserve"><value>Не удалось переместить его в корзину. Проверьте права ключа API.</value></data>
+  <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Альбомы, стопки или общие ссылки не перенесены. Проверьте права ключа API.</value></data>
+  <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Не удалось подтвердить описание, оценку или ключевые слова у нового объекта. Проверьте права ключа API.</value></data>
 </root>

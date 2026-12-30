@@ -19149,8 +19149,14 @@ Namespace ViewModels
             Return candidate
         End Function
 
+        ''' <summary>Je Grund ein Absatz mit den betroffenen Dateien, höchstens fünf Namen.</summary>
+        Private Shared Function ImmichReplaceNotesText(notes As Dictionary(Of String, List(Of String))) As String
+            Return String.Join(Environment.NewLine & Environment.NewLine,
+                notes.Select(Function(n) $"{n.Key} ({n.Value.Count}){Environment.NewLine}{String.Join(", ", n.Value.Take(5))}{If(n.Value.Count > 5, ", …", "")}"))
+        End Function
+
         ''' <param name="uploadedAssetIds">Sammelt die IDs der Assets, die danach in der Ansicht stehen sollen -
-        ''' im Update-Modus sind das die ERSETZTEN (ab Immich v3 mit neuer ID), sonst die neu angelegten.</param>
+        ''' im Update-Modus sind das die ERSETZTEN (mit neuer ID), sonst die neu angelegten.</param>
         Private Async Function ProcessImmichBatchItemsAsync(items As IEnumerable(Of ImageItem),
                                                             writer As Func(Of String, String, Boolean),
                                                             outputExtension As Func(Of String, String),
@@ -19163,6 +19169,23 @@ Namespace ViewModels
             ' Update-Modus: die Stapelverarbeitung ersetzt die bearbeiteten Assets, statt neben jedes
             ' Original eine bearbeitete Kopie zu legen (siehe Einstellung "Vorhandene Assets aktualisieren").
             Dim updateExisting = AppSettingsService.Load().ImmichUpdateExistingAssets
+            If updateExisting Then
+                Dim blocked = Await ImmichService.ReplaceBlockedReasonAsync()
+                If blocked IsNot Nothing Then
+                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Immich-Upload fehlgeschlagen"), blocked)
+                    Return 0
+                End If
+            End If
+            ' Was beim Ersetzen nicht glatt ging, nach Grund: am Ende gesammelt gemeldet.
+            Dim replaceNotes As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
+            Dim noteReplace = Sub(reason As String, fileName As String)
+                                  Dim names As List(Of String) = Nothing
+                                  If Not replaceNotes.TryGetValue(reason, names) Then
+                                      names = New List(Of String)()
+                                      replaceNotes(reason) = names
+                                  End If
+                                  names.Add(fileName)
+                              End Sub
 
             ' Elemente einer ANDEREN Serverquelle koennen hier nicht landen - dieser Weg laedt nach
             ' Immich hoch. Sie werden uebersprungen, aber NICHT stillschweigend: ein Stapel, der
@@ -19202,6 +19225,12 @@ Namespace ViewModels
                         Dim newAssetId As String
                         If replaces Then
                             newAssetId = Await ImmichService.ReplaceAssetAsync(item.ImmichAssetId, outputPath)
+                            If String.IsNullOrEmpty(newAssetId) Then
+                                noteReplace(If(String.IsNullOrEmpty(ImmichService.LastReplaceError),
+                                               LocalizationService.T("Immich-Upload fehlgeschlagen"), ImmichService.LastReplaceError), item.FileName)
+                            ElseIf Not String.IsNullOrEmpty(ImmichService.LastReplaceWarning) Then
+                                noteReplace(LocalizationService.T("Als neues Immich-Asset gespeichert, das Original bleibt: ") & ImmichService.LastReplaceWarning, item.FileName)
+                            End If
                         Else
                             newAssetId = Await ImmichService.UploadAssetAsync(outputPath)
                         End If
@@ -19231,6 +19260,7 @@ Namespace ViewModels
             End Try
 
             If errorMessage IsNot Nothing Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Immich-Upload fehlgeschlagen"), errorMessage)
+            If replaceNotes.Count > 0 Then Await _mainVm.ShowMessageAsync("Immich", ImmichReplaceNotesText(replaceNotes))
             If skipped > 0 Then
                 Await _mainVm.ShowMessageAsync(
                     LocalizationService.T("Immich-Upload fehlgeschlagen"),

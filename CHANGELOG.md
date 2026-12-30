@@ -46,8 +46,14 @@
   natural brightness and colors in the gallery, viewer, editor and exports. Pictures you have already edited keep their
   look; *Reset all edits* in the editor switches them over.
 
-- **Uploading to Immich servers older than version 3 works.** The server refused every upload and every update of an
-  existing photo. When FerrumPix updates a photo there, its description, rating and tags stay.
+- **Uploading to Immich servers older than version 3 works.** The server refused every upload. Updating an existing photo
+  works from Immich 2.2 on and keeps everything you entered there, including a changed location and date. On older
+  servers, FerrumPix says so before it changes anything.
+
+- **Updating a photo on Immich never loses the original silently.** The original goes to the trash only after the new
+  photo is confirmed to have its description, rating and tags. If a step fails, for example because the API key lacks a
+  permission, the original stays and FerrumPix tells you, also when you edit several photos at once. Archived photos stay
+  archived.
 
 - **Immich photos stay in the list when the server answers only in part.** If a page of *All photos* failed to load while
   something else succeeded, photos could disappear from the stored list until the next complete load.

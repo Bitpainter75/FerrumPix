@@ -16045,4 +16045,10 @@
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Caution: {0} reads the file name as part of a command. Characters such as &amp; or ; in it can run something else. It is better to enter the program or a script file directly.</value></data>
   <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>The Immich server sent an incomplete answer.</value></data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_828f6e5a" xml:space="preserve"><value>Caution: {0} reads the file name as part of a command. Characters such as &amp; or ; in it can run something else. It is better to put the switch -File before the script.</value></data>
+  <data name="Vorhandene_Assets_ersetzen_geht_erst_ab_Immich_2_23bedadc" xml:space="preserve"><value>Replacing existing assets requires Immich 2.2 or later. The original is unchanged. To save the edit as a new asset, switch off "Update existing assets" in the Immich settings.</value></data>
+  <data name="Die_Version_des_Immich_Servers_lie_sich_nicht_er_48196930" xml:space="preserve"><value>The version of the Immich server could not be determined. The original is unchanged. Try again later.</value></data>
+  <data name="Dieselbe_Datei_liegt_schon_als_anderes_Asset_auf_abb024c9" xml:space="preserve"><value>The same file is already on the server as a different asset, possibly in the trash. The original is unchanged.</value></data>
+  <data name="Es_lie_sich_nicht_in_den_Papierkorb_legen_Pr_fe__003349c1" xml:space="preserve"><value>It could not be moved to the trash. Check the permissions of the API key.</value></data>
+  <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Albums, stacks or shared links were not carried over. Check the permissions of the API key.</value></data>
+  <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>The description, rating or keywords could not be confirmed on the new asset. Check the permissions of the API key.</value></data>
 </root>

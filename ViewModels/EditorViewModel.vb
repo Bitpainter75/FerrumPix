@@ -19775,6 +19775,13 @@ Namespace ViewModels
             Return LocalizationService.T("Als neues Immich-Asset gespeichert, das Original bleibt: ") & hint
         End Function
 
+        ''' <summary>Sagt, warum ein Immich-Asset nicht ersetzt wurde. Der Grund steht in einem Dialog: in der
+        ''' Fußzeile ginge er unter, und die Bearbeitung ist noch nicht gespeichert.</summary>
+        Private Async Function ReportImmichReplaceFailureAsync(reason As String) As Task
+            StatusText = LocalizationService.T("Immich-Upload fehlgeschlagen")
+            If Not String.IsNullOrEmpty(reason) Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"), reason)
+        End Function
+
         ''' <summary>Asset-ID, falls das aktuelle Bild eine Immich-Temp-Kopie ist (Dateiname-Stamm = UUID),
         ''' sonst Nothing. Damit landen Stichwort-Änderungen im Editor beim richtigen Immich-Asset.</summary>
         Private Function CurrentImmichAssetId() As String
@@ -27288,7 +27295,7 @@ Namespace ViewModels
                         Dim newAssetId = Await ImmichService.ReplaceAssetAsync(replaceAssetId, targetPath)
                         Try : IO.File.Delete(targetPath) : Catch : End Try
                         If String.IsNullOrEmpty(newAssetId) Then
-                            StatusText = LocalizationService.T("Immich-Upload fehlgeschlagen")
+                            Await ReportImmichReplaceFailureAsync(ImmichService.LastReplaceError)
                             Return False
                         End If
                         Await ImmichService.WaitForThumbnailReadyAsync(newAssetId)
@@ -27490,8 +27497,8 @@ Namespace ViewModels
         End Function
 
         ''' <summary>"Speichern" bei einem Immich-Bild (nur mit "Vorhandene Assets aktualisieren"): die
-        ''' Bearbeitung wird in eine Temp-Datei gerendert und ersetzt damit das Quell-Asset. Ab Immich v3
-        ''' bekommt das Asset dabei zwangsläufig eine neue ID (siehe ImmichService.ReplaceAssetAsync) -
+        ''' Bearbeitung wird in eine Temp-Datei gerendert und ersetzt damit das Quell-Asset. Das Asset
+        ''' bekommt dabei zwangsläufig eine neue ID (siehe ImmichService.ReplaceAssetAsync) -
         ''' der Editor holt sich danach die Temp-Kopie des ERGEBNISSES und arbeitet auf der weiter,
         ''' sonst zeigt er eine Datei an, die es auf dem Server so nicht mehr gibt.</summary>
         Private Async Function SaveBackToImmichAsync() As Task(Of Boolean)
@@ -27516,6 +27523,12 @@ Namespace ViewModels
             Dim errorMessage As String = Nothing
             Try
                 StatusText = LocalizationService.T("Wird gespeichert…")
+                ' Vor dem Rendern fragen: ein alter Server kann nicht ersetzen.
+                Dim blocked = Await ImmichService.ReplaceBlockedReasonAsync()
+                If blocked IsNot Nothing Then
+                    Await ReportImmichReplaceFailureAsync(blocked)
+                    Return False
+                End If
                 Dim adj = GetCurrentAdjustments()
                 Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, True)
                 ' Die Temp-Datei ERSETZT danach das Asset auf dem Server: fehlt die lokale Quelle,
@@ -27533,7 +27546,7 @@ Namespace ViewModels
                 StatusText = LocalizationService.T("Immich-Asset wird aktualisiert…")
                 Dim newAssetId = Await ImmichService.ReplaceAssetAsync(assetId, renderPath)
                 If String.IsNullOrEmpty(newAssetId) Then
-                    StatusText = LocalizationService.T("Immich-Upload fehlgeschlagen")
+                    Await ReportImmichReplaceFailureAsync(ImmichService.LastReplaceError)
                     Return False
                 End If
                 Await ImmichService.WaitForThumbnailReadyAsync(newAssetId)

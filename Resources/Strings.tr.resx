@@ -16070,4 +16070,10 @@
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Dikkat: {0}, dosya adını bir komutun parçası olarak okur. Addaki &amp; veya ; gibi karakterler başka bir şey çalıştırabilir. Programı veya bir betik dosyasını doğrudan girmek daha iyidir.</value></data>
   <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Immich sunucusu eksik bir yanıt gönderdi.</value></data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_828f6e5a" xml:space="preserve"><value>Dikkat: {0}, dosya adını bir komutun parçası olarak okur. Addaki &amp; veya ; gibi karakterler başka bir şey çalıştırabilir. Betiğin önüne -File anahtarını koymak daha iyidir.</value></data>
+  <data name="Vorhandene_Assets_ersetzen_geht_erst_ab_Immich_2_23bedadc" xml:space="preserve"><value>Var olan varlıkları değiştirmek için Immich 2.2 veya üstü gerekir. Özgün dosya değişmedi. Düzenlemeyi yeni bir varlık olarak kaydetmek için Immich ayarlarında "Var olan varlıkları güncelle" seçeneğini kapatın.</value></data>
+  <data name="Die_Version_des_Immich_Servers_lie_sich_nicht_er_48196930" xml:space="preserve"><value>Immich sunucusunun sürümü belirlenemedi. Özgün dosya değişmedi. Daha sonra yeniden deneyin.</value></data>
+  <data name="Dieselbe_Datei_liegt_schon_als_anderes_Asset_auf_abb024c9" xml:space="preserve"><value>Aynı dosya sunucuda zaten başka bir varlık olarak bulunuyor, belki de çöp kutusunda. Özgün dosya değişmedi.</value></data>
+  <data name="Es_lie_sich_nicht_in_den_Papierkorb_legen_Pr_fe__003349c1" xml:space="preserve"><value>Çöp kutusuna taşınamadı. API anahtarının izinlerini denetleyin.</value></data>
+  <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Albümler, yığınlar veya paylaşılan bağlantılar aktarılmadı. API anahtarının izinlerini denetleyin.</value></data>
+  <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Açıklama, puan veya anahtar sözcükler yeni varlıkta doğrulanamadı. API anahtarının izinlerini denetleyin.</value></data>
 </root>

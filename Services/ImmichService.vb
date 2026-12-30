@@ -574,18 +574,20 @@ Namespace Services
                                                       Optional fileCreatedAtIso As String = Nothing) As Task(Of String)
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(filePath) OrElse Not File.Exists(filePath) Then Return Nothing
             Dim major = Await GetServerMajorVersionAsync(cancellationToken).ConfigureAwait(False)
-            Return Await UploadFileAsync(filePath, fileCreatedAtIso, NeedsDeviceFields(major), cancellationToken).ConfigureAwait(False)
+            Return (Await UploadFileAsync(filePath, fileCreatedAtIso, NeedsDeviceFields(major), cancellationToken).ConfigureAwait(False)).Id
         End Function
 
-        ''' <summary>Ob diese Hauptversion beim Hochladen und Ersetzen die Gerätefelder verlangt. Eine
+        ''' <summary>Ob diese Hauptversion beim Hochladen die Gerätefelder verlangt. Eine
         ''' unbekannte (0) bekommt sie nicht: ab 3 geht die Anfrage dann wie immer hinaus, und ein älterer
         ''' Server lehnt sie ab, bevor er etwas anlegt.</summary>
         Private Shared Function NeedsDeviceFields(major As Integer) As Boolean
             Return major >= 1 AndAlso major < 3
         End Function
 
+        ''' <summary>Der eigentliche Upload. Duplicate: der Server hatte die Datei schon, auch im Papierkorb,
+        ''' und hat nichts angelegt; Id ist dann das vorhandene Asset. Id ist Nothing bei Fehler.</summary>
         Private Shared Async Function UploadFileAsync(filePath As String, fileCreatedAtIso As String, withDeviceFields As Boolean,
-                                                      cancellationToken As CancellationToken) As Task(Of String)
+                                                      cancellationToken As CancellationToken) As Task(Of (Id As String, Duplicate As Boolean))
             Try
                 Dim info = New FileInfo(filePath)
                 Dim createdIso = If(String.IsNullOrWhiteSpace(fileCreatedAtIso),
@@ -595,15 +597,15 @@ Namespace Services
                 Dim answer = Await SendFileAsync(HttpMethod.Post, ApiUrl("assets"), filePath, createdIso, modifiedIso, withDeviceFields, cancellationToken).ConfigureAwait(False)
                 If answer.Status < 200 OrElse answer.Status > 299 Then
                     DiagnosticLogService.LogAlways("Immich.Upload", $"HTTP {answer.Status} {IO.Path.GetFileName(filePath)} {answer.Body.Substring(0, Math.Min(300, answer.Body.Length))}")
-                    Return Nothing
+                    Return (Nothing, False)
                 End If
                 Dim dto = JsonSerializer.Deserialize(Of ImmichUploadResponseDto)(answer.Body, JsonOptions)
-                Return dto?.Id
+                Return (dto?.Id, String.Equals(dto?.Status, "duplicate", StringComparison.OrdinalIgnoreCase))
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.Upload", ex)
-                Return Nothing
+                Return (Nothing, False)
             End Try
         End Function
 
@@ -703,64 +705,92 @@ Namespace Services
         ''' wird immer vom Nutzer angestoßen und läuft nacheinander, auch im Stapel.</summary>
         Public Shared Property LastReplaceWarning As String = ""
 
+        ''' <summary>Warum beim letzten Ersetzen NICHTS geschrieben wurde, für den Anwender; leer, wenn es
+        ''' dazu nicht mehr zu sagen gibt als „fehlgeschlagen". Zu lesen, wenn
+        ''' <see cref="ReplaceAssetAsync"/> Nothing liefert.</summary>
+        Public Shared Property LastReplaceError As String = ""
+
+        ''' <summary>Der Grund, warum dieser Server kein vorhandenes Asset ersetzen kann, sonst Nothing.
+        '''
+        ''' PUT /assets/copy gibt es ab Immich 2.2. Davor bliebe nur PUT /assets/{id}/original: das löst den
+        ''' XMP-Beileger vom Asset, und alles, was nur dort stand (Beschreibung, Bewertung, Stichwörter, in
+        ''' Immich geänderter Ort und Aufnahmezeit), ist fort. Deshalb wird dort gar nicht ersetzt.
+        ''' Eine unbekannte Version hält nicht auf (siehe <see cref="ReplaceAssetAsync"/>).</summary>
+        Public Shared Async Function ReplaceBlockedReasonAsync(Optional cancellationToken As CancellationToken = Nothing) As Task(Of String)
+            If Not ReplaceIsUnsupported(Await GetVersionForReplaceAsync(cancellationToken).ConfigureAwait(False)) Then Return Nothing
+            Return ReplaceUnsupportedText()
+        End Function
+
+        Private Shared Function ReplaceUnsupportedText() As String
+            Return LocalizationService.T("Vorhandene Assets ersetzen geht erst ab Immich 2.2. Das Original ist unverändert. Um die Bearbeitung als neues Asset zu speichern, schalte in den Immich-Einstellungen das Aktualisieren vorhandener Assets aus.")
+        End Function
+
+        ''' <summary>Die Version des Servers. Sagt die gemerkte, dass er nicht ersetzen kann, wird neu gefragt:
+        ''' sie kann überholt sein, wenn der Server während der Sitzung aktualisiert wurde.</summary>
+        Private Shared Async Function GetVersionForReplaceAsync(cancellationToken As CancellationToken) As Task(Of (Major As Integer, Minor As Integer))
+            Dim version = Await GetServerVersionAsync(cancellationToken).ConfigureAwait(False)
+            If Not ReplaceIsUnsupported(version) Then Return version
+            ForgetServerVersion()
+            Return Await GetServerVersionAsync(cancellationToken).ConfigureAwait(False)
+        End Function
+
+        Private Shared Function ReplaceIsUnsupported(version As (Major As Integer, Minor As Integer)) As Boolean
+            Return version.Major = 1 OrElse (version.Major = 2 AndAlso version.Minor < 2)
+        End Function
+
         ''' <summary>Ersetzt das Original eines vorhandenen Assets durch eine lokale Datei und liefert die
         ''' Asset-ID des Ergebnisses (Nothing bei Fehler).
         '''
-        ''' Bis Immich v2 erledigt das ein Aufruf (PUT /assets/{id}/original), die Asset-ID bleibt. In v3
-        ''' ist dieser Endpunkt entfallen (was der Server bis v2 dabei verliert, holt
-        ''' <see cref="RestoreMetadataAfterReplaceAsync"/> zurück); der von Immich vorgesehene Weg ist: neu hochladen, die
-        ''' Verknüpfungen (Alben, Favorit, Stack, geteilte Links, Sidecar) per PUT /assets/copy übernehmen,
-        ''' Beschreibung/Bewertung/Stichwörter nachziehen und das alte Asset in den Papierkorb legen. Die
-        ''' Asset-ID ändert sich dabei zwangsläufig - Aufrufer müssen mit der zurückgegebenen ID
+        ''' Der von Immich vorgesehene Weg, ab 2.2: neu hochladen, die Verknüpfungen (Alben, Favorit, Stack,
+        ''' geteilte Links, Sidecar) per PUT /assets/copy übernehmen, Beschreibung/Bewertung/Stichwörter
+        ''' nachziehen und das alte Asset in den Papierkorb legen. Ältere Server werden vorher abgewiesen
+        ''' (<see cref="ReplaceBlockedReasonAsync"/>). Die Asset-ID ändert sich dabei zwangsläufig - Aufrufer müssen mit der zurückgegebenen ID
         ''' weiterarbeiten und dürfen die übergebene nicht weiterverwenden.</summary>
         Public Shared Async Function ReplaceAssetAsync(assetId As String, filePath As String, Optional cancellationToken As CancellationToken = Nothing) As Task(Of String)
             LastReplaceWarning = ""
+            LastReplaceError = ""
             If Not IsConfigured OrElse String.IsNullOrWhiteSpace(assetId) OrElse String.IsNullOrWhiteSpace(filePath) OrElse Not File.Exists(filePath) Then Return Nothing
 
             ' Den Serverzustand des Originals EINMAL holen: er liefert den Dateinamen für die
             ' Formatprüfung, das Aufnahmedatum für den Upload und danach Beschreibung/Bewertung/
             ' Stichwörter für das neue Asset.
             Dim source = Await GetAssetDetailRawAsync(assetId, cancellationToken).ConfigureAwait(False)
-            Dim sourceExtension = NormalisierteEndung(source?.OriginalFileName)
-            Dim targetExtension = NormalisierteEndung(filePath)
-            Dim formatStays = sourceExtension.Length = 0 OrElse sourceExtension = targetExtension
-
-            ' Unbekannte Version (0) wie eine alte behandeln: der Legacy-Aufruf beantwortet die Frage selbst
-            ' - auf einem v3-Server läuft er ins Leere und wir nehmen den Weg darunter.
-            ' NUR bei gleichem Format: dieser Weg ersetzt AN ORT UND STELLE, ohne Papierkorb. Ein RAW
-            ' damit gegen ein JPEG zu tauschen wäre unwiderruflich. Bei Formatwechsel fällt der
-            ' Aufruf deshalb durch auf den Weg darunter, der ein ZWEITES Asset anlegt.
-            Dim major = Await GetServerMajorVersionAsync(cancellationToken).ConfigureAwait(False)
-            If major < 3 AndAlso formatStays Then
-                ' Ohne den Serverzustand des Originals wären Beschreibung, Bewertung und Stichwörter nach dem
-                ' Ersetzen verloren (RestoreMetadataAfterReplaceAsync): dann gar nicht erst ersetzen.
-                If NeedsDeviceFields(major) AndAlso source Is Nothing Then Return Nothing
-                If Await ReplaceOriginalLegacyAsync(assetId, filePath, source?.FileCreatedAt, NeedsDeviceFields(major), cancellationToken).ConfigureAwait(False) Then
-                    Await RestoreMetadataAfterReplaceAsync(source, filePath, cancellationToken).ConfigureAwait(False)
-                    InvalidateAssetCaches(assetId)
-                    Await RefreshAssetDetailCacheAsync(assetId, "nach ReplaceAsset (bis v2)", cancellationToken).ConfigureAwait(False)
-                    Return assetId
-                End If
-                ' Der Weg darunter ist für Server, die den Aufruf nicht mehr kennen. Ein alter Server, der
-                ' ihn nur ablehnt, bekäme dort ein zweites Bild neben dem Original. Die gemerkte Version
-                ' kann überholt sein (Update während der Sitzung), deshalb wird neu gefragt.
-                If NeedsDeviceFields(major) Then
-                    ForgetServerVersion()
-                    major = Await GetServerMajorVersionAsync(cancellationToken).ConfigureAwait(False)
-                    If NeedsDeviceFields(major) Then Return Nothing
-                End If
+            ' EINE Abfrage für alles Weitere: käme die Antwort erst bei einer zweiten, ginge an einen alten
+            ' Server doch noch ein Upload hinaus.
+            Dim version = Await GetVersionForReplaceAsync(cancellationToken).ConfigureAwait(False)
+            If ReplaceIsUnsupported(version) Then
+                LastReplaceError = ReplaceUnsupportedText()
+                Return Nothing
             End If
+            ' Ohne den Serverzustand des Originals ist nicht bekannt, was mitkommen muss.
+            If source Is Nothing Then Return Nothing
 
-            ' Mit der Version von eben, nicht mit einer neuen Frage: war sie unbekannt, lehnt ein alter
-            ' Server auch diesen Upload ab, statt ein zweites Bild anzulegen.
-            Dim newAssetId = Await UploadFileAsync(filePath, source?.FileCreatedAt, NeedsDeviceFields(major), cancellationToken).ConfigureAwait(False)
+            ' Unbekannte Version (0.0): der Upload geht ohne die Gerätefelder hinaus. Ein Server vor 3.0
+            ' lehnt ihn dann ab, bevor er etwas anlegt; ab 3.0 gelingt das Ersetzen auch dann, wenn nur die
+            ' Frage nach der Version keine Antwort bekam.
+            Dim upload = Await UploadFileAsync(filePath, source.FileCreatedAt, NeedsDeviceFields(version.Major), cancellationToken).ConfigureAwait(False)
+            Dim newAssetId = upload.Id
+            If String.IsNullOrEmpty(newAssetId) AndAlso version.Major = 0 Then
+                LastReplaceError = LocalizationService.T("Die Version des Immich-Servers ließ sich nicht ermitteln. Das Original ist unverändert. Versuche es später noch einmal.")
+            End If
             If String.IsNullOrEmpty(newAssetId) Then Return Nothing
             ' Immich dedupliziert per Prüfsumme: ist die "neue" Datei byteweise die alte, kommt dieselbe
             ' ID zurück. Dann gibt es nichts zu kopieren und erst recht nichts zu löschen.
             If String.Equals(newAssetId, assetId, StringComparison.Ordinal) Then Return assetId
+            ' Liegt die Datei schon an einem ANDEREN Asset, womöglich im Papierkorb, ist nichts Neues
+            ' entstanden. Weiterzumachen hiesse, dessen Angaben zu überschreiben und das Original
+            ' wegzuwerfen; im schlimmsten Fall lägen danach beide im Papierkorb.
+            If upload.Duplicate Then
+                LastReplaceError = LocalizationService.T("Dieselbe Datei liegt schon als anderes Asset auf dem Server, vielleicht im Papierkorb. Das Original ist unverändert.")
+                DiagnosticLogService.LogAlways("Immich.ReplaceAsset", $"asset={assetId} nicht ersetzt, die Datei liegt schon an {newAssetId}")
+                Return Nothing
+            End If
 
             Dim leftOk = Await CopyAssetLinksAsync(assetId, newAssetId, cancellationToken).ConfigureAwait(False)
-            Dim metaOk = Await CopyAssetMetadataAsync(source, newAssetId, cancellationToken).ConfigureAwait(False)
+            ' Bis 2.3 kennt der Server keine gesperrten Felder: was die Extraktion im Hintergrund aus der
+            ' Datei liest, überschreibt das Nachgetragene. Dort deshalb erst warten, dann bestätigen lassen.
+            Dim settles = version.Major < 2 OrElse (version.Major = 2 AndAlso version.Minor < 4)
+            Dim metaOk = Await CopyAssetMetadataAsync(source, newAssetId, settles, cancellationToken).ConfigureAwait(False)
 
             ' Das Original verschwindet NUR, wenn der Ersatz wirklich vollstaendig ist. Vorher wurde
             ' hier bedingungslos geloescht - beide Kopierschritte liefern ein Ergebnis, das niemand
@@ -785,6 +815,7 @@ Namespace Services
             ' Immer in den Immich-Papierkorb (force=False), nie endgültig: das Original einer Bearbeitung
             ' unwiederbringlich zu löschen wäre eine Falle, die niemand erwartet.
             If Not Await DeleteAssetsAsync({assetId}, force:=False, cancellationToken:=cancellationToken).ConfigureAwait(False) Then
+                LastReplaceWarning = LocalizationService.T("Es ließ sich nicht in den Papierkorb legen. Prüfe die Rechte des API-Schlüssels.")
                 DiagnosticLogService.LogAlways("Immich.ReplaceAsset", $"Neues Asset {newAssetId} liegt, altes {assetId} ließ sich nicht löschen")
             End If
             Return newAssetId
@@ -802,8 +833,8 @@ Namespace Services
             If sourceExtension.Length > 0 AndAlso sourceExtension <> targetExtension Then
                 Return $"Format {sourceExtension} → {targetExtension}"
             End If
-            If Not leftOk Then Return "Alben/Stapel/Links nicht übernommen"
-            If Not metaOk Then Return "Beschreibung/Bewertung/Stichwörter nicht übernommen"
+            If Not leftOk Then Return LocalizationService.T("Alben, Stapel oder geteilte Links wurden nicht übernommen. Prüfe die Rechte des API-Schlüssels.")
+            If Not metaOk Then Return LocalizationService.T("Beschreibung, Bewertung oder Stichwörter sind am neuen Asset nicht bestätigt. Prüfe die Rechte des API-Schlüssels.")
             Return Nothing
         End Function
 
@@ -815,66 +846,8 @@ Namespace Services
             Return If(e = "jpeg", "jpg", e)
         End Function
 
-        ''' <summary>So lange wird nach dem Ersetzen auf die Extraktion des Servers gewartet.</summary>
-        Private Shared ReadOnly ReplaceExtractionTimeout As TimeSpan = TimeSpan.FromSeconds(15)
-
-        ''' <summary>Schreibt Beschreibung, Bewertung und Stichwörter nach dem Ersetzen an Ort und Stelle
-        ''' zurück. Immich 1 und 2 lösen dabei den XMP-Beileger vom Asset und lesen im Hintergrund alles neu
-        ''' aus der Datei; was nur am Server stand, ist danach fort. Geschrieben wird erst, wenn das durch
-        ''' ist, sonst überschreibt es den Nachtrag. Erkennbar ist es am Änderungsdatum in exifInfo: dort
-        ''' steht dann das der neuen Datei. Meldet der Server es nicht, gilt nach der Frist: trotzdem
-        ''' schreiben, denn der neue Beileger bleibt am Asset.</summary>
-        Private Shared Async Function RestoreMetadataAfterReplaceAsync(source As ImmichAssetDto, filePath As String, cancellationToken As CancellationToken) As Task
-            If source Is Nothing Then Return
-            If String.IsNullOrEmpty(source.ExifInfo?.Description) AndAlso Not If(source.ExifInfo?.Rating, 0) >= 1 AndAlso
-               If(source.Tags?.Count, 0) = 0 Then Return
-
-            Dim modified = File.GetLastWriteTimeUtc(filePath)
-            Dim started = System.Diagnostics.Stopwatch.StartNew()
-            Do While started.Elapsed < ReplaceExtractionTimeout
-                Dim current = Await GetAssetDetailRawAsync(source.Id, cancellationToken).ConfigureAwait(False)
-                Dim stamp As DateTimeOffset
-                If DateTimeOffset.TryParse(current?.ExifInfo?.ModifyDate, Globalization.CultureInfo.InvariantCulture,
-                                           Globalization.DateTimeStyles.AssumeUniversal, stamp) AndAlso
-                   Math.Abs((stamp.UtcDateTime - modified).TotalSeconds) < 1 Then Exit Do
-                Await Task.Delay(500, cancellationToken).ConfigureAwait(False)
-            Loop
-            Await CopyAssetMetadataAsync(source, source.Id, cancellationToken).ConfigureAwait(False)
-        End Function
-
-        ''' <summary>Der Ein-Aufruf-Weg bis Immich v2. False, wenn der Server den Endpunkt nicht (mehr) kennt
-        ''' oder nichts ersetzt hat.</summary>
-        Private Shared Async Function ReplaceOriginalLegacyAsync(assetId As String, filePath As String, fileCreatedAtIso As String,
-                                                                 withDeviceFields As Boolean, cancellationToken As CancellationToken) As Task(Of Boolean)
-            Try
-                Dim info = New FileInfo(filePath)
-                Dim answer = Await SendFileAsync(HttpMethod.Put, ApiUrl($"assets/{Uri.EscapeDataString(assetId)}/original"), filePath,
-                                                 If(String.IsNullOrWhiteSpace(fileCreatedAtIso),
-                                                    info.CreationTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
-                                                    fileCreatedAtIso),
-                                                 info.LastWriteTimeUtc.ToString("o", Globalization.CultureInfo.InvariantCulture),
-                                                 withDeviceFields, cancellationToken).ConfigureAwait(False)
-                If answer.Status >= 200 AndAlso answer.Status <= 299 Then
-                    ' Liegt dieselbe Datei schon an einem ANDEREN Asset, auch im Papierkorb, antwortet der
-                    ' Server mit 200 und "duplicate" und hat nichts ersetzt.
-                    Dim dto = JsonSerializer.Deserialize(Of ImmichUploadResponseDto)(answer.Body, JsonOptions)
-                    If Not String.Equals(dto?.Status, "duplicate", StringComparison.OrdinalIgnoreCase) OrElse
-                       String.Equals(dto.Id, assetId, StringComparison.Ordinal) Then Return True
-                    DiagnosticLogService.LogAlways("Immich.ReplaceAsset", $"asset={assetId} nicht ersetzt, die Datei liegt schon an {dto.Id}")
-                    Return False
-                End If
-                DiagnosticLogService.LogAlways("Immich.ReplaceAsset", $"HTTP {answer.Status} asset={assetId} {answer.Body.Substring(0, Math.Min(300, answer.Body.Length))}")
-                Return False
-            Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
-                Throw
-            Catch ex As Exception
-                DiagnosticLogService.LogException("Immich.ReplaceAsset", ex)
-                Return False
-            End Try
-        End Function
-
         ''' <summary>Überträgt Alben, Favorit, Stack, geteilte Links und Sidecar vom Quell- auf das
-        ''' Zielasset (PUT /assets/copy, ab Immich v3).</summary>
+        ''' Zielasset (PUT /assets/copy, ab Immich 2.2).</summary>
         Private Shared Async Function CopyAssetLinksAsync(sourceId As String, targetId As String, cancellationToken As CancellationToken) As Task(Of Boolean)
             Try
                 Dim client = GetClient()
@@ -895,11 +868,48 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Zieht Beschreibung, Bewertung und Stichwörter des Quellassets auf das Zielasset nach -
-        ''' PUT /assets/copy deckt die nicht ab. Bewusst der ROHE Serverzustand: liegen Bewertung und
+        ''' <summary>So lange darf das neue Asset brauchen, bis seine Angaben feststehen.</summary>
+        Private Shared ReadOnly ReplaceSettleTimeout As TimeSpan = TimeSpan.FromSeconds(15)
+
+        ''' <summary>Wartet, bis der Server die neue Datei ausgelesen hat: erst dann hat das Asset ein
+        ''' Aufnahmedatum in exifInfo. False nach Ablauf der Frist.</summary>
+        Private Shared Async Function WaitForExtractionAsync(assetId As String, cancellationToken As CancellationToken) As Task(Of Boolean)
+            Dim started = System.Diagnostics.Stopwatch.StartNew()
+            Do
+                Dim current = Await GetAssetDetailRawAsync(assetId, cancellationToken).ConfigureAwait(False)
+                If Not String.IsNullOrEmpty(current?.ExifInfo?.DateTimeOriginal) Then Return True
+                If started.Elapsed >= ReplaceSettleTimeout Then Return False
+                Await Task.Delay(500, cancellationToken).ConfigureAwait(False)
+            Loop
+        End Function
+
+        ''' <summary>Ob das neue Asset trägt, was <see cref="CopyAssetMetadataAsync"/> vom alten übernimmt.
+        ''' Ein Erfolgsstatus genügt dafür nicht: das Zuordnen eines Stichworts antwortet auch dann mit
+        ''' 200, wenn es am fehlenden Recht scheitert.</summary>
+        Private Shared Function CarriesMetadata(source As ImmichAssetDto, target As ImmichAssetDto) As Boolean
+            If target Is Nothing Then Return False
+            Dim plain = Function(text As String) If(text, "").Replace(vbCr, "").Trim()
+            Dim description = plain(source.ExifInfo?.Description)
+            If description.Length > 0 AndAlso Not String.Equals(description, plain(target.ExifInfo?.Description), StringComparison.Ordinal) Then Return False
+            Dim rating = CInt(Math.Round(If(source.ExifInfo?.Rating, 0.0)))
+            If rating >= 1 AndAlso rating <= 5 AndAlso CInt(Math.Round(If(target.ExifInfo?.Rating, 0.0))) <> rating Then Return False
+            If IsArchived(source) AndAlso Not IsArchived(target) Then Return False
+            Dim present = If(target.Tags, New List(Of ImmichTagDto)()).Where(Function(t) t IsNot Nothing).Select(Function(t) t.Id).ToHashSet(StringComparer.Ordinal)
+            Return If(source.Tags, New List(Of ImmichTagDto)()).All(Function(t) t Is Nothing OrElse String.IsNullOrEmpty(t.Id) OrElse present.Contains(t.Id))
+        End Function
+
+        Private Shared Function IsArchived(asset As ImmichAssetDto) As Boolean
+            Return String.Equals(asset?.Visibility, "archive", StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>Zieht Beschreibung, Bewertung, Stichwörter und Archiv-Zustand des Quellassets auf das
+        ''' Zielasset nach - PUT /assets/copy deckt die nicht ab. Bewusst der ROHE Serverzustand: liegen Bewertung und
         ''' Stichwörter (je nach Einstellung) im [FerrumPix]-Block der Beschreibung, kommen sie mit der
         ''' Beschreibung mit, ohne dass hier zwischen beiden Ablagearten unterschieden werden muss.</summary>
-        Private Shared Async Function CopyAssetMetadataAsync(raw As ImmichAssetDto, targetId As String, cancellationToken As CancellationToken) As Task(Of Boolean)
+        ''' <param name="settles">Der Server kann das Nachgetragene noch mit dem Inhalt der Datei überschreiben:
+        ''' vorher warten, nachher zweimal im Abstand einer Sekunde bestätigen und sonst neu schreiben.</param>
+        ''' <returns>True nur, wenn das neue Asset alles trägt.</returns>
+        Private Shared Async Function CopyAssetMetadataAsync(raw As ImmichAssetDto, targetId As String, settles As Boolean, cancellationToken As CancellationToken) As Task(Of Boolean)
             Try
                 If raw Is Nothing Then Return False
 
@@ -908,31 +918,48 @@ Namespace Services
                 If Not String.IsNullOrEmpty(description) Then fields.Add("""description"":" & JsonSerializer.Serialize(description))
                 Dim rating = If(raw.ExifInfo?.Rating.HasValue, CInt(Math.Round(raw.ExifInfo.Rating.Value)), 0)
                 If rating >= 1 AndAlso rating <= 5 Then fields.Add("""rating"":" & rating.ToString(Globalization.CultureInfo.InvariantCulture))
-                ' JEDEN Schreibstatus auswerten. Vorher liefen beide Aufrufe ins Leere und die
-                ' Funktion meldete danach Erfolg - ein 403 oder 500 blieb also unsichtbar, das neue
-                ' Asset stand ohne Beschreibung, Bewertung und Stichwoerter da, und weil "sauber
-                ' ersetzt" gemeldet war, wanderte das Original in den Papierkorb. Genau die
-                ' Angaben, die dann nur noch dort standen.
-                Dim alleAngekommen = True
-                If fields.Count > 0 Then
-                    If Not Await UpdateAssetAsync(targetId, "{" & String.Join(",", fields) & "}", cancellationToken).ConfigureAwait(False) Then
-                        alleAngekommen = False
-                    End If
+                If IsArchived(raw) Then fields.Add("""visibility"":""archive""")
+                Dim tagIds = If(raw.Tags, New List(Of ImmichTagDto)()).Where(Function(t) t IsNot Nothing AndAlso Not String.IsNullOrEmpty(t.Id)).
+                                                                       Select(Function(t) t.Id).ToList()
+
+                ' JEDEN Schreibstatus auswerten und das Ergebnis am Server nachlesen: gilt das neue Asset
+                ' faelschlich als vollstaendig, wandert das Original in den Papierkorb, und mit ihm die
+                ' Angaben, die nur noch dort stehen.
+                Dim complete = True
+                If fields.Count + tagIds.Count > 0 Then
+                    If settles AndAlso Not Await WaitForExtractionAsync(targetId, cancellationToken).ConfigureAwait(False) Then complete = False
+                    Dim started = System.Diagnostics.Stopwatch.StartNew()
+                    Dim write = True
+                    Dim confirmed = 0
+                    Do While complete AndAlso confirmed < If(settles, 2, 1)
+                        If write Then
+                            If fields.Count > 0 Then
+                                If Not Await UpdateAssetAsync(targetId, "{" & String.Join(",", fields) & "}", cancellationToken).ConfigureAwait(False) Then complete = False
+                            End If
+                            For Each tagId In tagIds
+                                If Not Await TagAssetsAsync(tagId, targetId, add:=True, cancellationToken:=cancellationToken).ConfigureAwait(False) Then complete = False
+                            Next
+                            If Not complete Then Exit Do
+                        End If
+                        If settles Then Await Task.Delay(1000, cancellationToken).ConfigureAwait(False)
+                        If CarriesMetadata(raw, Await GetAssetDetailRawAsync(targetId, cancellationToken).ConfigureAwait(False)) Then
+                            confirmed += 1
+                            write = False
+                        ElseIf settles AndAlso started.Elapsed < ReplaceSettleTimeout Then
+                            confirmed = 0
+                            write = True
+                        Else
+                            complete = False
+                        End If
+                    Loop
                 End If
 
-                For Each tag In If(raw.Tags, New List(Of ImmichTagDto)())
-                    If tag Is Nothing OrElse String.IsNullOrEmpty(tag.Id) Then Continue For
-                    If Not Await TagAssetsAsync(tag.Id, targetId, add:=True, cancellationToken:=cancellationToken).ConfigureAwait(False) Then
-                        alleAngekommen = False
-                    End If
-                Next
-
                 Await RefreshAssetDetailCacheAsync(targetId, $"nach CopyAssetMetadata von {raw.Id}", cancellationToken).ConfigureAwait(False)
-                If Not alleAngekommen Then
+                If Not complete Then
                     DiagnosticLogService.LogAlways("Immich.CopyAssetMetadata",
                         $"{raw.Id} → {targetId}: nicht alles uebernommen, das Original bleibt")
                 End If
-                Return alleAngekommen
+                Return complete
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
@@ -1068,7 +1095,7 @@ Namespace Services
             Return -1
         End Function
 
-        ' Die Version des Servers entscheidet, wie ein vorhandenes Asset ersetzt wird (ReplaceAssetAsync),
+        ' Die Version des Servers entscheidet, ob ein vorhandenes Asset ersetzt werden kann (ReplaceAssetAsync),
         ' welche Felder das Hochladen braucht (NeedsDeviceFields),
         ' wie gesucht und geblättert wird (SupportsCursorAsync) und wie ein Asset geändert wird
         ' (UpdateAssetAsync). Sie ändert sich nur bei einem Server-Update, daher je Server einmal abfragen.

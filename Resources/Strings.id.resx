@@ -16070,4 +16070,10 @@
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_27b37e2b" xml:space="preserve"><value>Perhatian: {0} membaca nama file sebagai bagian dari perintah. Karakter seperti &amp; atau ; di dalamnya dapat menjalankan hal lain. Sebaiknya masukkan program atau file skrip secara langsung.</value></data>
   <data name="Der_Immich_Server_hat_unvollst_ndig_geantwortet_076919b2" xml:space="preserve"><value>Server Immich mengirim jawaban yang tidak lengkap.</value></data>
   <data name="Achtung_0_liest_den_Dateinamen_als_Teil_eines_Be_828f6e5a" xml:space="preserve"><value>Perhatian: {0} membaca nama file sebagai bagian dari perintah. Karakter seperti &amp; atau ; di dalamnya dapat menjalankan hal lain. Sebaiknya letakkan opsi -File di depan skrip.</value></data>
+  <data name="Vorhandene_Assets_ersetzen_geht_erst_ab_Immich_2_23bedadc" xml:space="preserve"><value>Mengganti aset yang ada memerlukan Immich 2.2 atau yang lebih baru. Aslinya tidak berubah. Untuk menyimpan hasil edit sebagai aset baru, matikan "Perbarui aset yang ada" di pengaturan Immich.</value></data>
+  <data name="Die_Version_des_Immich_Servers_lie_sich_nicht_er_48196930" xml:space="preserve"><value>Versi server Immich tidak dapat ditentukan. Aslinya tidak berubah. Coba lagi nanti.</value></data>
+  <data name="Dieselbe_Datei_liegt_schon_als_anderes_Asset_auf_abb024c9" xml:space="preserve"><value>Berkas yang sama sudah ada di server sebagai aset lain, mungkin di tempat sampah. Aslinya tidak berubah.</value></data>
+  <data name="Es_lie_sich_nicht_in_den_Papierkorb_legen_Pr_fe__003349c1" xml:space="preserve"><value>Aset tidak dapat dipindahkan ke tempat sampah. Periksa izin kunci API.</value></data>
+  <data name="Alben_Stapel_oder_geteilte_Links_wurden_nicht_be_fd89ce02" xml:space="preserve"><value>Album, tumpukan, atau tautan berbagi tidak ikut dipindahkan. Periksa izin kunci API.</value></data>
+  <data name="Beschreibung_Bewertung_oder_Stichw_rter_sind_am__bed0e841" xml:space="preserve"><value>Deskripsi, peringkat, atau kata kunci tidak dapat dipastikan pada aset baru. Periksa izin kunci API.</value></data>
 </root>
