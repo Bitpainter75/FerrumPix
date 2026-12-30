@@ -84,6 +84,14 @@ Namespace Services
         Public Shared Function LongSideFirst(name As String) As String
             Dim normalized = Normalize(name)
             If normalized Is Nothing OrElse RatioOf(normalized) >= 1 Then Return normalized
+            Return Turned(normalized)
+        End Function
+
+        ''' <summary>Der Name mit vertauschten Seiten: aus "3:2" wird "2:3". Nothing bei allem, was kein
+        ''' Verhaeltnis ist.</summary>
+        Public Shared Function Turned(name As String) As String
+            Dim normalized = Normalize(name)
+            If normalized Is Nothing Then Return Nothing
             Dim parts = normalized.Split(":"c)
             Return parts(1) & ":" & parts(0)
         End Function

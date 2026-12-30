@@ -18197,6 +18197,7 @@ Namespace ViewModels
         End Property
 
         Private Sub RaiseDisplayImageGeometryProperties()
+            TurnCropAspectWithImage()
             Me.RaisePropertyChanged(NameOf(DisplayImageWidthPixels))
             Me.RaisePropertyChanged(NameOf(DisplayImageHeightPixels))
             Me.RaisePropertyChanged(NameOf(AnnotationDisplayFlipHorizontal))
@@ -28655,6 +28656,7 @@ Namespace ViewModels
                         Me.RaisePropertyChanged(NameOf(StraightenAutoCrop))
                         ' Der Rahmen hat die Drehung mitgemacht und geht mit ihr zurueck.
                         If ShowsFullImageWhileCropping Then SyncCropFrameToApplied()
+                        TurnCropAspectWithImage()
                         reverted = True
                         discarded.Add(LocalizationService.T("Drehen"))
                     End If
@@ -31606,7 +31608,8 @@ Namespace ViewModels
         ''' mittigen Rahmen, und der naechste Zug an einer Ecke verzog ihn wieder; nur mit SHIFT oder
         ''' STRG blieb das Verhaeltnis. Gemeldet als "ich kann es anklicken, aber es wirkt nicht"
         ''' (Nutzerbefund). Jetzt gilt das Verhaeltnis fuer jeden Zug, auch fuer einen neu
-        ''' aufgezogenen Rahmen, bis "Frei", das Zuruecksetzen oder ein anderes Bild es loest.
+        ''' aufgezogenen Rahmen, bis "Frei", das Zuruecksetzen oder ein anderes Bild es loest. Dreht
+        ''' sich das Bild, dreht es sich mit (<see cref="TurnCropAspectWithImage"/>).
         '''
         ''' "Original" heisst das Seitenverhaeltnis des angezeigten Bildes. Vorher hiess es "kein
         ''' Zuschnitt" und tat bei einem Bild ohne Rahmen scheinbar nichts; zurueck zum ganzen Bild
@@ -31617,6 +31620,8 @@ Namespace ViewModels
             End Get
         End Property
         Private _cropAspectPreset As String = ""
+        ''' Lag das Bild auf der Seite (90 oder 270 Grad), als das Verhaeltnis zuletzt gesetzt wurde?
+        Private _cropAspectOnSide As Boolean = False
 
         ''' Fuer die Hervorhebung des Knopfes "Frei".
         Public ReadOnly Property IsCropAspectFree As Boolean
@@ -31652,11 +31657,26 @@ Namespace ViewModels
 
         Private Sub SetCropAspectPreset(preset As String)
             Dim normalized = If(preset, "")
+            _cropAspectOnSide = AppliedRotationDegrees Mod 180 <> 0
             If String.Equals(_cropAspectPreset, normalized, StringComparison.Ordinal) Then Return
             _cropAspectPreset = normalized
             Me.RaisePropertyChanged(NameOf(CropAspectPreset))
             Me.RaisePropertyChanged(NameOf(CropAspectRatio))
             Me.RaisePropertyChanged(NameOf(IsCropAspectFree))
+        End Sub
+
+        ''' <summary>Das eingerastete Verhaeltnis dreht sich mit dem Bild: nach einer Vierteldrehung wird
+        ''' aus "3:2" "2:3". Verglichen wird mit der Lage, zu der es gewaehlt wurde; Rueckgaengig,
+        ''' Verwerfen und Zuruecksetzen stellen es dadurch von selbst wieder her. "Frei", "Original" und
+        ''' "1:1" bleiben, wie sie sind.
+        '''
+        ''' Hat ein eigenes Verhaeltnis gedreht noch keinen Knopf, kommt es zu den eigenen, wie ueber die
+        ''' Eingabe (<see cref="CropAspectRatios.Add"/>): sonst hielte eine Sperre, die nirgends zu sehen
+        ''' ist.</summary>
+        Private Sub TurnCropAspectWithImage()
+            If CropAspectRatios.Normalize(_cropAspectPreset) Is Nothing Then Return
+            If (AppliedRotationDegrees Mod 180 <> 0) = _cropAspectOnSide Then Return
+            SetCropAspectPreset(CropAspectRatios.Add(CropAspectRatios.Turned(_cropAspectPreset)))
         End Sub
 
         Private Sub ApplyCropPreset(preset As String)
@@ -31684,8 +31704,7 @@ Namespace ViewModels
                 Case "16:9"
                     ApplyCenteredAspectCrop(16.0 / 9.0)
                 ' Die Hochformate. Sie stehen einzeln da, weil die Vorgabe im ANGEZEIGTEN
-                ' Seitenverhaeltnis rechnet: aus "4:3" wird durch eine Vierteldrehung des Bildes
-                ' kein "3:4"-Ausschnitt.
+                ' Seitenverhaeltnis rechnet.
                 Case "3:4"
                     ApplyCenteredAspectCrop(3.0 / 4.0)
                 Case "2:3"
@@ -35494,6 +35513,7 @@ Namespace ViewModels
                 Case EditorTool.Transform
                     ResetCommittedCrop()
                     ResetCommittedTransform()
+                    TurnCropAspectWithImage()
                     SetCropValues(0, 0, 0, 0)
                     _appliedCropLeft = 0
                     _appliedCropTop = 0
@@ -35990,6 +36010,7 @@ Namespace ViewModels
             ' Die beiden Leinwand-Haken auf den GEMERKTEN Stand, nicht auf aus: sie sagen, WIE
             ' gedreht wird, und das ist eine Gewohnheit - siehe LoadStraightenCanvasPreference.
             LoadStraightenCanvasPreference()
+            TurnCropAspectWithImage()
             Me.RaisePropertyChanged(NameOf(StraightenDegrees))
             Me.RaisePropertyChanged(NameOf(StraightenExpandCanvas))
             Me.RaisePropertyChanged(NameOf(StraightenAutoCrop))

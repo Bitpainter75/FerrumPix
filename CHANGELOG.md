@@ -56,6 +56,9 @@
 - **Rotating and mirroring keep the crop on the same part of the picture.** In the editor, after a crop with straightening
   or with the crop tool open, the crop moved to another part. Mirroring a straightened picture no longer tilts it.
 
+- **A locked aspect ratio turns with the picture.** Rotate by 90 degrees in the editor with *3:2* selected for cropping, and
+  it becomes *2:3*. A ratio of your own turns too. Undo brings the previous one back.
+
 - **Loading an XMP file with a crop no longer crops twice.** With *Crop* switched on, the crop from the file now replaces
   the one the picture already has. Rotations and straightening of your own stay. The same goes for
   *Straighten & perspective*: loading a file again no longer applies the values twice. Loading both one after the other,
