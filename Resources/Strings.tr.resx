@@ -16041,4 +16041,7 @@
   <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Kayıtlı uygulama parolası {0} sunucusuna ait ve bu adrese gönderilmiyor. Lütfen bu sunucunun uygulama parolasını girin veya önceki adrese dönün.</value></data>
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>İstek iptal edildi: Oturum bilgileri başka bir sunucuya ait.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} kayıt istendiği gibi korunuyor.</value></data>
+  <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>Referans çekimin düzenlemesi okunamadı ve sonuçta yok: {0}.</value></data>
+  <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>{0} görüntünün sonucunda nesne kaldırma veya rötuş gibi kaydedilmiş adımlar eksik:</value></data>
+  <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>Projeleri (.fpx) düzenleyicide açın, bekleyen adımları uygulayın ve kaydedin. Ardından görüntüde yer alırlar.</value></data>
 </root>

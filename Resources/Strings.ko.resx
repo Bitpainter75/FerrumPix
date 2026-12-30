@@ -16041,4 +16041,7 @@
   <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>저장된 앱 비밀번호는 {0}에 속하며 이 주소로 전송되지 않습니다. 이 서버의 앱 비밀번호를 입력하거나 이전 주소로 되돌리세요.</value></data>
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>요청이 취소되었습니다. 로그인 정보가 다른 서버에 속합니다.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>선택한 대로 항목 {0}개를 유지합니다.</value></data>
+  <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>기준 사진의 편집 내용을 읽을 수 없어 결과에 빠졌습니다: {0}.</value></data>
+  <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>이미지 {0}개의 결과에 개체 제거나 리터칭 같은 저장된 단계가 빠져 있습니다:</value></data>
+  <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>프로젝트(.fpx)를 편집기에서 열고 대기 중인 단계를 적용한 뒤 저장하세요. 그러면 이미지에 반영됩니다.</value></data>
 </root>

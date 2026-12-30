@@ -67,6 +67,9 @@ Namespace Services
         Public Property Cancelled As Boolean
         Public Property Failure As PanoramaRunFailure = PanoramaRunFailure.None
         Public Property UnsupportedPaths As New List(Of String)()
+        ''' <summary>Die Bezugsaufnahme, wenn sich ihre Bearbeitung nicht lesen liess: das Ergebnis beginnt dann
+        ''' ohne sie. Sonst leer.</summary>
+        Public Property UnreadableReference As String = ""
         ''' <summary>Fertige Bilder: das Ergebnis ist ein TIFF, keine DNG.</summary>
         Public Property IsImageSeries As Boolean
         ''' <summary>Die geschriebene Datei, leer ohne.</summary>
@@ -233,7 +236,9 @@ Namespace Services
                 Return
             End If
             Dim referencePath = paths(If(chosen >= 0, chosen, PanoramaRenderService.ReferenceIndexOf(alignment)))
-            Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
+            ' Bei fertigen Bildern geht aus dem Rezept nichts ein (StartRecipeFor).
+            Dim recipe As ImageAdjustments = Nothing
+            If RawSidecarService.ReadRecipeBeside(referencePath, recipe) = RawSidecarService.SidecarReadResult.Unreadable AndAlso Not outcome.IsImageSeries Then outcome.UnreadableReference = referencePath
             Dim loadPlace As Func(Of Integer, LinearDngImage) = Nothing
             If loadImage IsNot Nothing Then loadPlace = Function(index) loadImage(paths(index))
             Dim rendered = PanoramaRenderService.Render(alignment, RenderOptionsFor(options.Rendering, recipe, chosen), Nothing, cancellation, loadPlace,

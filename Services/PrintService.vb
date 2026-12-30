@@ -23,7 +23,10 @@ Namespace Services
         ''' <see cref="UnreadableSources"/>. Die Vorschau zeigt sie immer.</summary>
         Public Property AllowUnreadableRecipes As Boolean = False
         ''' <summary>Nach dem Drucken: die Bilder, die deshalb fehlen.</summary>
-        Public ReadOnly Property UnreadableSources As New Concurrent.ConcurrentQueue(Of String)()
+        Public Property UnreadableSources As New Concurrent.ConcurrentQueue(Of String)()
+        ''' <summary>Danach: die Bilder, denen gespeicherte Schritte fehlen, weil sie ausfielen oder in einem
+        ''' Projekt noch offen sind.</summary>
+        Public Property IncompleteSources As New Concurrent.ConcurrentQueue(Of String)()
         ''' "A4" | "A3" | "A5" | "Letter" | "Legal"
         Public Property PageSize As String = "A4"
         Public Property Landscape As Boolean = False
@@ -56,6 +59,8 @@ Namespace Services
             Return FitMode
         End Function
 
+        ''' <summary>Eine Kopie fuer einen Auftrag. Die Listen fuer die Meldung danach teilt sie mit dem
+        ''' Vorbild: der Aufrufer liest sie dort.</summary>
         Public Function Clone() As PrintOptions
             Return New PrintOptions With {
                 .PageSize = PageSize,
@@ -66,7 +71,11 @@ Namespace Services
                 .ShowCaption = ShowCaption,
                 .Borderless = Borderless,
                 .Copies = Copies,
-                .BackgroundColor = BackgroundColor
+                .BackgroundColor = BackgroundColor,
+                .ApplyPendingBakedOperations = ApplyPendingBakedOperations,
+                .AllowUnreadableRecipes = AllowUnreadableRecipes,
+                .UnreadableSources = UnreadableSources,
+                .IncompleteSources = IncompleteSources
             }
         End Function
     End Class
@@ -391,7 +400,13 @@ Namespace Services
                             Dim applyPending = options.ApplyPendingBakedOperations
                             Dim refuses = lastDeveloped IsNot Nothing AndAlso Not options.AllowUnreadableRecipes
                             Dim develop As Func(Of SKBitmap) =
-                                Function() ImageProcessor.DecodeDevelopedForOutput(imagePath, True, applyPending, refuseUnreadable:=refuses)
+                                Function()
+                                    Dim outcome As New ImageProcessor.SaveOutcome()
+                                    Dim developed = ImageProcessor.DecodeDevelopedForOutput(imagePath, True, applyPending, refuseUnreadable:=refuses, outcome:=outcome)
+                                    ' Nur beim Drucken melden, nicht aus der Vorschau.
+                                    If lastDeveloped IsNot Nothing AndAlso developed IsNot Nothing AndAlso outcome.MissesSavedSteps Then options.IncompleteSources.Enqueue(imagePath)
+                                    Return developed
+                                End Function
                             Dim previewCopy As SKBitmap = Nothing
                             Try
                                 If lastDeveloped Is Nothing Then

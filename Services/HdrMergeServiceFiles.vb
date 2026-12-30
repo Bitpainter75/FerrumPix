@@ -112,6 +112,9 @@ Namespace Services
         Public Property DisplaySource As SkiaSharp.SKBitmap
         ''' <summary>Fruehere Ergebnisse als Pinselquelle, deren Datei fehlte oder nicht lesbar war (ein Fehler).</summary>
         Public Property UnreadableResultLayers As New List(Of String)()
+        ''' <summary>Die Bezugsaufnahme, wenn sich ihre Bearbeitung nicht lesen liess: das Ergebnis beginnt dann
+        ''' ohne sie. Sonst leer.</summary>
+        Public Property UnreadableReference As String = ""
     End Class
 
     ' Der Weg ueber Dateien: Vorpruefung, Zielname, Lauf samt Objektivkorrektur, Herkunftsfeld und
@@ -324,7 +327,8 @@ Namespace Services
                         $"geklemmt {result.ClampedSamples}, gescheitert {result.FailedAlignments}, {started.Elapsed.TotalSeconds:0.0} s")
                     Return outcome
                 End If
-                Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
+                Dim recipe As ImageAdjustments = Nothing
+                If RawSidecarService.ReadRecipeBeside(referencePath, recipe) = RawSidecarService.SidecarReadResult.Unreadable Then outcome.UnreadableReference = referencePath
                 ' Die Wahl im Rezept geht vor der Einstellung, wie im Editor (LensDataService.Filtere).
                 Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
                 If lens IsNot Nothing AndAlso (lens.HasVignetting OrElse lens.HasChromaticAberration OrElse lens.HasDistortion) Then

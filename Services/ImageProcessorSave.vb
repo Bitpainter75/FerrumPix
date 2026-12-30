@@ -1593,7 +1593,8 @@ Namespace Services
         ''' Entrauschen mit Modell und die vermerkten Vorgaenge nur mit
         ''' <paramref name="applyPendingBaked"/>, der Auftrag <paramref name="denoise"/> des Stapels
         ''' ueber denselben <see cref="ApplyPixelEdits"/>, und zwar vor Reglern, Ebenen und Texten. MIT Arbeitsbild
-        ''' steckt alles schon darin.
+        ''' steckt alles schon darin, ausser was der Editor dort als offen vermerkt hat (vertagt oder
+        ''' ausgefallen): das zieht nur er nach, hier gilt es als ausgefallen (SaveOutcome.EditsFailed).
         '''
         ''' Der Auftrag gilt nur bei einer RAW als Basis; bei jeder anderen meldet ihn der Speicherweg als
         ''' nicht erfuellt.</summary>
@@ -1628,6 +1629,7 @@ Namespace Services
                 Dim renderAdj = recipe
                 Dim baseBitmap As SKBitmap
                 If fromStage Then
+                    If HasPendingBakedOperations(recipe) Then outcome.EditsFailed = True
                     baseBitmap = DecodeForAdjustments(inputPath, recipe)
                     ' Das Arbeitsbild ist aus dem Basisbild entwickelt; kam das durch die RAW-Stufe,
                     ' traegt auch das Arbeitsbild deren Knie (ImageAdjustments.SourceFromRawStage).

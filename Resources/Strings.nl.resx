@@ -16037,4 +16037,7 @@
   <data name="Das_gespeicherte_App_Passwort_geh_rt_zu_0_und_wi_5629cb25" xml:space="preserve"><value>Het opgeslagen app-wachtwoord hoort bij {0} en wordt niet naar dit adres verzonden. Vul het app-wachtwoord voor deze server in of ga terug naar het vorige adres.</value></data>
   <data name="Abruf_abgebrochen_Die_Zugangsdaten_geh_ren_zu_ei_2f19a473" xml:space="preserve"><value>Verzoek afgebroken: de inloggegevens horen bij een andere server.</value></data>
   <data name="0_Eintr_ge_bleiben_wie_gew_nscht_stehen_e473a657" xml:space="preserve"><value>{0} items blijven zoals gewenst staan.</value></data>
+  <data name="Die_Bearbeitung_der_Bezugsaufnahme_lie_sich_nich_2dc7cc3a" xml:space="preserve"><value>De bewerking van de referentieopname kon niet worden gelezen en ontbreekt in het resultaat: {0}.</value></data>
+  <data name="Bei_0_Bild_ern_fehlen_im_Ergebnis_gespeicherte_S_e6c5965e" xml:space="preserve"><value>Opgeslagen stappen zoals objectverwijdering of retouche ontbreken in het resultaat voor {0} afbeelding(en):</value></data>
+  <data name="Projekte_fpx_im_Editor_ffnen_die_offenen_Schritt_45676b68" xml:space="preserve"><value>Open projecten (.fpx) in de editor, pas de openstaande stappen toe en sla op. Daarna staan ze in de afbeelding.</value></data>
 </root>

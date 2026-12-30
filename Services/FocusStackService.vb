@@ -147,6 +147,9 @@ Namespace Services
         Public Property SkippedResultLayers As New List(Of String)()
         ''' <summary>Fruehere Ergebnisse als Pinselquelle, deren Datei fehlte oder nicht lesbar war (ein Fehler).</summary>
         Public Property UnreadableResultLayers As New List(Of String)()
+        ''' <summary>Die Bezugsaufnahme, wenn sich ihre Bearbeitung nicht lesen liess: das Ergebnis beginnt dann
+        ''' ohne sie. Sonst leer.</summary>
+        Public Property UnreadableReference As String = ""
     End Class
 
     ''' <summary>
@@ -1860,7 +1863,8 @@ Namespace Services
                         $"gemeinsam {result.CommonAreaFraction * 100:0.0} %, gescheitert {result.FailedAlignments}, {If(result.ComputedOnCard, "Karte", "Prozessor")}, {started.Elapsed.TotalSeconds:0.0} s")
                     Return outcome
                 End If
-                Dim recipe = If(RawSidecarService.HasRecipeBeside(referencePath), RawSidecarService.TryRead(referencePath), Nothing)
+                Dim recipe As ImageAdjustments = Nothing
+                If RawSidecarService.ReadRecipeBeside(referencePath, recipe) = RawSidecarService.SidecarReadResult.Unreadable Then outcome.UnreadableReference = referencePath
                 Dim correcting = MergeRunTrace.Section("Objektivkorrektur")
                 ' Die Wahl im Rezept geht vor der Einstellung, wie im Editor (LensDataService.Filtere).
                 Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
