@@ -246,6 +246,9 @@
   no access to, or on a drive mounted in an unusual place that is not connected, were removed as if the pictures had been
   deleted. FerrumPix now asks first. It also asks about a folder that is completely empty.
 
+- **Number fields accept a point and a comma.** Depending on your regional settings, typing 0.5 or 0,5 became 5. Both now
+  mean one half everywhere. In fields for large values such as picture sizes, 1.250 and 1,250 still mean 1250.
+
 - **Thumbnails recover after a short read error.** A drive that was briefly unavailable no longer leaves an edited picture
   with an unedited thumbnail or without its edited mark.
 
