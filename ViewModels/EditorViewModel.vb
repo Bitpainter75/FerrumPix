@@ -323,6 +323,9 @@ Namespace ViewModels
         ''' Fassung der Raender zur Transparenz der Sitzung (ImageAdjustments.TransparentEdgeModel), nach
         ''' derselben Regel; ins Rezept nur mit einem Regler, an dem sie haengt.
         Private _transparentEdgeModel As Integer = ImageAdjustments.CurrentTransparentEdgeModel
+        ''' Die Fassung des BILDES, solange die Regler ein Objekt bedienen; _transparentEdgeModel ist dann
+        ''' die des Objekts. Geparkt wie _imagePixelAdjustments.
+        Private _imageTransparentEdgeModel As Integer = ImageAdjustments.CurrentTransparentEdgeModel
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -29740,12 +29743,16 @@ Namespace ViewModels
             If loadedMixer.HasValue Then _mixerVersion = loadedMixer.Value
             ' Ebenso die Fassung der Raender zur Transparenz.
             Dim loadedTransparentEdge = ImageAdjustments.TransparentEdgeModelOfImage(adj)
-            ' Kommen gerade die Werte eines Objekts in die Regler, gilt dessen Fassung.
-            If _objectAdjustSwapInProgress AndAlso IsObjectAdjustModeActive() Then
-                Dim ofObject = ImageAdjustments.TransparentEdgeModelOfObject(adj)
-                If ofObject.HasValue Then loadedTransparentEdge = ofObject
+            If IsObjectAdjustModeActive() AndAlso Not _objectAdjustSwapInProgress Then
+                ' Rueckgaengig, waehrend die Regler ein Objekt bedienen: der Stand traegt die Werte des
+                ' Bildes, dessen Fassung liegt geparkt. Die des Objekts kommt unten mit seinen Werten.
+                If loadedTransparentEdge.HasValue Then _imageTransparentEdgeModel = loadedTransparentEdge.Value
+            Else
+                ' Kommen gerade die Werte eines Objekts in die Regler, gilt nur dessen Fassung, nicht die
+                ' von Maskenebenen des Bildes.
+                If IsObjectAdjustModeActive() Then loadedTransparentEdge = ImageAdjustments.TransparentEdgeModelOfObject(adj)
+                If loadedTransparentEdge.HasValue Then _transparentEdgeModel = loadedTransparentEdge.Value
             End If
-            If loadedTransparentEdge.HasValue Then _transparentEdgeModel = loadedTransparentEdge.Value
             _shadowsLevel = adj.ShadowsLevel
             _midtones = adj.MidtonesStops()
             _whites = adj.Whites
@@ -30199,6 +30206,7 @@ Namespace ViewModels
                         ' Im wiederhergestellten Stand gibt es das Objekt nicht mehr - Regler bedienen wieder
                         ' das Bild (dessen Werte stehen bereits in den Feldern).
                         _imagePixelAdjustments = Nothing
+                        _transparentEdgeModel = _imageTransparentEdgeModel
                         _objectAdjustIndex = -1
                         _objectAdjustTargets.Clear()
                     Else
@@ -34161,6 +34169,7 @@ Namespace ViewModels
                 Dim restored = BuildAdjustmentsFromFields()
                 restored.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
                 _imagePixelAdjustments = Nothing
+                _transparentEdgeModel = _imageTransparentEdgeModel
                 _objectAdjustIndex = -1
                 _objectAdjustTargets.Clear()
                 ApplyAdjustmentsKeepingSelection(restored, keepIndex)
@@ -34428,6 +34437,7 @@ Namespace ViewModels
                     Dim restored = BuildAdjustmentsFromFields()
                     restored.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
                     _imagePixelAdjustments = Nothing
+                    _transparentEdgeModel = _imageTransparentEdgeModel
                     _objectAdjustIndex = -1
                     ' Die gemerkte Zielmenge gehörte zum eben abgeschlossenen Anker und ist damit
                     ' verbraucht.
@@ -34443,6 +34453,10 @@ Namespace ViewModels
                 If shouldBeActive AndAlso targetIndex < _annotations.Count Then
                     ' Bildwerte parken, Objektwerte in die Regler.
                     _imagePixelAdjustments = BuildAdjustmentsFromFields().ExtractPixelAdjustments()
+                    ' Ein Objekt ohne wirksame Fassung der Raender beginnt mit der aktuellen; traegt es
+                    ' eine, setzt das Laden seiner Werte sie gleich darauf.
+                    _imageTransparentEdgeModel = _transparentEdgeModel
+                    _transparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
                     _objectAdjustIndex = targetIndex
                     _objectAdjustTargets.Clear()
                     Dim target = BuildAdjustmentsFromFields()
