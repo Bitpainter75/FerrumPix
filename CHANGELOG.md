@@ -164,6 +164,9 @@
 - **CTRL+Z while painting a mask for HDR or a focus stack.** Pressing it in the middle of a stroke could leave a stroke that
   could no longer be undone. As in the editor, it now takes back the step before, and the stroke goes on.
 
+- **RAW files next to a JPEG with damaged edits can be downloaded.** On the mobile page and in shares, the RAW file
+  was left out of the download if the edits of the JPEG of the same name could not be read.
+
 - **Noise reduction always works in batch functions.** With *Develop unedited RAWs in batch runs* turned off, exporting,
   converting or applying adjustments to unedited RAW files ignored the requested noise reduction without a word. These
   files are now developed whenever you ask for noise reduction, or when a preset brings a camera profile for the camera. A
