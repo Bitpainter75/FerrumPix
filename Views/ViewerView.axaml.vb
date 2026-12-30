@@ -65,6 +65,7 @@ Namespace Views
             ' Im Tunnel: ein Knopf der Leiste mit Fokus naehme ENTER sonst als Klick auf sich.
             Me.AddHandler(InputElement.KeyDownEvent, AddressOf OnCropKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel)
             ContextMenuAttachment.Attach(Me.FindControl(Of Grid)("ViewerRootGrid"), AddressOf OnContextRequested)
+            EnableFileDrop()
             AddHandler Loaded, Sub(s, e)
                                    Me.AddHandler(InputElement.PointerWheelChangedEvent, AddressOf OnPointerWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel)
                                    Me.AddHandler(InputElement.PointerMovedEvent, AddressOf OnGlobalPointerActivity, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo:=True)

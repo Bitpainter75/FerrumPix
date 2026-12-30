@@ -22,6 +22,9 @@
   sidecar file or catalog, it now includes the crop and its angle, also for photos that were only cropped there. Edits
   you already have in FerrumPix stay as they are.
 
+- **Drop a file on the viewer to open it.** Drag a picture, RAW file or video from your file manager onto the viewer, and
+  FerrumPix shows it and switches to its folder. Nothing is copied or moved.
+
 ### Fixes
 
 - **Previews and HDR data inside a JPEG stay easy to find for other programs.** After a rating, keywords, a title or a

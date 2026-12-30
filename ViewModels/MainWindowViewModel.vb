@@ -1085,27 +1085,44 @@ Namespace ViewModels
         End Sub
 
         Public Async Sub OpenImageInViewer(imagePath As String, Optional allPaths As System.Collections.Generic.List(Of String) = Nothing, Optional bypassEditorPrompt As Boolean = False, Optional cacheScopeId As String = Nothing, Optional cacheScopeName As String = Nothing)
+            Await OpenImageInViewerAsync(imagePath, allPaths, bypassEditorPrompt, cacheScopeId, cacheScopeName)
+        End Sub
+
+        ''' <summary>Oeffnet ein Bild im Betrachter, mit den Rueckfragen davor. False, wenn es dabei blieb,
+        ''' wo man war. <paramref name="deferFolderContext"/> wie bei ViewerViewModel.OpenImage: das Bild
+        ''' zuerst, Nachbarn und Filmstreifen danach.</summary>
+        Private Async Function OpenImageInViewerAsync(imagePath As String, Optional allPaths As System.Collections.Generic.List(Of String) = Nothing, Optional bypassEditorPrompt As Boolean = False, Optional cacheScopeId As String = Nothing, Optional cacheScopeName As String = Nothing, Optional deferFolderContext As Boolean = False) As Task(Of Boolean)
             Try
                 ' Der letzte Riegel fuer jeden Weg in den Betrachter: auf einem nicht erreichbaren
                 ' Laufwerk gibt es nichts zu laden (Galerie offline, siehe OfflineVolumes), in einem
                 ' Ordner, den es nicht mehr gibt, ebenso wenig (FolderListing).
-                If RefuseCatalogOnlyPath(imagePath) Then Return
+                If RefuseCatalogOnlyPath(imagePath) Then Return False
                 Await WaitForViewerCropAsync()
                 If CurrentMode = AppMode.Editor AndAlso Not bypassEditorPrompt Then
-                    If Not Await ConfirmEditorLeaveAsync("den Viewer öffnest") Then Return
+                    If Not Await ConfirmEditorLeaveAsync("den Viewer öffnest") Then Return False
                 End If
+                ' Auch dasselbe Bild noch einmal: das Oeffnen setzt seine Drehung zurueck.
                 If CurrentMode = AppMode.Viewer AndAlso
                    Viewer IsNot Nothing AndAlso
-                   Not String.Equals(Viewer.CurrentImagePath, imagePath, PathIdentity.Comparison) Then
-                    If Not Await ConfirmViewerLeaveAsync("ein anderes Bild öffnest") Then Return
+                   (Viewer.HasPendingRotationQuestion OrElse
+                    Not String.Equals(Viewer.CurrentImagePath, imagePath, PathIdentity.Comparison)) Then
+                    If Not Await ConfirmViewerLeaveAsync("ein anderes Bild öffnest") Then Return False
                 End If
-                Viewer.OpenImage(imagePath, allPaths, cacheScopeId, cacheScopeName)
-                CurrentMode = AppMode.Viewer
+                ShowInViewer(imagePath, allPaths, cacheScopeId, cacheScopeName, deferFolderContext)
+                Return True
             Catch ex As Exception
-                ' Absicherung: eine Ausnahme in einem Async Sub landet sonst beim Dispatcher
-                ' und beendet den Prozess.
+                ' Absicherung: der Aufrufer OpenImageInViewer ist ein Async Sub, eine Ausnahme landete
+                ' dort beim Dispatcher und beendete den Prozess.
                 DiagnosticLogService.LogException("MainWindowViewModel.OpenImageInViewer", ex)
+                Return False
             End Try
+        End Function
+
+        ''' <summary>Das Bild in den Betrachter und den Betrachter nach vorn, ohne Rueckfragen. Beim Start
+        ''' mit einer Datei und hinter <see cref="OpenImageInViewerAsync"/>.</summary>
+        Private Sub ShowInViewer(imagePath As String, Optional allPaths As System.Collections.Generic.List(Of String) = Nothing, Optional cacheScopeId As String = Nothing, Optional cacheScopeName As String = Nothing, Optional deferFolderContext As Boolean = False)
+            Viewer.OpenImage(imagePath, allPaths, cacheScopeId, cacheScopeName, deferFolderContext)
+            CurrentMode = AppMode.Viewer
         End Sub
 
         ''' <summary>Der letzte Riegel vor Betrachter und Editor: liegt die Datei auf einem nicht
@@ -1575,20 +1592,17 @@ Namespace ViewModels
                 Case "Editor"
                     ' SVG und die Bilder aus Malprogrammen oeffnet der Editor nicht.
                     If EditorViewModel.IsViewOnlyDocument(imagePath) Then
-                        Viewer.OpenImage(imagePath, deferFolderContext:=True)
-                        CurrentMode = AppMode.Viewer
+                        ShowInViewer(imagePath, deferFolderContext:=True)
                     Else
                         Editor.OpenImage(imagePath, deferFolderContext:=True)
                         CurrentMode = AppMode.Editor
                     End If
                 Case "Fullscreen"
                     _previousModeBeforeFullscreen = AppMode.Viewer
-                    Viewer.OpenImage(imagePath, deferFolderContext:=True)
-                    CurrentMode = AppMode.Viewer
+                    ShowInViewer(imagePath, deferFolderContext:=True)
                     IsFullscreen = True
                 Case Else
-                    Viewer.OpenImage(imagePath, deferFolderContext:=True)
-                    CurrentMode = AppMode.Viewer
+                    ShowInViewer(imagePath, deferFolderContext:=True)
             End Select
         End Sub
 

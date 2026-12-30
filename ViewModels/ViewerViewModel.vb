@@ -3949,6 +3949,8 @@ Namespace ViewModels
             RaiseShownFileState()
 
             CurrentIndex = _currentIndex
+            ' Von aussen geoeffnet, waehrend eine Diashow laeuft: auch dieses Bild steht die volle Pause.
+            RestartSlideshowCountdown()
         End Sub
 
         ''' <summary>Die Kachel des aktuellen Bildes im Filmstreifen neu holen, ohne das Bild selbst
@@ -5967,16 +5969,23 @@ Namespace ViewModels
             Await TryCommitNavigateAsync(idx)
         End Function
 
+        ''' <summary>Bleibt der Betrachter gerade bei seinem Bild? So im Vollbild ueber ungespeicherten
+        ''' Aenderungen des Editors und solange der Zuschneiderahmen steht. Der Grund steht dann in der
+        ''' Fusszeile. Gilt fuers Blaettern und fuer eine Datei von aussen.</summary>
+        Friend Function RefusesOtherImage() As Boolean
+            If _mainVm?.IsFullscreenNavigationLocked Then
+                StatusInfo = LocalizationService.T("Bildwechsel ist bei ungespeicherten Änderungen im Vollbild nicht möglich")
+                Return True
+            End If
+            Return RefusesWhileCropping()
+        End Function
+
         ''' <summary>Wechselt zu <paramref name="idx"/>; False, wenn nicht gewechselt wurde (gesperrt im
         ''' Vollbild bei ungespeicherten Aenderungen, oder die Rueckfrage zu einer Drehung abgebrochen).
         ''' Wer daneben eigenen Zustand fuehrt (der Weg einer gemischten Diashow), aendert ihn erst
         ''' nach einem True.</summary>
         Private Async Function TryCommitNavigateAsync(idx As Integer) As Task(Of Boolean)
-            If _mainVm?.IsFullscreenNavigationLocked Then
-                StatusInfo = LocalizationService.T("Bildwechsel ist bei ungespeicherten Änderungen im Vollbild nicht möglich")
-                Return False
-            End If
-            If RefusesWhileCropping() Then Return False
+            If RefusesOtherImage() Then Return False
             If Not Await ConfirmPendingRotationAsync("zu einem anderen Bild wechselst") Then Return False
             LoadPathAt(idx)
             RestartSlideshowCountdown()
