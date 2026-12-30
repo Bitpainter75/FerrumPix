@@ -51,26 +51,29 @@ Namespace Services
             End If
         End Sub
 
-        ''' <summary>Der EXIF-Block (nackte TIFF-Bytes) ohne Koordinate und Copyright, soweit sie
-        ''' genannt sind; Kamera, Zeit und alles andere bleiben.
+        ''' <summary>Der EXIF-Block (nackte TIFF-Bytes) ohne Koordinate, Copyright und
+        ''' Stichwoerter (XPKeywords), soweit sie genannt sind; Kamera, Zeit und alles andere bleiben.
         '''
-        ''' LIEBER KEIN BLOCK ALS EINER MIT DER ABGEWAEHLTEN ANGABE: die beiden Entferner melden
+        ''' LIEBER KEIN BLOCK ALS EINER MIT DER ABGEWAEHLTEN ANGABE: die Entferner melden
         ''' "stand nicht drin" und "Block nicht lesbar" gleich. Deshalb wird das Ergebnis gelesen;
         ''' steht die Angabe noch darin oder laesst es sich nicht lesen, faellt der Block weg
         ''' (Nothing), und das Protokoll haelt es fest.</summary>
         Private Shared Function WithoutExifFields(tiff As Byte(), removal As MetadataRemovalFields) As Byte()
             Dim removePlace = (removal And MetadataRemovalFields.Place) <> 0
             Dim removeCopyright = (removal And MetadataRemovalFields.Copyright) <> 0
-            If tiff Is Nothing OrElse tiff.Length = 0 OrElse Not (removePlace OrElse removeCopyright) Then Return tiff
+            Dim removeKeywords = (removal And MetadataRemovalFields.Keywords) <> 0
+            If tiff Is Nothing OrElse tiff.Length = 0 OrElse Not (removePlace OrElse removeCopyright OrElse removeKeywords) Then Return tiff
             Try
                 Dim result = tiff
                 If removePlace Then result = If(GeotagService.RemoveGpsFromTiff(result), result)
                 If removeCopyright Then result = If(CopyrightService.SetCopyrightInTiff(result, ""), result)
+                If removeKeywords Then result = If(CopyrightService.RemoveKeywordsFromTiff(result), result)
                 Dim directories = New ExifReader().Extract(New MetadataExtractor.IO.ByteArrayReader(result), 0)
                 Dim placeLeft = removePlace AndAlso directories.OfType(Of GpsDirectory)().Any(Function(d) d.GetGeoLocation() IsNot Nothing)
                 Dim copyrightLeft = removeCopyright AndAlso directories.OfType(Of ExifIfd0Directory)().
                     Any(Function(d) Not String.IsNullOrWhiteSpace(d.GetDescription(ExifDirectoryBase.TagCopyright)))
-                If Not placeLeft AndAlso Not copyrightLeft Then Return result
+                Dim keywordsLeft = removeKeywords AndAlso CopyrightService.HasKeywords(directories)
+                If Not placeLeft AndAlso Not copyrightLeft AndAlso Not keywordsLeft Then Return result
                 DiagnosticLogService.LogAlways("Save.RemoveMetadata", "EXIF-Block weggelassen: abgewaehlte Angabe laesst sich nicht entfernen")
             Catch ex As Exception
                 DiagnosticLogService.LogException("Save.RemoveMetadata.Exif", ex)
@@ -96,7 +99,8 @@ Namespace Services
         ''' EXIF und XMP werden bereinigt. Die einfachen Textbloecke kennen nur ein Schluesselwort und
         ''' einen Wert, sie gehen ganz. Ein "Raw profile" ist ein ganzes EXIF, IPTC oder XMP als
         ''' Hexadezimaltext, wie aeltere Programme es ablegen; es wird nicht zerlegt, sondern
-        ''' weggelassen, sobald etwas abgewaehlt ist, das darin stehen kann.</summary>
+        ''' weggelassen, sobald etwas abgewaehlt ist, das darin stehen kann. Nur fuer die Stichwoerter
+        ''' im EXIF wird es bereinigt, sonst ginge ihretwegen die Kamera verloren.</summary>
         Private Shared Function WithoutFieldsInPngChunk(chunk As Byte(), removal As MetadataRemovalFields) As Byte()
             If chunk Is Nothing OrElse chunk.Length < 12 Then Return chunk
             Dim chunkType = Text.Encoding.ASCII.GetString(chunk, 4, 4)
@@ -136,7 +140,13 @@ Namespace Services
                     carries = MetadataRemovalFields.Copyright
                 Case "title", "author", "description"
                     carries = MetadataRemovalFields.Description
+                Case "keywords", "exif:winxp-keywords"
+                    carries = MetadataRemovalFields.Keywords
                 Case "raw profile type exif"
+                    If (removal And MetadataRemovalFields.Keywords) <> 0 AndAlso
+                       (removal And (MetadataRemovalFields.Place Or MetadataRemovalFields.Copyright)) = 0 Then
+                        Return WithoutKeywordsInRawExif(chunk, chunkType, keywordEnd - 8, keyword)
+                    End If
                     carries = MetadataRemovalFields.Place Or MetadataRemovalFields.Copyright
                 Case "raw profile type app1", "raw profile type xmp", "raw profile type iptc", "raw profile type 8bim"
                     carries = removal
@@ -144,6 +154,20 @@ Namespace Services
                     carries = MetadataRemovalFields.None
             End Select
             Return If((carries And removal) <> 0, Nothing, chunk)
+        End Function
+
+        ''' <summary>Das "Raw profile" mit EXIF ohne die Stichwoerter; Nothing, wenn es sich nicht
+        ''' zerlegen laesst.</summary>
+        Private Shared Function WithoutKeywordsInRawExif(chunk As Byte(), chunkType As String, keywordEnd As Integer, keyword As String) As Byte()
+            Try
+                Return If(CleanedRawProfile(chunkType, chunk.Skip(8).Take(chunk.Length - 12).ToArray(), keywordEnd, keyword.Trim(),
+                                            MetadataRemovalFields.Keywords,
+                                            Function(descriptions) CatalogMetadataService.RemoveFromXmp(descriptions, MetadataRemovalFields.Keywords),
+                                            Nothing), chunk)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Save.RemoveMetadata.RawExif", ex)
+                Return Nothing
+            End Try
         End Function
 
     End Class

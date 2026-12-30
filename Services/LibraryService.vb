@@ -435,6 +435,7 @@ Namespace Services
                 EnsureAiTagTables(conn)
                 EnsureKeywordTreeTable(conn)
                 EnsureXmpMarkSyncTable(conn)
+                EnsureSeenMountTable(conn)
                 If Not PathIdentity.IgnoresCase Then Return
                 Using cmd = conn.CreateCommand()
                     cmd.CommandText = "PRAGMA user_version"
@@ -464,6 +465,50 @@ Namespace Services
                 cmd.ExecuteNonQuery()
             End Using
         End Sub
+
+        ''' <summary>Die Orte, an denen schon einmal ein Datentraeger eingehaengt war (nur Linux). Ein
+        ''' Laufwerk unter <c>~/nas</c> oder <c>/srv/fotos</c>, das nicht in fstab steht, ist
+        ''' ausgehaengt sonst nicht von geloeschten Dateien zu unterscheiden.</summary>
+        Private Shared Sub EnsureSeenMountTable(conn As SqliteConnection)
+            Using cmd = conn.CreateCommand()
+                cmd.CommandText = "CREATE TABLE IF NOT EXISTS SeenMount (Root TEXT PRIMARY KEY)"
+                cmd.ExecuteNonQuery()
+            End Using
+        End Sub
+
+        ''' <summary>Merkt sich die gerade eingehaengten Datentraeger.</summary>
+        Friend Sub RememberMounts(volumes As VolumePresence)
+            If volumes Is Nothing OrElse volumes.StorageMounts.Count = 0 Then Return
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Dim known = New HashSet(Of String)(ReadSeenMounts(conn), StringComparer.Ordinal)
+                    For Each mountPoint In volumes.StorageMounts
+                        If Not known.Add(mountPoint) Then Continue For
+                        Using cmd = conn.CreateCommand()
+                            cmd.CommandText = "INSERT OR IGNORE INTO SeenMount(Root) VALUES($r)"
+                            cmd.Parameters.AddWithValue("$r", mountPoint)
+                            cmd.ExecuteNonQuery()
+                        End Using
+                    Next
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Library.RememberMounts", ex)
+            End Try
+        End Sub
+
+        Private Shared Function ReadSeenMounts(conn As SqliteConnection) As List(Of String)
+            Dim result As New List(Of String)()
+            Using cmd = conn.CreateCommand()
+                cmd.CommandText = "SELECT Root FROM SeenMount"
+                Using reader = cmd.ExecuteReader()
+                    While reader.Read()
+                        result.Add(reader.GetString(0))
+                    End While
+                End Using
+            End Using
+            Return result
+        End Function
 
         ''' <summary>Die beiden Tabellen fuer Personen. Eigene Tabellen statt Spalten in ImageMeta:
         ''' ein Bild kann mehrere Gesichter tragen, und eine Person steht in vielen Bildern - das
@@ -1617,6 +1662,8 @@ Namespace Services
 
         Public Sub SetTags(filePath As String, tags As IEnumerable(Of String), Optional syncToXmp As Boolean = False)
             If Not IsCatalogWritable(filePath) Then Return
+            ' Welche Woerter der Anwender hier wegnimmt, ist nur vor dem Schreiben noch zu sehen.
+            Dim former = If(syncToXmp, GetTags(filePath), New List(Of String)())
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using cmd = conn.CreateCommand()
@@ -1631,7 +1678,7 @@ Namespace Services
 
             SyncCatalogToFpxmp(filePath)
             If syncToXmp Then
-                SyncCatalogToXmpSidecar(filePath)
+                SyncCatalogToXmpSidecar(filePath, former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList())
                 KeywordFileWriter.Queue(filePath)
             End If
         End Sub
@@ -1807,7 +1854,9 @@ Namespace Services
         ''' bei <c>CreateXmpSidecarIfMissing</c> eine neue Datei an. .fpxmp bleibt die primäre Quelle.
         ''' Wird ausschließlich aus BEWUSSTEN Katalog-Änderungen aufgerufen (nicht aus Kopier-/Importwegen),
         ''' damit XMP nicht als Nebenwirkung entsteht.</summary>
-        Private Sub SyncCatalogToXmpSidecar(filePath As String)
+        ''' <param name="removedKeywords">Eben entfernte Stichwoerter: sie gehen auch aus den Feldern
+        ''' anderer Programme, sonst laese der naechste Lauf sie von dort wieder ein.</param>
+        Private Sub SyncCatalogToXmpSidecar(filePath As String, Optional removedKeywords As IEnumerable(Of String) = Nothing)
             If String.IsNullOrWhiteSpace(filePath) Then Return
             ' Die XMP-Beistelldatei gehoert der Datei und traegt die Angaben der Standardvariante.
             ' Die einer zusaetzlichen Variante stehen allein in der .fpxmp.
@@ -1827,7 +1876,8 @@ Namespace Services
                 Dim aiOnly As New List(Of String)()
                 Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
                 If ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
-                                                      settings.CreateXmpSidecarIfMissing, GetPickState(filePath)) Then
+                                                      settings.CreateXmpSidecarIfMissing, GetPickState(filePath),
+                                                      removedKeywords) Then
                     NoteAiXmpWords(filePath, aiOnly)
                 End If
             Catch ex As Exception
@@ -3276,6 +3326,7 @@ Namespace Services
             Dim volumes = VolumePresence.Snapshot()
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
+                Dim seenMounts = ReadSeenMounts(conn)
                 Dim seen As New HashSet(Of String)(PathIdentity.Comparer)
                 For Each folder In folders
                     If String.IsNullOrWhiteSpace(folder) Then Continue For
@@ -3303,7 +3354,7 @@ Namespace Services
                                 ' A completed enumeration already proved that this image exists.
                                 ' Avoid a second network metadata roundtrip for every unchanged row.
                                 If filesSeenByIndex IsNot Nothing AndAlso filesSeenByIndex.Contains(p) Then Continue While
-                                If Not RawSidecarService.VariantExists(p) AndAlso volumes.UnreachableRootOf(VariantKey.FileOf(p)).Length = 0 Then
+                                If IsOrphaned(p, volumes, seenMounts, False, Nothing) Then
                                     orphans += 1
                                     orphanPaths?.Add(p)
                                 End If
@@ -3345,6 +3396,19 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Verwaist ist nur, was NACHWEISLICH fehlt. File.Exists sagt auch Nein, wenn der Ordner
+        ''' kein Leserecht gibt oder das Laufwerk ausgehaengt ist; dann nennt <paramref name="unprovenRoot"/>
+        ''' den Ort fuer die Rueckfrage (<see cref="VolumePresence.UnprovenRootOf"/>).</summary>
+        Private Shared Function IsOrphaned(key As String, volumes As VolumePresence, seenMounts As IReadOnlyCollection(Of String),
+                                           askForEmptyFolder As Boolean, ByRef unprovenRoot As String) As Boolean
+            unprovenRoot = ""
+            If RawSidecarService.VariantExists(key) Then Return False
+            Dim file = VariantKey.FileOf(key)
+            If IO.File.Exists(file) Then Return RawSidecarService.VariantProvablyMissing(key)
+            unprovenRoot = volumes.UnprovenRootOf(file, seenMounts, askForEmptyFolder)
+            Return unprovenRoot.Length = 0
+        End Function
+
         Private Function PurgeOrphanedRecordsLocked(progress As Action(Of Integer, Integer),
                                                     token As CancellationToken,
                                                     confirmUnreachable As Func(Of String, Integer, Boolean),
@@ -3354,8 +3418,10 @@ Namespace Services
             ' nach der Rueckfrage zu den verwaisten, Laufwerk fuer Laufwerk.
             Dim unreachable As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
             Dim volumes = VolumePresence.Snapshot()
+            RememberMounts(volumes)
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
+                Dim seenMounts = ReadSeenMounts(conn)
 
                 ' ERST DIE PFADE HOLEN, DANN PRUEFEN. Die Abfrage ist schnell, das File.Exists je
                 ' Zeile ist es nicht - und nur mit der vorher bekannten Gesamtzahl laesst sich ein
@@ -3405,18 +3471,16 @@ Namespace Services
                     End If
                     ' Die Zeile einer zusaetzlichen Variante ist verwaist, wenn die Datei fehlt ODER
                     ' die Variante in ihrer Begleitdatei nicht mehr steht.
-                    If Not RawSidecarService.VariantExists(p) Then
-                        Dim root = volumes.UnreachableRootOf(VariantKey.FileOf(p))
-                        If root.Length = 0 Then
-                            orphans.Add(p)
-                        Else
-                            Dim list As List(Of String) = Nothing
-                            If Not unreachable.TryGetValue(root, list) Then
-                                list = New List(Of String)()
-                                unreachable(root) = list
-                            End If
-                            list.Add(p)
+                    Dim root = ""
+                    If IsOrphaned(p, volumes, seenMounts, True, root) Then
+                        orphans.Add(p)
+                    ElseIf root.Length > 0 Then
+                        Dim list As List(Of String) = Nothing
+                        If Not unreachable.TryGetValue(root, list) Then
+                            list = New List(Of String)()
+                            unreachable(root) = list
                         End If
+                        list.Add(p)
                     End If
                     progress?.Invoke(checkedCount, allPaths.Count)
                 Next
@@ -3428,6 +3492,12 @@ Namespace Services
                     Dim remove = confirmUnreachable IsNot Nothing AndAlso confirmUnreachable(entry.Key, entry.Value.Count)
                     If remove Then
                         orphans.AddRange(entry.Value)
+                        ' Bewusst aufgegeben: nach diesem Ort wird nicht noch einmal gefragt.
+                        Using cmd = conn.CreateCommand()
+                            cmd.CommandText = "DELETE FROM SeenMount WHERE Root=$r"
+                            cmd.Parameters.AddWithValue("$r", entry.Key)
+                            cmd.ExecuteNonQuery()
+                        End Using
                     Else
                         keptUnreachable += entry.Value.Count
                     End If

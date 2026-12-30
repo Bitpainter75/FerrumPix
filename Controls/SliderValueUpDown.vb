@@ -59,6 +59,7 @@ Namespace Controls
         Public Sub New()
             Increment = 1D
             FormatString = "F0"
+            TextConverter = New DecimalInputConverter(Me)
             AddHandler LostFocus, Sub(s, e) RestoreTextFromValue()
             ' TUNNELND, nicht blasend: die Schrittknöpfe sind Knöpfe im Template und melden ihren
             ' Druck als behandelt, und das Mausrad fängt der ButtonSpinner selbst ab (er sitzt

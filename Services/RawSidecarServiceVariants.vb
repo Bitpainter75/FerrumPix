@@ -153,6 +153,19 @@ Namespace Services
             Return ReadVariants(file).Any(Function(v) String.Equals(v.Id, id, StringComparison.OrdinalIgnoreCase))
         End Function
 
+        ''' <summary>Fehlt eine Variante nachweislich, deren Datei da ist? Nicht, wenn sich die
+        ''' Begleitdatei nur nicht lesen laesst: <see cref="VariantExists"/> sagt auch dann Nein.</summary>
+        Friend Shared Function VariantProvablyMissing(key As String) As Boolean
+            Dim id As String = Nothing
+            Dim file = VariantKey.Split(key, id)
+            If id.Length = 0 OrElse Not IO.File.Exists(file) Then Return False
+            Dim adjustments As ImageAdjustments = Nothing
+            Dim developed = False
+            Dim edited As Boolean? = Nothing
+            If ReadRecipeFile(file, adjustments, developed, edited) = SidecarReadResult.Unreadable Then Return False
+            Return Not VariantExists(key)
+        End Function
+
         ''' <summary>Legt eine weitere Variante an.</summary>
         ''' <param name="sourceKey">Die Datei oder die Variante, von der die neue ausgeht. Ihre
         ''' Katalogdaten gehen immer mit, ihr Rezept nur mit <paramref name="fromCurrent"/>.</param>
