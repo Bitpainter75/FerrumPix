@@ -2109,11 +2109,21 @@ Namespace Services
             ' je Eintrag eine eigene Zeile mit laufender Nummer im Namen ("dc:subject[1]") - deshalb
             ' die Nummer abschneiden, wie es GroupTags fuer die Zusammenfassung auch tut.
             Dim bareName = Regex.Replace(tagName, "\[\d+\]$", "")
-            If String.Equals(bareName, "dc:subject", StringComparison.OrdinalIgnoreCase) OrElse
-               String.Equals(bareName, "lr:hierarchicalSubject", StringComparison.OrdinalIgnoreCase) Then
+            If IsXmpField(bareName, "http://purl.org/dc/elements/1.1/", "subject") OrElse
+               IsXmpField(bareName, "http://ns.adobe.com/lightroom/1.0/", "hierarchicalSubject") Then
                 AddEmbeddedKeyword(data, tagValue)
             End If
         End Sub
+
+        ''' <summary>Ist ein Name aus GetXmpProperties dieses Feld des Namensraums? Der XMP-Leser setzt
+        ''' davor das Kuerzel, unter dem der Namensraum im Prozess zuerst ankam, gleich was in der Datei
+        ''' steht (siehe <see cref="EmbeddedXmpRating"/>); gefragt wird deshalb seine Tabelle. Ueber den
+        ''' Namen statt je Feld einzeln, damit die Reihenfolge der Datei bleibt.</summary>
+        Private Shared Function IsXmpField(name As String, ns As String, field As String) As Boolean
+            ' Mit Doppelpunkt am Ende; Nothing, wenn noch keine Datei den Namensraum trug.
+            Dim prefix = XmpCore.XmpMetaFactory.SchemaRegistry.GetNamespacePrefix(ns)
+            Return Not String.IsNullOrEmpty(prefix) AndAlso String.Equals(name, prefix & field, StringComparison.OrdinalIgnoreCase)
+        End Function
 
         ''' <summary>Die Bewertung aus dem XMP-Paket IN der Datei, gelesen ueber den NAMENSRAUM, nie
         ''' ueber das Kuerzel. Nothing, wenn keine dasteht.
