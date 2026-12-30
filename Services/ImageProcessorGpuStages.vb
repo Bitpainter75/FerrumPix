@@ -1767,7 +1767,7 @@ half4 main(float2 p) {
 
         ''' <summary>ApplyMedianBlur: je Kanal der Median im Fenster (Radius 1 bis 3, am Rand
         ''' gekuerzt), auf den vormultiplizierten Bytes, Alpha bleibt. Nur Bgra8888; andere Formate
-        ''' nehmen dort einen Weg ueber GetPixel.</summary>
+        ''' (Objektebenen) rechnen dort auf entmultiplizierten Werten.</summary>
         Private Shared Function MedianOnGpu(source As SKBitmap, amount As Single) As Func(Of GRContext, SKImage, SKSurface)
             If source.ColorType <> SKColorType.Bgra8888 Then Return Nothing
             Dim radius = Math.Max(1, CInt(Math.Round(1 + Clamp(amount, 0, 1) * 2)))

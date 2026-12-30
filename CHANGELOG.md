@@ -37,8 +37,8 @@
   On Immich 4, photos added or deleted while a list is loading no longer make others show up twice or go missing. Older
   servers work as before.
 
-- **Objects with a vignette save faster.** Large pictures with an object that got its vignette in an earlier version
-  needed many seconds to save or export. The result looks exactly as before.
+- **Objects with a vignette or the Median noise reduction save faster.** Large pictures with an object that was edited
+  this way in an earlier version needed many seconds to save or export. The result looks exactly as before.
 
 ### Fixes
 

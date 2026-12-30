@@ -2056,6 +2056,125 @@ Namespace Services
             Return 255
         End Function
 
+        ''' <summary>Der Median auf einer vormultiplizierten Rgba8888-Ebene (so liegen Objekte vor),
+        ''' zeilenweise auf allen Kernen. Anders als der Weg fuer Bgra8888 rechnet er auf den
+        ''' ENTmultiplizierten Werten, mit genau der Umrechnung von GetPixel und SetPixel
+        ''' (UnpremultiplyByte, PremultiplyByte), damit halb durchsichtige Punkte gespeicherter
+        ''' Bearbeitungen Bit fuer Bit gleich bleiben. False bei jedem anderen Format.
+        '''
+        ''' Ein Punkt mit Deckkraft 0 wird immer zu vier Nullen, gleich was der Median seiner Nachbarn
+        ''' ergibt: die Deckkraft bleibt, und sie multipliziert jede Farbe weg. Sein Median wird deshalb
+        ''' nicht gesucht, und links und rechts vom Gedeckten rechnet die Zeile gar nicht. Als NACHBAR
+        ''' zaehlt er dagegen mit, mit der Farbe, die GetPixel dort liest (Schwarz).
+        '''
+        ''' Je Zeile liegen nur die Zeilen des Fensters und die Ausgabezeile im Speicher, kein Feld in
+        ''' Bildgroesse.</summary>
+        Private Shared Function TryMedianOnObjectLayer(source As SKBitmap, result As SKBitmap, radius As Integer) As Boolean
+            If source.ColorType <> SKColorType.Rgba8888 OrElse source.AlphaType <> SKAlphaType.Premul Then Return False
+            Dim sourcePixels = source.GetPixels()
+            Dim resultPixels = result.GetPixels()
+            If sourcePixels = IntPtr.Zero OrElse resultPixels = IntPtr.Zero Then Return False
+            Dim w = source.Width
+            Dim h = source.Height
+            Dim sourceStride = source.RowBytes
+            Dim resultStride = result.RowBytes
+            Dim used = w * 4
+            Dim unpremultiply = _unpremultiplyTable.Value
+
+            ForEachRow(w, h,
+                Sub(y)
+                    Dim output = Buffers.ArrayPool(Of Byte).Shared.Rent(used)
+                    Dim window = Buffers.ArrayPool(Of Byte).Shared.Rent(used * (2 * radius + 1))
+                    Try
+                        Dim target = IntPtr.Add(resultPixels, y * resultStride)
+                        Array.Clear(output, 0, used)
+                        Marshal.Copy(IntPtr.Add(sourcePixels, y * sourceStride), window, 0, used)
+                        Dim first = 0
+                        While first < w AndAlso window(first * 4 + 3) = 0
+                            first += 1
+                        End While
+                        If first = w Then
+                            Marshal.Copy(output, 0, target, used)
+                            Return
+                        End If
+                        Dim last = w - 1
+                        While window(last * 4 + 3) = 0
+                            last -= 1
+                        End While
+
+                        ' Die Zeilen des Fensters, entmultipliziert, soweit das Fenster reicht. Das
+                        ' vierte Byte bleibt die Deckkraft.
+                        Dim yFrom = Math.Max(0, y - radius)
+                        Dim rows = Math.Min(h - 1, y + radius) - yFrom + 1
+                        Dim xFrom = Math.Max(0, first - radius)
+                        Dim xTo = Math.Min(w - 1, last + radius)
+                        For k As Integer = 0 To rows - 1
+                            Dim start = k * used + xFrom * 4
+                            Marshal.Copy(IntPtr.Add(sourcePixels, (yFrom + k) * sourceStride + xFrom * 4), window, start, (xTo - xFrom + 1) * 4)
+                            For o As Integer = start To k * used + xTo * 4 Step 4
+                                Dim level = CInt(window(o + 3)) * 256
+                                window(o) = unpremultiply(level + window(o))
+                                window(o + 1) = unpremultiply(level + window(o + 1))
+                                window(o + 2) = unpremultiply(level + window(o + 2))
+                            Next
+                        Next
+
+                        Dim histR = New Integer(255) {}
+                        Dim histG = New Integer(255) {}
+                        Dim histB = New Integer(255) {}
+                        Dim count As Integer = 0
+                        Dim centerRow = (y - yFrom) * used
+                        ' Startfenster ohne seine letzte Spalte; die kommt beim ersten Punkt dazu.
+                        For xx As Integer = xFrom To Math.Min(w - 1, first + radius - 1)
+                            For k As Integer = 0 To rows - 1
+                                Dim o = k * used + xx * 4
+                                histR(window(o)) += 1
+                                histG(window(o + 1)) += 1
+                                histB(window(o + 2)) += 1
+                            Next
+                            count += rows
+                        Next
+                        For x As Integer = first To last
+                            Dim leaving = x - radius - 1
+                            If x > first AndAlso leaving >= 0 Then
+                                For k As Integer = 0 To rows - 1
+                                    Dim o = k * used + leaving * 4
+                                    histR(window(o)) -= 1
+                                    histG(window(o + 1)) -= 1
+                                    histB(window(o + 2)) -= 1
+                                Next
+                                count -= rows
+                            End If
+                            Dim entering = x + radius
+                            If entering <= w - 1 Then
+                                For k As Integer = 0 To rows - 1
+                                    Dim o = k * used + entering * 4
+                                    histR(window(o)) += 1
+                                    histG(window(o + 1)) += 1
+                                    histB(window(o + 2)) += 1
+                                Next
+                                count += rows
+                            End If
+
+                            Dim c = x * 4
+                            Dim a = window(centerRow + c + 3)
+                            If a = 0 Then Continue For
+                            Dim mid = count \ 2
+                            output(c) = PremultiplyByte(HistogramMedian(histR, mid), a)
+                            output(c + 1) = PremultiplyByte(HistogramMedian(histG, mid), a)
+                            output(c + 2) = PremultiplyByte(HistogramMedian(histB, mid), a)
+                            output(c + 3) = a
+                        Next
+                        Marshal.Copy(output, 0, target, used)
+                    Finally
+                        Buffers.ArrayPool(Of Byte).Shared.Return(window)
+                        Buffers.ArrayPool(Of Byte).Shared.Return(output)
+                    End Try
+                End Sub)
+            result.NotifyPixelsChanged()
+            Return True
+        End Function
+
         ''' <summary>Kantenerhaltender Medianfilter - echte Rauschunterdrückung statt gleichmäßigem
         ''' Weichzeichnen.
         ''' Das Fenster wandert als HISTOGRAMM mit: beim Schritt nach rechts wird nur die austretende Spalte
@@ -2135,6 +2254,8 @@ Namespace Services
                 CommitBgraBuffer(result, dstBuf)
                 Return result
             End If
+
+            If TryMedianOnObjectLayer(source, result, radius) Then Return result
 
             For y As Integer = 0 To h - 1
                 For x As Integer = 0 To w - 1
