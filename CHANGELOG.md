@@ -66,6 +66,10 @@
   while *Save as* or an export replaced it, the new picture ended up with the old edit on top. Now nothing is replaced in
   that case, the old picture and its edit stay as they are, and a message says so.
 
+- **"Save as" over a link to the open picture no longer applies the edit twice.** If the target was a symbolic link to
+  the picture you had open, or the other way round, the edit was saved into the picture and also stayed beside it. The
+  same applies to exports.
+
 ## 1.0.8
 
 ### Changes

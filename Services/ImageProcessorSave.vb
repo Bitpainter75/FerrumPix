@@ -2038,26 +2038,30 @@ Namespace Services
         End Class
 
         ' Je Faden, aus demselben Grund wie _replacingSourceDepth.
-        <ThreadStatic> Private Shared _replacedOtherImage As String
+        <ThreadStatic> Private Shared _replacedOtherImage As ReplacingOtherImageScope
 
         ''' <summary>Fuer die Dauer des Using: schreibt dieser Faden nach <paramref name="targetPath"/>,
-        ''' ersetzt er dort ein ANDERES Bild. Dessen Bearbeitung gehoert nicht zu den neuen Bildpunkten und
-        ''' kommt zusammen mit dem Ersetzen beiseite; geht das nicht, scheitert das Schreiben, und das alte
-        ''' Bild bleibt samt Bearbeitung (RawSidecarService.ReplaceImageSettingRecipeAside). Das Using
-        ''' gehoert auf den Faden, der schreibt.</summary>
-        Friend Shared Function ReplacingOtherImage(targetPath As String) As IDisposable
-            Dim scope As New ReplacingOtherImageScope(_replacedOtherImage)
-            _replacedOtherImage = targetPath
-            Return scope
+        ''' gehoeren die Bearbeitungen neben <paramref name="recipePaths"/>
+        ''' (RawSidecarService.ReplacedRecipePaths) nicht zu den neuen Bildpunkten. Sie kommen zusammen mit
+        ''' dem Ersetzen beiseite; geht das nicht, scheitert das Schreiben, und das alte Bild bleibt samt
+        ''' Bearbeitung (RawSidecarService.ReplaceImageSettingRecipeAside). Das Using gehoert auf den Faden,
+        ''' der schreibt.</summary>
+        Friend Shared Function ReplacingOtherImage(targetPath As String, recipePaths As IReadOnlyList(Of String)) As IDisposable
+            _replacedOtherImage = New ReplacingOtherImageScope(targetPath, recipePaths, _replacedOtherImage)
+            Return _replacedOtherImage
         End Function
 
         Private NotInheritable Class ReplacingOtherImageScope
             Implements IDisposable
 
-            Private ReadOnly _outer As String
+            Public ReadOnly TargetPath As String
+            Public ReadOnly RecipePaths As IReadOnlyList(Of String)
+            Private ReadOnly _outer As ReplacingOtherImageScope
             Private _disposed As Boolean
 
-            Public Sub New(outer As String)
+            Public Sub New(targetPath As String, recipePaths As IReadOnlyList(Of String), outer As ReplacingOtherImageScope)
+                Me.TargetPath = targetPath
+                Me.RecipePaths = recipePaths
                 _outer = outer
             End Sub
 
@@ -2171,11 +2175,11 @@ Namespace Services
 
         Private Shared Sub MoveOverTargetCore(writtenPath As String, targetPath As String)
             Dim replaced = _replacedOtherImage
-            If replaced Is Nothing OrElse Not PathIdentity.AreSame(ResolveWriteTarget(replaced), targetPath) Then
+            If replaced Is Nothing OrElse Not PathIdentity.AreSame(ResolveWriteTarget(replaced.TargetPath), targetPath) Then
                 File.Move(writtenPath, targetPath, overwrite:=True)
                 Return
             End If
-            RawSidecarService.ReplaceImageSettingRecipeAside({replaced, targetPath},
+            RawSidecarService.ReplaceImageSettingRecipeAside(replaced.RecipePaths,
                                                              Sub() File.Move(writtenPath, targetPath, overwrite:=True))
         End Sub
 
@@ -2201,6 +2205,39 @@ Namespace Services
             End If
             WriteAllBytesAtomic(targetPath, bytes)
         End Sub
+
+        ''' <summary>Ersetzt ein Schreiben nach <paramref name="targetPath"/> genau die Datei, die unter
+        ''' <paramref name="imagePath"/> offen ist, nur unter einem anderen Namen (Verweis auf die Datei oder
+        ''' ihren Ordner, andere Schreibweise)? Dann ist es dasselbe wie ein Schreiben nach
+        ''' <paramref name="imagePath"/>.
+        '''
+        ''' Dieselbe Datei auf der Platte (PathIdentity.IsSameFileOnDisk) allein genuegt nicht: ein zweiter
+        ''' fester Name derselben Datei wird beim Umhaengen abgetrennt, das Bild unter
+        ''' <paramref name="imagePath"/> bleibt dann das alte und behaelt seine Bearbeitung. Ebenso ein
+        ''' Verweis, den <see cref="ResolveWriteTarget"/> nicht durchschreitet. Deshalb muss es auch
+        ''' derselbe Name im selben Ordner sein.</summary>
+        Friend Shared Function WritesOverFile(targetPath As String, imagePath As String) As Boolean
+            If PathIdentity.AreSame(targetPath, imagePath) Then Return True
+            If Not PathIdentity.IsSameFileOnDisk(targetPath, imagePath) Then Return False
+            Try
+                Dim written = IO.Path.GetFullPath(ResolveWriteTarget(targetPath))
+                Dim shown = IO.Path.GetFullPath(ResolveWriteTarget(imagePath))
+                If PathIdentity.AreSame(written, shown) Then Return True
+                Dim folder = IO.Path.GetDirectoryName(written)
+                If Not PathIdentity.IsSameFileOnDisk(folder, IO.Path.GetDirectoryName(shown)) Then Return False
+                Dim writtenName = IO.Path.GetFileName(written)
+                Dim shownName = IO.Path.GetFileName(shown)
+                If String.Equals(writtenName, shownName, StringComparison.Ordinal) Then Return True
+                If Not String.Equals(writtenName, shownName, StringComparison.OrdinalIgnoreCase) Then Return False
+                ' Nur die Schreibweise ist anders. Stehen beide im Ordner, sind es zwei feste Namen; sonst
+                ' unterscheidet das Laufwerk Gross und Klein nicht, und es ist derselbe Eintrag.
+                Dim names = Directory.EnumerateFiles(folder).Select(Function(p) IO.Path.GetFileName(p)).
+                                      Where(Function(n) String.Equals(n, shownName, StringComparison.OrdinalIgnoreCase)).ToList()
+                Return Not (names.Contains(writtenName) AndAlso names.Contains(shownName))
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                Return False
+            End Try
+        End Function
 
         ''' <summary>
         ''' Schreibt eine Datei so, dass die alte Fassung bis zum letzten Moment unangetastet bleibt:

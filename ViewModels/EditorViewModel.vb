@@ -26947,6 +26947,17 @@ Namespace ViewModels
                 End If
                 targetQuality = saveAsResult.JpgQuality
             End If
+            ' DASSELBE BILD UNTER ANDEREM NAMEN (ein Verweis, eine andere Schreibweise): das ist ein Speichern
+            ' ueber die geoeffnete Datei und laeuft ab hier unter deren Pfad. Sonst bliebe die eben
+            ' eingerechnete Bearbeitung neben ihm liegen und wirkte ein zweites Mal. Neben dem anderen Namen
+            ' kann noch eine eigene liegen; sie gehoert zum alten Bild und kommt beiseite.
+            Dim replacedRecipes As New List(Of String)()
+            If saveAs AndAlso Not isFpxSave AndAlso Not isPsdSave AndAlso Not saveToImmich AndAlso Not saveToNextcloud AndAlso
+               Not (saveAsResult IsNot Nothing AndAlso saveAsResult.IsPdf) AndAlso
+               ImageProcessor.WritesOverFile(targetPath, _currentImagePath) Then
+                replacedRecipes = RawSidecarService.ReplacedRecipePaths(targetPath, ownPath:=_currentImagePath)
+                targetPath = _currentImagePath
+            End If
             ' Erst hier steht das Ziel fest. Gefragt wird nur, wo es das Original ersetzt: die
             ' geoeffnete Datei selbst (auch ueber Speichern unter) und das Immich-Asset, das
             ' Speichern unter mit "Vorhandene Assets aktualisieren" austauscht. Ein Projekt laesst
@@ -26970,6 +26981,8 @@ Namespace ViewModels
             Dim replacesOtherFile = Not saveToImmich AndAlso Not saveToNextcloud AndAlso
                                     Not String.Equals(targetPath, _currentImagePath, PathIdentity.Comparison) AndAlso
                                     IO.File.Exists(targetPath)
+            If replacesOtherFile Then replacedRecipes = RawSidecarService.ReplacedRecipePaths(targetPath)
+            Dim withoutFreeName = RawSidecarService.FirstWithoutFreeAsideName(replacedRecipes)
             If (replacesPixelsOfOpenFile OrElse replacesOtherFile) AndAlso RawSidecarService.MayHaveRecipeBeside(targetPath) Then
                 keepRecipeAside = _openedWithoutTheirRecipe.Contains(targetPath) OrElse RawSidecarService.HasUnreadableRecipe(targetPath)
                 If keepRecipeAside AndAlso Not RawSidecarService.CanSetAsideRecipe(targetPath) Then
@@ -26978,12 +26991,13 @@ Namespace ViewModels
                                       IO.Path.GetFileName(RawSidecarService.OtherVersionPaths(targetPath)(0)) & "*"))
                     Return False
                 End If
-                Dim holdsOtherRecipe = If(replacesOtherFile OrElse leavesEditsOut, RawSidecarService.HasRecipeToSetAside(targetPath),
+                Dim holdsOtherRecipe = If(leavesEditsOut, RawSidecarService.HasRecipeToSetAside(targetPath),
                                           RawSidecarService.RecipeChangedSince(targetPath, bakedFrom))
-                If holdsOtherRecipe AndAlso Not RawSidecarService.CanSetAsideRecipe(targetPath) Then
-                    Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"), GalleryViewModel.NoFreeAsideNameMessage(targetPath))
-                    Return False
-                End If
+                If replacesPixelsOfOpenFile AndAlso holdsOtherRecipe AndAlso Not RawSidecarService.CanSetAsideRecipe(targetPath) Then withoutFreeName = targetPath
+            End If
+            If withoutFreeName IsNot Nothing Then
+                Await _mainVm.ShowMessageAsync(LocalizationService.T("Speichern fehlgeschlagen"), GalleryViewModel.NoFreeAsideNameMessage(withoutFreeName))
+                Return False
             End If
 
             Dim errorMessage As String = Nothing
@@ -27122,7 +27136,7 @@ Namespace ViewModels
                     Dim psdTarget = targetPath
                     Dim psdWorking As SKBitmap = If(_workingImage.HasBakedContent, CloneWorkingFullForRender(), Nothing)
                     ok = Await Task.Run(Function() As Boolean
-                                            Dim otherImage = If(replacesOtherFile, ImageProcessor.ReplacingOtherImage(psdTarget), Nothing)
+                                            Dim otherImage = If(replacedRecipes.Count > 0, ImageProcessor.ReplacingOtherImage(psdTarget, replacedRecipes), Nothing)
                                             Try
                                                 ' Verlangte 16 Bit: der eigene Einstieg rechnet Gesamtbild
                                                 ' und unterste Ebene mit dem tiefen Bild und schreibt die
@@ -27160,7 +27174,7 @@ Namespace ViewModels
                     ' Arbeitsbild als Pipeline-Eingang (Stufe C): CloneFull ist threadsicher und
                     ' wartet automatisch auf einen laufenden Region-Commit.
                     ok = Await Task.Run(Function() As Boolean
-                                            Using If(replacesOtherFile, ImageProcessor.ReplacingOtherImage(targetPath), Nothing)
+                                            Using If(replacedRecipes.Count > 0, ImageProcessor.ReplacingOtherImage(targetPath, replacedRecipes), Nothing)
                                                 Return ImageProcessor.SaveImage(RenderSourcePath, targetPath, adj, targetQuality, preserveMetadata,
                                                                                 workingFull:=CloneWorkingFullForRender(),
                                                                                 copyrightText:=copyrightText,
@@ -27329,11 +27343,12 @@ Namespace ViewModels
                     End If
                     ' Vor dem Uebernehmen der Katalogdaten unten, das fuer eine PSD eine neue
                     ' Begleitdatei anlegt.
-                    If replacesOtherFile AndAlso Not RawSidecarService.TrySetAsideReplacedRecipe(targetPath) Then
-                        DiagnosticLogService.LogAlways("Editor.Save", $"replacedRecipeNotSetAside {IO.Path.GetFileName(targetPath)}")
+                    For Each imagePath In replacedRecipes
+                        If RawSidecarService.TrySetAsideReplacedRecipe(imagePath) Then Continue For
+                        DiagnosticLogService.LogAlways("Editor.Save", $"replacedRecipeNotSetAside {IO.Path.GetFileName(imagePath)}")
                         StatusText = String.Format(LocalizationService.T("Gespeichert. Die bisherige Bearbeitung daneben ließ sich nicht entfernen: {0}"),
-                                                   IO.Path.GetFileName(RawSidecarService.SidecarPathFor(targetPath)))
-                    End If
+                                                   IO.Path.GetFileName(RawSidecarService.SidecarPathFor(imagePath)))
+                    Next
                     If saveAs AndAlso saveAsResult IsNot Nothing Then
                         ' Katalog-Metadaten zur neuen Datei übernehmen - das Original behält seine.
                         ' Was mitwandert, bestimmen die Einzeloptionen des Dialogs.

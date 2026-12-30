@@ -18414,32 +18414,54 @@ Namespace ViewModels
             ' Bis die Bearbeitung daneben aufgeraeumt ist, gehoert alles zu dieser einen Datei.
             Using GpuShutdownService.BeginFile()
                 If Not File.Exists(target) OrElse Not RawSidecarService.IsRecipeFormat(target) Then Return write() AndAlso File.Exists(target)
-                If PathIdentity.AreSame(VariantKey.FileOf(sourcePath), target) Then
+                Dim sourceFile = VariantKey.FileOf(sourcePath)
+                If ImageProcessor.WritesOverFile(target, sourceFile) Then
                     ' RAW und PSD schreibt kein Stapel ueber sich selbst.
                     If RawSidecarService.IsReadOnlyFormat(target) Then Return write() AndAlso File.Exists(target)
-                    Dim bakedFrom = RawSidecarService.ReadStamp(target)
+                    ' Neben einem zweiten Namen der Quelle (Verweis) kann eine andere Bearbeitung liegen.
+                    Dim otherRecipes = RawSidecarService.ReplacedRecipePaths(target, ownPath:=sourceFile)
+                    Dim occupied = RawSidecarService.FirstWithoutFreeAsideName(otherRecipes)
+                    If occupied IsNot Nothing Then
+                        _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(occupied))
+                        Return False
+                    End If
+                    Dim bakedFrom = RawSidecarService.ReadStamp(sourceFile)
                     ' Ob ein vermerkter Pixelschritt ausbleibt, steht erst nach dem Schreiben fest, und
                     ' dann ist die Quelle schon ersetzt: der freie Name muss vorher da sein.
-                    If ImageProcessor.HasPendingBakedOperations(RawSidecarService.TryRead(target)) AndAlso
-                       Not RawSidecarService.CanSetAsideRecipe(target) Then
-                        _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(target))
+                    If ImageProcessor.HasPendingBakedOperations(RawSidecarService.TryRead(sourceFile)) AndAlso
+                       Not RawSidecarService.CanSetAsideRecipe(sourceFile) Then
+                        _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(sourceFile))
                         Return False
                     End If
                     _batchPixelStepsLeftOut = False
-                    If Not write() OrElse Not File.Exists(target) Then Return False
-                    RemoveBakedRecipe(target, bakedFrom, _batchPixelStepsLeftOut)
+                    Using ImageProcessor.ReplacingOtherImage(sourceFile, otherRecipes)
+                        If Not write() OrElse Not File.Exists(target) Then Return False
+                    End Using
+                    RemoveBakedRecipe(sourceFile, bakedFrom, _batchPixelStepsLeftOut)
                     Return True
                 End If
-                If RawSidecarService.HasRecipeToSetAside(target) AndAlso Not RawSidecarService.CanSetAsideRecipe(target) Then
-                    _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(target))
+                Dim replacedRecipes = RawSidecarService.ReplacedRecipePaths(target)
+                Dim withoutFreeName = RawSidecarService.FirstWithoutFreeAsideName(replacedRecipes)
+                If withoutFreeName IsNot Nothing Then
+                    _batchRecipeNotices.Enqueue(NoFreeAsideNameMessage(withoutFreeName))
                     Return False
                 End If
-                Using ImageProcessor.ReplacingOtherImage(target)
+                Using ImageProcessor.ReplacingOtherImage(target, replacedRecipes)
                     If Not write() OrElse Not File.Exists(target) Then Return False
                 End Using
-                If Not RawSidecarService.TrySetAsideReplacedRecipe(target) Then NoteRecipeNotRemoved(target)
+                For Each imagePath In replacedRecipes
+                    If Not RawSidecarService.TrySetAsideReplacedRecipe(imagePath) Then NoteRecipeNotRemoved(imagePath)
+                Next
                 Return True
             End Using
+        End Function
+
+        ''' <summary>Wohin der Schreiber eines Stapels wirklich schreibt: faellt das Ziel unter einem anderen
+        ''' Namen auf die eigene Quelle (ImageProcessor.WritesOverFile), deren Pfad. So gelten dieselben
+        ''' Sperren und derselbe Umgang mit den Aufnahmedaten wie beim Ueberschreiben an Ort und Stelle.</summary>
+        Private Shared Function BatchWriteTarget(sourcePath As String, target As String) As String
+            Dim sourceFile = VariantKey.FileOf(sourcePath)
+            Return If(ImageProcessor.WritesOverFile(target, sourceFile), sourceFile, target)
         End Function
 
         Private Shared Sub NoteBatchUnreadable(source As String)
@@ -19037,6 +19059,7 @@ Namespace ViewModels
                     Function(candidate)
                         Dim normalized = NormalizePath(candidate)
                         If claimed.Contains(normalized) Then Return True
+                        If keepSources AndAlso ImageProcessor.WritesOverFile(candidate, sourceFile) Then Return True
                         If sourceFiles.Contains(normalized) AndAlso
                            (keepSources OrElse Not String.Equals(normalized, ownFile, StringComparison.OrdinalIgnoreCase)) Then Return True
                         Return IsSourceCompanion(candidate, ownFile, sourceStems)
@@ -19235,7 +19258,7 @@ Namespace ViewModels
                     If BatchWasCancelled() Then Exit For
                     Dim sourcePath = pair.Key
                     Dim target = pair.Value
-                    Dim ok = Await Task.Run(Function() WriteOverBatchTarget(sourcePath, target, Function() writer(sourcePath, target)))
+                    Dim ok = Await Task.Run(Function() WriteOverBatchTarget(sourcePath, target, Function() writer(sourcePath, BatchWriteTarget(sourcePath, target))))
                     If ok Then savedCount += 1
                     ReportBatchFileDone()
                 Next
@@ -19300,7 +19323,7 @@ Namespace ViewModels
                         If BatchWasCancelled() Then Exit For
                         Dim sourcePath = pair.Key
                         Dim target = pair.Value
-                        If WriteOverBatchTarget(sourcePath, target, Function() WriteForItemPath(sourcePath, target, writer)) Then
+                        If WriteOverBatchTarget(sourcePath, target, Function() WriteForItemPath(sourcePath, BatchWriteTarget(sourcePath, target), writer)) Then
                             savedCount += 1
                             ' Katalog-Metadaten (Bewertung/Favorit/Etikett/Markierung/Stichworte) wandern zur
                             ' Kopie mit - das Original behält seine.

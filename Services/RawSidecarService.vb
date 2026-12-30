@@ -268,6 +268,31 @@ Namespace Services
             End SyncLock
         End Function
 
+        ''' <summary>Die Namen, neben denen eine Bearbeitung beiseite muss, wenn nach
+        ''' <paramref name="targetPath"/> geschrieben wird: das Ziel selbst und, ist es ein Verweis, die Datei
+        ''' dahinter. Schreibt ein Bild unter einem zweiten Namen ueber sich selbst, ist
+        ''' <paramref name="ownPath"/> der Name, neben dem seine eigene Bearbeitung liegt; die steckt in den
+        ''' neuen Bildpunkten und wird eigens geraeumt (<see cref="TryRemoveRecipe"/>).</summary>
+        Friend Shared Function ReplacedRecipePaths(targetPath As String, Optional ownPath As String = Nothing) As List(Of String)
+            Dim paths As New List(Of String) From {targetPath}
+            Try
+                paths.Add(ImageProcessor.ResolveWriteTarget(targetPath))
+            Catch ex As IOException
+                ' Der Ordner des Verweisziels fehlt: dann scheitert gleich auch das Schreiben.
+            End Try
+            If ownPath IsNot Nothing Then
+                paths.RemoveAll(Function(p) PathIdentity.AreSame(p, ownPath) OrElse
+                                            PathIdentity.IsSameFileOnDisk(SidecarPathFor(p), SidecarPathFor(ownPath)))
+            End If
+            Return paths.Distinct(PathIdentity.Comparer).ToList()
+        End Function
+
+        ''' <summary>Der erste dieser Namen, neben dem eine Bearbeitung liegt, fuer die kein Name zum
+        ''' Beiseitelegen mehr frei ist; sonst Nothing. Zu fragen, bevor geschrieben wird.</summary>
+        Friend Shared Function FirstWithoutFreeAsideName(paths As IEnumerable(Of String)) As String
+            Return paths.FirstOrDefault(Function(p) HasRecipeToSetAside(p) AndAlso Not CanSetAsideRecipe(p))
+        End Function
+
         ''' <summary>Ersetzt ein Bild durch ein ANDERES und legt die Bearbeitung des alten beiseite, als ein
         ''' Vorgang: erst kommt die Bearbeitung beiseite, dann laeuft <paramref name="replaceImage"/> (das
         ''' Umhaengen der fertigen Nachbardatei). Ist die Begleitdatei gesperrt oder laesst sie sich nicht
@@ -277,8 +302,7 @@ Namespace Services
         ''' Programm genau zwischen beidem, steht das alte Bild da, und seine Bearbeitung liegt unter einem
         ''' der Namen aus <see cref="OtherVersionPaths"/>.
         '''
-        ''' <paramref name="imagePaths"/>: alle Namen, unter denen das ersetzte Bild gemeint ist (ein
-        ''' Verweis und die Datei dahinter); neben jedem kann eine eigene Bearbeitung liegen. Wer schon die
+        ''' <paramref name="imagePaths"/>: siehe <see cref="ReplacedRecipePaths"/>. Wer schon die
         ''' Sperre der Bilddatei haelt (OwnFileWrites.RewriteLockFor), darf rufen, umgekehrt nie.</summary>
         Friend Shared Sub ReplaceImageSettingRecipeAside(imagePaths As IEnumerable(Of String), replaceImage As Action)
             Dim paths = imagePaths.Where(Function(p) IsRecipeFormat(p)).Distinct(PathIdentity.Comparer).
