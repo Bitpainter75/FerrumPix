@@ -472,3 +472,6 @@
   redo. A step is now added only once the gradient really moves. The same in the workspace for HDR, focus stacking and
   panorama.
 
+- **Nothing overlaps in a narrow viewer window.** In small windows the zoom slider covered the picture number in the
+  footer. In the comparison the color labels covered the rating stars, with the info sidebar open even in larger windows.
+  Now the zoom slider moves aside, long texts in the footer are shortened, and the color labels get their own line.
