@@ -128,6 +128,13 @@ Namespace Services
                    Not String.IsNullOrEmpty(item.FilePath)
         End Function
 
+        ''' <summary>Ist die Datei ein Ergebnis aus HDR, Fokusstapel oder Panorama
+        ''' (<see cref="CaptureMode.Merged"/>) und damit keine eigene Aufnahme? Serien und die Ansicht
+        ''' "Aehnliche Bilder" lassen es aus. Bekannt ist das, sobald die Metadaten der Datei gelesen sind.</summary>
+        Public Shared Function IsMergedResult(item As ImageItem) As Boolean
+            Return item IsNot Nothing AndAlso item.CaptureMode = CaptureMode.Merged
+        End Function
+
         ''' <summary>Der Film eines Live Photos: die einzige Videodatei, die in einen Stapel darf,
         ''' und nur HINTER ihr Bild (<see cref="AttachLiveVideos"/>). Eine Aufnahme fuer sich ist
         ''' sie nie, also auch kein Glied einer Serie.</summary>
@@ -181,11 +188,11 @@ Namespace Services
             ' Auch keine Serie aus einer uebrigen Begleitdatei (RAW+JPG+HEIC): sie traegt denselben
             ' Namen und dieselbe Zeit wie das Paar, ist aber keine zweite Ausloesung. Sie steht
             ' einzeln im Raster.
-            ' Ebenso ein zusammengefuegtes Ergebnis (CaptureMode.Merged): es traegt Zeit, Kamera und
+            ' Ebenso ein zusammengefuegtes Ergebnis (IsMergedResult): es traegt Zeit, Kamera und
             ' Belichtung seiner Bezugsaufnahme, fiele mitten in deren Reihe und zerteilte sie, weil eine
             ' wiederholte Belichtung dort eine Reihe beendet (ExposureBracketService).
             Dim timed = shots.Where(Function(s) s.TakenAt.HasValue AndAlso Not standalone.Contains(s) AndAlso
-                                                s.Primary.CaptureMode <> CaptureMode.Merged AndAlso
+                                                Not IsMergedResult(s.Primary) AndAlso
                                                 Not String.IsNullOrWhiteSpace(s.Primary.ExifCamera)).
                 GroupBy(Function(s) If(acrossFolders, If(s.Primary.ExifCamera, ""), SeriesKey(s.Primary)), StringComparer.OrdinalIgnoreCase)
             Dim inBurst As New HashSet(Of StackShot)()

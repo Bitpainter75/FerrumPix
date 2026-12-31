@@ -214,7 +214,9 @@ Namespace ViewModels
             Return String.Format(LocalizationService.T("Ähnliche Bilder werden gesucht: {0} von {1}"), done, total)
         End Function
 
-        ''' <summary>Die lokalen Bilder des Ordners, ohne die JPEG-Haelfte eines RAW+JPEG-Paars.</summary>
+        ''' <summary>Die lokalen Bilder des Ordners, ohne die JPEG-Haelfte eines RAW+JPEG-Paars und ohne
+        ''' Ergebnisse aus HDR, Fokusstapel und Panorama (ImageStackService.IsMergedResult). Die fallen
+        ''' erst am Ende heraus: ihre DNG verdeckt vorher noch das JPEG gleichen Namens.</summary>
         Private Function SimilarCandidates() As List(Of ImageItem)
             Dim images = _allItems.Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsFolder AndAlso
                                                      Not i.IsRemoteAsset AndAlso Not String.IsNullOrEmpty(i.FilePath)).ToList()
@@ -223,9 +225,10 @@ Namespace ViewModels
                 If item.IsRawFile Then rawStems.Add(Path.Combine(If(Path.GetDirectoryName(item.FilePath), ""),
                                                                   Path.GetFileNameWithoutExtension(item.FilePath)))
             Next
-            Return images.Where(Function(i) i.IsRawFile OrElse
-                                    Not rawStems.Contains(Path.Combine(If(Path.GetDirectoryName(i.FilePath), ""),
-                                                                       Path.GetFileNameWithoutExtension(i.FilePath)))).ToList()
+            Return images.Where(Function(i) Not ImageStackService.IsMergedResult(i) AndAlso
+                                    (i.IsRawFile OrElse
+                                     Not rawStems.Contains(Path.Combine(If(Path.GetDirectoryName(i.FilePath), ""),
+                                                                        Path.GetFileNameWithoutExtension(i.FilePath))))).ToList()
         End Function
 
         ''' <summary>Gruppiert die Bilder, die noch im Ordner stehen, nach der gewaehlten Stufe. Die

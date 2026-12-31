@@ -159,3 +159,6 @@
 
 - **Links from map services give the place itself.** When you paste a link under *Set location*, FerrumPix now takes the
   marked place instead of the center of the map shown. Links with encoded characters such as `%2C` are understood too.
+
+- **Similar pictures leaves out merged results.** A finished HDR, focus stack or RAW panorama no longer appears in a
+  group next to the shots it was made from.
