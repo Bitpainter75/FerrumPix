@@ -84,6 +84,11 @@
   greener, and those with a magenta cast even more magenta. Edits you have already saved keep their look; use Auto again to
   get the corrected tint.
 
+- **The *Tint* slider goes the right way for JPEG, PNG and TIFF.** Moving it to the right made these pictures and inserted
+  image layers greener, although the slider shows magenta there. Now right is magenta and left is green, as with RAW
+  files. Built-in looks and XMP presets that use *Tint* therefore look different when you apply them to such a picture.
+  Edits you have already saved keep their look; only the number on the slider changes its sign.
+
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show
   natural brightness and colors in the gallery, viewer, editor and exports. Pictures you have already edited keep their
   look; *Reset all edits* in the editor switches them over.

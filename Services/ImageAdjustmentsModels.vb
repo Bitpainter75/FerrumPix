@@ -389,8 +389,11 @@ Namespace Services
             "DefringeModel", "DefringePurpleAmount", "DefringePurpleHueLo", "DefringePurpleHueHi"}
 
         ''' <summary>Nach dem Lesen jeder Instanz, auch der verschachtelten in Maskenebenen und
-        ''' Objekten: ausgemusterte Felder aus UnknownFields nehmen.</summary>
+        ''' Objekten: die Toenung aus ihrer Form in der Datei (<see cref="TintInFile"/>) und
+        ''' ausgemusterte Felder aus UnknownFields nehmen. Erst hier, weil das Weissabgleichsmodell
+        ''' hinter der Toenung stehen kann.</summary>
         Private Sub OnDeserialized() Implements System.Text.Json.Serialization.IJsonOnDeserialized.OnDeserialized
+            Tint = TintInFileForm(Tint)
             If UnknownFields Is Nothing Then Return
             For Each name In RetiredFieldNames
                 UnknownFields.Remove(name)
@@ -1808,7 +1811,39 @@ Namespace Services
         Public Property Whites As Single = 0
         Public Property Blacks As Single = 0
         Public Property Temperature As Single = 0
+
+        ''' <summary>Die relative Tönung: positiv ist Magenta, negativ Grün, in jedem
+        ''' Weißabgleichsmodell. In der Datei steht sie in der Form von
+        ''' <see cref="TintInFile"/>.</summary>
+        <JsonIgnore>
         Public Property Tint As Single = 0
+
+        ''' <summary>Die Tönung, wie sie als "Tint" in jeder Datei steht (.fpx, .fpxmp, Vorlagen,
+        ''' Ablage, PSD). Unterhalb von Modell 2 (<see cref="WhiteBalanceModel"/>) ist dort positiv
+        ''' GRÜN: so rechneten frühere Fassungen, und die Bedeutung der Zahl in der Datei bleibt, wie
+        ''' sie war. Umgeschrieben wird nur beim Lesen und Schreiben, und das Modell daneben sagt, ob:
+        ''' eine alte Bearbeitung sieht damit aus wie vorher, doppelt umdrehen kann sich nichts, und
+        ''' eine ältere Fassung der Anwendung rechnet eine neue Datei genauso.
+        '''
+        ''' Privat, damit nur die Serialisierung sie sieht und nicht die Wege, die über die
+        ''' öffentlichen Regler laufen.</summary>
+        <JsonInclude, JsonPropertyName("Tint")>
+        Private Property TintInFile As Single
+            Get
+                Return TintInFileForm(Tint)
+            End Get
+            Set(value As Single)
+                ' Noch in der Form der Datei; OnDeserialized schreibt sie um.
+                Tint = value
+            End Set
+        End Property
+
+        ''' <summary>Rechnet die Tönung zwischen Regler und Datei um, in beide Richtungen gleich. Von 0
+        ''' abgezogen statt negiert, damit aus 0 keine -0 wird.</summary>
+        Private Function TintInFileForm(value As Single) As Single
+            Return If(WhiteBalanceModel < 2, 0.0F - value, value)
+        End Function
+
         Public Property Sharpness As Single = 0
         ''' <summary>Radius der Unschärfemaske, 0-100. 0 = die bisherige feste 3×3-Maske (Radius ~1);
         ''' höher = größerer Wirkradius, schärft gröbere Strukturen. Bei 0 UND SharpenDetail 0 rechnet

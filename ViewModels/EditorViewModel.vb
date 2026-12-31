@@ -2879,7 +2879,8 @@ Namespace ViewModels
                     _tint = 0
                 Else
                     Temperature = measured.Temperature
-                    Tint = measured.Tint
+                    ' Die Messung zählt Grün positiv, der Regler Magenta.
+                    Tint = 0.0 - measured.Tint
                 End If
                 ShowWhiteBalanceName()
             Finally

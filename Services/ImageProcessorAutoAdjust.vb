@@ -98,6 +98,8 @@ Namespace Services
             Public Property Blacks As Double = 0
             Public Property Vibrance As Double = 0
             Public Property Temperature As Double = 0
+            ''' <summary>Der Ausschlag für Grün, im Mass der alten Verstärkung: positiv hebt Grün an. Der
+            ''' Regler zählt andersherum (positiv ist Magenta).</summary>
             Public Property Tint As Double = 0
 
             ''' <summary>True, wenn die Messung das Bild schon für gut befunden hat und alle Regler auf
@@ -219,7 +221,8 @@ Namespace Services
                 adj.Tint = 0.0F
             Else
                 adj.Temperature = CSng(r.Temperature)
-                adj.Tint = CSng(r.Tint)
+                ' Positiv hebt Grün an, am Regler ist positiv Magenta. Von 0 abgezogen, damit keine -0 entsteht.
+                adj.Tint = CSng(0.0 - r.Tint)
             End If
             adj.AdoptToneVersions(before)
             adj.SettleProfileTableOrder(before.EffectiveProfileTableOrder(), Nothing)

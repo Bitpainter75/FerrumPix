@@ -1374,7 +1374,7 @@ Namespace Services
             Dim adaptive = adj.WhiteBalanceModel >= 2
             Dim tempR = If(adaptive, 1.0F, 1.0F + adj.Temperature / 200.0F)
             Dim tempB = If(adaptive, 1.0F, 1.0F - adj.Temperature / 200.0F)
-            Dim tintG = If(adaptive, 1.0F, 1.0F + adj.Tint / 200.0F)
+            Dim tintG = If(adaptive, 1.0F, 1.0F - adj.Tint / 200.0F)
 
             Const lumR As Single = 0.299F
             Const lumG As Single = 0.587F
@@ -1437,7 +1437,7 @@ Namespace Services
             Const gainPerPoint As Double = 200.0
             Dim tempR = 1.0 + temperature / gainPerPoint
             Dim tempB = 1.0 - temperature / gainPerPoint
-            Dim tintG = 1.0 + tint / gainPerPoint
+            Dim tintG = 1.0 - tint / gainPerPoint
             If tempR <= 0.0 OrElse tempB <= 0.0 OrElse tintG <= 0.0 Then Return
 
             ' Das gesuchte Verhaeltnis von Rot- zu Blauverstaerkung, und die Temperatur daraus.
@@ -1450,7 +1450,7 @@ Namespace Services
             Dim newTempR = 1.0 + newTemperature / gainPerPoint
             Dim wantedTintG = tintG * newTempR * satR / (tempR * satG)
             If Not Double.IsFinite(wantedTintG) OrElse wantedTintG <= 0.0 Then Return
-            newTint = Math.Max(-150.0, Math.Min(150.0, gainPerPoint * (wantedTintG - 1.0)))
+            newTint = Math.Max(-150.0, Math.Min(150.0, gainPerPoint * (1.0 - wantedTintG)))
         End Sub
 
         ''' <summary>Kleinste Steigung, die Lichter/Tiefen/Weiss/Schwarz zusammen der Kennlinie lassen.
