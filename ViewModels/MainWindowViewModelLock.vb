@@ -53,11 +53,13 @@ Namespace ViewModels
         ''' <summary>Wuerde das Schliessen des Fensters jetzt zurueckfragen? Im Editor bei
         ''' ungespeicherten Aenderungen, im Betrachter bei einer noch nicht gespeicherten Drehung oder
         ''' solange ein Zuschnitt gespeichert wird (samt dessen Rueckfrage), in
-        ''' jeder Ansicht bei einer laufenden oder ungespeicherten Arbeit im Zusammenfuegen.
+        ''' jeder Ansicht bei einer laufenden oder ungespeicherten Arbeit im Zusammenfuegen und
+        ''' solange ein Stapel laeuft.
         ''' Die Rueckfragen nennen den Dateinamen; gesperrt wird deshalb nicht gefragt, sondern
         ''' das Schliessen abgelehnt (MainWindow.RefuseCloseWhileLocked).</summary>
         Friend ReadOnly Property ClosingNeedsQuestion As Boolean
             Get
+                If BatchNeedsCloseQuestion Then Return True
                 If Merge IsNot Nothing AndAlso Merge.NeedsLeaveConfirmation Then Return True
                 If Panorama IsNot Nothing AndAlso Panorama.NeedsLeaveConfirmation Then Return True
                 Select Case CurrentMode

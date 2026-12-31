@@ -235,3 +235,7 @@
 
 - **ENTER no longer throws away an unsaved result by accident.** Discarding an unsaved HDR, focus stack or panorama, and
   removing faces or groups of people, now needs the button itself: ENTER only confirms after you have selected it.
+
+- **Closing FerrumPix no longer cuts off a running batch without asking.** While pictures are still being exported or edited
+  in a batch, FerrumPix asks first. *Keep going* leaves the batch running, even if it is waiting for your answer about an
+  existing file.

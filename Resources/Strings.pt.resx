@@ -16034,4 +16034,5 @@
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>Mostrar depois apenas as imagens importadas</value></data>
   <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Manter o zoom ao mudar de imagem</value></data>
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>A imagem seguinte aparece com o mesmo zoom. Se estiver desativado, cada nova imagem começa ajustada à janela.</value></data>
+  <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>Ainda há um lote em execução. Se fechar o FerrumPix agora, as imagens restantes ficarão por processar.</value></data>
 </root>

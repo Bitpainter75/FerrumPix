@@ -6221,6 +6221,60 @@ Namespace ViewModels
             Return result IsNot Nothing
         End Function
 
+        ''' <summary>Stellt Rückfragen über einem Dialog, der schon offen ist und auf seine Antwort wartet
+        ''' (der Dateikonflikt eines Stapels). Ohne diesen Weg beantwortete die neue Frage ihn mit
+        ''' Abbrechen. Sagt der Nutzer nein, steht der Dialog wieder da, wie er war.</summary>
+        ''' <param name="questions">Die Rückfragen; True heißt zugestimmt, dann bleibt der Dialog weg.</param>
+        Friend Async Function AskOverOpenDialogAsync(questions As Func(Of Task(Of Boolean))) As Task(Of Boolean)
+            Dim waiting = _dialogCompletion
+            If waiting Is Nothing Then Return Await questions()
+            Dim kind = DialogKind, title = DialogTitle, icon = DialogIconSource, message = DialogMessage, input = DialogInputText
+            Dim confirm = DialogConfirmText, cancel = DialogCancelText, secondary = DialogSecondaryText
+            Dim needsFocus = _dialogConfirmNeedsFocus
+            _dialogCompletion = Nothing
+            Dim agreed = False
+            Try
+                agreed = Await questions()
+            Finally
+                If Not agreed Then
+                    If _dialogCompletion IsNot Nothing Then
+                        ' Inzwischen kam ein anderer Dialog: dann gilt wie sonst, der ältere ist abgebrochen.
+                        waiting.TrySetResult(Nothing)
+                    Else
+                        _dialogCompletion = waiting
+                        _dialogConfirmNeedsFocus = needsFocus
+                        DialogKind = kind
+                        DialogTitle = title
+                        DialogIconSource = icon
+                        DialogMessage = message
+                        DialogInputText = input
+                        DialogConfirmText = confirm
+                        DialogCancelText = cancel
+                        DialogSecondaryText = secondary
+                        RaiseDialogOpenState()
+                    End If
+                End If
+            End Try
+            Return agreed
+        End Function
+
+        ''' <summary>Muss das Schließen des Fensters nach einem laufenden Stapel fragen? Nicht, solange ein
+        ''' Modell geladen wird: dann öffnet sich kein Dialog, und das Fenster ließe sich nicht schließen.</summary>
+        Friend ReadOnly Property BatchNeedsCloseQuestion As Boolean
+            Get
+                Return Gallery IsNot Nothing AndAlso Gallery.IsBatchRunning AndAlso Not _modalModelDownload
+            End Get
+        End Property
+
+        ''' <summary>Fragt vor dem Schließen des Fensters nach einem laufenden Stapel. True ohne solchen
+        ''' oder wenn der Rest liegen bleiben darf; abgebrochen wird er erst durch das Beenden.</summary>
+        Friend Async Function ConfirmAbandonBatchAsync() As Task(Of Boolean)
+            If Not BatchNeedsCloseQuestion Then Return True
+            Return Await ShowConfirmAsync(LocalizationService.T("Schließen"),
+                                          LocalizationService.T("Ein Stapel läuft noch. Wenn du FerrumPix jetzt beendest, bleiben die restlichen Bilder unbearbeitet."),
+                                          LocalizationService.T("Jetzt beenden"), LocalizationService.T("Weiterrechnen"))
+        End Function
+
         ''' <summary>Die Rückfrage vor einem Löschen und vor anderem ohne Rückweg (ein ungespeichertes
         ''' Ergebnis verwerfen, Gesichter und Personen entfernen). Ist es endgültig, bestätigt RETURN nur
         ''' auf dem angewählten Knopf (siehe <see cref="DialogConfirmNeedsFocus"/>); geht es in einen
@@ -7593,6 +7647,12 @@ Namespace ViewModels
             DialogConfirmText = LocalizationService.T(confirmText)
             DialogCancelText = LocalizationService.T(cancelText)
             DialogSecondaryText = LocalizationService.T(secondaryText)
+            RaiseDialogOpenState()
+            Return _dialogCompletion.Task
+        End Function
+
+        ''' <summary>Meldet, dass ein Dialog offen steht, samt allem, was daran haengt.</summary>
+        Private Sub RaiseDialogOpenState()
             Me.RaisePropertyChanged(NameOf(IsDialogOpen))
             Me.RaisePropertyChanged(NameOf(IsAppContentHitTestVisible))
             Me.RaisePropertyChanged(NameOf(IsDialogCancelVisible))
@@ -7600,8 +7660,7 @@ Namespace ViewModels
             ' Bleibt die Art dieselbe wie beim vorigen Dialog, meldet ihr Setter nichts; der Knopf
             ' zeigte dann noch den Stand von damals.
             Me.RaisePropertyChanged(NameOf(IsDialogPrimaryEnabled))
-            Return _dialogCompletion.Task
-        End Function
+        End Sub
 
         Public Sub ConfirmDialog()
             ' RETURN kommt am gesperrten Knopf vorbei hierher. Was der Knopf nicht darf, darf die Taste

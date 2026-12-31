@@ -16033,4 +16033,5 @@
   <data name="Danach_nur_die_importierten_Bilder_zeigen_b9487e46" xml:space="preserve"><value>之后只显示导入的图片</value></data>
   <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>切换图片时保持缩放</value></data>
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>下一张图片以相同的缩放比例显示。关闭后，每张新图片都从适合窗口开始显示。</value></data>
+  <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>批处理仍在运行。如果现在退出 FerrumPix，其余图片将不会被处理。</value></data>
 </root>

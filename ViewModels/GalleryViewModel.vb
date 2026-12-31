@@ -18178,6 +18178,16 @@ Namespace ViewModels
         Private _batchFilesTotal As Integer
         Private _batchTilesDone As Integer
         Private _batchTilesTotal As Integer
+        Private _batchRunning As Boolean
+
+        ''' <summary>Laeuft ein Stapel, dem beim Schliessen des Fensters noch Bilder fehlen wuerden? Auch
+        ''' waehrend er auf eine Antwort wartet (Dateikonflikt), aber nicht mehr, sobald er abgebrochen
+        ''' ist.</summary>
+        Friend ReadOnly Property IsBatchRunning As Boolean
+            Get
+                Return _batchRunning AndAlso Not BatchWasCancelled()
+            End Get
+        End Property
 
         ''' <summary>Beginn eines Stapellaufs. Zurueck kommt die Marke; sie geht in die
         ''' Schreibschleifen und von dort ueber <c>SaveImage</c> bis in die Modelldienste.</summary>
@@ -18194,6 +18204,7 @@ Namespace ViewModels
             _batchFailures.Clear()
             _batchWhiteBalanceDropped.Clear()
             _batchCancellation = _mainVm.BeginBusyOverlayCancellation(stopWhenClosing:=True)
+            _batchRunning = True
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
             DenoiseModelService.Progress = AddressOf ReportBatchTiles
@@ -18206,6 +18217,7 @@ Namespace ViewModels
             UpscaleModelService.Progress = Nothing
             DenoiseModelService.Progress = Nothing
             _mainVm.EndBusyOverlayCancellation()
+            _batchRunning = False
             _batchCancellation = Nothing
             _batchTilesTotal = 0
         End Sub

@@ -24,7 +24,7 @@ Namespace Views
         ''' statt immer auf Normalgroesse zu fallen.
         Private _stateBeforeFullscreen As WindowState = WindowState.Normal
         Private _allowWindowClose As Boolean = False
-        Private _closeButtonRequestActive As Boolean = False
+        Private _closeRequestActive As Boolean = False
         ''' Wann ENTER zuletzt an den Zuschneiderahmen des Betrachters ging, siehe SwallowsCropEnter.
         Private _cropEnterTick As Long
         Private Const CropEnterRepeatMs As Integer = 800
@@ -616,6 +616,20 @@ Namespace Views
             Return True
         End Function
 
+        ''' <summary>Alle Rueckfragen vor dem Schliessen, der Reihe nach. Der Stapel zuerst: ein Nein darf
+        ''' nichts gekostet haben, die spaeteren Fragen speichern oder verwerfen schon. True, wenn das
+        ''' Fenster zugehen darf.</summary>
+        Private Shared Async Function ConfirmClosingAsync(vm As MainWindowViewModel) As Task(Of Boolean)
+            If Not Await vm.ConfirmAbandonBatchAsync() Then Return False
+            If vm.CurrentMode = AppMode.Editor AndAlso
+               vm.Editor IsNot Nothing AndAlso vm.Editor.HasUnsavedChanges Then
+                If Not Await vm.Editor.ConfirmSaveBeforeLeavingAsync("die Anwendung schließt") Then Return False
+            ElseIf vm.CurrentMode = AppMode.Viewer AndAlso vm.Viewer IsNot Nothing Then
+                If Not Await vm.Viewer.ConfirmPendingRotationAsync("die Anwendung schließt") Then Return False
+            End If
+            Return Await ConfirmMergeBeforeClosingAsync(vm)
+        End Function
+
         Private Async Sub HandleWindowClosing(sender As Object, e As WindowClosingEventArgs)
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
@@ -650,6 +664,24 @@ Namespace Views
                 ' Anmeldefenster sagt warum (MainWindowLock.RefuseCloseWhileLocked).
                 If e.CloseReason = WindowCloseReason.WindowClosing AndAlso RefuseCloseWhileLocked(vm) Then
                     e.Cancel = True
+                    Return
+                End If
+
+                ' Ein laufender Stapel, in jeder Ansicht. Wartet er selbst auf eine Antwort, steht sein
+                ' Dialog danach wieder da. Ein zweites Schliessen unter den offenen Fragen tut nichts.
+                If vm IsNot Nothing AndAlso vm.BatchNeedsCloseQuestion AndAlso
+                   e.CloseReason = WindowCloseReason.WindowClosing Then
+                    e.Cancel = True
+                    If _closeRequestActive Then Return
+                    _closeRequestActive = True
+                    Try
+                        If Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm)) Then
+                            _allowWindowClose = True
+                            Close()
+                        End If
+                    Finally
+                        _closeRequestActive = False
+                    End Try
                     Return
                 End If
 
@@ -1188,8 +1220,8 @@ Namespace Views
         End Sub
 
         Private Async Sub OnCloseClick(sender As Object, e As RoutedEventArgs)
-            If _closeButtonRequestActive Then Return
-            _closeButtonRequestActive = True
+            If _closeRequestActive Then Return
+            _closeRequestActive = True
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
 
@@ -1201,19 +1233,17 @@ Namespace Views
                 If Not _allowWindowClose AndAlso vm IsNot Nothing Then
                     ' Gesperrt keine Rueckfrage, siehe RefuseCloseWhileLocked.
                     If RefuseCloseWhileLocked(vm) Then Return
-                    If vm.CurrentMode = AppMode.Editor AndAlso
-                       vm.Editor IsNot Nothing AndAlso vm.Editor.HasUnsavedChanges Then
-                        If Not Await vm.Editor.ConfirmSaveBeforeLeavingAsync("die Anwendung schließt") Then Return
-                    ElseIf vm.CurrentMode = AppMode.Viewer AndAlso vm.Viewer IsNot Nothing Then
-                        If Not Await vm.Viewer.ConfirmPendingRotationAsync("die Anwendung schließt") Then Return
+                    If vm.BatchNeedsCloseQuestion Then
+                        If Not Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm)) Then Return
+                    ElseIf Not Await ConfirmClosingAsync(vm) Then
+                        Return
                     End If
-                    If Not Await ConfirmMergeBeforeClosingAsync(vm) Then Return
                 End If
 
                 _allowWindowClose = True
                 Close()
             Finally
-                _closeButtonRequestActive = False
+                _closeRequestActive = False
             End Try
         End Sub
 
