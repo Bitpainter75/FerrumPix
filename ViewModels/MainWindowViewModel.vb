@@ -4128,6 +4128,14 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Steht fuer den gerade offenen Dialog, bei jedem Oeffnen ein anderes Objekt; Nothing
+        ''' ohne Dialog. Nur zum Vergleichen.</summary>
+        Friend ReadOnly Property OpenDialogToken As Object
+            Get
+                Return _dialogCompletion
+            End Get
+        End Property
+
         Private _dialogConfirmNeedsFocus As Boolean
 
         ''' <summary>RETURN gehört in diesem Dialog nur dem Knopf, der den Fokus hat, und bestätigt sonst

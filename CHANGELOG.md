@@ -191,6 +191,9 @@
   button selected: *Skip* still overwrote the file, *Don't save* saved, and *Cancel* confirmed. Without a selected
   button, ENTER confirms as before.
 
+- **Holding ENTER answers only one dialog.** Keeping the key pressed on *Skip* skipped the first file and overwrote the
+  next ones. Now every new dialog waits until you press ENTER again.
+
 - **Links from map services give the place itself.** When you paste a link under *Set location*, FerrumPix now takes the
   marked place instead of the center of the map shown. Links with encoded characters such as `%2C` are understood too.
 

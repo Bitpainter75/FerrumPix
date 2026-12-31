@@ -118,6 +118,7 @@ Namespace Views
             ' Das Anmeldefenster: Zeit ohne Eingabe (MainWindowLock.vb).
             InstallAppLockHooks()
             InstallDeleteKeyHooks()
+            InstallEnterKeyHooks()
             WireWindowChrome()
         End Sub
 
@@ -1385,8 +1386,12 @@ Namespace Views
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
                 If vm Is Nothing Then Return
 
+                ' Noch vor der Sperre: das ENTER, das entsperrt, bestaetigt nicht den Dialog darunter
+                ' (MainWindowHeldEnter.vb).
+                If SwallowsHeldEnter(vm, e) Then Return
+
                 ' GESPERRT: Tasten nur fuer das Anmeldefenster, kein Kuerzel, kein Dialog
-                ' (MainWindowLock.vb). Ganz oben, vor jedem anderen Zweig.
+                ' (MainWindowLock.vb). Vor jedem anderen Zweig.
                 If HandleLockedKey(vm, e) Then Return
                 ' STRG+L sperrt in jedem Modus, auch wenn ein Dialog offen ist; er wartet darunter.
                 If HandleLockShortcut(vm, e) Then Return
