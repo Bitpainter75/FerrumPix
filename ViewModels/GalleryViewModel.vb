@@ -15457,7 +15457,7 @@ Namespace ViewModels
                 Try
                     Await Task.Run(Sub() BatchRenameTransaction.Run(renames))
                 Finally
-                    _mainVm.EndBusyOverlay()
+                    _mainVm.EndPassingBusyOverlay()
                     _batchRenameRunning = False
                 End Try
 
@@ -18266,8 +18266,7 @@ Namespace ViewModels
         ' nicht zu unterscheiden, und ohne Rueckweg, wenn man sich in der Auswahl vertan hat.
         '
         ' Ein zweiter Stapel kann beginnen, waehrend der erste noch schreibt (die Kuerzel sind frei). Dann
-        ' teilen sich beide Marke und Zaehler, und jeder meldet nur sich selbst ab. Haengt der erste nach dem
-        ' X nur noch aus, bekommt der zweite eine eigene Marke.
+        ' teilen sich beide Anzeige, X und Zaehler: das X bricht beide ab, und jeder meldet nur sich selbst ab.
         Private NotInheritable Class BatchRun
             Public Cancellation As Threading.CancellationToken
         End Class
@@ -18277,13 +18276,10 @@ Namespace ViewModels
         ''' <summary>Der Stapel, zu dem der Ablauf gehoert, der gerade rechnet; auch in seinen Arbeitsfaeden.
         ''' Gesetzt vom Mantel (<see cref="PrepareBatchRun"/>), damit er ihn am Ende noch kennt.</summary>
         Private Shared ReadOnly _ownBatchRun As New Threading.AsyncLocal(Of BatchRun)()
-        ''' <summary>Die Marke des zuletzt begonnenen Laufs, zu ihr gehoert das X.</summary>
-        Private _batchCancellation As Threading.CancellationToken
         Private _batchFilesDone As Integer
         Private _batchFilesTotal As Integer
         Private _batchTilesDone As Integer
         Private _batchTilesTotal As Integer
-        Private _batchOverlayRestored As Boolean
 
         ''' <summary>Laeuft ein Stapel, dem beim Schliessen des Fensters noch Bilder fehlen wuerden? Auch
         ''' waehrend er auf eine Antwort wartet (Dateikonflikt), aber nicht mehr, sobald er abgebrochen
@@ -18306,7 +18302,6 @@ Namespace ViewModels
         Private Function BeginBatchRun(total As Integer) As Threading.CancellationToken
             If _ownBatchRun.Value Is Nothing OrElse _batchRuns.Contains(_ownBatchRun.Value) Then PrepareBatchRun()
             Dim run = _ownBatchRun.Value
-            Dim joins = IsBatchRunning
             If _batchRuns.Count = 0 Then
                 _batchFilesDone = 0
                 _batchFilesTotal = 0
@@ -18321,8 +18316,7 @@ Namespace ViewModels
             _batchFilesTotal += Math.Max(0, total)
             _batchTilesDone = 0
             _batchTilesTotal = 0
-            If Not joins Then _batchCancellation = _mainVm.BeginBusyOverlayCancellation(stopWhenClosing:=True)
-            run.Cancellation = _batchCancellation
+            run.Cancellation = _mainVm.BeginBusyOverlayCancellation(True, AddressOf BatchProgressText)
             _batchRuns.Add(run)
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
@@ -18332,31 +18326,23 @@ Namespace ViewModels
 
         ''' <summary>Ende des eigenen Laufs, egal ob fertig, abgebrochen oder fehlgeschlagen. Darf mehrfach
         ''' und auch ohne vorherigen Beginn laufen - die Stapelwege haben mehrere Ausgaenge. Ein anderer
-        ''' Stapel, der noch laeuft, behaelt seine Marke und das X.</summary>
+        ''' Stapel, der noch laeuft, behaelt seine Marke, das X und die Anzeige.</summary>
         Private Sub EndBatchRun()
             Dim run = _ownBatchRun.Value
             If run Is Nothing OrElse Not _batchRuns.Remove(run) Then Return
-            If Not _batchRuns.Any(Function(other) other.Cancellation = _batchCancellation) Then _mainVm.EndBusyOverlayCancellation()
             _batchTilesTotal = 0
-            If _batchRuns.Count > 0 Then
-                ' Dieser Lauf hat die gemeinsame Anzeige geschlossen; der andere rechnet noch und braucht sein X.
-                If IsBatchRunning AndAlso Not _mainVm.IsDialogOpen Then
-                    _batchOverlayRestored = True
-                    _mainVm.BeginBusyOverlay(BatchProgressText())
-                End If
-                Return
-            End If
-            If _batchOverlayRestored Then _mainVm.EndBusyOverlay()
-            _batchOverlayRestored = False
+            _mainVm.EndBusyOverlayCancellation(run.Cancellation)
+            If _batchRuns.Count > 0 Then Return
             UpscaleModelService.Progress = Nothing
             DenoiseModelService.Progress = Nothing
-            _batchCancellation = Nothing
         End Sub
 
         ''' <summary>Hat der Nutzer den Stapel angehalten, zu dem dieser Ablauf gehoert?</summary>
         Private Function BatchWasCancelled() As Boolean
             Dim run = _ownBatchRun.Value
-            Return If(run IsNot Nothing AndAlso run.Cancellation.CanBeCanceled, run.Cancellation, _batchCancellation).IsCancellationRequested
+            If run IsNot Nothing AndAlso run.Cancellation.CanBeCanceled Then Return run.Cancellation.IsCancellationRequested
+            ' Ohne eigenen Lauf (eine Meldung von anderswo): sind alle laufenden abgebrochen?
+            Return _batchRuns.Count > 0 AndAlso Not IsBatchRunning
         End Function
 
         ''' <summary>Kachelmeldung eines Modelldienstes. Kommt aus dem HINTERGRUND, die Anzeige

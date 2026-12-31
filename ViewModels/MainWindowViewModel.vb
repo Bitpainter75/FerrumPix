@@ -374,7 +374,7 @@ Namespace ViewModels
 
         Public Sub EndModalModelDownload()
             _modalModelDownload = False
-            EndBusyOverlay()
+            EndPassingBusyOverlay()
         End Sub
 
         Public ReadOnly Property IsModalModelDownloadRunning As Boolean
@@ -400,12 +400,24 @@ Namespace ViewModels
         ' BEWUSST NICHT an <see cref="EndBusyOverlay"/> gehaengt: ein Stapel zeigt die Anzeige
         ' mehrfach (erst die lokalen Dateien, dann die Serverbilder) und muss zwischendurch
         ' abbrechbar bleiben. Die Marke gehoert dem ganzen Lauf, die Anzeige nur einem Abschnitt.
-        Private _busyOverlayCancellation As Threading.CancellationTokenSource
+        '
+        ' MEHRERE LAEUFE ZUGLEICH (ein Import, waehrend ein Stapel rechnet) teilen sich Anzeige und X: das X
+        ' bricht alle ab. Jeder hat aber seine eigene Marke und raeumt nur die weg.
+        Private NotInheritable Class BusyOverlayRun
+            Public Source As Threading.CancellationTokenSource
+            Public Text As Func(Of String)
+        End Class
+
+        ''' <summary>Die laufenden abbrechbaren Vorgaenge. Nur auf dem Anzeigefaden.</summary>
+        Private ReadOnly _busyOverlayRuns As New List(Of BusyOverlayRun)()
+        ''' <summary>Hat <see cref="ResumeBusyOverlay"/> die Anzeige wieder geoeffnet? Dann schliesst sie
+        ''' spaetestens der letzte Lauf.</summary>
+        Private _busyOverlayResumed As Boolean
 
         ''' <summary>Laesst sich der laufende Vorgang abbrechen? Steuert das X in der Anzeige.</summary>
         Public ReadOnly Property CanCancelBusyOverlay As Boolean
             Get
-                Return _busyOverlayCancellation IsNot Nothing
+                Return _busyOverlayRuns.Count > 0
             End Get
         End Property
 
@@ -414,37 +426,63 @@ Namespace ViewModels
         ''' Aufrufer mit <see cref="BeginBusyOverlay"/> - sie soll erst stehen, wenn wirklich
         ''' gerechnet wird, und nicht schon waehrend der Rueckfragen davor.</summary>
         ''' <param name="stopWhenClosing">Bricht auch das Beenden der Anwendung den Lauf ab?</param>
-        Public Function BeginBusyOverlayCancellation(Optional stopWhenClosing As Boolean = False) As Threading.CancellationToken
-            EndBusyOverlayCancellation()
-            _busyOverlayCancellation = If(stopWhenClosing,
+        ''' <param name="text">Der jetzige Text des Laufs, falls ein anderer die Anzeige schliesst.</param>
+        Public Function BeginBusyOverlayCancellation(stopWhenClosing As Boolean, text As Func(Of String)) As Threading.CancellationToken
+            Dim source = If(stopWhenClosing,
                 Threading.CancellationTokenSource.CreateLinkedTokenSource(GpuShutdownService.ClosingToken),
                 New Threading.CancellationTokenSource())
+            _busyOverlayRuns.Add(New BusyOverlayRun With {.Source = source, .Text = text})
             Me.RaisePropertyChanged(NameOf(CanCancelBusyOverlay))
-            Return _busyOverlayCancellation.Token
+            Return source.Token
         End Function
 
-        ''' <summary>Den laufenden Stapel abbrechen. Wirkt nicht sofort: das Bild, an dem gerade
+        ''' <summary>Alle laufenden Vorgaenge dieser Anzeige abbrechen. Wirkt nicht sofort: das Bild, an dem gerade
         ''' gerechnet wird, steigt an der naechsten Kachelgrenze aus und wird NICHT geschrieben.
         ''' Deshalb sagt die Anzeige danach "wird abgebrochen" - sonst haelt man den Knopf fuer
         ''' kaputt und drueckt weiter.</summary>
         Public Sub RequestBusyOverlayCancel()
-            If _busyOverlayCancellation Is Nothing Then Return
-            Try
-                _busyOverlayCancellation.Cancel()
-            Catch ex As ObjectDisposedException
-                ' Der Lauf war in derselben Sekunde fertig - dann gibt es nichts abzubrechen.
-                Return
-            End Try
+            ' Eine Kopie: Cancel ruft Fortsetzungen sofort, und die koennen ihren Lauf beenden.
+            For Each run In _busyOverlayRuns.ToList()
+                Try
+                    run.Source.Cancel()
+                Catch ex As ObjectDisposedException
+                    ' Der Lauf war in derselben Sekunde fertig - dann gibt es nichts abzubrechen.
+                End Try
+            Next
+            If _busyOverlayRuns.Count = 0 Then Return
             UpdateBusyOverlay(LocalizationService.T("Wird abgebrochen…"))
         End Sub
 
-        ''' <summary>Ende - egal ob fertig, abgebrochen oder fehlgeschlagen. Wird der Aufruf
-        ''' vergessen, zeigt das X auf einen Lauf, den es nicht mehr gibt.</summary>
-        Public Sub EndBusyOverlayCancellation()
-            If _busyOverlayCancellation Is Nothing Then Return
-            _busyOverlayCancellation.Dispose()
-            _busyOverlayCancellation = Nothing
+        ''' <summary>Ende des Laufs mit dieser Marke - egal ob fertig, abgebrochen oder fehlgeschlagen. Wird
+        ''' der Aufruf vergessen, zeigt das X auf einen Lauf, den es nicht mehr gibt. Laeuft daneben noch ein
+        ''' anderer, behaelt er das X und bekommt die Anzeige zurueck.</summary>
+        Public Sub EndBusyOverlayCancellation(token As Threading.CancellationToken)
+            Dim run = _busyOverlayRuns.FirstOrDefault(Function(r) r.Source.Token = token)
+            If run Is Nothing Then Return
+            _busyOverlayRuns.Remove(run)
+            run.Source.Dispose()
+            If _busyOverlayRuns.Count = 0 Then
+                If _busyOverlayResumed Then EndBusyOverlay()
+                _busyOverlayResumed = False
+            End If
             Me.RaisePropertyChanged(NameOf(CanCancelBusyOverlay))
+            ResumeBusyOverlay()
+        End Sub
+
+        ''' <summary>Schliesst die Anzeige eines kurzen Vorgangs ohne eigenes X. Rechnet daneben ein
+        ''' abbrechbarer Lauf, steht sie danach wieder mit dessen Text.</summary>
+        Public Sub EndPassingBusyOverlay()
+            EndBusyOverlay()
+            ResumeBusyOverlay()
+        End Sub
+
+        ''' <summary>Der zuletzt begonnene Lauf, der noch nicht abgebrochen ist, bekommt die Anzeige
+        ''' zurueck, die ein anderer geschlossen hat. Unter einem Dialog stoert sie nicht.</summary>
+        Private Sub ResumeBusyOverlay()
+            Dim run = _busyOverlayRuns.LastOrDefault(Function(r) Not r.Source.IsCancellationRequested)
+            If run Is Nothing Then Return
+            _busyOverlayResumed = True
+            BeginBusyOverlay(run.Text())
         End Sub
 
         ''' <summary>Eigenes Try, weil es ein <c>Async Sub</c> ist: eine Ausnahme darin landet sonst

@@ -1006,14 +1006,14 @@ Namespace ViewModels
                 Next
             End If
 
-            ' Eine eigene Marke: die der Anzeige gehoert einem spaeter begonnenen Lauf und waere dann weggeraeumt,
-            ' das Beenden erreichte diesen hier nicht mehr.
-            Dim cancellation = Threading.CancellationTokenSource.CreateLinkedTokenSource(BeginBusyOverlayCancellation(), GpuShutdownService.ClosingToken)
-            Dim token = cancellation.Token
             Dim total = request.Candidates.Count
+            Dim shown = String.Format(LocalizationService.T("Wird importiert: {0} von {1}"), 0, total)
+            Dim overlayToken = BeginBusyOverlayCancellation(False, Function() shown)
+            Dim cancellation = Threading.CancellationTokenSource.CreateLinkedTokenSource(overlayToken, GpuShutdownService.ClosingToken)
+            Dim token = cancellation.Token
             _importCancellation = cancellation
             Try
-                BeginBusyOverlay(String.Format(LocalizationService.T("Wird importiert: {0} von {1}"), 0, total))
+                BeginBusyOverlay(shown)
                 Return Await Task.Run(
                     Function() CardImportService.RunAndRecord(
                                                      request.Candidates, request.TargetFolder, request.FolderPattern,
@@ -1021,7 +1021,8 @@ Namespace ViewModels
                                                      Sub(done, count)
                                                          Dispatcher.UIThread.Post(Sub()
                                                                                       If Not token.IsCancellationRequested Then
-                                                                                          UpdateBusyOverlay(String.Format(LocalizationService.T("Wird importiert: {0} von {1}"), done, count))
+                                                                                          shown = String.Format(LocalizationService.T("Wird importiert: {0} von {1}"), done, count)
+                                                                                          UpdateBusyOverlay(shown)
                                                                                       End If
                                                                                   End Sub)
                                                      End Sub,
@@ -1029,7 +1030,7 @@ Namespace ViewModels
             Finally
                 _importCancellation = Nothing
                 EndBusyOverlay()
-                EndBusyOverlayCancellation()
+                EndBusyOverlayCancellation(overlayToken)
                 cancellation.Dispose()
             End Try
         End Function
