@@ -534,7 +534,7 @@ Namespace Services
         ''' <summary>Nur fuer Dateien ohne ".alive" (fruehere Fassungen): laeuft ein Prozess mit
         ''' dieser Nummer, und ist er nicht spaeter gestartet als die Datei entstand? Nach einem
         ''' Neustart des Rechners gehoert dieselbe Nummer oft einem ganz anderen Prozess.</summary>
-        Friend Shared Function IsAlive(processId As Integer, startedUtc As DateTime) As Boolean
+        Private Shared Function IsAlive(processId As Integer, startedUtc As DateTime) As Boolean
             If ProcessAliveProbe IsNot Nothing Then Return ProcessAliveProbe(processId)
             Try
                 Using running = Diagnostics.Process.GetProcessById(processId)

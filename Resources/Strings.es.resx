@@ -16042,12 +16042,6 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Escribiendo datos: {0} de {1}</value>
   </data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>Se completó un movimiento interrumpido: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Se deshizo un movimiento interrumpido: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>No se pudo completar un movimiento interrumpido. Comprueba estos archivos: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_abgeschlosse_abac89e9" xml:space="preserve"><value>Se completó un cambio de nombre interrumpido: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_zur_ckgenomm_76c85611" xml:space="preserve"><value>Se deshizo un cambio de nombre interrumpido: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_lie_sich_nicht_abs_6fda052b" xml:space="preserve"><value>No se pudo completar un cambio de nombre interrumpido. Comprueba estos archivos: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} imagen(es) se subieron a Immich, pero no están en el álbum</value></data>
   <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
     <value>FerrumPix todavía está escribiendo archivos, pero hace un rato que no avanza. Puede que una unidad no responda. En cuanto todo esté escrito, FerrumPix se cerrará por sí solo.</value>

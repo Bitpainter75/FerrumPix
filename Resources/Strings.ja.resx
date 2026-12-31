@@ -16082,12 +16082,6 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>情報を書き込み中: {0} / {1}</value>
   </data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>中断された移動を完了しました: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>中断された移動を元に戻しました: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>中断された移動を完了できませんでした。次のファイルを確認してください: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_abgeschlosse_abac89e9" xml:space="preserve"><value>中断された名前の変更を完了しました: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_zur_ckgenomm_76c85611" xml:space="preserve"><value>中断された名前の変更を元に戻しました: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_lie_sich_nicht_abs_6fda052b" xml:space="preserve"><value>中断された名前の変更を完了できませんでした。次のファイルを確認してください: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} 枚の画像は Immich にアップロードされましたが、アルバムに入っていません</value></data>
   <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
     <value>FerrumPix はまだファイルを書き込んでいますが、しばらく進んでいません。ドライブが応答していない可能性があります。すべて書き込まれると、FerrumPix は自動的に終了します。</value>

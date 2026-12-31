@@ -129,7 +129,7 @@ Namespace Services
         ''' (FAT, viele Freigaben) die ganze Datei. Directory.Move lehnt ein vorhandenes Ziel ab.
         ''' Scheitert der zweite Schritt, bekommt die Datei ihren alten Namen zurueck.</summary>
         Private Shared Sub ChangeSpelling(source As String, target As String)
-            Dim between = FileTransferJournal.NoteSpelling(source, target)
+            Dim between = StagedFileTransfer.StagingPathFor(target)
             Directory.Move(source, between)
             Try
                 Directory.Move(between, target)

@@ -16086,12 +16086,6 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Bilgiler yazılıyor: {0} / {1}</value>
   </data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>Yarıda kalan bir taşıma tamamlandı: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Yarıda kalan bir taşıma geri alındı: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Yarıda kalan bir taşıma tamamlanamadı. Lütfen şu dosyaları kontrol edin: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_abgeschlosse_abac89e9" xml:space="preserve"><value>Yarıda kalan bir yeniden adlandırma tamamlandı: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_zur_ckgenomm_76c85611" xml:space="preserve"><value>Yarıda kalan bir yeniden adlandırma geri alındı: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_lie_sich_nicht_abs_6fda052b" xml:space="preserve"><value>Yarıda kalan bir yeniden adlandırma tamamlanamadı. Lütfen şu dosyaları kontrol edin: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} görüntü Immich'e yüklendi, ancak albümde değil</value></data>
   <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
     <value>FerrumPix hâlâ dosya yazıyor ancak bir süredir ilerleme yok. Bir sürücü yanıt vermiyor olabilir. Her şey yazıldığında FerrumPix kendiliğinden kapanır.</value>

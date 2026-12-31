@@ -16086,12 +16086,6 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>กำลังเขียนข้อมูล: {0} จาก {1}</value>
   </data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>การย้ายที่ถูกขัดจังหวะเสร็จสมบูรณ์แล้ว: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>ยกเลิกการย้ายที่ถูกขัดจังหวะแล้ว: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>ไม่สามารถทำการย้ายที่ถูกขัดจังหวะให้เสร็จได้ โปรดตรวจสอบไฟล์เหล่านี้: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_abgeschlosse_abac89e9" xml:space="preserve"><value>การเปลี่ยนชื่อที่ถูกขัดจังหวะเสร็จสมบูรณ์แล้ว: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_zur_ckgenomm_76c85611" xml:space="preserve"><value>ยกเลิกการเปลี่ยนชื่อที่ถูกขัดจังหวะแล้ว: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_lie_sich_nicht_abs_6fda052b" xml:space="preserve"><value>ไม่สามารถทำการเปลี่ยนชื่อที่ถูกขัดจังหวะให้เสร็จได้ โปรดตรวจสอบไฟล์เหล่านี้: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>อัปโหลดรูปภาพ {0} รูปไปยัง Immich แล้ว แต่ไม่ได้อยู่ในอัลบั้ม</value></data>
   <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
     <value>FerrumPix ยังเขียนไฟล์อยู่ แต่ไม่มีความคืบหน้ามาสักพักแล้ว ไดรฟ์บางตัวอาจไม่ตอบสนอง เมื่อเขียนทุกอย่างเสร็จแล้ว FerrumPix จะปิดเอง</value>

@@ -16082,12 +16082,6 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Uppgifter skrivs: {0} av {1}</value>
   </data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>En avbruten flytt slutfördes: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>En avbruten flytt ångrades: {0}</value></data>
-  <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>En avbruten flytt kunde inte slutföras. Kontrollera dessa filer: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_abgeschlosse_abac89e9" xml:space="preserve"><value>Ett avbrutet namnbyte slutfördes: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_wurde_zur_ckgenomm_76c85611" xml:space="preserve"><value>Ett avbrutet namnbyte ångrades: {0}</value></data>
-  <data name="Ein_unterbrochenes_Umbenennen_lie_sich_nicht_abs_6fda052b" xml:space="preserve"><value>Ett avbrutet namnbyte kunde inte slutföras. Kontrollera dessa filer: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} bild(er) har laddats upp till Immich men finns inte i albumet</value></data>
   <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
     <value>FerrumPix skriver fortfarande filer, men inget har hänt på ett tag. En enhet kanske inte svarar. När allt är skrivet stängs FerrumPix av sig självt.</value>

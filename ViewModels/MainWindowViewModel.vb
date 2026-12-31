@@ -957,8 +957,6 @@ Namespace ViewModels
             ' Ein Stapel-Umbenennen, das ein Absturz oder eine getrennte Freigabe unterbrach: im
             ' Hintergrund nachholen und danach sagen, was geschah.
             BatchRenameTransaction.StartRecovery(Sub(message) Dispatcher.UIThread.Post(Sub() ReportFileWarning(message)))
-            ' Ebenso ein Verschieben oder Kopieren, das mitten in einer Datei endete.
-            FileTransferRecovery.StartRecovery(Sub(message) Dispatcher.UIThread.Post(Sub() ReportFileWarning(message)))
 
             DialogConfirmCommand = ReactiveCommand.Create(Sub() ConfirmDialog())
             DismissFileWarningCommand = ReactiveCommand.Create(Sub() FileWarning = "")
@@ -8606,12 +8604,28 @@ Namespace ViewModels
                     Dim failed As List(Of String)
                     Using closingHold = GpuShutdownService.TryEnter()
                         If closingHold Is Nothing Then Return
+                        Using CatalogFileBatch.HoldMoving(itemPath)
+                            CaseOnlyRename.Rename(itemPath, target)
+                            failed = RawSidecarService.AccompanyMove(itemPath, target)
+                            LibraryService.Instance.MoveEverythingForPath(itemPath, target)
+                        End Using
                         ' Traegt die andere Haelfte den neuen Stamm schon ("img.heic" zu "IMG.mov"), ist fuer
-                        ' sie nichts zu tun. Bleibt sie liegen, steht sie in der Warnung, wie eine liegen
-                        ' gebliebene Begleitdatei: die Datei selbst IST umbenannt.
-                        Dim files As New List(Of FileRename.Item) From {New FileRename.Item With {.Source = itemPath, .Target = target}}
-                        If livePartner IsNot Nothing Then files.Add(New FileRename.Item With {.Source = livePartner, .Target = livePartnerTarget, .MayStay = True})
-                        failed = FileRename.Run(files)
+                        ' sie nichts zu tun.
+                        If livePartner IsNot Nothing AndAlso Not String.Equals(livePartner, livePartnerTarget, StringComparison.Ordinal) Then
+                            Try
+                                GalleryViewModel.ThrowIfTargetSidecarConflict(livePartner, livePartnerTarget, replaceConfirmed:=False)
+                                Using CatalogFileBatch.HoldMoving(livePartner)
+                                    CaseOnlyRename.Rename(livePartner, livePartnerTarget)
+                                    failed.AddRange(RawSidecarService.AccompanyMove(livePartner, livePartnerTarget))
+                                    LibraryService.Instance.MoveEverythingForPath(livePartner, livePartnerTarget)
+                                End Using
+                            Catch ex As Exception
+                                ' Die Datei selbst IST umbenannt; die Haelfte, die nicht mitkam, steht in
+                                ' der Warnung, wie eine liegen gebliebene Begleitdatei.
+                                DiagnosticLogService.LogException("Rename.LivePartner", ex)
+                                failed.Add(livePartner)
+                            End Try
+                        End If
                     End Using
                     afterRename?.Invoke(target)
                     ' Die Datei IST umbenannt. Eine liegen gebliebene Begleitdatei gehoert deshalb in
@@ -8622,9 +8636,15 @@ Namespace ViewModels
                     End If
                     Return
                 Else
-                    Using closingHold = GpuShutdownService.TryEnter()
+                    ' Bis die Ordnerregeln nachgezogen sind, gelten sie an beiden Namen.
+                    Using closingHold = GpuShutdownService.TryEnter(), guard = UserAccountService.GuardFolderMove(itemPath, target),
+                          moving = CatalogFileBatch.HoldMoving(itemPath)
                         If closingHold Is Nothing Then Return
-                        FileRename.Run({New FileRename.Item With {.Source = IO.Path.TrimEndingDirectorySeparator(itemPath), .Target = target}})
+                        CaseOnlyRename.Rename(itemPath, target)
+                        ' Katalog und Kacheln hängen am PFAD. Ohne diesen Schritt verlor jedes Umbenennen
+                        ' Bewertung, Etikett, Stichwörter und Personen, und der ganze Ordner wurde neu
+                        ' gerechnet - siehe LibraryService.MoveEverythingForPath.
+                        LibraryService.Instance.MoveEverythingForPath(itemPath, target)
                     End Using
                 End If
                 afterRename?.Invoke(target)

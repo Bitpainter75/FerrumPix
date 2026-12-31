@@ -2298,7 +2298,6 @@ Namespace Services
                 failed.Add(sourceStem)
                 Return
             End Try
-            If FileTransferJournal.WasCarried(sourceStem) Then Return
             targetStem = WithXmpSuffixOf(targetStem, sourceStem)
             ' Die ersetzte Form am Ziel kann einem anderen Bild gehoeren: weil dort schon eine liegt
             ' (in welcher Schreibweise auch immer), oder weil dort ein anderes Bild desselben Stamms
@@ -2838,7 +2837,7 @@ Namespace Services
 
         ''' <summary>Liegt neben der Datei noch eine ANDERE Datei desselben Stamms (foto.jpg neben
         ''' foto.cr2)? Begleitdateien und die Datei selbst zaehlen nicht.</summary>
-        Friend Shared Function HasStemSibling(imagePath As String) As Boolean
+        Private Shared Function HasStemSibling(imagePath As String) As Boolean
             Try
                 Dim folder = Path.GetDirectoryName(imagePath)
                 Dim stem = Path.GetFileNameWithoutExtension(imagePath)

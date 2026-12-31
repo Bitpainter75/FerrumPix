@@ -20535,7 +20535,39 @@ Namespace ViewModels
             ' Kopieren kann bei großen Dateien und Ordnern Sekunden dauern - nicht auf dem UI-Thread.
             ' TransferPath legt den Inhalt erst vollständig neben das Ziel und hängt ihn dann um;
             ' ein vorhandenes Ziel ersetzt es nur, wenn es zum Überschreiben freigegeben ist.
-            Dim outcome = Await Task.Run(Function() TransferWithCatalog(source, target, movePath, resolved.ReplaceConfirmed, cleanFolder))
+            Dim outcome = Await Task.Run(Function() As TransferOutcome
+                               ' Beim Verschieben wartet das Prozessende auf diese Datei, bis auch Rezept
+                               ' und Katalog am neuen Pfad sind; hat es schon begonnen, bleibt sie, wo sie ist.
+                               Dim closingHold = If(movePath, GpuShutdownService.TryEnter(), Nothing)
+                               If movePath AndAlso closingHold Is Nothing Then Return Nothing
+                               Using closingHold
+                                   If cleanFolder IsNot Nothing Then StagedFileTransfer.RemoveStaleParts(cleanFolder)
+                                   ' Beim Verschieben gelten die Ordnerregeln an beiden Orten, bis sie unten
+                                   ' nachgezogen sind. Eine Kopie braucht das nicht (Using mit Nothing).
+                                   ' Ebenso die Angaben der Quelle: was dazukommt, wird am Ziel geschrieben.
+                                   Using guard = If(movePath, UserAccountService.GuardFolderMove(source, target), Nothing),
+                                         moving = If(movePath, CatalogFileBatch.HoldMoving(source), Nothing)
+                                       Dim result = TransferPath(source, target, movePath, resolved.ReplaceConfirmed)
+                                       ' Beim Verschieben ziehen Katalogzeilen und Kacheln mit. Eine Kopie ist
+                                       ' ein NEUES Bild, die Zeilen des Originals bleiben, wo sie sind. Hat sie
+                                       ' aber ein vorhandenes Ziel ÜBERSCHRIEBEN, gilt dort alles der Quelle,
+                                       ' auch im Katalog: sonst erbte die neue Datei Sterne, Etikett,
+                                       ' Stichwörter und Personen der überschriebenen (CopyCatalogEntries).
+                                       ' Ließ sich beim Verschieben über eine Dateisystemgrenze die Quelle nicht
+                                       ' entfernen, ist daraus eine Kopie geworden (MoveBecameCopy): die Quelle
+                                       ' liegt weiter da und behält ihre Zeilen, das Ziel bekommt Kopien davon,
+                                       ' denn es sollte ja die Quelle mitsamt ihren Daten werden.
+                                       If movePath AndAlso Not result.MoveBecameCopy Then
+                                           LibraryService.Instance.MoveEverythingForPath(source, target)
+                                       ElseIf result.MoveBecameCopy OrElse resolved.ReplaceConfirmed Then
+                                           LibraryService.Instance.CopyCatalogEntries(source, target)
+                                       Else
+                                           LibraryService.Instance.CopyAiWordRecords(source, target)
+                                       End If
+                                       Return result
+                                   End Using
+                               End Using
+                           End Function)
             If outcome Is Nothing Then Return False
             run?.Claim(target, source)
             ' Ein Rest des ersetzten Ziels in die Warnung des Fensters: der Vorgang ist gelungen und
@@ -20547,48 +20579,6 @@ Namespace ViewModels
                 Await _mainVm.ShowMessageAsync(LocalizationService.T("Begleitdatei konnte nicht geschrieben werden"), String.Join(Environment.NewLine, outcome.FailedCompanions))
             End If
             Return True
-        End Function
-
-        ''' <summary>Eine Quelle samt Begleitdateien und Katalog ans Ziel, im Hintergrund. Nothing, wenn das
-        ''' Prozessende schon begonnen hat: dann ist nichts geschehen.</summary>
-        ''' <param name="cleanFolder">Der Ordner, in dem vorher alte Teildateien weggeraeumt werden, oder Nothing.</param>
-        Private Shared Function TransferWithCatalog(source As String, target As String, movePath As Boolean, replaceConfirmed As Boolean,
-                                                    cleanFolder As String) As TransferOutcome
-            ' Beim Verschieben wartet das Prozessende auf diese Datei, bis auch Rezept
-            ' und Katalog am neuen Pfad sind; hat es schon begonnen, bleibt sie, wo sie ist.
-            Dim closingHold = If(movePath, GpuShutdownService.TryEnter(), Nothing)
-            If movePath AndAlso closingHold Is Nothing Then Return Nothing
-            Using closingHold
-                If cleanFolder IsNot Nothing Then StagedFileTransfer.RemoveStaleParts(cleanFolder)
-                ' Beim Verschieben gelten die Ordnerregeln an beiden Orten, bis sie unten
-                ' nachgezogen sind. Eine Kopie braucht das nicht (Using mit Nothing).
-                ' Ebenso die Angaben der Quelle: was dazukommt, wird am Ziel geschrieben.
-                ' Das Journal steht, bevor an der Datei etwas geschieht: endet das Programm mittendrin,
-                ' bringt der naechste Start sie samt Angaben ganz ans Ziel oder ganz zurueck.
-                Using guard = If(movePath, UserAccountService.GuardFolderMove(source, target), Nothing),
-                      moving = If(movePath, CatalogFileBatch.HoldMoving(source), Nothing),
-                      journal = FileTransferJournal.Begin(source, target, movePath)
-                    Dim result = TransferPath(source, target, movePath, replaceConfirmed)
-                    ' Beim Verschieben ziehen Katalogzeilen und Kacheln mit. Eine Kopie ist
-                    ' ein NEUES Bild, die Zeilen des Originals bleiben, wo sie sind. Hat sie
-                    ' aber ein vorhandenes Ziel ÜBERSCHRIEBEN, gilt dort alles der Quelle,
-                    ' auch im Katalog: sonst erbte die neue Datei Sterne, Etikett,
-                    ' Stichwörter und Personen der überschriebenen (CopyCatalogEntries).
-                    ' Ließ sich beim Verschieben über eine Dateisystemgrenze die Quelle nicht
-                    ' entfernen, ist daraus eine Kopie geworden (MoveBecameCopy): die Quelle
-                    ' liegt weiter da und behält ihre Zeilen, das Ziel bekommt Kopien davon,
-                    ' denn es sollte ja die Quelle mitsamt ihren Daten werden.
-                    If movePath AndAlso Not result.MoveBecameCopy Then
-                        LibraryService.Instance.MoveEverythingForPath(source, target)
-                    ElseIf result.MoveBecameCopy OrElse replaceConfirmed Then
-                        LibraryService.Instance.CopyCatalogEntries(source, target)
-                    Else
-                        LibraryService.Instance.CopyAiWordRecords(source, target)
-                    End If
-                    journal?.Complete()
-                    Return result
-                End Using
-            End Using
         End Function
 
         ''' <summary>Das Ziel fuer Einfuegen und Verschieben, und ob der Nutzer genau dieses Ziel zum
@@ -20899,9 +20889,6 @@ Namespace ViewModels
                 Next
             End If
             Dim setAside As New List(Of (Original As String, Aside As String))()
-            FileTransferJournal.Current?.NoteSetAside(
-                {(target, aside, False)}.Concat(companions.Where(Function(c) File.Exists(c.Item1)).
-                    Select(Function(c) (c.Item1, c.Item2, ownedStems.Contains(c.Item1, PathIdentity.Comparer)))))
             MoveFileOrFolder(target, aside)
             Try
                 For Each companion In companions
@@ -21005,21 +20992,19 @@ Namespace ViewModels
             End If
             If isFile Then ThrowIfTargetSidecarConflict(source, target, replaceConfirmed)
             Dim staging As String = Nothing
-            Dim journal = FileTransferJournal.Current
             ' Verschieben über eine Dateisystemgrenze: am Ziel eine Kopie, die Quelle bleibt bis
             ' zuletzt. Für das Zurücknehmen gilt es dann wie eine Kopie.
             Dim copiedMove = False
             Try
                 If movePath AndAlso Not isFile Then
                     ' Ein Ordner geht nur innerhalb desselben Datenträgers, wie bisher.
-                    staging = If(journal?.Data.Staging, StagedFileTransfer.StagingPathFor(target))
+                    staging = StagedFileTransfer.StagingPathFor(target)
                     Directory.Move(source, staging)
                 ElseIf movePath Then
-                    staging = If(journal?.Data.Staging, StagedFileTransfer.StagingPathFor(target))
+                    staging = StagedFileTransfer.StagingPathFor(target)
                     If Not StagedFileTransfer.TryRenameOnly(source, staging) Then
                         copiedMove = True
                         staging = StagedFileTransfer.PartPathFor(target)
-                        journal?.NotePart(staging)
                         Using CatalogFileBatch.SuspendMoving(source)
                             File.Copy(source, staging)
                             ' Nur hier, nicht bei der reinen Kopie: dort bleibt die Quelle stehen, und das
@@ -21033,7 +21018,6 @@ Namespace ViewModels
                     End If
                 Else
                     staging = StagedFileTransfer.PartPathFor(target)
-                    journal?.NotePart(staging)
                     If isFile Then File.Copy(source, staging) Else CopyDirectory(source, staging)
                 End If
             Catch
@@ -21081,7 +21065,6 @@ Namespace ViewModels
                     outcome.LeftoverOldVersions.Add(source)
                     outcome.MoveBecameCopy = True
                     sourceStays = True
-                    journal?.Drop()
                 End Try
             End If
 
@@ -21089,7 +21072,6 @@ Namespace ViewModels
                 outcome.FailedCompanions = If(movePath AndAlso Not sourceStays,
                                               RawSidecarService.AccompanyMove(source, target),
                                               RawSidecarService.AccompanyCopy(source, target))
-                journal?.NoteCompanionsDone()
             End If
             Return outcome
         End Function
