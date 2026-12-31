@@ -609,11 +609,19 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Ordnet bereits hochgeladene Assets einem Album zu.</summary>
+        ''' <summary>Ordnet bereits hochgeladene Assets einem Album zu. False, wenn auch nur eines danach nicht
+        ''' darin ist.</summary>
         Public Shared Async Function AddAssetsToAlbumAsync(albumId As String, assetIds As IEnumerable(Of String), Optional cancellationToken As CancellationToken = Nothing) As Task(Of Boolean)
-            If Not IsConfigured OrElse String.IsNullOrWhiteSpace(albumId) Then Return False
+            Dim ids = If(assetIds, Enumerable.Empty(Of String)()).ToList()
+            Return ids.Count > 0 AndAlso Await CountAddedToAlbumAsync(albumId, ids, cancellationToken).ConfigureAwait(False) = ids.Count
+        End Function
+
+        ''' <summary>Ordnet Assets einem Album zu und liefert, wie viele danach darin sind. Der Server lehnt
+        ''' einzelne auch bei Status 200 ab (BulkIdResponseDto), etwa ohne Recht am Album.</summary>
+        Public Shared Async Function CountAddedToAlbumAsync(albumId As String, assetIds As IEnumerable(Of String), Optional cancellationToken As CancellationToken = Nothing) As Task(Of Integer)
+            If Not IsConfigured OrElse String.IsNullOrWhiteSpace(albumId) Then Return 0
             Dim ids = If(assetIds, Enumerable.Empty(Of String)()).Where(Function(s) Not String.IsNullOrWhiteSpace(s)).ToList()
-            If ids.Count = 0 Then Return False
+            If ids.Count = 0 Then Return 0
             Try
                 Dim client = GetClient()
                 Dim body = "{""ids"":[" & String.Join(",", ids.Select(Function(i) JsonSerializer.Serialize(i))) & "]}"
@@ -621,15 +629,37 @@ Namespace Services
                     Using resp = Await client.PutAsync(ApiUrl("albums/" & Uri.EscapeDataString(albumId) & "/assets"), content, cancellationToken).ConfigureAwait(False)
                         If Not resp.IsSuccessStatusCode Then
                             DiagnosticLogService.LogAlways("Immich.AddToAlbum", $"HTTP {CInt(resp.StatusCode)} album={albumId}")
+                            Return 0
                         End If
-                        Return resp.IsSuccessStatusCode
+                        Dim refused = CountRefused(Await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(False))
+                        If refused > 0 Then DiagnosticLogService.LogAlways("Immich.AddToAlbum", $"{refused} von {ids.Count} abgelehnt, album={albumId}")
+                        Return Math.Max(0, ids.Count - refused)
                     End Using
                 End Using
             Catch ex As OperationCanceledException When cancellationToken.IsCancellationRequested
                 Throw
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.AddToAlbum", ex)
-                Return False
+                Return 0
+            End Try
+        End Function
+
+        ''' <summary>Die abgelehnten Kennungen einer BulkIdResponseDto-Liste. "duplicate" heisst: schon im
+        ''' Album. Eine Antwort ohne Liste nennt keine Ablehnung, dann gilt der Status.</summary>
+        Private Shared Function CountRefused(answer As String) As Integer
+            Try
+                Using doc = JsonDocument.Parse(If(String.IsNullOrWhiteSpace(answer), "null", answer))
+                    If doc.RootElement.ValueKind <> JsonValueKind.Array Then Return 0
+                    Return doc.RootElement.EnumerateArray().Count(
+                        Function(entry)
+                            Dim success As JsonElement = Nothing, reason As JsonElement = Nothing
+                            Return entry.ValueKind = JsonValueKind.Object AndAlso
+                                   entry.TryGetProperty("success", success) AndAlso success.ValueKind = JsonValueKind.False AndAlso
+                                   Not (entry.TryGetProperty("error", reason) AndAlso reason.ValueKind = JsonValueKind.String AndAlso reason.GetString() = "duplicate")
+                        End Function)
+                End Using
+            Catch ex As JsonException
+                Return 0
             End Try
         End Function
 

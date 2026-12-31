@@ -16044,4 +16044,5 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>Uma movimentação interrompida foi concluída: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Uma movimentação interrompida foi desfeita: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Não foi possível concluir uma movimentação interrompida. Verifique estes arquivos: {0}</value></data>
+  <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} imagem(ns) enviada(s) para o Immich, mas fora do álbum</value></data>
 </root>

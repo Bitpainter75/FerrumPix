@@ -5168,7 +5168,7 @@ Namespace ViewModels
                     If ImmichService.TryParsePseudoPath(path, assetId, fileName) Then ids.Add(assetId)
                 Next
                 If ids.Count = 0 Then Return
-                If Await ImmichService.AddAssetsToAlbumAsync(node.Id, ids) Then assigned = ids.Count
+                assigned = Await ImmichService.CountAddedToAlbumAsync(node.Id, ids)
 
             ElseIf node.IsNextcloudAlbumNode Then
                 For Each path In paths
@@ -5488,13 +5488,16 @@ Namespace ViewModels
 
             IsLoading = True
             Dim uploaded As New List(Of String)()
+            Dim outsideAlbum = 0
             Try
                 Dim done = 0
                 For Each p In paths
                     done += 1
                     StatusText = String.Format(LocalizationService.T("Lade nach Immich hoch… ({0}/{1})"), done, paths.Count)
-                    Dim id = Await UploadIntoAlbumAsync(p, albumId)
-                    If Not String.IsNullOrEmpty(id) Then uploaded.Add(id)
+                    Dim result = Await UploadIntoAlbumAsync(p, albumId)
+                    If String.IsNullOrEmpty(result.Id) Then Continue For
+                    uploaded.Add(result.Id)
+                    If Not result.IsAssigned Then outsideAlbum += 1
                 Next
                 StatusText = String.Format(LocalizationService.T("{0} von {1} nach Immich hochgeladen"), uploaded.Count, paths.Count)
             Catch ex As Exception
@@ -5503,6 +5506,7 @@ Namespace ViewModels
             Finally
                 IsLoading = False
             End Try
+            ReportOutsideImmichAlbum(outsideAlbum)
 
             RefreshImmichAlbumsAsync()
             ' Offene Immich-Ansicht (dasselbe Album oder „Alle Fotos") neu laden, damit die neuen Bilder erscheinen.
@@ -5521,16 +5525,21 @@ Namespace ViewModels
 
         ''' <summary>Lädt eine Datei hoch und ordnet sie gleich danach dem Album zu, wenn eines angegeben
         ''' ist. Beides in einem Zug und nicht am Ende für alle: endet FerrumPix dazwischen, fehlt sonst
-        ''' jedes schon hochgeladene Bild im Album. Scheitert die Zuordnung, steht das im Protokoll, und
-        ''' das Bild zählt als hochgeladen. Das Beenden wartet auf eine begonnene Zuordnung.</summary>
-        Private Shared Async Function UploadIntoAlbumAsync(filePath As String, albumId As String) As Task(Of String)
+        ''' jedes schon hochgeladene Bild im Album. Scheitert die Zuordnung, zählt das Bild trotzdem als
+        ''' hochgeladen, und IsAssigned ist False. Das Beenden wartet auf eine begonnene Zuordnung.</summary>
+        Private Shared Async Function UploadIntoAlbumAsync(filePath As String, albumId As String) As Task(Of (Id As String, IsAssigned As Boolean))
             Dim id = Await ImmichService.UploadAssetAsync(filePath).ConfigureAwait(False)
-            If String.IsNullOrEmpty(id) OrElse String.IsNullOrEmpty(albumId) Then Return id
+            If String.IsNullOrEmpty(id) OrElse String.IsNullOrEmpty(albumId) Then Return (id, True)
             Using GpuShutdownService.TryEnter()
-                Await ImmichService.AddAssetsToAlbumAsync(albumId, {id}).ConfigureAwait(False)
+                Return (id, Await ImmichService.AddAssetsToAlbumAsync(albumId, {id}).ConfigureAwait(False))
             End Using
-            Return id
         End Function
+
+        ''' <summary>Hochgeladen, aber nicht im Album: in die Warnung des Fensters. Die Statuszeile
+        ''' überschreibt gleich danach das Neuladen der Ansicht.</summary>
+        Private Sub ReportOutsideImmichAlbum(count As Integer)
+            If count > 0 Then _mainVm.ReportFileWarning(String.Format(LocalizationService.T("{0} Bild(er) sind nach Immich hochgeladen, aber nicht im Album"), count))
+        End Sub
 
         ''' <summary>Lädt die Albenliste im Hintergrund und hängt sie (unter „Alle Fotos") in den
         ''' Immich-Bereich. Ein nicht erreichbarer Server hinterlässt einfach nur „Alle Fotos".</summary>
@@ -19268,6 +19277,7 @@ Namespace ViewModels
                                                             Optional nameSuffix As String = "",
                                                             Optional nameBuilder As Func(Of String, String) = Nothing) As Task(Of Integer)
             Dim uploadedCount = 0
+            Dim outsideAlbum = 0
             Dim errorMessage As String = Nothing
             Dim albumId = CurrentImmichAlbumIdForUpload()
             ' Update-Modus: die Stapelverarbeitung ersetzt die bearbeiteten Assets, statt neben jedes
@@ -19342,7 +19352,8 @@ Namespace ViewModels
                         arrived = True
                         uploadedAssetIds?.Add(newAssetId)
                         ' Beim Ersetzen bringt PUT /assets/copy die Albenzugehörigkeit selbst mit.
-                        If Not replaces AndAlso Not String.IsNullOrEmpty(albumId) Then Await ImmichService.AddAssetsToAlbumAsync(albumId, {newAssetId})
+                        If Not replaces AndAlso Not String.IsNullOrEmpty(albumId) AndAlso
+                           Not Await ImmichService.AddAssetsToAlbumAsync(albumId, {newAssetId}) Then outsideAlbum += 1
                         Await ImmichService.WaitForThumbnailReadyAsync(newAssetId)
                         uploadedCount += 1
                     Finally
@@ -19363,6 +19374,7 @@ Namespace ViewModels
                 _mainVm.EndBusyOverlay()
             End Try
 
+            ReportOutsideImmichAlbum(outsideAlbum)
             If errorMessage IsNot Nothing Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Immich-Upload fehlgeschlagen"), errorMessage)
             If replaceNotes.Count > 0 Then Await _mainVm.ShowMessageAsync("Immich", ImmichReplaceNotesText(replaceNotes))
             If skipped > 0 Then
@@ -19504,6 +19516,7 @@ Namespace ViewModels
                                                                    Optional skipSameExtension As Boolean = True,
                                                                    Optional nameBuilder As Func(Of String, String) = Nothing) As Task(Of Integer)
             Dim uploadedCount = 0
+            Dim outsideAlbum = 0
             Dim errorMessage As String = Nothing
             Dim albumId = CurrentImmichAlbumIdForUpload()
 
@@ -19532,7 +19545,8 @@ Namespace ViewModels
                         If String.IsNullOrEmpty(newAssetId) Then Continue For
                         arrived = True
                         uploadedAssetIds?.Add(newAssetId)
-                        If Not String.IsNullOrEmpty(albumId) Then Await ImmichService.AddAssetsToAlbumAsync(albumId, {newAssetId})
+                        If Not String.IsNullOrEmpty(albumId) AndAlso
+                           Not Await ImmichService.AddAssetsToAlbumAsync(albumId, {newAssetId}) Then outsideAlbum += 1
                         Await ImmichService.WaitForThumbnailReadyAsync(newAssetId)
                         uploadedCount += 1
                     Finally
@@ -19551,6 +19565,7 @@ Namespace ViewModels
                 _mainVm.EndBusyOverlay()
             End Try
 
+            ReportOutsideImmichAlbum(outsideAlbum)
             If errorMessage IsNot Nothing Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Immich-Upload fehlgeschlagen"), errorMessage)
             Return uploadedCount
         End Function

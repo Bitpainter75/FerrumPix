@@ -276,3 +276,6 @@
 - **Restoring a backup never starts before your current data is saved.** If FerrumPix ended while it was preparing a restore, the
   next start could replace the catalog and settings although the backup of your current data was not finished yet. Now
   nothing is replaced in that case; just start the restore again.
+
+- **Pictures missing from an Immich album are reported.** If a picture reaches Immich but cannot be added to the album,
+  FerrumPix now tells you how many pictures are affected.

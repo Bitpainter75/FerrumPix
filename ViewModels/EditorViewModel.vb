@@ -27360,11 +27360,11 @@ Namespace ViewModels
                         StatusText = LocalizationService.T("Immich-Upload fehlgeschlagen")
                         Return False
                     End If
-                    If Not String.IsNullOrEmpty(_immichSourceAlbumId) Then
-                        Await ImmichService.AddAssetsToAlbumAsync(_immichSourceAlbumId, {assetId})
-                    End If
+                    Dim assigned = String.IsNullOrEmpty(_immichSourceAlbumId) OrElse
+                                   Await ImmichService.AddAssetsToAlbumAsync(_immichSourceAlbumId, {assetId})
                     Await ImmichService.WaitForThumbnailReadyAsync(assetId)
-                    StatusText = LocalizationService.T("Nach Immich hochgeladen")
+                    StatusText = If(assigned, LocalizationService.T("Nach Immich hochgeladen"),
+                                    String.Format(LocalizationService.T("{0} Bild(er) sind nach Immich hochgeladen, aber nicht im Album"), 1))
                     _hasChanges = False
                     ClearPreviewSource()
                     Return True
