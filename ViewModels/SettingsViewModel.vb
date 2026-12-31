@@ -5224,8 +5224,14 @@ Namespace ViewModels
                                                    As (Keywords As List(Of String), Signature As String, NeedsSync As Boolean)
             Dim library = LibraryService.Instance
             Dim keywords = library.GetXmpSubjectKeywords(pseudoPath, library.GetTags(pseudoPath), withAiTags:=True).OrderBy(Function(t) t, StringComparer.OrdinalIgnoreCase).ToList()
-            Dim signature = String.Join("|", {photo.ETag, library.GetRating(pseudoPath).ToString(CultureInfo.InvariantCulture), library.GetColorLabel(pseudoPath), String.Join(",", keywords)})
-            Return (keywords, signature, NextcloudIndexService.Instance.XmpSidecarNeedsSync(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), signature))
+            ' Bewusst geleert (dann nicht Nothing) ist etwas anderes als nie gesetzt: nur das eine nimmt den
+            ' Wert aus der Datei.
+            Dim marks = library.GetSidecarCatalogData(pseudoPath)
+            Dim rating = If(marks.Rating.HasValue AndAlso marks.Rating.Value = 0, "0!", marks.Rating.GetValueOrDefault().ToString(CultureInfo.InvariantCulture))
+            Dim label = If(marks.ColorLabel Is Nothing, "", If(marks.ColorLabel.Length = 0, "!", marks.ColorLabel))
+            Dim signature = String.Join("|", {photo.ETag, rating, label, String.Join(",", keywords)})
+            Return (keywords, signature, NextcloudIndexService.Instance.XmpSidecarNeedsSync(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), signature) OrElse
+                    library.GetRemovedKeywords(pseudoPath).Words(KeywordSource.Sidecar).Any())
         End Function
 
         ''' <summary>Schreibt bewusst den FerrumPix-Katalog nach Nextcloud-XMP. Anders als der

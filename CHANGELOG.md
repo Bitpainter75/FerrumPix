@@ -170,7 +170,8 @@
   place in your keyword order (*Animals > Dogs*), in sidecar files and picture files. Entries of other programs stay.
 
 - **Synchronizing marks with Nextcloud works with Memories.** If your server uses the Memories app, *Synchronise now*
-  skipped every picture and wrote nothing. Now stars, labels and keywords reach the sidecar files on the server.
+  skipped every picture and wrote nothing. Now stars, labels and keywords reach the sidecar files on the server,
+  also when you remove them.
 
 - **Moved keywords are updated in your files.** When you move a keyword in your keyword order, a file still carrying the
   old place gets the new one the next time its keywords are written. Places set by other programs stay.
