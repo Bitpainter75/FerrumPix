@@ -1723,6 +1723,7 @@ Namespace Services
                 Dim workingSource = CreatePreviewWorkingBitmap(original, maxDimension)
                 If workingSource Is Nothing Then Return Nothing
                 Try
+                    _fileLongEdge = FileLongEdgeForStructure(sourcePath, renderAdj)
                     Dim processed = ProcessBitmap(workingSource, renderAdj)
                     If processed Is Nothing Then Return Nothing
                     ' Gibt die Kette ihre Eingabe unveraendert zurueck, gehoert diese noch dem Using
@@ -1732,6 +1733,7 @@ Namespace Services
                     End If
                     Return processed
                 Finally
+                    _fileLongEdge = 0
                     If Not Object.ReferenceEquals(workingSource, original) Then workingSource.Dispose()
                 End Try
             End Using

@@ -55,11 +55,30 @@ Namespace Services
 
         ''' <summary>Verhaeltnis der Quelle, auf der gerechnet wird, zum vollen Bild des Rezepts, nie ueber
         ''' 1. Gemessen an der Quelle VOR der Geometrie: Zuschnitt, Drehung und Bildgroesse wirken auf
-        ''' Vorschau und Ausgabe gleich. Ohne Bezugsgroesse 1.</summary>
+        ''' Vorschau und Ausgabe gleich. Ohne Bezugsgroesse im Rezept gilt die der Datei
+        ''' (<see cref="_fileLongEdge"/>), ohne auch die 1.</summary>
         Private Shared Function StructureScaleFor(sourceWidth As Integer, sourceHeight As Integer, adj As ImageAdjustments) As Double
             If adj Is Nothing OrElse sourceWidth <= 0 OrElse sourceHeight <= 0 Then Return 1.0
-            If adj.SourceWidthPixels <= 0 OrElse adj.SourceHeightPixels <= 0 Then Return 1.0
-            Return Math.Min(1.0, Math.Max(sourceWidth, sourceHeight) / CDbl(Math.Max(adj.SourceWidthPixels, adj.SourceHeightPixels)))
+            Dim fullEdge = If(adj.SourceWidthPixels > 0 AndAlso adj.SourceHeightPixels > 0,
+                              Math.Max(adj.SourceWidthPixels, adj.SourceHeightPixels), _fileLongEdge)
+            If fullEdge <= 0 Then Return 1.0
+            Return Math.Min(1.0, Math.Max(sourceWidth, sourceHeight) / CDbl(fullEdge))
+        End Function
+
+        ''' <summary>Die lange Kante der Datei, waehrend <see cref="RenderPreviewBitmap"/> aus ihr eine kleine
+        ''' Fassung rechnet und das Rezept keine Masse nennt (vom Stapel geschrieben); sonst 0. Je Faden wie
+        ''' <see cref="_objectSourceScale"/>. Nicht ins Rezept: dort wuerde sie auch Objekte umrechnen.</summary>
+        <ThreadStatic> Private Shared _fileLongEdge As Integer
+
+        ''' <summary>Der Wert fuer <see cref="_fileLongEdge"/>; 0, wenn ihn niemand braucht.</summary>
+        Private Shared Function FileLongEdgeForStructure(sourcePath As String, adj As ImageAdjustments) As Integer
+            If adj Is Nothing OrElse (adj.SourceWidthPixels > 0 AndAlso adj.SourceHeightPixels > 0) Then Return 0
+            Dim used = adj.UsesStructureVersion1() OrElse
+                       (adj.MaskedAdjustmentLayers IsNot Nothing AndAlso
+                        adj.MaskedAdjustmentLayers.Any(Function(l) l?.Adjustments IsNot Nothing AndAlso l.Adjustments.UsesStructureVersion1()))
+            If Not used Then Return 0
+            Dim size = GetOrientedImageSize(sourcePath)
+            Return Math.Max(size.Width, size.Height)
         End Function
 
         ''' <summary>Der Massstab, mit dem die Struktur eines Objekts rechnet, waehrend seine Ebene durch die
