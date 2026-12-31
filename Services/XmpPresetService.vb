@@ -1425,9 +1425,10 @@ Namespace Services
             {"Exposure", "Brightness", "Contrast", "FillLight", "HighlightRecovery", "Shadows", "Clarity"}
         Private Shared ReadOnly ProcessToneKeys2012 As String() =
             {"Exposure2012", "Contrast2012", "Highlights2012", "Shadows2012", "Whites2012", "Blacks2012", "Clarity2012"}
-        ''' <summary>Der Platzhalter des Referenzprogramms fuer eine automatische Tonung, die noch nicht gerechnet
-        ''' ist. Zaehlt wie ein fehlender Wert.</summary>
-        Private Const AutoTonePending As Double = -999999
+        ''' <summary>Der Platzhalter des Referenzprogramms fuer einen Wert, der noch nicht gerechnet ist
+        ''' (automatische Tonung). Zaehlt an jedem Regler wie ein fehlender Wert; geklemmt waere er der
+        ''' untere Anschlag.</summary>
+        Private Const PendingValue As Double = -999999
 
         ''' <summary>Bringt die Grundregler eines Satzes auf Prozessversion 2012 und sagt, ob er von
         ''' davor stammt.
@@ -1472,7 +1473,7 @@ Namespace Services
             Dim old As New Dictionary(Of String, Double)(StringComparer.OrdinalIgnoreCase)
             For Each key In LegacyToneKeys
                 Dim d As Double
-                If TryGetXmpDouble(values, key, d) AndAlso d <> AutoTonePending Then old(key) = d
+                If TryGetXmpDouble(values, key, d) Then old(key) = d
                 values.Remove(key)
             Next
             For Each key In ProcessToneKeys2012
@@ -1722,7 +1723,7 @@ Namespace Services
             If amount IsNot Nothing Then
                 Dim parsed As Double
                 If Double.TryParse(amount.Replace("+", ""), NumberStyles.Float,
-                                   CultureInfo.InvariantCulture, parsed) AndAlso Double.IsFinite(parsed) Then
+                                   CultureInfo.InvariantCulture, parsed) AndAlso Double.IsFinite(parsed) AndAlso parsed <> PendingValue Then
                     result.Amount = parsed
                     result.HasAmount = True
                 End If
@@ -1802,7 +1803,7 @@ Namespace Services
             ' durch, und das erste CInt danach warf einen Ueberlauf, der das ganze Preset scheitern
             ' liess. So faellt nur dieser eine Regler weg.
             If Not Double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, result) Then Return False
-            If Double.IsFinite(result) Then Return True
+            If Double.IsFinite(result) AndAlso result <> PendingValue Then Return True
             result = 0
             Return False
         End Function
@@ -1872,6 +1873,9 @@ Namespace Services
             Public Adjustments As ImageAdjustments
         End Class
 
+        ''' <summary>Eine Zahl einer Korrektur, wie sie dasteht, auch der Platzhalter: eine Lage, die ihn
+        ''' traegt, ist unbekannt, und die Maske faellt weg (XmpMaskService.IsPlausible). Regler und
+        ''' Staerken liest <see cref="CorrSetting"/>.</summary>
         Friend Shared Function CorrAttr(chunk As String, name As String, fallback As Double) As Double
             Dim m = Regex.Match(chunk, "crs:" & name & "=""(?<v>[^""]*)""")
             If Not m.Success Then Return fallback
@@ -1879,6 +1883,12 @@ Namespace Services
             Dim d As Double
             If Double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, d) AndAlso Double.IsFinite(d) Then Return d
             Return fallback
+        End Function
+
+        ''' <summary>Regler oder Staerke einer Korrektur: der Platzhalter zaehlt wie ein fehlender Wert.</summary>
+        Friend Shared Function CorrSetting(chunk As String, name As String, fallback As Double) As Double
+            Dim value = CorrAttr(chunk, name, fallback)
+            Return If(value = PendingValue, fallback, value)
         End Function
 
         ''' Wahrheitswert einer Korrektur-Eigenschaft; fehlt sie, gilt der Rückfall.
@@ -1910,7 +1920,7 @@ Namespace Services
         Friend Shared Function BuildLocalAdjustments(chunk As String, amount As Double) As ImageAdjustments
             Dim a As New ImageAdjustments()
             Dim read = Function(name As String) As Double
-                           Return CorrAttr(chunk, name, 0) * amount
+                           Return CorrSetting(chunk, name, 0) * amount
                        End Function
             ' 1 sind vier Blenden.
             a.Exposure = ClampExposurePoints(read("LocalExposure2012") * 4.0)
@@ -1946,7 +1956,7 @@ Namespace Services
             a.Tint = Clamp100(tint * If(tint < 0, 62.0, 50.0))
             Dim tSat = read("LocalToningSaturation")
             If tSat > 0 Then
-                a.ColorGradeGlobalHue = Clamp(CorrAttr(chunk, "LocalToningHue", 0), 0, 360)
+                a.ColorGradeGlobalHue = Clamp(CorrSetting(chunk, "LocalToningHue", 0), 0, 360)
                 a.ColorGradeGlobalSaturation = Clamp(tSat * 100.0, 0, 100)
             End If
             Return a

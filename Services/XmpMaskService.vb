@@ -77,12 +77,12 @@ Namespace Services
             ' crs:CorrectionAmount ist die Gesamtstaerke (1 = voll, bis 2). Sie multipliziert die
             ' REGLERWERTE vor ihrer Kennlinie, nicht die Maske: Wert 1 bei Staerke 0,5 ist im
             ' Referenzprogramm bildgleich mit Wert 0,5 bei voller. Ueber 2 wirkt sie dort wie 1.
-            Dim amount = XmpPresetService.CorrAttr(own, "CorrectionAmount", 1.0)
+            Dim amount = XmpPresetService.CorrSetting(own, "CorrectionAmount", 1.0)
             If amount <= 0 Then Return Nothing
             If amount > 2 Then amount = 1.0
             Dim adjustments = XmpPresetService.BuildLocalAdjustments(own, amount)
             Dim mapped = XmpPresetService.HasAnyLocalEffect(adjustments)
-            If Not mapped AndAlso Not EffectsWithoutCounterpart.Any(Function(name) XmpPresetService.CorrAttr(own, name, 0) <> 0) Then Return Nothing
+            If Not mapped AndAlso Not EffectsWithoutCounterpart.Any(Function(name) XmpPresetService.CorrSetting(own, name, 0) <> 0) Then Return Nothing
 
             Dim parts As List(Of XmpMaskPart) = Nothing
             Dim readable = TryReadParts(node, parts)
@@ -155,7 +155,7 @@ Namespace Services
                 Dim mode = XmpPresetService.CorrAttr(fields, "MaskBlendMode", 0)
                 If mode <> 0 AndAlso mode <> 1 Then Return False
                 part.Subtracts = mode = 1
-                part.Value = If(part.LegacyStyle, Clamp01(XmpPresetService.CorrAttr(fields, "MaskValue", 1.0)), 1.0)
+                part.Value = If(part.LegacyStyle, Clamp01(XmpPresetService.CorrSetting(fields, "MaskValue", 1.0)), 1.0)
                 parts.Add(part)
             Next
             Return True
@@ -229,7 +229,7 @@ Namespace Services
         ''' "h h" aendern Radius, Fluss und Haerte fuer die folgenden. Nothing bei allem anderen.</summary>
         Private Shared Function ReadStroke(paint As XElement, fields As String) As XmpMaskStroke
             If Not XmpPresetService.CorrFlag(fields, "MaskActive", True) OrElse XmpPresetService.CorrFlag(fields, "MaskInverted", False) Then Return Nothing
-            Dim stroke As New XmpMaskStroke With {.Density = Clamp01(XmpPresetService.CorrAttr(fields, "MaskValue", 1.0))}
+            Dim stroke As New XmpMaskStroke With {.Density = Clamp01(XmpPresetService.CorrSetting(fields, "MaskValue", 1.0))}
             Dim radius = XmpPresetService.CorrAttr(fields, "Radius", 0)
             Dim flow = XmpPresetService.CorrAttr(fields, "Flow", 1)
             Dim hardness = XmpPresetService.CorrAttr(fields, "CenterWeight", 0)

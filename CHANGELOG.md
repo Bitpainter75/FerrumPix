@@ -283,3 +283,6 @@
 - **Writing marks to Nextcloud with Memories no longer loads your pictures.** The first run used to download every
   original and silently left out the ones that failed. Now it transfers only the XMP files. Whatever cannot be written is
   counted in the final message and tried again in the next run.
+
+- **XMP presets with open automatic values.** A slider for which a preset contains only a placeholder instead of a value
+  now stays as it is instead of jumping to its limit. This also applies to the sliders of masks.
