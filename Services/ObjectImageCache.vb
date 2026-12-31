@@ -130,10 +130,16 @@ Namespace Services
         ''' Was Skia nicht kennt (TIFF, AVIF, JPEG 2000), liest der eigene Leser. Ein TIFF mit
         ''' Gleitkomma nimmt <see cref="ForeignImageDecoder.CanDecode"/> nicht an, weil es als
         ''' lineares Licht den RAW-Weg geht; als Bild einer Ebene oder eines Wasserzeichens kommt es
-        ''' mit dessen Vorgaben entwickelt. Der Aufrufer besitzt das Ergebnis.</summary>
+        ''' mit dessen Vorgaben entwickelt. Traegt die Datei ein anderes Farbprofil als sRGB, kommen die
+        ''' Farben umgerechnet heraus (<see cref="ColorManagementService.EmbeddedToSrgb"/>); den
+        ''' Drehvermerk wendet dieser Leser bewusst nicht an. Der Aufrufer besitzt das Ergebnis.</summary>
         Friend Shared Function DecodeFile(path As String) As SKBitmap
             Dim decoded = SKBitmap.Decode(path)
-            If decoded IsNot Nothing Then Return decoded
+            If decoded IsNot Nothing Then
+                Dim managed = ColorManagementService.EmbeddedToSrgb(decoded, decoded.ColorSpace, path)
+                If Not Object.ReferenceEquals(managed, decoded) Then decoded.Dispose()
+                Return managed
+            End If
             If ForeignImageDecoder.CanDecode(path) OrElse
                (TiffPreviewService.IsSupportedTiff(path) AndAlso TiffPreviewService.IsFloatTiff(path)) Then
                 Return ForeignImageDecoder.TryDecode(path)

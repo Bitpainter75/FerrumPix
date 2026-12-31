@@ -376,6 +376,39 @@ Namespace Services
         Private Shared ReadOnly _linearSrgb As SKColorSpace =
             SKColorSpace.CreateRgb(SKColorSpaceTransferFn.Linear, SKColorSpaceXyz.Srgb)
 
+        ''' <summary>Wie <see cref="ToSrgb"/>, aber nur fuer ein Profil, das wirklich in der Datei steckt.
+        ''' Fuer Bild-Ebenen und Wasserzeichen: ein PNG ohne Profil, das nur die alten Angaben gAMA und
+        ''' cHRM traegt, meldet Skia als eigenen Farbraum knapp neben sRGB. Viele Programme schreiben sie
+        ''' in gewoehnliche sRGB-Bilder; solche Dateien bleiben unveraendert. Rueckgabe wie dort.</summary>
+        ''' <param name="path">Die Datei, aus der <paramref name="source"/> dekodiert wurde.</param>
+        Friend Shared Function EmbeddedToSrgb(source As SKBitmap, profile As SKColorSpace, path As String) As SKBitmap
+            If source Is Nothing OrElse Not NeedsConversion(profile) OrElse IsPngWithoutProfile(path) Then Return source
+            Return ToSrgb(source, profile)
+        End Function
+
+        ''' <summary>Ist die Datei ein PNG ohne Farbprofil (weder iCCP noch cICP vor den Bilddaten)?</summary>
+        Private Shared Function IsPngWithoutProfile(path As String) As Boolean
+            Try
+                Using stream = IO.File.OpenRead(path)
+                    Dim head(7) As Byte
+                    If stream.ReadAtLeast(head, 8, throwOnEndOfStream:=False) < 8 OrElse
+                       Not head.SequenceEqual(New Byte() {137, 80, 78, 71, 13, 10, 26, 10}) Then Return False
+                    Do While stream.ReadAtLeast(head, 8, throwOnEndOfStream:=False) = 8
+                        Select Case Text.Encoding.ASCII.GetString(head, 4, 4)
+                            Case "iCCP", "cICP" : Return False
+                            Case "IDAT", "IEND" : Return True
+                        End Select
+                        ' Inhalt und Pruefsumme ueberspringen.
+                        stream.Seek(CLng(System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(head)) + 4L, IO.SeekOrigin.Current)
+                    Loop
+                    Return True
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Color.IsPngWithoutProfile", ex)
+                Return False
+            End Try
+        End Function
+
         ''' <summary>Wie <see cref="ToSrgb"/>, aber Farben ausserhalb von sRGB werden SANFT
         ''' hereingeholt statt hart abgeschnitten. Gleicher Vertrag: ohne Profil oder mit sRGB kommt
         ''' die Quelle selbst zurueck, sonst ein neues Bitmap im Bildaufbau der Quelle (8 oder 16 Bit)

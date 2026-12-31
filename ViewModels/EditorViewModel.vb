@@ -32199,7 +32199,7 @@ Namespace ViewModels
         ''' fremden Programm oder ueber das Kontextmenue.
         '''
         ''' Was eine Bild-Ebene direkt zeichnen kann (PNG, JPEG und Verwandte), bleibt eine Ebene mit
-        ''' dem Dateipfad. Gezeichnet werden dabei die nackten Bildpunkte: liegt die Datei nur ueber
+        ''' dem Dateipfad. Gezeichnet wird dabei ohne den Drehvermerk: liegt die Datei nur ueber
         ''' ihren Drehvermerk aufrecht oder traegt sie ein anderes Farbprofil als sRGB, zeigt die Ebene
         ''' deshalb auf eine aufrechte sRGB-Abschrift im Ebenenordner
         ''' (<see cref="NeedsUprightLayerCopy"/>). Entschieden wird das hier und nicht beim Zeichnen:

@@ -228,3 +228,7 @@
 - **Intel Macs no longer offer AI models they cannot run.** The setup assistant leaves them out, and grayed-out buttons
   say that models do not run on this device instead of asking for a missing file. *Name where photos were taken* works
   there now, and *Models* in the settings lists only the place table.
+
+- **A logo with its own color profile keeps its colors as a watermark.** A logo saved in Adobe RGB, Display P3 or another
+  color space came out too pale or shifted, on screen and in the exported file. The same goes for picture layers in
+  older projects that still point to such a file.

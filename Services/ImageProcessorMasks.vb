@@ -2107,7 +2107,10 @@ Namespace Services
                                 DrawBitmapSampled(canvas, decoded, New SKRect(0, 0, decoded.Width, decoded.Height),
                                                   New SKRect(0, 0, size.Width, size.Height), SamplingHigh, Nothing)
                             End Using
-                            Return thumb
+                            ' Dieselben Farben wie auf der Buehne (ObjectImageCache.DecodeFile).
+                            Dim managed = ColorManagementService.EmbeddedToSrgb(thumb, info.ColorSpace, path)
+                            If Not Object.ReferenceEquals(managed, thumb) Then thumb.Dispose()
+                            Return managed
                         End Using
                     End Using
                 End Using
