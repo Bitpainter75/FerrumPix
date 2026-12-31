@@ -144,7 +144,13 @@ Namespace Services
                             Throw New IOException($"Die Kopie ist unvollstaendig ({writer.Length} statt {reader.Length} Bytes): {target}")
                         End If
                     End Using
-                    File.SetLastWriteTimeUtc(part, File.GetLastWriteTimeUtc(source))
+                    ' Manche Laufwerke nehmen die Zeit nicht an (FAT und exFAT, die einem anderen Benutzer
+                    ' gehoeren). Die Kopie ist trotzdem vollstaendig.
+                    Try
+                        File.SetLastWriteTimeUtc(part, File.GetLastWriteTimeUtc(source))
+                    Catch timeEx As Exception
+                        DiagnosticLogService.LogException("FileOps.PlaceCopy.Time", timeEx)
+                    End Try
                     File.Move(part, target, overwrite:=False)
                 Catch
                     Try
