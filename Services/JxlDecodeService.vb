@@ -66,8 +66,9 @@ Namespace Services
         ''' Vor 0.9: dazwischen ein Zeiger auf ein Pixelformat, den die Bibliothek nicht benutzt.
         Private Delegate Function IccSizeLegacyFn(dec As IntPtr, format As IntPtr, target As Integer, ByRef size As UIntPtr) As Integer
         Private Delegate Function IccLegacyFn(dec As IntPtr, format As IntPtr, target As Integer, buffer As IntPtr, size As UIntPtr) As Integer
-        ''' Farbangabe als Kennzahlen (JxlColorEncoding), ab 0.9.
+        ''' Farbangabe als Kennzahlen (JxlColorEncoding), ab 0.9; vor 0.9 mit demselben Zeiger dazwischen.
         Private Delegate Function EncodedProfileFn(dec As IntPtr, target As Integer, encoding As IntPtr) As Integer
+        Private Delegate Function EncodedProfileLegacyFn(dec As IntPtr, format As IntPtr, target As Integer, encoding As IntPtr) As Integer
         Private Delegate Function RunnerCreateFn(memoryManager As IntPtr, workers As UIntPtr) As IntPtr
         Private Delegate Sub RunnerDestroyFn(runner As IntPtr)
         Private Delegate Function DefaultWorkersFn() As UIntPtr
@@ -350,6 +351,8 @@ Namespace Services
                 Else
                     _iccSizeLegacy = TryGetExport(Of IccSizeLegacyFn)(handle, "JxlDecoderGetICCProfileSize")
                     _iccLegacy = TryGetExport(Of IccLegacyFn)(handle, "JxlDecoderGetColorAsICCProfile")
+                    Dim legacyProfile = TryGetExport(Of EncodedProfileLegacyFn)(handle, "JxlDecoderGetColorAsEncodedProfile")
+                    If legacyProfile IsNot Nothing Then _encodedProfile = Function(dec, target, encoding) legacyProfile(dec, IntPtr.Zero, target, encoding)
                 End If
 
                 ' Die Faden-Funktionen zuerst in der Hauptbibliothek: die unter Windows mitgelieferte
