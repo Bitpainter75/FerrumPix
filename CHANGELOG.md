@@ -80,6 +80,10 @@
 
 ### Fixes
 
+- **Auto corrects a color cast on RAW files instead of making it stronger.** Pictures with a green cast came out even
+  greener, and those with a magenta cast even more magenta. Edits you have already saved keep their look; use Auto again to
+  get the corrected tint.
+
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show
   natural brightness and colors in the gallery, viewer, editor and exports. Pictures you have already edited keep their
   look; *Reset all edits* in the editor switches them over.

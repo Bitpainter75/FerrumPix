@@ -2870,9 +2870,10 @@ Namespace ViewModels
                 ' die enge Klemmung auf ±20 bleiben sinnvoll, der Betrag gehört gemessen.
                 If HasAbsoluteWhiteBalance Then
                     ' Der Tönungsausschlag setzt auf die Tönung der AUFNAHME auf: die Automatik
-                    ' misst das unbearbeitete Bild, ihr Wert ist ein Versatz zu ihr.
+                    ' misst das unbearbeitete Bild, ihr Wert ist ein Versatz zu ihr. Abgezogen, weil
+                    ' die Messung Grün positiv zählt und der Regler Magenta.
                     SetAbsoluteWhiteBalance(MiredShiftToKelvin(measured.Temperature),
-                                            CaptureTint() + measured.Tint, Nothing)
+                                            CaptureTint() - measured.Tint, Nothing)
                     ' Ein alter relativer Versatz im Rezept wirkte bei "wie aufgenommen" sonst weiter.
                     _temperature = 0
                     _tint = 0

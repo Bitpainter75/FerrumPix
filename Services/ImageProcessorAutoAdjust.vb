@@ -209,9 +209,10 @@ Namespace Services
             adj.Vibrance = CSng(r.Vibrance)
             If adj.WhiteBalanceModel >= 2 AndAlso adj.WhiteBalanceAnchorX > 0.0 AndAlso adj.WhiteBalanceAnchorY > 0.0 Then
                 Dim x = adj.WhiteBalanceAnchorX, y = adj.WhiteBalanceAnchorY
+                ' Die Messung zählt Grün positiv, der Regler Magenta, deshalb abgezogen.
                 Dim pair = WhiteBalanceAdaptation.RecipePairOf(x, y,
                     WhiteBalanceAdaptation.MiredShiftToKelvin(WhiteBalanceAdaptation.CaptureKelvinOf(x, y), r.Temperature),
-                    WhiteBalanceAdaptation.CaptureTintOf(x, y) + r.Tint)
+                    WhiteBalanceAdaptation.CaptureTintOf(x, y) - r.Tint)
                 adj.WhiteBalanceKelvin = pair.Kelvin
                 adj.WhiteBalanceKelvinTint = pair.Tint
                 adj.Temperature = 0.0F
