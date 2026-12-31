@@ -250,8 +250,11 @@ Namespace Services
         ''' <param name="labelScope">Fuer Werte aus dem Katalog: welches Etikett in der genannten Bild- oder
         ''' Beistelldatei wegfallen darf. Ohne Angabe hat der Anwender den Wert fuer diese Datei bestimmt,
         ''' und jedes faellt.</param>
+        ''' <param name="labelChanged">Nur mit <paramref name="labelScope"/>: der Anwender hat das Etikett
+        ''' eben gesetzt oder entfernt.</param>
         Public Shared Function WriteToFile(imagePath As String, values As CatalogValues, fields As CatalogField,
-                                           Optional labelScope As Func(Of String, XmpLabelScope) = Nothing) As MetadataWriteResult
+                                           Optional labelScope As Func(Of String, XmpLabelScope) = Nothing,
+                                           Optional labelChanged As Boolean = False) As MetadataWriteResult
             If values Is Nothing OrElse fields = CatalogField.None Then Return New MetadataWriteResult With {.Success = True}
             Dim keywords = MergeKeywords(values.Keywords)
             Dim createsValues = ((fields And CatalogField.Rating) <> 0 AndAlso values.Rating <> 0) OrElse
@@ -282,6 +285,8 @@ Namespace Services
                 fileScope = labelScope(imagePath)
                 sidecarScope = labelScope(XmpSidecarService.FindSidecar(imagePath))
             End If
+            Dim sidecarLabelRemoved = writesLabel AndAlso String.IsNullOrEmpty(values.ColorLabel) AndAlso
+                                      (labelScope Is Nothing OrElse LibraryService.Instance.IsSidecarLabelRemoved(imagePath, labelChanged))
             Dim fileEdit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
                 Function(descriptions, target) ApplyToXmp(descriptions, target, fileValues, fields, labelScope:=fileScope)
             Dim edit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
@@ -305,7 +310,7 @@ Namespace Services
             If result.Success Then
                 LibraryService.Instance.CarryScanStamps(imagePath, modifiedBefore)
                 If ImageProcessor.CanWriteKeywordsInto(imagePath) Then LibraryService.Instance.ForgetRemovedMarks(imagePath, KeywordSource.ImageFile, fields)
-                LibraryService.Instance.ForgetRemovedMarks(imagePath, KeywordSource.Sidecar, fields)
+                LibraryService.Instance.NoteSidecarWritten(imagePath, fields, sidecarLabelRemoved)
             End If
             ' dc:subject der Beistelldatei ist ersetzt: die Merkliste der eigenen KI-Wörter zieht
             ' nach (leer, wenn keine mitgingen).
@@ -515,7 +520,8 @@ Namespace Services
             If String.IsNullOrEmpty(XmpSidecarService.FindSidecar(imagePath)) Then Return True
             If String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=False,
                 edit:=Function(descriptions, target) RemoveFromXmp(descriptions, what))) Then Return False
-            LibraryService.Instance.ForgetRemovedMarks(imagePath, KeywordSource.Sidecar, MarksOf(what))
+            Dim marks = MarksOf(what)
+            LibraryService.Instance.NoteSidecarWritten(imagePath, marks, labelRemoved:=(marks And CatalogField.ColorLabel) <> 0)
             Return True
         End Function
 

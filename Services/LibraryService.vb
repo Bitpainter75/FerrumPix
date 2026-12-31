@@ -1942,11 +1942,12 @@ Namespace Services
                 ' den Schalter ist sie leer, weil dc:subject dann keine KI-Wörter mehr trägt.
                 Dim aiOnly As New List(Of String)()
                 Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
+                Dim labelRemoved = IsSidecarLabelRemoved(filePath, labelChanged)
                 If ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
                                                       settings.CreateXmpSidecarIfMissing, GetPickState(filePath), removedKeywords,
                                                       XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged)) Then
                     NoteAiXmpWords(filePath, aiOnly)
-                    ForgetRemovedMarks(filePath, KeywordSource.Sidecar)
+                    NoteSidecarWritten(filePath, CatalogField.All, labelRemoved)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)

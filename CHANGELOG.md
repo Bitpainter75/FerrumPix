@@ -128,7 +128,8 @@
   after taking it out, it counts again.
 
 - **A removed color label no longer returns from an XMP sidecar file.** Some programs write the label in a second
-  notation. FerrumPix left that one in place when you removed or changed the label, and the old label came back.
+  notation or in a field of their own. FerrumPix left those in place when you removed the label, and it came back. The
+  fields of other programs stay unchanged. If another program assigns a different color, it counts again.
 
 - **A label text from another program stays in the file.** If a picture or its XMP sidecar file carried a label that is
   not one of the known colors, such as a customer name, changing the stars, the pick or the keywords could delete it. Now

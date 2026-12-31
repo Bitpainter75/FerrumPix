@@ -65,7 +65,7 @@ Namespace Services
             End SyncLock
             Dim labelChanged = change IsNot Nothing
             Dim result = CatalogMetadataService.WriteToFile(path, CatalogMetadataService.ReadCatalog(path), Fields,
-                Function(target) LibraryService.Instance.XmpLabelScopeOf(path, target, labelChanged))
+                Function(target) LibraryService.Instance.XmpLabelScopeOf(path, target, labelChanged), labelChanged)
             If Not result.Success Then
                 DiagnosticLogService.LogAlways("Catalog.MarkFileWriter", "rating, label and pick not written into the file: " & path)
                 Return
