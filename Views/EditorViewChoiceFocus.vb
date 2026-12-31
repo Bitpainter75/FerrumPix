@@ -8,17 +8,17 @@ Imports FerrumPix.ViewModels
 
 Namespace Views
 
-    ' Nach einer Wahl in einer Auswahlliste der Bearbeitungsspalte geht die Tastatur zurueck an die
+    ' Nach einer Wahl in einer Auswahlliste der Bearbeitungsspalte oder des Ebenenpanels geht die Tastatur zurueck an die
     ' Leinwand, oder an den Text, der gerade bearbeitet wird. Blieb sie in der Liste, stellte der
     ' naechste Buchstabe einen anderen Eintrag ein, und die LEERTASTE klappte sie wieder auf.
     '
-    ' Die Stelle haengt am Rahmen der Spalte und gilt damit fuer jede ComboBox darin: auch was in der
-    ' aufgeklappten Liste geschieht, laeuft ueber ihn. Nur eine Wahl gibt die Tastatur ab. ESC, TAB,
+    ' Die Stelle haengt an diesen beiden Bereichen und gilt damit fuer jede ComboBox darin: auch was in
+    ' der aufgeklappten Liste geschieht, laeuft ueber sie. Nur eine Wahl gibt die Tastatur ab. ESC, TAB,
     ' ein Klick daneben, Blaettern in der geschlossenen Liste und Werte aus dem ViewModel tun es nicht.
     Partial Public Class EditorView
 
         ''' <summary>Der Text auf der Buehne hatte die Tastatur zuletzt, und seither war sie nur in der
-        ''' Bearbeitungsspalte. Dann gehoert sie nach der Wahl wieder ihm.</summary>
+        ''' Bearbeitungsspalte oder in einer Auswahlliste des Ebenenpanels. Dann gehoert sie nach der Wahl wieder ihm.</summary>
         Private _isTextEditingPaused As Boolean
         ''' <summary>Die offene Liste, in der gerade eine Taste oder ein Loslassen ankommt.</summary>
         Private _choiceInProgress As ComboBox
@@ -26,7 +26,11 @@ Namespace Views
         Private Sub InstallChoiceFocusReturn()
             Me.AddHandler(InputElement.GotFocusEvent, AddressOf OnGotFocusTrackTextEditing,
                           RoutingStrategies.Bubble, handledEventsToo:=True)
-            Dim panel = Me.FindControl(Of Border)("AdjustmentsPanelBorder")
+            WatchChoicesIn(Me.FindControl(Of Border)("AdjustmentsPanelBorder"))
+            WatchChoicesIn(Me.FindControl(Of LayersPanelView)("LayersPanel"))
+        End Sub
+
+        Private Sub WatchChoicesIn(panel As Control)
             If panel Is Nothing Then Return
             ' Im Tunnel ist die Liste noch offen, beim Aufsteigen hat die Wahl sie geschlossen.
             panel.AddHandler(InputElement.KeyDownEvent, AddressOf OnChoiceKeyTunnel, RoutingStrategies.Tunnel, handledEventsToo:=True)
@@ -40,10 +44,18 @@ Namespace Views
             If focused Is Nothing Then Return
             If focused Is Me.FindControl(Of TextBox)("TextOverlayEditor") Then
                 _isTextEditingPaused = True
-            ElseIf Not IsLogicallyWithin(focused, Me.FindControl(Of Border)("AdjustmentsPanelBorder")) Then
+            ElseIf Not IsLogicallyWithin(focused, Me.FindControl(Of Border)("AdjustmentsPanelBorder")) AndAlso
+                   Not IsListOfLayersPanel(focused) Then
                 _isTextEditingPaused = False
             End If
         End Sub
+
+        ''' <summary>Eine Auswahlliste des Ebenenpanels oder ihr Eintrag. Alles andere dort, etwa die
+        ''' Ebenenliste, beendet das Schreiben auf der Buehne.</summary>
+        Private Function IsListOfLayersPanel(focused As Control) As Boolean
+            Dim list = If(TryCast(focused, ComboBox), TryCast(focused.Parent, ComboBox))
+            Return list IsNot Nothing AndAlso IsLogicallyWithin(list, Me.FindControl(Of LayersPanelView)("LayersPanel"))
+        End Function
 
         Private Sub OnChoiceKeyTunnel(sender As Object, e As KeyEventArgs)
             _choiceInProgress = If(e.Key = Key.Enter OrElse e.Key = Key.Space, OpenListOfItem(e.Source), Nothing)

@@ -311,9 +311,9 @@
 - **XMP presets with open automatic values.** A slider for which a preset contains only a placeholder instead of a value
   now stays as it is instead of jumping to its limit. This also applies to the sliders of masks.
 
-- **Shortcuts work again right after choosing from a list in the editor.** After you pick a font or another entry from a list
-  in the editing panel, the keyboard goes back to the picture, or to the text you are writing. Before, the next letter
-  picked a different entry and SPACE opened the list again.
+- **Shortcuts work again right after choosing from a list in the editor.** After you pick a font, a blend mode or another
+  entry from a list in the editing panel or the layers panel, the keyboard goes back to the picture, or to the text you
+  are writing. Before, the next letter picked a different entry and SPACE opened the list again.
 
 - **Placeholders in the rename dialog are added at the end.** Clicking a placeholder without first clicking into the name
   field put it at the start of the name. If you have placed the cursor yourself, the placeholder still goes there.

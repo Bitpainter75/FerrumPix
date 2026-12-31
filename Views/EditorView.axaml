@@ -2390,7 +2390,7 @@
 
         <!-- Der Datenkontext ist das Panel, nicht der Editor: seinen Zustand haelt seit dem
              2026-08-06 das gemeinsame InfoPanelViewModel, dasselbe wie in Galerie und Betrachter. -->
-        <views:LayersPanelView Grid.Row="1" Grid.Column="2" Width="300" />
+        <views:LayersPanelView x:Name="LayersPanel" Grid.Row="1" Grid.Column="2" Width="300" />
 
         <views:InfoSidebarView Grid.Row="1" Grid.Column="3" Width="320"
                                DataContext="{Binding InfoPanel}" />
