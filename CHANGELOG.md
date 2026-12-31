@@ -60,6 +60,10 @@
   change temperature or tint, the color tables of the profile now follow the white you set. Warm colors no longer keep a
   yellow or orange tint when you cool a picture down. Edits you already saved stay as they are.
 
+- **Saturation keeps colors truer in RAW files.** Strong colors no longer turn too bright or drift to a neighboring hue
+  when you raise *Saturation*: a yellow wall stays yellow, and a blue sky stays deep. Lowering it is more even, too. This
+  also applies to masks. Edits you already saved stay as they are, and JPEG and other finished pictures work as before.
+
 ### Fixes
 
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show

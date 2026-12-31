@@ -18,6 +18,7 @@ Namespace ViewModels
             Public HighlightsChroma As Integer
             Public ShadowsGain As Integer
             Public Midtones As Integer
+            Public Saturation As Integer
             Public WhitesShape As Integer
             Public BlacksShape As Integer
             Public ExposureShape As Integer
@@ -34,6 +35,7 @@ Namespace ViewModels
                     .HighlightsChroma = ImageAdjustments.CurrentHighlightsChromaVersion,
                     .ShadowsGain = ImageAdjustments.CurrentShadowsGainVersion,
                     .Midtones = ImageAdjustments.CurrentMidtonesVersion,
+                    .Saturation = ImageAdjustments.CurrentSaturationVersion,
                     .WhitesShape = ImageAdjustments.CurrentWhitesShapeVersion,
                     .BlacksShape = ImageAdjustments.CurrentBlacksShapeVersion,
                     .ExposureShape = ImageAdjustments.CurrentExposureShapeVersion,
@@ -51,6 +53,7 @@ Namespace ViewModels
                 HighlightsChroma = If(ImageAdjustments.HighlightsChromaVersionOfImage(recipe), HighlightsChroma)
                 ShadowsGain = If(ImageAdjustments.ShadowsGainVersionOfImage(recipe), ShadowsGain)
                 Midtones = If(ImageAdjustments.MidtonesVersionOfImage(recipe), Midtones)
+                Saturation = If(ImageAdjustments.SaturationVersionOfImage(recipe), Saturation)
                 WhitesShape = If(ImageAdjustments.WhitesShapeVersionOfImage(recipe), WhitesShape)
                 BlacksShape = If(ImageAdjustments.BlacksShapeVersionOfImage(recipe), BlacksShape)
                 ExposureShape = If(ImageAdjustments.ExposureShapeVersionOfImage(recipe), ExposureShape)
@@ -83,6 +86,7 @@ Namespace ViewModels
                     .HighlightsChroma = _highlightsChromaVersion,
                     .ShadowsGain = _shadowsGainVersion,
                     .Midtones = _midtonesVersion,
+                    .Saturation = _saturationVersion,
                     .WhitesShape = _whitesShapeVersion,
                     .BlacksShape = _blacksShapeVersion,
                     .ExposureShape = _exposureShapeVersion,
@@ -97,6 +101,7 @@ Namespace ViewModels
                 _highlightsChromaVersion = value.HighlightsChroma
                 _shadowsGainVersion = value.ShadowsGain
                 _midtonesVersion = value.Midtones
+                _saturationVersion = value.Saturation
                 _whitesShapeVersion = value.WhitesShape
                 _blacksShapeVersion = value.BlacksShape
                 _exposureShapeVersion = value.ExposureShape

@@ -92,7 +92,7 @@ Namespace Services
             list.Add(E("white-balance", "color", "Weißabgleich",
                        "Temperature", "Tint", "WhiteBalanceKelvin", "WhiteBalanceKelvinTint"))
             list.Add(E("vibrance", "color", "Dynamik", "Vibrance"))
-            list.Add(E("saturation", "color", "Sättigung", "Saturation"))
+            list.Add(E("saturation", "color", "Sättigung", "Saturation", "SaturationVersion"))
 
             list.Add(E("rgb", "curve", "RGB", "CurveRgbPoints"))
             list.Add(E("red", "curve", "Rot", "CurveRedPoints"))
@@ -398,6 +398,9 @@ Namespace Services
             Dim midtonesChosen = False
             Dim midtonesMatteredBefore = target.MidtonesMatters()
             Dim midtonesVersionBefore = target.MidtonesVersion
+            Dim saturationChosen = False
+            Dim saturationMatteredBefore = target.SaturationMatters()
+            Dim saturationVersionBefore = target.SaturationVersion
             Dim whitesChosen = False
             Dim whitesMatteredBefore = target.WhitesShapeMatters()
             Dim whitesVersionBefore = target.WhitesShapeVersion
@@ -436,6 +439,7 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.Contrast) Then contrastChosen = True
                     If field = NameOf(ImageAdjustments.ShadowsLevel) Then shadowsChosen = True
                     If field = NameOf(ImageAdjustments.Midtones) Then midtonesChosen = True
+                    If field = NameOf(ImageAdjustments.Saturation) Then saturationChosen = True
                     If field = NameOf(ImageAdjustments.Whites) Then whitesChosen = True
                     If field = NameOf(ImageAdjustments.Blacks) Then blacksChosen = True
                     If field = NameOf(ImageAdjustments.Exposure) Then exposureChosen = True
@@ -510,6 +514,17 @@ Namespace Services
                 target.MidtonesVersion = ImageAdjustments.CurrentMidtonesVersion
             Else
                 target.MidtonesVersion = midtonesVersionBefore
+            End If
+            ' Die Fassung der Saettigung (ImageAdjustments.SaturationVersion) ebenso, mit der Saettigung
+            ' der Quelle.
+            If Not target.SaturationMatters() Then
+                target.SaturationVersion = 0
+            ElseIf saturationChosen AndAlso source.SaturationMatters() Then
+                target.SaturationVersion = source.SaturationVersion
+            ElseIf Not saturationMatteredBefore Then
+                target.SaturationVersion = ImageAdjustments.CurrentSaturationVersion
+            Else
+                target.SaturationVersion = saturationVersionBefore
             End If
             ' Die Fassung von Weiss (ImageAdjustments.WhitesShapeVersion) ebenso, mit Weiss der Quelle.
             If Not target.WhitesShapeMatters() Then
@@ -617,6 +632,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
                     ' Und die Fassung der Mitteltoene beim Eintrag Mitteltoene.
                     If field = NameOf(ImageAdjustments.MidtonesVersion) Then Continue For
+                    ' Und die Fassung der Saettigung beim Eintrag Saettigung.
+                    If field = NameOf(ImageAdjustments.SaturationVersion) Then Continue For
                     ' Und die Fassung von Weiss beim Eintrag Weiss.
                     If field = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                     ' Und die Fassung von Schwarz beim Eintrag Schwarz.

@@ -801,6 +801,8 @@ Namespace Services
             look.ShadowsGainVersion = If(look.ShadowsGainMatters(), CurrentShadowsGainVersion, 0)
             ' Ebenso die Fassung der Mitteltoene.
             look.MidtonesVersion = If(look.MidtonesMatters(), CurrentMidtonesVersion, 0)
+            ' Ebenso die Fassung der Saettigung.
+            look.SaturationVersion = If(look.SaturationMatters(), CurrentSaturationVersion, 0)
             ' Ebenso die Fassung von Weiss.
             look.WhitesShapeVersion = If(look.WhitesShapeMatters(), CurrentWhitesShapeVersion, 0)
             ' Ebenso die Fassung von Schwarz.
@@ -1455,6 +1457,45 @@ Namespace Services
         Public Shared Function MidtonesVersionOnOpen(loaded As ImageAdjustments) As Integer
             If loaded IsNot Nothing AndAlso loaded.MidtonesMatters() Then Return loaded.MidtonesVersion
             Return CurrentMidtonesVersion
+        End Function
+
+        ''' <summary>Fassung der Saettigung (<see cref="Saturation"/>). 0 gilt fuer jedes Rezept ohne das
+        ''' Feld: eine Farbmatrix auf den Gammawerten des Bildes (ImageProcessor.BuildPointOpColorMatrix).
+        ''' 1 (<see cref="CurrentSaturationVersion"/>): bei einem Bild aus der RAW-Stufe in linearem
+        ''' ProPhoto vor der Tonkurve (ImageProcessorSaturation.vb). An 57 Aufnahmen gemessen sinkt der
+        ''' Abstand zur Referenz bei +100 von 5,9 auf 2,3, bei +50 von 3,0 auf 1,3
+        ''' (Diagnostics/Saettigung).
+        '''
+        ''' NUR FUER BILDER AUS DER RAW-STUFE (<see cref="UsesSaturationBeforeCurve"/>): ein fertiges Bild
+        ''' (JPEG, PNG, TIFF) und ein Filmnegativ haben keine solche Kurve und rechnen in jeder Fassung
+        ''' mit der Farbmatrix. Die Fassung steht trotzdem im Rezept, damit sie beim Uebertragen auf
+        ''' eine RAW mitkommt.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
+        ''' Fassung wirkt nur mit Saettigung (<see cref="SaturationMatters"/>) und wird nur dann
+        ''' gespeichert. EIN PIXELREGLER, wandert also mit der Saettigung (Eintrag Saettigung,
+        ''' AdjustmentEntries); allein zaehlt das Feld nie als Bearbeitung.</summary>
+        Public Property SaturationVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="SaturationVersion"/>).</summary>
+        Public Const CurrentSaturationVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung der Saettigung in diesem Rezept? Nur mit Saettigung.</summary>
+        Public Function SaturationMatters() As Boolean
+            Return Saturation <> 0.0F
+        End Function
+
+        ''' <summary>Rechnet die Kette die Saettigung vor der Tonkurve? In der Fassung 1 an einem Bild
+        ''' aus der RAW-Stufe (<see cref="SourceFromRawStage"/>), auch in einer Maskenebene darueber,
+        ''' nicht beim Filmnegativ.</summary>
+        Public Function UsesSaturationBeforeCurve() As Boolean
+            Return SaturationVersion >= 1 AndAlso SaturationMatters() AndAlso SourceFromRawStage AndAlso ExposureBelongsToRawStage()
+        End Function
+
+        ''' <summary>Die Fassung der Saettigung fuer ein Rezept, das der Editor oeffnet: wirkt sie
+        ''' darin, seine; sonst die aktuelle. Dieselbe Regel wie <see cref="HighlightsShapeVersionOnOpen"/>.</summary>
+        Public Shared Function SaturationVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.SaturationMatters() Then Return loaded.SaturationVersion
+            Return CurrentSaturationVersion
         End Function
 
         ''' <summary>Die Mitteltoene, wie die Kette sie rechnet: auf -2 bis +2 begrenzt, 0 ohne.</summary>
@@ -3255,6 +3296,7 @@ Namespace Services
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
                 If p.Name = NameOf(MidtonesVersion) Then Continue For
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
+                If p.Name = NameOf(SaturationVersion) Then Continue For
                 If p.Name = NameOf(BlacksShapeVersion) Then Continue For
                 If p.Name = NameOf(ExposureShapeVersion) Then Continue For
                 If p.Name = NameOf(ToneRestoreVersion) Then Continue For
@@ -3287,6 +3329,9 @@ Namespace Services
             ' Ebenso die Mitteltoene mit ihrer Fassung.
             If look.Midtones <> neutral.Midtones Then MidtonesVersion = MidtonesVersionOnOpen(look)
             If Not MidtonesMatters() Then MidtonesVersion = 0
+            ' Ebenso die Saettigung mit ihrer Fassung.
+            If look.Saturation <> neutral.Saturation Then SaturationVersion = SaturationVersionOnOpen(look)
+            If Not SaturationMatters() Then SaturationVersion = 0
             ' Ebenso Weiss mit seiner Fassung.
             If look.Whites <> neutral.Whites Then WhitesShapeVersion = WhitesShapeVersionOnOpen(look)
             If Not WhitesShapeMatters() Then WhitesShapeVersion = 0
@@ -3367,8 +3412,8 @@ Namespace Services
         '''
         ''' Betroffen sind die Fassungen, die mit einem Regler wandern und in der Kette einer Ebene
         ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, Buntheit abgesenkter Lichter,
-        ''' gehobene Tiefen, Mitteltoene, Weiss, Restore der Tonstufe, Farbrauschminderung, Dunst, Korn,
-        ''' Zurueckrechnen, die Raender zur Transparenz und die Rauschschwelle der Schaerfe. Den
+        ''' gehobene Tiefen, Mitteltoene, Saettigung, Weiss, Restore der Tonstufe, Farbrauschminderung,
+        ''' Dunst, Korn, Zurueckrechnen, die Raender zur Transparenz und die Rauschschwelle der Schaerfe. Den
         ''' Drehpunkt des Kontrasts
         ''' (<see cref="ContrastPivotInSource"/>) reicht der Aufrufer dazu herein; die Tonfassung
         ''' wirkt in einer Ebene nicht, weil sie keine Belichtung in der RAW-Stufe hat, und folgt nur
@@ -3412,6 +3457,7 @@ Namespace Services
             HighlightsChromaVersion = If(HighlightsChromaMatters(), If(HighlightsChromaVersionOfImage(image), CurrentHighlightsChromaVersion), 0)
             ShadowsGainVersion = If(ShadowsGainMatters(), If(ShadowsGainVersionOfImage(image), CurrentShadowsGainVersion), 0)
             MidtonesVersion = If(MidtonesMatters(), If(MidtonesVersionOfImage(image), CurrentMidtonesVersion), 0)
+            SaturationVersion = If(SaturationMatters(), If(SaturationVersionOfImage(image), CurrentSaturationVersion), 0)
             WhitesShapeVersion = If(WhitesShapeMatters(), If(WhitesShapeVersionOfImage(image), CurrentWhitesShapeVersion), 0)
             BlacksShapeVersion = If(BlacksShapeMatters(), If(BlacksShapeVersionOfImage(image), CurrentBlacksShapeVersion), 0)
             ' Die Fassung der Belichtung folgt dem Bild wie die anderen; gerechnet wird sie in einer
@@ -3575,6 +3621,11 @@ Namespace Services
         ''' <summary>Fassung der Mitteltoene von Bild und Maskenebenen.</summary>
         Public Shared Function MidtonesVersionOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.MidtonesMatters(), Function(a) a.MidtonesVersion)
+        End Function
+
+        ''' <summary>Fassung der Saettigung von Bild und Maskenebenen.</summary>
+        Public Shared Function SaturationVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.SaturationMatters(), Function(a) a.SaturationVersion)
         End Function
 
         ''' <summary>Fassung von Weiss von Bild und Maskenebenen.</summary>
@@ -3973,6 +4024,8 @@ Namespace Services
                 If p.Name = NameOf(ShadowsGainVersion) Then Continue For
                 ' Ebenso die Fassung der Mitteltoene; mit ihr zaehlen die Mitteltoene.
                 If p.Name = NameOf(MidtonesVersion) Then Continue For
+                ' Ebenso die Fassung der Saettigung; mit ihr zaehlt die Saettigung.
+                If p.Name = NameOf(SaturationVersion) Then Continue For
                 ' Ebenso die Fassung von Weiss; mit ihr zaehlt Weiss.
                 If p.Name = NameOf(WhitesShapeVersion) Then Continue For
                 ' Ebenso die Fassung von Schwarz; mit ihr zaehlt Schwarz.
@@ -4073,6 +4126,9 @@ Namespace Services
             ' Die Fassung der Mitteltoene wirkt nur mit Mitteltoenen.
             If Not own.MidtonesMatters() Then own.MidtonesVersion = 0
             If Not reference.MidtonesMatters() Then reference.MidtonesVersion = 0
+            ' Die Fassung der Saettigung wirkt nur mit Saettigung.
+            If Not own.SaturationMatters() Then own.SaturationVersion = 0
+            If Not reference.SaturationMatters() Then reference.SaturationVersion = 0
             ' Die Fassung von Weiss wirkt nur mit Weiss.
             If Not own.WhitesShapeMatters() Then own.WhitesShapeVersion = 0
             If Not reference.WhitesShapeMatters() Then reference.WhitesShapeVersion = 0
@@ -4279,6 +4335,7 @@ Namespace Services
                 .ShadowsGainVersion = ShadowsGainVersion,
                 .Midtones = Midtones,
                 .MidtonesVersion = MidtonesVersion,
+                .SaturationVersion = SaturationVersion,
                 .WhitesShapeVersion = WhitesShapeVersion,
                 .BlacksShapeVersion = BlacksShapeVersion,
                 .ExposureShapeVersion = ExposureShapeVersion,

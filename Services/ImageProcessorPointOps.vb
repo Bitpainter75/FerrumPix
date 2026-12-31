@@ -163,6 +163,11 @@ Namespace Services
             Public ProfileCube As Single()
             Public ProfileCubeSize As Integer
 
+            ''' <summary>Die Saettigung vor der Tonkurve (ImageAdjustments.SaturationVersion ab 1): der
+            ''' Faktor auf den Abstand von der Leuchtdichte, 0 (Grau) bis 2. Nothing ohne; dann steckt
+            ''' die Saettigung in <see cref="ColorMatrix"/> (ImageProcessorSaturation.vb).</summary>
+            Public SaturationFactor As Single?
+
             ''' Farbmatrix (Temperatur/Toenung/Saettigung), 20 Eintraege wie bei Skia.
             ''' Die Offset-Spalte liegt hier bereits in 0..1 vor. Dynamik liegt NICHT mehr hier -
             ''' sie ist chroma-abhaengig und damit keine lineare Matrix (siehe Vibrance).
@@ -440,7 +445,7 @@ Namespace Services
             ' Dynamik ist keine Matrixstufe mehr (chroma-abhaengig, siehe unten), also nicht mehr hier.
             ' Die Belichtung zaehlt nur, soweit sie nicht schon im Quellbild steckt (ExposureInSource).
             Dim wantsColor = adj.ChainExposure() <> 0 OrElse adj.Temperature <> 0 OrElse adj.Tint <> 0 OrElse
-                             adj.Saturation <> 0 OrElse adj.Contrast <> 0 OrElse
+                             (adj.Saturation <> 0 AndAlso Not adj.UsesSaturationBeforeCurve()) OrElse adj.Contrast <> 0 OrElse
                              adj.Brightness <> 0
             ' Kalibrierung wirkt auf die Primaerfarben des ABGEGLICHENEN Bildes, also NACH dem
             ' Weissabgleich und vor der Saettigung. Davor gerechnet traf sie mit einem kraeftigen
@@ -480,6 +485,13 @@ Namespace Services
             If chain.WhiteBalanceMatrix IsNot Nothing AndAlso WhiteBalanceOnRamp(adj) Then
                 BuildWhiteBalanceRamp(chain, adj)
                 AttachProfileCube(chain, adj, whiteOnly, calibrationOnly)
+            End If
+            ' Nach Weissabgleich und Kalibrierung, vor allem anderen: die Saettigung der Fassung 1.
+            If adj.UsesSaturationBeforeCurve() Then
+                chain.SaturationFactor = SaturationFactorOf(adj)
+                EnsureGammaTables()
+                EnsureSaturationTables()
+                chain.IsIdentity = False
             End If
             If wantsColor Then
                 chain.ColorMatrix = BuildPointOpColorMatrix(adj)
@@ -1371,7 +1383,8 @@ Namespace Services
             ' Pixeldurchlauf (chain.Vibrance). Frueher war sat = 1 + Saett/100 + Dynamik/200, wodurch
             ' Dynamik nur eine halb so starke, flache Saettigung war und sich von der Saettigung nicht
             ' auf Grau zurueckziehen liess.
-            Dim sat = 1.0F + adj.Saturation / 100.0F
+            ' In der Fassung 1 hat die Saettigung ihre eigene Stufe (chain.SaturationFactor).
+            Dim sat = If(adj.UsesSaturationBeforeCurve(), 1.0F, 1.0F + adj.Saturation / 100.0F)
             Dim invSat = 1.0F - sat
 
             Return New Single() {
@@ -4927,6 +4940,7 @@ Namespace Services
                                        chain.WhiteBalanceRampProPhoto, toLinear, toGamma)
                 If chain.ProfileCube IsNot Nothing Then AddProfileCube(rr, gg, bb, sr, sg, sb, chain.ProfileCube, chain.ProfileCubeSize)
             End If
+            If chain.SaturationFactor.HasValue Then ApplySaturationBeforeCurve(rr, gg, bb, chain.SaturationFactor.Value, toLinear, toGamma)
             Dim m = chain.ColorMatrix
             If m IsNot Nothing Then
                 Dim nr = m(0) * rr + m(1) * gg + m(2) * bb + m(4)
@@ -5059,7 +5073,8 @@ Namespace Services
                              negR, negG, negB, localZones, localDetail, localColor, rawShadow, toneChroma,
                              wbRampIn, wbRampOut, profileCube, master, localHighlight, shadowGain, shadowGainWeight As Single()
             Private ReadOnly profileCubeSize As Integer
-            Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto, toneBeforeByExtremes As Boolean
+            Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto, toneBeforeByExtremes, saturates As Boolean
+            Private ReadOnly saturationFactor As Single
             Private ReadOnly highlightChromaVersion As Integer
             Private ReadOnly localBase As LocalToneBase
             Private ReadOnly shadowGainParameters As ShadowsGainParameters
@@ -5080,6 +5095,8 @@ Namespace Services
                 wbRampProPhoto = chain.WhiteBalanceRampProPhoto
                 profileCube = chain.ProfileCube
                 profileCubeSize = chain.ProfileCubeSize
+                saturates = chain.SaturationFactor.HasValue
+                saturationFactor = If(saturates, chain.SaturationFactor.Value, 1.0F)
                 toLinear = linearTable
                 toGamma = gammaTable
                 sr = chain.ScalarR
@@ -5187,6 +5204,9 @@ Namespace Services
                     ApplyWhiteBalanceStage(rr, gg, bb, wbm, wbRampIn, wbRampOut, wbRampProPhoto, toLinear, toGamma)
                     If profileCube IsNot Nothing Then AddProfileCube(rr, gg, bb, beforeR, beforeG, beforeB, profileCube, profileCubeSize)
                 End If
+
+                ' --- 1c. Saettigung der Fassung 1, vor der Tonkurve (ApplySaturationBeforeCurve) ---
+                If saturates Then ApplySaturationBeforeCurve(rr, gg, bb, saturationFactor, toLinear, toGamma)
 
                 ' --- 2. Farbmatrix. Skia klemmt danach auf [0,1] (gemessen) - hier ebenso. ---
                 If m IsNot Nothing Then

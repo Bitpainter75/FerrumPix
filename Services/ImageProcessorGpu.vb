@@ -606,7 +606,7 @@ Namespace Services
                 ("RAW", New ImageAdjustments With {
                     .SourceFromRawStage = True, .SourceFollowsRawExposure = True, .RampBlackShareInSource = 0.0042,
                     .ContrastPivotInSource = 0.4, .WhiteBalanceAnchorX = 0.3324, .WhiteBalanceAnchorY = 0.3474,
-                    .Exposure = 45, .Contrast = 20, .Highlights = -90, .ShadowsLevel = 80, .Temperature = 20, .Tint = 10}),
+                    .Exposure = 45, .Contrast = 20, .Highlights = -90, .ShadowsLevel = 80, .Temperature = 20, .Tint = 10, .Saturation = 30}),
                 ("Negativ", New ImageAdjustments With {
                     .NegativeEnabled = True, .NegativeGamma = 20, .NegativeGrayBalance = "0,0.42,1|0,0.6,1", .Contrast = 15, .Saturation = 10}),
                 (GpuCheckDarkPicture, New ImageAdjustments With {.Highlights = -100, .ShadowsLevel = 60})}
@@ -884,7 +884,10 @@ Namespace Services
         Private Const RowJointTone As Integer = 30
         ' Der Hub der Lichter allein fuer die Mitteltoene (chain.MidtonesHighlightLift), nur mit useMidtones.
         Private Const RowMidHighlightLift As Integer = 31
-        Private Const ShaderTableRows As Integer = 32
+        ' Saettigung vor der Tonkurve (ImageProcessorSaturation.vb), nur mit useSat: zurueck vor die Kurve und wieder hindurch.
+        Private Const RowSaturationIn As Integer = 32
+        Private Const RowSaturationOut As Integer = 33
+        Private Const ShaderTableRows As Integer = 34
 
         Private Shared _pointOpEffect As SKRuntimeEffect
         Private Shared ReadOnly _pointOpEffectLock As New Object()
@@ -1918,6 +1921,9 @@ half4 main(float2 p) {
             u("useWb") = If(chain.WhiteBalanceMatrix IsNot Nothing, 1.0F, 0.0F)
             u("wbRamp") = If(chain.WhiteBalanceMatrix IsNot Nothing AndAlso chain.WhiteBalanceRampIn IsNot Nothing, 1.0F, 0.0F)
             u("wbRampPro") = If(chain.WhiteBalanceRampProPhoto, 1.0F, 0.0F)
+            u("useSat") = If(chain.SaturationFactor.HasValue, 1.0F, 0.0F)
+            u("satFactor") = If(chain.SaturationFactor.HasValue, chain.SaturationFactor.Value, 1.0F)
+            u("satLuma") = SaturationLuminance
             SetMatrixRows(u, "cm", chain.ColorMatrix, 5, 4)
             u("useCm") = If(chain.ColorMatrix IsNot Nothing, 1.0F, 0.0F)
             u("useScalar") = If(chain.ScalarR IsNot Nothing, 1.0F, 0.0F)
@@ -2167,6 +2173,10 @@ half4 main(float2 p) {
             put(RowShadowGain, chain.LocalShadowGain)
             put(RowShadowGainWeight, chain.LocalShadowGainWeight)
             put(RowMidHighlightLift, chain.MidtonesHighlightLift)
+            If chain.SaturationFactor.HasValue Then
+                put(RowSaturationIn, _saturationBeforeCurve)
+                put(RowSaturationOut, _saturationThroughCurve)
+            End If
             If chain.RawStageJointTables IsNot Nothing Then
                 put(RowJointLow, chain.RawStageJointTables.Low)
                 put(RowJointGain, chain.RawStageJointTables.Gain)
@@ -2260,6 +2270,7 @@ uniform float useJoint; uniform float jointW;
 uniform float useNeg; uniform float negMono;
 uniform float useWb; uniform float3 wb0; uniform float3 wb1; uniform float3 wb2;
 uniform float wbRamp; uniform float wbRampPro;
+uniform float useSat; uniform float satFactor; uniform float3 satLuma;
 uniform float useCm; uniform float3 cm0; uniform float3 cm1; uniform float3 cm2; uniform float3 cmOff;
 uniform float useScalar; uniform float useToneBefore; uniform float toneBeforeExtremes; uniform float useToneZones; uniform float useToneChroma;
 uniform float hslActive; uniform float useLum; uniform float useHsl;
@@ -2777,6 +2788,18 @@ float3 whiteBalanceOnRamp(float3 lin) {
     return clamp(o, 0.0, 1.0);
 }
 
+// ApplySaturationBeforeCurve: vor die ACR3-Kurve, Abstand von der Leuchtdichte mal Faktor, zurueck.
+float3 saturateBeforeCurve(float3 c) {
+    float3 lin = float3(tab(0.0, c.r), tab(0.0, c.g), tab(0.0, c.b));
+    float3 q = max(float3(dot(toPro0, lin), dot(toPro1, lin), dot(toPro2, lin)), float3(0.0));
+    float3 s = toneByExtremes(q, 32.0);
+    float y = dot(satLuma, s);
+    float3 reach = float3(1.0) - satLuma;
+    float3 o = toneByExtremes(clamp(float3(y) + clamp((s - float3(y)) * satFactor, -reach, reach), 0.0, 1.0), 33.0);
+    o = clamp(float3(dot(fromPro0, o), dot(fromPro1, o), dot(fromPro2, o)), 0.0, 1.0);
+    return float3(tab(1.0, o.r), tab(1.0, o.g), tab(1.0, o.b));
+}
+
 // ScaleShadowSaturation: die Daempfung der Tiefen der RAW-Stufe, linear um die Helligkeit.
 float3 scaleShadow(float3 c, float undo) {
     float3 l = float3(tab(0.0, c.r), tab(0.0, c.g), tab(0.0, c.b));
@@ -2882,6 +2905,10 @@ float3 preTone(float3 c) {
             float3 shifted = clamp(float3(rr, gg, bb) + profileCube(before), 0.0, 1.0);
             rr = shifted.r; gg = shifted.g; bb = shifted.b;
         }
+    }
+    if (useSat > 0.5) {
+        float3 sat = saturateBeforeCurve(float3(rr, gg, bb));
+        rr = sat.r; gg = sat.g; bb = sat.b;
     }
     if (useCm > 0.5) {
         float3 v = float3(rr, gg, bb);

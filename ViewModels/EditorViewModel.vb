@@ -305,6 +305,9 @@ Namespace ViewModels
         ''' Fassung der Mitteltoene der Sitzung (ImageAdjustments.MidtonesVersion), nach derselben
         ''' Regel; ins Rezept nur mit Mitteltoenen.
         Private _midtonesVersion As Integer = ImageAdjustments.CurrentMidtonesVersion
+        ''' Fassung der Saettigung der Sitzung (ImageAdjustments.SaturationVersion), nach derselben
+        ''' Regel; ins Rezept nur mit Saettigung.
+        Private _saturationVersion As Integer = ImageAdjustments.CurrentSaturationVersion
         ''' Fassung von Weiss der Sitzung (ImageAdjustments.WhitesShapeVersion), nach derselben
         ''' Regel; ins Rezept nur mit Weiss.
         Private _whitesShapeVersion As Integer = ImageAdjustments.CurrentWhitesShapeVersion
@@ -2627,6 +2630,7 @@ Namespace ViewModels
             If look.HighlightsChromaMatters() Then look.HighlightsChromaVersion = _highlightsChromaVersion
             If look.ShadowsGainMatters() Then look.ShadowsGainVersion = _shadowsGainVersion
             If look.MidtonesMatters() Then look.MidtonesVersion = _midtonesVersion
+            If look.SaturationMatters() Then look.SaturationVersion = _saturationVersion
             If look.WhitesShapeMatters() Then look.WhitesShapeVersion = _whitesShapeVersion
             If look.BlacksShapeMatters() Then look.BlacksShapeVersion = _blacksShapeVersion
             If look.ExposureShapeMatters() Then look.ExposureShapeVersion = _exposureShapeVersion
@@ -7705,8 +7709,11 @@ Namespace ViewModels
                     Dim newTint As Double
                     ' Das Vergleichsbild trägt keine Regler, die Umkehrung geht also von Temperatur
                     ' 0 und Tönung 0 aus - nicht vom jetzigen Stand. Die Sättigung muss dagegen
-                    ' mit: sie steht in derselben Matrix und vor der Verstärkung.
-                    ImageProcessor.NeutralizeLegacyWhiteBalance(0.0, 0.0, _saturation, r, g, b,
+                    ' mit: sie steht in derselben Matrix und vor der Verstärkung. Rechnet sie vor der
+                    ' Tonkurve (ImageAdjustments.SaturationVersion), steckt sie danach schon in der Stelle.
+                    Dim matrixSaturation = _saturation
+                    If ImageProcessor.SaturateSampleBeforeCurve(GetCurrentAdjustments(forPreview:=True), r, g, b) Then matrixSaturation = 0.0
+                    ImageProcessor.NeutralizeLegacyWhiteBalance(0.0, 0.0, matrixSaturation, r, g, b,
                                                                 newTemperature, newTint)
                     _temperature = newTemperature
                     _tint = newTint
@@ -28239,6 +28246,7 @@ Namespace ViewModels
                 .ShadowsGainVersion = If(CSng(_shadowsLevel) > 0.0F, _shadowsGainVersion, 0),
                 .Midtones = _midtones,
                 .MidtonesVersion = If(_midtones <> 0.0, _midtonesVersion, 0),
+                .SaturationVersion = If(CSng(_saturation) <> 0.0F, _saturationVersion, 0),
                 .Whites = CSng(_whites),
                 .WhitesShapeVersion = If(CSng(_whites) <> 0.0F, _whitesShapeVersion, 0),
                 .Blacks = CSng(_blacks),
@@ -30776,6 +30784,7 @@ Namespace ViewModels
             _highlightsChromaVersion = ImageAdjustments.CurrentHighlightsChromaVersion
             _shadowsGainVersion = ImageAdjustments.CurrentShadowsGainVersion
             _midtonesVersion = ImageAdjustments.CurrentMidtonesVersion
+            _saturationVersion = ImageAdjustments.CurrentSaturationVersion
             _whitesShapeVersion = ImageAdjustments.CurrentWhitesShapeVersion
             _blacksShapeVersion = ImageAdjustments.CurrentBlacksShapeVersion
             _exposureShapeVersion = ImageAdjustments.CurrentExposureShapeVersion
@@ -36872,6 +36881,7 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.ShadowsGainVersion) Then Continue For
                 ' Und die Fassung der Mitteltoene, unten nach den Mitteltoenen.
                 If p.Name = NameOf(ImageAdjustments.MidtonesVersion) Then Continue For
+                If p.Name = NameOf(ImageAdjustments.SaturationVersion) Then Continue For
                 ' Und die Fassung von Weiss, unten nach Weiss.
                 If p.Name = NameOf(ImageAdjustments.WhitesShapeVersion) Then Continue For
                 ' Und die Fassung von Schwarz, unten nach Schwarz.
@@ -36988,6 +36998,14 @@ Namespace ViewModels
                 result.MidtonesVersion = after.MidtonesVersion
             Else
                 result.MidtonesVersion = ImageAdjustments.MidtonesVersionOnOpen(before)
+            End If
+            ' Die Fassung der Saettigung nach derselben Regel.
+            If Not result.SaturationMatters() Then
+                result.SaturationVersion = 0
+            ElseIf after.SaturationMatters() AndAlso k > 0.005 Then
+                result.SaturationVersion = after.SaturationVersion
+            Else
+                result.SaturationVersion = ImageAdjustments.SaturationVersionOnOpen(before)
             End If
             ' Die Fassung von Weiss nach derselben Regel.
             If Not result.WhitesShapeMatters() Then
@@ -37241,6 +37259,7 @@ Namespace ViewModels
             If look.ShadowsLevel <> 0 Then _shadowsGainVersion = ImageAdjustments.ShadowsGainVersionOnOpen(look)
             ' Ebenso die Fassung der Mitteltoene, wenn der Look sie setzt.
             If look.Midtones <> 0 Then _midtonesVersion = ImageAdjustments.MidtonesVersionOnOpen(look)
+            If look.Saturation <> 0 Then _saturationVersion = ImageAdjustments.SaturationVersionOnOpen(look)
             ' Ebenso die Fassung von Weiss, wenn der Look Weiss setzt.
             If look.Whites <> 0 Then _whitesShapeVersion = ImageAdjustments.WhitesShapeVersionOnOpen(look)
             ' Ebenso die Fassung von Schwarz, wenn der Look Schwarz setzt.

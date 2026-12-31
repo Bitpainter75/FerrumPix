@@ -1198,6 +1198,11 @@ Namespace Services
             If PresetNamespaceCarries(xmpText, NameOf(ImageAdjustments.Midtones)) OrElse Not adj.MidtonesMatters() Then
                 adj.MidtonesVersion = If(adj.MidtonesMatters(), ImageAdjustments.CurrentMidtonesVersion, 0)
             End If
+            ' Ebenso die Fassung der Saettigung (ImageAdjustments.SaturationVersion).
+            Dim saturationValue As Double
+            If TryGetXmpDouble(values, "Saturation", saturationValue) OrElse Not adj.SaturationMatters() Then
+                adj.SaturationVersion = If(adj.SaturationMatters(), ImageAdjustments.CurrentSaturationVersion, 0)
+            End If
             ' Ebenso die Fassung von Weiss (ImageAdjustments.WhitesShapeVersion).
             Dim whitesValue As Double
             If TryGetXmpDouble(values, "Whites2012", whitesValue) OrElse Not adj.WhitesShapeMatters() Then
@@ -1924,6 +1929,9 @@ Namespace Services
             ' Gehobene Sättigung setzt sanft ein: 0,25 wirkt wie 9, 0,5 wie 20, 1 wie 57.
             Dim saturation = read("LocalSaturation")
             a.Saturation = Clamp100(If(saturation > 0, 57.0 * Math.Pow(saturation, 1.4), saturation * 100.0))
+            ' Eine neue Ebene: ihre Saettigung bekommt die aktuelle Fassung; hat das Bild selbst welche,
+            ' gilt beim Rechnen dessen Fassung.
+            a.SaturationVersion = If(a.SaturationMatters(), ImageAdjustments.CurrentSaturationVersion, 0)
             ' In mired, wie unser relativer Temperaturregler; der endet bei 100.
             Dim temperature = read("LocalTemperature")
             a.Temperature = Clamp100(temperature * If(temperature < 0, 150.0, 157.0 - 43.0 * temperature))

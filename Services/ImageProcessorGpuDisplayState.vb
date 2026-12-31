@@ -34,7 +34,8 @@ Namespace Services
                 _values = New Double() {referenceEdge, flag(chain.RawStageInProPhoto),
                            flag(joint IsNot Nothing), If(joint Is Nothing, 0.0, joint.Weight), flag(chain.NegMonochrome),
                            flag(chain.WhiteBalanceRampProPhoto), flag(chain.ToneBeforeByExtremes), flag(chain.ToneRestoreFromSurround),
-                           flag(chain.LocalShadowGain IsNot Nothing AndAlso chain.LocalShadowGainParameters.Surround > 0.0)}
+                           flag(chain.LocalShadowGain IsNot Nothing AndAlso chain.LocalShadowGainParameters.Surround > 0.0),
+                           If(chain.SaturationFactor.HasValue, CDbl(chain.SaturationFactor.Value), -1.0)}
             End Sub
 
             Public Function SameAs(other As LocalGridInputs) As Boolean
