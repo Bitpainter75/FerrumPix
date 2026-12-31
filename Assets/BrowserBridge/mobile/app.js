@@ -1086,7 +1086,7 @@
         : fmt(account.deleteForever ? T.deleteManyForeverConfirm : T.deleteManyConfirm, chosen.length);
       const ids = chosen.map(item => item.i);
       const asked = await withAlsoAffected('/api/m/delete', { ids }, question);
-      if (asked === null || !window.confirm(asked)) return;
+      if (asked === null || !await askInSheet(T.delete, asked, T.delete)) return;
       try {
         const answer = await postJson('/api/m/delete', { ids });
         if (answer.message) toast(answer.message);
@@ -1328,8 +1328,8 @@
     stopMotion();
     // Ein offenes Menue (Umbenennen, Loeschen, Herunterladen, Etikett) gehoert zum Bild, fuer das
     // es geoeffnet wurde. Mit dem Wechsel zum naechsten schliesst es, sonst wirkten seine
-    // Aktionen weiter auf das vorige Bild.
-    $('action-sheet').hidden = true;
+    // Aktionen weiter auf das vorige Bild. Eine offene Rueckfrage gilt damit als verneint.
+    closeSheet();
     viewer.index = index;
     $('viewer-prev').hidden = index <= 0;
     $('viewer-next').hidden = index >= source.total - 1;
@@ -1868,10 +1868,55 @@
   function showSheet(build) {
     const sheet = $('action-sheet');
     const body = $('action-body');
+    closeSheet();
     body.replaceChildren();
-    build(body, () => { sheet.hidden = true; });
+    build(body, closeSheet);
     sheet.hidden = false;
   }
+  function closeSheet() {
+    $('action-sheet').hidden = true;
+    if (question) question(false);
+  }
+
+  // Eine Rueckfrage im selben Blatt statt window.confirm: dort liegt ENTER von Anfang an auf der
+  // Zustimmung. Hier ist beim Oeffnen kein Knopf angewaehlt. Solange sie offen ist, bekommt nichts
+  // dahinter Tasten, Beruehrung oder Rad: das Vollbild darf nicht weiterblaettern, waehrend nach dem
+  // gezeigten Bild gefragt wird. ESC, ein Tipp daneben und Zurueck heissen nein.
+  let question = null;
+  function askInSheet(title, text, confirmText, iconName) {
+    return new Promise(resolve => {
+      const shade = el('div', 'sheet-shade');
+      showSheet(body => {
+        body.appendChild(el('div', 'sheet-title', title));
+        body.appendChild(el('div', 'sheet-text', text));
+        body.appendChild(sheetAction(iconName || 'trash', confirmText, () => question && question(true)));
+        body.appendChild(sheetAction('close', T.cancel, () => question && question(false)));
+      });
+      question = answer => {
+        question = null;
+        shade.remove();
+        $('action-sheet').hidden = true;
+        resolve(answer);
+      };
+      shade.addEventListener('click', closeSheet);
+      shade.addEventListener('wheel', event => event.preventDefault(), { passive: false });
+      document.body.appendChild(shade);
+      if (document.activeElement) document.activeElement.blur();
+    });
+  }
+  window.addEventListener('popstate', () => { if (question) closeSheet(); });
+  window.addEventListener('keydown', event => {
+    if (!question) return;
+    event.stopPropagation();
+    const buttons = Array.from($('action-body').querySelectorAll('button'));
+    const at = buttons.indexOf(document.activeElement);
+    if (event.key === 'Escape') closeSheet();
+    else if (event.key === 'Tab') {
+      const step = event.shiftKey ? -1 : 1;
+      buttons[at < 0 ? (step > 0 ? 0 : buttons.length - 1) : (at + step + buttons.length) % buttons.length].focus();
+    } else if (at >= 0 || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+  }, true);
   function sheetAction(name, text, onClick) {
     const button = el('button', 'sheet-action');
     button.type = 'button';
@@ -1882,7 +1927,8 @@
   }
   document.addEventListener('pointerdown', event => {
     const sheet = $('action-sheet');
-    if (!sheet.hidden && !sheet.contains(event.target)) { sheet.hidden = true; event.preventDefault(); }
+    // Eine Rueckfrage schliesst erst der Klick auf ihre Abdeckung, sonst traefe er das Bild dahinter.
+    if (!question && !sheet.hidden && !sheet.contains(event.target)) { sheet.hidden = true; event.preventDefault(); }
   }, true);
 
   function showDownloadSheet() {
@@ -1944,7 +1990,7 @@
         // Ohne Papierkorb (Einstellung der Anwendung) sagt die Rueckfrage, dass es endgueltig ist.
         const question = info.deleteForever ? T.deleteForeverConfirm : T.deleteConfirm;
         const asked = await withAlsoAffected('/api/m/delete', { id: item.i }, fmt(question, info.name || ''));
-        if (asked === null || !stillShown() || !window.confirm(asked) || !stillShown()) return;
+        if (asked === null || !stillShown() || !await askInSheet(T.delete, asked, T.delete) || !stillShown()) return;
         try {
           const answer = await postJson('/api/m/delete', { id: item.i });
           afterFileChange();
@@ -2593,7 +2639,7 @@
   })();
 
   // Fuer die Freigaben per Link (shares.js, eigene Datei): die Helfer dieser Seite.
-  window.FerrumPixMobile = { el, icon, getJson, postJson, toast, showSheet, sheetAction };
+  window.FerrumPixMobile = { el, icon, getJson, postJson, toast, showSheet, sheetAction, askInSheet };
 
   const views = { photos, folders, search, more };
 

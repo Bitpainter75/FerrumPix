@@ -264,8 +264,8 @@
 
 - **ENTER no longer throws away an unsaved result by accident.** Discarding an unsaved HDR, focus stack or panorama now
   needs the button itself: ENTER only confirms after you have selected it. The same goes for removing faces, people and
-  AI keywords, taking folders out of the catalog, deleting server albums and users, and revoking a shared link, also on
-  the mobile page.
+  AI keywords, taking folders out of the catalog, deleting server albums and users, revoking a shared link, and for
+  every question on the mobile page, such as deleting pictures.
 
 - **Closing FerrumPix no longer cuts off a running batch without asking.** While pictures are still being exported or edited
   in a batch, FerrumPix asks first. *Keep going* leaves the batch running, even if it is waiting for your answer about an

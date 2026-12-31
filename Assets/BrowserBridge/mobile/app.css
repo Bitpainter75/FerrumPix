@@ -223,6 +223,8 @@ svg.filled { fill: currentColor; stroke: none; }
   z-index: 4; overflow-y: auto; padding-bottom: calc(12px + var(--safe-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5);
   animation: rise 0.18s ease-out; }
 .sheet.modal { position: fixed; z-index: 20; }
+/* Hinter einer Rueckfrage (askInSheet): faengt jede Beruehrung ab. */
+.sheet-shade { position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.45); touch-action: none; }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 8px auto 4px; }
 .sheet-body { padding: 4px calc(16px + var(--safe-right)) 4px calc(16px + var(--safe-left)); }
@@ -243,6 +245,7 @@ svg.filled { fill: currentColor; stroke: none; }
 .sheet-action:last-child { border-bottom: 0; }
 .sheet-action svg { color: var(--accent); }
 .sheet-title { font-weight: 650; padding: 14px 0 6px; }
+.sheet-text { white-space: pre-line; overflow-wrap: anywhere; padding-bottom: 8px; }
 .swatches { display: flex; gap: 14px; padding: 12px 0; flex-wrap: wrap; }
 .swatch { width: 40px; height: 40px; border-radius: 20px; border: 2px solid var(--line); }
 .swatch.none { background: transparent; position: relative; }

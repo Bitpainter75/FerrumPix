@@ -10,7 +10,7 @@
 (() => {
   const M = window.FerrumPixMobile;
   if (!M) return;
-  const { el, icon, getJson, postJson, toast, showSheet, sheetAction } = M;
+  const { el, icon, getJson, postJson, toast, showSheet, sheetAction, askInSheet } = M;
   const fmt = (text, ...args) => String(text || '').replace(/\{(\d+)\}/g, (m, i) => (args[+i] ?? ''));
   const lang = document.documentElement.lang || 'en';
   const dateFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'medium' });
@@ -237,7 +237,7 @@
     async function linkOf(share) {
       const known = knownLink(share.id);
       if (known) return known;
-      if (!window.confirm(S.relinkConfirm)) return '';
+      if (!await askInSheet(share.title, S.relinkConfirm, S.createButton, 'share')) return '';
       try {
         const answer = await postJson('/api/m/share-link', { share: share.id });
         rememberLink(share.id, answer.url);
@@ -258,25 +258,16 @@
           if (url) shareUrl(share.title, url);
         }));
         body.appendChild(sheetAction('rename', S.edit, () => { close(); openForm(null, share); }));
-        body.appendChild(sheetAction('trash', S.revoke, () => { close(); askRevoke(share); }));
+        body.appendChild(sheetAction('trash', S.revoke, () => askRevoke(share)));
       });
     }
-    // Nicht window.confirm: dort liegt ENTER von Anfang an auf der Zustimmung. Hier ist beim Oeffnen
-    // kein Knopf angewaehlt.
-    function askRevoke(share) {
-      showSheet((body, close) => {
-        body.appendChild(el('div', 'sheet-title', share.title));
-        body.appendChild(el('div', null, S.revokeConfirm));
-        body.appendChild(sheetAction('trash', S.revoke, async () => {
-          close();
-          try {
-            await postJson('/api/m/share-revoke', { share: share.id });
-            forgetLink(share.id);
-            refresh();
-          } catch (error) { toast(error.message || S.saveFailed); }
-        }));
-        body.appendChild(sheetAction('close', S.cancel, close));
-      });
+    async function askRevoke(share) {
+      if (!await askInSheet(share.title, S.revokeConfirm, S.revoke)) return;
+      try {
+        await postJson('/api/m/share-revoke', { share: share.id });
+        forgetLink(share.id);
+        refresh();
+      } catch (error) { toast(error.message || S.saveFailed); }
     }
     function open() {
       if (!panel) build();
