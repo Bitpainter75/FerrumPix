@@ -194,6 +194,9 @@
 - **Holding ENTER answers only one dialog.** Keeping the key pressed on *Skip* skipped the first file and overwrote the
   next ones. Now every new dialog waits until you press ENTER again.
 
+- **ENTER in the name field renames.** When a file already exists and you typed a new name, ENTER overwrote the existing
+  file. Now it does the same as *Rename*.
+
 - **Links from map services give the place itself.** When you paste a link under *Set location*, FerrumPix now takes the
   marked place instead of the center of the map shown. Links with encoded characters such as `%2C` are understood too.
 

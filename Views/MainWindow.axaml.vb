@@ -1452,6 +1452,11 @@ Namespace Views
                                 ' Fokus: auf Abbrechen schliesst es den Dialog, in einer offenen
                                 ' Auswahlliste nimmt es den Eintrag.
                                 e.Handled = False
+                            ElseIf vm.DialogShowsFileConflict AndAlso TypeOf e.Source Is TextBox Then
+                                ' Wer im Namensfeld ENTER drueckt, will diesen Namen und nicht
+                                ' ueberschreiben: derselbe Weg wie der Knopf "Umbenennen".
+                                vm.RenameConflictDialog()
+                                e.Handled = True
                             Else
                                 vm.ConfirmDialog()
                                 e.Handled = True
