@@ -1150,6 +1150,12 @@ Namespace Services
                         End If
                     End If
 
+                    ' Ein geleerter Titel kommt auch ohne die Schalter nicht mit, wie nach dem Schreiben bei
+                    ' JPEG, PNG und WebP; ein JPEG XL laesst sich danach nicht mehr aendern.
+                    If isJxl AndAlso keepMetadata AndAlso Not PathIdentity.AreSame(sourcePath, targetPath) Then
+                        jxlXmp = WithoutClearedDescription(jxlXmp, sourcePath, EffectiveMetadataParts(metadataParts, preserveMetadata))
+                    End If
+
                     Using processed = RunWithDeepEndingAfterPointChain(deepForPointChain, Function() ProcessBitmap(original, renderAdj)),
                           processedDeep = DeepGuard(processed)
                         ' DIE LETZTE FRAGE VOR DEM SCHREIBEN. Die Modellwege steigen an ihrer
@@ -1725,7 +1731,7 @@ Namespace Services
         '''
         ''' Dann je gewaehlter Angabe:
         ''' - Beschreibende Felder in JPEG, PNG und WebP, nur Felder mit Wert, die im Ziel noch anders
-        '''   stehen.
+        '''   stehen; ein Feld, das der Anwender an der Quelle geleert hat, geht heraus.
         ''' - Bewertung, Etikett und Markierung aus dem Katalog in JPEG, PNG und WebP, nur mit Wert.
         ''' - Copyright nur ins JPEG und nur, wenn der Dialog keinen eigenen Hinweis vorgibt (der
         '''   steht dann schon drin, ApplyCopyright).

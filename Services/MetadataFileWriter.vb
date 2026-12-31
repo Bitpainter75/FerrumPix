@@ -45,9 +45,10 @@ Namespace Services
         ''' ImageProcessor.EditXmpInFile).</param>
         ''' <param name="editSidecar">Die Aenderung an den rdf:Description-Knoten der
         ''' Beistelldatei (siehe ExifService.EditXmpSidecar).</param>
-        ''' <param name="createsValues">Ob die Aenderung Werte SETZT. Nur dann darf fuer ein Format
-        ''' ohne eingebettetes XMP eine neue Beistelldatei entstehen; eine Datei, die nur das Fehlen
-        ''' von Feldern festhaelt, hat niemand verlangt.</param>
+        ''' <param name="createsValues">Ob die Aenderung etwas in die Beistelldatei hineinschreibt: einen
+        ''' Wert oder den Vermerk, dass ein Feld geleert wurde, dessen Wert in der Bilddatei stehen bleibt
+        ''' (ImageDescriptionService). Nur dann darf fuer ein Format, in dessen Datei wir nicht schreiben,
+        ''' eine neue Beistelldatei entstehen.</param>
         ''' <param name="logName">Name im Protokoll.</param>
         Public Shared Function Write(imagePath As String,
                                      writeIntoFile As Func(Of Boolean),

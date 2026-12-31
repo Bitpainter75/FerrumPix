@@ -130,6 +130,10 @@
 - **A removed color label no longer returns from an XMP sidecar file.** Some programs write the label in a second
   notation. FerrumPix left that one in place when you removed or changed the label, and the old label came back.
 
+- **A title or description you cleared stays empty.** Next to files FerrumPix does not write into, such as RAW, HEIC and
+  TIFF, the value from the file came back at once. Now the field stays empty, also in the search and in exported files,
+  until you or another program enters something new. The picture file itself is not changed.
+
 - **Replacing an edited picture never puts its old edit on the new one.** If the edit beside the picture was locked
   while *Save as* or an export replaced it, the new picture ended up with the old edit on top. Now nothing is replaced in
   that case, the old picture and its edit stay as they are, and a message says so.

@@ -3823,12 +3823,19 @@ Namespace Services
             End Select
         End Function
 
-        ''' <summary>Der Block "description" mit den belegten Feldern; Nothing, wenn keines belegt
-        ''' ist, dann fehlt der Block ganz. Ohne neue Formatversion: aeltere Fassungen lesen ihn nicht
+        ''' <summary>Das Attribut am Block "description" mit den Namen der geleerten Felder
+        ''' (ImageDescription.IsCleared), mit Leerzeichen getrennt.</summary>
+        Private Const ClearedFieldsAttribute As String = "cleared"
+
+        ''' <summary>Der Block "description" mit den belegten Feldern und dem Vermerk der geleerten;
+        ''' Nothing ohne beides, dann fehlt der Block ganz. Ohne neue Formatversion: aeltere Fassungen lesen ihn nicht
         ''' und schreiben ihn beim naechsten Speichern nicht mit, lehnen die Datei aber nicht ab.</summary>
         Private Shared Function DescriptionNode(description As ImageDescription) As XElement
-            If description Is Nothing OrElse description.IsEmpty Then Return Nothing
+            If description Is Nothing Then Return Nothing
+            Dim cleared = ImageDescription.AllFields.Where(Function(f) description.IsCleared(f)).ToList()
+            If description.IsEmpty AndAlso cleared.Count = 0 Then Return Nothing
             Dim node = New XElement(Ns + "description")
+            If cleared.Count > 0 Then node.SetAttributeValue(ClearedFieldsAttribute, String.Join(" ", cleared))
             For Each field In ImageDescription.AllFields
                 Dim value = description.GetValue(field)
                 If value.Length > 0 Then node.Add(New XElement(Ns + DescriptionElementName(field), value))
@@ -3863,6 +3870,9 @@ Namespace Services
                 Dim element = node.Element(Ns + DescriptionElementName(field))
                 If element IsNot Nothing Then result.SetValue(field, ImageDescriptionService.NormalizeValue(field, element.Value))
             Next
+            For Each field In ImageDescriptionService.ParseFieldNames(node.Attribute(ClearedFieldsAttribute)?.Value)
+                result.SetCleared(field, True)
+            Next
             Return result
         End Function
 
@@ -3870,8 +3880,12 @@ Namespace Services
         ''' entfernt das Feld. Rezept und Katalogblock bleiben, wie sie sind. Fehlt die Datei, entsteht
         ''' sie wie bei einer Katalogaenderung mit neutralem Rezept; eine unlesbare bleibt unangetastet
         ''' (False).</summary>
+        ''' <param name="noteCleared">Der Anwender hat die Felder ohne Wert selbst geleert: das wird
+        ''' vermerkt, sonst kaeme der Wert aus der RAW oder aus einem fremden Katalog zurueck. Ein
+        ''' Vermerk von frueher bleibt in jedem Fall, bis das Feld wieder einen Wert bekommt.</param>
         Public Shared Function TryWriteDescription(rawPath As String,
-                                                   changes As IReadOnlyDictionary(Of ImageDescriptionField, String)) As Boolean
+                                                   changes As IReadOnlyDictionary(Of ImageDescriptionField, String),
+                                                   Optional noteCleared As Boolean = False) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) OrElse changes Is Nothing Then Return False
             ' Titel und Beschreibung gehoeren der Aufnahme, nicht einer Variante.
             rawPath = VariantKey.FileOf(rawPath)
@@ -3885,7 +3899,13 @@ Namespace Services
                         If state = SidecarReadResult.Missing Then adjustments = New ImageAdjustments()
                         Dim merged = If(TryReadDescription(rawPath), New ImageDescription())
                         For Each pair In changes
-                            merged.SetValue(pair.Key, ImageDescriptionService.NormalizeValue(pair.Key, pair.Value))
+                            Dim value = ImageDescriptionService.NormalizeValue(pair.Key, pair.Value)
+                            merged.SetValue(pair.Key, value)
+                            If value.Length > 0 Then
+                                merged.SetCleared(pair.Key, False)
+                            ElseIf noteCleared Then
+                                merged.SetCleared(pair.Key, True)
+                            End If
                         Next
                         Dim catalog = LibraryService.Instance.GetSidecarCatalogData(rawPath)
                         ' Ein leerer Block muss ausdruecklich als leer hinein, sonst behielte TryWriteCore
@@ -3933,15 +3953,15 @@ Namespace Services
         End Function
 
         ''' <summary>Schreibt die Felder aus <paramref name="incoming"/> in die .fpxmp, die an der Datei
-        ''' (.fpxmp, XMP-Beistelldatei und Eingebettetes zusammen) noch leer sind. True, wenn etwas
-        ''' dazukam.</summary>
+        ''' (.fpxmp, XMP-Beistelldatei und Eingebettetes zusammen) noch leer sind und die der Anwender
+        ''' nicht selbst geleert hat. True, wenn etwas dazukam.</summary>
         Private Shared Function ImportDescriptionIntoEmptyFields(rawPath As String, incoming As ImageDescription) As Boolean
             If incoming Is Nothing OrElse incoming.IsEmpty Then Return False
             Try
                 Dim current = ImageDescriptionService.Read(rawPath)
                 Dim changes As New Dictionary(Of ImageDescriptionField, String)()
                 For Each field In ImageDescription.AllFields
-                    If current.GetValue(field).Length = 0 AndAlso incoming.GetValue(field).Length > 0 Then
+                    If current.GetValue(field).Length = 0 AndAlso Not current.IsCleared(field) AndAlso incoming.GetValue(field).Length > 0 Then
                         changes(field) = incoming.GetValue(field)
                     End If
                 Next

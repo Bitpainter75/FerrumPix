@@ -73,6 +73,7 @@ Namespace Services
                     result.Xmp = WithoutXmpFields(sourceXmp, UnselectedFields(parts) Or DeliberatelyRemovedFields(sourcePath, parts))
                     result.Xmp = If(XmpWithoutWords(result.Xmp, RemovedKeywordsOf(sourcePath, parts)), result.Xmp)
                 End If
+                result.Xmp = WithoutClearedDescription(result.Xmp, sourcePath, parts)
                 result.Iptc = Nothing
             Finally
                 Try

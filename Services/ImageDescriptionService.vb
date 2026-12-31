@@ -58,6 +58,19 @@ Namespace Services
                 Return AllFields.All(Function(f) GetValue(f).Length = 0)
             End Get
         End Property
+
+        ''' <summary>Felder, die der Anwender geleert hat, waehrend die Bilddatei ihren Wert behielt. Ein
+        ''' leerer Wert allein sagt das nicht: er heisst auch "steht nirgends". Ein Feld mit Wert zaehlt
+        ''' nie als geleert, gleich was vermerkt ist.</summary>
+        Private ReadOnly _cleared As New HashSet(Of ImageDescriptionField)()
+
+        Public Function IsCleared(field As ImageDescriptionField) As Boolean
+            Return _cleared.Contains(field) AndAlso GetValue(field).Length = 0
+        End Function
+
+        Public Sub SetCleared(field As ImageDescriptionField, cleared As Boolean)
+            If cleared Then _cleared.Add(field) Else _cleared.Remove(field)
+        End Sub
     End Class
 
     ''' <summary>
@@ -81,6 +94,11 @@ Namespace Services
     '''
     ''' GELESEN wird in der Reihenfolge des Standards: Beistelldatei, eingebettetes XMP, IPTC. Das
     ''' erste belegte Feld gewinnt, je Feld fuer sich.
+    '''
+    ''' GELEERT neben einer Bilddatei, in die nichts geschrieben wird: ihr Wert steht dort weiter und
+    ''' kaeme beim Lesen zurueck. Deshalb wird das Leeren vermerkt, bei RAW und PSD in der .fpxmp, sonst
+    ''' in der XMP-Beistelldatei (<see cref="ClearedFieldsName"/>). Der Vermerk verdeckt nur den
+    ''' eingebetteten Wert; einer in einer Beistelldatei gilt immer.
     ''' </summary>
     Public NotInheritable Class ImageDescriptionService
 
@@ -90,6 +108,14 @@ Namespace Services
         Private Shared ReadOnly RdfNs As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
         Private Shared ReadOnly DcNs As XNamespace = "http://purl.org/dc/elements/1.1/"
         Private Shared ReadOnly PhotoshopNs As XNamespace = "http://ns.adobe.com/photoshop/1.0/"
+        Private Shared ReadOnly OwnNs As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/description/1.0"
+
+        ''' <summary>Der Vermerk der geleerten Felder in der XMP-Beistelldatei: die Namen aus
+        ''' <see cref="ImageDescriptionField"/>, mit Leerzeichen getrennt.
+        '''
+        ''' EIN EIGENES FELD, kein leerer Titel: leere Felder schreiben auch andere Programme, ohne dass
+        ''' jemand etwas geleert haette, und dann verschwaende der Wert der Bilddatei.</summary>
+        Private Shared ReadOnly ClearedFieldsName As XName = OwnNs + "ClearedFields"
 
         ''' <summary>Eine Zeile ist eine Zeile; die Beschreibung darf mehrere haben und so lang
         ''' werden, wie IPTC sie fuer 2:120 vorsieht.</summary>
@@ -168,7 +194,7 @@ Namespace Services
         ''' Bei RAW und PSD kommt die eigene .fpxmp VOR der XMP-Beistelldatei: dort stehen auch Werte,
         ''' die aus einem Katalog des Referenzprogramms oder einer .rrdata kamen und fuer die keine XMP
         ''' angelegt wird. Je Feld gewinnt
-        ''' der erste belegte Wert.</summary>
+        ''' der erste belegte Wert; der eingebettete nur, wenn das Feld nicht geleert wurde.</summary>
         Public Shared Function FromExifData(data As ExifData, imagePath As String) As ImageDescription
             Dim result = If(String.IsNullOrWhiteSpace(imagePath), New ImageDescription(),
                             If(RawSidecarService.TryReadDescription(imagePath), New ImageDescription()))
@@ -176,12 +202,15 @@ Namespace Services
                 Dim sidecar = ExifService.ReadSidecarDescription(imagePath)
                 For Each field In ImageDescription.AllFields
                     If result.GetValue(field).Length = 0 Then result.SetValue(field, sidecar.GetValue(field))
+                    ' Wo wir in die Bilddatei schreiben, steht das Leeren in ihr selbst. Ein Vermerk dort
+                    ' gehoert einer anderen Datei desselben Namens.
+                    If sidecar.IsCleared(field) AndAlso Not CanWriteIntoFile(imagePath) Then result.SetCleared(field, True)
                 Next
             End If
             If data Is Nothing Then Return result
             Dim embedded = FromEmbeddedTags(data)
             For Each field In ImageDescription.AllFields
-                If result.GetValue(field).Length = 0 Then result.SetValue(field, embedded.GetValue(field))
+                If result.GetValue(field).Length = 0 AndAlso Not result.IsCleared(field) Then result.SetValue(field, embedded.GetValue(field))
             Next
             Return result
         End Function
@@ -233,8 +262,18 @@ Namespace Services
                     If result.GetValue(field).Length > 0 Then Continue For
                     result.SetValue(field, ReadXmpField(description, field))
                 Next
+                For Each field In ParseFieldNames(description.Attribute(ClearedFieldsName)?.Value, description.Element(ClearedFieldsName)?.Value)
+                    result.SetCleared(field, True)
+                Next
             Next
             Return result
+        End Function
+
+        ''' <summary>Die Felder aus einem Vermerk; unbekannte Namen fallen weg. Fuer die
+        ''' XMP-Beistelldatei und die .fpxmp.</summary>
+        Friend Shared Function ParseFieldNames(ParamArray values As String()) As List(Of ImageDescriptionField)
+            Dim names = values.SelectMany(Function(v) If(v, "").Split(" "c, StringSplitOptions.RemoveEmptyEntries)).ToList()
+            Return ImageDescription.AllFields.Where(Function(f) names.Contains(f.ToString(), StringComparer.Ordinal)).ToList()
         End Function
 
         Private Shared Function ReadXmpField(description As XElement, field As ImageDescriptionField) As String
@@ -273,13 +312,17 @@ Namespace Services
             If String.IsNullOrWhiteSpace(imagePath) OrElse Not File.Exists(imagePath) Then Return New MetadataWriteResult()
             Dim cleaned = CleanChanges(changes)
             If cleaned.Count = 0 Then Return New MetadataWriteResult With {.Success = True}
+            Dim cleared = FieldsStillEmbedded(imagePath, cleaned)
             Dim result = MetadataFileWriter.Write(imagePath,
                                                   Function() ImageProcessor.WriteDescriptionIntoFile(imagePath, cleaned),
-                                                  Function(descriptions, target) ApplyToXmp(descriptions, target, cleaned),
-                                                  createsValues:=cleaned.Values.Any(Function(v) v.Length > 0),
+                                                  Function(descriptions, target)
+                                                      Dim changed = ApplyToXmp(descriptions, target, cleaned)
+                                                      Return ApplyClearedFields(descriptions, target, cleaned, cleared) OrElse changed
+                                                  End Function,
+                                                  createsValues:=cleared.Count > 0 OrElse cleaned.Values.Any(Function(v) v.Length > 0),
                                                   logName:="Description")
             If result.Success AndAlso RawSidecarService.IsReadOnlyFormat(imagePath) Then
-                If RawSidecarService.TryWriteDescription(imagePath, cleaned) Then
+                If RawSidecarService.TryWriteDescription(imagePath, cleaned, noteCleared:=True) Then
                     ExifService.Invalidate(imagePath)
                 Else
                     DiagnosticLogService.LogAlways("Description", "nicht in die .fpxmp geschrieben: " & IO.Path.GetFileName(imagePath))
@@ -287,6 +330,45 @@ Namespace Services
                 End If
             End If
             Return result
+        End Function
+
+        ''' <summary>Die geleerten Felder, deren Wert in der Bilddatei stehen bleibt und die deshalb in der
+        ''' XMP-Beistelldatei vermerkt werden. Leer, wo die Datei selbst geschrieben wird, und bei RAW und
+        ''' PSD: dort steht der Vermerk in der .fpxmp.</summary>
+        Private Shared Function FieldsStillEmbedded(imagePath As String,
+                                                    changes As IReadOnlyDictionary(Of ImageDescriptionField, String)) As List(Of ImageDescriptionField)
+            Dim emptied = changes.Where(Function(c) c.Value.Length = 0).Select(Function(c) c.Key).ToList()
+            If emptied.Count = 0 OrElse CanWriteIntoFile(imagePath) OrElse RawSidecarService.IsReadOnlyFormat(imagePath) Then
+                Return New List(Of ImageDescriptionField)()
+            End If
+            Dim embedded = FromEmbeddedTags(ExifService.ReadExif(imagePath))
+            Return emptied.Where(Function(f) embedded.GetValue(f).Length > 0).ToList()
+        End Function
+
+        ''' <summary>Fuehrt den Vermerk der geleerten Felder in der XMP-Beistelldatei nach: dazu kommen
+        ''' <paramref name="cleared"/>, ein Feld mit neuem Wert faellt heraus, die uebrigen bleiben.</summary>
+        ''' <returns>True, wenn sich am Dokument etwas geaendert hat.</returns>
+        Private Shared Function ApplyClearedFields(descriptions As IEnumerable(Of XElement), target As XElement,
+                                                   changes As IReadOnlyDictionary(Of ImageDescriptionField, String),
+                                                   cleared As List(Of ImageDescriptionField)) As Boolean
+            Dim all = descriptions.ToList()
+            Dim before = ParseFieldNames(all.SelectMany(Function(d) {d.Attribute(ClearedFieldsName)?.Value, d.Element(ClearedFieldsName)?.Value}).ToArray())
+            Dim after = ImageDescription.AllFields.Where(
+                Function(f)
+                    Dim value As String = Nothing
+                    If changes.TryGetValue(f, value) AndAlso value.Length > 0 Then Return False
+                    Return before.Contains(f) OrElse cleared.Contains(f)
+                End Function).ToList()
+            If after.SequenceEqual(before) Then Return False
+            For Each description In all
+                description.SetAttributeValue(ClearedFieldsName, Nothing)
+                description.Elements(ClearedFieldsName).ToList().ForEach(Sub(e) e.Remove())
+            Next
+            If after.Count > 0 Then
+                EnsurePrefix(target, "ferrumpixDescription", OwnNs)
+                target.SetAttributeValue(ClearedFieldsName, String.Join(" ", after))
+            End If
+            Return True
         End Function
 
         Private Shared Function CleanChanges(changes As IReadOnlyDictionary(Of ImageDescriptionField, String)) As Dictionary(Of ImageDescriptionField, String)
@@ -392,7 +474,8 @@ Namespace Services
         ''' ein anderes Programm einer RAW gegeben hat, nie im exportierten JPEG an.
         '''
         ''' Nur Felder MIT Wert, die in der Zieldatei (<paramref name="embeddedInTarget"/>) noch
-        ''' anders stehen; ein leeres Feld der Quelle raeumt nichts. Der Aufrufer ist
+        ''' anders stehen, und Felder, die der Anwender geleert hat: ihr eingebetteter Wert geht heraus.
+        ''' Ein Feld, das nur leer ist, raeumt nichts. Der Aufrufer ist
         ''' ImageProcessor.CarryShownMetadataIntoSavedFile.</summary>
         Friend Shared Sub CarryDescriptionIntoSavedFile(shown As ImageDescription,
                                                          embeddedInTarget As ImageDescription,
@@ -403,7 +486,7 @@ Namespace Services
                 Dim changes As New Dictionary(Of ImageDescriptionField, String)()
                 For Each field In ImageDescription.AllFields
                     Dim value = NormalizeValue(field, shown.GetValue(field))
-                    If value.Length = 0 Then Continue For
+                    If value.Length = 0 AndAlso Not shown.IsCleared(field) Then Continue For
                     Dim existing = If(embeddedInTarget Is Nothing, "", NormalizeValue(field, embeddedInTarget.GetValue(field)))
                     If value <> existing Then changes(field) = value
                 Next

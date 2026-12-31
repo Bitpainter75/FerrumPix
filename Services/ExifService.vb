@@ -2646,6 +2646,7 @@ Namespace Services
             If fromSidecar Is Nothing OrElse fromSidecar.Description Is Nothing Then Return result
             For Each field In ImageDescription.AllFields
                 result.SetValue(field, fromSidecar.Description.GetValue(field))
+                result.SetCleared(field, fromSidecar.Description.IsCleared(field))
             Next
             Return result
         End Function

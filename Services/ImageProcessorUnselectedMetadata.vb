@@ -117,6 +117,26 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Das XMP-Paket ohne Titel, Beschreibung und die uebrigen beschreibenden Felder, die der
+        ''' Anwender an der Quelle geleert hat (<see cref="ImageDescription.IsCleared"/>), waehrend sie in
+        ''' ihrer Datei noch stehen. Nur wo der Schritt nach dem Schreiben nicht hinkommt
+        ''' (<see cref="ImageDescriptionService.CarryDescriptionIntoSavedFile"/>). Laesst sich das Paket nicht
+        ''' zerlegen, bleibt es, wie es ist.</summary>
+        Private Shared Function WithoutClearedDescription(xmp As Byte(), sourcePath As String, parts As SavedMetadataParts) As Byte()
+            If xmp Is Nothing OrElse xmp.Length = 0 OrElse (parts And SavedMetadataParts.Description) = 0 Then Return xmp
+            Try
+                Dim shown = ExifService.ReadExif(sourcePath)?.Description
+                If shown Is Nothing Then Return xmp
+                Dim cleared = ImageDescription.AllFields.Where(Function(f) shown.IsCleared(f)).ToDictionary(Function(f) f, Function(f) "")
+                If cleared.Count = 0 Then Return xmp
+                Return If(BuildEditedXmpPacket(xmp, createPacket:=False,
+                                               edit:=Function(descriptions, target) ImageDescriptionService.ApplyToXmp(descriptions, target, cleared)), xmp)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Save.ClearedDescription", ex)
+                Return xmp
+            End Try
+        End Function
+
         ''' <summary>Ein PNG-Block ohne die genannten Angaben, oder Nothing, wenn er ganz wegfaellt.
         ''' EXIF und XMP werden bereinigt. Die einfachen Textbloecke kennen nur ein Schluesselwort und
         ''' einen Wert, sie gehen ganz. Ein "Raw profile" ist ein ganzes EXIF, IPTC oder XMP als
