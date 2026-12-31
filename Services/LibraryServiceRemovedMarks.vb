@@ -223,10 +223,11 @@ Namespace Services
                     If foreign IsNot Nothing Then removed.Note(KeywordSource.Foreign, fields, New FileMarks(foreign.Rating, foreign.ColorLabel, foreign.PickState))
                 End Sub)
             If File.GetLastWriteTimeUtc(filePath) <> before Then ForgetRemovedMarks(filePath, KeywordSource.ImageFile)
-            ' Ein entferntes Etikett kann dort in einem fremden Farbfeld weiterstehen, auch nach eigenem
-            ' Schreiben. Sein Vermerk bleibt; passt er nicht mehr, faellt er beim Einlesen.
+            ' Ein entferntes Etikett und eine entfernte Markierung koennen dort in einem fremden Feld
+            ' weiterstehen, auch nach eigenem Schreiben. Ihr Vermerk bleibt; passt er nicht mehr, faellt er
+            ' beim Einlesen.
             If SidecarStamp(filePath) <> sidecarBefore Then
-                ForgetRemovedMarks(filePath, KeywordSource.Sidecar, CatalogField.All And Not (EmptiedMarks(filePath) And CatalogField.ColorLabel))
+                ForgetRemovedMarks(filePath, KeywordSource.Sidecar, CatalogField.All And Not (EmptiedMarks(filePath) And ForeignFieldMarks))
             End If
         End Sub
 
@@ -240,30 +241,42 @@ Namespace Services
             End Try
         End Sub
 
-        ''' <summary>Vor dem Schreiben der Beistelldatei gefragt: hat der Anwender das Etikett entfernt, das
-        ''' sie nennt? Eben (<paramref name="labelChanged"/>), oder frueher, und der Katalog hat ihren
-        ''' heutigen Stand gelesen oder der Vermerk nennt genau diese Farbe. Ein leerer Wert neben einer
-        ''' nie gelesenen Farbe heisst das nicht.</summary>
-        Friend Function IsSidecarLabelRemoved(filePath As String, labelChanged As Boolean) As Boolean
-            If Not String.IsNullOrEmpty(GetColorLabel(filePath)) Then Return False
-            If labelChanged Then Return True
-            If (EmptiedMarks(filePath) And CatalogField.ColorLabel) = 0 Then Return False
-            If HasReadCurrentXmpSidecar(filePath) Then Return True
-            Dim noted = GetRemovedMarks(filePath).Marks(KeywordSource.Sidecar).ColorLabel
-            Return Not String.IsNullOrEmpty(noted) AndAlso
-                   String.Equals(noted, XmpSidecarService.ReadSidecar(XmpSidecarService.FindSidecar(filePath))?.ColorLabel, StringComparison.OrdinalIgnoreCase)
+        ''' <summary>Die Angaben, die andere Programme in der Beistelldatei auch in eigenen Feldern
+        ''' fuehren. Wir lesen diese ersatzweise und schreiben sie nie.</summary>
+        Friend Const ForeignFieldMarks As CatalogField = CatalogField.ColorLabel Or CatalogField.PickState
+
+        ''' <summary>Vor dem Schreiben der Beistelldatei gefragt: welche der <see cref="ForeignFieldMarks"/>,
+        ''' die sie nennt, hat der Anwender entfernt? Eben (<paramref name="changed"/>), oder frueher, und
+        ''' der Katalog hat ihren heutigen Stand gelesen oder der Vermerk nennt genau diesen Wert. Ein leerer
+        ''' Wert neben einem nie gelesenen heisst das nicht.</summary>
+        Friend Function RemovedFromSidecar(filePath As String, changed As CatalogField) As CatalogField
+            Dim empty = If(String.IsNullOrEmpty(GetColorLabel(filePath)), CatalogField.ColorLabel, CatalogField.None) Or
+                        If(GetPickState(filePath) = 0, CatalogField.PickState, CatalogField.None)
+            Dim removed = empty And changed
+            Dim earlier = empty And EmptiedMarks(filePath) And Not removed
+            If earlier = CatalogField.None Then Return removed
+            If HasReadCurrentXmpSidecar(filePath) Then Return removed Or earlier
+            Dim sidecar = XmpSidecarService.ReadSidecar(XmpSidecarService.FindSidecar(filePath))
+            If sidecar Is Nothing Then Return removed
+            Dim named = New FileMarks(sidecar.Rating, sidecar.ColorLabel, sidecar.PickState)
+            Return removed Or (earlier And GetRemovedMarks(filePath).Marks(KeywordSource.Sidecar).SameIn(named))
         End Function
 
         ''' <summary>FerrumPix hat diese Angaben in die Beistelldatei geschrieben: ihr Vermerk gilt nicht
-        ''' mehr. AUSNAHME das entfernte Etikett: die eigenen Farbfelder anderer Programme fassen wir nicht
-        ''' an, und der Leser nimmt sie ersatzweise. Die Farbe, die dort noch steht, wird vermerkt, sonst
-        ''' kaeme sie beim naechsten Einlesen zurueck. Eine andere, spaeter vergebene gilt wieder.</summary>
-        ''' <param name="labelRemoved"><see cref="IsSidecarLabelRemoved"/>, gefragt vor dem Schreiben.</param>
-        Friend Sub NoteSidecarWritten(filePath As String, fields As CatalogField, labelRemoved As Boolean)
+        ''' mehr. AUSNAHME ein entferntes Etikett und eine entfernte Markierung: die eigenen Felder anderer
+        ''' Programme fassen wir nicht an, und der Leser nimmt sie ersatzweise. Der Wert, der dort noch
+        ''' steht, wird vermerkt, sonst kaeme er beim naechsten Einlesen zurueck. Ein anderer, spaeter
+        ''' vergebener gilt wieder.</summary>
+        ''' <param name="removedFields"><see cref="RemovedFromSidecar"/>, gefragt vor dem Schreiben.</param>
+        Friend Sub NoteSidecarWritten(filePath As String, fields As CatalogField, removedFields As CatalogField)
             Try
-                Dim remaining = ""
-                If labelRemoved Then remaining = If(XmpSidecarService.ReadSidecar(XmpSidecarService.FindSidecar(filePath))?.ColorLabel, "")
-                ChangeRemovedMarks(filePath, Sub(removed) removed.Note(KeywordSource.Sidecar, fields, New FileMarks(0, remaining, 0)))
+                Dim remaining As FileMarks = Nothing
+                If (removedFields And ForeignFieldMarks) <> 0 Then
+                    Dim sidecar = XmpSidecarService.ReadSidecar(XmpSidecarService.FindSidecar(filePath))
+                    remaining = FileMarks.Pick(removedFields And ForeignFieldMarks,
+                                               New FileMarks(0, sidecar?.ColorLabel, sidecar?.PickState), Nothing)
+                End If
+                ChangeRemovedMarks(filePath, Sub(removed) removed.Note(KeywordSource.Sidecar, fields, remaining))
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.NoteSidecarWritten", ex)
             End Try

@@ -1012,8 +1012,8 @@ Namespace Services
                 Next
                 If syncToXmp Then
                     For Each path In list
-                        SyncCatalogToXmpSidecar(path, labelChanged:=True)
-                        CatalogMarkFileWriter.Queue(path, labelChanged:=True)
+                        SyncCatalogToXmpSidecar(path, changed:=CatalogField.ColorLabel)
+                        CatalogMarkFileWriter.Queue(path, CatalogField.ColorLabel)
                     Next
                 End If
             End If
@@ -1084,8 +1084,8 @@ Namespace Services
                 Next
                 If syncToXmp Then
                     For Each path In list
-                        SyncCatalogToXmpSidecar(path)
-                        CatalogMarkFileWriter.Queue(path)
+                        SyncCatalogToXmpSidecar(path, changed:=CatalogField.PickState)
+                        CatalogMarkFileWriter.Queue(path, CatalogField.PickState)
                     Next
                 End If
             End If
@@ -1930,9 +1930,10 @@ Namespace Services
         ''' damit XMP nicht als Nebenwirkung entsteht.</summary>
         ''' <param name="removedKeywords">Eben entfernte Stichwoerter: sie gehen auch aus den Feldern
         ''' anderer Programme, sonst laese der naechste Lauf sie von dort wieder ein.</param>
-        ''' <param name="labelChanged">Der Anwender hat eben das Etikett gesetzt oder entfernt.</param>
+        ''' <param name="changed">Etikett oder Markierung, wenn der Anwender sie eben gesetzt oder entfernt
+        ''' hat.</param>
         Private Sub SyncCatalogToXmpSidecar(filePath As String, Optional removedKeywords As IEnumerable(Of String) = Nothing,
-                                            Optional labelChanged As Boolean = False)
+                                            Optional changed As CatalogField = CatalogField.None)
             If String.IsNullOrWhiteSpace(filePath) Then Return
             ' Die XMP-Beistelldatei gehoert der Datei und traegt die Angaben der Standardvariante.
             ' Die einer zusaetzlichen Variante stehen allein in der .fpxmp.
@@ -1951,12 +1952,13 @@ Namespace Services
                 ' den Schalter ist sie leer, weil dc:subject dann keine KI-Wörter mehr trägt.
                 Dim aiOnly As New List(Of String)()
                 Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
-                Dim labelRemoved = IsSidecarLabelRemoved(filePath, labelChanged)
+                Dim removed = RemovedFromSidecar(filePath, changed)
                 If ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
                                                       settings.CreateXmpSidecarIfMissing, GetPickState(filePath), removedKeywords,
-                                                      XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged)) Then
+                                                      XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath),
+                                                                      labelChanged:=(changed And CatalogField.ColorLabel) <> 0)) Then
                     NoteAiXmpWords(filePath, aiOnly)
-                    NoteSidecarWritten(filePath, CatalogField.All, labelRemoved)
+                    NoteSidecarWritten(filePath, CatalogField.All, removed)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)

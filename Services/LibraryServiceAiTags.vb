@@ -914,10 +914,10 @@ Namespace Services
                 Dim aiOnly As New List(Of String)()
                 Dim tags = GetXmpSubjectKeywords(filePath, own, withAiTags:=True, aiOnlyWords:=aiOnly)
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
-                Dim labelRemoved = IsSidecarLabelRemoved(filePath, labelChanged:=False)
+                Dim labelRemoved = RemovedFromSidecar(filePath, CatalogField.None) And CatalogField.ColorLabel
                 If Not ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, tags, settings.CreateXmpSidecarIfMissing,
                                                           labelScope:=XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged:=False)) Then Return False
-                If labelRemoved Then NoteSidecarWritten(filePath, CatalogField.ColorLabel, labelRemoved)
+                If labelRemoved <> CatalogField.None Then NoteSidecarWritten(filePath, CatalogField.ColorLabel, labelRemoved)
                 NoteAiXmpWords(filePath, aiOnly)
                 Return True
             Catch ex As Exception
