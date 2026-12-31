@@ -387,6 +387,8 @@ Setup and ZIP update themselves: click the update notice in FerrumPix, and the n
 | App bundle | Intel Macs | -osx-x64-unsigned.app.zip |
 | App bundle | Apple Silicon | -osx-arm64-unsigned.app.zip |
 
+The features that use AI models are not available on Intel Macs: selecting an object by clicking it, selecting the main subject or the background, working by distance, removing an object, denoising and enlarging with a model, finding people, spotting closed eyes and automatic image tags.
+
 The macOS builds are unsigned, so macOS blocks them the first time with "FerrumPix" Not Opened.
 That does not mean the ZIP is broken. You only have to allow it once:
 

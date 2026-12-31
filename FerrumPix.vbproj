@@ -45,9 +45,9 @@
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.31.1" />
     <!-- Die Grafikbeschleunigung fuer die gelernten Modelle: EINE Bibliothek je System, die
          darunter Vulkan, Direct3D oder Metal nimmt. Es gibt sie fuer win-x64, win-arm64,
-         linux-x64, linux-arm64 und osx-arm64; osx-x64 bekommt sie nicht mitgeliefert und
-         rechnet weiter auf dem Prozessor - GpuAccelerationService faengt das ab. Kostet rund
-         zehn Megabyte im Paket.
+         linux-x64, linux-arm64 und osx-arm64. Fuer osx-x64 fehlt sie, und ebenso ONNX Runtime
+         selbst: dort laeuft kein Modell, auch nicht auf dem Prozessor (AiModelService.
+         RuntimeAvailable). Kostet rund zehn Megabyte im Paket.
          Gehalten auf 0.5.0 (und ONNX Runtime auf 1.31.1, der Stand, mit dem sie lief): 0.6.0
          bringt unter Windows eine Vorabversion der D3D12 Agility SDK mit, die den
          Entwicklermodus verlangt. Damit kam auf einer GeForce GTX 1060 schon die Probe nicht
