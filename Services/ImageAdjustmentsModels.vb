@@ -1043,9 +1043,10 @@ Namespace Services
 
         ''' <summary>Auf welchen Anteil seines Hubs ein Eichbild mit abgesenkten Lichtern bis Weiss
         ''' auslaeuft (ToneSliderCurves.ShapeCurves). 1 in den Fassungen vor 3, ohne angehobene
-        ''' Belichtung in der RAW-Stufe und mit angehobenen Lichtern.</summary>
+        ''' Belichtung in der RAW-Stufe, mit angehobenen Lichtern und beim Filmnegativ: dessen RAW-Stufe
+        ''' traegt keine Belichtung, ein Startwert der Datei gilt dort nicht.</summary>
         Public Function HighlightsTopEnd() As Double
-            If HighlightsShapeVersion < 3 OrElse Highlights >= 0.0F Then Return 1.0
+            If HighlightsShapeVersion < 3 OrElse Highlights >= 0.0F OrElse Not ExposureBelongsToRawStage() Then Return 1.0
             Dim stops = (RawStageExposurePoints() - StartExposureInSource) / ExposurePointsPerStop
             Return 1.0 - (1.0 - HighlightsTopEndAtOneStop) * Math.Max(0.0, Math.Min(1.0, stops))
         End Function
