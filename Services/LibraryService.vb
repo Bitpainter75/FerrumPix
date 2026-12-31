@@ -457,14 +457,16 @@ Namespace Services
         ''' <summary>Die Ordnung der Stichwörter: je Wort eine Zeile mit dem übergeordneten Wort.
         ''' Ein LEERES übergeordnetes Wort ist eine Aussage und kein Fehlen: das Wort wurde bewusst
         ''' auf die oberste Ebene gestellt, und ein Pfad aus einer fremden Datei hängt es danach
-        ''' nicht wieder um (siehe <see cref="LearnKeywordPath"/>).</summary>
+        ''' nicht wieder um (siehe <see cref="LearnKeywordPath"/>).
+        ''' Dazu die Wege, an denen ein Wort stand, bevor der Benutzer es umgehängt hat.</summary>
         Private Shared Sub EnsureKeywordTreeTable(conn As SqliteConnection)
             Using cmd = conn.CreateCommand()
                 cmd.CommandText =
                     "CREATE TABLE IF NOT EXISTS KeywordParent (" &
                     "  Name   TEXT PRIMARY KEY," &
                     "  Parent TEXT NOT NULL DEFAULT ''" &
-                    ")"
+                    ");" &
+                    "CREATE TABLE IF NOT EXISTS KeywordFormerPath (Path TEXT PRIMARY KEY)"
                 cmd.ExecuteNonQuery()
             End Using
         End Sub
@@ -1159,29 +1161,45 @@ Namespace Services
 
         ''' <summary>Hängt ein Stichwort unter ein anderes; ein leeres übergeordnetes Wort stellt es
         ''' auf die oberste Ebene. Falsch, wenn sich damit ein Kreis schlösse oder nichts zu
-        ''' schreiben ist. An den Bildern ändert sich dabei nichts.</summary>
+        ''' schreiben ist. An den Bildern ändert sich dabei nichts; ihre Dateien ziehen den Weg nach,
+        ''' wenn ihre Stichwörter das nächste Mal geschrieben werden (<see cref="GetFormerKeywordPaths"/>).</summary>
         Public Function SetKeywordParent(name As String, parent As String) As Boolean
+            Return StoreKeywordParent(name, parent, remember:=True)
+        End Function
+
+        ''' <param name="remember">Der Benutzer hängt um: die bisherigen Wege vermerken. Falsch beim Lernen
+        ''' aus einer Datei, das nur einreiht, was noch keinen Platz hatte.</param>
+        Private Function StoreKeywordParent(name As String, parent As String, remember As Boolean) As Boolean
             Dim child = NormalizeKeyword(name)
             Dim above = NormalizeKeyword(parent)
             If child.Length = 0 Then Return False
             SyncLock _keywordParentsLock
                 Dim known = KeywordParents()
-                If New KeywordTree(known.ToList()).WouldCycle(child, above) Then Return False
+                Dim tree As New KeywordTree(known.ToList())
+                If tree.WouldCycle(child, above) Then Return False
                 ' Die Schreibweise der ersten Zeile bleibt: die Tabelle unterscheidet bei Umlauten
                 ' Groß und Klein, der Speicher nicht, und zwei Zeilen für dasselbe Wort wären zwei
                 ' widersprüchliche Antworten.
                 Dim stored = known.Keys.FirstOrDefault(Function(k) String.Equals(k, child, StringComparison.OrdinalIgnoreCase))
                 If stored IsNot Nothing Then child = stored
+                Dim former As New List(Of String)()
                 Try
                     Using conn = New SqliteConnection(_connectionString)
                         conn.Open()
-                        Using cmd = conn.CreateCommand()
-                            cmd.CommandText =
-                                "INSERT INTO KeywordParent(Name,Parent) VALUES($n,$p) " &
-                                "ON CONFLICT(Name) DO UPDATE SET Parent=$p"
-                            cmd.Parameters.AddWithValue("$n", child)
-                            cmd.Parameters.AddWithValue("$p", above)
-                            cmd.ExecuteNonQuery()
+                        Using tx = conn.BeginTransaction()
+                            If remember AndAlso Not String.Equals(tree.ParentOf(child), above, StringComparison.OrdinalIgnoreCase) Then
+                                former = StoreFormerPaths(conn, tx, tree, child)
+                            End If
+                            Using cmd = conn.CreateCommand()
+                                cmd.Transaction = tx
+                                cmd.CommandText =
+                                    "INSERT INTO KeywordParent(Name,Parent) VALUES($n,$p) " &
+                                    "ON CONFLICT(Name) DO UPDATE SET Parent=$p"
+                                cmd.Parameters.AddWithValue("$n", child)
+                                cmd.Parameters.AddWithValue("$p", above)
+                                cmd.ExecuteNonQuery()
+                            End Using
+                            tx.Commit()
                         End Using
                     End Using
                 Catch ex As Exception
@@ -1189,8 +1207,80 @@ Namespace Services
                     Return False
                 End Try
                 known(child) = above
+                FormerKeywordPaths().UnionWith(former)
                 Return True
             End SyncLock
+        End Function
+
+        ''' <summary>Die Tabelle KeywordFormerPath im Speicher. Nothing heißt: noch nicht gelesen.
+        ''' Unter <see cref="_keywordParentsLock"/>.</summary>
+        Private _formerKeywordPaths As HashSet(Of String)
+
+        Private Function FormerKeywordPaths() As HashSet(Of String)
+            If _formerKeywordPaths IsNot Nothing Then Return _formerKeywordPaths
+            Dim loaded As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "SELECT Path FROM KeywordFormerPath"
+                        Using reader = cmd.ExecuteReader()
+                            While reader.Read()
+                                loaded.Add(reader.GetString(0))
+                            End While
+                        End Using
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Library.FormerKeywordPaths", ex)
+            End Try
+            _formerKeywordPaths = loaded
+            Return loaded
+        End Function
+
+        ''' <summary>Die Wege ("Tiere|Hunde"), an denen Wörter in dieser Ordnung standen, bevor der
+        ''' Benutzer sie umhängte. Nur daran ist in einer Datei zu erkennen, dass ein Pfad der alte
+        ''' eigene ist und nicht der eines anderen Programms. Auch der heutige Weg kann darunter sein,
+        ''' wenn das Wort zurückgehängt wurde. Eine Kopie.</summary>
+        Friend Function GetFormerKeywordPaths() As HashSet(Of String)
+            SyncLock _keywordParentsLock
+                Return New HashSet(Of String)(FormerKeywordPaths(), StringComparer.OrdinalIgnoreCase)
+            End SyncLock
+        End Function
+
+        ''' <summary>Vermerkt die Wege, die ein Wort und alles darunter gerade haben. Die oberste Ebene
+        ''' zählt nur, wenn das Wort dort wirklich stand: in der Ordnung oder ohne sie an einem Bild. Ein
+        ''' ganz neues stand nirgends, und ein gleichlautender Eintrag einer Datei ist dann nicht unserer.</summary>
+        Private Shared Function StoreFormerPaths(conn As SqliteConnection, tx As SqliteTransaction, tree As KeywordTree, word As String) As List(Of String)
+            Dim paths = tree.DescendantsOf(word).Append(word).Select(Function(w) tree.PathOf(w)).
+                Where(Function(p) p.Count > 1 OrElse tree.AllNames().Contains(word, StringComparer.OrdinalIgnoreCase) OrElse IsKeywordInUse(conn, tx, word)).
+                Select(Function(p) String.Join("|", p)).
+                Where(Function(p) Not KeywordXmpFields.IsInternalPath(p, "|"c)).ToList()
+            For Each path In paths
+                Using cmd = conn.CreateCommand()
+                    cmd.Transaction = tx
+                    cmd.CommandText = "INSERT OR IGNORE INTO KeywordFormerPath(Path) VALUES($p)"
+                    cmd.Parameters.AddWithValue("$p", path)
+                    cmd.ExecuteNonQuery()
+                End Using
+            Next
+            Return paths
+        End Function
+
+        ''' <summary>Steht das Wort an einem Bild des Katalogs? LIKE grenzt nur ein; Platzhalter im Wort
+        ''' bringen höchstens Zeilen zu viel.</summary>
+        Private Shared Function IsKeywordInUse(conn As SqliteConnection, tx As SqliteTransaction, word As String) As Boolean
+            Using cmd = conn.CreateCommand()
+                cmd.Transaction = tx
+                cmd.CommandText = "SELECT Tags FROM ImageMeta WHERE Tags LIKE '%'||$n||'%'"
+                cmd.Parameters.AddWithValue("$n", word)
+                Using reader = cmd.ExecuteReader()
+                    While reader.Read()
+                        If ParseTags(reader.GetString(0)).Contains(word, StringComparer.OrdinalIgnoreCase) Then Return True
+                    End While
+                End Using
+            End Using
+            Return False
         End Function
 
         ''' <summary>Jedes Wort, das die Ordnung kennt: eingeordnete, übergeordnete und solche, die
@@ -1220,10 +1310,12 @@ Namespace Services
                 known.TryGetValue(word, above)
                 Dim children = known.Where(Function(pair) String.Equals(pair.Value, word, StringComparison.OrdinalIgnoreCase)).
                                      Select(Function(pair) pair.Key).ToList()
+                Dim former As List(Of String)
                 Try
                     Using conn = New SqliteConnection(_connectionString)
                         conn.Open()
                         Using tx = conn.BeginTransaction()
+                            former = StoreFormerPaths(conn, tx, New KeywordTree(known.ToList()), word)
                             For Each child In children
                                 Using cmd = conn.CreateCommand()
                                     cmd.Transaction = tx
@@ -1253,6 +1345,7 @@ Namespace Services
                     known(child) = If(above, "")
                 Next
                 known.Remove(word)
+                FormerKeywordPaths().UnionWith(former)
                 Return True
             End SyncLock
         End Function
@@ -1273,7 +1366,8 @@ Namespace Services
         ''' <summary>Lernt die Ordnung aus einem Stichwortpfad einer fremden Datei
         ''' ("Tiere|Hunde"). NUR FÜR WÖRTER, DIE NOCH KEINE ZEILE HABEN: was der Benutzer selbst
         ''' eingeordnet oder auf die oberste Ebene gestellt hat, hängt keine Datei wieder um, und
-        ''' nach dem ersten Lesen eines Pfades wird für ihn nichts mehr geschrieben. Ein Text ohne
+        ''' nach dem ersten Lesen eines Pfades wird für ihn nichts mehr geschrieben. Auch ein früherer
+        ''' Weg aus dieser Ordnung lehrt nichts: der Benutzer hat das Wort dort weggenommen. Ein Text ohne
         ''' Pfad kostet nur die Suche nach dem Trennzeichen. Interne Pfade von darktable zaehlen nicht
         ''' (<see cref="KeywordXmpFields.IsInternalPath"/>).</summary>
         Public Sub LearnKeywordPath(value As String)
@@ -1284,7 +1378,8 @@ Namespace Services
                 Dim known = KeywordParents()
                 For index = 1 To path.Count - 1
                     If known.ContainsKey(path(index)) Then Continue For
-                    SetKeywordParent(path(index), path(index - 1))
+                    If FormerKeywordPaths().Contains(String.Join("|", path.Take(index + 1))) Then Continue For
+                    StoreKeywordParent(path(index), path(index - 1), remember:=False)
                 Next
             End SyncLock
         End Sub

@@ -164,6 +164,9 @@
   added in FerrumPix once its sidecar file carried a hierarchy. Now your keywords are written there too, with their
   place in your keyword order (*Animals > Dogs*), in sidecar files and picture files. Entries of other programs stay.
 
+- **Moved keywords are updated in your files.** When you move a keyword in your keyword order, a file still carrying the
+  old place gets the new one the next time its keywords are written. Places set by other programs stay.
+
 - **Keywords in sidecar files with several sections.** Some programs spread the keywords of a sidecar file over several
   sections or store a single one in a short form. FerrumPix now reads all of them, writes each keyword once, and a
   removed keyword no longer stays behind in the file.

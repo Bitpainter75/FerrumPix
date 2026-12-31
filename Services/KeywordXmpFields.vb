@@ -215,7 +215,8 @@ Namespace Services
         ''' Geschrieben wird, wenn das Dokument das Feld schon fuehrte (<paramref name="hadField"/>) oder
         ''' eines der Woerter unter einem anderen haengt; sonst entsteht es nicht. Vorhandene Eintraege
         ''' bleiben, wie sie sind, und ein Wort, das schon letzte Stufe eines Pfads ist, bekommt keinen
-        ''' zweiten, auch wenn die Ordnung es inzwischen anders einreiht.
+        ''' zweiten. Nur der Weg, an dem ein Wort in unserer Ordnung frueher stand, weicht dem heutigen
+        ''' (<see cref="ReplaceFormerPaths"/>).
         '''
         ''' Interne Stufen von darktable, die als Stichwoerter im Katalog stehen, kommen nicht als eigene
         ''' hinein. Zu erkennen sind sie nur, solange die Ordnung den Zweig "darktable" kennt; ohne ihn ist
@@ -237,8 +238,13 @@ Namespace Services
                 internalSteps.ExceptWith(others.SelectMany(Function(v) StepsOf(v, "|"c)))
                 paths.RemoveAll(Function(p) internalSteps.Contains(p.Last()))
             End If
+            Dim changed = ReplaceFormerPaths(all, paths)
+            If changed Then
+                containers = all.Elements(PathField).ToList()
+                attributes = all.Attributes(PathField).ToList()
+            End If
             Dim missing = paths.Where(Function(p) Not present.Contains(p.Last())).ToList()
-            If missing.Count = 0 Then Return False
+            If missing.Count = 0 Then Return changed
 
             Dim container = containers.FirstOrDefault()
             If container Is Nothing Then
@@ -265,6 +271,49 @@ Namespace Services
             Return True
         End Function
 
+        ''' <summary>Zieht umgehaengte Woerter nach: ein Eintrag, der genau einem frueheren Weg aus unserer
+        ''' Ordnung gleicht, wird zum heutigen, oder faellt weg, wenn der schon dasteht. Jeder andere Pfad
+        ''' kann von einem anderen Programm stammen und bleibt.</summary>
+        Private Shared Function ReplaceFormerPaths(descriptions As List(Of XElement), paths As List(Of List(Of String))) As Boolean
+            Dim former = LibraryService.Instance.GetFormerKeywordPaths()
+            If former.Count = 0 Then Return False
+            Dim current As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+            For Each path In paths
+                current(LibraryService.NormalizeKeyword(path.Last())) = String.Join("|", path)
+            Next
+            Dim items = descriptions.Elements(PathField).SelectMany(AddressOf ItemsOf).ToList()
+            Dim attributes = descriptions.Attributes(PathField).ToList()
+            Dim placed As New HashSet(Of String)(items.Select(Function(i) NormalizedPath(i.Value)).Concat(attributes.Select(Function(a) NormalizedPath(a.Value))), StringComparer.OrdinalIgnoreCase)
+            ' Der Ersatz fuer einen Eintrag: Nothing laesst ihn stehen, leer nimmt ihn heraus.
+            Dim replacement =
+                Function(value As String) As String
+                    Dim path = NormalizedPath(value)
+                    Dim today As String = Nothing
+                    If IsInternalPath(value, "|"c) OrElse Not former.Contains(path) OrElse
+                       Not current.TryGetValue(Leaf(value, "|"c), today) OrElse
+                       String.Equals(path, NormalizedPath(today), StringComparison.OrdinalIgnoreCase) Then Return Nothing
+                    Return If(placed.Add(NormalizedPath(today)), today, "")
+                End Function
+            Dim changed = False
+            For Each item In items
+                Dim value = replacement(item.Value)
+                If value Is Nothing Then Continue For
+                If value.Length > 0 Then item.Value = value Else item.Remove()
+                changed = True
+            Next
+            For Each attribute In attributes
+                Dim value = replacement(attribute.Value)
+                If value Is Nothing Then Continue For
+                If value.Length > 0 Then attribute.Value = value Else attribute.Remove()
+                changed = True
+            Next
+            Return changed
+        End Function
+
+        Private Shared Function NormalizedPath(value As String) As String
+            Return String.Join("|", StepsOf(value, "|"c))
+        End Function
+
         ''' <summary>Dieselben Eintraege als Text fuer ein neues Paket; leer, wenn keines der Woerter unter
         ''' einem anderen haengt.</summary>
         Public Shared Function NewPathTexts(ownKeywords As IEnumerable(Of String)) As List(Of String)
@@ -274,11 +323,13 @@ Namespace Services
         End Function
 
         ''' <summary>Nimmt die Eintraege zurueck, die <see cref="WritePaths"/> fuer diese Woerter schreibt:
-        ''' nur der gleichlautende Weg faellt. Fuer Serverbilder, bei denen nur bekannt ist, was zuletzt
+        ''' nur der gleichlautende Weg faellt, der heutige oder ein frueherer. Fuer Serverbilder, bei denen nur bekannt ist, was zuletzt
         ''' geschrieben wurde, nicht, was der Anwender entfernt hat; ein anderer Pfad mit demselben Wort
         ''' kann von einem anderen Programm stammen und bleibt.</summary>
         Public Shared Function RemoveWrittenPaths(descriptions As IEnumerable(Of XElement), words As IEnumerable(Of String)) As Boolean
             Dim written As New HashSet(Of String)(PathsFor(words, LibraryService.Instance.GetKeywordTree()).Select(Function(p) String.Join("|", p)), StringComparer.OrdinalIgnoreCase)
+            Dim unwanted = WordSet(words)
+            written.UnionWith(LibraryService.Instance.GetFormerKeywordPaths().Where(Function(p) unwanted.Contains(Leaf(p, "|"c))))
             If written.Count = 0 Then Return False
             Dim changed = False
             For Each container In descriptions.Elements(PathField).ToList()
