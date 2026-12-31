@@ -173,6 +173,9 @@
   skipped every picture and wrote nothing. Now stars, labels and keywords reach the sidecar files on the server,
   also when you remove them.
 
+- **A color label or pick you set while a folder is being read stays.** On pictures FerrumPix had not read yet, the
+  value from the file could replace the one you had just set.
+
 - **Moved keywords are updated in your files.** When you move a keyword in your keyword order, a file still carrying the
   old place gets the new one the next time its keywords are written. Places set by other programs stay.
 

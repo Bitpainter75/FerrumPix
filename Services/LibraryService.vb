@@ -975,12 +975,17 @@ Namespace Services
         ''' Uebernahme aus Datei und Begleitdateien (FileCatalogImportService). Gemeldet wird trotzdem.</param>
         ''' <param name="imported">Der Wert kommt aus einer Datei, nicht vom Nutzer: die Zeit der
         ''' eigenen Aenderung (ColorLabelChangedAt) bleibt stehen.</param>
-        Public Sub SetColorLabelForMany(filePaths As IEnumerable(Of String), colorLabel As String, Optional syncToXmp As Boolean = False,
-                                        Optional catalogOnly As Boolean = False, Optional imported As Boolean = False)
+        ''' <param name="onlyIfEmpty">Fuer die Uebernahme aus Dateien: nur, solange die Zeile kein Etikett
+        ''' traegt, geprueft in derselben Anweisung (wie onlyIfUnrated in <see cref="SetRating"/>).</param>
+        ''' <returns>False, wenn nichts geschrieben wurde.</returns>
+        Public Function SetColorLabelForMany(filePaths As IEnumerable(Of String), colorLabel As String, Optional syncToXmp As Boolean = False,
+                                             Optional catalogOnly As Boolean = False, Optional imported As Boolean = False,
+                                             Optional onlyIfEmpty As Boolean = False) As Boolean
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
-            If list.Count = 0 Then Return
+            If list.Count = 0 Then Return False
             Dim value = If(colorLabel, "")
-            Dim localChange = Not catalogOnly AndAlso Not imported
+            Dim localChange = Not catalogOnly AndAlso Not imported AndAlso Not onlyIfEmpty
+            Dim written As New List(Of String)()
             Using CatalogFileBatch.Reserve(list)
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
@@ -992,26 +997,29 @@ Namespace Services
                                 "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c," &
                                 "ColorLabelChangedAt=CASE WHEN IFNULL(ImageMeta.ColorLabel,'')=$c THEN ImageMeta.ColorLabelChangedAt ELSE $at END",
                                 "INSERT INTO ImageMeta(FilePath,ColorLabel) VALUES($p,$c) " &
-                                "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c")
+                                "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c" &
+                                If(onlyIfEmpty, " WHERE IFNULL(ImageMeta.ColorLabel,'')=''", ""))
                             If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                             Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                             Dim cParam = cmd.Parameters.Add("$c", SqliteType.Text)
                             For Each path In list
                                 pParam.Value = PathKey(path)
                                 cParam.Value = value
-                                cmd.ExecuteNonQuery()
+                                If cmd.ExecuteNonQuery() > 0 Then written.Add(path)
                             Next
                         End Using
                         transaction.Commit()
                     End Using
                 End Using
+                If written.Count = 0 Then Return False
 
                 If Not catalogOnly Then
-                    WriteMarkFiles(list, syncToXmp, CatalogField.ColorLabel, isCleared:=localChange AndAlso value.Length = 0)
+                    WriteMarkFiles(written, syncToXmp, CatalogField.ColorLabel, isCleared:=localChange AndAlso value.Length = 0)
                 End If
-                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.ColorLabel = value})
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(written) With {.ColorLabel = value})
+                Return True
             End Using
-        End Sub
+        End Function
 
         Friend Shared Function NormalizePickState(value As Integer) As Integer
             Return Math.Max(-1, Math.Min(1, value))
@@ -1039,12 +1047,16 @@ Namespace Services
         ''' wird trotzdem, damit Kacheln und Info-Leisten die Markierung zeigen.</param>
         ''' <param name="imported">Der Wert kommt aus einer Datei, nicht vom Nutzer: die Zeit der
         ''' eigenen Aenderung (PickStateChangedAt) bleibt stehen.</param>
-        Public Sub SetPickStateForMany(filePaths As IEnumerable(Of String), pickState As Integer, Optional syncToXmp As Boolean = False,
-                                       Optional catalogOnly As Boolean = False, Optional imported As Boolean = False)
+        ''' <param name="onlyIfEmpty">Wie in <see cref="SetColorLabelForMany"/>.</param>
+        ''' <returns>False, wenn nichts geschrieben wurde.</returns>
+        Public Function SetPickStateForMany(filePaths As IEnumerable(Of String), pickState As Integer, Optional syncToXmp As Boolean = False,
+                                            Optional catalogOnly As Boolean = False, Optional imported As Boolean = False,
+                                            Optional onlyIfEmpty As Boolean = False) As Boolean
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
-            If list.Count = 0 Then Return
+            If list.Count = 0 Then Return False
             Dim value = NormalizePickState(pickState)
-            Dim localChange = Not catalogOnly AndAlso Not imported
+            Dim localChange = Not catalogOnly AndAlso Not imported AndAlso Not onlyIfEmpty
+            Dim written As New List(Of String)()
             Using CatalogFileBatch.Reserve(list)
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
@@ -1056,26 +1068,29 @@ Namespace Services
                                 "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s," &
                                 "PickStateChangedAt=CASE WHEN IFNULL(ImageMeta.PickState,0)=$s THEN ImageMeta.PickStateChangedAt ELSE $at END",
                                 "INSERT INTO ImageMeta(FilePath,PickState) VALUES($p,$s) " &
-                                "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s")
+                                "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s" &
+                                If(onlyIfEmpty, " WHERE IFNULL(ImageMeta.PickState,0)=0", ""))
                             If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                             Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                             Dim sParam = cmd.Parameters.Add("$s", SqliteType.Integer)
                             sParam.Value = value
                             For Each path In list
                                 pParam.Value = PathKey(path)
-                                cmd.ExecuteNonQuery()
+                                If cmd.ExecuteNonQuery() > 0 Then written.Add(path)
                             Next
                         End Using
                         transaction.Commit()
                     End Using
                 End Using
+                If written.Count = 0 Then Return False
 
                 If Not catalogOnly Then
-                    WriteMarkFiles(list, syncToXmp, CatalogField.PickState, isCleared:=localChange AndAlso value = 0)
+                    WriteMarkFiles(written, syncToXmp, CatalogField.PickState, isCleared:=localChange AndAlso value = 0)
                 End If
-                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.PickState = value})
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(written) With {.PickState = value})
+                Return True
             End Using
-        End Sub
+        End Function
 
         ''' <summary>Setzt die Bewertung für mehrere Dateien in einer einzigen Transaktion/Verbindung
         ''' (statt einer eigenen Verbindung + eigenem Commit pro Datei) - wichtig bei Mehrfachauswahl.</summary>

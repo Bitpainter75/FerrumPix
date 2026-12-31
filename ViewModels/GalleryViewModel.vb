@@ -9377,7 +9377,7 @@ Namespace ViewModels
 
                 Dim ratingSource = If(fpxmpCatalog?.Rating.HasValue, 0,
                                       {offer.Sidecar.Rating, offer.Foreign.Rating, offer.Embedded.Rating}.FirstOrDefault(Function(r) r > 0))
-                ' Pruefen und Schreiben in einer Anweisung (onlyIfUnrated): eine Bewertung, die der
+                ' Pruefen und Schreiben in einer Anweisung (onlyIfUnrated, unten onlyIfEmpty): eine Angabe, die der
                 ' Nutzer genau jetzt vergibt, ueberschreibt der Import sonst. Die .fpxmp bei RAW und
                 ' PSD legt dieser Weg bewusst an, er ist der Ordnerlauf der Galerie.
                 If ratingSource > 0 AndAlso currentRating = 0 AndAlso Not taken.Rating.HasValue AndAlso
@@ -9391,14 +9391,13 @@ Namespace ViewModels
                     ' wird nur, was im Katalog leer ist.
                     If offer.Sidecar.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                        (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-                       LibraryService.Instance.GetPickState(filePath) = 0 Then
-                        LibraryService.Instance.SetPickStateForMany({filePath}, offer.Sidecar.PickState, imported:=True)
+                       LibraryService.Instance.SetPickStateForMany({filePath}, offer.Sidecar.PickState, imported:=True, onlyIfEmpty:=True) Then
                         result.Pick = offer.Sidecar.PickState
                     End If
 
                     If (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso taken.ColorLabel Is Nothing AndAlso
-                       Not String.IsNullOrEmpty(offer.Sidecar.ColorLabel) AndAlso String.IsNullOrEmpty(currentColorLabel) Then
-                        LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Sidecar.ColorLabel, imported:=True)
+                       Not String.IsNullOrEmpty(offer.Sidecar.ColorLabel) AndAlso String.IsNullOrEmpty(currentColorLabel) AndAlso
+                       LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Sidecar.ColorLabel, imported:=True, onlyIfEmpty:=True) Then
                         result.ColorLabel = offer.Sidecar.ColorLabel
                         result.HasColorLabel = True
                     End If
@@ -9408,8 +9407,7 @@ Namespace ViewModels
                 ' Regel wie die der Beistelldatei: die .fpxmp geht vor, gefuellt wird nur, was leer ist.
                 If offer.Foreign.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-                   LibraryService.Instance.GetPickState(filePath) = 0 Then
-                    LibraryService.Instance.SetPickStateForMany({filePath}, offer.Foreign.PickState, imported:=True)
+                   LibraryService.Instance.SetPickStateForMany({filePath}, offer.Foreign.PickState, imported:=True, onlyIfEmpty:=True) Then
                     result.Pick = offer.Foreign.PickState
                 End If
 
@@ -9417,8 +9415,8 @@ Namespace ViewModels
                 ' der Katalog keines traegt - dieselbe Regel wie oben.
                 If Not String.IsNullOrEmpty(offer.Foreign.ColorLabel) AndAlso Not result.HasColorLabel AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
-                   String.IsNullOrEmpty(currentColorLabel) Then
-                    LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Foreign.ColorLabel, imported:=True)
+                   String.IsNullOrEmpty(currentColorLabel) AndAlso
+                   LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Foreign.ColorLabel, imported:=True, onlyIfEmpty:=True) Then
                     result.ColorLabel = offer.Foreign.ColorLabel
                     result.HasColorLabel = True
                 End If
@@ -9427,15 +9425,14 @@ Namespace ViewModels
                 ' derselben Regel. Ein JPEG aus einem anderen Programm traegt sie oft nur dort.
                 If offer.Embedded.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-                   LibraryService.Instance.GetPickState(filePath) = 0 Then
-                    LibraryService.Instance.SetPickStateForMany({filePath}, offer.Embedded.PickState, imported:=True)
+                   LibraryService.Instance.SetPickStateForMany({filePath}, offer.Embedded.PickState, imported:=True, onlyIfEmpty:=True) Then
                     result.Pick = offer.Embedded.PickState
                 End If
                 If Not String.IsNullOrEmpty(offer.Embedded.ColorLabel) AndAlso
                    Not result.HasColorLabel AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
-                   String.IsNullOrEmpty(currentColorLabel) Then
-                    LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Embedded.ColorLabel, imported:=True)
+                   String.IsNullOrEmpty(currentColorLabel) AndAlso
+                   LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Embedded.ColorLabel, imported:=True, onlyIfEmpty:=True) Then
                     result.ColorLabel = offer.Embedded.ColorLabel
                     result.HasColorLabel = True
                 End If

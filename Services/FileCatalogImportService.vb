@@ -83,7 +83,7 @@ Namespace Services
                 If offer.Sidecar.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    library.GetPickState(filePath) = 0 Then
-                    library.SetPickStateForMany({filePath}, offer.Sidecar.PickState, catalogOnly:=True)
+                    library.SetPickStateForMany({filePath}, offer.Sidecar.PickState, catalogOnly:=True, onlyIfEmpty:=True)
                 End If
                 Dim importedTags = KeywordImportService.Import(filePath, embeddedKeywords, sidecar?.Keywords, pp3)
                 If importedTags IsNot Nothing AndAlso Not forCatalogIndex Then
@@ -92,14 +92,14 @@ Namespace Services
                 If offer.Foreign.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    library.GetPickState(filePath) = 0 Then
-                    library.SetPickStateForMany({filePath}, offer.Foreign.PickState, catalogOnly:=True)
+                    library.SetPickStateForMany({filePath}, offer.Foreign.PickState, catalogOnly:=True, onlyIfEmpty:=True)
                 End If
                 ' Zuletzt die Markierung aus der Bilddatei; hat eine der Quellen oben gefuellt, ist der
                 ' Katalog nicht mehr leer.
                 If offer.Embedded.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
                    library.GetPickState(filePath) = 0 Then
-                    library.SetPickStateForMany({filePath}, offer.Embedded.PickState, catalogOnly:=True)
+                    library.SetPickStateForMany({filePath}, offer.Embedded.PickState, catalogOnly:=True, onlyIfEmpty:=True)
                 End If
 
                 ' Das Etikett: XMP-Beistelldatei vor den fremden Quellen, die .fpxmp vor allem, die
@@ -108,7 +108,7 @@ Namespace Services
                 If Not String.IsNullOrEmpty(label) AndAlso taken.ColorLabel Is Nothing AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
                    String.IsNullOrEmpty(library.GetColorLabel(filePath)) Then
-                    library.SetColorLabelForMany({filePath}, label, catalogOnly:=True)
+                    library.SetColorLabelForMany({filePath}, label, catalogOnly:=True, onlyIfEmpty:=True)
                 End If
 
                 ' Die erste Quelle MIT Bewertung. Nennt die .fpxmp eine Bewertung, auch 0, entscheidet sie.
