@@ -258,15 +258,24 @@
           if (url) shareUrl(share.title, url);
         }));
         body.appendChild(sheetAction('rename', S.edit, () => { close(); openForm(null, share); }));
+        body.appendChild(sheetAction('trash', S.revoke, () => { close(); askRevoke(share); }));
+      });
+    }
+    // Nicht window.confirm: dort liegt ENTER von Anfang an auf der Zustimmung. Hier ist beim Oeffnen
+    // kein Knopf angewaehlt.
+    function askRevoke(share) {
+      showSheet((body, close) => {
+        body.appendChild(el('div', 'sheet-title', share.title));
+        body.appendChild(el('div', null, S.revokeConfirm));
         body.appendChild(sheetAction('trash', S.revoke, async () => {
           close();
-          if (!window.confirm(S.revokeConfirm)) return;
           try {
             await postJson('/api/m/share-revoke', { share: share.id });
             forgetLink(share.id);
             refresh();
           } catch (error) { toast(error.message || S.saveFailed); }
         }));
+        body.appendChild(sheetAction('close', S.cancel, close));
       });
     }
     function open() {
