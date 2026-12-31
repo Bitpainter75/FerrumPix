@@ -511,8 +511,6 @@ Namespace Services
                 End If
                 ' Der Teil "Zugangsdaten" gilt nur, wenn er gewaehlt UND in der Sicherung ist.
                 Dim keepSecrets = (parts And BackupParts.Secrets) <> 0 AndAlso (manifest.Parts And BackupParts.Secrets) <> 0
-                File.WriteAllText(Path.Combine(staging, "restore.json"),
-                                  JsonSerializer.Serialize(New With {.UseBackupSecrets = keepSecrets, .Source = zipPath}))
 
                 ' Den jetzigen Stand vollstaendig sichern, bevor er ersetzt wird. Gibt es noch gar
                 ' keinen (kein Katalog, keine Einstellungen, keine Anpassung), ist nichts zu
@@ -527,6 +525,10 @@ Namespace Services
                 Catch ex As NothingToBackUpException
                     DiagnosticLogService.LogAlways("Backup.StageRestore", "kein jetziger Stand zu sichern")
                 End Try
+                ' Erst jetzt, als letzter Schritt und in einem Zug: ohne diese Datei spielt der naechste
+                ' Start nichts ein. Endet das Programm vorher, bleibt der jetzige Stand.
+                JsonStoreService.WriteAtomicOrThrow(ApprovalPath,
+                    JsonSerializer.Serialize(New With {.UseBackupSecrets = keepSecrets, .Source = zipPath}))
                 Return ""
             Catch ex As Exception
                 DiagnosticLogService.LogException("Backup.StageRestore", ex)
@@ -540,8 +542,31 @@ Namespace Services
 
         ''' <summary>Ob eine Wiederherstellung auf den naechsten Start wartet.</summary>
         Public Shared Function HasPendingRestore() As Boolean
-            Return Directory.Exists(StagingDirectory)
+            Return File.Exists(ApprovalPath)
         End Function
+
+        ''' <summary>Die Freigabe zum Einspielen: liegt sie neben dem Bereitgelegten, ist es vollstaendig
+        ''' geprueft und der jetzige Stand gesichert.</summary>
+        Private Shared ReadOnly Property ApprovalPath As String
+            Get
+                Return Path.Combine(StagingDirectory, "restore.json")
+            End Get
+        End Property
+
+        ''' <summary>Bereitgelegtes ohne Freigabe stammt von einem abgebrochenen Bereitlegen (die Sicherung
+        ''' selbst gibt es noch) und kommt weg. Was gerade erst geschrieben wurde, kann ein anderes Fenster
+        ''' noch bereitlegen und bleibt.</summary>
+        Private Shared Sub RemoveUnapprovedStaging(staging As String)
+            Try
+                Dim newest = Directory.EnumerateFileSystemEntries(staging, "*", SearchOption.AllDirectories).Append(staging).
+                    Max(Function(entry) File.GetLastWriteTimeUtc(entry))
+                If Date.UtcNow - newest < TimeSpan.FromHours(1) Then Return
+                Directory.Delete(staging, True)
+                DiagnosticLogService.LogAlways("Backup.ApplyPendingRestore", "unfinished staging removed, nothing restored")
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Backup.UnapprovedStaging", ex)
+            End Try
+        End Sub
 
         ''' <summary>Spielt eine bereitgelegte Wiederherstellung ein. Gehoert an den Anfang von Main,
         ''' bevor Katalog oder Einstellungen geoeffnet werden. Jede Datei wird ueber eine
@@ -561,13 +586,13 @@ Namespace Services
                 DiagnosticLogService.LogAlways("Backup.ApplyPendingRestore", "catalog not owned by this machine, restore stays staged")
                 Return
             End If
+            If Not HasPendingRestore() Then
+                RemoveUnapprovedStaging(staging)
+                Return
+            End If
             Try
-                Dim useBackupSecrets = False
-                Dim info = Path.Combine(staging, "restore.json")
-                If File.Exists(info) Then
-                    Dim node = JsonNode.Parse(File.ReadAllText(info))
-                    useBackupSecrets = If(node?("UseBackupSecrets")?.GetValue(Of Boolean)(), False)
-                End If
+                Dim approval = JsonNode.Parse(File.ReadAllText(ApprovalPath))
+                Dim useBackupSecrets = If(approval?("UseBackupSecrets")?.GetValue(Of Boolean)(), False)
                 ' Erst alles vorbereiten, was die jetzigen Dateien noch lesen muss. Davor einen noch
                 ' ausstehenden Stand auf die Platte: der Start schreibt kurz vorher etwa den Vermerk
                 ' des Umzugs von 0.9.92, und die Angaben dieses Rechners werden aus der DATEI

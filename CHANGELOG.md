@@ -272,3 +272,7 @@
   file, the next start finishes the move or takes it back, together with the edit, XMP files, stars, keywords and people,
   and tells you which file it was. This also covers moves to another drive and files you chose to replace. If a drive is
   not connected, FerrumPix waits for it. An interrupted copy no longer leaves a hidden partial file behind.
+
+- **Restoring a backup never starts before your current data is saved.** If FerrumPix ended while it was preparing a restore, the
+  next start could replace the catalog and settings although the backup of your current data was not finished yet. Now
+  nothing is replaced in that case; just start the restore again.
