@@ -859,7 +859,7 @@ Namespace Views
                     descriptionTitle.Focus()
                     descriptionTitle.SelectAll()
                 Else
-                    ReleaseButtonFocusForDialog()
+                    ReleaseFocusForDialog()
                 End If
             End Sub
 
@@ -871,13 +871,18 @@ Namespace Views
 
         ''' <summary>Ein Dialog ohne eigenes Feld geht nicht mit dem Fokus auf einem Knopf auf. Er laege
         ''' sonst noch auf dem Knopf der Ansicht dahinter oder, wenn ein Dialog den anderen verdraengt,
-        ''' auf dessen Abbrechen: beide benutzen denselben Knopf, und RETURN braeche dann ab. Das Fenster
+        ''' auf dessen Abbrechen: beide benutzen denselben Knopf, und RETURN braeche dann ab. Auch ein Textfeld
+        ''' dahinter behaelt ihn nicht, sonst tippte man unter dem Dialog weiter. Das Fenster
         ''' selbst nimmt keinen Fokus an, deshalb hat ihn danach niemand. Was der Dialog inzwischen
         ''' selbst angewaehlt hat, bleibt.</summary>
-        Private Sub ReleaseButtonFocusForDialog()
+        Private Sub ReleaseFocusForDialog()
             Dim manager = TopLevel.GetTopLevel(Me)?.FocusManager
-            Dim focused = TryCast(manager?.GetFocusedElement(), Button)
-            If focused Is Nothing Then Return
+            Dim focused = manager?.GetFocusedElement()
+            If TypeOf focused Is TextBox Then
+                If Not IsInDialog(focused) Then manager.Focus(Nothing)
+                Return
+            End If
+            If TypeOf focused IsNot Button Then Return
             If focused IsNot _focusBeforeDialog AndAlso IsDialogButton(focused) Then Return
             manager.Focus(Nothing)
         End Sub
@@ -1418,7 +1423,13 @@ Namespace Views
         ''' <summary>Ist das ein Knopf des offenen Dialogs und keiner der Ansicht dahinter?</summary>
         Private Function IsDialogButton(source As Object) As Boolean
             Dim button = TryCast(source, Button)
-            Return button IsNot Nothing AndAlso _dialogOverlay IsNot Nothing AndAlso _dialogOverlay.IsVisualAncestorOf(button)
+            Return button IsNot Nothing AndAlso IsInDialog(button)
+        End Function
+
+        ''' <summary>Liegt das Element im offenen Dialog und nicht in der Ansicht dahinter?</summary>
+        Private Function IsInDialog(source As Object) As Boolean
+            Dim element = TryCast(source, Visual)
+            Return element IsNot Nothing AndAlso _dialogOverlay IsNot Nothing AndAlso _dialogOverlay.IsVisualAncestorOf(element)
         End Function
 
         ''' <summary>Loest RETURN diesen Knopf selbst aus? Ja fuer jeden Knopf der Dialogflaeche, auch in
@@ -1486,7 +1497,7 @@ Namespace Views
                             ' Ein mehrzeiliges Feld (die Beschreibung) braucht RETURN fuer den
                             ' Zeilenumbruch. Dort bestaetigt erst STRG+RETURN; der Handler hier
                             ' laeuft im Tunnel und kaeme dem Feld sonst immer zuvor.
-                            Dim multiline = TryCast(e.Source, TextBox)
+                            Dim multiline = If(IsInDialog(e.Source), TryCast(e.Source, TextBox), Nothing)
                             If multiline IsNot Nothing AndAlso multiline.AcceptsReturn AndAlso
                                Not e.KeyModifiers.HasFlag(KeyModifiers.Control) Then
                                 e.Handled = False
@@ -1503,7 +1514,7 @@ Namespace Views
                                 ' Fokus: auf Abbrechen schliesst es den Dialog, in einer offenen
                                 ' Auswahlliste nimmt es den Eintrag.
                                 e.Handled = False
-                            ElseIf vm.DialogShowsFileConflict AndAlso TypeOf e.Source Is TextBox Then
+                            ElseIf vm.DialogShowsFileConflict AndAlso TypeOf e.Source Is TextBox AndAlso IsInDialog(e.Source) Then
                                 ' Wer im Namensfeld ENTER drueckt, will diesen Namen und nicht
                                 ' ueberschreiben: derselbe Weg wie der Knopf "Umbenennen".
                                 vm.RenameConflictDialog()
