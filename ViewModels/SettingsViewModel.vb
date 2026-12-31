@@ -5262,11 +5262,17 @@ Namespace ViewModels
                             Continue For
                         End If
                         Dim createIfMissing = AppSettingsService.Load().CreateXmpSidecarIfMissing
+                        ' Was andere dort an Stichwörtern vergeben haben, bleibt stehen.
+                        Dim merged = LibraryService.Instance.MergeServerXmpKeywords(pseudoPath, keywords, KeywordImportService.ReadSidecarKeywords(localPath),
+                            NextcloudIndexService.Instance.GetXmpSidecarOwnKeywords(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture)))
                         ' Ohne eigene Bewertung bleibt die der Beistelldatei stehen.
-                        If Not ExifService.WriteXmpCatalogSidecar(localPath, LibraryService.Instance.GetSidecarCatalogData(pseudoPath).Rating, XmpSidecarService.LabelToXmpWord(LibraryService.Instance.GetColorLabel(pseudoPath)), keywords, createIfMissing:=createIfMissing,
-                                                                  labelScope:=LibraryService.Instance.XmpLabelScopeOf(pseudoPath, Nothing, labelChanged:=False),
-                                                                  ownKeywords:=LibraryService.Instance.GetTags(pseudoPath),
-                                                                  formerKeywords:=NextcloudIndexService.Instance.SyncedXmpKeywords(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture))) Then Continue For
+                        If Not ExifService.WriteXmpCatalogSidecar(localPath, LibraryService.Instance.GetSidecarCatalogData(pseudoPath).Rating, XmpSidecarService.LabelToXmpWord(LibraryService.Instance.GetColorLabel(pseudoPath)), merged.All, createIfMissing:=createIfMissing,
+                                                                  removedKeywords:=merged.Removed,
+                                                                  ownKeywords:=LibraryService.Instance.GetTags(pseudoPath), formerKeywords:=merged.Former,
+                                                                  labelScope:=LibraryService.Instance.XmpLabelScopeOf(pseudoPath, Nothing, labelChanged:=False)) Then
+                            If fetched.State = NextcloudService.SidecarFetchState.Found Then failed += 1
+                            Continue For
+                        End If
                         Dim xmpPath = XmpSidecarService.FindSidecar(localPath)
                         If String.IsNullOrWhiteSpace(xmpPath) Then Continue For
                         ' Zurück nur mit Bedingung: unter dem gefundenen Namen auf denselben Stand,
@@ -5274,7 +5280,8 @@ Namespace ViewModels
                         ' abgeglichen, der nächste Lauf versucht es mit frischem Stand.
                         Dim put = Await NextcloudService.PutXmpSidecarAsync(xmpPath, remotePath, fetched, token)
                         If put.Ok Then
-                            NextcloudIndexService.Instance.MarkXmpSidecarSynced(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), sourceSignature)
+                            NextcloudIndexService.Instance.MarkXmpSidecarSynced(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), sourceSignature, merged.Ours)
+                            LibraryService.Instance.ForgetRemovedServerXmpKeywords(pseudoPath)
                             written += 1
                         ElseIf put.Conflict Then
                             conflicts += 1

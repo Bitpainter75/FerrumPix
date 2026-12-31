@@ -874,6 +874,33 @@ Namespace Services
             Return own.Concat(aiWords).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
         End Function
 
+        ''' <summary>Die Stichwörter für die XMP neben einem Serverbild: die gewünschten und dahinter die,
+        ''' die dort stehen und nicht von uns sind. Der Katalog liest diese Datei nie ein, ein fremdes Wort
+        ''' darin kennt er also nicht.</summary>
+        ''' <param name="wanted">Stichwörter des Katalogs und KI-Wörter.</param>
+        ''' <param name="present">Was in der Datei steht; Nothing ohne Datei.</param>
+        ''' <param name="written">Was der letzte Lauf hineingeschrieben hat: es weicht dem heutigen Stand.</param>
+        ''' <returns>Die ganze Liste, davon unsere (für den nächsten Lauf), die Wörter, die der Anwender
+        ''' entfernt hat (sie gehen aus allen Feldern der Datei), und die zuletzt geschriebenen, die es bei uns
+        ''' nicht mehr gibt (ein fremder Pfad mit demselben Wort bleibt).</returns>
+        Friend Function MergeServerXmpKeywords(pseudoPath As String, wanted As List(Of String), present As List(Of String),
+                                               written As List(Of String)) As (All As List(Of String), Ours As List(Of String), Removed As List(Of String), Former As List(Of String))
+            Dim removed = GetRemovedKeywords(pseudoPath).Words(KeywordSource.Sidecar).ToList()
+            Dim foreign = WithoutWords(If(present, New List(Of String)()), written.Concat(removed))
+            Return (wanted.Concat(WithoutWords(foreign, wanted)).ToList(), WithoutWords(wanted, foreign),
+                    WithoutWords(removed, wanted), WithoutWords(written, wanted))
+        End Function
+
+        ''' <summary>Die XMP neben einem Serverbild ist geschrieben: vergibt ein anderes Programm ein
+        ''' entferntes Wort dort später neu, gilt es wieder.</summary>
+        Friend Sub ForgetRemovedServerXmpKeywords(pseudoPath As String)
+            SyncLock KeywordGate
+                Dim removed = GetRemovedKeywords(pseudoPath)
+                removed.Clear(KeywordSource.Sidecar)
+                SaveRemovedKeywords(pseudoPath, removed)
+            End SyncLock
+        End Sub
+
         ''' <summary>Schreibt die KI-Begriffe nur auf ausdrücklichen Wunsch in XMP, kanonisch oder
         ''' in der gewählten Sprache (<see cref="GetAiTagXmpWords"/>). Sie bleiben intern dennoch in
         ''' AiImageTag getrennt und englisch, damit Infopanel und Filter ihre Herkunft nicht

@@ -91,8 +91,14 @@ Namespace Services
                     cmd.ExecuteNonQuery()
                 End Using
                 Using cmd = conn.CreateCommand()
-                    cmd.CommandText = "CREATE TABLE IF NOT EXISTS XmpSidecarSync (ServerKey TEXT NOT NULL, FileId TEXT NOT NULL, SourceSignature TEXT NOT NULL DEFAULT '', PRIMARY KEY(ServerKey,FileId))"
+                    cmd.CommandText = "CREATE TABLE IF NOT EXISTS XmpSidecarSync (ServerKey TEXT NOT NULL, FileId TEXT NOT NULL, SourceSignature TEXT NOT NULL DEFAULT '', OwnKeywords TEXT, PRIMARY KEY(ServerKey,FileId))"
                     cmd.ExecuteNonQuery()
+                    ' OwnKeywords kam nach der ersten Fassung der Tabelle dazu.
+                    cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info('XmpSidecarSync') WHERE name='OwnKeywords'"
+                    If Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) = 0 Then
+                        cmd.CommandText = "ALTER TABLE XmpSidecarSync ADD COLUMN OwnKeywords TEXT"
+                        cmd.ExecuteNonQuery()
+                    End If
                 End Using
                 Using cmd = conn.CreateCommand()
                     cmd.CommandText =
@@ -506,34 +512,33 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Die Stichwoerter, die der letzte Abgleich in die Beistelldatei auf dem Server geschrieben
-        ''' hat, samt KI-Woertern: der letzte Teil der Signatur (SettingsViewModel). Leer ohne Abgleich.</summary>
-        Public Function SyncedXmpKeywords(serverKey As String, fileId As String) As List(Of String)
-            Dim result As New List(Of String)()
-            If String.IsNullOrWhiteSpace(serverKey) OrElse String.IsNullOrWhiteSpace(fileId) Then Return result
-            Try
-                Using conn = New SqliteConnection(_connectionString)
-                    conn.Open()
-                    Using cmd = conn.CreateCommand()
-                        cmd.CommandText = "SELECT SourceSignature FROM XmpSidecarSync WHERE ServerKey=$s AND FileId=$f"
-                        cmd.Parameters.AddWithValue("$s", serverKey) : cmd.Parameters.AddWithValue("$f", fileId)
-                        Dim parts = If(TryCast(cmd.ExecuteScalar(), String), "").Split("|"c, 4)
-                        If parts.Length = 4 Then result.AddRange(parts(3).Split(","c, StringSplitOptions.RemoveEmptyEntries))
+        ''' <summary>Die Stichwörter, die der letzte Lauf in die XMP dieses Bildes geschrieben hat und die
+        ''' dort nicht schon von anderen standen. Für einen Lauf vor diesem Vermerk alle seine Wörter aus
+        ''' der Signatur (ETag|Sterne|Etikett|Wörter): er hat die Liste noch ganz ersetzt.</summary>
+        Friend Function GetXmpSidecarOwnKeywords(serverKey As String, fileId As String) As List(Of String)
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText = "SELECT SourceSignature, OwnKeywords FROM XmpSidecarSync WHERE ServerKey=$s AND FileId=$f"
+                    cmd.Parameters.AddWithValue("$s", serverKey)
+                    cmd.Parameters.AddWithValue("$f", fileId)
+                    Using reader = cmd.ExecuteReader()
+                        If Not reader.Read() Then Return New List(Of String)()
+                        Dim words = If(reader.IsDBNull(1), reader.GetString(0).Split("|"c, 4).ElementAtOrDefault(3), reader.GetString(1))
+                        Return If(words, "").Split(","c, StringSplitOptions.RemoveEmptyEntries).ToList()
                     End Using
                 End Using
-            Catch ex As Exception
-                DiagnosticLogService.LogException("NextcloudIndex.XmpSync", ex)
-            End Try
-            Return result
+            End Using
         End Function
 
-        Public Sub MarkXmpSidecarSynced(serverKey As String, fileId As String, sourceSignature As String)
+        Public Sub MarkXmpSidecarSynced(serverKey As String, fileId As String, sourceSignature As String, ownKeywords As IEnumerable(Of String))
             If String.IsNullOrWhiteSpace(serverKey) OrElse String.IsNullOrWhiteSpace(fileId) Then Return
             Try
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using cmd = conn.CreateCommand()
-                        cmd.CommandText = "INSERT INTO XmpSidecarSync(ServerKey,FileId,SourceSignature) VALUES($s,$f,$v) ON CONFLICT(ServerKey,FileId) DO UPDATE SET SourceSignature=$v"
+                        cmd.CommandText = "INSERT INTO XmpSidecarSync(ServerKey,FileId,SourceSignature,OwnKeywords) VALUES($s,$f,$v,$w) ON CONFLICT(ServerKey,FileId) DO UPDATE SET SourceSignature=$v,OwnKeywords=$w"
+                        cmd.Parameters.AddWithValue("$w", String.Join(",", ownKeywords))
                         cmd.Parameters.AddWithValue("$s", serverKey) : cmd.Parameters.AddWithValue("$f", fileId) : cmd.Parameters.AddWithValue("$v", If(sourceSignature, ""))
                         cmd.ExecuteNonQuery()
                     End Using

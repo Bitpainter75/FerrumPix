@@ -208,6 +208,10 @@
 - **An unreadable XMP file is reported.** When a rating, label, mark or keyword could not be written to a damaged XMP
   file, FerrumPix left the file alone but said nothing. Now a message names the picture, or the number of pictures.
 
+- **Nextcloud: writing the catalog to XMP keeps other keywords.** Keywords that another program had put into the XMP file
+  on the server were lost. Now only the keywords from FerrumPix change, and an unreadable XMP file is counted in the
+  message at the end.
+
 - **Links from map services give the place itself.** When you paste a link under *Set location*, FerrumPix now takes the
   marked place instead of the center of the map shown. Links with encoded characters such as `%2C` are understood too.
 
