@@ -109,14 +109,14 @@ Namespace Services
     ''' Lesen, Aendern und Schreiben des Vermerks laufen unter <see cref="KeywordGate"/>.</summary>
     Partial Public Class LibraryService
 
-        ''' <summary>Je Bild die Woerter, die der Anwender seit dem Start entfernt hat, als Blatt. Der Vermerk
-        ''' in der Zeile faellt weg, sobald die Quelle geschrieben ist; ein Einlesen, das sie davor gelesen
+        ''' <summary>Je Bild die Woerter, die der Anwender seit dem Start entfernt hat, als Blatt, dazu
+        ''' weggefallene eigene KI-Woerter (<see cref="RememberDroppedAiWords"/>). Der Vermerk in der Zeile faellt weg, sobald die Quelle geschrieben ist; ein Einlesen, das sie davor gelesen
         ''' hat, kaeme danach mit dem alten Stand. Nur unter <see cref="KeywordGate"/>.</summary>
         Private ReadOnly _removedThisSession As New Dictionary(Of String, HashSet(Of String))(StringComparer.Ordinal)
 
         ''' <summary>Nur unter <see cref="KeywordGate"/>.</summary>
         Private Sub RememberRemovedThisSession(filePath As String, words As IEnumerable(Of String))
-            Dim leaves = words.Select(AddressOf NormalizeKeyword).Where(Function(w) w.Length > 0).ToList()
+            Dim leaves = words.Select(Function(w) NormalizeAiXmpWord(NormalizeKeyword(w))).Where(Function(w) w.Length > 0).ToList()
             If leaves.Count = 0 Then Return
             Dim known As HashSet(Of String) = Nothing
             If Not _removedThisSession.TryGetValue(PathKey(filePath), known) Then
@@ -132,7 +132,7 @@ Namespace Services
         Friend Function BringsBackRemoved(filePath As String, words As IEnumerable(Of String)) As Boolean
             Dim known As HashSet(Of String) = Nothing
             If Not _removedThisSession.TryGetValue(PathKey(filePath), known) Then Return False
-            Dim suspects = words.Select(AddressOf NormalizeKeyword).Where(Function(w) known.Contains(w)).ToList()
+            Dim suspects = words.Select(AddressOf NormalizeKeyword).Where(Function(w) known.Contains(NormalizeAiXmpWord(w))).ToList()
             Return suspects.Count > 0 AndAlso suspects.Except(GetTags(filePath), StringComparer.OrdinalIgnoreCase).Any()
         End Function
 

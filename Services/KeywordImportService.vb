@@ -68,15 +68,18 @@ Namespace Services
             Dim library = LibraryService.Instance
             ' Die Datei halten: solange entfernt niemand ein weiteres Wort, und Wartendes ist geschrieben.
             Using CatalogFileBatch.Reserve(filePath)
-                ' Der Vermerk von VOR dem Lesen: in die Bilddatei schreibt KeywordFileWriter, ohne hier zu
-                ' warten, und raeumt ihn danach womoeglich zwischen Lesen und Uebernehmen.
-                Dim before = library.GetRemovedKeywords(filePath)
+                ' Vermerk und Merklisten von VOR dem Lesen: in die Bilddatei schreibt KeywordFileWriter, KI-Woerter
+                ' auch in die Beistelldatei, ohne hier zu warten, und raeumt sie danach womoeglich zwischen Lesen
+                ' und Uebernehmen.
+                Dim notInFile = library.GetRemovedKeywords(filePath).Words(KeywordSource.ImageFile).
+                    Concat(library.GetAiFileRecord(filePath).Words).ToList()
+                Dim notInSidecar = If(library.GetOwnAiXmpWords(filePath), New HashSet(Of String)())
                 Dim embedded = If(withEmbedded, ExifService.ReadExif(filePath)?.EmbeddedKeywords, Nothing)
                 Dim sidecar = ReadSidecarKeywords(filePath)
                 Dim foreign = Pp3SidecarService.Read(filePath)?.Keywords
                 SyncLock library.KeywordGate
                     Dim removed = library.GetRemovedKeywords(filePath)
-                    Dim offer = Offered(filePath, removed, embedded, sidecar, foreign, before)
+                    Dim offer = Offered(filePath, removed, embedded, sidecar, foreign, notInFile, notInSidecar)
                     library.SaveRemovedKeywords(filePath, removed)
                     If offer.Count = 0 Then Return Nothing
                     Return library.ImportFileKeywords(filePath, offer)
@@ -86,10 +89,12 @@ Namespace Services
 
         ''' <summary>Was die Quellen dem Katalog anbieten, ohne Entferntes und ohne eigene KI-Woerter. Nur
         ''' unter <see cref="LibraryService.KeywordGate"/>.</summary>
-        ''' <param name="before">Ein frueherer Stand des Vermerks, der fuer die Bilddatei zusaetzlich gilt.</param>
+        ''' <param name="notInFile">Woerter der Bilddatei, die ausserdem nicht zaehlen; <paramref name="notInSidecar"/>
+        ''' ebenso fuer die Beistelldatei.</param>
         Private Shared Function Offered(filePath As String, removed As RemovedKeywords, embeddedKeywords As IEnumerable(Of String),
                                         sidecarKeywords As IEnumerable(Of String), foreignKeywords As IEnumerable(Of String),
-                                        Optional before As RemovedKeywords = Nothing) As List(Of String)
+                                        Optional notInFile As IEnumerable(Of String) = Nothing,
+                                        Optional notInSidecar As IEnumerable(Of String) = Nothing) As List(Of String)
             Dim library = LibraryService.Instance
             Dim all As New List(Of String)()
             ' Die Beistelldatei zuerst: sie ist die speziellere Angabe, und bei gleicher Schreibweise
@@ -97,11 +102,13 @@ Namespace Services
             ' KI-Woerter bleiben getrennt von Handarbeit (siehe LibraryService.WithoutOwnAiTags).
             ' Die Bilddatei hat ihre eigene Merkliste (WithoutOwnAiFileWords). In die .pp3 schreibt
             ' FerrumPix nie KI-Woerter, ein gleichlautendes Wort dort ist ein Stichwort der Datei.
-            all.AddRange(library.WithoutOwnAiTags(filePath, WithoutRemoved(filePath, removed, KeywordSource.Sidecar, sidecarKeywords)))
+            Dim fromSidecar = WithoutRemoved(filePath, removed, KeywordSource.Sidecar, sidecarKeywords)
+            If notInSidecar IsNot Nothing Then fromSidecar = LibraryService.WithoutWords(fromSidecar, notInSidecar)
+            all.AddRange(library.WithoutOwnAiTags(filePath, fromSidecar))
             all.AddRange(WithoutRemoved(filePath, removed, KeywordSource.Foreign, foreignKeywords))
             If embeddedKeywords IsNot Nothing Then
                 Dim words = removed.Without(KeywordSource.ImageFile, embeddedKeywords.ToList())
-                If before IsNot Nothing Then words = LibraryService.WithoutWords(words, before.Words(KeywordSource.ImageFile))
+                If notInFile IsNot Nothing Then words = LibraryService.WithoutWords(words, notInFile)
                 all.AddRange(library.WithoutOwnAiFileWords(filePath, words))
             End If
             Return all
