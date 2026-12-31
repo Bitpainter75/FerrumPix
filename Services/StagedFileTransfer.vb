@@ -119,6 +119,44 @@ Namespace Services
             If moveFile Then RemoveSourceAfterCopy(source, target)
         End Sub
 
+        ''' <summary>Legt eine Kopie an, die sich beim Beenden abbrechen laesst: erst in eine Teildatei,
+        ''' unter dem Endnamen erscheint sie in voller Laenge. Scheitert sie, faellt die Teildatei weg. Das
+        ''' Prozessende bricht sie ab und wartet, bis das geschehen ist. Ist das Ziel belegt, fliegt eine
+        ''' IOException. Aenderungszeit und Rechte kommen wie bei File.Copy von der Quelle.</summary>
+        Friend Shared Sub PlaceCopy(source As String, target As String)
+            Using closingHold = GpuShutdownService.TryEnter()
+                If closingHold Is Nothing Then Throw GpuShutdownService.ClosingError()
+                Dim part = PartPathFor(target)
+                Try
+                    Dim options As New FileStreamOptions With {.Mode = FileMode.CreateNew, .Access = FileAccess.Write, .Share = FileShare.None}
+                    If Not OperatingSystem.IsWindows() Then options.UnixCreateMode = File.GetUnixFileMode(source)
+                    Using reader As New FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read),
+                          writer As New FileStream(part, options)
+                        Dim buffer(1024 * 1024 - 1) As Byte
+                        Do
+                            GpuShutdownService.ClosingToken.ThrowIfCancellationRequested()
+                            Dim count = reader.Read(buffer, 0, buffer.Length)
+                            If count = 0 Then Exit Do
+                            writer.Write(buffer, 0, count)
+                        Loop
+                        writer.Flush()
+                        If writer.Length <> reader.Length Then
+                            Throw New IOException($"Die Kopie ist unvollstaendig ({writer.Length} statt {reader.Length} Bytes): {target}")
+                        End If
+                    End Using
+                    File.SetLastWriteTimeUtc(part, File.GetLastWriteTimeUtc(source))
+                    File.Move(part, target, overwrite:=False)
+                Catch
+                    Try
+                        If File.Exists(part) Then File.Delete(part)
+                    Catch cleanupEx As Exception
+                        DiagnosticLogService.LogException("FileOps.PlaceCopy.Cleanup", cleanupEx)
+                    End Try
+                    Throw
+                End Try
+            End Using
+        End Sub
+
         ''' <summary>Der letzte Schritt eines Verschiebens ueber Laufwerke: entfernt die Quelle, aber
         ''' erst, wenn die Kopie unter ihrem Endnamen auf der Platte steht und so lang ist wie die
         ''' Quelle. Sonst fliegt eine Ausnahme, und die Quelle bleibt.</summary>

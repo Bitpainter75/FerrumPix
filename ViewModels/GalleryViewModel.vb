@@ -16034,7 +16034,10 @@ Namespace ViewModels
             Dim total = pseudoPaths.Count
             Dim done = 0
             Dim saved = 0
+            ' Reste eines frueheren Abbruchs, wie vor dem Einfuegen lokaler Dateien.
+            Await Task.Run(Sub() StagedFileTransfer.RemoveStaleParts(targetFolder))
             For Each pseudo In pseudoPaths
+                If GpuShutdownService.ClosingToken.IsCancellationRequested Then Exit For
                 Dim istImmich = ImmichService.IsImmichPseudoPath(pseudo)
                 Dim item = CreateServerItemFromPseudoPath(pseudo, istImmich, CancellationToken.None)
                 If item Is Nothing Then Continue For
@@ -16045,7 +16048,7 @@ Namespace ViewModels
                 Try
                     Dim fileName = If(String.IsNullOrEmpty(item.FileName), IO.Path.GetFileName(temp), item.FileName)
                     Dim dest = MakeUniqueFilePath(IO.Path.Combine(targetFolder, fileName))
-                    File.Copy(temp, dest, False)
+                    Await Task.Run(Sub() StagedFileTransfer.PlaceCopy(temp, dest))
                     saved += 1
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Server.DownloadToFolder", ex)

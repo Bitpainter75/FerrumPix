@@ -250,3 +250,6 @@
 - **Closing FerrumPix while files are being moved no longer loses ratings and people.** A picture could arrive in its new
   folder while its stars, labels, keywords and people stayed behind. Now FerrumPix asks first and finishes the file in
   progress with everything that belongs to it. The remaining files stay where they are.
+
+- **Downloading server pictures into a folder never leaves half a file behind.** Dragging or pasting pictures from Immich or
+  Nextcloud into a folder now shows each file only once it is complete, even if FerrumPix is closed in between.
