@@ -453,6 +453,116 @@ Namespace Services
             If request.Look IsNot Nothing Then ApplyProfileTable(r, g, b, request.Look, request.LookSlope, request.LookBlack, limitSaturationRaise:=True)
         End Sub
 
+        ''' <summary>Die Grundbelichtung ohne Regler, mit der ein Profil diese Datei entwickelt (siehe
+        ''' ApplyCameraProfile: mit der Tonkurve des Profils samt dessen Versaetzen).</summary>
+        Friend Shared Function ProfileBaseEv(stage As CameraProfileStage, path As String, chdkVersion As Integer) As Double
+            ' Ueber den Schwarzanteil der Rampe, weil der je Datei gemerkt ist.
+            Dim baseEv = Math.Log(RampBlackShareForDevelopment(path, chdkVersion) / BlackSubtraction, 2.0)
+            Return If(stage.UseToneCurve, baseEv + ProfileToneCurveExposureEv + stage.BaselineExposureOffset, baseEv)
+        End Function
+
+        ''' <summary>Die Tabellen eines Profils fuer ein Weiss (x, y), auf Werte in Einheiten des
+        ''' Sensorweiss: dieselbe Mischung und dieselben Lesestellen wie <see cref="PrepareProfile"/>,
+        ''' ohne Normierung der Daten. Fuer den Weissabgleich der Punktkette
+        ''' (ImageAdjustments.ProfileTableOrderVersion). Ohne die Tonkurve des Profils.</summary>
+        ''' <param name="baseEv">Die Grundbelichtung ohne Regler (<see cref="ProfileBaseEv"/>).</param>
+        Friend Shared Function ProfileTablesFor(stage As CameraProfileStage, whiteX As Double, whiteY As Double,
+                                                baseEv As Double) As ProfileToneRequest
+            Dim request As New ProfileToneRequest()
+            If stage.HueSatDims IsNot Nothing Then
+                Dim weight = CameraIlluminantMatrixTable.MixWeight(stage.Entry, whiteX, whiteY)
+                Dim first = If(stage.Entry.Matrix2 Is Nothing, 1.0, If(stage.Entry.Swapped, 1.0 - weight, weight))
+                request.HueSat = New ProfileTable With {
+                    .Data = MixTables(stage.HueSat1, stage.HueSat2, first),
+                    .HueDivisions = stage.HueSatDims(0), .SatDivisions = stage.HueSatDims(1), .ValDivisions = stage.HueSatDims(2),
+                    .SrgbValue = stage.HueSatSrgb}
+            End If
+            If stage.Look IsNot Nothing Then
+                request.Look = New ProfileTable With {
+                    .Data = stage.Look,
+                    .HueDivisions = stage.LookDims(0), .SatDivisions = stage.LookDims(1), .ValDivisions = stage.LookDims(2),
+                    .SrgbValue = stage.LookSrgb}
+                Dim span = 1.0 / 2.0 ^ (baseEv + If(stage.UseToneCurve, 0.0, stage.BaselineExposureOffset)) - BlackSubtraction
+                request.LookBlack = CSng(BlackSubtraction)
+                request.LookSlope = CSng(If(span > 0.0000001, 1.0 / span, 1.0))
+            End If
+            Return request
+        End Function
+
+        ''' <summary>Nimmt <see cref="ApplyProfileTables"/> zurueck: die Farbe, die durch die Tabellen auf
+        ''' (<paramref name="r"/>, <paramref name="g"/>, <paramref name="b"/>) kommt, durch wiederholtes
+        ''' Nachstellen von Farbton, Saettigung und Wert. Gibt es keine (am Rand des Farbraums), die
+        ''' naechste gefundene.</summary>
+        Friend Shared Sub RemoveProfileTables(ByRef r As Single, ByRef g As Single, ByRef b As Single, request As ProfileToneRequest)
+            Dim tr = r, tg = g, tb = b
+            Dim target = HsvOf(tr, tg, tb)
+            If Not (target.V > 0.0F) Then Return
+            Dim h = target.H, s = target.S, v = target.V
+            Dim best = Single.MaxValue
+            Dim stalled = 0
+            For pass = 1 To 16
+                Dim cr As Single, cg As Single, cb As Single
+                RgbFromHsv(h, s, v, cr, cg, cb)
+                Dim ar = cr, ag = cg, ab = cb
+                ApplyProfileTables(ar, ag, ab, request)
+                Dim off = Math.Max(Math.Abs(ar - tr), Math.Max(Math.Abs(ag - tg), Math.Abs(ab - tb))) / target.V
+                ' Kommt es nicht mehr naeher, gibt es keine Farbe dazu.
+                stalled = If(off > best * 0.8F, stalled + 1, 0)
+                If off < best Then
+                    best = off
+                    r = cr : g = cg : b = cb
+                    If off < 0.0001F Then Return
+                End If
+                If stalled >= 3 Then Return
+                Dim there = HsvOf(ar, ag, ab)
+                If Not (there.V > 0.0F) Then Return
+                ' Der Farbton zyklisch auf dem kurzen Weg (0 bis 6); ein Grau hat keinen.
+                If there.S > 0.00001F AndAlso target.S > 0.00001F Then
+                    h += WrapDegrees((target.H - there.H) * 60.0F) / 60.0F
+                    h -= 6.0F * CSng(Math.Floor(h / 6.0F))
+                    s = Math.Min(1.0F, s * target.S / there.S)
+                End If
+                v *= target.V / there.V
+            Next
+        End Sub
+
+        Private Shared Function HsvOf(r As Single, g As Single, b As Single) As (H As Single, S As Single, V As Single)
+            Dim v = Math.Max(r, Math.Max(g, b))
+            Dim delta = v - Math.Min(r, Math.Min(g, b))
+            If Not (v > 0.0F) OrElse delta <= 0.0F Then Return (0.0F, 0.0F, v)
+            Dim h = If(r = v, (g - b) / delta, If(g = v, 2.0F + (b - r) / delta, 4.0F + (r - g) / delta))
+            Return (If(h < 0.0F, h + 6.0F, h), delta / v, v)
+        End Function
+
+        Private Shared Sub RgbFromHsv(h As Single, s As Single, v As Single, ByRef r As Single, ByRef g As Single, ByRef b As Single)
+            Dim sector = Math.Max(0, Math.Min(5, CInt(Math.Floor(h))))
+            Dim f = h - sector
+            Dim p = v * (1.0F - s)
+            Dim q = v * (1.0F - s * f)
+            Dim u = v * (1.0F - s * (1.0F - f))
+            Select Case sector
+                Case 0 : r = v : g = u : b = p
+                Case 1 : r = q : g = v : b = p
+                Case 2 : r = p : g = v : b = u
+                Case 3 : r = p : g = q : b = v
+                Case 4 : r = u : g = p : b = v
+                Case Else : r = v : g = p : b = q
+            End Select
+        End Sub
+
+        ''' <summary>Umkehrung von <see cref="CurveTableAt"/> fuer eine steigende Kurve, durch
+        ''' Halbierung wie <see cref="Acr3CurveInverse"/>.</summary>
+        Friend Shared Function CurveTableInverse(table As Double(), y As Double) As Double
+            If y <= table(0) Then Return 0.0
+            If y >= table(table.Length - 1) Then Return 1.0
+            Dim low = 0.0, high = 1.0
+            For i = 1 To 40
+                Dim mid = (low + high) / 2.0
+                If CurveTableAt(table, mid) < y Then low = mid Else high = mid
+            Next
+            Return (low + high) / 2.0
+        End Function
+
         ''' <summary>Eine Tabelle in HSV auf einen Bildpunkt: Farbton zyklisch, Saettigung und Wert
         ''' trilinear; Farbtonverschiebung in Grad, Saettigung und Wert als Faktoren. Die Wertachse
         ''' liest (max - <paramref name="black"/>) mal <paramref name="scale"/>, auf 0 bis 1

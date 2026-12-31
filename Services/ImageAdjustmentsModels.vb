@@ -2398,6 +2398,71 @@ Namespace Services
         ''' <summary>Die Tonkurve des Profils statt der eigenen (Stufe 3 des Plans, ab Werk aus). Wird
         ''' gespeichert, aber noch nicht gerechnet.</summary>
         Public Property CameraProfileToneCurve As Boolean = False
+        ''' <summary>Fassung der Reihenfolge von Weissabgleich und Farbtabellen des Kameraprofils
+        ''' (HueSatMap, LookTable). 0 gilt fuer jedes Rezept ohne das Feld: die Tabellen wirken mit dem
+        ''' Weiss der Aufnahme, ein eigener Weissabgleich verschiebt danach die schon veraenderten
+        ''' Farben. 1 (<see cref="CurrentProfileTableOrderVersion"/>): erst der Weissabgleich, dann die
+        ''' Tabellen, die HueSatMaps nach dem gewaehlten Weiss gemischt, wie es die DNG-Spezifikation
+        ''' beschreibt (ImageProcessorProfileTables.vb). An zehn Kameras gemessen halbiert das bei
+        ''' -1500 K den Abstand zur Referenz (Diagnostics/Profilreihenfolge).
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wo ein Kameraprofil und ein eigener Weissabgleich
+        ''' zusammenkommen (<see cref="ProfileTableOrderMatters"/>), und nur dort wird sie gespeichert.
+        ''' Ein Rezept, in dem beides schon zusammenkam, behaelt seine. Ob das Profil Tabellen traegt,
+        ''' entscheidet erst die Rechnung: die Datei kann beim Lesen des Rezepts fehlen, und danach
+        ''' duerfte sich die Fassung nicht geaendert haben.
+        '''
+        ''' GEHOERT DEM BILD wie das Profil (StructuralPropertyNames), nicht einer Maskenebene: deren
+        ''' eigener Weissabgleich verschiebt das entwickelte Bild. Beim Uebertragen reist sie mit
+        ''' (<see cref="SettleProfileTableOrder"/>).</summary>
+        Public Property ProfileTableOrderVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="ProfileTableOrderVersion"/>).</summary>
+        Public Const CurrentProfileTableOrderVersion As Integer = 1
+
+        ''' <summary>Wirkt die Reihenfolge in diesem Rezept? Nur mit Kameraprofil und eigenem
+        ''' Weissabgleich.</summary>
+        Public Function ProfileTableOrderMatters() As Boolean
+            Return Not String.IsNullOrWhiteSpace(_cameraProfile) AndAlso
+                   Not CaptureWhiteBalanceService.IsWhiteBalanceUntouched(Me)
+        End Function
+
+        ''' <summary>Die Fassung fuer ein Rezept, das der Editor oeffnet: wirkt sie darin, seine; sonst
+        ''' die aktuelle.</summary>
+        Public Shared Function ProfileTableOrderVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.ProfileTableOrderMatters() Then Return loaded.ProfileTableOrderVersion
+            Return CurrentProfileTableOrderVersion
+        End Function
+
+        ''' <summary>Bringt die Fassung nach einer Aenderung von Weissabgleich oder Profil in Ordnung:
+        ''' wirkt sie nicht, 0; kam beides mit <paramref name="source"/> und wirkte sie dort, deren; wirkte
+        ''' sie im Ziel schon vorher, dessen; sonst die aktuelle.</summary>
+        ''' <param name="before">Die Fassung des Ziels vor der Aenderung, Nothing, wenn sie dort nicht
+        ''' wirkte (<see cref="EffectiveProfileTableOrder"/>).</param>
+        ''' <param name="source">Das Rezept, aus dem der Weissabgleich kam, oder Nothing.</param>
+        Public Sub SettleProfileTableOrder(before As Integer?, source As ImageAdjustments)
+            If Not ProfileTableOrderMatters() Then
+                ProfileTableOrderVersion = 0
+            Else
+                ProfileTableOrderVersion = If(source?.EffectiveProfileTableOrder(), If(before, CurrentProfileTableOrderVersion))
+            End If
+        End Sub
+
+        ''' <summary>Setzt <paramref name="look"/> Weissabgleich oder Kameraprofil anders als
+        ''' <paramref name="neutral"/>?</summary>
+        Public Shared Function SetsProfileTableOrder(look As ImageAdjustments, neutral As ImageAdjustments) As Boolean
+            If look Is Nothing Then Return False
+            If neutral Is Nothing Then Return look.ProfileTableOrderMatters()
+            Return Not look.SameWhiteBalanceSliders(neutral) OrElse
+                   Not String.Equals(look.CameraProfile, neutral.CameraProfile, StringComparison.Ordinal) OrElse
+                   Not String.Equals(If(look.CameraProfileName, ""), If(neutral.CameraProfileName, ""), StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Die Fassung, wenn sie in diesem Rezept wirkt, sonst Nothing.</summary>
+        Public Function EffectiveProfileTableOrder() As Integer?
+            If ProfileTableOrderMatters() Then Return ProfileTableOrderVersion
+            Return Nothing
+        End Function
+
         ''' <summary>crs:CameraProfileDigest aus einer gelesenen XMP: der Fingerabdruck, den das
         ''' Referenzprogramm nach eigenem Verfahren bildet. Nur mitgelesen und beim Schreiben einer XMP
         ''' unveraendert zurueckgeschrieben, solange das Profil dasselbe ist; jede Wahl eines anderen
@@ -2929,7 +2994,7 @@ Namespace Services
             "SourceWidthPixels", "SourceHeightPixels", "RecipeCoordinateVersion",
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
             "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion", "HdrStillVersion",
-            "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
+            "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ProfileTableOrderVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
             "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
@@ -3369,6 +3434,7 @@ Namespace Services
             NegativeModel = If(NegativeEnabled, CurrentNegativeModel, 0)
             HighlightColorVersion = If(SourceFromRawStage, CurrentHighlightColorVersion, 0)
             WhiteBalanceModel = ImageProcessor.CurrentWhiteBalanceModel
+            ProfileTableOrderVersion = If(ProfileTableOrderMatters(), CurrentProfileTableOrderVersion, 0)
         End Sub
 
         ''' <summary>Trug dieses Rezept beim Lesen eine abgeloeste Fassung, die
@@ -3609,6 +3675,8 @@ Namespace Services
                 result.CameraProfileToneCurve = CameraProfileToneCurve
                 result.CameraProfileXmpDigest = CameraProfileXmpDigest
             End If
+            ' Mit ihm die Fassung seiner Tabellen, wenn sie hier wirkt (ProfileTableOrderVersion).
+            result.ProfileTableOrderVersion = If(result.ProfileTableOrderMatters(), ProfileTableOrderVersion, 0)
             Return result
         End Function
 
@@ -3644,6 +3712,7 @@ Namespace Services
             If String.IsNullOrWhiteSpace(targetPath) OrElse Not RawPreviewService.IsSupportedRaw(targetPath) OrElse
                RawDecodeService.IsLinearLightSource(targetPath) Then Return CameraProfileTransfer.None
             Dim before = CameraProfile
+            Dim tableOrderBefore = EffectiveProfileTableOrder()
             Dim result As CameraProfileTransfer
             If String.IsNullOrWhiteSpace(other.CameraProfile) Then
                 CameraProfile = "" : CameraProfileName = "" : CameraProfileDigest = "" : CameraProfileToneCurve = False
@@ -3701,7 +3770,14 @@ Namespace Services
                     WhiteBalanceAnchorY = white(1)
                 End If
             End If
+            ' Die Fassung der Farbtabellen: aus der Quelle nur, wenn auch deren Weissabgleich ankam.
+            SettleProfileTableOrder(tableOrderBefore, If(SameWhiteBalanceSliders(other), other, Nothing))
             Return result
+        End Function
+
+        Private Function SameWhiteBalanceSliders(other As ImageAdjustments) As Boolean
+            Return WhiteBalanceKelvin = other.WhiteBalanceKelvin AndAlso WhiteBalanceKelvinTint = other.WhiteBalanceKelvinTint AndAlso
+                   Temperature = other.Temperature AndAlso Tint = other.Tint
         End Function
 
         ''' <summary>Die Kalibrierung folgt dem Profil wie im Editor: jeder Regler, der auf dem
@@ -4006,6 +4082,9 @@ Namespace Services
             ' Die Fassung der Belichtung ist allein nie eine Bearbeitung: eine RAW mit Startbelichtung und
             ' gespeichertem Rezept der Fassung 0 gilt gegen die Startwerte der Fassung 1 als unbearbeitet.
             own.ExposureShapeVersion = reference.ExposureShapeVersion
+            ' Die Fassung der Farbtabellen wirkt nur mit Kameraprofil und eigenem Weissabgleich.
+            If Not own.ProfileTableOrderMatters() Then own.ProfileTableOrderVersion = 0
+            If Not reference.ProfileTableOrderMatters() Then reference.ProfileTableOrderVersion = 0
             ' Die Fassung des Restores der Tonstufe wirkt nur mit einem Tonregler oder einer Kurve.
             If Not own.ToneRestoreMatters() Then own.ToneRestoreVersion = 0
             If Not reference.ToneRestoreMatters() Then reference.ToneRestoreVersion = 0
@@ -4125,6 +4204,7 @@ Namespace Services
                 .CameraProfileToneCurve = CameraProfileToneCurve,
                 .CameraProfileXmpDigest = CameraProfileXmpDigest,
                 .CameraProfileSourcePath = CameraProfileSourcePath,
+                .ProfileTableOrderVersion = ProfileTableOrderVersion,
                 .RawModelDenoise = RawModelDenoise,
                 .RawModelDenoiseStrength = RawModelDenoiseStrength,
                 .RawModelDenoiseMethod = RawModelDenoiseMethod,

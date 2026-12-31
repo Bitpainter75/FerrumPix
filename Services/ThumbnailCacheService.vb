@@ -752,7 +752,11 @@ Namespace Services
             If adj Is Nothing OrElse String.IsNullOrWhiteSpace(adj.CameraProfile) Then Return ""
             Dim stage = RawDecodeService.CameraProfileStageOf(ImageProcessor.LensChoiceFrom(adj), filePath)
             If stage Is Nothing OrElse stage.Digest.Length < 12 Then Return "_dcpmissing"
-            Return "_dcp" & stage.Digest.Substring(0, 12)
+            ' Eine fremde Entwicklung bekommt die aktuelle Fassung der Farbtabellen beim Lesen
+            ' (ImageAdjustments.ProfileTableOrderVersion), ohne dass sich ein Zeitstempel aendert.
+            Dim order = If(adj.EffectiveProfileTableOrder(), 0)
+            Return "_dcp" & stage.Digest.Substring(0, 12) &
+                   If(order > 0, "_pt" & order.ToString(Globalization.CultureInfo.InvariantCulture), "")
         End Function
 
         ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer ORF, die auf das Seitenverhaeltnis

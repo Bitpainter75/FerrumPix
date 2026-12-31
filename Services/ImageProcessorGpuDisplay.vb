@@ -580,7 +580,7 @@ Namespace Services
             add(DisplayFieldChain,
                 "Exposure,Brightness,Contrast,ContrastPivotVersion,Saturation,Vibrance,Highlights,ToneRuleVersion,HighlightsShapeVersion,HighlightsChromaVersion,ShadowsLevel,ShadowsGainVersion,Midtones,MidtonesVersion,Whites,WhitesShapeVersion,Blacks,BlacksShapeVersion,ExposureShapeVersion,ToneRestoreVersion," &
                 "Temperature,Tint,WhiteBalanceModel,WhiteBalanceAnchorX,WhiteBalanceAnchorY,WhiteBalanceCamera,WhiteBalanceBakedGains," &
-                "WhiteBalanceKelvin,WhiteBalanceKelvinTint," &
+                "WhiteBalanceKelvin,WhiteBalanceKelvinTint,ProfileTableOrderVersion," &
                 "CalibrationRedHue,CalibrationRedSaturation,CalibrationGreenHue,CalibrationGreenSaturation," &
                 "CalibrationBlueHue,CalibrationBlueSaturation,CalibrationShadowTint," &
                 "ChannelMixerRedRed,ChannelMixerRedGreen,ChannelMixerRedBlue,ChannelMixerRedConstant," &

@@ -221,6 +221,7 @@ Namespace Services
                 adj.Tint = CSng(r.Tint)
             End If
             adj.AdoptToneVersions(before)
+            adj.SettleProfileTableOrder(before.EffectiveProfileTableOrder(), Nothing)
         End Sub
 
         ''' <summary>Wie <see cref="AnalyzeAutoAdjustments(SKBitmap)"/>, aber bei einem Filmnegativ am

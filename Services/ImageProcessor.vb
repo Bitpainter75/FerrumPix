@@ -6809,6 +6809,7 @@ Namespace Services
             state.WhiteBalanceAnchorX = neutral.WhiteBalanceAnchorX : state.WhiteBalanceAnchorY = neutral.WhiteBalanceAnchorY
             state.WhiteBalanceCamera = neutral.WhiteBalanceCamera : state.WhiteBalanceBakedGains = neutral.WhiteBalanceBakedGains
             state.WhiteBalanceKelvin = neutral.WhiteBalanceKelvin : state.WhiteBalanceKelvinTint = neutral.WhiteBalanceKelvinTint
+            state.ProfileTableOrderVersion = neutral.ProfileTableOrderVersion
             state.CalibrationRedHue = neutral.CalibrationRedHue : state.CalibrationRedSaturation = neutral.CalibrationRedSaturation
             state.CalibrationGreenHue = neutral.CalibrationGreenHue : state.CalibrationGreenSaturation = neutral.CalibrationGreenSaturation
             state.CalibrationBlueHue = neutral.CalibrationBlueHue : state.CalibrationBlueSaturation = neutral.CalibrationBlueSaturation
@@ -6923,6 +6924,12 @@ Namespace Services
             End SyncLock
         End Sub
 
+        ''' <summary>Die Farbtabellen des Kameraprofils in der Punktkette (ImageProcessorProfileTables.vb).</summary>
+        Private Shared Function ProfileTableOrderKey(adj As ImageAdjustments) As String
+            If adj.ProfileTableOrderVersion < 1 OrElse Not adj.ProfileTableOrderMatters() Then Return "0"
+            Return $"{adj.ProfileTableOrderVersion}:{adj.CameraProfile}:{adj.CameraProfileDigest}:{adj.CameraProfileToneCurve}"
+        End Function
+
         Private Shared Function ComputeBaseKeyCore(adj As ImageAdjustments, includeMasks As Boolean) As String
             ' HasActiveSelection und ihre editierbare Display-Maske sind reine UI-Zustände. Seit
             ' Auswahlkorrekturen als persistente MaskedAdjustmentLayers gespeichert werden, wirken
@@ -6950,7 +6957,7 @@ Namespace Services
                 adj.Whites, adj.WhitesShapeVersion, adj.Blacks, adj.BlacksShapeVersion, adj.ExposureShapeVersion, adj.ToneRestoreVersion, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
                 adj.SharpnessAtOutputScale,
                 adj.WhiteBalanceModel, adj.WhiteBalanceAnchorX, adj.WhiteBalanceAnchorY, adj.WhiteBalanceCamera, adj.WhiteBalanceBakedGains,
-                adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint,
+                adj.WhiteBalanceKelvin, adj.WhiteBalanceKelvinTint, ProfileTableOrderKey(adj),
                 adj.SharpenMasking, adj.SharpenMethod, adj.SharpenNoiseThreshold, adj.SharpenNoiseThresholdModel, adj.SharpenDeconvolutionModel,
                 adj.TransparentEdgeModel,
                 adj.NoiseReduction, adj.NoiseReductionMethod, adj.NoiseReductionDetail, adj.Blur, adj.ColorNoiseReduction,

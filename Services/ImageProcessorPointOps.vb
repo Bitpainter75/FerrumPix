@@ -156,6 +156,12 @@ Namespace Services
             Public WhiteBalanceRampIn As Single()
             Public WhiteBalanceRampOut As Single()
             Public WhiteBalanceRampProPhoto As Boolean
+            ''' <summary>Die Farbtabellen des Kameraprofils nach dem Weissabgleich
+            ''' (ImageAdjustments.ProfileTableOrderVersion ab 1): je Farbe vor der Stufe der Abstand, der
+            ''' auf ihr Ergebnis kommt, als Wuerfel mit ProfileCubeSize Stufen je Achse (Rot laeuft am
+            ''' schnellsten, drei Werte; ImageProcessorProfileTables.vb). Nothing ohne.</summary>
+            Public ProfileCube As Single()
+            Public ProfileCubeSize As Integer
 
             ''' Farbmatrix (Temperatur/Toenung/Saettigung), 20 Eintraege wie bei Skia.
             ''' Die Offset-Spalte liegt hier bereits in 0..1 vor. Dynamik liegt NICHT mehr hier -
@@ -449,10 +455,13 @@ Namespace Services
             ' 1,34 statt 1,20 der Buntheit der Referenz, der Farbton 6 statt 3 Grad daneben. Linear
             ' und neu geeicht trifft auch jeder Regler fuer sich besser (BuildCalibrationMatrix).
             Dim kalibrierung = BuildCalibrationMatrix(adj)
+            Dim whiteOnly = chain.WhiteBalanceMatrix
+            Dim calibrationOnly As Single() = Nothing
             If kalibrierung IsNot Nothing Then
                 Dim cal = {kalibrierung(0), kalibrierung(1), kalibrierung(2),
                            kalibrierung(5), kalibrierung(6), kalibrierung(7),
                            kalibrierung(10), kalibrierung(11), kalibrierung(12)}
+                calibrationOnly = cal
                 Dim w = chain.WhiteBalanceMatrix
                 If w IsNot Nothing Then
                     ' Kalibrierung mal Weissabgleich: auf den Bildpunkt wirkt zuerst der Weissabgleich.
@@ -470,6 +479,7 @@ Namespace Services
             End If
             If chain.WhiteBalanceMatrix IsNot Nothing AndAlso WhiteBalanceOnRamp(adj) Then
                 BuildWhiteBalanceRamp(chain, adj)
+                AttachProfileCube(chain, adj, whiteOnly, calibrationOnly)
             End If
             If wantsColor Then
                 chain.ColorMatrix = BuildPointOpColorMatrix(adj)
@@ -1161,6 +1171,8 @@ Namespace Services
         ''' Neutralisieren keine Rolle. Ohne Rampe der Bildpunkt selbst.</summary>
         Public Shared Function WhiteBalanceSample(adj As ImageAdjustments, linear As Double()) As Double()
             If Not WhiteBalanceOnRamp(adj) Then Return linear
+            Dim withoutTables = ProfileWhiteBalanceSample(adj, linear)
+            If withoutTables IsNot Nothing Then Return withoutTables
             EnsureGammaTables()
             Dim knee = WhiteBalanceRampKnee(adj)
             Dim wide = RawDecodeService.WideToneStage
@@ -4910,8 +4922,10 @@ Namespace Services
             End If
             Dim wbm = chain.WhiteBalanceMatrix
             If wbm IsNot Nothing Then
+                Dim sr = rr, sg = gg, sb = bb
                 ApplyWhiteBalanceStage(rr, gg, bb, wbm, chain.WhiteBalanceRampIn, chain.WhiteBalanceRampOut,
                                        chain.WhiteBalanceRampProPhoto, toLinear, toGamma)
+                If chain.ProfileCube IsNot Nothing Then AddProfileCube(rr, gg, bb, sr, sg, sb, chain.ProfileCube, chain.ProfileCubeSize)
             End If
             Dim m = chain.ColorMatrix
             If m IsNot Nothing Then
@@ -5043,7 +5057,8 @@ Namespace Services
         Private NotInheritable Class PreMixerStages
             Private ReadOnly m, wbm, toLinear, toGamma, sr, sg, sb, toneBefore, toneZones, rawStageTone,
                              negR, negG, negB, localZones, localDetail, localColor, rawShadow, toneChroma,
-                             wbRampIn, wbRampOut, master, localHighlight, shadowGain, shadowGainWeight As Single()
+                             wbRampIn, wbRampOut, profileCube, master, localHighlight, shadowGain, shadowGainWeight As Single()
+            Private ReadOnly profileCubeSize As Integer
             Private ReadOnly negMono, curvesMelissa, rawInProPhoto, wbRampProPhoto, toneBeforeByExtremes As Boolean
             Private ReadOnly highlightChromaVersion As Integer
             Private ReadOnly localBase As LocalToneBase
@@ -5063,6 +5078,8 @@ Namespace Services
                 wbRampIn = chain.WhiteBalanceRampIn
                 wbRampOut = chain.WhiteBalanceRampOut
                 wbRampProPhoto = chain.WhiteBalanceRampProPhoto
+                profileCube = chain.ProfileCube
+                profileCubeSize = chain.ProfileCubeSize
                 toLinear = linearTable
                 toGamma = gammaTable
                 sr = chain.ScalarR
@@ -5166,7 +5183,9 @@ Namespace Services
                 ' --- 1b. Weissabgleich als Adaption, im LINEARLICHT, ab Modell 4 bei RAW auf der
                 ' Rampe vor der ACR3-Kurve (ApplyWhiteBalanceStage) ---
                 If wbm IsNot Nothing Then
+                    Dim beforeR = rr, beforeG = gg, beforeB = bb
                     ApplyWhiteBalanceStage(rr, gg, bb, wbm, wbRampIn, wbRampOut, wbRampProPhoto, toLinear, toGamma)
+                    If profileCube IsNot Nothing Then AddProfileCube(rr, gg, bb, beforeR, beforeG, beforeB, profileCube, profileCubeSize)
                 End If
 
                 ' --- 2. Farbmatrix. Skia klemmt danach auf [0,1] (gemessen) - hier ebenso. ---

@@ -338,6 +338,9 @@ Namespace Services
             If Not result.ToneRestoreMatters() Then result.ToneRestoreVersion = 0
             If Not result.MixerMatters() Then result.MixerVersion = 0
             If Not result.TransparentEdgeMatters() Then result.TransparentEdgeModel = 0
+            ' Die Fassung der Farbtabellen des Kameraprofils kommt mit, wenn Weissabgleich und Profil
+            ' beide gewaehlt sind (ImageAdjustments.ProfileTableOrderVersion).
+            If result.ProfileTableOrderMatters() Then result.ProfileTableOrderVersion = recipe.ProfileTableOrderVersion
             Return result
         End Function
 
@@ -413,6 +416,8 @@ Namespace Services
             Dim edgeChosen = False
             Dim edgeMatteredBefore = target.TransparentEdgeMatters()
             Dim edgeModelBefore = target.TransparentEdgeModel
+            Dim whiteBalanceChosen = False
+            Dim tableOrderBefore = target.EffectiveProfileTableOrder()
             For Each entry In _all
                 If Not chosen.Contains(entry.Key) Then Continue For
                 If entry.IsFrame Then
@@ -434,6 +439,7 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.Whites) Then whitesChosen = True
                     If field = NameOf(ImageAdjustments.Blacks) Then blacksChosen = True
                     If field = NameOf(ImageAdjustments.Exposure) Then exposureChosen = True
+                    If field = NameOf(ImageAdjustments.WhiteBalanceKelvin) Then whiteBalanceChosen = True
                 Next
             Next
             ' Die Tonfassung (ImageAdjustments.ToneRuleVersion) steht nur dort, wo sie wirkt. Wirkt sie
@@ -569,6 +575,9 @@ Namespace Services
             Else
                 target.TransparentEdgeModel = edgeModelBefore
             End If
+            ' Die Fassung der Farbtabellen des Kameraprofils ebenso, mit dem Weissabgleich
+            ' (ImageAdjustments.ProfileTableOrderVersion). Das Profil selbst kommt danach.
+            target.SettleProfileTableOrder(tableOrderBefore, If(whiteBalanceChosen, source, Nothing))
         End Sub
 
         ''' <summary>Welche Eintraege in <paramref name="recipe"/> vom Neutralwert abweichen: die

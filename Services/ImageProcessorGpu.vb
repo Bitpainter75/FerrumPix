@@ -1948,6 +1948,10 @@ half4 main(float2 p) {
             u("useCube") = If(chain.CubeTable IsNot Nothing, 1.0F, 0.0F)
             u("cubeSize") = CSng(Math.Max(1, chain.CubeSize))
             u("cubeStrength") = chain.CubeStrength
+            ' Der Wuerfel der Profiltabellen liegt im selben Bild unter der Cube-LUT (BuildCubeImage).
+            u("useProfileCube") = If(chain.WhiteBalanceMatrix IsNot Nothing AndAlso chain.ProfileCube IsNot Nothing, 1.0F, 0.0F)
+            u("profileCubeSize") = CSng(Math.Max(2, chain.ProfileCubeSize))
+            u("profileCubeTop") = CSng(If(chain.CubeTable Is Nothing, 0, chain.CubeSize))
             u("vibMode") = If(chain.VibranceExponential, 1.0F, If(chain.VibranceByHue IsNot Nothing, 2.0F, If(chain.Vibrance <> 0.0F, 3.0F, 0.0F)))
             u("vibrance") = chain.Vibrance
             u("shadowTint") = chain.ShadowTint
@@ -2062,33 +2066,39 @@ half4 main(float2 p) {
         End Sub
 
         ''' <summary>Die Cube-LUT als Bild size*size x size in halber Gleitkomma, je Wert zwei Kanaele:
-        ''' <paramref name="part"/> 0 Rot und Gruen, 1 Blau. Ohne LUT ein Bildpunkt.</summary>
+        ''' <paramref name="part"/> 0 Rot und Gruen, 1 Blau. Ohne LUT ein Bildpunkt. Darunter der
+        ''' Wuerfel der Profiltabellen (PointOpChain.ProfileCube), wenn die Kette einen hat.</summary>
         Private Shared Function BuildCubeImage(chain As PointOpChain, part As Integer) As SKImage
             Dim size = If(chain.CubeTable Is Nothing, 0, chain.CubeSize)
-            Dim w = Math.Max(1, size * size), h = Math.Max(1, size)
+            Dim profileSize = If(chain.ProfileCube Is Nothing, 0, chain.ProfileCubeSize)
+            Dim w = Math.Max(1, Math.Max(size * size, profileSize * profileSize)), h = Math.Max(1, size + profileSize)
             Dim data(w * h * 4 - 1) As Short
-            If size > 0 Then
-                Dim table = chain.CubeTable
-                For b = 0 To size - 1
-                    For g = 0 To size - 1
-                        For r = 0 To size - 1
-                            Dim src = (b * size * size + g * size + r) * 3
-                            Dim o = (g * w + r + b * size) * 4
-                            For c = 0 To If(part = 0, 1, 0)
-                                Dim v = table(src + If(part = 0, c, 2))
-                                Dim hi = CType(v, Half)
-                                data(o + c * 2) = BitConverter.HalfToInt16Bits(hi)
-                                data(o + c * 2 + 1) = BitConverter.HalfToInt16Bits(CType(v - CSng(hi), Half))
-                            Next
-                        Next
-                    Next
-                Next
-            End If
+            If size > 0 Then PutCube(data, w, 0, chain.CubeTable, size, part)
+            If profileSize > 0 Then PutCube(data, w, size, chain.ProfileCube, profileSize, part)
             Using bitmap = New SKBitmap(New SKImageInfo(w, h, SKColorType.RgbaF16, SKAlphaType.Premul))
                 Marshal.Copy(data, 0, bitmap.GetPixels(), data.Length)
                 Return SKImage.FromBitmap(bitmap)
             End Using
         End Function
+
+        ''' <summary>Schreibt einen Wuerfel ab der Zeile <paramref name="top"/> in das Bild von
+        ''' <see cref="BuildCubeImage"/>.</summary>
+        Private Shared Sub PutCube(data As Short(), w As Integer, top As Integer, table As Single(), size As Integer, part As Integer)
+            For b = 0 To size - 1
+                For g = 0 To size - 1
+                    For r = 0 To size - 1
+                        Dim src = (b * size * size + g * size + r) * 3
+                        Dim o = ((top + g) * w + r + b * size) * 4
+                        For c = 0 To If(part = 0, 1, 0)
+                            Dim v = table(src + If(part = 0, c, 2))
+                            Dim hi = CType(v, Half)
+                            data(o + c * 2) = BitConverter.HalfToInt16Bits(hi)
+                            data(o + c * 2 + 1) = BitConverter.HalfToInt16Bits(CType(v - CSng(hi), Half))
+                        Next
+                    Next
+                Next
+            Next
+        End Sub
 
         ''' <summary>Setzt drei Zeilen einer Matrix als float3 (name0, name1, name2) und den
         ''' Versatz (nameOff), Einheitsmatrix ohne Matrix. <paramref name="stride"/> ist die Breite
@@ -2271,6 +2281,7 @@ uniform float useGrade; uniform float gradeAfterPreset;
 uniform float gradeY[20]; uniform float gradeCb[20]; uniform float gradeCr[20];
 uniform shader cubeA; uniform shader cubeB;
 uniform float useCube; uniform float cubeSize; uniform float cubeStrength;
+uniform float useProfileCube; uniform float profileCubeSize; uniform float profileCubeTop;
 uniform float pointCount;
 uniform float3 toPro0; uniform float3 toPro1; uniform float3 toPro2;
 uniform float3 fromPro0; uniform float3 fromPro1; uniform float3 fromPro2;
@@ -2815,6 +2826,26 @@ float3 curvesMelissa(float3 c) {
     return float3(tab(1.0, clamp(nn.r, 0.0, 1.0)), tab(1.0, clamp(nn.g, 0.0, 1.0)), tab(1.0, clamp(nn.b, 0.0, 1.0)));
 }
 
+// AddProfileCube: der Abstand der Profiltabellen nach dem Weissabgleich, trilinear, gelesen an der
+// Farbe vor der Stufe. Liegt im Bild der Cube-LUT ab der Zeile profileCubeTop.
+float3 profileAt(float r, float g, float b) {
+    float2 q = float2(r + b * profileCubeSize + 0.5, profileCubeTop + g + 0.5);
+    half4 ta = cubeA.eval(q);
+    half4 tb = cubeB.eval(q);
+    return float3(float(ta.r) + float(ta.g), float(ta.b) + float(ta.a), float(tb.r) + float(tb.g));
+}
+float3 profileCube(float3 c) {
+    float3 p = clamp(c, 0.0, 1.0) * (profileCubeSize - 1.0);
+    float3 lo = min(floor(p), float3(profileCubeSize - 2.0));
+    float3 f = p - lo;
+    float3 hi = lo + float3(1.0);
+    float3 l0 = mix(mix(profileAt(lo.r, lo.g, lo.b), profileAt(hi.r, lo.g, lo.b), f.r),
+                    mix(profileAt(lo.r, hi.g, lo.b), profileAt(hi.r, hi.g, lo.b), f.r), f.g);
+    float3 l1 = mix(mix(profileAt(lo.r, lo.g, hi.b), profileAt(hi.r, lo.g, hi.b), f.r),
+                    mix(profileAt(lo.r, hi.g, hi.b), profileAt(hi.r, hi.g, hi.b), f.r), f.g);
+    return mix(l0, l1, f.b);
+}
+
 // Die Stufen 0 bis 2 (PreMixerStages.ApplyBeforeTone): Vorgriff, Filmnegativ, Weissabgleich, Farbmatrix.
 float3 preTone(float3 c) {
     float rr = c.r; float gg = c.g; float bb = c.b;
@@ -2845,7 +2876,12 @@ float3 preTone(float3 c) {
     if (useWb > 0.5) {
         float3 lin = float3(tab(0.0, rr), tab(0.0, gg), tab(0.0, bb));
         float3 ad = wbRamp > 0.5 ? whiteBalanceOnRamp(lin) : float3(dot(wb0, lin), dot(wb1, lin), dot(wb2, lin));
+        float3 before = float3(rr, gg, bb);
         rr = tab(1.0, clamp(ad.r, 0.0, 1.0)); gg = tab(1.0, clamp(ad.g, 0.0, 1.0)); bb = tab(1.0, clamp(ad.b, 0.0, 1.0));
+        if (useProfileCube > 0.5) {
+            float3 shifted = clamp(float3(rr, gg, bb) + profileCube(before), 0.0, 1.0);
+            rr = shifted.r; gg = shifted.g; bb = shifted.b;
+        }
     }
     if (useCm > 0.5) {
         float3 v = float3(rr, gg, bb);

@@ -380,7 +380,7 @@ Namespace Services
 
         ''' <summary>Anteil der waermeren Matrix: linear in mired zwischen den beiden Lichtarten,
         ''' ausserhalb geklemmt (DNG SDK, FindXYZtoCamera).</summary>
-        Private Shared Function MixWeight(entry As Entry, x As Double, y As Double) As Double
+        Friend Shared Function MixWeight(entry As Entry, x As Double, y As Double) As Double
             If entry.Matrix2 Is Nothing Then Return 1.0
             Dim kelvin = RobertsonKelvin(x, y)
             If Double.IsNaN(kelvin) Then Return 0.0

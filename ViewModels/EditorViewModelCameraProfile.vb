@@ -141,6 +141,9 @@ Namespace ViewModels
             _cameraProfileDigest = If(adj.CameraProfileDigest, "")
             _cameraProfileToneCurve = adj.CameraProfileToneCurve
             _cameraProfileXmpDigest = If(adj.CameraProfileXmpDigest, "")
+            ' Wirkt die Fassung seiner Tabellen im Rezept, gilt dessen; sonst bleibt die der Sitzung.
+            Dim tableOrder = adj.EffectiveProfileTableOrder()
+            If tableOrder.HasValue Then _profileTableOrderVersion = tableOrder.Value
             RefreshCameraProfileOptions()
         End Sub
 

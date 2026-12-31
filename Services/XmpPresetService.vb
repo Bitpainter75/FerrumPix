@@ -1277,6 +1277,16 @@ Namespace Services
                     adj.BindCameraProfileName(imagePath)
                 End If
             End If
+            ' Die Fassung der Farbtabellen des Profils (ImageAdjustments.ProfileTableOrderVersion):
+            ' bringt das Preset Weissabgleich oder Profil mit, ist das neu und rechnet in der
+            ' aktuellen; sonst bleibt die des Ausgangslooks. Ein mitgeschriebenes
+            ' fpx:ProfileTableOrderVersion zaehlt nicht.
+            If ImageAdjustments.SetsProfileTableOrder(adj, lookBefore) Then
+                adj.ProfileTableOrderVersion = ImageAdjustments.CurrentProfileTableOrderVersion
+            Else
+                adj.ProfileTableOrderVersion = lookBefore.ProfileTableOrderVersion
+            End If
+            If Not adj.ProfileTableOrderMatters() Then adj.ProfileTableOrderVersion = 0
 
             Return adj
         End Function

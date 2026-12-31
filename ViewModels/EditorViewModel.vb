@@ -323,6 +323,10 @@ Namespace ViewModels
         ''' Fassung der Raender zur Transparenz der Sitzung (ImageAdjustments.TransparentEdgeModel), nach
         ''' derselben Regel; ins Rezept nur mit einem Regler, an dem sie haengt.
         Private _transparentEdgeModel As Integer = ImageAdjustments.CurrentTransparentEdgeModel
+        ''' Fassung der Farbtabellen des Kameraprofils der Sitzung
+        ''' (ImageAdjustments.ProfileTableOrderVersion), nach derselben Regel; ins Rezept nur mit Profil
+        ''' und eigenem Weissabgleich. Sie gehoert dem Bild, auch wenn die Regler ein Objekt bedienen.
+        Private _profileTableOrderVersion As Integer = ImageAdjustments.CurrentProfileTableOrderVersion
         Private _addNoise As Double = 0
         Private _structure As Double = 0
         Private _glow As Double = 0
@@ -2600,7 +2604,7 @@ Namespace ViewModels
                 LutStrength = 100
                 ClearAutoAdjustState()
                 ClearPresetImportedLayers()
-                ApplyLookAdjustments(look)
+                ApplyLookAdjustments(look, keepProfileTableOrder:=keepToneVersions)
                 _filterPreset = id
                 _filterStrength = normalizedStrength
             Finally
@@ -7679,7 +7683,16 @@ Namespace ViewModels
                         .CameraProfileDigest = _cameraProfileDigest, .CameraProfileSourcePath = RenderSourcePath})
                     ' Ab Modell 4 wirkt der Weissabgleich bei RAW vor der Grundtonkurve: die Stelle
                     ' dorthin zurueckrechnen, wo er sie vorfindet (ImageProcessor.WhiteBalanceSample).
-                    Dim sample = ImageProcessor.WhiteBalanceSample(GetCurrentAdjustments(forPreview:=True),
+                    ' Mit Kameraprofil in der Fassung, die der Weissabgleich gleich bekommt
+                    ' (ImageAdjustments.ProfileTableOrderVersion): dort an dem Bild, das gemessen wurde.
+                    Dim sampleRecipe = GetCurrentAdjustments(forPreview:=True)
+                    If _cameraProfile.Length > 0 AndAlso _profileTableOrderVersion >= 1 AndAlso Not IsObjectAdjustModeActive() AndAlso
+                       Not IsSelectionAdjustModeActive() Then
+                        sampleRecipe = probe
+                        sampleRecipe.ProfileTableOrderVersion = _profileTableOrderVersion
+                        sampleRecipe.WhiteBalanceModel = _whiteBalanceModel
+                    End If
+                    Dim sample = ImageProcessor.WhiteBalanceSample(sampleRecipe,
                         New Double() {SrgbToLinear(r), SrgbToLinear(g), SrgbToLinear(b)})
                     Dim neutral = WhiteBalanceAdaptation.NeutralizeSample(anchor, sample, camera)
                     Dim kelvin = WhiteBalanceAdaptation.KelvinOf(neutral)
@@ -28091,6 +28104,7 @@ Namespace ViewModels
                     End If
                 Next
                 adj.CopyPixelAdjustmentsFrom(_imagePixelAdjustments)
+                SettleImageTableOrder(adj)
                 ' Nur die Anzeige: die Anpassung unter dem Zeiger (EditorViewModelPresetPreview.vb).
                 If forPreview Then ApplyPresetHoverTo(adj)
                 Return adj
@@ -28106,12 +28120,20 @@ Namespace ViewModels
                     If layer IsNot Nothing Then layer.Adjustments = WithForeignFieldsOf(localValues.Clone(), layer.Adjustments)
                 Next
                 adj.CopyPixelAdjustmentsFrom(_selectionImagePixelAdjustments)
+                SettleImageTableOrder(adj)
             End If
             ' Nur die Anzeige: die Anpassung unter dem Zeiger (EditorViewModelPresetPreview.vb).
             ' Der kanonische Stand (Speichern, Rueckgaengig) kommt hier nie vorbei.
             If forPreview Then ApplyPresetHoverTo(adj)
             Return adj
         End Function
+
+        ''' <summary>Die Fassung der Farbtabellen des Kameraprofils, nachdem ein aus den Reglern gebautes
+        ''' Rezept den Weissabgleich des Bildes zurueckbekam: sie haengt an ihm, nicht an dem des Objekts
+        ''' oder der Ebene.</summary>
+        Private Sub SettleImageTableOrder(adj As ImageAdjustments)
+            adj.ProfileTableOrderVersion = If(adj.ProfileTableOrderMatters(), _profileTableOrderVersion, 0)
+        End Sub
 
         ''' <summary>Die Werte, die die Regler fuer ein Objekt oder eine Ebene liefern, mit den
         ''' Feldern einer neueren Fassung, die deren bisherige Werte trugen.
@@ -28400,6 +28422,9 @@ Namespace ViewModels
             ' Bedienen die Regler ein Objekt, haengt sie an weiteren (ImageAdjustments.ObjectFrameMatters).
             adj.TransparentEdgeModel = If(adj.TransparentEdgeMatters() OrElse (IsObjectAdjustModeActive() AndAlso adj.ObjectFrameMatters()),
                                           _transparentEdgeModel, 0)
+            ' Ebenso die Fassung der Farbtabellen des Kameraprofils. Bedienen die Regler ein Objekt oder
+            ' eine Ebene, setzt der Aufrufer die Werte des Bildes ein (SettleImageTableOrder).
+            adj.ProfileTableOrderVersion = If(adj.ProfileTableOrderMatters(), _profileTableOrderVersion, 0)
 
             ' Editor-Arbeitsmodus: Objekt-Layer werden als UI-Overlays gezeichnet und bleiben aus dem
             ' teuren Pixel-Preview-Render heraus. Pinsel/Radierer bleiben vorerst in der Pixelpipeline,
@@ -30757,6 +30782,7 @@ Namespace ViewModels
             _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
             _mixerVersion = ImageAdjustments.CurrentMixerVersion
             _transparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
+            _profileTableOrderVersion = ImageAdjustments.CurrentProfileTableOrderVersion
             _addNoise = 0
             _structure = 0
             _glow = 0
@@ -37011,6 +37037,14 @@ Namespace ViewModels
             Else
                 result.TransparentEdgeModel = ImageAdjustments.TransparentEdgeModelOnOpen(before)
             End If
+            ' Die Fassung der Farbtabellen des Kameraprofils nach derselben Regel.
+            If Not result.ProfileTableOrderMatters() Then
+                result.ProfileTableOrderVersion = 0
+            ElseIf after.ProfileTableOrderMatters() AndAlso k > 0.005 Then
+                result.ProfileTableOrderVersion = after.ProfileTableOrderVersion
+            Else
+                result.ProfileTableOrderVersion = ImageAdjustments.ProfileTableOrderVersionOnOpen(before)
+            End If
             Return result
         End Function
 
@@ -37191,7 +37225,9 @@ Namespace ViewModels
         ''' Schreibt die Look-Felder eines ImageAdjustments in die Regler des Editors - über die
         ''' öffentlichen Eigenschaften, damit Vorschau und Bindings genauso benachrichtigt werden wie bei
         ''' Handbedienung. Geometrie, Beschnitt, Objekte und Auswahl fasst es NICHT an.
-        Private Sub ApplyLookAdjustments(look As ImageAdjustments)
+        ''' <paramref name="keepProfileTableOrder"/>: die Fassung der Farbtabellen des Kameraprofils bleibt
+        ''' die der Sitzung; ein eingebauter Look nennt kein Profil und kann sie nicht mitbringen.
+        Private Sub ApplyLookAdjustments(look As ImageAdjustments, Optional keepProfileTableOrder As Boolean = False)
             ' Setzt der Look Belichtung oder Lichter, gilt seine Tonfassung (wirkt sie in ihm nicht,
             ' die aktuelle): ein Look ist eine neue Einstellung. Vor den Reglern, die sofort rendern.
             If look.Exposure <> 0 OrElse look.Highlights <> 0 Then _toneRuleVersion = ImageAdjustments.ToneRuleVersionOnOpen(look)
@@ -37220,6 +37256,10 @@ Namespace ViewModels
             If look.MixerMatters() Then _mixerVersion = ImageAdjustments.MixerVersionOnOpen(look)
             ' Ebenso die Fassung der Raender zur Transparenz.
             If look.TransparentEdgeMatters() Then _transparentEdgeModel = ImageAdjustments.TransparentEdgeModelOnOpen(look)
+            ' Ebenso die Fassung der Farbtabellen des Kameraprofils, wenn der Look den Weissabgleich setzt.
+            If Not keepProfileTableOrder AndAlso Not CaptureWhiteBalanceService.IsWhiteBalanceUntouched(look) Then
+                _profileTableOrderVersion = ImageAdjustments.ProfileTableOrderVersionOnOpen(look)
+            End If
             Exposure = look.Exposure
             Brightness = look.Brightness
             Contrast = look.Contrast

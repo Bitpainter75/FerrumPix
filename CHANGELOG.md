@@ -56,6 +56,10 @@
   edit of such a picture becomes a new photo on Immich and the original stays. This covers PQ, HLG and the gain map that
   phones store in their photos. *Save as* no longer overwrites an existing JPEG XL with HDR.
 
+- **Truer colors with a camera profile and your own white balance.** If you choose a camera profile for a RAW file and
+  change temperature or tint, the color tables of the profile now follow the white you set. Warm colors no longer keep a
+  yellow or orange tint when you cool a picture down. Edits you already saved stay as they are.
+
 ### Fixes
 
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show

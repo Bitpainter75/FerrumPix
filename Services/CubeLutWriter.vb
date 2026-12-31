@@ -87,6 +87,16 @@ Namespace Services
                 recipe.ExposureInSource = current.Exposure
                 ' Ebenso der Drehpunkt des Kontrasts dieses Bildes (ImageAdjustments.ContrastPivotInSource).
                 recipe.ContrastPivotInSource = current.ContrastPivotInSource
+                ' Mit dem Weissabgleich die Farbtabellen des Kameraprofils, wenn sie in der Kette rechnen
+                ' (ImageAdjustments.ProfileTableOrderVersion): sonst wiche die LUT vom Editor ab.
+                If If(current.EffectiveProfileTableOrder(), 0) >= 1 AndAlso Not CaptureWhiteBalanceService.IsWhiteBalanceUntouched(recipe) Then
+                    recipe.CameraProfile = current.CameraProfile
+                    recipe.CameraProfileName = current.CameraProfileName
+                    recipe.CameraProfileDigest = current.CameraProfileDigest
+                    recipe.CameraProfileToneCurve = current.CameraProfileToneCurve
+                    recipe.CameraProfileSourcePath = current.CameraProfileSourcePath
+                    recipe.ProfileTableOrderVersion = current.ProfileTableOrderVersion
+                End If
             End If
             Return recipe
         End Function

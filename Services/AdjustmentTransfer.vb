@@ -220,7 +220,9 @@ Namespace Services
                 End If
             End If
             If chosen Is Nothing Then
+                Dim tableOrderBefore = target.EffectiveProfileTableOrder()
                 target.CopyPixelAdjustmentsFrom(own)
+                target.SettleProfileTableOrder(tableOrderBefore, look)
             Else
                 AdjustmentEntries.Apply(target, own, chosen)
             End If
@@ -237,8 +239,10 @@ Namespace Services
                                        Optional developsRaw As Boolean = True) As AdjustmentTransferOutcome
             Dim outcome As New AdjustmentTransferOutcome()
             If target Is Nothing OrElse look Is Nothing Then Return outcome
+            Dim tableOrderBefore = target.EffectiveProfileTableOrder()
             If look.StartValueFields Is Nothing Then
                 target.MergeNonDefaultPixelAdjustmentsFrom(look)
+                target.SettleProfileTableOrder(tableOrderBefore, look)
                 Return outcome
             End If
             Dim own = look.Clone()
@@ -265,6 +269,7 @@ Namespace Services
                 target.Temperature = own.Temperature
                 target.Tint = own.Tint
             End If
+            target.SettleProfileTableOrder(tableOrderBefore, look)
             Return outcome
         End Function
 

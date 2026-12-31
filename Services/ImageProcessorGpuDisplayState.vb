@@ -28,7 +28,7 @@ Namespace Services
             Public Sub New(chain As PointOpChain, referenceEdge As Double)
                 Dim joint = chain.RawStageJointTables
                 _tables = New Single()() {chain.RawStageTone, joint?.Low, joint?.Gain, joint?.Tone, chain.NegR, chain.NegG, chain.NegB,
-                           chain.WhiteBalanceMatrix, chain.WhiteBalanceRampIn, chain.WhiteBalanceRampOut,
+                           chain.WhiteBalanceMatrix, chain.WhiteBalanceRampIn, chain.WhiteBalanceRampOut, chain.ProfileCube,
                            chain.ColorMatrix, chain.ToneBefore, chain.RawStageShadowSaturation}
                 Dim flag = Function(value As Boolean) If(value, 1.0, 0.0)
                 _values = New Double() {referenceEdge, flag(chain.RawStageInProPhoto),

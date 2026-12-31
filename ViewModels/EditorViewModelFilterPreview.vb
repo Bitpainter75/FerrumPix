@@ -520,6 +520,7 @@ Namespace ViewModels
                 adj.Temperature = look.Temperature
                 adj.Tint = look.Tint
             End If
+            adj.SettleProfileTableOrder(Nothing, Nothing)
             adj.FilterPreset = id
             adj.FilterStrength = CSng(lookStrength)
             Return adj
