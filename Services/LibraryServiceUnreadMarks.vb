@@ -81,7 +81,9 @@ Namespace Services
             If favorite Then values.Add(("IsFavorite", 1))
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
-                Using cmd = conn.CreateCommand()
+                Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
+                    If MovedPaths.HasLeft(filePath) Then Return
+                    cmd.Transaction = tx
                     cmd.CommandText =
                         "INSERT INTO ImageMeta(FilePath," & String.Join(",", values.Select(Function(v) v.Column)) & ") VALUES($p," &
                         String.Join(",", values.Select(Function(v, i) "$v" & i.ToString(CultureInfo.InvariantCulture))) & ") " &
@@ -97,6 +99,7 @@ Namespace Services
                     cmd.Parameters.AddWithValue("$la", stored.LabelAt)
                     cmd.Parameters.AddWithValue("$pa", stored.PickAt)
                     If cmd.ExecuteNonQuery() = 0 Then Return
+                    tx.Commit()
                 End Using
             End Using
             Dim change As New CatalogAttributeChange({filePath})

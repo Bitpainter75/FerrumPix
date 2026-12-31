@@ -869,7 +869,9 @@ Namespace Services
             Using CatalogFileBatch.Reserve(filePath)
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
-                    Using cmd = conn.CreateCommand()
+                    Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
+                        If (onlyIfUnrated OrElse imported) AndAlso MovedPaths.HasLeft(filePath) Then Return False
+                        cmd.Transaction = tx
                         cmd.CommandText = If(localChange,
                             "INSERT INTO ImageMeta(FilePath,Rating,RatingChangedAt) VALUES($p,$r,$at) " &
                             "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r," &
@@ -881,6 +883,7 @@ Namespace Services
                         cmd.Parameters.AddWithValue("$r", rating)
                         If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                         changed = cmd.ExecuteNonQuery()
+                        tx.Commit()
                     End Using
                 End Using
                 If onlyIfUnrated AndAlso changed = 0 Then Return False
@@ -1013,6 +1016,7 @@ Namespace Services
                             Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                             Dim cParam = cmd.Parameters.Add("$c", SqliteType.Text)
                             For Each path In list
+                                If (onlyIfEmpty OrElse imported) AndAlso MovedPaths.HasLeft(path) Then Continue For
                                 pParam.Value = PathKey(path)
                                 cParam.Value = value
                                 If cmd.ExecuteNonQuery() > 0 Then written.Add(path)
@@ -1085,6 +1089,7 @@ Namespace Services
                             Dim sParam = cmd.Parameters.Add("$s", SqliteType.Integer)
                             sParam.Value = value
                             For Each path In list
+                                If (onlyIfEmpty OrElse imported) AndAlso MovedPaths.HasLeft(path) Then Continue For
                                 pParam.Value = PathKey(path)
                                 If cmd.ExecuteNonQuery() > 0 Then written.Add(path)
                             Next
@@ -1920,13 +1925,16 @@ Namespace Services
 
                     Using conn = New SqliteConnection(_connectionString)
                         conn.Open()
-                        Using cmd = conn.CreateCommand()
+                        Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
+                            If MovedPaths.HasLeft(filePath) Then Return Nothing
+                            cmd.Transaction = tx
                             cmd.CommandText =
                                 "INSERT INTO ImageMeta(FilePath,Tags) VALUES($p,$t) " &
                                 "ON CONFLICT(FilePath) DO UPDATE SET Tags=$t"
                             cmd.Parameters.AddWithValue("$p", PathKey(filePath))
                             cmd.Parameters.AddWithValue("$t", String.Join(",", merged))
                             cmd.ExecuteNonQuery()
+                            tx.Commit()
                         End Using
                     End Using
                     Return merged
@@ -1975,7 +1983,9 @@ Namespace Services
                     Dim newPick = NormalizePickState(pick)
                     Using conn = New SqliteConnection(_connectionString)
                         conn.Open()
-                        Using cmd = conn.CreateCommand()
+                        Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
+                            If MovedPaths.HasLeft(filePath) Then Return Nothing
+                            cmd.Transaction = tx
                             cmd.CommandText =
                                 "INSERT INTO ImageMeta(FilePath,Rating,IsFavorite,ColorLabel,Tags,PickState,RatingChangedAt,ColorLabelChangedAt,PickStateChangedAt) " &
                                 "VALUES($p,$r,$f,$c,$t,$s,$ra,$la,$pa) " &
@@ -1995,6 +2005,7 @@ Namespace Services
                             cmd.Parameters.AddWithValue("$la", If(newLabel.Length > 0, CObj(changedAt), DBNull.Value))
                             cmd.Parameters.AddWithValue("$pa", If(newPick <> 0, CObj(changedAt), DBNull.Value))
                             cmd.ExecuteNonQuery()
+                            tx.Commit()
                         End Using
                     End Using
                     Return data
@@ -2315,9 +2326,13 @@ Namespace Services
             Catch
             End Try
 
+            Dim scannedSidecarModifiedAt = SidecarStamp(filePath)
+
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
-                Using cmd = conn.CreateCommand()
+                Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
+                    If MovedPaths.HasLeft(filePath) Then Return
+                    cmd.Transaction = tx
                     cmd.CommandText =
                         "INSERT INTO ImageMeta(FilePath,DateTaken,DateModifiedExif,Camera,Lens,Aperture,FocalLengthMm,Iso,ShutterSpeed,GpsLatitude,GpsLongitude,ImageWidth,ImageHeight,FileCreatedAt,HasExifMetadata,HasIptcMetadata,HasXmpMetadata,ScannedSourceModifiedAt,ScannedSidecarModifiedAt,ExifSummary,IptcSummary,XmpSummary,IccSummary,SummaryFormat,HasIccProfile,City,Country,CountryCode,CaptureMode,Title,Headline,Description,Creator,Credit,Copyright,DateTakenOffset,MotionKind,MotionId) " &
                         "VALUES($p,$dateTaken,$dateModifiedExif,$camera,$lens,$aperture,$focalLength,$iso,$shutterSpeed,$gpsLat,$gpsLon,$width,$height,$fileCreatedAt,$hasExifMetadata,$hasIptcMetadata,$hasXmpMetadata,$scannedSourceModifiedAt,$scannedSidecarModifiedAt,$exifSummary,$iptcSummary,$xmpSummary,$iccSummary,$summaryFormat,$hasIccProfile,$city,$country,$countryCode,$captureMode,$title,$headline,$description,$creator,$credit,$copyright,$dateTakenOffset,$motionKind,$motionId) " &
@@ -2368,7 +2383,7 @@ Namespace Services
                     cmd.Parameters.AddWithValue("$width", NullableToDbValue(exif.ImageWidth))
                     cmd.Parameters.AddWithValue("$height", NullableToDbValue(exif.ImageHeight))
                     cmd.Parameters.AddWithValue("$fileCreatedAt", fileCreatedAt)
-                    cmd.Parameters.AddWithValue("$scannedSidecarModifiedAt", SidecarStamp(filePath))
+                    cmd.Parameters.AddWithValue("$scannedSidecarModifiedAt", scannedSidecarModifiedAt)
                     cmd.Parameters.AddWithValue("$hasExifMetadata", If(summary.HasExifMetadata, 1, 0))
                     cmd.Parameters.AddWithValue("$hasIptcMetadata", If(summary.HasIptcMetadata, 1, 0))
                     cmd.Parameters.AddWithValue("$hasXmpMetadata", If(summary.HasXmpMetadata, 1, 0))
@@ -2380,6 +2395,7 @@ Namespace Services
                     cmd.Parameters.AddWithValue("$summaryFormat", If(summary.SummaryFormat, ""))
                     cmd.Parameters.AddWithValue("$hasIccProfile", If(summary.HasIccProfile, 1, 0))
                     cmd.ExecuteNonQuery()
+                    tx.Commit()
                 End Using
             End Using
         End Sub
@@ -2651,6 +2667,7 @@ Namespace Services
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using tx = conn.BeginTransaction()
+                        MovedPaths.NoteLeaving(oldPath, newPath)
                         moved += MoveRows(conn, tx, source, target)
                         ' Der Vermerk des Abgleichs mit den XMP-Beistelldateien zieht mit
                         ' (LibraryServiceXmpMarks.vb); er zaehlt nicht zu den Katalogzeilen.
@@ -2774,6 +2791,7 @@ Namespace Services
                     For Each move In moves
                         Dim source = PathKey(move.OldPath), target = PathKey(move.NewPath)
                         If String.Equals(source, target, StringComparison.Ordinal) Then Continue For
+                        MovedPaths.NoteLeaving(move.OldPath, move.NewPath)
                         If skipIfTargetHasRows AndAlso HasRows(conn, tx, target) Then Continue For
                         If HasRows(conn, tx, source) Then MoveRows(conn, tx, source, target)
                         MoveXmpMarkSync(conn, tx, source, target, move.IsFolder)

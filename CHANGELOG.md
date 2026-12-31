@@ -180,6 +180,9 @@
 - **Marks set right after moving a picture stay with it.** Stars, labels, picks, favorites and keywords could end up at
   the old place and were missing on the picture.
 
+- **Moving pictures while a folder is still being read leaves nothing behind.** A moved picture could stay in the catalog
+  at its old place as well, although no file was there any more.
+
 - **A title that could not be saved for a RAW or PSD file leaves no trace.** If the file with your edits could not be
   written, the new title or description was already in the XMP sidecar file. Now that file gets its old content back.
 

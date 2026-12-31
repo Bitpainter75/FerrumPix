@@ -348,7 +348,9 @@ Namespace Services
                         If taken.Rating.HasValue Then sets.Add("Rating=$r")
                         If taken.ColorLabel IsNot Nothing Then sets.Add("ColorLabel=$c")
                         If taken.PickState.HasValue Then sets.Add("PickState=$s")
-                        Using cmd = conn.CreateCommand()
+                        Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
+                            If MovedPaths.HasLeft(filePath) Then Return New XmpMarksTaken()
+                            cmd.Transaction = tx
                             cmd.CommandText =
                                 "INSERT INTO ImageMeta(FilePath" & If(taken.Rating.HasValue, ",Rating", "") &
                                 If(taken.ColorLabel IsNot Nothing, ",ColorLabel", "") & If(taken.PickState.HasValue, ",PickState", "") &
@@ -365,6 +367,7 @@ Namespace Services
                             cmd.Parameters.AddWithValue("$la", labelAt)
                             cmd.Parameters.AddWithValue("$pa", pickAt)
                             If cmd.ExecuteNonQuery() = 0 Then Return New XmpMarksTaken()
+                            tx.Commit()
                         End Using
                     End If
 

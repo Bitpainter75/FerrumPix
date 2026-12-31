@@ -75,7 +75,9 @@ Namespace Services
             If String.IsNullOrWhiteSpace(filePath) Then Return
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
-                Using cmd = conn.CreateCommand()
+                Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
+                    If MovedPaths.HasLeft(filePath) Then Return
+                    cmd.Transaction = tx
                     cmd.CommandText =
                         "INSERT INTO ScannedImage(FilePath,SourceModifiedAt,FaceCount,ScannedAt) " &
                         "VALUES($p,$m,(SELECT COUNT(*) FROM Face WHERE FilePath=$p),$t) " &
@@ -85,6 +87,7 @@ Namespace Services
                     cmd.Parameters.AddWithValue("$m", If(sourceModifiedAt, ""))
                     cmd.Parameters.AddWithValue("$t", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture))
                     cmd.ExecuteNonQuery()
+                    tx.Commit()
                 End Using
             End Using
         End Sub
@@ -125,6 +128,7 @@ Namespace Services
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using tx = conn.BeginTransaction()
+                    If MovedPaths.HasLeft(filePath) Then Return
                     ' HANDARBEIT BLEIBT STEHEN. Wer einen Namen eingetragen oder eine
                     ' Fehlzuordnung geloest hat, hat damit entschieden - ein erneuter Durchlauf
                     ' darf das nicht ueberschreiben. Diese Gesichter werden weder geloescht noch

@@ -6,7 +6,8 @@ Namespace Services
     ''' <summary>
     ''' Wohin Dateien und Ordner in dieser Sitzung umgezogen sind. Eine Kachel traegt nach dem Umzug der
     ''' Katalogzeilen noch kurz den alten Pfad: eine Angabe, die dann gesetzt wird, gehoert der Datei am
-    ''' neuen Ort und legt am alten weder Zeile noch Begleitdatei an.
+    ''' neuen Ort und legt am alten weder Zeile noch Begleitdatei an. Was ein Lauf im Hintergrund noch aus der
+    ''' alten Datei gelesen hat, faellt weg (<see cref="HasLeft"/>).
     ''' </summary>
     Friend NotInheritable Class MovedPaths
 
@@ -16,6 +17,8 @@ Namespace Services
 
         Private Shared ReadOnly _gate As New Object()
         Private Shared ReadOnly _newByOld As New Dictionary(Of String, String)(PathIdentity.Comparer)
+        ''' <summary>Dasselbe schon ab dem Umschreiben der Katalogzeilen, fuer <see cref="HasLeft"/>.</summary>
+        Private Shared ReadOnly _leftByOld As New Dictionary(Of String, String)(PathIdentity.Comparer)
         Private Shared ReadOnly _order As New Queue(Of String)()
 
         Private Sub New()
@@ -23,13 +26,46 @@ Namespace Services
 
         Friend Shared Sub Note(oldPath As String, newPath As String)
             If String.IsNullOrWhiteSpace(oldPath) OrElse String.IsNullOrWhiteSpace(newPath) OrElse PathIdentity.AreSame(oldPath, newPath) Then Return
-            Dim source = Path.TrimEndingDirectorySeparator(oldPath)
             SyncLock _gate
-                If Not _newByOld.ContainsKey(source) Then _order.Enqueue(source)
-                _newByOld(source) = Path.TrimEndingDirectorySeparator(newPath)
-                If _order.Count > MaximumEntries Then _newByOld.Remove(_order.Dequeue())
+                NoteLeaving(oldPath, newPath)
+                _newByOld(Path.TrimEndingDirectorySeparator(oldPath)) = Path.TrimEndingDirectorySeparator(newPath)
             End SyncLock
         End Sub
+
+        ''' <summary>Vor dem Umschreiben der Katalogzeilen, in dessen Transaktion: <see cref="Current"/> nennt den
+        ''' neuen Pfad erst danach (<see cref="Note"/>), <see cref="HasLeft"/> gilt schon.</summary>
+        Friend Shared Sub NoteLeaving(oldPath As String, newPath As String)
+            If String.IsNullOrWhiteSpace(oldPath) OrElse String.IsNullOrWhiteSpace(newPath) Then Return
+            Dim source = Path.TrimEndingDirectorySeparator(oldPath)
+            SyncLock _gate
+                If Not _leftByOld.ContainsKey(source) Then _order.Enqueue(source)
+                _leftByOld(source) = Path.TrimEndingDirectorySeparator(newPath)
+                If _order.Count > MaximumEntries Then
+                    Dim oldest = _order.Dequeue()
+                    _leftByOld.Remove(oldest)
+                    _newByOld.Remove(oldest)
+                End If
+            End SyncLock
+        End Sub
+
+        ''' <summary>Ist das Bild von hier umgezogen, und liegt hier kein neues? Wer in den Katalog schreibt, was
+        ''' er vorher aus der Datei gelesen hat, fragt das IN seiner Transaktion: die Zeilen ziehen selbst in
+        ''' einer um, geschrieben wird also davor (und die Zeile zieht mit) oder gar nicht. Am neuen Ort liest
+        ''' der naechste Lauf. Aendert sich nur die Schreibweise und unterscheidet das Laufwerk sie nicht, fuehrt
+        ''' der alte Pfad weiter zur Datei: dann entscheidet die Liste des Ordners.</summary>
+        Friend Shared Function HasLeft(itemPath As String) As Boolean
+            If String.IsNullOrWhiteSpace(itemPath) Then Return False
+            Dim filePath = VariantKey.FileOf(itemPath)
+            Dim part = filePath
+            Dim target As String = Nothing
+            SyncLock _gate
+                While Not String.IsNullOrEmpty(part) AndAlso Not _leftByOld.TryGetValue(part, target)
+                    part = Path.GetDirectoryName(part)
+                End While
+            End SyncLock
+            If target Is Nothing Then Return False
+            Return Not File.Exists(filePath) OrElse Not CaseOnlyRename.HasOldName(part, target)
+        End Function
 
         ''' <summary>Der Schluessel, unter dem das Bild jetzt liegt. Unveraendert, solange am genannten Pfad eine
         ''' Datei liegt oder am neuen keine.</summary>
@@ -38,7 +74,7 @@ Namespace Services
             Dim variantId As String = Nothing
             Dim filePath = VariantKey.Split(itemPath, variantId)
             Dim moved = NextPath(filePath)
-            If moved Is Nothing OrElse File.Exists(filePath) Then Return itemPath
+            If moved Is Nothing OrElse Not HasLeft(filePath) Then Return itemPath
             For i = 1 To MaximumSteps
                 If File.Exists(moved) Then Return VariantKey.Make(moved, variantId)
                 moved = NextPath(moved)

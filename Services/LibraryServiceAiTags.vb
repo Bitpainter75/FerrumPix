@@ -137,6 +137,7 @@ Namespace Services
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using tx = conn.BeginTransaction()
+                        If MovedPaths.HasLeft(filePath) Then Return
                         Using remove = conn.CreateCommand()
                             remove.Transaction = tx
                             remove.CommandText = "DELETE FROM AiImageTag WHERE FilePath=$p"
