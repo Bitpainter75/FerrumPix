@@ -44,14 +44,16 @@ Namespace Services
         ''' <param name="forCatalogIndex">Fuer den Katalogindex: keine Meldung uebernommener
         ''' Stichwoerter an die Ansichten, die bei einem Lauf ueber den ganzen Bestand je Bild eine
         ''' waere.</param>
-        Public Shared Sub Import(filePath As String, embeddedRating As Integer?, embeddedColorLabel As String,
-                                 embeddedPickState As Integer?, embeddedKeywords As IEnumerable(Of String),
-                                 forCatalogIndex As Boolean)
-            If String.IsNullOrWhiteSpace(filePath) Then Return
+        ''' <returns>False, wenn die Uebernahme abbrach: dann darf der Katalog die Datei nicht als gelesen
+        ''' fuehren.</returns>
+        Public Shared Function Import(filePath As String, embeddedRating As Integer?, embeddedColorLabel As String,
+                                      embeddedPickState As Integer?, embeddedKeywords As IEnumerable(Of String),
+                                      forCatalogIndex As Boolean) As Boolean
+            If String.IsNullOrWhiteSpace(filePath) Then Return True
             ' Arbeitskopien eines Servers: ihre Angaben gehoeren dem Server, nicht dem Katalog unter
             ' einem Pfad im Temp-Ordner.
             If ImmichService.IsImmichPseudoPath(filePath) OrElse ImmichService.IsImmichTempPath(filePath) OrElse
-               NextcloudService.IsNextcloudTempPath(filePath) Then Return
+               NextcloudService.IsNextcloudTempPath(filePath) Then Return True
             Dim library = LibraryService.Instance
             CatalogFileBatch.Settle(filePath)
             Try
@@ -117,10 +119,12 @@ Namespace Services
                 If rating > 0 AndAlso Not taken.Rating.HasValue AndAlso library.GetRating(filePath) = 0 Then
                     library.SetRating(filePath, rating, catalogOnly:=True, onlyIfUnrated:=True)
                 End If
+                Return True
             Catch ex As Exception
                 DiagnosticLogService.LogException("FileCatalogImport", ex)
+                Return False
             End Try
-        End Sub
+        End Function
 
         ''' <summary>Uebernimmt die Entwicklung aus einer fremden XMP-Beistelldatei oder, wenn
         ''' eingestellt, aus dem Katalog des Referenzprogramms EINMALIG in eine neue .fpxmp. Nur RAW

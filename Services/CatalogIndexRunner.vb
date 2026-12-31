@@ -539,12 +539,6 @@ Namespace Services
             Dim summary = ExifService.BuildCatalogSummary(data, fields)
             timings?.AddStep(CatalogIndexStep.Metadata, stepStart)
             stepStart = CatalogIndexTimings.Mark()
-            ' Ohne die Uebernahme im Stempelweg: sie folgt gleich als eigener Schritt, damit die
-            ' Zeitmessung Katalog und Beistelldateien getrennt ausweist, und sie laeuft hier auch
-            ' unter "force", wo SyncExifData eine unveraenderte Zeile gar nicht anfasst.
-            LibraryService.Instance.SyncExifData(filePath, fields, summary, importFileCatalogData:=False)
-            timings?.AddStep(CatalogIndexStep.Catalog, stepStart)
-            stepStart = CatalogIndexTimings.Mark()
 
             ' Bewertung, Etikett, Markierung und Stichwoerter aus .fpxmp, XMP-Beistelldatei, .pp3
             ' und der Bilddatei selbst, nach der Regel des Ordnerlaufs der Galerie: gefuellt wird
@@ -552,9 +546,22 @@ Namespace Services
             ' wenn jemand den Ordner einmal angesehen hat, bei einem Archiv auf einem Netzlaufwerk
             ' also nie. Die Markierung geht nur in die Katalogspalte: der Index legt neben den
             ' Fotos nichts an (KATALOGINDEX.md, „Die drei Zusagen").
-            FileCatalogImportService.Import(filePath, ExifService.GetXmpRating(data), data?.XmpColorLabel,
-                                            data?.XmpPickState, data?.EmbeddedKeywords, forCatalogIndex:=True)
+            '
+            ' ERST UEBERNEHMEN, DANN STEMPELN: zieht das Bild dazwischen um oder bricht die Uebernahme ab,
+            ' gaelte es sonst als gelesen, und die Angaben kaemen nie.
+            Dim adopted = FileCatalogImportService.Import(filePath, ExifService.GetXmpRating(data), data?.XmpColorLabel,
+                                                          data?.XmpPickState, data?.EmbeddedKeywords, forCatalogIndex:=True)
             timings?.AddStep(CatalogIndexStep.Sidecars, stepStart)
+            If Not adopted Then
+                result.Failed += 1
+                Return
+            End If
+            stepStart = CatalogIndexTimings.Mark()
+            ' Ohne die Uebernahme im Stempelweg: sie ist eben geschehen, als eigener Schritt, damit die
+            ' Zeitmessung Katalog und Beistelldateien getrennt ausweist, und sie laeuft hier auch
+            ' unter "force", wo SyncExifData eine unveraenderte Zeile gar nicht anfasst.
+            LibraryService.Instance.SyncExifData(filePath, fields, summary, importFileCatalogData:=False)
+            timings?.AddStep(CatalogIndexStep.Catalog, stepStart)
 
             result.Indexed += 1
             If EnsureThumbnail(filePath, info, token, timings) Then result.ThumbnailsCreated += 1
