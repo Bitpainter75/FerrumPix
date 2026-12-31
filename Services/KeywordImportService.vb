@@ -43,7 +43,6 @@ Namespace Services
                                       Optional pp3 As Pp3SidecarService.Pp3Data = Nothing) As List(Of String)
             Dim library = LibraryService.Instance
             CatalogFileBatch.Settle(filePath)
-            Dim all As New List(Of String)()
             ' Die .pp3 des fremden Entwicklers und die .rrdata eines anderen, beide nur mit
             ' eingeschalteter Einstellung (Pp3SidecarService.Read). Wer sie schon gelesen hat,
             ' reicht sie herein.
@@ -52,20 +51,60 @@ Namespace Services
             ' (RemovedKeywords). Gemerkt bleibt danach nur, was noch darin steht.
             SyncLock library.KeywordGate
                 Dim removed = library.GetRemovedKeywords(filePath)
-                ' Die Beistelldatei zuerst: sie ist die speziellere Angabe, und bei gleicher Schreibweise
-                ' behaelt die Vereinigung den ERSTEN Eintrag. Eigene, optional nach XMP geschriebene
-                ' KI-Woerter bleiben getrennt von Handarbeit (siehe LibraryService.WithoutOwnAiTags).
-                ' Die Bilddatei hat ihre eigene Merkliste (WithoutOwnAiFileWords). In die .pp3 schreibt
-                ' FerrumPix nie KI-Woerter, ein gleichlautendes Wort dort ist ein Stichwort der Datei.
-                all.AddRange(library.WithoutOwnAiTags(filePath, WithoutRemoved(filePath, removed, KeywordSource.Sidecar, sidecarKeywords)))
-                all.AddRange(WithoutRemoved(filePath, removed, KeywordSource.Foreign, pp3?.Keywords))
-                If embeddedKeywords IsNot Nothing Then
-                    all.AddRange(library.WithoutOwnAiFileWords(filePath, removed.Without(KeywordSource.ImageFile, embeddedKeywords.ToList())))
+                Dim all = Offered(filePath, removed, embeddedKeywords, sidecarKeywords, pp3?.Keywords)
+                If Not library.BringsBackRemoved(filePath, all) Then
+                    library.SaveRemovedKeywords(filePath, removed)
+                    If all.Count = 0 Then Return Nothing
+                    Return library.ImportFileKeywords(filePath, all)
                 End If
-                library.SaveRemovedKeywords(filePath, removed)
-                If all.Count = 0 Then Return Nothing
-                Return library.ImportFileKeywords(filePath, all)
             End SyncLock
+            Return ImportFresh(filePath, embeddedKeywords IsNot Nothing)
+        End Function
+
+        ''' <summary>Liest alle Quellen neu und uebernimmt sie: der Anwender hat ein Wort entfernt, das die
+        ''' mitgebrachten Listen noch nennen. Entweder sind sie aelter als das Entfernen und das Schreiben
+        ''' danach, oder ein anderes Programm hat das Wort neu vergeben; das entscheidet nur die Quelle.</summary>
+        Private Shared Function ImportFresh(filePath As String, withEmbedded As Boolean) As List(Of String)
+            Dim library = LibraryService.Instance
+            ' Die Datei halten: solange entfernt niemand ein weiteres Wort, und Wartendes ist geschrieben.
+            Using CatalogFileBatch.Reserve(filePath)
+                ' Der Vermerk von VOR dem Lesen: in die Bilddatei schreibt KeywordFileWriter, ohne hier zu
+                ' warten, und raeumt ihn danach womoeglich zwischen Lesen und Uebernehmen.
+                Dim before = library.GetRemovedKeywords(filePath)
+                Dim embedded = If(withEmbedded, ExifService.ReadExif(filePath)?.EmbeddedKeywords, Nothing)
+                Dim sidecar = ReadSidecarKeywords(filePath)
+                Dim foreign = Pp3SidecarService.Read(filePath)?.Keywords
+                SyncLock library.KeywordGate
+                    Dim removed = library.GetRemovedKeywords(filePath)
+                    Dim offer = Offered(filePath, removed, embedded, sidecar, foreign, before)
+                    library.SaveRemovedKeywords(filePath, removed)
+                    If offer.Count = 0 Then Return Nothing
+                    Return library.ImportFileKeywords(filePath, offer)
+                End SyncLock
+            End Using
+        End Function
+
+        ''' <summary>Was die Quellen dem Katalog anbieten, ohne Entferntes und ohne eigene KI-Woerter. Nur
+        ''' unter <see cref="LibraryService.KeywordGate"/>.</summary>
+        ''' <param name="before">Ein frueherer Stand des Vermerks, der fuer die Bilddatei zusaetzlich gilt.</param>
+        Private Shared Function Offered(filePath As String, removed As RemovedKeywords, embeddedKeywords As IEnumerable(Of String),
+                                        sidecarKeywords As IEnumerable(Of String), foreignKeywords As IEnumerable(Of String),
+                                        Optional before As RemovedKeywords = Nothing) As List(Of String)
+            Dim library = LibraryService.Instance
+            Dim all As New List(Of String)()
+            ' Die Beistelldatei zuerst: sie ist die speziellere Angabe, und bei gleicher Schreibweise
+            ' behaelt die Vereinigung den ERSTEN Eintrag. Eigene, optional nach XMP geschriebene
+            ' KI-Woerter bleiben getrennt von Handarbeit (siehe LibraryService.WithoutOwnAiTags).
+            ' Die Bilddatei hat ihre eigene Merkliste (WithoutOwnAiFileWords). In die .pp3 schreibt
+            ' FerrumPix nie KI-Woerter, ein gleichlautendes Wort dort ist ein Stichwort der Datei.
+            all.AddRange(library.WithoutOwnAiTags(filePath, WithoutRemoved(filePath, removed, KeywordSource.Sidecar, sidecarKeywords)))
+            all.AddRange(WithoutRemoved(filePath, removed, KeywordSource.Foreign, foreignKeywords))
+            If embeddedKeywords IsNot Nothing Then
+                Dim words = removed.Without(KeywordSource.ImageFile, embeddedKeywords.ToList())
+                If before IsNot Nothing Then words = LibraryService.WithoutWords(words, before.Words(KeywordSource.ImageFile))
+                all.AddRange(library.WithoutOwnAiFileWords(filePath, words))
+            End If
+            Return all
         End Function
 
         ''' <summary>Die Woerter einer Beistelldatei (<paramref name="words"/>, Nothing ohne) ohne die

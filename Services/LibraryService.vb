@@ -1820,6 +1820,7 @@ Namespace Services
                         Dim removed = GetRemovedKeywords(filePath)
                         removed.Note(candidates, tags)
                         SaveRemovedKeywords(filePath, removed)
+                        RememberRemovedThisSession(filePath, candidates.Except(tags, StringComparer.OrdinalIgnoreCase))
                         anyRemoved = Not removed.IsEmpty
                     End If
                 End SyncLock
