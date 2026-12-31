@@ -194,7 +194,7 @@ Namespace ViewModels
         Public Async Function ShowModelDownloadDialogAsync(featureName As String, message As String,
                                                            missing As IList(Of AiModelService.ModelEntry)) As Task(Of Boolean)
             If missing Is Nothing OrElse missing.Count = 0 Then Return True
-            If _modalModelDownload Then Return False
+            If _modalModelDownload OrElse Not Await MayShowDialogAsync() Then Return False
 
             Dim settingsVm = Settings
             ' Eine untaugliche Karte nimmt das Angebot nur dann ganz weg, wenn es keine andere gibt;

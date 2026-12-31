@@ -630,6 +630,17 @@ Namespace Views
             Return Await ConfirmMergeBeforeClosingAsync(vm)
         End Function
 
+        ''' <summary>Muss vor dem Schliessen etwas gefragt werden (<see cref="ConfirmClosingAsync"/>)? Die Ansichten
+        ''' zum Zusammenfuegen zaehlen auch, wenn gerade eine andere davor steht.</summary>
+        Private Shared Function NeedsCloseQuestions(vm As MainWindowViewModel) As Boolean
+            If vm Is Nothing Then Return False
+            Return vm.RunNeedsCloseQuestion OrElse
+                (vm.CurrentMode = AppMode.Editor AndAlso vm.Editor IsNot Nothing AndAlso vm.Editor.HasUnsavedChanges) OrElse
+                (vm.CurrentMode = AppMode.Viewer AndAlso vm.Viewer IsNot Nothing) OrElse
+                (vm.Merge IsNot Nothing AndAlso vm.Merge.NeedsLeaveConfirmation) OrElse
+                (vm.Panorama IsNot Nothing AndAlso vm.Panorama.NeedsLeaveConfirmation)
+        End Function
+
         ''' <summary>Laeuft schon ein Schliessen, das auf das Schreiben der Angaben wartet?</summary>
         Private _isFinishingWrites As Boolean
 
@@ -711,15 +722,18 @@ Namespace Views
                     Return
                 End If
 
-                ' Ein laufender Stapel, Import oder ein Verschieben, in jeder Ansicht. Wartet der Lauf selbst auf eine Antwort, steht sein
-                ' Dialog danach wieder da. Ein zweites Schliessen unter den offenen Fragen tut nichts.
-                If vm IsNot Nothing AndAlso vm.RunNeedsCloseQuestion AndAlso
-                   e.CloseReason = WindowCloseReason.WindowClosing Then
+                ' Gefragt wird nur beim Schliessen von Hand. Wartet ein Lauf selbst auf eine Antwort, steht
+                ' sein Dialog danach wieder da. Ein zweites Schliessen unter den offenen Fragen tut nichts.
+                '
+                ' Das Video erst abräumen, wenn feststeht, dass wirklich geschlossen wird: bricht der Nutzer
+                ' die Nachfrage nach ungespeicherten Änderungen ab, bleibt die App offen - dann darf der Player
+                ' nicht schon tot sein.
+                If e.CloseReason = WindowCloseReason.WindowClosing AndAlso (_closeRequestActive OrElse NeedsCloseQuestions(vm)) Then
                     e.Cancel = True
                     If _closeRequestActive Then Return
                     _closeRequestActive = True
                     Try
-                        If Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm)) Then
+                        If Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm), setAsideOpenDialog:=vm.RunNeedsCloseQuestion) Then
                             Await vm.FinishMovesBeforeClosingAsync()
                             _allowWindowClose = True
                             Close()
@@ -727,46 +741,6 @@ Namespace Views
                     Finally
                         _closeRequestActive = False
                     End Try
-                    Return
-                End If
-
-                ' Das Video erst abräumen, wenn feststeht, dass wirklich geschlossen wird: bricht der Nutzer
-                ' die Nachfrage nach ungespeicherten Änderungen ab, bleibt die App offen - dann darf der Player
-                ' nicht schon tot sein.
-                If vm IsNot Nothing AndAlso
-                   vm.CurrentMode = AppMode.Editor AndAlso
-                   vm.Editor IsNot Nothing AndAlso
-                   vm.Editor.HasUnsavedChanges AndAlso
-                   e.CloseReason = WindowCloseReason.WindowClosing Then
-                    e.Cancel = True
-                    If Await vm.Editor.ConfirmSaveBeforeLeavingAsync("die Anwendung schließt") AndAlso Await ConfirmMergeBeforeClosingAsync(vm) Then
-                        _allowWindowClose = True
-                        Close()
-                    End If
-                    Return
-                End If
-
-                If vm IsNot Nothing AndAlso
-                   vm.CurrentMode = AppMode.Viewer AndAlso
-                   vm.Viewer IsNot Nothing AndAlso
-                   e.CloseReason = WindowCloseReason.WindowClosing Then
-                    e.Cancel = True
-                    If Await vm.Viewer.ConfirmPendingRotationAsync("die Anwendung schließt") AndAlso Await ConfirmMergeBeforeClosingAsync(vm) Then
-                        _allowWindowClose = True
-                        Close()
-                    End If
-                    Return
-                End If
-
-                ' Die Ansichten zum Zusammenfuegen, auch wenn gerade eine andere Ansicht davor steht.
-                If ((vm?.Merge IsNot Nothing AndAlso vm.Merge.NeedsLeaveConfirmation) OrElse
-                    (vm?.Panorama IsNot Nothing AndAlso vm.Panorama.NeedsLeaveConfirmation)) AndAlso
-                   e.CloseReason = WindowCloseReason.WindowClosing Then
-                    e.Cancel = True
-                    If Await ConfirmMergeBeforeClosingAsync(vm) Then
-                        _allowWindowClose = True
-                        Close()
-                    End If
                     Return
                 End If
 

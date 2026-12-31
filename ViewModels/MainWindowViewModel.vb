@@ -6224,12 +6224,63 @@ Namespace ViewModels
         ''' <summary>Der Dialog, den das zugestimmte Schließen unbeantwortet ließ.</summary>
         Private _abandonedDialog As TaskCompletionSource(Of String)
 
-        ''' <summary>Stellt Rückfragen über einem Dialog, der schon offen ist und auf seine Antwort wartet
-        ''' (der Dateikonflikt eines Stapels). Ohne diesen Weg beantwortete die neue Frage ihn mit
-        ''' Abbrechen. Sagt der Nutzer nein, steht der Dialog wieder da, wie er war.</summary>
+        ''' <summary>Die laufenden Rückfragen vor dem Schließen, sonst Nothing. Das Ergebnis ist ihre Antwort;
+        ''' nach einem Ja bleibt es stehen, denn das Fenster geht zu.</summary>
+        Private _closeQuestions As TaskCompletionSource(Of Boolean)
+
+        ''' <summary>Trägt der Ablauf, der die Rückfragen stellt, auch über Await und den Arbeitsfaden hinweg.
+        ''' Daran erkennt <see cref="MayShowDialogAsync"/> seine Dialoge; ein Lauf dahinter hat den Wert nicht.</summary>
+        Private Shared ReadOnly _askingFlow As New AsyncLocal(Of TaskCompletionSource(Of Boolean))()
+
+        Private Function WaitsForCloseQuestions() As Boolean
+            Return _closeQuestions IsNot Nothing AndAlso _askingFlow.Value IsNot _closeQuestions
+        End Function
+
+        ''' <summary>Ein Lauf, der im Hintergrund weiterarbeitet, stellt keinen Dialog vor die Rückfragen beim
+        ''' Schließen: ein RETURN für "Jetzt beenden" beantwortete sonst dessen "Überschreiben". Er wartet
+        ''' hier, bis sie beantwortet sind und kein anderer Dialog mehr offen ist. False heißt, das Fenster
+        ''' schließt; der Dialog gilt dann als abgebrochen.
+        '''
+        ''' <see cref="ShowDialogAsync"/> fragt selbst. Vorher fragen muss nur, wer für seinen Dialog schon
+        ''' etwas setzt, das der Dialog davor auch benutzt.</summary>
+        Private Async Function MayShowDialogAsync() As Task(Of Boolean)
+            If Not WaitsForCloseQuestions() Then Return True
+            Do
+                If WaitsForCloseQuestions() Then
+                    If Await _closeQuestions.Task Then Return False
+                ElseIf _dialogCompletion IsNot Nothing Then
+                    Await _dialogCompletion.Task
+                Else
+                    Return True
+                End If
+            Loop
+        End Function
+
+        ''' <summary>Stellt die Rückfragen vor dem Schließen. Dialoge aus laufenden Arbeiten warten so lange
+        ''' (<see cref="MayShowDialogAsync"/>). Ein Dialog, der schon offen ist und auf seine Antwort wartet
+        ''' (der Dateikonflikt eines Stapels), wird mit <paramref name="setAsideOpenDialog"/> beiseitegelegt
+        ''' und steht nach einem Nein wieder da, wie er war; sonst beantwortet ihn die erste Frage mit
+        ''' Abbrechen.</summary>
         ''' <param name="questions">Die Rückfragen; True heißt zugestimmt, dann bleibt der Dialog weg
         ''' (<see cref="FinishMovesBeforeClosingAsync"/>).</param>
-        Friend Async Function AskOverOpenDialogAsync(questions As Func(Of Task(Of Boolean))) As Task(Of Boolean)
+        Friend Async Function AskOverOpenDialogAsync(questions As Func(Of Task(Of Boolean)),
+                                                     Optional setAsideOpenDialog As Boolean = True) As Task(Of Boolean)
+            Dim asking = New TaskCompletionSource(Of Boolean)(TaskCreationOptions.RunContinuationsAsynchronously)
+            _closeQuestions = asking
+            _askingFlow.Value = asking
+            Dim agreed = False
+            Try
+                agreed = If(setAsideOpenDialog, Await AskWithDialogSetAsideAsync(questions), Await questions())
+            Finally
+                If Not agreed Then
+                    _closeQuestions = Nothing
+                    asking.TrySetResult(False)
+                End If
+            End Try
+            Return agreed
+        End Function
+
+        Private Async Function AskWithDialogSetAsideAsync(questions As Func(Of Task(Of Boolean))) As Task(Of Boolean)
             Dim waiting = _dialogCompletion
             If waiting Is Nothing Then Return Await questions()
             Dim kind = DialogKind, title = DialogTitle, icon = DialogIconSource, message = DialogMessage, input = DialogInputText
@@ -6303,8 +6354,11 @@ Namespace ViewModels
         Friend Async Function FinishMovesBeforeClosingAsync() As Task
             Dim abandoned = _abandonedDialog
             _abandonedDialog = Nothing
-            If Gallery Is Nothing OrElse Not Gallery.IsMoveRunning Then Return
-            Dim ended = Gallery.StopMovesAsync()
+            Dim moving = Gallery IsNot Nothing AndAlso Gallery.IsMoveRunning
+            ' Erst anhalten, dann antworten: sonst begaenne der Lauf noch die naechste Datei.
+            Dim ended = If(moving, Gallery.StopMovesAsync(), Task.CompletedTask)
+            _closeQuestions?.TrySetResult(True)
+            If Not moving Then Return
             abandoned?.TrySetResult(Nothing)
             BeginBusyOverlay(LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
             Try
@@ -6319,6 +6373,7 @@ Namespace ViewModels
         ''' auf dem angewählten Knopf (siehe <see cref="DialogConfirmNeedsFocus"/>); geht es in einen
         ''' Papierkorb, verhält sie sich wie <see cref="ShowConfirmAsync"/>.</summary>
         Public Async Function ShowDeleteConfirmAsync(titleText As String, messageText As String, permanent As Boolean, Optional confirmText As String = "OK", Optional cancelText As String = "Abbrechen") As Task(Of Boolean) Implements IViewerHost.ShowDeleteConfirmAsync
+            If Not Await MayShowDialogAsync() Then Return False
             Dim answer = ShowConfirmAsync(titleText, messageText, confirmText, cancelText)
             ' Der Dialog steht schon, Tasten kommen aber erst nach diesem Schritt des Bedienfadens an.
             If permanent AndAlso Not answer.IsCompleted Then _dialogConfirmNeedsFocus = True
@@ -7429,6 +7484,7 @@ Namespace ViewModels
 
         Public Async Function ShowFileConflictAsync(existingPath As String, incomingPath As String,
                                                     Optional incomingIsPlanned As Boolean = False) As Task(Of FileConflictDialogResult) Implements IEditorHost.ShowFileConflictAsync
+            If Not Await MayShowDialogAsync() Then Return New FileConflictDialogResult With {.Choice = FileConflictChoice.Cancel}
             ' Schreibt der Lauf auf die Datei, die er gerade LIEST? Dann ist "eine Datei mit diesem
             ' Namen existiert bereits" die falsche Auskunft - es ist dieselbe Datei, und sie wird
             ' ersetzt. Kommt vor, wenn der Zielordner der Ordner der Quelle ist und das Namensmuster
@@ -7672,6 +7728,9 @@ Namespace ViewModels
             ' Waehrend ein Stapel sein Modell laedt, oeffnet sich kein Dialog, auch nicht ueber ein
             ' Tastenkuerzel (siehe BeginModalModelDownload). Nothing ist dieselbe Antwort wie Abbrechen.
             If _modalModelDownload Then Return Task.FromResult(Of String)(Nothing)
+            If WaitsForCloseQuestions() Then
+                Return ShowDialogAfterCloseQuestionsAsync(kind, titleText, messageText, initialText, confirmText, cancelText, secondaryText)
+            End If
             If _dialogCompletion IsNot Nothing Then
                 _dialogCompletion.TrySetResult(Nothing)
             End If
@@ -7688,6 +7747,11 @@ Namespace ViewModels
             DialogSecondaryText = LocalizationService.T(secondaryText)
             RaiseDialogOpenState()
             Return _dialogCompletion.Task
+        End Function
+
+        Private Async Function ShowDialogAfterCloseQuestionsAsync(kind As AppDialogKind, titleText As String, messageText As String, initialText As String, confirmText As String, cancelText As String, secondaryText As String) As Task(Of String)
+            If Not Await MayShowDialogAsync() Then Return Nothing
+            Return Await ShowDialogAsync(kind, titleText, messageText, initialText, confirmText, cancelText, secondaryText)
         End Function
 
         ''' <summary>Meldet, dass ein Dialog offen steht, samt allem, was daran haengt.</summary>
