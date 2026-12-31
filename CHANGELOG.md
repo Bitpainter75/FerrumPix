@@ -314,3 +314,6 @@
 - **Shortcuts work again right after choosing from a list in the editor.** After you pick a font or another entry from a list
   in the editing panel, the keyboard goes back to the picture, or to the text you are writing. Before, the next letter
   picked a different entry and SPACE opened the list again.
+
+- **Placeholders in the rename dialog are added at the end.** Clicking a placeholder without first clicking into the name
+  field put it at the start of the name. If you have placed the cursor yourself, the placeholder still goes there.
