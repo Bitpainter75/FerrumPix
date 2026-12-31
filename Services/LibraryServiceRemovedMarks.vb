@@ -44,6 +44,16 @@ Namespace Services
 
     End Structure
 
+    ''' <summary>Welches Etikett der Beistelldatei der Anwender entfernt hat (ExifService.WriteXmpCatalogSidecar).</summary>
+    Public Enum RemovedXmpLabel
+        ''' <summary>Keins: der Katalog fuehrt nur keins.</summary>
+        None
+        ''' <summary>Eine Farbe, die FerrumPix kennt.</summary>
+        KnownColor
+        ''' <summary>Jedes, auch einen Text ohne bekannte Farbe.</summary>
+        Any
+    End Enum
+
     ''' <summary>Die Werte, die der Anwender einem Bild genommen hat und die in einer Quelle noch
     ''' stehen, je Quelle einzeln.</summary>
     Friend NotInheritable Class RemovedMarks
@@ -253,6 +263,15 @@ Namespace Services
                 End Using
             End Using
             Return emptied
+        End Function
+
+        ''' <summary>Was ein leeres Etikett im Katalog beim Schreiben der Beistelldatei sagt. Eben
+        ''' entfernt (<paramref name="labelChanged"/>): kein Etikett mehr, gleich welcher Text. Frueher
+        ''' entfernt: keine der bekannten Farben. Ein anderer Text dort kann inzwischen von einem anderen
+        ''' Programm stammen, und der Katalog zeigt ihn nie; er bleibt.</summary>
+        Private Function RemovedLabelOf(filePath As String, labelChanged As Boolean) As RemovedXmpLabel
+            If labelChanged Then Return RemovedXmpLabel.Any
+            Return If((EmptiedMarks(filePath) And CatalogField.ColorLabel) <> 0, RemovedXmpLabel.KnownColor, RemovedXmpLabel.None)
         End Function
 
         ''' <summary>Welche der drei Angaben hat der Anwender bewusst weggenommen, waehrend die Bilddatei

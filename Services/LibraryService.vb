@@ -1004,7 +1004,7 @@ Namespace Services
                 Next
                 If syncToXmp Then
                     For Each path In list
-                        SyncCatalogToXmpSidecar(path)
+                        SyncCatalogToXmpSidecar(path, labelChanged:=True)
                         CatalogMarkFileWriter.Queue(path)
                     Next
                 End If
@@ -1921,7 +1921,9 @@ Namespace Services
         ''' damit XMP nicht als Nebenwirkung entsteht.</summary>
         ''' <param name="removedKeywords">Eben entfernte Stichwoerter: sie gehen auch aus den Feldern
         ''' anderer Programme, sonst laese der naechste Lauf sie von dort wieder ein.</param>
-        Private Sub SyncCatalogToXmpSidecar(filePath As String, Optional removedKeywords As IEnumerable(Of String) = Nothing)
+        ''' <param name="labelChanged">Der Anwender hat eben das Etikett gesetzt oder entfernt.</param>
+        Private Sub SyncCatalogToXmpSidecar(filePath As String, Optional removedKeywords As IEnumerable(Of String) = Nothing,
+                                            Optional labelChanged As Boolean = False)
             If String.IsNullOrWhiteSpace(filePath) Then Return
             ' Die XMP-Beistelldatei gehoert der Datei und traegt die Angaben der Standardvariante.
             ' Die einer zusaetzlichen Variante stehen allein in der .fpxmp.
@@ -1942,7 +1944,7 @@ Namespace Services
                 Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
                 If ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
                                                       settings.CreateXmpSidecarIfMissing, GetPickState(filePath),
-                                                      removedKeywords) Then
+                                                      removedKeywords, RemovedLabelOf(filePath, labelChanged)) Then
                     NoteAiXmpWords(filePath, aiOnly)
                     ForgetRemovedMarks(filePath, KeywordSource.Sidecar)
                 End If

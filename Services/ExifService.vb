@@ -2420,10 +2420,13 @@ Namespace Services
         ''' <param name="removedKeywords">Vom Anwender entfernte Stichwoerter. Sie fallen auch aus den
         ''' uebrigen Stichwortfeldern (<see cref="KeywordXmpFields"/>), ausser sie stehen in
         ''' <paramref name="keywords"/>; alle anderen Eintraege dort bleiben.</param>
+        ''' <param name="removedLabel">Ob der Anwender das Etikett entfernt hat. Nur dann faellt ohne
+        ''' <paramref name="colorLabelWord"/> auch ein Etikett in Elementform weg.</param>
         Public Shared Function WriteXmpCatalogSidecar(imagePath As String, rating As Integer, colorLabelWord As String,
                                                       keywords As IEnumerable(Of String), createIfMissing As Boolean,
                                                       Optional pickState As Integer? = Nothing,
-                                                      Optional removedKeywords As IEnumerable(Of String) = Nothing) As Boolean
+                                                      Optional removedKeywords As IEnumerable(Of String) = Nothing,
+                                                      Optional removedLabel As RemovedXmpLabel = RemovedXmpLabel.None) As Boolean
             If String.IsNullOrWhiteSpace(imagePath) Then Return False
 
             Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
@@ -2469,6 +2472,13 @@ Namespace Services
                     Else
                         description.SetAttributeValue(xmpNamespace + "Label", Nothing)
                     End If
+                    ' Die Elementform faellt weg, wenn das Etikett ersetzt oder entfernt wurde, sonst
+                    ' kaeme der alte Wert von dort zurueck. Ein leeres Farbwort allein reicht dafuer
+                    ' nicht: es heisst auch, dass wir den Text nicht kennen.
+                    doc.Descendants(xmpNamespace + "Label").
+                        Where(Function(e) Not String.IsNullOrEmpty(colorLabelWord) OrElse removedLabel = RemovedXmpLabel.Any OrElse
+                                          (removedLabel = RemovedXmpLabel.KnownColor AndAlso XmpSidecarService.MapLabel(e.Value).Length > 0)).
+                        ToList().ForEach(Sub(e) e.Remove())
 
                     If pickState.HasValue Then
                         Dim xmpDmNamespace As XNamespace = "http://ns.adobe.com/xmp/1.0/DynamicMedia/"

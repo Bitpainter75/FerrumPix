@@ -127,6 +127,9 @@
   in the picture file or in a sidecar file. If another program assigns a different value, or assigns the same one again
   after taking it out, it counts again.
 
+- **A removed color label no longer returns from an XMP sidecar file.** Some programs write the label in a second
+  notation. FerrumPix left that one in place when you removed or changed the label, and the old label came back.
+
 - **Replacing an edited picture never puts its old edit on the new one.** If the edit beside the picture was locked
   while *Save as* or an export replaced it, the new picture ended up with the old edit on top. Now nothing is replaced in
   that case, the old picture and its edit stay as they are, and a message says so.

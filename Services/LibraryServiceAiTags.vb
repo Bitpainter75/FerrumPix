@@ -915,7 +915,8 @@ Namespace Services
                 Dim tags = GetXmpSubjectKeywords(filePath, own, withAiTags:=True, aiOnlyWords:=aiOnly)
                 Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
                 If Not ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, tags,
-                                                          settings.CreateXmpSidecarIfMissing) Then Return False
+                                                          settings.CreateXmpSidecarIfMissing,
+                                                          removedLabel:=RemovedLabelOf(filePath, labelChanged:=False)) Then Return False
                 NoteAiXmpWords(filePath, aiOnly)
                 Return True
             Catch ex As Exception
