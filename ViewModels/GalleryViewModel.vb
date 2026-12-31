@@ -16587,6 +16587,8 @@ Namespace ViewModels
                         ' Die Automatik traegt bei Bedarf Anker und Modell der Aufnahme nach und rechnet ihre
                         ' Kelvin-Zahl dazu (CaptureWhiteBalanceService.EnsureAnchor); beides gehoert zusammen.
                         adj.CopyCaptureWhiteBalanceFrom(measured)
+                        ' Ebenso die Fassung der Farbtabellen des Kameraprofils: es ist dasselbe wie bei der Messung.
+                        adj.ProfileTableOrderVersion = measured.ProfileTableOrderVersion
                         transfer = measuredOutcome
                     Else
                         transfer = applyLook(adj)
