@@ -651,7 +651,8 @@ Namespace Views
         ''' BIS ZUM ERSTEN AWAIT OHNE UMWEG: der Rufer liest e.Cancel, sobald sein Ereignis zurueckkehrt.</summary>
         Private Async Function FinishWritesBeforeClosingAsync(vm As MainWindowViewModel, e As WindowClosingEventArgs) As Task(Of Boolean)
             ' Nicht jede Plattform nennt beim eigenen Fensterknopf WindowClosing (OnCloseClick).
-            Dim canWait = e.CloseReason = WindowCloseReason.WindowClosing OrElse e.CloseReason = WindowCloseReason.Undefined
+            Dim closeReason = CloseReasonOf(e)
+            Dim canWait = closeReason = WindowCloseReason.WindowClosing OrElse closeReason = WindowCloseReason.Undefined
             If _isFinishingWrites AndAlso canWait Then
                 e.Cancel = True
                 Return True
@@ -684,9 +685,35 @@ Namespace Views
             Return True
         End Function
 
+        ''' <summary>Das Schliessen, das jetzt folgt, kommt vom Beenden im Programmmenue oder im Dock des Mac.</summary>
+        Private _quitRequested As Boolean
+
+        ''' <summary>Der Nutzer beendet die Anwendung ueber das Programmmenue oder das Dock (App.AskBeforeQuitting).
+        ''' Avalonia schliesst gleich danach das Fenster und nennt denselben Grund wie bei SIGTERM; nur diese
+        ''' Ankuendigung unterscheidet beides.</summary>
+        Friend Sub ExpectQuit()
+            _quitRequested = True
+            Dispatcher.UIThread.Post(
+                Sub()
+                    _quitRequested = False
+                    ' Aus dem Dock laesst sich auch beenden, wenn das Fenster unten liegt: die Frage muss man sehen.
+                    If Not IsVisible Then Return
+                    If WindowState = WindowState.Minimized Then WindowState = WindowState.Normal
+                    Activate()
+                End Sub, DispatcherPriority.Send)
+        End Sub
+
+        ''' <summary>Der Grund des Schliessens. Beenden von Hand gilt wie das Schliessen des Fensters, das
+        ''' Abmelden und SIGTERM bleiben, was sie sind, und fragen nicht.</summary>
+        Private Function CloseReasonOf(e As WindowClosingEventArgs) As WindowCloseReason
+            If _quitRequested AndAlso e.CloseReason = WindowCloseReason.ApplicationShutdown Then Return WindowCloseReason.WindowClosing
+            Return e.CloseReason
+        End Function
+
         Private Async Sub HandleWindowClosing(sender As Object, e As WindowClosingEventArgs)
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
+                Dim closeReason = CloseReasonOf(e)
 
                 If _allowWindowClose Then
                     If Await FinishWritesBeforeClosingAsync(vm, e) Then Return
@@ -717,7 +744,7 @@ Namespace Views
 
                 ' Gesperrt keine Rueckfrage: sie nennt das Bild. Das Schliessen unterbleibt, das
                 ' Anmeldefenster sagt warum (MainWindowLock.RefuseCloseWhileLocked).
-                If e.CloseReason = WindowCloseReason.WindowClosing AndAlso RefuseCloseWhileLocked(vm) Then
+                If closeReason = WindowCloseReason.WindowClosing AndAlso RefuseCloseWhileLocked(vm) Then
                     e.Cancel = True
                     Return
                 End If
@@ -728,7 +755,7 @@ Namespace Views
                 ' Das Video erst abräumen, wenn feststeht, dass wirklich geschlossen wird: bricht der Nutzer
                 ' die Nachfrage nach ungespeicherten Änderungen ab, bleibt die App offen - dann darf der Player
                 ' nicht schon tot sein.
-                If e.CloseReason = WindowCloseReason.WindowClosing AndAlso (_closeRequestActive OrElse NeedsCloseQuestions(vm)) Then
+                If closeReason = WindowCloseReason.WindowClosing AndAlso (_closeRequestActive OrElse NeedsCloseQuestions(vm)) Then
                     e.Cancel = True
                     If _closeRequestActive Then Return
                     _closeRequestActive = True
