@@ -6265,7 +6265,8 @@ Namespace ViewModels
         Private _abandonedDialog As TaskCompletionSource(Of String)
 
         ''' <summary>Die laufenden Rückfragen vor dem Schließen, sonst Nothing. Das Ergebnis ist ihre Antwort;
-        ''' nach einem Ja bleibt es stehen, denn das Fenster geht zu.</summary>
+        ''' nach einem Ja bleibt es stehen, denn das Fenster geht zu. Scheitert das Schließen danach, leert
+        ''' es <see cref="FinishMovesBeforeClosingAsync"/>.</summary>
         Private _closeQuestions As TaskCompletionSource(Of Boolean)
 
         ''' <summary>Trägt der Ablauf, der die Rückfragen stellt, auch über Await und den Arbeitsfaden hinweg.
@@ -6395,13 +6396,28 @@ Namespace ViewModels
         Friend Async Function FinishMovesBeforeClosingAsync() As Task(Of Boolean)
             Dim abandoned = _abandonedDialog
             _abandonedDialog = Nothing
-            Dim moving = Gallery IsNot Nothing AndAlso Gallery.IsMoveRunning
-            ' Erst anhalten, dann antworten: sonst begaenne der Lauf noch die naechste Datei.
-            Dim ended = If(moving, Gallery.StopMovesAsync(), Task.CompletedTask)
-            _closeQuestions?.TrySetResult(True)
-            If Not moving Then Return True
-            abandoned?.TrySetResult(Nothing)
-            Return Await WaitOrQuitAnywayAsync(ended, Function() LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
+            Dim finished = False
+            Try
+                Dim moving = Gallery IsNot Nothing AndAlso Gallery.IsMoveRunning
+                ' Erst anhalten, dann antworten: sonst begaenne der Lauf noch die naechste Datei.
+                Dim ended = If(moving, Gallery.StopMovesAsync(), Task.CompletedTask)
+                _closeQuestions?.TrySetResult(True)
+                Dim closes = True
+                If moving Then
+                    abandoned?.TrySetResult(Nothing)
+                    closes = Await WaitOrQuitAnywayAsync(ended, Function() LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
+                End If
+                finished = True
+                Return closes
+            Finally
+                If Not finished Then
+                    ' Das Fenster bleibt offen: spaetere Dialoge gaelten sonst still als abgebrochen.
+                    Dim questions = _closeQuestions
+                    _closeQuestions = Nothing
+                    questions?.TrySetResult(False)
+                    abandoned?.TrySetResult(Nothing)
+                End If
+            End Try
         End Function
 
         ''' <summary>Die Rückfrage vor einem Löschen und vor anderem ohne Rückweg (ein ungespeichertes
@@ -7768,9 +7784,11 @@ Namespace ViewModels
             If WaitsForCloseQuestions() Then
                 Return ShowDialogAfterCloseQuestionsAsync(kind, titleText, messageText, initialText, confirmText, cancelText, secondaryText)
             End If
-            If _dialogCompletion IsNot Nothing Then
-                _dialogCompletion.TrySetResult(Nothing)
-            End If
+            ' Erst leeren, dann abschliessen: wer auf den alten Dialog wartet und sofort weiterlaeuft, darf ihn
+            ' nicht noch als offen sehen (MayShowDialogAsync drehte sich sonst endlos).
+            Dim previous = _dialogCompletion
+            _dialogCompletion = Nothing
+            previous?.TrySetResult(Nothing)
 
             _dialogCompletion = New TaskCompletionSource(Of String)()
             _dialogConfirmNeedsFocus = False
