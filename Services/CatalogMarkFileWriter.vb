@@ -37,6 +37,8 @@ Namespace Services
         ''' <summary>Was der Anwender an einer wartenden Datei selbst gesetzt oder entfernt hat. Je Aenderung ein eigenes Objekt.</summary>
         Private NotInheritable Class MarkChange
             Public ReadOnly Fields As CatalogField
+            ''' <summary>Die unlesbare Beistelldatei ist gemeldet; weitere Versuche melden sie nicht noch einmal.</summary>
+            Public Reported As Boolean
             Public Sub New(fields As CatalogField)
                 Me.Fields = fields
             End Sub
@@ -79,6 +81,10 @@ Namespace Services
                 Function(target) LibraryService.Instance.XmpLabelScopeOf(path, target, labelChanged:=(changed And CatalogField.ColorLabel) <> 0), changed)
             If Not result.Success Then
                 DiagnosticLogService.LogAlways("Catalog.MarkFileWriter", "rating, label and pick not written into the file: " & path)
+                If change IsNot Nothing AndAlso Not change.Reported AndAlso Not KeywordImportService.SidecarNamesNothing(path) Then
+                    change.Reported = True
+                    LibraryService.Instance.ReportXmpSidecarNotWritten(path)
+                End If
                 Return
             End If
             ' Eine Aenderung, die waehrend des Schreibens dazukam, wartet auf das naechste.

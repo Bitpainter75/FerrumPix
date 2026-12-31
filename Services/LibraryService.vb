@@ -1884,10 +1884,16 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Eine Katalogaenderung an RAW/PSD liess sich nicht in die .fpxmp schreiben, weil
-        ''' die vorhandene Datei nicht lesbar war oder das Schreiben scheiterte. Der Wert steht dann nur
-        ''' in der Datenbank. Kann von einem Hintergrundfaden kommen.</summary>
+        ''' <summary>Eine Katalogaenderung liess sich nicht in die Begleitdatei schreiben (.fpxmp einer
+        ''' RAW oder PSD, XMP-Beistelldatei), weil die vorhandene Datei nicht lesbar war oder das Schreiben
+        ''' scheiterte. Der Wert steht dann dort nicht. Kann von einem Hintergrundfaden kommen.</summary>
         Public Shared Event CatalogSidecarNotWritten As EventHandler(Of String)
+
+        ''' <summary>Meldet eine XMP-Beistelldatei, die eine Angabe des Anwenders nicht aufgenommen hat.</summary>
+        Friend Sub ReportXmpSidecarNotWritten(filePath As String)
+            DiagnosticLogService.LogAlways("Library.SyncCatalogToXmpSidecar", "XMP-Beistelldatei nicht geschrieben (unlesbar oder Schreibfehler): " & filePath)
+            RaiseEvent CatalogSidecarNotWritten(Me, filePath)
+        End Sub
 
         ''' <summary>Jede bewusste lokale Katalogaenderung an RAW/PSD wird ohne Einstellungs-Gate in
         ''' die primaere .fpxmp gespiegelt. Ein vorhandenes Entwicklungsrezept bleibt dabei erhalten;
@@ -1962,6 +1968,9 @@ Namespace Services
                                                       ownKeywords:=own) Then
                     NoteAiXmpWords(filePath, aiOnly)
                     NoteSidecarWritten(filePath, CatalogField.All And Not left, removed)
+                ElseIf Not IsServerPseudoPath(filePath) AndAlso
+                       (settings.CreateXmpSidecarIfMissing OrElse Not String.IsNullOrEmpty(XmpSidecarService.FindSidecar(filePath))) Then
+                    ReportXmpSidecarNotWritten(filePath)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)
