@@ -279,3 +279,7 @@
 
 - **Pictures missing from an Immich album are reported.** If a picture reaches Immich but cannot be added to the album,
   FerrumPix now tells you how many pictures are affected.
+
+- **Writing marks to Nextcloud with Memories no longer loads your pictures.** The first run used to download every
+  original and silently left out the ones that failed. Now it transfers only the XMP files. Whatever cannot be written is
+  counted in the final message and tried again in the next run.

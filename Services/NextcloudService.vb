@@ -2317,9 +2317,18 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Ein eindeutiger Name im Arbeitsordner für eine Datei des Servers, mit ihrer Endung. Der
+        ''' XMP-Lauf braucht nur ihn: wie die Beistelldatei heißt, entscheiden Name und Endung, das Bild
+        ''' selbst liest er nicht.</summary>
+        Friend Shared Function NewWorkPath(fileId As String, fileName As String) As String
+            Directory.CreateDirectory(ImageTaggingService.WorkFolder)
+            Return Path.Combine(ImageTaggingService.WorkFolder,
+                                fileId & "_" & Guid.NewGuid().ToString("N") & Path.GetExtension(If(fileName, "")))
+        End Function
+
         ''' <summary>Lädt ein Original für einen kurzlebigen Hintergrundjob in eine eindeutige
         ''' Arbeitskopie. Der Viewer-Download hat absichtlich einen stabilen Namen und wird am
-        ''' Element zwischengespeichert; ein KI- oder XMP-Lauf darf diese Datei weder überschreiben
+        ''' Element zwischengespeichert; ein KI-Lauf darf diese Datei weder überschreiben
         ''' noch im Finally löschen.</summary>
         Public Shared Async Function DownloadOriginalToWorkTempAsync(fileId As String, fileName As String,
                                                                       Optional cancellationToken As CancellationToken = Nothing) As Task(Of String)
@@ -2340,10 +2349,7 @@ Namespace Services
                     sourceUrl = ApiUrl("stream/" & Uri.EscapeDataString(fileId))
                 End If
 
-                Directory.CreateDirectory(ImageTaggingService.WorkFolder)
-                Dim extension = Path.GetExtension(If(fileName, ""))
-                workPath = Path.Combine(ImageTaggingService.WorkFolder,
-                                        fileId & "_" & Guid.NewGuid().ToString("N") & extension)
+                workPath = NewWorkPath(fileId, fileName)
                 Using response = Await TransferWatch.GetAsync(GetTransferClient(), sourceUrl, cancellationToken).ConfigureAwait(False)
                     If Not response.IsSuccessStatusCode Then
                         LastError = StatusReason(response.StatusCode)

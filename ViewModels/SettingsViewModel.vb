@@ -5235,8 +5235,10 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Schreibt bewusst den FerrumPix-Katalog nach Nextcloud-XMP. Anders als der
-        ''' normale Katalogsync läuft das nie nebenbei: jede Datei bedeutet einen Download und einen
-        ''' WebDAV-Upload. Vorhandenes XMP wird zuerst geholt und von ExifService nur ergänzt.</summary>
+        ''' normale Katalogsync läuft das nie nebenbei: jede Datei bedeutet mehrere Anfragen. Vorhandenes XMP
+        ''' wird zuerst geholt und von ExifService nur ergänzt, das Bild selbst nicht heruntergeladen. Was
+        ''' nicht gelang, zählt in der Schlussmeldung, gilt nicht als abgeglichen und kommt beim nächsten
+        ''' Lauf wieder dran.</summary>
         Private Async Function SyncNextcloudCatalogToXmpAsync() As Task
             If ServerScanRunning OrElse Not NextcloudService.IsConfigured Then Return
             ImageTaggingService.ClearAbandonedWorkCopies()
@@ -5290,8 +5292,7 @@ Namespace ViewModels
                     End If
                     Dim localPath As String = Nothing
                     Try
-                        localPath = Await NextcloudService.DownloadOriginalToWorkTempAsync(photo.FileId.ToString(CultureInfo.InvariantCulture), photo.DisplayName, token)
-                        If String.IsNullOrWhiteSpace(localPath) Then Continue For
+                        localPath = NextcloudService.NewWorkPath(photo.FileId.ToString(CultureInfo.InvariantCulture), photo.DisplayName)
                         Dim localXmp = localPath & ".xmp"
                         ' Gefunden, nicht gefunden und Fehler getrennt (NextcloudService.FetchXmpSidecarAsync).
                         ' Nach einem Fehler wird NICHTS geschrieben: ein vorhandenes XMP, das gerade
@@ -5310,11 +5311,15 @@ Namespace ViewModels
                                                                   removedKeywords:=merged.Removed,
                                                                   ownKeywords:=LibraryService.Instance.GetTags(pseudoPath), formerKeywords:=merged.Former,
                                                                   labelScope:=LibraryService.Instance.XmpLabelScopeOf(pseudoPath, Nothing, labelChanged:=False)) Then
-                            If fetched.State = NextcloudService.SidecarFetchState.Found Then failed += 1
+                            ' Ohne Beistelldatei und ohne den Schalter zum Anlegen ist nichts zu schreiben.
+                            If fetched.State = NextcloudService.SidecarFetchState.Found OrElse createIfMissing Then failed += 1
                             Continue For
                         End If
                         Dim xmpPath = XmpSidecarService.FindSidecar(localPath)
-                        If String.IsNullOrWhiteSpace(xmpPath) Then Continue For
+                        If String.IsNullOrWhiteSpace(xmpPath) Then
+                            failed += 1
+                            Continue For
+                        End If
                         ' Zurück nur mit Bedingung: unter dem gefundenen Namen auf denselben Stand,
                         ' neu nur, wo inzwischen nichts liegt. Ein Konflikt zählt nicht als
                         ' abgeglichen, der nächste Lauf versucht es mit frischem Stand.
