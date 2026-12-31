@@ -164,6 +164,10 @@
   added in FerrumPix once its sidecar file carried a hierarchy. Now your keywords are written there too, with their
   place in your keyword order (*Animals > Dogs*), in sidecar files and picture files. Entries of other programs stay.
 
+- **darktable's internal keywords stay out of your keyword list.** Its sidecar files also carry entries such as
+  *darktable*, *format* and *cr2*, which FerrumPix took over as your own keywords. New pictures no longer bring them in,
+  and they stay in the file for darktable. Keywords already in your catalog are not touched.
+
 - **A title or description you cleared stays empty.** Next to files FerrumPix does not write into, such as RAW, HEIC and
   TIFF, the value from the file came back at once. Now the field stays empty, also in the search and in exported files,
   until you or another program enters something new. The picture file itself is not changed.

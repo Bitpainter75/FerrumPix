@@ -115,8 +115,11 @@ Namespace Services
         Public Shared Function ReadFile(imagePath As String) As FileCatalogSources
             Dim result As New FileCatalogSources()
             If String.IsNullOrWhiteSpace(imagePath) OrElse Not File.Exists(imagePath) Then Return result
+            Dim internalWords As New List(Of String)()
             Try
-                result.Embedded = FromExifData(ExifService.ReadExif(imagePath))
+                Dim data = ExifService.ReadExif(imagePath)
+                result.Embedded = FromExifData(data)
+                If data IsNot Nothing Then internalWords = data.InternalKeywords
             Catch ex As Exception
                 DiagnosticLogService.LogException("CatalogMetadata.ReadEmbedded", ex)
             End Try
@@ -136,6 +139,17 @@ Namespace Services
             result.Embedded.Keywords = LibraryService.Instance.WithoutOwnAiFileWords(imagePath, result.Embedded.Keywords)
             If result.Sidecar IsNot Nothing Then
                 result.Sidecar.Keywords = LibraryService.Instance.WithoutOwnAiTags(imagePath, result.Sidecar.Keywords)
+            End If
+
+            ' Interne Stichwoerter von darktable uebergeht der Leser. Fuehrt der Katalog eines davon als
+            ' eigenes, steht es an der Datei; sonst meldete der Vergleich eine Abweichung, die kein
+            ' Schreiben behebt.
+            If internalWords.Count > 0 OrElse If(sidecar?.InternalKeywords.Count, 0) > 0 Then
+                Dim own As New HashSet(Of String)(ReadCatalog(imagePath).Keywords, StringComparer.OrdinalIgnoreCase)
+                result.Embedded.Keywords = MergeKeywords(result.Embedded.Keywords, internalWords.Where(AddressOf own.Contains))
+                If result.Sidecar IsNot Nothing Then
+                    result.Sidecar.Keywords = MergeKeywords(result.Sidecar.Keywords, sidecar?.InternalKeywords.Where(AddressOf own.Contains))
+                End If
             End If
 
             Dim effective = result.Embedded.Clone()
@@ -386,12 +400,14 @@ Namespace Services
             If (fields And CatalogField.Keywords) <> 0 Then
                 Dim keywords = MergeKeywords(values.Keywords)
                 Dim hadPathField = KeywordXmpFields.HasPathField(all)
-                changed = KeywordXmpFields.RemoveDropped(all, keywords, If(readFields, KeywordXmpFields.EmbeddedReadFields)) Or changed
+                Dim fieldsRead = If(readFields, KeywordXmpFields.EmbeddedReadFields)
+                Dim subjects = KeywordXmpFields.WithInternalWords(keywords, all, fieldsRead)
+                changed = KeywordXmpFields.RemoveDropped(all, keywords, fieldsRead) Or changed
                 changed = RemoveEverywhere(all, DcNs + "subject") Or changed
-                If keywords.Count > 0 Then
+                If subjects.Count > 0 Then
                     EnsurePrefix(target, "dc", DcNs)
                     Dim bag = New XElement(RdfNs + "Bag")
-                    For Each keyword In keywords
+                    For Each keyword In subjects
                         bag.Add(New XElement(RdfNs + "li", keyword))
                     Next
                     target.Add(New XElement(DcNs + "subject", bag))

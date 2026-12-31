@@ -1274,9 +1274,10 @@ Namespace Services
         ''' ("Tiere|Hunde"). NUR FÜR WÖRTER, DIE NOCH KEINE ZEILE HABEN: was der Benutzer selbst
         ''' eingeordnet oder auf die oberste Ebene gestellt hat, hängt keine Datei wieder um, und
         ''' nach dem ersten Lesen eines Pfades wird für ihn nichts mehr geschrieben. Ein Text ohne
-        ''' Pfad kostet nur die Suche nach dem Trennzeichen.</summary>
+        ''' Pfad kostet nur die Suche nach dem Trennzeichen. Interne Pfade von darktable zaehlen nicht
+        ''' (<see cref="KeywordXmpFields.IsInternalPath"/>).</summary>
         Public Sub LearnKeywordPath(value As String)
-            If value Is Nothing OrElse value.IndexOf("|"c) < 0 Then Return
+            If value Is Nothing OrElse value.IndexOf("|"c) < 0 OrElse KeywordXmpFields.IsInternalPath(value, "|"c) Then Return
             Dim path = value.Split("|"c).Select(AddressOf NormalizeKeyword).Where(Function(s) s.Length > 0).ToList()
             If path.Count < 2 Then Return
             SyncLock _keywordParentsLock

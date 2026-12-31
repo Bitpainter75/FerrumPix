@@ -267,6 +267,9 @@ Namespace Services
         ''' und aus dieser Zeile wäre es nicht mehr herauszutrennen - deshalb die Einzelwerte aus
         ''' IptcDirectory.GetKeywords().</summary>
         Public Property EmbeddedKeywords As New List(Of String)()
+        ''' <summary>Interne Stichwoerter von darktable, nicht in <see cref="EmbeddedKeywords"/>
+        ''' (<see cref="KeywordXmpFields.KeywordReading"/>).</summary>
+        Public Property InternalKeywords As New List(Of String)()
 
         ''' <summary>Titel, Ueberschrift, Beschreibung, Urheber und Quellenangabe, wie sie gelten
         ''' (Beistelldatei vor XMP vor IPTC, siehe ImageDescriptionService). Gesetzt in
@@ -681,7 +684,8 @@ Namespace Services
                 .XmpTags = source.XmpTags,
                 .IccTags = source.IccTags,
                 .HasIccProfile = source.HasIccProfile,
-                .EmbeddedKeywords = source.EmbeddedKeywords
+                .EmbeddedKeywords = source.EmbeddedKeywords,
+                .InternalKeywords = source.InternalKeywords
             }
         End Function
 
@@ -1018,6 +1022,7 @@ Namespace Services
                                                includeIptc As Boolean,
                                                includeXmp As Boolean,
                                                includeIcc As Boolean)
+            Dim keywords As New KeywordXmpFields.KeywordReading()
             For Each metaDir In If(metaDirectories, Enumerable.Empty(Of MetadataExtractor.Directory)())
                 Dim dirType = metaDir.GetType().FullName
                 Dim isIcc = String.Equals(dirType, "MetadataExtractor.Formats.Icc.IccDirectory", StringComparison.Ordinal)
@@ -1042,11 +1047,11 @@ Namespace Services
                                 data.IptcTags.Add(New ExifTag(metaTag.Name, metaTag.Description))
                             End If
                         Next
-                        CollectIptcKeywords(metaDir, data)
+                        CollectIptcKeywords(metaDir, keywords)
                     End If
                     Continue For
                 ElseIf isXmp Then
-                    If includeXmp Then CollectXmpTags(metaDir, data)
+                    If includeXmp Then CollectXmpTags(metaDir, data, keywords)
                     Continue For
                 End If
 
@@ -1058,6 +1063,9 @@ Namespace Services
                     Next
                 End If
             Next
+            keywords.Finish()
+            data.EmbeddedKeywords = keywords.Keywords
+            data.InternalKeywords = keywords.InternalWords
             If includeXmp Then
                 data.XmpRating = EmbeddedXmpRating(metaDirectories)
                 data.XmpColorLabel = EmbeddedXmpColorLabel(metaDirectories)
@@ -1071,29 +1079,16 @@ Namespace Services
         ''' Feld, und MetadataExtractor fuegt die Werte fuer die Anzeige mit Semikolon zu einer Zeile
         ''' zusammen (IptcDescriptor.GetKeywordsDescription). Ein Stichwort darf ein Semikolon
         ''' enthalten - aus der Zeile liesse es sich dann nicht mehr sicher zurueckgewinnen.</summary>
-        Private Shared Sub CollectIptcKeywords(metaDir As MetadataExtractor.Directory, data As ExifData)
+        Private Shared Sub CollectIptcKeywords(metaDir As MetadataExtractor.Directory, keywords As KeywordXmpFields.KeywordReading)
             Try
                 Dim iptc = TryCast(metaDir, IptcDirectory)
                 If iptc Is Nothing Then Return
                 For Each keyword In If(iptc.GetKeywords(), CType(New List(Of String)(), IList(Of String)))
-                    AddEmbeddedKeyword(data, keyword)
+                    keywords.Add(keyword, isSubject:=False)
                 Next
             Catch ex As Exception
                 DiagnosticLogService.LogException("Exif.IptcStichwoerter", ex)
             End Try
-        End Sub
-
-        ''' <summary>Ein Stichwort aus der Bilddatei in die Liste, entdoppelt und in der Schreibweise
-        ''' der Tags-Spalte. Doppelte sind der Normalfall und kein Fehler: Photoshop und Bridge
-        ''' schreiben dasselbe Wort nach IPTC UND nach dc:subject, Lightroom zusaetzlich als Blatt
-        ''' eines Pfades in lr:hierarchicalSubject.</summary>
-        Private Shared Sub AddEmbeddedKeyword(data As ExifData, value As String)
-            Dim keyword = LibraryService.NormalizeKeyword(value)
-            If keyword.Length = 0 Then Return
-            ' Aus einem Pfad die Ordnung lernen; am Bild steht weiter das Blatt.
-            LibraryService.Instance.LearnKeywordPath(value)
-            If data.EmbeddedKeywords.Any(Function(t) String.Equals(t, keyword, StringComparison.OrdinalIgnoreCase)) Then Return
-            data.EmbeddedKeywords.Add(keyword)
         End Sub
 
         ''' <summary>Fallback fuer Container ohne EXIF-Pixeldimensionen. Es werden nur Tags wie
@@ -2073,7 +2068,7 @@ Namespace Services
             Return If(description, "").Trim()
         End Function
 
-        Private Shared Sub CollectXmpTags(metaDir As MetadataExtractor.Directory, data As ExifData)
+        Private Shared Sub CollectXmpTags(metaDir As MetadataExtractor.Directory, data As ExifData, keywords As KeywordXmpFields.KeywordReading)
             Try
                 Dim method = metaDir.GetType().GetMethod("GetXmpProperties", BindingFlags.Public Or BindingFlags.Instance)
                 If method Is Nothing Then Return
@@ -2083,21 +2078,21 @@ Namespace Services
 
                 If TypeOf result Is IDictionary Then
                     For Each entry As DictionaryEntry In DirectCast(result, IDictionary)
-                        AddXmpTag(data, entry.Key, entry.Value)
+                        AddXmpTag(data, entry.Key, entry.Value, keywords)
                     Next
                     Return
                 End If
 
                 If TypeOf result Is IEnumerable Then
                     For Each item In DirectCast(result, IEnumerable)
-                        AddXmpTag(data, TryGetMemberValue(item, "Key"), TryGetMemberValue(item, "Value"))
+                        AddXmpTag(data, TryGetMemberValue(item, "Key"), TryGetMemberValue(item, "Value"), keywords)
                     Next
                 End If
             Catch
             End Try
         End Sub
 
-        Private Shared Sub AddXmpTag(data As ExifData, name As Object, value As Object)
+        Private Shared Sub AddXmpTag(data As ExifData, name As Object, value As Object, keywords As KeywordXmpFields.KeywordReading)
             Dim tagName = If(name, "").ToString().Trim()
             Dim tagValue = If(value, "").ToString().Trim()
             If String.IsNullOrWhiteSpace(tagName) OrElse String.IsNullOrWhiteSpace(tagValue) Then Return
@@ -2109,9 +2104,9 @@ Namespace Services
             ' je Eintrag eine eigene Zeile mit laufender Nummer im Namen ("dc:subject[1]") - deshalb
             ' die Nummer abschneiden, wie es GroupTags fuer die Zusammenfassung auch tut.
             Dim bareName = Regex.Replace(tagName, "\[\d+\]$", "")
-            If IsXmpField(bareName, "http://purl.org/dc/elements/1.1/", "subject") OrElse
-               IsXmpField(bareName, "http://ns.adobe.com/lightroom/1.0/", "hierarchicalSubject") Then
-                AddEmbeddedKeyword(data, tagValue)
+            Dim isSubject = IsXmpField(bareName, "http://purl.org/dc/elements/1.1/", "subject")
+            If isSubject OrElse IsXmpField(bareName, "http://ns.adobe.com/lightroom/1.0/", "hierarchicalSubject") Then
+                keywords.Add(tagValue, isSubject)
             End If
         End Sub
 
@@ -2500,6 +2495,7 @@ Namespace Services
 
                     Dim descriptions = doc.Descendants(rdfNamespace + "Description").ToList()
                     Dim hadPathField = KeywordXmpFields.HasPathField(descriptions)
+                    Dim internalWords = KeywordXmpFields.ReadWords(descriptions, KeywordXmpFields.SidecarReadFields).InternalSubjects
                     If removedKeywords IsNot Nothing Then
                         KeywordXmpFields.RemoveWords(descriptions, removedKeywords.Except(If(keywords, Enumerable.Empty(Of String)()), StringComparer.OrdinalIgnoreCase))
                     End If
@@ -2513,6 +2509,8 @@ Namespace Services
                     Dim tagList = If(keywords, Enumerable.Empty(Of String)()).
                         Select(Function(k) If(k, "").Trim()).Where(Function(k) k.Length > 0).
                         Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                    Dim ownList = If(ownKeywords, tagList)
+                    tagList = tagList.Concat(internalWords).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
                     If tagList.Count > 0 Then
                         description.SetAttributeValue(XNamespace.Xmlns + "dc", dcNamespace.NamespaceName)
                         Dim bag = New XElement(rdfNamespace + "Bag")
@@ -2521,7 +2519,7 @@ Namespace Services
                         Next
                         description.Add(New XElement(dcNamespace + "subject", bag))
                     End If
-                    KeywordXmpFields.WritePaths(descriptions, description, If(ownKeywords, tagList), hadPathField)
+                    KeywordXmpFields.WritePaths(descriptions, description, ownList, hadPathField)
 
                     Return WriteXmpSidecarAtomic(sidecarPath, doc)
                 End SyncLock

@@ -278,12 +278,12 @@ Namespace Services
             Dim words = record.Words
             Dim fields = record.Fields
             If written AndAlso ConfiguredAiFields() <> KeywordFileFields.None Then
-                Dim foreign = LibraryService.WithoutWords(ReadEmbedded(sourcePath), record.Words)
+                Dim foreign = LibraryService.WithoutWords(ReadPresent(sourcePath), record.Words)
                 Dim added = LibraryService.WithoutWords(library.GetAiTagXmpWords(sourcePath), foreign)
                 words = CatalogMetadataService.MergeKeywords(words, LibraryService.WithoutWords(added, library.GetTags(sourcePath)))
                 fields = fields Or ConfiguredAiFields()
             End If
-            If words.Count > 0 Then words = Common(words, ReadEmbedded(targetPath))
+            If words.Count > 0 Then words = Common(words, ReadPresent(targetPath))
             library.NoteAiFileWords(targetPath, fields, words)
         End Sub
 
@@ -323,7 +323,7 @@ Namespace Services
         Friend Shared Sub RefreshRecord(path As String)
             Dim record = LibraryService.Instance.GetAiFileRecord(path)
             If record.Words.Count = 0 Then Return
-            LibraryService.Instance.NoteAiFileWords(path, record.Fields, Common(record.Words, ReadEmbedded(path)))
+            LibraryService.Instance.NoteAiFileWords(path, record.Fields, Common(record.Words, ReadPresent(path)))
         End Sub
 
         ''' <summary>Was in die Felder einer Datei gehoert, und was davon KI-Woerter sind.</summary>
@@ -369,7 +369,7 @@ Namespace Services
             ' entfernt hat, will sie nicht beim naechsten Schreiben wieder darin finden.
             Dim record = library.GetAiFileRecord(catalogPath)
             Dim embedded As New List(Of String)()
-            If record.Words.Count > 0 OrElse plan.MergeFields <> KeywordFileFields.None Then embedded = ReadEmbedded(filePath)
+            If record.Words.Count > 0 OrElse plan.MergeFields <> KeywordFileFields.None Then embedded = ReadPresent(filePath)
             plan.Recorded = Common(record.Words, embedded)
             Dim recordFields = If(plan.Recorded.Count = 0, KeywordFileFields.None, record.Fields And possible)
 
@@ -429,7 +429,7 @@ Namespace Services
         ''' stimmt der Vermerk auch, wenn das Schreiben scheiterte.</summary>
         Friend Shared Sub NoteAfter(filePath As String, plan As Plan)
             If plan.Noted.Count = 0 Then Return
-            Dim present = LibraryService.WithoutWords(Common(plan.Noted, ReadEmbedded(filePath)), plan.Own)
+            Dim present = LibraryService.WithoutWords(Common(plan.Noted, ReadPresent(filePath)), plan.Own)
             LibraryService.Instance.NoteAiFileWords(filePath, plan.NotedFields, present)
         End Sub
 
@@ -466,13 +466,22 @@ Namespace Services
                 Dim none As New List(Of String)()
                 Dim wanted = CatalogMetadataService.MergeKeywords(If(ownFields = KeywordFileFields.None, none, plan.Own),
                                                                   If(aiFields = KeywordFileFields.None, none, plan.AiWords))
-                Return wanted.Count > 0 AndAlso LibraryService.WithoutWords(wanted, ReadEmbedded(filePath)).Count = 0
+                Return wanted.Count > 0 AndAlso LibraryService.WithoutWords(wanted, ReadPresent(filePath)).Count = 0
             End SyncLock
         End Function
 
+        ''' <summary>Die Stichwoerter der Bilddatei, wie das Einlesen sie nimmt.</summary>
         Private Shared Function ReadEmbedded(path As String) As List(Of String)
             Dim data = ExifService.ReadExif(path)
             Return If(data?.EmbeddedKeywords, New List(Of String)()).ToList()
+        End Function
+
+        ''' <summary>Alles, was darin steht, auch die internen Woerter, die das Einlesen uebergeht. Fuer die
+        ''' Frage, ob ein geschriebenes Wort angekommen ist und welches schon ohne uns da war.</summary>
+        Private Shared Function ReadPresent(path As String) As List(Of String)
+            Dim data = ExifService.ReadExif(path)
+            If data Is Nothing Then Return New List(Of String)()
+            Return data.EmbeddedKeywords.Concat(data.InternalKeywords).ToList()
         End Function
 
         ''' <summary>Die Woerter aus <paramref name="words"/>, die auch in

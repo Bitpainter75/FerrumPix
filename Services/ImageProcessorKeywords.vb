@@ -226,7 +226,9 @@ Namespace Services
             Next
             Dim keywordList = change.Apply(present)
             Dim hadPathField = KeywordXmpFields.HasPathField(descriptions)
+            Dim withInternal = KeywordXmpFields.WithInternalWords(keywordList, descriptions, KeywordXmpFields.EmbeddedReadFields)
             change.ApplyToOtherFields(descriptions, keywordList)
+            keywordList = withInternal
             For Each description In descriptions
                 description.Elements(KeywordDcNs + "subject").Remove()
                 description.Attribute(KeywordDcNs + "subject")?.Remove()

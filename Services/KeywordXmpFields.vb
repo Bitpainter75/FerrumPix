@@ -15,6 +15,10 @@ Namespace Services
     ''' Entfernen auf zwei Arten: <see cref="RemoveAll"/> raeumt die Felder ganz (Metadaten entfernen, Ausgabe
     ''' ohne Stichwoerter), <see cref="RemoveWords"/> nimmt einzelne Woerter heraus und laesst alles
     ''' andere stehen, auch fremde Pfade. Ein neues Feld gehoert nur hierher. Kein eigener Zustand.
+    '''
+    ''' INTERNE STICHWOERTER VON DARKTABLE ("darktable|format|cr2") sind keine des Anwenders: der Leser
+    ''' uebergeht sie samt ihren Stufen in dc:subject (<see cref="KeywordReading"/>), und kein Schreiber
+    ''' nimmt sie aus der Datei. Nur RemoveAll raeumt auch sie, wie jedes andere Feld.
     ''' </summary>
     Friend NotInheritable Class KeywordXmpFields
 
@@ -29,6 +33,7 @@ Namespace Services
         Private Shared ReadOnly MediaProNs As XNamespace = "http://ns.iview-multimedia.com/mediapro/1.0/"
         Private Shared ReadOnly AcdseeNs As XNamespace = "http://ns.acdsee.com/iptc/1.0/"
 
+        Private Shared ReadOnly SubjectField As XName = DcNs + "subject"
         Private Shared ReadOnly PathField As XName = LrNs + "hierarchicalSubject"
 
         ''' <summary>Je Feld das Zeichen zwischen den Stufen eines Pfades; Nothing: flache Woerter.</summary>
@@ -55,8 +60,17 @@ Namespace Services
             Return changed
         End Function
 
+        Private Const InternalRoot As String = "darktable"
+
+        ''' <summary>Ein Pfad, den darktable selbst vergibt ("darktable|format|cr2"). Genau in dieser
+        ''' Schreibweise: "Darktable|Kurs" ist ein Stichwort des Anwenders.</summary>
+        Public Shared Function IsInternalPath(value As String, separator As Char) As Boolean
+            Return If(value, "").TrimStart().StartsWith(InternalRoot & separator, StringComparison.Ordinal)
+        End Function
+
         ''' <summary>Entfernt genau die genannten Woerter aus allen Feldern. Ein Pfad faellt nur, wenn
-        ''' seine LETZTE Stufe das Wort ist: "Tiere/Hund/Dackel" bleibt, wenn "Hund" geht.</summary>
+        ''' seine LETZTE Stufe das Wort ist: "Tiere/Hund/Dackel" bleibt, wenn "Hund" geht. Interne Pfade
+        ''' bleiben immer.</summary>
         Public Shared Function RemoveWords(descriptions As IEnumerable(Of XElement), words As IEnumerable(Of String)) As Boolean
             Dim unwanted = WordSet(words)
             If unwanted.Count = 0 Then Return False
@@ -71,7 +85,8 @@ Namespace Services
                     For Each container In description.Elements(field.Key).ToList()
                         Dim items = container.Descendants(RdfNs + "li").ToList()
                         If items.Count = 0 Then items.Add(container)
-                        Dim stale = items.Where(Function(i) unwanted.Contains(Leaf(i.Value, field.Value))).ToList()
+                        Dim stale = items.Where(Function(i) unwanted.Contains(Leaf(i.Value, field.Value)) AndAlso
+                                                            Not (field.Value.HasValue AndAlso IsInternalPath(i.Value, field.Value.Value))).ToList()
                         If stale.Count = 0 Then Continue For
                         changed = True
                         If stale.Count = items.Count Then container.Remove() Else stale.ForEach(Sub(i) i.Remove())
@@ -83,7 +98,8 @@ Namespace Services
 
         ''' <summary>Nach dem Ersetzen der Stichwortliste: nimmt aus allen Feldern die Woerter, die in
         ''' <paramref name="readFields"/> standen (also bekannt waren) und nicht mehr gewuenscht sind.
-        ''' Ein Wort, das nur in einem ungelesenen Feld steht, hat niemand abgewaehlt; es bleibt.</summary>
+        ''' Ein Wort, das nur in einem ungelesenen Feld steht, hat niemand abgewaehlt; es bleibt. Dasselbe
+        ''' gilt fuer interne, die der Leser uebergeht.</summary>
         Public Shared Function RemoveDropped(descriptions As IEnumerable(Of XElement), wanted As IEnumerable(Of String),
                                              readFields As IEnumerable(Of XName)) As Boolean
             Dim all = descriptions.ToList()
@@ -101,7 +117,85 @@ Namespace Services
                 Next
             Next
             Dim keep = WordSet(wanted)
+            keep.UnionWith(ReadWords(all, readFields).InternalWords)
             Return RemoveWords(all, dropped.Where(Function(w) Not keep.Contains(w)))
+        End Function
+
+        ''' <summary>Liest die Stichwoerter der genannten Felder aus allen Description-Knoten.</summary>
+        Public Shared Function ReadWords(descriptions As IEnumerable(Of XElement), readFields As IEnumerable(Of XName)) As KeywordReading
+            Dim reading As New KeywordReading()
+            For Each description In descriptions
+                For Each name In readFields
+                    For Each item In description.Elements(name).Descendants(RdfNs + "li")
+                        reading.Add(item.Value, isSubject:=name = SubjectField, separator:=If(WordFields(name), "|"c))
+                    Next
+                Next
+            Next
+            reading.Finish()
+            Return reading
+        End Function
+
+        ''' <summary>Vor dem Ersetzen von dc:subject: <paramref name="keywords"/> und dahinter die internen
+        ''' Woerter, die dort stehen. Der Leser zeigt sie niemandem, also hat sie auch niemand abgewaehlt.</summary>
+        Public Shared Function WithInternalWords(keywords As IEnumerable(Of String), descriptions As IEnumerable(Of XElement),
+                                                 readFields As IEnumerable(Of XName)) As List(Of String)
+            Return keywords.Concat(ReadWords(descriptions, readFields).InternalSubjects).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+        End Function
+
+        ''' <summary>Trennt beim Lesen die Stichwoerter des Anwenders von den internen.
+        '''
+        ''' darktable schreibt seine Pfade nach lr:hierarchicalSubject und jede ihrer Stufen noch einmal als
+        ''' einzelnes Wort nach dc:subject. Ein Wort von dort faellt deshalb weg, wenn es Stufe eines
+        ''' internen Pfads ist und in keinem anderen Pfad (und nicht im IPTC) vorkommt. Entscheiden laesst
+        ''' sich das erst, wenn alle Felder gelesen sind.</summary>
+        Friend NotInheritable Class KeywordReading
+
+            Private ReadOnly _entries As New List(Of (Value As String, IsSubject As Boolean, Separator As Char))()
+
+            ''' <summary>Die Stichwoerter des Anwenders, zum Blatt gekuerzt und entdoppelt, in der
+            ''' Reihenfolge der Datei.</summary>
+            Public ReadOnly Property Keywords As New List(Of String)()
+            ''' <summary>Die uebergangenen Woerter in derselben Form.</summary>
+            Public ReadOnly Property InternalWords As New List(Of String)()
+            ''' <summary>Die Eintraege aus dc:subject darunter, wie sie dort stehen.</summary>
+            Public ReadOnly Property InternalSubjects As New List(Of String)()
+
+            Public Sub Add(value As String, isSubject As Boolean, Optional separator As Char = "|"c)
+                If Not String.IsNullOrWhiteSpace(value) Then _entries.Add((value, isSubject, separator))
+            End Sub
+
+            ''' <summary>Wertet aus und lernt die Ordnung aus den Pfaden des Anwenders. Einmal, nach dem
+            ''' letzten Eintrag.</summary>
+            Public Sub Finish()
+                Dim internalSteps As New HashSet(Of String)(StringComparer.Ordinal)
+                Dim otherSteps As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                For Each entry In _entries
+                    If IsInternalPath(entry.Value, entry.Separator) Then
+                        internalSteps.UnionWith(StepsOf(entry.Value, entry.Separator))
+                    ElseIf Not entry.IsSubject OrElse entry.Value.Contains(entry.Separator) Then
+                        otherSteps.UnionWith(StepsOf(entry.Value, entry.Separator))
+                    End If
+                Next
+                Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                For Each entry In _entries
+                    Dim word = Leaf(entry.Value, entry.Separator)
+                    If word.Length = 0 Then Continue For
+                    If IsInternalPath(entry.Value, entry.Separator) OrElse
+                       (entry.IsSubject AndAlso internalSteps.Contains(word) AndAlso Not otherSteps.Contains(word)) Then
+                        If Not InternalWords.Contains(word) Then InternalWords.Add(word)
+                        If entry.IsSubject Then InternalSubjects.Add(entry.Value.Trim())
+                        Continue For
+                    End If
+                    ' Die Stufen darueber werden zur Ordnung der Stichwoerter, am Bild steht das Blatt.
+                    LibraryService.Instance.LearnKeywordPath(entry.Value)
+                    If seen.Add(word) Then Keywords.Add(word)
+                Next
+                InternalWords.RemoveAll(Function(w) seen.Contains(w))
+            End Sub
+        End Class
+
+        Private Shared Function StepsOf(value As String, separator As Char) As IEnumerable(Of String)
+            Return If(value, "").Split(separator).Select(AddressOf LibraryService.NormalizeKeyword).Where(Function(s) s.Length > 0)
         End Function
 
         ''' <summary>Fuehrt das Dokument lr:hierarchicalSubject, auch leer? Zu fragen, BEVOR Woerter
@@ -117,18 +211,28 @@ Namespace Services
         ''' Geschrieben wird, wenn das Dokument das Feld schon fuehrte (<paramref name="hadField"/>) oder
         ''' eines der Woerter unter einem anderen haengt; sonst entsteht es nicht. Vorhandene Eintraege
         ''' bleiben, wie sie sind, und ein Wort, das schon letzte Stufe eines Pfads ist, bekommt keinen
-        ''' zweiten, auch wenn die Ordnung es inzwischen anders einreiht.</summary>
+        ''' zweiten, auch wenn die Ordnung es inzwischen anders einreiht.
+        '''
+        ''' Interne Stufen von darktable, die als Stichwoerter im Katalog stehen, kommen nicht als eigene
+        ''' hinein. Zu erkennen sind sie nur, solange die Ordnung den Zweig "darktable" kennt; ohne ihn ist
+        ''' ein gleichlautendes Wort eines des Anwenders.</summary>
         ''' <param name="ownKeywords">Ohne KI-Woerter: die stehen nur in dc:subject.</param>
         Public Shared Function WritePaths(descriptions As IEnumerable(Of XElement), target As XElement,
                                           ownKeywords As IEnumerable(Of String), hadField As Boolean) As Boolean
-            Dim paths = PathsFor(ownKeywords)
+            Dim tree = LibraryService.Instance.GetKeywordTree()
+            Dim paths = PathsFor(ownKeywords, tree)
             If Not hadField AndAlso Not paths.Any(Function(p) p.Count > 1) Then Return False
             Dim all = descriptions.ToList()
             Dim containers = all.Elements(PathField).ToList()
             Dim attributes = all.Attributes(PathField).ToList()
-            Dim present As New HashSet(Of String)(containers.SelectMany(AddressOf ItemsOf).Select(Function(i) i.Value).
-                                                  Concat(attributes.Select(Function(a) a.Value)).Select(Function(v) Leaf(v, "|"c)),
-                                                  StringComparer.OrdinalIgnoreCase)
+            Dim entries = containers.SelectMany(AddressOf ItemsOf).Select(Function(i) i.Value).Concat(attributes.Select(Function(a) a.Value)).ToList()
+            Dim others = entries.Where(Function(v) Not IsInternalPath(v, "|"c)).ToList()
+            Dim present As New HashSet(Of String)(others.Select(Function(v) Leaf(v, "|"c)), StringComparer.OrdinalIgnoreCase)
+            If tree.HasChildren(InternalRoot) Then
+                Dim internalSteps As New HashSet(Of String)(entries.Except(others).SelectMany(Function(v) StepsOf(v, "|"c)), StringComparer.Ordinal)
+                internalSteps.ExceptWith(others.SelectMany(Function(v) StepsOf(v, "|"c)))
+                paths.RemoveAll(Function(p) internalSteps.Contains(p.Last()))
+            End If
             Dim missing = paths.Where(Function(p) Not present.Contains(p.Last())).ToList()
             If missing.Count = 0 Then Return False
 
@@ -160,7 +264,7 @@ Namespace Services
         ''' <summary>Dieselben Eintraege als Text fuer ein neues Paket; leer, wenn keines der Woerter unter
         ''' einem anderen haengt.</summary>
         Public Shared Function NewPathTexts(ownKeywords As IEnumerable(Of String)) As List(Of String)
-            Dim paths = PathsFor(ownKeywords)
+            Dim paths = PathsFor(ownKeywords, LibraryService.Instance.GetKeywordTree())
             If Not paths.Any(Function(p) p.Count > 1) Then Return New List(Of String)()
             Return paths.Select(Function(p) String.Join("|", p)).ToList()
         End Function
@@ -170,7 +274,7 @@ Namespace Services
         ''' geschrieben wurde, nicht, was der Anwender entfernt hat; ein anderer Pfad mit demselben Wort
         ''' kann von einem anderen Programm stammen und bleibt.</summary>
         Public Shared Function RemoveWrittenPaths(descriptions As IEnumerable(Of XElement), words As IEnumerable(Of String)) As Boolean
-            Dim written As New HashSet(Of String)(PathsFor(words).Select(Function(p) String.Join("|", p)), StringComparer.OrdinalIgnoreCase)
+            Dim written As New HashSet(Of String)(PathsFor(words, LibraryService.Instance.GetKeywordTree()).Select(Function(p) String.Join("|", p)), StringComparer.OrdinalIgnoreCase)
             If written.Count = 0 Then Return False
             Dim changed = False
             For Each container In descriptions.Elements(PathField).ToList()
@@ -183,14 +287,13 @@ Namespace Services
             Return changed
         End Function
 
-        ''' <summary>Je Wort seine Stufen von oben nach unten, das Wort als letzte.</summary>
-        Private Shared Function PathsFor(keywords As IEnumerable(Of String)) As List(Of List(Of String))
-            Dim words = CatalogMetadataService.MergeKeywords(keywords)
+        ''' <summary>Je Wort seine Stufen von oben nach unten, das Wort als letzte. Ohne den Zweig
+        ''' "darktable": ein solcher Pfad gaelte dort als interner.</summary>
+        Private Shared Function PathsFor(keywords As IEnumerable(Of String), tree As KeywordTree) As List(Of List(Of String))
             Dim result As New List(Of List(Of String))()
-            If words.Count = 0 Then Return result
-            Dim tree = LibraryService.Instance.GetKeywordTree()
-            For Each word In words
+            For Each word In CatalogMetadataService.MergeKeywords(keywords)
                 Dim path = tree.PathOf(word)
+                If path(0) = InternalRoot AndAlso (path.Count > 1 OrElse tree.HasChildren(InternalRoot)) Then Continue For
                 ' Das Wort in der Schreibweise des Bildes, wie in dc:subject.
                 path(path.Count - 1) = word
                 result.Add(path)

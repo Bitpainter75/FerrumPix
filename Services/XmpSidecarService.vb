@@ -20,8 +20,6 @@ Namespace Services
 
         Private Shared ReadOnly RdfNs As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
         Private Shared ReadOnly XmpNs As XNamespace = "http://ns.adobe.com/xap/1.0/"
-        Private Shared ReadOnly DcNs As XNamespace = "http://purl.org/dc/elements/1.1/"
-        Private Shared ReadOnly LrNs As XNamespace = "http://ns.adobe.com/lightroom/1.0/"
         Private Shared ReadOnly ExifNs As XNamespace = "http://ns.adobe.com/exif/1.0/"
         Private Shared ReadOnly XmpDmNs As XNamespace = "http://ns.adobe.com/xmp/1.0/DynamicMedia/"
         ' Die eigenen Felder zweier Fotoprogramme, die ihre Beistelldatei als Standard-XMP schreiben,
@@ -33,6 +31,9 @@ Namespace Services
             Public Property Rating As Integer?
             Public Property ColorLabel As String = ""
             Public Property Keywords As New List(Of String)()
+            ''' <summary>Interne Stichwoerter von darktable, nicht in <see cref="Keywords"/>
+            ''' (<see cref="KeywordXmpFields.KeywordReading"/>).</summary>
+            Public Property InternalKeywords As New List(Of String)()
             ''' Nur gefuellt, wenn beide Werte dastehen - eine halbe Koordinate ist keine.
             Public Property GpsLatitude As Double?
             Public Property GpsLongitude As Double?
@@ -49,7 +50,7 @@ Namespace Services
             Public ReadOnly Property IsEmpty As Boolean
                 Get
                     Return Not Rating.HasValue AndAlso String.IsNullOrEmpty(ColorLabel) AndAlso
-                           Keywords.Count = 0 AndAlso Not GpsLatitude.HasValue AndAlso Not PickState.HasValue
+                           Keywords.Count = 0 AndAlso InternalKeywords.Count = 0 AndAlso Not GpsLatitude.HasValue AndAlso Not PickState.HasValue
                 End Get
             End Property
         End Class
@@ -378,21 +379,6 @@ Namespace Services
                         If first IsNot Nothing Then result.ColorLabel = MapLabel(DarktableColorWord(first.Value))
                     End If
 
-                    CollectKeywords(description, DcNs + "subject", result.Keywords)
-                    CollectKeywords(description, LrNs + "hierarchicalSubject", result.Keywords)
-                    ' Die Stichwortpfade des einen Programms ("Orte/Niederlande/Amsterdam"): meist
-                    ' stehen dieselben Blaetter schon in dc:subject, hier fuer den Fall, dass es nur
-                    ' noch dieses Feld schreibt.
-                    Dim tagsList = description.Element(DigikamNs + "TagsList")
-                    If tagsList IsNot Nothing Then
-                        For Each li In tagsList.Descendants(RdfNs + "li")
-                            Dim leaf = LibraryService.NormalizeKeyword(li.Value.Split("/"c).Last())
-                            If leaf.Length > 0 AndAlso Not result.Keywords.Any(Function(t) String.Equals(t, leaf, StringComparison.OrdinalIgnoreCase)) Then
-                                result.Keywords.Add(leaf)
-                            End If
-                        Next
-                    End If
-
                     ' Koordinaten: fuer RAW, PSD und alles andere, was wir nicht selbst beschreiben,
                     ' ist die Beistelldatei der einzige Ort, an dem sie ueberdauern. Ohne diesen
                     ' Rueckweg wuerde das naechste Einlesen die selbst gesetzte Koordinate wieder
@@ -406,6 +392,11 @@ Namespace Services
                         End If
                     End If
                 Next
+                ' Auch digiKam:TagsList: meist stehen dieselben Blaetter schon in dc:subject, hier fuer den
+                ' Fall, dass ein Programm nur noch dieses Feld schreibt.
+                Dim words = KeywordXmpFields.ReadWords(doc.Descendants(RdfNs + "Description"), KeywordXmpFields.SidecarReadFields)
+                result.Keywords = words.Keywords
+                result.InternalKeywords = words.InternalWords
             Catch
                 Return Nothing
             End Try
@@ -503,7 +494,6 @@ Namespace Services
             Return result
         End Function
 
-        ''' Stichworte liegen als rdf:Bag/rdf:Seq aus rdf:li vor, nie als einfacher Text.
         Private Shared Function DigikamColorWord(value As String) As String
             Select Case If(value, "").Trim()
                 Case "1" : Return "red"
@@ -526,24 +516,6 @@ Namespace Services
                 Case Else : Return ""
             End Select
         End Function
-
-        Private Shared Sub CollectKeywords(description As XElement, name As XName, target As List(Of String))
-            Dim container = description.Element(name)
-            If container Is Nothing Then Return
-            For Each li In container.Descendants(RdfNs + "li")
-                ' Hierarchie zum Blatt, Komma raus - beides steht in LibraryService.NormalizeKeyword,
-                ' weil dieselben Regeln auch für die eingebetteten Stichwörter gelten.
-                Dim leaf = LibraryService.NormalizeKeyword(li.Value)
-                If leaf.Length = 0 Then Continue For
-                ' Die Stufen darueber gehen nicht mehr verloren: sie werden zur Ordnung der
-                ' Stichwoerter, am Bild steht weiter das Blatt.
-                LibraryService.Instance.LearnKeywordPath(li.Value)
-
-                If Not target.Any(Function(t) String.Equals(t, leaf, StringComparison.OrdinalIgnoreCase)) Then
-                    target.Add(leaf)
-                End If
-            Next
-        End Sub
 
         ''' <summary>xmp:Label führt einen freien Text; Die meisten Programme schreiben dort
         ''' Farbwörter. Unsere ColorLabel-Spalte hält dagegen Hex-Werte aus der Akzentfarben-Palette
