@@ -3752,7 +3752,15 @@ Namespace ViewModels
             End Get
             Set(value As String)
                 Me.RaiseAndSetIfChanged(_dialogConflictRenameText, value)
+                Me.RaisePropertyChanged(NameOf(IsDialogConflictRenameEnabled))
             End Set
+        End Property
+
+        ''' <summary>Ohne Namen gibt es nichts umzubenennen: der Knopf "Umbenennen" bleibt gesperrt.</summary>
+        Public ReadOnly Property IsDialogConflictRenameEnabled As Boolean
+            Get
+                Return Not String.IsNullOrWhiteSpace(_dialogConflictRenameText)
+            End Get
         End Property
 
         Public Property DialogBatchRenamePattern As String
@@ -7678,6 +7686,8 @@ Namespace ViewModels
         End Sub
 
         Public Sub RenameConflictDialog()
+            ' ENTER im Namensfeld kommt am gesperrten Knopf vorbei hierher, wie bei ConfirmDialog.
+            If Not IsDialogConflictRenameEnabled Then Return
             CompleteDialog("Rename")
         End Sub
 

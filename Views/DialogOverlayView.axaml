@@ -866,7 +866,8 @@
                                 Spacing="10"
                                 HorizontalAlignment="Right">
                         <Button Classes="ghost"
-                                Command="{Binding DialogRenameCommand}">
+                                Command="{Binding DialogRenameCommand}"
+                                IsEnabled="{Binding IsDialogConflictRenameEnabled}">
                             <TextBlock Text="Umbenennen"/>
                         </Button>
                         <Button Classes="ghost"
