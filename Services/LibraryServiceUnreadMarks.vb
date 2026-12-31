@@ -182,7 +182,8 @@ Namespace Services
                 ' Die .fpxmp geht der XMP vor.
                 AdoptFpxmpMarks(filePath, changed, False, removedKeywords)
                 Dim sidecar = XmpSidecarService.ReadSidecar(sidecarPath)
-                Dim taken = ReconcileXmpMarks(filePath, sidecarPath, sidecar, writeOwnSidecar:=True, ownSidecarCatalog:=Nothing)
+                Dim taken = ReconcileXmpMarks(filePath, sidecarPath, sidecar, writeOwnSidecar:=True, ownSidecarCatalog:=Nothing,
+                                              changed:=changed, removedKeywords:=removedKeywords)
                 If sidecar Is Nothing OrElse Not IsCatalogWritable(filePath) OrElse HasReadCurrentXmpSidecar(filePath) Then Return CatalogField.None
 
                 Dim marks As New FileMarks(sidecar.Rating, sidecar.ColorLabel, sidecar.PickState)

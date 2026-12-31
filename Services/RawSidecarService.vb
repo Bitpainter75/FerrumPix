@@ -844,7 +844,7 @@ Namespace Services
                                              requireAbsent As Boolean) As SidecarWriteResult
             Dim failed = New SidecarWriteResult With {.Outcome = SidecarWriteOutcome.Failed, .Stamp = opened}
             If String.IsNullOrWhiteSpace(rawPath) OrElse adjustments Is Nothing Then Return failed
-            CatalogFileBatch.Settle(rawPath)
+            Dim held = CatalogFileBatch.Reserve(rawPath)
             Try
                 SyncLock _writeLock
                     Using crossLock = LockAcrossProcesses(rawPath)
@@ -866,6 +866,8 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("Sidecar.Write", ex)
                 Return failed
+            Finally
+                held.Dispose()
             End Try
         End Function
 
@@ -1448,12 +1450,13 @@ Namespace Services
                                                     edited As Boolean?,
                                                     Optional decideEdited As Func(Of ImageAdjustments, Boolean) = Nothing) As ModifyRecipeResult
             If String.IsNullOrWhiteSpace(rawPath) OrElse createWhenMissing Is Nothing OrElse modify Is Nothing Then Return ModifyRecipeResult.Failed
-            CatalogFileBatch.Settle(rawPath)
+            Dim held As IDisposable = Nothing
             Try
                 ' Traegt die Datei kein Rezept, liest ReadRecipe unten die Startwerte samt Farbfakten.
                 ' Formate, die dafuer entpackt werden, warten an der Decode-Schleuse; das soll nicht
                 ' unter der Schreibsperre geschehen. Einmal vorab gelesen, sind sie gemerkt.
                 If DevelopsWithStartValues(rawPath) Then CaptureWhiteBalanceService.ForRawFile(VariantKey.FileOf(rawPath))
+                held = CatalogFileBatch.Reserve(rawPath)
                 ' Die Sperre im Prozess, die ueber Prozesse hinweg und der Vergleich vor dem
                 ' Umbenennen (siehe den Block bei TryWriteChecked). Aendert ein anderes Programm die
                 ' Datei zwischen Lesen und Schreiben, wird neu gelesen und die Aenderung noch einmal
@@ -1498,6 +1501,8 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("Sidecar.ModifyRecipe", ex)
                 Return ModifyRecipeResult.Failed
+            Finally
+                held?.Dispose()
             End Try
         End Function
 
@@ -3949,7 +3954,7 @@ Namespace Services
             If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) OrElse changes Is Nothing Then Return False
             ' Titel und Beschreibung gehoeren der Aufnahme, nicht einer Variante.
             rawPath = VariantKey.FileOf(rawPath)
-            CatalogFileBatch.Settle(rawPath)
+            Dim held = CatalogFileBatch.Reserve(rawPath)
             Try
                 SyncLock _writeLock
                     Using crossLock = LockAcrossProcesses(rawPath)
@@ -3979,6 +3984,8 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("Sidecar.WriteDescription", ex)
                 Return False
+            Finally
+                held.Dispose()
             End Try
         End Function
 
@@ -4119,7 +4126,7 @@ Namespace Services
         Public Shared Function TryImportMetadataFromForeignCatalog(rawPath As String) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) Then Return False
             rawPath = VariantKey.FileOf(rawPath)
-            CatalogFileBatch.Settle(rawPath)
+            Dim held = CatalogFileBatch.Reserve(rawPath)
             Try
                 Dim entry = ForeignCatalogService.Lookup(rawPath)
                 If entry Is Nothing Then Return False
@@ -4144,6 +4151,8 @@ Namespace Services
             Catch ex As Exception
                 DiagnosticLogService.LogException("ForeignCatalog.Ort", ex)
                 Return False
+            Finally
+                held.Dispose()
             End Try
         End Function
 

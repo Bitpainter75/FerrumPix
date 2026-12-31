@@ -227,14 +227,30 @@ Namespace Services
         ''' Angabe und darf die .fpxmp nicht geschrieben werden, bleibt der Abgleich offen: der
         ''' naechste Import der .fpxmp setzte den Katalog sonst still auf ihren alten Wert zurueck,
         ''' und die Beistelldatei gaelte schon als abgeglichen.</param>
+        ''' <param name="changed">Was der Anwender eben gesetzt oder geleert hat: das gilt, gleich wie jung
+        ''' die Beistelldatei ist, und die alte .fpxmp gibt es nicht zurueck
+        ''' (<see cref="GetSidecarCatalogDataForWrite"/>).</param>
+        ''' <param name="removedKeywords">Eben entfernte Stichwoerter, ebenso.</param>
         Friend Function ReconcileXmpMarks(filePath As String, sidecarPath As String,
                                           sidecar As XmpSidecarService.XmpSidecarData,
                                           writeOwnSidecar As Boolean,
-                                          ownSidecarCatalog As RawSidecarService.RawSidecarCatalogData) As XmpMarksTaken
+                                          ownSidecarCatalog As RawSidecarService.RawSidecarCatalogData,
+                                          Optional changed As CatalogField = CatalogField.None,
+                                          Optional removedKeywords As IEnumerable(Of String) = Nothing) As XmpMarksTaken
+            If String.IsNullOrWhiteSpace(filePath) OrElse String.IsNullOrWhiteSpace(sidecarPath) Then Return New XmpMarksTaken()
+            If Not IsCatalogWritable(filePath) OrElse VariantKey.IsVariant(filePath) Then Return New XmpMarksTaken()
+            ' Die Datei halten: steht eine Angabe schon im Katalog und noch nicht in der .fpxmp, holte das
+            ' Schreiben unten den Stand davor zurueck.
+            Using CatalogFileBatch.Reserve(filePath)
+                Return ReconcileHeldXmpMarks(filePath, sidecarPath, sidecar, writeOwnSidecar, ownSidecarCatalog, changed, removedKeywords)
+            End Using
+        End Function
+
+        Private Function ReconcileHeldXmpMarks(filePath As String, sidecarPath As String, sidecar As XmpSidecarService.XmpSidecarData,
+                                               writeOwnSidecar As Boolean, ownSidecarCatalog As RawSidecarService.RawSidecarCatalogData,
+                                               changed As CatalogField, removedKeywords As IEnumerable(Of String)) As XmpMarksTaken
             Dim taken As New XmpMarksTaken()
             Dim followed = CatalogField.None
-            If String.IsNullOrWhiteSpace(filePath) OrElse String.IsNullOrWhiteSpace(sidecarPath) Then Return taken
-            If Not IsCatalogWritable(filePath) OrElse VariantKey.IsVariant(filePath) Then Return taken
             Try
                 Dim current = XmpMarkValues.From(sidecar)
                 Dim sidecarKey = PathKey(sidecarPath)
@@ -298,21 +314,22 @@ Namespace Services
                     Dim labelFollows = catalogLabel.Length = 0 OrElse String.Equals(catalogLabel, If(row.ColorLabel, ""), StringComparison.OrdinalIgnoreCase)
                     Dim pickFollows = catalogPick = 0 OrElse (row.PickState.HasValue AndAlso catalogPick = row.PickState.Value)
 
-                    If ratingChanged AndAlso ForeignIsNewer(foreignAt, ratingAt, ratingFollows) AndAlso current.Rating.Value <> catalogRating Then
+                    Dim isOpen = Function(field As CatalogField) (changed And field) = 0
+                    If ratingChanged AndAlso isOpen(CatalogField.Rating) AndAlso ForeignIsNewer(foreignAt, ratingAt, ratingFollows) AndAlso current.Rating.Value <> catalogRating Then
                         taken.Rating = current.Rating.Value
                     End If
-                    If labelChanged AndAlso ForeignIsNewer(foreignAt, labelAt, labelFollows) AndAlso
+                    If labelChanged AndAlso isOpen(CatalogField.ColorLabel) AndAlso ForeignIsNewer(foreignAt, labelAt, labelFollows) AndAlso
                        Not String.Equals(current.ColorLabel, catalogLabel, StringComparison.OrdinalIgnoreCase) Then
                         taken.ColorLabel = current.ColorLabel
                     End If
-                    If pickChanged AndAlso ForeignIsNewer(foreignAt, pickAt, pickFollows) AndAlso current.PickState.Value <> catalogPick Then
+                    If pickChanged AndAlso isOpen(CatalogField.PickState) AndAlso ForeignIsNewer(foreignAt, pickAt, pickFollows) AndAlso current.PickState.Value <> catalogPick Then
                         taken.PickState = current.PickState.Value
                     End If
                     ' Die Ablehnung, die aus der Bewertung -1 dieser Datei kam, hebt eine spaetere
                     ' Bewertung von 0 oder mehr dort wieder auf (RejectLifted). Nur wenn der Katalog
                     ' noch verworfen traegt und die eigene Markierung nicht juenger ist: eine eigene
                     ' Ablehnung danach bleibt.
-                    If rejectLiftedOutside AndAlso catalogPick = -1 AndAlso ForeignIsNewer(foreignAt, pickAt, pickFollows) Then
+                    If rejectLiftedOutside AndAlso isOpen(CatalogField.PickState) AndAlso catalogPick = -1 AndAlso ForeignIsNewer(foreignAt, pickAt, pickFollows) Then
                         taken.PickState = 0
                     End If
 
@@ -363,7 +380,7 @@ Namespace Services
                 ' Die .fpxmp auch dann nachziehen, wenn nichts mehr zu uebernehmen war: ein frueherer
                 ' Abgleich ohne Schreibrecht kann den Wert schon in den Katalog gelegt haben, und
                 ' der Vermerk oben gilt jetzt als abgeglichen.
-                If writeOwnSidecar Then SyncCatalogToFpxmp(filePath, followed)
+                If writeOwnSidecar Then SyncCatalogToFpxmp(filePath, followed Or changed, removedKeywords:=removedKeywords)
                 If taken.Any Then
                     DiagnosticLogService.LogAlways("Library.XmpMarks",
                         "Aenderung aus der Beistelldatei uebernommen: " & Path.GetFileName(sidecarPath))
