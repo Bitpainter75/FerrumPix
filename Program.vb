@@ -154,6 +154,8 @@ Module Program
         AppFolders.PrepareAtStartup(progress)
         If _echoBanner Then EchoStartupBanner()
         CatalogBackupService.ApplyPendingRestore()
+        ' Reste einer Sicherung, waehrend der das Programm hart endete.
+        BackupRunRecord.CleanUpSoon()
         DiagnosticLogService.ReleaseHeldWrites()
         ' Einmal je Lauf, im Hintergrund: die Protokolldateien auf ihre Obergrenze kuerzen.
         DiagnosticLogService.TrimLogsSoon()

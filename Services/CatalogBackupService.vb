@@ -8,6 +8,7 @@ Imports System.Reflection
 Imports System.Security.Cryptography
 Imports System.Text.Json
 Imports System.Text.Json.Nodes
+Imports System.Threading
 Imports Microsoft.Data.Sqlite
 
 Namespace Services
@@ -195,17 +196,27 @@ Namespace Services
         ''' dann bleibt keine halbe ZIP liegen.</summary>
         Public Shared Function Create(zipPath As String, parts As BackupParts) As BackupManifest
             If String.IsNullOrWhiteSpace(zipPath) Then Throw New ArgumentException("zipPath")
-            Dim work = Path.Combine(Path.GetTempPath(), "ferrumpix-backup-" & Guid.NewGuid().ToString("N"))
+            ' Das Prozessende bricht die Sicherung ab und wartet, bis sie aufgeraeumt hat.
+            Using closingHold = GpuShutdownService.TryEnter()
+                If closingHold Is Nothing Then Throw GpuShutdownService.ClosingError()
+                Return CreateWatched(zipPath, parts, GpuShutdownService.ClosingToken)
+            End Using
+        End Function
+
+        Private Shared Function CreateWatched(zipPath As String, parts As BackupParts, closing As CancellationToken) As BackupManifest
+            Dim work = BackupRunRecord.NewWorkFolderPath()
             ' Nur fuer den eigenen Benutzer (0700 unter Linux und macOS): darin liegt eine Kopie von
             ' settings.json, mit den Zugangsdaten, und der Ordner fuer Zwischendateien ist fuer alle da.
-            PrivateFiles.CreateFolder(work)
             Dim tempZip = Path.Combine(If(Path.GetDirectoryName(zipPath), "."), TemporaryNames.StartFor(Path.GetFileName(zipPath)) & ".part")
+            Dim record = BackupRunRecord.TryBegin(DataDirectory, work, tempZip)
             Try
+                PrivateFiles.CreateFolder(work)
                 Dim manifest As New BackupManifest With {
                     .FormatVersion = CurrentFormatVersion, .AppVersion = AppVersion(),
                     .CreatedUtc = DateTime.UtcNow, .MachineName = AppFolders.ThisMachineName}
                 Dim prepared As New List(Of (Name As String, File As String))()
                 For Each known In KnownFiles()
+                    closing.ThrowIfCancellationRequested()
                     If (parts And known.Part) = 0 OrElse Not File.Exists(known.Target) Then Continue For
                     Dim copy = Path.Combine(work, known.Name)
                     If known.IsDatabase Then
@@ -251,7 +262,7 @@ Namespace Services
                         For Each entry In prepared
                             manifest.Files.Add(New BackupFileEntry With {
                                 .Name = entry.Name, .Size = New FileInfo(entry.File).Length, .Sha256 = HashOf(entry.File)})
-                            archive.CreateEntryFromFile(entry.File, entry.Name, CompressionLevel.Optimal)
+                            AddEntry(archive, entry.File, entry.Name, closing)
                         Next
                         Dim manifestEntry = archive.CreateEntry(ManifestName, CompressionLevel.Optimal)
                         Using writer As New StreamWriter(manifestEntry.Open())
@@ -261,6 +272,7 @@ Namespace Services
                     ' Bis auf die Platte, bevor die Datei ihren Namen bekommt.
                     stream.Flush(flushToDisk:=True)
                 End Using
+                closing.ThrowIfCancellationRequested()
                 File.Move(tempZip, zipPath, overwrite:=True)
                 Return manifest
             Catch
@@ -274,8 +286,29 @@ Namespace Services
                     Directory.Delete(work, True)
                 Catch
                 End Try
+                record?.Dispose()
             End Try
         End Function
+
+        ''' S_IFREG, wie es auch CreateEntryFromFile vermerkt.
+        Private Const RegularFileBit As Integer = &H8000
+
+        ''' <summary>Wie CreateEntryFromFile, aber das Prozessende bricht auch mitten in einem grossen Katalog ab.</summary>
+        Private Shared Sub AddEntry(archive As ZipArchive, sourceFile As String, entryName As String, closing As CancellationToken)
+            Dim entry = archive.CreateEntry(entryName, CompressionLevel.Optimal)
+            entry.LastWriteTime = File.GetLastWriteTime(sourceFile)
+            ' Die Rechte der Datei, sonst entstuende sie beim Zurueckholen mit denen fuer alle.
+            If Not OperatingSystem.IsWindows() Then entry.ExternalAttributes = (RegularFileBit Or CInt(File.GetUnixFileMode(sourceFile))) << 16
+            Using reader = File.OpenRead(sourceFile), writer = entry.Open()
+                Dim buffer(1024 * 1024 - 1) As Byte
+                Do
+                    closing.ThrowIfCancellationRequested()
+                    Dim count = reader.Read(buffer, 0, buffer.Length)
+                    If count = 0 Then Exit Do
+                    writer.Write(buffer, 0, count)
+                Loop
+            End Using
+        End Sub
 
         ''' <summary>Kopiert jede lesbare Anpassung des geltenden Ordners in den Arbeitsordner und
         ''' gibt Eintragsname und Kopie zurueck. Der Eintragsname ist der Weg der Datei unter dem

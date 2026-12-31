@@ -256,3 +256,6 @@
 
 - **Uploading to an Immich album adds each picture right away.** Before, the album was filled only after the last upload, so
   closing FerrumPix in between left the pictures on the server but not in the album.
+
+- **An interrupted backup cleans up after itself.** Closing FerrumPix during a backup could leave a copy of the catalog in the
+  temporary folder and half a ZIP file next to the target. Both are now removed, at the latest on the next start.
