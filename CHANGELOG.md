@@ -152,3 +152,7 @@
 - **Nothing overlaps in a narrow viewer window.** In small windows the zoom slider covered the picture number in the
   footer. In the comparison the color labels covered the rating stars, with the info sidebar open even in larger windows.
   Now the zoom slider moves aside, long texts in the footer are shortened, and the color labels get their own line.
+
+- **ENTER no longer deletes for good by accident.** If the trash refuses a file, FerrumPix asks whether to delete it
+  permanently. ENTER now confirms this only when you have selected the button *Delete permanently*, not when the key is
+  still held down or pressed twice.

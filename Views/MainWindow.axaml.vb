@@ -1350,6 +1350,12 @@ Namespace Views
             Return box IsNot Nothing AndAlso box.IsDropDownOpen
         End Function
 
+        ''' <summary>Ist das ein Knopf des offenen Dialogs und keiner der Ansicht dahinter?</summary>
+        Private Function IsDialogButton(source As Object) As Boolean
+            Dim button = TryCast(source, Button)
+            Return button IsNot Nothing AndAlso _dialogOverlay IsNot Nothing AndAlso _dialogOverlay.IsVisualAncestorOf(button)
+        End Function
+
         Private Async Sub OnWindowKeyDown(sender As Object, e As KeyEventArgs)
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
@@ -1408,6 +1414,10 @@ Namespace Views
                                 ' Der Knopf fragt nur nach der Karte; RETURN auf ihm soll ihn ausloesen
                                 ' und nicht den Dialog schliessen.
                                 e.Handled = False
+                            ElseIf vm.DialogConfirmNeedsFocus Then
+                                ' RETURN loest nur einen Knopf dieses Dialogs aus. Steht der Fokus noch
+                                ' anderswo, etwa in der Ansicht dahinter, geht die Taste nirgendwohin.
+                                e.Handled = Not IsDialogButton(e.Source)
                             ElseIf Not vm.IsDialogPrimaryEnabled AndAlso ActsOnReturnItself(e.Source) Then
                                 ' Zu bestaetigen gibt es nichts, RETURN gehoert dann dem Element mit dem
                                 ' Fokus: auf Abbrechen schliesst es den Dialog, in einer offenen
