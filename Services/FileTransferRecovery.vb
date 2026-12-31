@@ -73,7 +73,7 @@ Namespace Services
                     done = RecoverOne(journal, messages)
                 Catch ex As Exception
                     DiagnosticLogService.LogException("FileTransfer.RecoverOne", ex)
-                    If _reported.Add(journal.FilePath) Then Report(messages, UnfinishedText, {journal.Data.Source, journal.Data.Target})
+                    If _reported.Add(journal.FilePath) Then Report(messages, UnfinishedText(journal.Data), {journal.Data.Source, journal.Data.Target})
                 Finally
                     journal.Release(done)
                 End Try
@@ -109,23 +109,30 @@ Namespace Services
             If Exists(data.Staging) Then
                 ' Umbenannt, aber noch nicht am Ziel. Liegt an der Quelle inzwischen etwas anderes, wirft das.
                 RestoreSetAside(journal)
-                If Not Directory.Exists(Path.GetDirectoryName(data.Source)) AndAlso Not Exists(data.Target) AndAlso
-                   Not MayBeOffline(data.Source) Then
+                If Not Exists(data.Target) AndAlso
+                   (data.MustFinish OrElse (Not Directory.Exists(Path.GetDirectoryName(data.Source)) AndAlso Not MayBeOffline(data.Source))) Then
                     BatchRenameTransaction.RenameToFreeName(data.Staging, data.Target)
                     Return FinishMove(journal, messages)
                 End If
                 BatchRenameTransaction.RenameToFreeName(data.Staging, data.Source)
-                Report(messages, UndoneText, {data.Source})
+                Report(messages, UndoneText(data), {data.Source})
                 Return True
             End If
 
-            If Exists(data.Source) Then
-                ' Ohne Teildatei hat nichts begonnen.
-                If part Is Nothing Then Return True
+            If CaseOnlyRename.HasOldName(data.Source, data.Target) Then
+                ' Ohne Teildatei hat nichts begonnen, ausser zwischen den zwei Schritten von File.Move, das auf
+                ' manchen Laufwerken erst einen harten Link anlegt und dann den alten Namen entfernt.
+                If part Is Nothing Then
+                    If IsLinkOfSource(journal) Then
+                        File.Delete(data.Source)
+                        Return FinishMove(journal, messages)
+                    End If
+                    Return Not data.MustFinish OrElse RenameLate(journal, messages)
+                End If
                 If Exists(part) Then
                     DeleteOwnPart(part)
                     RestoreSetAside(journal)
-                    Report(messages, UndoneText, {data.Source})
+                    Report(messages, UndoneText(data), {data.Source})
                     Return True
                 End If
                 If Not TargetMayBeOurs(journal) Then
@@ -135,7 +142,7 @@ Namespace Services
                 If PathIdentity.IsSameFileOnDisk(data.Source, data.Target) OrElse Not SameContent(data.Source, data.Target) Then
                     ' War beiseitegelegt und liegt dort nicht mehr, ist es die alte Fassung: ein frueheres
                     ' Nachholen hat sie schon zurueckgebracht.
-                    If Not SetAsideNotes(journal).Any() Then Report(messages, UnfinishedText, {data.Source, data.Target})
+                    If Not SetAsideNotes(journal).Any() Then Report(messages, UnfinishedText(data), {data.Source, data.Target})
                     Return True
                 End If
                 StagedFileTransfer.RemoveSourceAfterCopy(data.Source, data.Target)
@@ -144,7 +151,7 @@ Namespace Services
 
             If TargetMayBeOurs(journal) Then
                 If journal.Has(FileTransferJournal.NoteKind.Arrived) OrElse Matches(data, ignoreTime:=part IsNot Nothing) Then Return FinishMove(journal, messages)
-                Report(messages, UnfinishedText, {data.Target})
+                Report(messages, UnfinishedText(data), {data.Target})
                 Return True
             End If
 
@@ -180,9 +187,35 @@ Namespace Services
             End If
 
             RemoveSetAside(journal)
-            Report(messages, FinishedText, {data.Target})
-            If left.Count > 0 Then Report(messages, UnfinishedText, left.Distinct(StringComparer.Ordinal))
+            Report(messages, FinishedText(data), {data.Target})
+            ' Zuletzt: jede davon bekommt ihr eigenes Journal.
+            For Each partner In data.Following.Where(Function(f) CaseOnlyRename.HasOldName(f.Source, f.Target)).ToList()
+                If CaseOnlyRename.IsTaken(partner.Source, partner.Target) Then
+                    left.Add(partner.Source)
+                    Continue For
+                End If
+                partner.MayStay = True
+                left.AddRange(FileRename.Run({partner}, continuing:=True))
+                If Not CaseOnlyRename.HasOldName(partner.Source, partner.Target) Then Report(messages, FinishedText(data), {partner.Target})
+            Next
+            If left.Count > 0 Then Report(messages, UnfinishedText(data), left.Distinct(StringComparer.Ordinal))
             Return True
+        End Function
+
+        ''' <summary>Eine Datei, die einer schon umbenannten folgt und selbst noch wartet. Ist ihr Name
+        ''' vergeben, bleibt sie und wird genannt.</summary>
+        Private Shared Function RenameLate(journal As FileTransferJournal, messages As List(Of String)) As Boolean
+            Dim data = journal.Data
+            If Not CatalogLock.HasCatalog Then Return False
+            Try
+                ViewModels.GalleryViewModel.ThrowIfTargetSidecarConflict(data.Source, data.Target, replaceConfirmed:=False)
+                CaseOnlyRename.Rename(data.Source, data.Target)
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                DiagnosticLogService.LogException("FileTransfer.RenameLate", ex)
+                Report(messages, UnfinishedText(data), {data.Source})
+                Return True
+            End Try
+            Return FinishMove(journal, messages)
         End Function
 
         ' ── Kopieren ─────────────────────────────────────────────────────────────
@@ -298,6 +331,18 @@ Namespace Services
             Return Exists(journal.Data.Target) AndAlso (Not journal.Data.TargetExisted OrElse SetAsideNotes(journal).Any())
         End Function
 
+        ''' <summary>Fuehren beide Namen als harte Links zu derselben Datei? Beide muessen in der Liste des
+        ''' Ordners stehen: unterscheidet das Laufwerk Gross und Klein nicht, fuehrt auch EIN Eintrag unter
+        ''' beiden Namen zu ihr, und mit ihm ginge die Datei. Ein Verweis zaehlt nicht: ohne die Quelle
+        ''' fuehrte er ins Leere.</summary>
+        Private Shared Function IsLinkOfSource(journal As FileTransferJournal) As Boolean
+            Dim data = journal.Data
+            Return Not data.IsFolder AndAlso IsRename(data) AndAlso TargetMayBeOurs(journal) AndAlso
+                   New FileInfo(data.Source).LinkTarget Is Nothing AndAlso New FileInfo(data.Target).LinkTarget Is Nothing AndAlso
+                   CaseOnlyRename.IsListedAs(data.Source) AndAlso CaseOnlyRename.IsListedAs(data.Target) AndAlso
+                   PathIdentity.IsSameFileOnDisk(data.Source, data.Target)
+        End Function
+
         ''' <summary>Passt das Ziel zu dem, was sich das Journal von der Quelle gemerkt hat? Bei einem Ordner
         ''' genuegt, dass es einer ist: seine Zeit aendert jede neue Datei darin.</summary>
         Private Shared Function Matches(data As FileTransferJournal.Header, ignoreTime As Boolean) As Boolean
@@ -337,26 +382,30 @@ Namespace Services
 
         ' ── Texte ────────────────────────────────────────────────────────────────
 
-        Private Shared ReadOnly Property FinishedText As String
-            Get
-                Return LocalizationService.T("Ein unterbrochenes Verschieben wurde abgeschlossen: {0}")
-            End Get
-        End Property
+        ''' <summary>Im selben Ordner war es ein Umbenennen.</summary>
+        Private Shared Function IsRename(data As FileTransferJournal.Header) As Boolean
+            Return String.Equals(Path.GetDirectoryName(data.Source), Path.GetDirectoryName(data.Target), StringComparison.Ordinal)
+        End Function
 
-        Private Shared ReadOnly Property UndoneText As String
-            Get
-                Return LocalizationService.T("Ein unterbrochenes Verschieben wurde zurückgenommen: {0}")
-            End Get
-        End Property
+        Private Shared Function FinishedText(data As FileTransferJournal.Header) As String
+            Return If(IsRename(data), LocalizationService.T("Ein unterbrochenes Umbenennen wurde abgeschlossen: {0}"),
+                                      LocalizationService.T("Ein unterbrochenes Verschieben wurde abgeschlossen: {0}"))
+        End Function
 
-        Private Shared ReadOnly Property UnfinishedText As String
-            Get
-                Return LocalizationService.T("Ein unterbrochenes Verschieben ließ sich nicht abschließen. Bitte diese Dateien prüfen: {0}")
-            End Get
-        End Property
+        Private Shared Function UndoneText(data As FileTransferJournal.Header) As String
+            Return If(IsRename(data), LocalizationService.T("Ein unterbrochenes Umbenennen wurde zurückgenommen: {0}"),
+                                      LocalizationService.T("Ein unterbrochenes Verschieben wurde zurückgenommen: {0}"))
+        End Function
+
+        Private Shared Function UnfinishedText(data As FileTransferJournal.Header) As String
+            Return If(IsRename(data), LocalizationService.T("Ein unterbrochenes Umbenennen ließ sich nicht abschließen. Bitte diese Dateien prüfen: {0}"),
+                                      LocalizationService.T("Ein unterbrochenes Verschieben ließ sich nicht abschließen. Bitte diese Dateien prüfen: {0}"))
+        End Function
 
         Private Shared Sub Report(messages As List(Of String), text As String, files As IEnumerable(Of String))
             Dim message = String.Format(text, String.Join(", ", files))
+            ' Die Dateien einer Gruppe koennen in zwei Journalen stehen.
+            If messages.Contains(message) Then Return
             DiagnosticLogService.LogAlways("FileTransfer.Recover", message)
             messages.Add(message)
         End Sub

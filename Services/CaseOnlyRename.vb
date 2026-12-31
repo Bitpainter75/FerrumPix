@@ -129,7 +129,7 @@ Namespace Services
         ''' (FAT, viele Freigaben) die ganze Datei. Directory.Move lehnt ein vorhandenes Ziel ab.
         ''' Scheitert der zweite Schritt, bekommt die Datei ihren alten Namen zurueck.</summary>
         Private Shared Sub ChangeSpelling(source As String, target As String)
-            Dim between = StagedFileTransfer.StagingPathFor(target)
+            Dim between = FileTransferJournal.NoteSpelling(source, target)
             Directory.Move(source, between)
             Try
                 Directory.Move(between, target)
@@ -154,6 +154,14 @@ Namespace Services
             Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
                 Return False
             End Try
+        End Function
+
+        ''' <summary>Liegt die Quelle noch unter ihrem alten Namen? Unterscheidet das Laufwerk Gross und Klein
+        ''' nicht, fuehrt der alte Name auch nach dem Umbenennen zu ihr; dann sagt es die Liste des
+        ''' Ordners.</summary>
+        Friend Shared Function HasOldName(source As String, target As String) As Boolean
+            If Not Exists(source) Then Return False
+            Return Not DiffersOnlyInCase(source, target) OrElse IsListedAs(source) OrElse Not IsListedAs(target)
         End Function
 
         Private Shared Function Exists(path As String) As Boolean

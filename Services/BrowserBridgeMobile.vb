@@ -1444,28 +1444,9 @@ Namespace Services
                             For Each move In moves.Concat(halfMoves)
                                 ViewModels.GalleryViewModel.ThrowIfTargetSidecarConflict(move.Source, move.Target, replaceConfirmed:=False)
                             Next
-                            For Each move In moves
-                                If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
-                                Using CatalogFileBatch.HoldMoving(move.Source)
-                                    CaseOnlyRename.Rename(move.Source, move.Target)
-                                    leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
-                                    LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
-                                End Using
-                            Next
-                            For Each move In halfMoves
-                                If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
-                                Try
-                                    Using CatalogFileBatch.HoldMoving(move.Source)
-                                        CaseOnlyRename.Rename(move.Source, move.Target)
-                                        leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
-                                        LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
-                                    End Using
-                                Catch ex As Exception
-                                    ' Das Bild IST umbenannt: kein Fehlschlag, sondern ein Hinweis.
-                                    DiagnosticLogService.LogException("BrowserBridge.Mobile.Rename.LivePartner", ex)
-                                    leftBehind.Add(move.Source)
-                                End Try
-                            Next
+                            leftBehind.AddRange(FileRename.Run(
+                                moves.Select(Function(m) New FileRename.Item With {.Source = m.Source, .Target = m.Target}).
+                                    Concat(halfMoves.Select(Function(m) New FileRename.Item With {.Source = m.Source, .Target = m.Target, .MayStay = True}))))
                         End Using
                         Return Nothing
                     Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException

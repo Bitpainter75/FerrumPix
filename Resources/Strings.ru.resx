@@ -16085,6 +16085,9 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>Прерванное перемещение завершено: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Прерванное перемещение отменено: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Не удалось завершить прерванное перемещение. Проверьте эти файлы: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_wurde_abgeschlosse_abac89e9" xml:space="preserve"><value>Прерванное переименование завершено: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_wurde_zur_ckgenomm_76c85611" xml:space="preserve"><value>Прерванное переименование отменено: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_lie_sich_nicht_abs_6fda052b" xml:space="preserve"><value>Не удалось завершить прерванное переименование. Проверьте эти файлы: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>Изображения, загруженные в Immich, но отсутствующие в альбоме: {0}</value></data>
   <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
     <value>FerrumPix ещё записывает файлы, но уже некоторое время ничего не происходит. Возможно, один из дисков не отвечает. Как только всё будет записано, FerrumPix закроется сам.</value>

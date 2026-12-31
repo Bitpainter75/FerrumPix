@@ -51,6 +51,11 @@ Namespace Services
             ''' <summary>Groesse und Aenderungszeit der Quelle: daran ist sie am Ziel zu erkennen.</summary>
             Public Property Length As Long
             Public Property WriteTicks As Long
+            ''' <summary>Was nach dieser Datei noch umbenannt wird, damit die Gruppe zusammenbleibt.</summary>
+            Public Property Following As New List(Of FileRename.Item)()
+            ''' <summary>Eine andere Datei der Gruppe traegt ihren neuen Namen schon: diese folgt ihr auch
+            ''' dann, wenn mit ihr noch nichts geschehen ist.</summary>
+            Public Property MustFinish As Boolean
         End Class
 
         Friend Enum NoteKind
@@ -120,7 +125,9 @@ Namespace Services
         ''' <summary>Haelt fest, dass <paramref name="source"/> nach <paramref name="target"/> geht. Bis Dispose
         ''' gehoeren die Vermerke dieses Fadens dazu. Wirft beim Verschieben, wenn sich nichts schreiben laesst;
         ''' beim Kopieren dann Nothing.</summary>
-        Friend Shared Function Begin(source As String, target As String, isMove As Boolean) As FileTransferJournal
+        Friend Shared Function Begin(source As String, target As String, isMove As Boolean,
+                                     Optional following As IEnumerable(Of FileRename.Item) = Nothing,
+                                     Optional mustFinish As Boolean = False) As FileTransferJournal
             Dim opened As (FilePath As String, Stream As FileStream) = Nothing
             Try
                 Dim isFolder = Directory.Exists(source)
@@ -128,7 +135,8 @@ Namespace Services
                 Dim data As New Header With {
                     .Machine = AppFolders.ThisMachineName, .MachineId = CatalogLock.OwnMachineId,
                     .ProcessId = Environment.ProcessId, .StartedUtc = OwnStart.Value, .IsMove = isMove, .IsFolder = isFolder,
-                    .TargetExisted = File.Exists(target) OrElse Directory.Exists(target),
+                    .TargetExisted = (File.Exists(target) OrElse Directory.Exists(target)) AndAlso Not CaseOnlyRename.IsSameEntry(source, target),
+                    .Following = If(following, Enumerable.Empty(Of FileRename.Item)()).ToList(), .MustFinish = mustFinish,
                     .Source = Path.GetFullPath(source), .Target = Path.GetFullPath(target), .Staging = StagedFileTransfer.StagingPathFor(target),
                     .Length = If(isFolder, 0L, CType(info, FileInfo).Length), .WriteTicks = info.LastWriteTimeUtc.Ticks}
                 opened = OpenOwn()
@@ -185,6 +193,17 @@ Namespace Services
             End Try
         End Sub
 
+        ''' <summary>Der Zwischenname fuer eine Aenderung nur in Gross und Klein, vorher vermerkt: fuer das
+        ''' Bild selbst der des Journals, fuer eine Begleitdatei ein eigener.</summary>
+        Friend Shared Function NoteSpelling(source As String, target As String) As String
+            Dim journal = _current
+            If journal IsNot Nothing AndAlso String.Equals(journal.Data.Source, source, StringComparison.Ordinal) AndAlso
+               String.Equals(journal.Data.Target, target, StringComparison.Ordinal) Then Return journal.Data.Staging
+            Dim between = StagedFileTransfer.StagingPathFor(target)
+            NoteCarry(source, between, target, moves:=True)
+            Return between
+        End Function
+
         Friend Sub NoteCompanionsDone()
             Try
                 Append(New Note With {.Kind = NoteKind.CompanionsDone})
@@ -232,7 +251,7 @@ Namespace Services
             If stream Is Nothing Then Return
             _stream = Nothing
             If _current Is Me Then _current = Nothing
-            If Not _finished AndAlso Not (File.Exists(Data.Source) OrElse Directory.Exists(Data.Source)) Then
+            If Not _finished AndAlso Not CaseOnlyRename.HasOldName(Data.Source, Data.Target) Then
                 stream.Dispose()
                 FileTransferRecovery.ScheduleRetry()
                 Return

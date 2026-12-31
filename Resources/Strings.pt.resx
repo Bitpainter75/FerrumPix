@@ -16044,6 +16044,9 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>Uma movimentação interrompida foi concluída: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Uma movimentação interrompida foi desfeita: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Não foi possível concluir uma movimentação interrompida. Verifique estes arquivos: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_wurde_abgeschlosse_abac89e9" xml:space="preserve"><value>Uma mudança de nome interrompida foi concluída: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_wurde_zur_ckgenomm_76c85611" xml:space="preserve"><value>Uma mudança de nome interrompida foi desfeita: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_lie_sich_nicht_abs_6fda052b" xml:space="preserve"><value>Não foi possível concluir uma mudança de nome interrompida. Verifique estes arquivos: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} imagem(ns) enviada(s) para o Immich, mas fora do álbum</value></data>
   <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
     <value>O FerrumPix ainda está a gravar ficheiros, mas há algum tempo que não há progresso. Talvez uma unidade não responda. Assim que tudo estiver gravado, o FerrumPix fecha-se sozinho.</value>

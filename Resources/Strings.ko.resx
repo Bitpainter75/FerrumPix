@@ -16089,6 +16089,9 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>중단된 이동을 완료했습니다: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>중단된 이동을 되돌렸습니다: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>중단된 이동을 완료할 수 없습니다. 다음 파일을 확인하세요: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_wurde_abgeschlosse_abac89e9" xml:space="preserve"><value>중단된 이름 바꾸기를 완료했습니다: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_wurde_zur_ckgenomm_76c85611" xml:space="preserve"><value>중단된 이름 바꾸기를 되돌렸습니다: {0}</value></data>
+  <data name="Ein_unterbrochenes_Umbenennen_lie_sich_nicht_abs_6fda052b" xml:space="preserve"><value>중단된 이름 바꾸기를 완료할 수 없습니다. 다음 파일을 확인하세요: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>이미지 {0}개가 Immich에 업로드되었지만 앨범에 없습니다</value></data>
   <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
     <value>FerrumPix가 아직 파일을 쓰고 있지만 한동안 진행되지 않고 있습니다. 드라이브가 응답하지 않는 것일 수 있습니다. 모두 기록되면 FerrumPix가 자동으로 종료됩니다.</value>
