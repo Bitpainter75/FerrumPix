@@ -1446,16 +1446,20 @@ Namespace Services
                             Next
                             For Each move In moves
                                 If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
-                                CaseOnlyRename.Rename(move.Source, move.Target)
-                                leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
-                                LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
+                                Using CatalogFileBatch.HoldMoving(move.Source)
+                                    CaseOnlyRename.Rename(move.Source, move.Target)
+                                    leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
+                                    LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
+                                End Using
                             Next
                             For Each move In halfMoves
                                 If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
                                 Try
-                                    CaseOnlyRename.Rename(move.Source, move.Target)
-                                    leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
-                                    LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
+                                    Using CatalogFileBatch.HoldMoving(move.Source)
+                                        CaseOnlyRename.Rename(move.Source, move.Target)
+                                        leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
+                                        LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
+                                    End Using
                                 Catch ex As Exception
                                     ' Das Bild IST umbenannt: kein Fehlschlag, sondern ein Hinweis.
                                     DiagnosticLogService.LogException("BrowserBridge.Mobile.Rename.LivePartner", ex)

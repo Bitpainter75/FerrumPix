@@ -20498,7 +20498,9 @@ Namespace ViewModels
                                    If cleanFolder IsNot Nothing Then StagedFileTransfer.RemoveStaleParts(cleanFolder)
                                    ' Beim Verschieben gelten die Ordnerregeln an beiden Orten, bis sie unten
                                    ' nachgezogen sind. Eine Kopie braucht das nicht (Using mit Nothing).
-                                   Using If(movePath, UserAccountService.GuardFolderMove(source, target), Nothing)
+                                   ' Ebenso die Angaben der Quelle: was dazukommt, wird am Ziel geschrieben.
+                                   Using guard = If(movePath, UserAccountService.GuardFolderMove(source, target), Nothing),
+                                         moving = If(movePath, CatalogFileBatch.HoldMoving(source), Nothing)
                                        Dim result = TransferPath(source, target, movePath, resolved.ReplaceConfirmed)
                                        ' Beim Verschieben ziehen Katalogzeilen und Kacheln mit. Eine Kopie ist
                                        ' ein NEUES Bild, die Zeilen des Originals bleiben, wo sie sind. Hat sie
@@ -20957,11 +20959,13 @@ Namespace ViewModels
                     If Not StagedFileTransfer.TryRenameOnly(source, staging) Then
                         copiedMove = True
                         staging = StagedFileTransfer.PartPathFor(target)
-                        File.Copy(source, staging)
-                        ' Nur hier, nicht bei der reinen Kopie: dort bleibt die Quelle stehen, und das
-                        ' Warten auf die Platte hielte jede kleine Datei auf einer Freigabe auf.
-                        ' Scheitert es, faellt die Kopie unten weg, und an der Quelle ist nichts geschehen.
-                        StagedFileTransfer.EnsureCopyOnDisk(source, staging)
+                        Using CatalogFileBatch.SuspendMoving(source)
+                            File.Copy(source, staging)
+                            ' Nur hier, nicht bei der reinen Kopie: dort bleibt die Quelle stehen, und das
+                            ' Warten auf die Platte hielte jede kleine Datei auf einer Freigabe auf.
+                            ' Scheitert es, faellt die Kopie unten weg, und an der Quelle ist nichts geschehen.
+                            StagedFileTransfer.EnsureCopyOnDisk(source, staging)
+                        End Using
                         ' Hat das Prozessende waehrend der Kopie begonnen, reicht die Frist vielleicht
                         ' nicht mehr fuer Rezept und Katalog: die Kopie faellt weg, die Quelle bleibt.
                         GpuShutdownService.ClosingToken.ThrowIfCancellationRequested()

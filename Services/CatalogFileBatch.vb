@@ -22,6 +22,9 @@ Namespace Services
     ''' vorher (<see cref="Reserve"/>). Sonst laese ein Einlesen genau dazwischen den alten Stand der Datei
     ''' und truege ihn ueber die Angabe in den Katalog ein.
     '''
+    ''' WER EINE DATEI VERSCHIEBT, haelt ihren Pfad an (<see cref="HoldMoving"/>), bis Begleitdateien und
+    ''' Katalogzeilen am neuen sind: eine Angabe aus der Zwischenzeit wird dort geschrieben statt am alten.
+    '''
     ''' SPERREN: hier wird nur gewartet, wenn der Rufer keine Sperre haelt, die das Schreiben braucht
     ''' (<see cref="MayWait"/>).
     ''' </summary>
@@ -63,7 +66,7 @@ Namespace Services
                 If Depth > 0 Then Return
                 _scope = Nothing
                 Try
-                    If Entries.Count > InlineLimit OrElse (Entries.Count > 0 AndAlso IsRunning) Then
+                    If Entries.Count > InlineLimit OrElse (Entries.Count > 0 AndAlso (IsRunning OrElse AnyMoving(Entries))) Then
                         Start(Entries)
                     Else
                         For Each entry In Entries
@@ -118,6 +121,8 @@ Namespace Services
         Private Shared _open As Integer
         Private Shared _total As Integer
         Private Shared _holds As Integer
+        ''' <summary>Dateien und Ordner, die gerade umziehen (<see cref="HoldMoving"/>).</summary>
+        Private Shared ReadOnly _moving As New List(Of String)()
         Private Shared _workerRunning As Boolean
         Private Shared _idle As TaskCompletionSource(Of Boolean)
 
@@ -160,14 +165,34 @@ Namespace Services
         ''' <param name="write">Bekommt den Schluessel, unter dem das Bild dann liegt. Den Stand liest es
         ''' erst beim Schreiben aus dem Katalog.</param>
         Friend Shared Sub Write(itemPath As String, write As Action(Of String))
-            If _scope Is Nothing OrElse String.IsNullOrWhiteSpace(itemPath) Then
+            If String.IsNullOrWhiteSpace(itemPath) Then
                 write(itemPath)
-            Else
+            ElseIf _scope IsNot Nothing Then
                 _scope.Add(itemPath, write)
+            Else
+                Dim variantId As String = Nothing
+                Dim entry As New Entry With {.FilePath = VariantKey.Split(itemPath, variantId)}
+                If AnyMoving({entry}) Then
+                    entry.Writes.Add((variantId, write))
+                    Start({entry})
+                Else
+                    write(itemPath)
+                End If
             End If
         End Sub
 
-        Private Shared Sub Start(entries As List(Of Entry))
+        Private Shared Function AnyMoving(entries As IEnumerable(Of Entry)) As Boolean
+            SyncLock _gate
+                Return _moving.Count > 0 AndAlso entries.Any(Function(e) IsMoving(e.FilePath))
+            End SyncLock
+        End Function
+
+        ''' <summary>Nur unter der Sperre.</summary>
+        Private Shared Function IsMoving(filePath As String) As Boolean
+            Return _moving.Any(Function(p) PathIdentity.IsAncestorOrSelf(p, filePath))
+        End Function
+
+        Private Shared Sub Start(entries As IEnumerable(Of Entry))
             SyncLock _gate
                 For Each entry In entries
                     Dim known As LinkedListNode(Of Entry) = Nothing
@@ -194,9 +219,9 @@ Namespace Services
                     While _holds > 0 AndAlso _waiting.Count > 0
                         Monitor.Wait(_gate)
                     End While
-                    ' Eine Datei, die gerade ein anderer Faden schreibt, kommt danach.
+                    ' Eine Datei, die gerade ein anderer Faden schreibt oder die umzieht, kommt danach.
                     Dim node = _waiting.First
-                    While node IsNot Nothing AndAlso _inProgress.Contains(node.Value.FilePath)
+                    While node IsNot Nothing AndAlso (_inProgress.Contains(node.Value.FilePath) OrElse IsMoving(node.Value.FilePath))
                         node = node.Next
                     End While
                     If node Is Nothing Then
@@ -322,6 +347,11 @@ Namespace Services
             Do
                 Dim entry As Entry
                 SyncLock _gate
+                    ' Zieht sie um, wartet niemand: was aussteht, wird am neuen Pfad geschrieben.
+                    If IsMoving(filePath) Then
+                        If reservation IsNot Nothing Then TryReserve(filePath, reservation, threadId)
+                        Return
+                    End If
                     Dim owner As (ThreadId As Integer, Count As Integer) = Nothing
                     While _inProgress.Contains(filePath) OrElse
                           (_reserved.TryGetValue(filePath, owner) AndAlso owner.ThreadId <> threadId)
@@ -354,6 +384,61 @@ Namespace Services
             End SyncLock
             Settle(affected)
         End Sub
+
+        ''' <summary>Fuer den Umzug einer Datei oder eines Ordners, vom ersten Umbenennen bis hinter
+        ''' <see cref="MovePath"/>: davor steht dort nichts mehr aus, und was bis zur Freigabe dazukommt,
+        ''' wartet, statt mit altem Pfad zu schreiben. Ueber eine lange Kopie hinweg ausgesetzt
+        ''' (<see cref="SuspendMoving"/>).</summary>
+        Friend Shared Function HoldMoving(path As String) As IDisposable
+            If String.IsNullOrWhiteSpace(path) Then Return Nothing
+            BeginMoving(path)
+            Return New Undo(Sub() EndMoving(path))
+        End Function
+
+        ''' <summary>Setzt <see cref="HoldMoving"/> bis zum Ende des Using aus: solange gehen Angaben noch an
+        ''' die Quelle, danach steht dort wieder nichts aus. Ohne gehaltenen Umzug Nothing.</summary>
+        Friend Shared Function SuspendMoving(path As String) As IDisposable
+            SyncLock _gate
+                If Not _moving.Contains(path) Then Return Nothing
+            End SyncLock
+            EndMoving(path)
+            Return New Undo(Sub() BeginMoving(path))
+        End Function
+
+        Private Shared Sub BeginMoving(path As String)
+            Dim threadId = Environment.CurrentManagedThreadId
+            Do
+                SettleUnder(path)
+                SyncLock _gate
+                    If MayWait() AndAlso
+                       _waitingByPath.Keys.Concat(_inProgress).Concat(_reserved.Where(Function(r) r.Value.ThreadId <> threadId).Select(Function(r) r.Key)).
+                           Any(Function(p) PathIdentity.IsAncestorOrSelf(path, p) AndAlso Not IsMoving(p)) Then Continue Do
+                    _moving.Add(path)
+                    Return
+                End SyncLock
+            Loop
+        End Sub
+
+        Private Shared Sub EndMoving(path As String)
+            SyncLock _gate
+                _moving.Remove(path)
+                Monitor.PulseAll(_gate)
+            End SyncLock
+        End Sub
+
+        Private NotInheritable Class Undo
+            Implements IDisposable
+
+            Private _action As Action
+
+            Public Sub New(action As Action)
+                _action = action
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Interlocked.Exchange(_action, Nothing)?.Invoke()
+            End Sub
+        End Class
 
         ''' <summary>Eine Datei oder ein Ordner liegt jetzt unter einem anderen Namen: Wartendes zieht mit.</summary>
         Friend Shared Sub MovePath(oldPath As String, newPath As String)

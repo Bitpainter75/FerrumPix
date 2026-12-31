@@ -8496,17 +8496,21 @@ Namespace ViewModels
                     Dim failed As List(Of String)
                     Using closingHold = GpuShutdownService.TryEnter()
                         If closingHold Is Nothing Then Return
-                        CaseOnlyRename.Rename(itemPath, target)
-                        failed = RawSidecarService.AccompanyMove(itemPath, target)
-                        LibraryService.Instance.MoveEverythingForPath(itemPath, target)
+                        Using CatalogFileBatch.HoldMoving(itemPath)
+                            CaseOnlyRename.Rename(itemPath, target)
+                            failed = RawSidecarService.AccompanyMove(itemPath, target)
+                            LibraryService.Instance.MoveEverythingForPath(itemPath, target)
+                        End Using
                         ' Traegt die andere Haelfte den neuen Stamm schon ("img.heic" zu "IMG.mov"), ist fuer
                         ' sie nichts zu tun.
                         If livePartner IsNot Nothing AndAlso Not String.Equals(livePartner, livePartnerTarget, StringComparison.Ordinal) Then
                             Try
                                 GalleryViewModel.ThrowIfTargetSidecarConflict(livePartner, livePartnerTarget, replaceConfirmed:=False)
-                                CaseOnlyRename.Rename(livePartner, livePartnerTarget)
-                                failed.AddRange(RawSidecarService.AccompanyMove(livePartner, livePartnerTarget))
-                                LibraryService.Instance.MoveEverythingForPath(livePartner, livePartnerTarget)
+                                Using CatalogFileBatch.HoldMoving(livePartner)
+                                    CaseOnlyRename.Rename(livePartner, livePartnerTarget)
+                                    failed.AddRange(RawSidecarService.AccompanyMove(livePartner, livePartnerTarget))
+                                    LibraryService.Instance.MoveEverythingForPath(livePartner, livePartnerTarget)
+                                End Using
                             Catch ex As Exception
                                 ' Die Datei selbst IST umbenannt; die Haelfte, die nicht mitkam, steht in
                                 ' der Warnung, wie eine liegen gebliebene Begleitdatei.
@@ -8525,7 +8529,8 @@ Namespace ViewModels
                     Return
                 Else
                     ' Bis die Ordnerregeln nachgezogen sind, gelten sie an beiden Namen.
-                    Using closingHold = GpuShutdownService.TryEnter(), guard = UserAccountService.GuardFolderMove(itemPath, target)
+                    Using closingHold = GpuShutdownService.TryEnter(), guard = UserAccountService.GuardFolderMove(itemPath, target),
+                          moving = CatalogFileBatch.HoldMoving(itemPath)
                         If closingHold Is Nothing Then Return
                         CaseOnlyRename.Rename(itemPath, target)
                         ' Katalog und Kacheln hängen am PFAD. Ohne diesen Schritt verlor jedes Umbenennen
