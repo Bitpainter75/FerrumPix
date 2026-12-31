@@ -5318,6 +5318,13 @@ Namespace ViewModels
                         ' Zurück nur mit Bedingung: unter dem gefundenen Namen auf denselben Stand,
                         ' neu nur, wo inzwischen nichts liegt. Ein Konflikt zählt nicht als
                         ' abgeglichen, der nächste Lauf versucht es mit frischem Stand.
+                        ' Der Pfad wurde vorher erfragt: liegt dort inzwischen ein anderes Bild, gehoert die
+                        ' XMP daneben ihm.
+                        Dim idThere = Await NextcloudService.GetFileIdAsync(remotePath, token)
+                        If Not String.Equals(idThere, photo.FileId.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal) Then
+                            If String.IsNullOrEmpty(idThere) Then failed += 1 Else conflicts += 1
+                            Continue For
+                        End If
                         Dim put = Await NextcloudService.PutXmpSidecarAsync(xmpPath, remotePath, fetched, token)
                         If put.Ok Then
                             NextcloudIndexService.Instance.MarkXmpSidecarSynced(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), sourceSignature, merged.Ours)
