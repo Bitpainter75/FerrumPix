@@ -16037,4 +16037,7 @@
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>导入仍在进行。如果现在退出 FerrumPix，目标位置将缺少其余文件。</value></data>
   <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>文件仍在移动。如果现在退出 FerrumPix，其余文件将留在原处。</value></data>
   <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>正在处理的文件会移动完成。</value></data>
+  <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
+    <value>正在写入信息：第 {0} 个，共 {1} 个</value>
+  </data>
 </root>

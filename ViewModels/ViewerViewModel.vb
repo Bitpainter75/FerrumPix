@@ -1872,7 +1872,7 @@ Namespace ViewModels
                                                     .Rating = SetRatingCommand,
                                                     .ColorLabel = SetColorLabelCommand,
                                                     .PickState = New DelegateCommand(
-                                                        Sub(p) RefreshCatalogState(MenuCommands.WritePickState(ContextItems, MenuCommands.PickStateFrom(p)))),
+                                                        Sub(p) MenuCommands.ApplyPickState(ContextItems, p, Sub(paths) RefreshCatalogState(paths))),
                                                     .CopyPlace = CopyPlaceCommand,
                                                     .OpenPlaceInOsm = OpenPlaceInOsmCommand,
                                                     .PastePlace = PastePlaceCommand,
@@ -2170,11 +2170,15 @@ Namespace ViewModels
                                          End If
                                          Dim ignored = SetImmichRatingAsync(_currentImmichAssetId, value, _currentIndex, previous)
                                      ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                         For Each target In CatalogTargets()
-                                             LibraryService.Instance.SetRating(target, value, syncToXmp:=True)
-                                         Next
-                                         ' Im Vergleich stehen die Sterne auch AUF dem Feld.
-                                         If _isCompareMode Then LoadCompareMarkers()
+                                         Dim targets = CatalogTargets()
+                                         CatalogInputQueue.RunBehind(
+                                             Sub()
+                                                 For Each target In targets
+                                                     LibraryService.Instance.SetRating(target, value, syncToXmp:=True)
+                                                 Next
+                                                 ' Im Vergleich stehen die Sterne auch AUF dem Feld.
+                                                 If _isCompareMode Then LoadCompareMarkers()
+                                             End Sub)
                                      End If
                                  End Sub
 
@@ -2193,10 +2197,14 @@ Namespace ViewModels
                                            item.IsFavorite = value
                                            Dim ignored = SetNextcloudFavoriteAsync(item, value)
                                        ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                           For Each target In CatalogTargets()
-                                               LibraryService.Instance.SetFavorite(target, value)
-                                           Next
-                                           If _isCompareMode Then LoadCompareMarkers()
+                                           Dim targets = CatalogTargets()
+                                           CatalogInputQueue.RunBehind(
+                                               Sub()
+                                                   For Each target In targets
+                                                       LibraryService.Instance.SetFavorite(target, value)
+                                                   Next
+                                                   If _isCompareMode Then LoadCompareMarkers()
+                                               End Sub)
                                        End If
                                    End Sub
 
@@ -2209,8 +2217,12 @@ Namespace ViewModels
                                                  LibraryService.Instance.SetColorLabelForMany({meta.FilePath}, value)
                                              End If
                                          ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                             LibraryService.Instance.SetColorLabelForMany(CatalogTargets(), value, syncToXmp:=True)
-                                             If _isCompareMode Then LoadCompareMarkers()
+                                             Dim targets = CatalogTargets()
+                                             CatalogInputQueue.RunBehind(
+                                                 Sub()
+                                                     LibraryService.Instance.SetColorLabelForMany(targets, value, syncToXmp:=True)
+                                                     If _isCompareMode Then LoadCompareMarkers()
+                                                 End Sub)
                                          End If
                                      End Sub
 
@@ -2225,7 +2237,9 @@ Namespace ViewModels
                                       ' unter dem TEMP-Pfad der geholten Kopie - also ins Leere.
                                       Dim ignored = SetServerTagAsync(tag, gesetzt, immich:=False)
                                   ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                      LibraryService.Instance.ChangeTag(CurrentItemPath, tag, gesetzt, InfoPanel.Tags)
+                                      Dim target = CurrentItemPath
+                                      Dim shownTags = InfoPanel.Tags.ToList()
+                                      CatalogInputQueue.RunBehind(Sub() LibraryService.Instance.ChangeTag(target, tag, gesetzt, shownTags))
                                   End If
                               End Sub
         End Sub
@@ -3117,8 +3131,12 @@ Namespace ViewModels
             Dim target = If(_currentPickState = state, 0, state)
             _currentPickState = target
             RaisePickState()
-            LibraryService.Instance.SetPickStateForMany(CatalogTargets(), target, syncToXmp:=True)
-            If _isCompareMode Then LoadCompareMarkers()
+            Dim paths = CatalogTargets()
+            CatalogInputQueue.RunBehind(
+                Sub()
+                    LibraryService.Instance.SetPickStateForMany(paths, target, syncToXmp:=True)
+                    If _isCompareMode Then LoadCompareMarkers()
+                End Sub)
         End Sub
 
         ''' <summary>Der Pfad samt seinem RAW+JPEG-Partner, sobald in der Galerie Stapel eingeschaltet
@@ -3512,14 +3530,25 @@ Namespace ViewModels
         Public Sub SetCompareRating(pane As Integer, sterne As Integer)
             Dim path = PathOfPane(pane)
             If String.IsNullOrWhiteSpace(path) OrElse Not EntryExists(path) Then Return
-            Dim bisher = _comparePanes(pane).Rating
-            Dim newValue = If(bisher = sterne, 0, Math.Max(0, Math.Min(5, sterne)))
-            For Each target In WithGalleryPartners(path)
-                LibraryService.Instance.SetRating(target, newValue)
-            Next
-            LoadCompareMarkers()
-            ' Die Fusszeile zeigt die fokussierte Flaeche - sie muss mit, wenn genau die gemeint war.
-            If pane = _focusedComparePane Then ApplyCatalogAttributes(path)
+            WriteCompareMark(pane, path,
+                Sub(library)
+                    Dim newValue = If(library.GetRating(path) = sterne, 0, Math.Max(0, Math.Min(5, sterne)))
+                    For Each target In WithGalleryPartners(path)
+                        library.SetRating(target, newValue)
+                    Next
+                End Sub)
+        End Sub
+
+        ''' <summary>Schreibt eine Angabe zu einer Vergleichsflaeche, hinter Angaben, die noch warten. Den
+        ''' bisherigen Stand liest <paramref name="write"/> deshalb erst dann, und aus dem Katalog.</summary>
+        Private Sub WriteCompareMark(pane As Integer, path As String, write As Action(Of LibraryService))
+            CatalogInputQueue.RunBehind(
+                Sub()
+                    write(LibraryService.Instance)
+                    LoadCompareMarkers()
+                    ' Die Fusszeile zeigt die fokussierte Flaeche - sie muss mit, wenn genau die gemeint war.
+                    If pane = _focusedComparePane AndAlso PathOfPane(pane) = path Then ApplyCatalogAttributes(path)
+                End Sub)
         End Sub
 
         ''' <summary>Behalten (1) oder Verwerfen (-1) fuer eine Vergleichsflaeche; derselbe Zustand
@@ -3527,21 +3556,20 @@ Namespace ViewModels
         Public Sub ToggleComparePickState(pane As Integer, state As Integer)
             Dim path = PathOfPane(pane)
             If String.IsNullOrWhiteSpace(path) OrElse Not EntryExists(path) Then Return
-            Dim bisher = _comparePanes(pane).PickState
-            LibraryService.Instance.SetPickStateForMany(WithGalleryPartners(path), If(bisher = state, 0, state), syncToXmp:=True)
-            LoadCompareMarkers()
-            If pane = _focusedComparePane Then ApplyCatalogAttributes(path)
+            WriteCompareMark(pane, path,
+                Sub(library) library.SetPickStateForMany(WithGalleryPartners(path), If(library.GetPickState(path) = state, 0, state), syncToXmp:=True))
         End Sub
 
         Public Sub ToggleCompareFavorite(pane As Integer)
             Dim path = PathOfPane(pane)
             If String.IsNullOrWhiteSpace(path) OrElse Not EntryExists(path) Then Return
-            Dim bisher = _comparePanes(pane).IsFavorite
-            For Each target In WithGalleryPartners(path)
-                LibraryService.Instance.SetFavorite(target, Not bisher)
-            Next
-            LoadCompareMarkers()
-            If pane = _focusedComparePane Then ApplyCatalogAttributes(path)
+            WriteCompareMark(pane, path,
+                Sub(library)
+                    Dim value = Not library.GetFavorite(path)
+                    For Each target In WithGalleryPartners(path)
+                        library.SetFavorite(target, value)
+                    Next
+                End Sub)
         End Sub
 
         ''' <summary>Farbetikett einer Flaeche setzen; die bereits gewaehlte Farbe entfernt es
@@ -3550,10 +3578,11 @@ Namespace ViewModels
             Dim path = PathOfPane(pane)
             If String.IsNullOrWhiteSpace(path) OrElse Not EntryExists(path) Then Return
             Dim wanted = If(hex, "")
-            Dim value = If(String.Equals(_comparePanes(pane).ColorLabel, wanted, StringComparison.OrdinalIgnoreCase), "", wanted)
-            LibraryService.Instance.SetColorLabelForMany(WithGalleryPartners(path), value, syncToXmp:=True)
-            LoadCompareMarkers()
-            If pane = _focusedComparePane Then ApplyCatalogAttributes(path)
+            WriteCompareMark(pane, path,
+                Sub(library)
+                    Dim value = If(String.Equals(library.GetColorLabel(path), wanted, StringComparison.OrdinalIgnoreCase), "", wanted)
+                    library.SetColorLabelForMany(WithGalleryPartners(path), value, syncToXmp:=True)
+                End Sub)
         End Sub
 
         Public Sub SetCompareRightColorLabel(hex As String)

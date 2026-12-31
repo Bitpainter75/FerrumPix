@@ -16083,4 +16083,7 @@
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Impor masih berjalan. Jika Anda menutup FerrumPix sekarang, file yang tersisa tidak akan ada di tujuan.</value></data>
   <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>File masih sedang dipindahkan. Jika Anda menutup FerrumPix sekarang, file yang tersisa tetap di tempatnya.</value></data>
   <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>File yang sedang diproses tetap dipindahkan sampai selesai.</value></data>
+  <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
+    <value>Menulis data: {0} dari {1}</value>
+  </data>
 </root>

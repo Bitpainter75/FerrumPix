@@ -789,6 +789,10 @@ Namespace Models
         End Sub
 
         Private _rating As Integer
+        ''' <summary>Zaehlt, was der Anwender an dieser Kachel gesetzt oder zurueckgenommen hat. Ein Einlesen,
+        ''' das davor begann, traegt danach keine Angaben mehr ein. Nur auf dem Oberflaechenfaden erhoeht.</summary>
+        Friend Property MarkEdits As Integer
+
         Public Property Rating As Integer
             Get
                 Return _rating

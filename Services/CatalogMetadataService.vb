@@ -115,6 +115,7 @@ Namespace Services
         Public Shared Function ReadFile(imagePath As String) As FileCatalogSources
             Dim result As New FileCatalogSources()
             If String.IsNullOrWhiteSpace(imagePath) OrElse Not File.Exists(imagePath) Then Return result
+            CatalogFileBatch.Settle(imagePath)
             Dim internalWords As New List(Of String)()
             Try
                 Dim data = ExifService.ReadExif(imagePath)

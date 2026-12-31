@@ -728,19 +728,21 @@ Namespace Services
 
         Public Sub SetFavorite(filePath As String, isFavorite As Boolean)
             If Not IsCatalogWritable(filePath) Then Return
-            Using conn = New SqliteConnection(_connectionString)
-                conn.Open()
-                Using cmd = conn.CreateCommand()
-                    cmd.CommandText =
-                        "INSERT INTO ImageMeta(FilePath,IsFavorite) VALUES($p,$f) " &
-                        "ON CONFLICT(FilePath) DO UPDATE SET IsFavorite=$f"
-                    cmd.Parameters.AddWithValue("$p", PathKey(filePath))
-                    cmd.Parameters.AddWithValue("$f", If(isFavorite, 1, 0))
-                    cmd.ExecuteNonQuery()
+            Using CatalogFileBatch.Reserve(filePath)
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText =
+                            "INSERT INTO ImageMeta(FilePath,IsFavorite) VALUES($p,$f) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET IsFavorite=$f"
+                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                        cmd.Parameters.AddWithValue("$f", If(isFavorite, 1, 0))
+                        cmd.ExecuteNonQuery()
+                    End Using
                 End Using
+                CatalogFileBatch.Write(filePath, Sub(path) SyncCatalogToFpxmp(path, favoriteChanged:=True))
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.IsFavorite = isFavorite})
             End Using
-            SyncCatalogToFpxmp(filePath, favoriteChanged:=True)
-            RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.IsFavorite = isFavorite})
         End Sub
 
         ''' <summary>Bewertung, Favorit, Farbetikett oder Auswahlmarke haben sich fuer diese Pfade
@@ -854,33 +856,31 @@ Namespace Services
             If Not IsCatalogWritable(filePath) Then Return False
             Dim localChange = Not catalogOnly AndAlso Not onlyIfUnrated AndAlso Not imported
             Dim changed As Integer
-            Using conn = New SqliteConnection(_connectionString)
-                conn.Open()
-                Using cmd = conn.CreateCommand()
-                    cmd.CommandText = If(localChange,
-                        "INSERT INTO ImageMeta(FilePath,Rating,RatingChangedAt) VALUES($p,$r,$at) " &
-                        "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r," &
-                        "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END",
-                        "INSERT INTO ImageMeta(FilePath,Rating) VALUES($p,$r) " &
-                        "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r" &
-                        If(onlyIfUnrated, " WHERE IFNULL(ImageMeta.Rating,0)=0", ""))
-                    cmd.Parameters.AddWithValue("$p", PathKey(filePath))
-                    cmd.Parameters.AddWithValue("$r", rating)
-                    If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
-                    changed = cmd.ExecuteNonQuery()
+            Using CatalogFileBatch.Reserve(filePath)
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = If(localChange,
+                            "INSERT INTO ImageMeta(FilePath,Rating,RatingChangedAt) VALUES($p,$r,$at) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r," &
+                            "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END",
+                            "INSERT INTO ImageMeta(FilePath,Rating) VALUES($p,$r) " &
+                            "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r" &
+                            If(onlyIfUnrated, " WHERE IFNULL(ImageMeta.Rating,0)=0", ""))
+                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                        cmd.Parameters.AddWithValue("$r", rating)
+                        If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
+                        changed = cmd.ExecuteNonQuery()
+                    End Using
                 End Using
-            End Using
-            If onlyIfUnrated AndAlso changed = 0 Then Return False
+                If onlyIfUnrated AndAlso changed = 0 Then Return False
 
-            ' Katalog (Rating/Label/Stichworte) optional zusätzlich ins XMP-Sidecar - gegated über die
-            ' Einstellung SyncCatalogToXmp (siehe SyncCatalogToXmpSidecar). .fpxmp bleibt primär.
-            If Not catalogOnly Then
-                SyncCatalogToFiles(filePath, syncToXmp, CatalogField.Rating)
-                If syncToXmp Then CatalogMarkFileWriter.Queue(filePath, CatalogField.Rating)
-            End If
-            If localChange AndAlso rating = 0 Then KeywordFileWriter.QueueRemovedMarksCheck({filePath})
-            RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.Rating = rating})
-            Return True
+                ' Katalog (Rating/Label/Stichworte) optional zusätzlich ins XMP-Sidecar - gegated über die
+                ' Einstellung SyncCatalogToXmp (siehe SyncCatalogToXmpSidecar). .fpxmp bleibt primär.
+                If Not catalogOnly Then WriteMarkFiles({filePath}, syncToXmp, CatalogField.Rating, isCleared:=localChange AndAlso rating = 0)
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.Rating = rating})
+                Return True
+            End Using
         End Function
 
         Public Function GetColorLabel(filePath As String) As String
@@ -935,6 +935,7 @@ Namespace Services
         ''' Schluessel einer Variante: die Zeilen einer Datei raeumt das Aufraeumen des Katalogs.</summary>
         Public Sub DeleteVariantEntry(variantKey As String)
             If Not Services.VariantKey.IsVariant(variantKey) Then Return
+            CatalogFileBatch.Settle(variantKey)
             Try
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
@@ -980,39 +981,36 @@ Namespace Services
             If list.Count = 0 Then Return
             Dim value = If(colorLabel, "")
             Dim localChange = Not catalogOnly AndAlso Not imported
-
-            Using conn = New SqliteConnection(_connectionString)
-                conn.Open()
-                Using transaction = conn.BeginTransaction()
-                    Using cmd = conn.CreateCommand()
-                        cmd.Transaction = transaction
-                        cmd.CommandText = If(localChange,
-                            "INSERT INTO ImageMeta(FilePath,ColorLabel,ColorLabelChangedAt) VALUES($p,$c,$at) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c," &
-                            "ColorLabelChangedAt=CASE WHEN IFNULL(ImageMeta.ColorLabel,'')=$c THEN ImageMeta.ColorLabelChangedAt ELSE $at END",
-                            "INSERT INTO ImageMeta(FilePath,ColorLabel) VALUES($p,$c) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c")
-                        If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
-                        Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
-                        Dim cParam = cmd.Parameters.Add("$c", SqliteType.Text)
-                        For Each path In list
-                            pParam.Value = PathKey(path)
-                            cParam.Value = value
-                            cmd.ExecuteNonQuery()
-                        Next
+            Using CatalogFileBatch.Reserve(list)
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using transaction = conn.BeginTransaction()
+                        Using cmd = conn.CreateCommand()
+                            cmd.Transaction = transaction
+                            cmd.CommandText = If(localChange,
+                                "INSERT INTO ImageMeta(FilePath,ColorLabel,ColorLabelChangedAt) VALUES($p,$c,$at) " &
+                                "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c," &
+                                "ColorLabelChangedAt=CASE WHEN IFNULL(ImageMeta.ColorLabel,'')=$c THEN ImageMeta.ColorLabelChangedAt ELSE $at END",
+                                "INSERT INTO ImageMeta(FilePath,ColorLabel) VALUES($p,$c) " &
+                                "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c")
+                            If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
+                            Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
+                            Dim cParam = cmd.Parameters.Add("$c", SqliteType.Text)
+                            For Each path In list
+                                pParam.Value = PathKey(path)
+                                cParam.Value = value
+                                cmd.ExecuteNonQuery()
+                            Next
+                        End Using
+                        transaction.Commit()
                     End Using
-                    transaction.Commit()
                 End Using
-            End Using
 
-            If Not catalogOnly Then
-                For Each path In list
-                    SyncCatalogToFiles(path, syncToXmp, CatalogField.ColorLabel)
-                    If syncToXmp Then CatalogMarkFileWriter.Queue(path, CatalogField.ColorLabel)
-                Next
-            End If
-            If localChange AndAlso value.Length = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
-            RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.ColorLabel = value})
+                If Not catalogOnly Then
+                    WriteMarkFiles(list, syncToXmp, CatalogField.ColorLabel, isCleared:=localChange AndAlso value.Length = 0)
+                End If
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.ColorLabel = value})
+            End Using
         End Sub
 
         Friend Shared Function NormalizePickState(value As Integer) As Integer
@@ -1047,39 +1045,36 @@ Namespace Services
             If list.Count = 0 Then Return
             Dim value = NormalizePickState(pickState)
             Dim localChange = Not catalogOnly AndAlso Not imported
-
-            Using conn = New SqliteConnection(_connectionString)
-                conn.Open()
-                Using transaction = conn.BeginTransaction()
-                    Using cmd = conn.CreateCommand()
-                        cmd.Transaction = transaction
-                        cmd.CommandText = If(localChange,
-                            "INSERT INTO ImageMeta(FilePath,PickState,PickStateChangedAt) VALUES($p,$s,$at) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s," &
-                            "PickStateChangedAt=CASE WHEN IFNULL(ImageMeta.PickState,0)=$s THEN ImageMeta.PickStateChangedAt ELSE $at END",
-                            "INSERT INTO ImageMeta(FilePath,PickState) VALUES($p,$s) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s")
-                        If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
-                        Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
-                        Dim sParam = cmd.Parameters.Add("$s", SqliteType.Integer)
-                        sParam.Value = value
-                        For Each path In list
-                            pParam.Value = PathKey(path)
-                            cmd.ExecuteNonQuery()
-                        Next
+            Using CatalogFileBatch.Reserve(list)
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using transaction = conn.BeginTransaction()
+                        Using cmd = conn.CreateCommand()
+                            cmd.Transaction = transaction
+                            cmd.CommandText = If(localChange,
+                                "INSERT INTO ImageMeta(FilePath,PickState,PickStateChangedAt) VALUES($p,$s,$at) " &
+                                "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s," &
+                                "PickStateChangedAt=CASE WHEN IFNULL(ImageMeta.PickState,0)=$s THEN ImageMeta.PickStateChangedAt ELSE $at END",
+                                "INSERT INTO ImageMeta(FilePath,PickState) VALUES($p,$s) " &
+                                "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s")
+                            If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
+                            Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
+                            Dim sParam = cmd.Parameters.Add("$s", SqliteType.Integer)
+                            sParam.Value = value
+                            For Each path In list
+                                pParam.Value = PathKey(path)
+                                cmd.ExecuteNonQuery()
+                            Next
+                        End Using
+                        transaction.Commit()
                     End Using
-                    transaction.Commit()
                 End Using
-            End Using
 
-            If Not catalogOnly Then
-                For Each path In list
-                    SyncCatalogToFiles(path, syncToXmp, CatalogField.PickState)
-                    If syncToXmp Then CatalogMarkFileWriter.Queue(path, CatalogField.PickState)
-                Next
-            End If
-            If localChange AndAlso value = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
-            RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.PickState = value})
+                If Not catalogOnly Then
+                    WriteMarkFiles(list, syncToXmp, CatalogField.PickState, isCleared:=localChange AndAlso value = 0)
+                End If
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.PickState = value})
+            End Using
         End Sub
 
         ''' <summary>Setzt die Bewertung für mehrere Dateien in einer einzigen Transaktion/Verbindung
@@ -1087,35 +1082,32 @@ Namespace Services
         Public Sub SetRatingForMany(filePaths As IEnumerable(Of String), rating As Integer, Optional syncToXmp As Boolean = False)
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return
-
-            Using conn = New SqliteConnection(_connectionString)
-                conn.Open()
-                Using transaction = conn.BeginTransaction()
-                    Using cmd = conn.CreateCommand()
-                        cmd.Transaction = transaction
-                        cmd.CommandText =
-                            "INSERT INTO ImageMeta(FilePath,Rating,RatingChangedAt) VALUES($p,$r,$at) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r," &
-                            "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END"
-                        cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
-                        Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
-                        Dim rParam = cmd.Parameters.Add("$r", SqliteType.Integer)
-                        rParam.Value = rating
-                        For Each path In list
-                            pParam.Value = PathKey(path)
-                            cmd.ExecuteNonQuery()
-                        Next
+            Using CatalogFileBatch.Reserve(list)
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using transaction = conn.BeginTransaction()
+                        Using cmd = conn.CreateCommand()
+                            cmd.Transaction = transaction
+                            cmd.CommandText =
+                                "INSERT INTO ImageMeta(FilePath,Rating,RatingChangedAt) VALUES($p,$r,$at) " &
+                                "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r," &
+                                "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END"
+                            cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
+                            Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
+                            Dim rParam = cmd.Parameters.Add("$r", SqliteType.Integer)
+                            rParam.Value = rating
+                            For Each path In list
+                                pParam.Value = PathKey(path)
+                                cmd.ExecuteNonQuery()
+                            Next
+                        End Using
+                        transaction.Commit()
                     End Using
-                    transaction.Commit()
                 End Using
-            End Using
 
-            For Each path In list
-                SyncCatalogToFiles(path, syncToXmp, CatalogField.Rating)
-                If syncToXmp Then CatalogMarkFileWriter.Queue(path, CatalogField.Rating)
-            Next
-            If rating = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
-            RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.Rating = rating})
+                WriteMarkFiles(list, syncToXmp, CatalogField.Rating, isCleared:=rating = 0)
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.Rating = rating})
+            End Using
         End Sub
 
         ' ---------------------------------------------------------------- Ordnung der Stichwörter
@@ -1796,30 +1788,35 @@ Namespace Services
                                     Optional wholeList As Boolean = False) As List(Of String)
             Dim former As New List(Of String)()
             If Not IsCatalogWritable(filePath) Then Return change(former)
-            Dim tags As List(Of String)
-            Dim anyRemoved = False
-            SyncLock KeywordGate
-                ' Welche Woerter der Anwender hier wegnimmt, ist nur vor dem Schreiben noch zu sehen.
-                If deliberate Then former = GetTags(filePath)
-                tags = change(former)
-                StoreTags(filePath, tags)
-                If deliberate Then
-                    Dim candidates = former.ToList()
-                    If Not String.IsNullOrWhiteSpace(removedTag) Then candidates.Add(removedTag)
-                    Dim removed = GetRemovedKeywords(filePath)
-                    removed.Note(candidates, tags)
-                    SaveRemovedKeywords(filePath, removed)
-                    anyRemoved = Not removed.IsEmpty
-                End If
-            End SyncLock
+            Using CatalogFileBatch.Reserve(filePath)
+                Dim tags As List(Of String)
+                Dim anyRemoved = False
+                SyncLock KeywordGate
+                    ' Welche Woerter der Anwender hier wegnimmt, ist nur vor dem Schreiben noch zu sehen.
+                    If deliberate Then former = GetTags(filePath)
+                    tags = change(former)
+                    StoreTags(filePath, tags)
+                    If deliberate Then
+                        Dim candidates = former.ToList()
+                        If Not String.IsNullOrWhiteSpace(removedTag) Then candidates.Add(removedTag)
+                        Dim removed = GetRemovedKeywords(filePath)
+                        removed.Note(candidates, tags)
+                        SaveRemovedKeywords(filePath, removed)
+                        anyRemoved = Not removed.IsEmpty
+                    End If
+                End SyncLock
 
-            ' Ausserhalb der Sperre: die Begleitdateien koennen auf einer langsamen Freigabe liegen.
-            Dim dropped = former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList()
-            If Not String.IsNullOrWhiteSpace(removedTag) Then dropped.Add(removedTag)
-            SyncCatalogToFiles(filePath, syncToXmp, If(wholeList, CatalogField.Keywords, CatalogField.None), dropped)
-            If syncToXmp Then KeywordFileWriter.Queue(filePath)
-            If anyRemoved Then KeywordFileWriter.QueueRemovedCheck(filePath)
-            Return If(wholeList, tags, GetTags(filePath))
+                ' Ausserhalb der Sperre: die Begleitdateien koennen auf einer langsamen Freigabe liegen.
+                Dim dropped = former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList()
+                If Not String.IsNullOrWhiteSpace(removedTag) Then dropped.Add(removedTag)
+                CatalogFileBatch.Write(filePath,
+                    Sub(path)
+                        SyncCatalogToFiles(path, syncToXmp, If(wholeList, CatalogField.Keywords, CatalogField.None), dropped)
+                        If syncToXmp Then KeywordFileWriter.Queue(path)
+                        If anyRemoved Then KeywordFileWriter.QueueRemovedCheck(path)
+                    End Sub)
+                Return If(wholeList, tags, GetTags(filePath))
+            End Using
         End Function
 
         Private Sub StoreTags(filePath As String, tags As IEnumerable(Of String))
@@ -1918,65 +1915,67 @@ Namespace Services
         ''' lassen den jeweiligen Katalogwert unangetastet. Es wird absichtlich direkt geschrieben,
         ''' damit der Import nicht dieselbe Sidecar erneut speichert und ihren Frische-Stempel bewegt.</summary>
         Public Function ImportFpxmpCatalogData(filePath As String) As RawSidecarService.RawSidecarCatalogData
-            If Not IsCatalogWritable(filePath) OrElse Not RawSidecarService.IsReadOnlyFormat(filePath) Then Return Nothing
-            Dim data = RawSidecarService.TryReadCatalog(filePath)
-            If data Is Nothing Then Return Nothing
+            Using CatalogFileBatch.Reserve(filePath)
+                If Not IsCatalogWritable(filePath) OrElse Not RawSidecarService.IsReadOnlyFormat(filePath) Then Return Nothing
+                Dim data = RawSidecarService.TryReadCatalog(filePath)
+                If data Is Nothing Then Return Nothing
 
-            Try
-                Dim currentRating = GetRating(filePath)
-                Dim currentFavorite = GetFavorite(filePath)
-                Dim currentColorLabel = GetColorLabel(filePath)
-                Dim currentTags = GetTags(filePath)
-                Dim currentPick = GetPickState(filePath)
-                Dim rating = If(data.Rating, currentRating)
-                Dim favorite = If(data.IsFavorite, currentFavorite)
-                Dim colorLabel = If(data.ColorLabel Is Nothing, currentColorLabel, data.ColorLabel)
-                Dim tags = If(data.HasKeywords, data.Keywords, currentTags)
-                Dim pick = If(data.PickState, currentPick)
-                Dim tagsMatch = currentTags.Count = tags.Count AndAlso
-                                currentTags.All(Function(value) tags.Any(Function(other) String.Equals(value, other, StringComparison.OrdinalIgnoreCase)))
-                If currentRating = rating AndAlso currentFavorite = favorite AndAlso currentPick = pick AndAlso
-                   String.Equals(currentColorLabel, colorLabel, StringComparison.OrdinalIgnoreCase) AndAlso tagsMatch Then
-                    Return data
-                End If
-                ' DIE ZEIT DER AENDERUNG kommt mit: was sich durch die .fpxmp aendert, hat ein anderer
-                ' Katalog (oder ein anderer Rechner) zur Schreibzeit der Datei gesetzt. Sie steht in
-                ' den *ChangedAt-Spalten wie eine eigene Aenderung, damit eine aeltere fremde Aenderung
-                ' in der XMP-Beistelldatei den Wert nicht ueberschreibt (LibraryServiceXmpMarks.vb,
-                ' ForeignIsNewer). Ein unveraenderter Wert behaelt seine Zeit.
-                Dim changedAt = File.GetLastWriteTimeUtc(RawSidecarService.SidecarPathFor(filePath)).ToString("o", CultureInfo.InvariantCulture)
-                Dim newRating = Math.Max(0, Math.Min(5, rating))
-                Dim newLabel = If(colorLabel, "")
-                Dim newPick = NormalizePickState(pick)
-                Using conn = New SqliteConnection(_connectionString)
-                    conn.Open()
-                    Using cmd = conn.CreateCommand()
-                        cmd.CommandText =
-                            "INSERT INTO ImageMeta(FilePath,Rating,IsFavorite,ColorLabel,Tags,PickState,RatingChangedAt,ColorLabelChangedAt,PickStateChangedAt) " &
-                            "VALUES($p,$r,$f,$c,$t,$s,$ra,$la,$pa) " &
-                            "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r,IsFavorite=$f,ColorLabel=$c,Tags=$t,PickState=$s," &
-                            "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END," &
-                            "ColorLabelChangedAt=CASE WHEN lower(IFNULL(ImageMeta.ColorLabel,''))=lower($c) THEN ImageMeta.ColorLabelChangedAt ELSE $at END," &
-                            "PickStateChangedAt=CASE WHEN IFNULL(ImageMeta.PickState,0)=$s THEN ImageMeta.PickStateChangedAt ELSE $at END"
-                        cmd.Parameters.AddWithValue("$p", PathKey(filePath))
-                        cmd.Parameters.AddWithValue("$r", newRating)
-                        cmd.Parameters.AddWithValue("$f", If(favorite, 1, 0))
-                        cmd.Parameters.AddWithValue("$c", newLabel)
-                        cmd.Parameters.AddWithValue("$t", String.Join(",", If(tags, New List(Of String)())))
-                        cmd.Parameters.AddWithValue("$s", newPick)
-                        cmd.Parameters.AddWithValue("$at", changedAt)
-                        ' Eine neue Zeile: die Zeit nur bei einem Wert, leer bleibt ohne Zeit.
-                        cmd.Parameters.AddWithValue("$ra", If(newRating <> 0, CObj(changedAt), DBNull.Value))
-                        cmd.Parameters.AddWithValue("$la", If(newLabel.Length > 0, CObj(changedAt), DBNull.Value))
-                        cmd.Parameters.AddWithValue("$pa", If(newPick <> 0, CObj(changedAt), DBNull.Value))
-                        cmd.ExecuteNonQuery()
+                Try
+                    Dim currentRating = GetRating(filePath)
+                    Dim currentFavorite = GetFavorite(filePath)
+                    Dim currentColorLabel = GetColorLabel(filePath)
+                    Dim currentTags = GetTags(filePath)
+                    Dim currentPick = GetPickState(filePath)
+                    Dim rating = If(data.Rating, currentRating)
+                    Dim favorite = If(data.IsFavorite, currentFavorite)
+                    Dim colorLabel = If(data.ColorLabel Is Nothing, currentColorLabel, data.ColorLabel)
+                    Dim tags = If(data.HasKeywords, data.Keywords, currentTags)
+                    Dim pick = If(data.PickState, currentPick)
+                    Dim tagsMatch = currentTags.Count = tags.Count AndAlso
+                                    currentTags.All(Function(value) tags.Any(Function(other) String.Equals(value, other, StringComparison.OrdinalIgnoreCase)))
+                    If currentRating = rating AndAlso currentFavorite = favorite AndAlso currentPick = pick AndAlso
+                       String.Equals(currentColorLabel, colorLabel, StringComparison.OrdinalIgnoreCase) AndAlso tagsMatch Then
+                        Return data
+                    End If
+                    ' DIE ZEIT DER AENDERUNG kommt mit: was sich durch die .fpxmp aendert, hat ein anderer
+                    ' Katalog (oder ein anderer Rechner) zur Schreibzeit der Datei gesetzt. Sie steht in
+                    ' den *ChangedAt-Spalten wie eine eigene Aenderung, damit eine aeltere fremde Aenderung
+                    ' in der XMP-Beistelldatei den Wert nicht ueberschreibt (LibraryServiceXmpMarks.vb,
+                    ' ForeignIsNewer). Ein unveraenderter Wert behaelt seine Zeit.
+                    Dim changedAt = File.GetLastWriteTimeUtc(RawSidecarService.SidecarPathFor(filePath)).ToString("o", CultureInfo.InvariantCulture)
+                    Dim newRating = Math.Max(0, Math.Min(5, rating))
+                    Dim newLabel = If(colorLabel, "")
+                    Dim newPick = NormalizePickState(pick)
+                    Using conn = New SqliteConnection(_connectionString)
+                        conn.Open()
+                        Using cmd = conn.CreateCommand()
+                            cmd.CommandText =
+                                "INSERT INTO ImageMeta(FilePath,Rating,IsFavorite,ColorLabel,Tags,PickState,RatingChangedAt,ColorLabelChangedAt,PickStateChangedAt) " &
+                                "VALUES($p,$r,$f,$c,$t,$s,$ra,$la,$pa) " &
+                                "ON CONFLICT(FilePath) DO UPDATE SET Rating=$r,IsFavorite=$f,ColorLabel=$c,Tags=$t,PickState=$s," &
+                                "RatingChangedAt=CASE WHEN IFNULL(ImageMeta.Rating,0)=$r THEN ImageMeta.RatingChangedAt ELSE $at END," &
+                                "ColorLabelChangedAt=CASE WHEN lower(IFNULL(ImageMeta.ColorLabel,''))=lower($c) THEN ImageMeta.ColorLabelChangedAt ELSE $at END," &
+                                "PickStateChangedAt=CASE WHEN IFNULL(ImageMeta.PickState,0)=$s THEN ImageMeta.PickStateChangedAt ELSE $at END"
+                            cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                            cmd.Parameters.AddWithValue("$r", newRating)
+                            cmd.Parameters.AddWithValue("$f", If(favorite, 1, 0))
+                            cmd.Parameters.AddWithValue("$c", newLabel)
+                            cmd.Parameters.AddWithValue("$t", String.Join(",", If(tags, New List(Of String)())))
+                            cmd.Parameters.AddWithValue("$s", newPick)
+                            cmd.Parameters.AddWithValue("$at", changedAt)
+                            ' Eine neue Zeile: die Zeit nur bei einem Wert, leer bleibt ohne Zeit.
+                            cmd.Parameters.AddWithValue("$ra", If(newRating <> 0, CObj(changedAt), DBNull.Value))
+                            cmd.Parameters.AddWithValue("$la", If(newLabel.Length > 0, CObj(changedAt), DBNull.Value))
+                            cmd.Parameters.AddWithValue("$pa", If(newPick <> 0, CObj(changedAt), DBNull.Value))
+                            cmd.ExecuteNonQuery()
+                        End Using
                     End Using
-                End Using
-                Return data
-            Catch ex As Exception
-                DiagnosticLogService.LogException("Library.ImportFpxmpCatalogData", ex)
-                Return Nothing
-            End Try
+                    Return data
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Library.ImportFpxmpCatalogData", ex)
+                    Return Nothing
+                End Try
+            End Using
         End Function
 
         ''' <summary>Eine Katalogaenderung liess sich nicht in die Begleitdatei schreiben (.fpxmp einer
@@ -2011,6 +2010,21 @@ Namespace Services
                 New IOException("Katalogaenderung nicht in die Begleitdatei geschrieben (unlesbar oder Schreibfehler): " &
                                 RawSidecarService.SidecarPathFor(filePath)))
             RaiseEvent CatalogSidecarNotWritten(Me, filePath)
+        End Sub
+
+        ''' <summary>Schreibt eine Angabe neben ihre Bilder (<see cref="CatalogFileBatch"/>) und reiht die
+        ''' Bilddateien ein.</summary>
+        ''' <param name="isCleared">Der Anwender hat die Angabe weggenommen
+        ''' (<see cref="KeywordFileWriter.QueueRemovedMarksCheck"/>).</param>
+        Private Sub WriteMarkFiles(filePaths As IEnumerable(Of String), syncToXmp As Boolean, field As CatalogField, isCleared As Boolean)
+            For Each filePath In filePaths
+                CatalogFileBatch.Write(filePath,
+                    Sub(path)
+                        SyncCatalogToFiles(path, syncToXmp, field)
+                        If syncToXmp Then CatalogMarkFileWriter.Queue(path, field)
+                        If isCleared Then KeywordFileWriter.QueueRemovedMarksCheck({path})
+                    End Sub)
+            Next
         End Sub
 
         ''' <summary>Eine bewusste Aenderung in die Begleitdateien: die .fpxmp und, mit
@@ -2894,6 +2908,7 @@ Namespace Services
             ' Katalogzeilen: die Schreiber lesen den Katalog unter dem neuen Pfad.
             KeywordFileWriter.MovePath(oldPath, newPath)
             CatalogMarkFileWriter.MovePath(oldPath, newPath)
+            CatalogFileBatch.MovePath(oldPath, newPath)
             RaiseEvent PathMoved(Me, (oldPath, newPath))
             Return (rows, thumbs)
         End Function
@@ -2907,6 +2922,7 @@ Namespace Services
             ShareStore.MovePath(oldPath, newPath)
             KeywordFileWriter.MovePath(oldPath, newPath)
             CatalogMarkFileWriter.MovePath(oldPath, newPath)
+            CatalogFileBatch.MovePath(oldPath, newPath)
             RaiseEvent PathMoved(Me, (oldPath, newPath))
         End Sub
 
@@ -3374,6 +3390,9 @@ Namespace Services
             If String.IsNullOrWhiteSpace(folderPath) Then Return 0
             ' Wie beim Leeren des ganzen Katalogs: ein laufender Schreiblauf schriebe sonst weiter,
             ' und gerade der Ordner, den jemand aufraeumt, kann der sein, in dem er gerade steckt.
+            ' Eine Angabe, die noch in die Begleitdateien soll, liest dabei den Katalog: ohne Zeile stuende
+            ' dort danach nichts mehr.
+            CatalogFileBatch.WaitIdle()
             Dim klammer = TryBeginCleanup("Library.DeleteFolderCatalogData")
             If klammer Is Nothing Then Return 0
             Using klammer
@@ -3453,6 +3472,7 @@ Namespace Services
         ''' <returns>Wie viele Katalogzeilen entfernt wurden. Null auch dann, wenn nicht geloescht
         ''' wurde, weil ein Lauf nicht anzuhalten war - der Grund steht im Protokoll.</returns>
         Public Function DeleteAllCatalogData() As Integer
+            CatalogFileBatch.WaitIdle()
             Dim klammer = TryBeginCleanup("Library.DeleteAllCatalogData")
             If klammer Is Nothing Then Return 0
             Using klammer
@@ -3509,6 +3529,7 @@ Namespace Services
             ' einem Durchgang und loescht sie danach - was ein Lauf dazwischen anlegt, faellt sonst
             ' entweder mit weg oder erscheint gleich wieder.
             Dim kept = 0
+            CatalogFileBatch.WaitIdle()
             Dim klammer = TryBeginCleanup("Library.PurgeOrphanedRecords")
             If klammer Is Nothing Then Return 0
             Using klammer

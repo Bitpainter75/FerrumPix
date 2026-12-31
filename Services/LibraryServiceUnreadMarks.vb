@@ -175,6 +175,7 @@ Namespace Services
         Friend Function AdoptBeforeOwnXmpWrite(filePath As String, Optional changed As CatalogField = CatalogField.None,
                                                Optional removedKeywords As IEnumerable(Of String) = Nothing) As CatalogField
             If String.IsNullOrWhiteSpace(filePath) OrElse VariantKey.IsVariant(filePath) OrElse IsServerPseudoPath(filePath) Then Return CatalogField.None
+            CatalogFileBatch.Settle(filePath)
             Try
                 Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
                 If String.IsNullOrEmpty(sidecarPath) Then Return CatalogField.None

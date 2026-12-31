@@ -202,6 +202,7 @@ Namespace Services
             If newName.Length = 0 OrElse String.IsNullOrWhiteSpace(file) Then Return ModifyRecipeResult.Failed
             If String.Equals(newName, NormalizeVariantName(reservedName), StringComparison.OrdinalIgnoreCase) Then Return ModifyRecipeResult.Failed
             Dim createdId As String = Nothing
+            CatalogFileBatch.Settle(file)
             Try
                 SyncLock _writeLock
                     ' Auch gegen andere Prozesse: zwischen dem Anlegen der Standardvariante und dem
@@ -385,6 +386,7 @@ Namespace Services
                                                        change As Func(Of XElement, VariantSet, Boolean),
                                                        Optional guard As SidecarStamp = Nothing) As ModifyRecipeResult
             If String.IsNullOrWhiteSpace(file) OrElse change Is Nothing Then Return ModifyRecipeResult.Failed
+            CatalogFileBatch.Settle(file)
             Dim temp As String = Nothing
             Try
                 SyncLock _writeLock

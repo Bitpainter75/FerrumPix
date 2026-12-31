@@ -170,6 +170,7 @@ Namespace Services
                                                Optional bakedFrom As SidecarStamp = Nothing) As Boolean
             setAsidePath = Nothing
             If String.IsNullOrWhiteSpace(path) OrElse IsReadOnlyFormat(path) Then Return False
+            CatalogFileBatch.Settle(path)
             Dim sidecar = SidecarPathFor(path)
             SyncLock _writeLock
                 Try
@@ -252,6 +253,7 @@ Namespace Services
         ''' (<see cref="ReplaceImageSettingRecipeAside"/>); hier bleibt nur, was ein anderer Rechner
         ''' waehrenddessen hinlegte.</summary>
         Public Shared Function TrySetAsideReplacedRecipe(path As String) As Boolean
+            CatalogFileBatch.Settle(path)
             SyncLock _writeLock
                 Try
                     If Not MayHaveRecipeBeside(path) Then Return True
@@ -635,6 +637,13 @@ Namespace Services
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 
+        ''' <summary>Haelt dieser Faden die Schreibsperre der .fpxmp? (CatalogFileBatch)</summary>
+        Friend Shared ReadOnly Property HoldsWriteLock As Boolean
+            Get
+                Return Threading.Monitor.IsEntered(_writeLock)
+            End Get
+        End Property
+
         ''' <summary>Katalogteil einer .fpxmp. Nullable Werte unterscheiden alte Version-1-Dateien
         ''' ohne Katalogblock und Angaben, die der Anwender nie angefasst hat, von einem bewusst
         ''' gesetzten 0/False; HasKeywords tut dasselbe fuer eine bewusst geleerte Stichwortliste.</summary>
@@ -789,6 +798,7 @@ Namespace Services
         ''' im Zweifel auf, statt sie zu ersetzen.</summary>
         Public Shared Function ReadStamp(rawPath As String) As SidecarStamp
             If String.IsNullOrWhiteSpace(rawPath) Then Return Nothing
+            CatalogFileBatch.Settle(rawPath)
             SyncLock _writeLock
                 Return CaptureStamp(rawPath).WithoutBytes()
             End SyncLock
@@ -834,6 +844,7 @@ Namespace Services
                                              requireAbsent As Boolean) As SidecarWriteResult
             Dim failed = New SidecarWriteResult With {.Outcome = SidecarWriteOutcome.Failed, .Stamp = opened}
             If String.IsNullOrWhiteSpace(rawPath) OrElse adjustments Is Nothing Then Return failed
+            CatalogFileBatch.Settle(rawPath)
             Try
                 SyncLock _writeLock
                     Using crossLock = LockAcrossProcesses(rawPath)
@@ -1437,6 +1448,7 @@ Namespace Services
                                                     edited As Boolean?,
                                                     Optional decideEdited As Func(Of ImageAdjustments, Boolean) = Nothing) As ModifyRecipeResult
             If String.IsNullOrWhiteSpace(rawPath) OrElse createWhenMissing Is Nothing OrElse modify Is Nothing Then Return ModifyRecipeResult.Failed
+            CatalogFileBatch.Settle(rawPath)
             Try
                 ' Traegt die Datei kein Rezept, liest ReadRecipe unten die Startwerte samt Farbfakten.
                 ' Formate, die dafuer entpackt werden, warten an der Decode-Schleuse; das soll nicht
@@ -1822,6 +1834,7 @@ Namespace Services
 
         Public Shared Function AccompanyCopy(sourcePath As String, targetPath As String) As List(Of String)
             Dim failed As New List(Of String)()
+            CatalogFileBatch.Settle(sourcePath)
             NoteInBatch(targetPath, added:=True)
             Try
                 Dim sidecar = SidecarPathFor(sourcePath)
@@ -3936,6 +3949,7 @@ Namespace Services
             If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) OrElse changes Is Nothing Then Return False
             ' Titel und Beschreibung gehoeren der Aufnahme, nicht einer Variante.
             rawPath = VariantKey.FileOf(rawPath)
+            CatalogFileBatch.Settle(rawPath)
             Try
                 SyncLock _writeLock
                     Using crossLock = LockAcrossProcesses(rawPath)
@@ -4105,6 +4119,7 @@ Namespace Services
         Public Shared Function TryImportMetadataFromForeignCatalog(rawPath As String) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) Then Return False
             rawPath = VariantKey.FileOf(rawPath)
+            CatalogFileBatch.Settle(rawPath)
             Try
                 Dim entry = ForeignCatalogService.Lookup(rawPath)
                 If entry Is Nothing Then Return False

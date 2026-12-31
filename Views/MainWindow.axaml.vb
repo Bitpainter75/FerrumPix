@@ -630,11 +630,55 @@ Namespace Views
             Return Await ConfirmMergeBeforeClosingAsync(vm)
         End Function
 
+        ''' <summary>Laeuft schon ein Schliessen, das auf das Schreiben der Angaben wartet?</summary>
+        Private _isFinishingWrites As Boolean
+
+        ''' <summary>Haelt das Schliessen auf, solange Angaben an Bildern noch nicht in ihren Dateien stehen,
+        ''' zeigt den Fortschritt und schliesst danach selbst. False: es steht nichts aus, oder das Schliessen
+        ''' laesst sich nicht aufhalten (Abmelden); dann ist hier alles geschrieben.
+        '''
+        ''' BIS ZUM ERSTEN AWAIT OHNE UMWEG: der Rufer liest e.Cancel, sobald sein Ereignis zurueckkehrt.</summary>
+        Private Async Function FinishWritesBeforeClosingAsync(vm As MainWindowViewModel, e As WindowClosingEventArgs) As Task(Of Boolean)
+            ' Nicht jede Plattform nennt beim eigenen Fensterknopf WindowClosing (OnCloseClick).
+            Dim canWait = e.CloseReason = WindowCloseReason.WindowClosing OrElse e.CloseReason = WindowCloseReason.Undefined
+            If _isFinishingWrites AndAlso canWait Then
+                e.Cancel = True
+                Return True
+            End If
+            If Not CatalogInputQueue.IsBusy AndAlso PendingFileWriters.IsIdle Then Return False
+            If Not canWait Then
+                CatalogInputQueue.FinishNow()
+                Return False
+            End If
+
+            e.Cancel = True
+            _isFinishingWrites = True
+            Dim showProgress As Action(Of Integer, Integer) =
+                Sub(done, total)
+                    If total > 0 Then Dispatcher.UIThread.Post(Sub() If _isFinishingWrites Then vm?.UpdateBusyOverlay(GalleryViewModel.MarkProgressText(done, total)))
+                End Sub
+            Dim progress = CatalogFileBatch.Progress
+            vm?.BeginBusyOverlay(If(progress.Total > 0, GalleryViewModel.MarkProgressText(progress.Done, progress.Total),
+                                    LocalizationService.T("Wird gespeichert…")))
+            AddHandler CatalogFileBatch.ProgressChanged, showProgress
+            Try
+                Await CatalogInputQueue.WhenIdleAsync()
+                Await Task.Run(Sub() PendingFileWriters.WaitUntilWritten())
+            Finally
+                RemoveHandler CatalogFileBatch.ProgressChanged, showProgress
+                _isFinishingWrites = False
+                vm?.EndBusyOverlay()
+            End Try
+            Close()
+            Return True
+        End Function
+
         Private Async Sub HandleWindowClosing(sender As Object, e As WindowClosingEventArgs)
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
 
                 If _allowWindowClose Then
+                    If Await FinishWritesBeforeClosingAsync(vm, e) Then Return
                     vm?.Viewer?.ShutdownVideo()
                     ' Szene-/Zoom-Worker stilllegen: eine ausstehende Fortsetzung griff sonst waehrend
                     ' des Fenster-Teardowns auf die bereits disposte Anzeige zu (Absturz beim Beenden).
@@ -726,6 +770,7 @@ Namespace Views
                     Return
                 End If
 
+                If Await FinishWritesBeforeClosingAsync(vm, e) Then Return
                 vm?.Viewer?.ShutdownVideo()
                 vm?.Editor?.ShutdownSceneWork()
                 vm?.CatalogIndex?.StopRepeat()

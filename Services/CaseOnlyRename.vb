@@ -110,6 +110,7 @@ Namespace Services
         Friend Shared Sub Rename(source As String, target As String, Optional names As FolderNames = Nothing)
             Dim origin = Trimmed(source), dest = Trimmed(target)
             If String.Equals(origin, dest, StringComparison.Ordinal) Then Return
+            CatalogFileBatch.SettleUnder(origin)
             If Exists(dest) Then
                 If Not IsSameEntry(origin, dest, names) Then
                     Throw New IOException(LocalizationService.T("Ein Element mit diesem Namen existiert bereits."))

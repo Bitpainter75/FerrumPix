@@ -16079,4 +16079,7 @@
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>En import kører stadig. Hvis du afslutter FerrumPix nu, mangler de resterende filer på destinationen.</value></data>
   <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>Der flyttes stadig filer. Hvis du afslutter FerrumPix nu, bliver de resterende, hvor de er.</value></data>
   <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>Den igangværende fil flyttes færdig.</value></data>
+  <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
+    <value>Oplysninger skrives: {0} af {1}</value>
+  </data>
 </root>

@@ -16079,4 +16079,7 @@
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Tuonti on vielä kesken. Jos lopetat FerrumPixin nyt, loput tiedostot jäävät puuttumaan kohteesta.</value></data>
   <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>Tiedostoja siirretään vielä. Jos lopetat FerrumPixin nyt, loput jäävät paikoilleen.</value></data>
   <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>Käsittelyssä oleva tiedosto siirretään vielä loppuun.</value></data>
+  <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
+    <value>Tietoja kirjoitetaan: {0}/{1}</value>
+  </data>
 </root>

@@ -1297,6 +1297,7 @@ Namespace Services
                                         Exit For
                                     End If
                                 Else
+                                    CatalogFileBatch.Settle(doomed)
                                     IO.File.Delete(doomed)
                                     LibraryService.Instance.ForgetImportPath(doomed)
                                 End If

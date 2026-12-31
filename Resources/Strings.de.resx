@@ -16057,4 +16057,7 @@
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Ein Import läuft noch. Wenn du FerrumPix jetzt beendest, fehlen die restlichen Dateien am Ziel.</value></data>
   <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>Es werden noch Dateien verschoben. Wenn du FerrumPix jetzt beendest, bleiben die restlichen, wo sie sind.</value></data>
   <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>Die laufende Datei wird noch fertig verschoben.</value></data>
+  <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
+    <value>Angaben werden geschrieben: {0} von {1}</value>
+  </data>
 </root>

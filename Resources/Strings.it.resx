@@ -16039,4 +16039,7 @@
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Un'importazione è ancora in corso. Se chiudi FerrumPix ora, i file restanti mancheranno nella destinazione.</value></data>
   <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>Alcuni file sono ancora in fase di spostamento. Se chiudi FerrumPix ora, quelli restanti rimangono dove sono.</value></data>
   <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>Lo spostamento del file in corso viene completato.</value></data>
+  <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
+    <value>Scrittura dei dati: {0} di {1}</value>
+  </data>
 </root>

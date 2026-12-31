@@ -600,6 +600,7 @@ Namespace ViewModels
                 Return _statusText
             End Get
             Set(value As String)
+                If ParkedDuringMarkProgress(value) Then Return
                 Me.RaiseAndSetIfChanged(_statusText, value)
                 ' Ein Suchlauf schreibt seinen Stand ohnehin hierher ("Suche läuft... 1.234 Bilder").
                 ' Der Balken oben zeigt denselben Satz, statt ihn an einem Dutzend Stellen im
@@ -2559,13 +2560,16 @@ Namespace ViewModels
 
         Public ReadOnly Property SelectedRating As Integer
             Get
-                Dim images = GetSelectedImageItems()
-                If images.Count = 0 Then Return 0
-                Dim firstRating = images(0).Rating
-                If images.Any(Function(i) i.Rating <> firstRating) Then Return 0
-                Return firstRating
+                Return CommonRating(GetSelectedImageItems())
             End Get
         End Property
+
+        Private Shared Function CommonRating(images As List(Of ImageItem)) As Integer
+            If images.Count = 0 Then Return 0
+            Dim firstRating = images(0).Rating
+            If images.Any(Function(i) i.Rating <> firstRating) Then Return 0
+            Return firstRating
+        End Function
 
         ''' Gefüllt nur, wenn ALLE ausgewählten Bilder Favoriten sind - bei gemischter Auswahl zeigt die
         ''' Fußleiste das leere Herz, und der nächste Klick macht alle zu Favoriten.
@@ -2906,7 +2910,10 @@ Namespace ViewModels
             InfoPanel.PersistFavorite = Sub(items, value) ApplyFavoriteTo(items, value)
             InfoPanel.PersistColorLabel = Sub(items, value) ApplyColorLabelTo(items, value)
             InfoPanel.PersistTag = Sub(items, tag, add) ApplyTagTo(items, tag, add)
-            InfoPanel.PersistPickState = Sub(items, value) ApplyPickState(items.ToList(), value)
+            InfoPanel.PersistPickState = Sub(items, value)
+                                             Dim meant = items.ToList()
+                                             If Not CatalogInputQueue.Defer(Sub() ApplyPickState(meant, value)) Then ApplyPickState(meant, value)
+                                         End Sub
             CopyPlaceCommand = ReactiveCommand.Create(Sub() CopyPlaceFromSelected())
             OpenPlaceInOsmCommand = ReactiveCommand.Create(Sub() OpenPlaceInOsmFromSelected())
             PastePlaceCommand = ReactiveCommand.Create(Sub() If Not RefuseOfflineSelection() Then PastePlaceToSelected())
@@ -2954,6 +2961,7 @@ Namespace ViewModels
             UndoMarksCommand = ReactiveCommand.CreateFromTask(Function() UndoMarks())
             RedoMarksCommand = ReactiveCommand.CreateFromTask(Function() RedoMarks())
             AddHandler LibraryService.Instance.PathMoved, AddressOf OnPathMoved
+            AddHandler CatalogFileBatch.ProgressChanged, AddressOf OnMarkFilesProgress
             ExpandAllStacksCommand = ReactiveCommand.Create(Sub() SetAllStacksExpanded(True))
             CloseStackFocusCommand = ReactiveCommand.Create(Sub() CloseStackFocus())
             CollapseAllStacksCommand = ReactiveCommand.Create(Sub() SetAllStacksExpanded(False))
@@ -3772,6 +3780,7 @@ Namespace ViewModels
                 If images.Count = 0 OrElse _mainVm Is Nothing Then Return
                 Dim choice = Await _mainVm.ShowCatalogTransferAsync(toCatalog, images.Count)
                 If choice Is Nothing Then Return
+                Await CatalogInputQueue.WhenIdleAsync()
                 Dim paths = images.Select(Function(i) i.FilePath).ToList()
 
                 Dim keywordsByPath As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
@@ -3911,7 +3920,8 @@ Namespace ViewModels
         ''' Server saehe sie nie, und der naechste Abgleich raeumte sie wieder weg.</summary>
         Friend Sub ApplyRatingTo(items As IList(Of ImageItem), rating As Integer)
             If items Is Nothing OrElse items.Count = 0 Then Return
-            If RefuseOffline(items) Then Return
+            Dim meant = items.ToList()
+            If CatalogInputQueue.Defer(Sub() ApplyRatingTo(meant, rating)) OrElse RefuseOffline(items) Then Return
             items = WithHiddenPartners(items)
             ' Alte Werte VOR dem Setzen sichern - nur damit kann ein abgelehnter Immich-Schreibvorgang
             ' die Kachel wieder auf ihren echten Stand zurueckdrehen.
@@ -3921,7 +3931,9 @@ Namespace ViewModels
                 item.Rating = rating
             Next
             Dim localPaths = items.Where(Function(i) Not i.IsImmichAsset).Select(Function(i) i.ItemPath).ToList()
-            If localPaths.Count > 0 Then LibraryService.Instance.SetRatingForMany(localPaths, rating, syncToXmp:=True)
+            Using CatalogFileBatch.Collect()
+                If localPaths.Count > 0 Then LibraryService.Instance.SetRatingForMany(localPaths, rating, syncToXmp:=True)
+            End Using
             For Each item In items.Where(Function(i) i.IsImmichAsset)
                 PersistRating(item, rating, beforePerItem(item))
             Next
@@ -3931,14 +3943,17 @@ Namespace ViewModels
 
         Friend Sub ApplyFavoriteTo(items As IList(Of ImageItem), value As Boolean)
             If items Is Nothing OrElse items.Count = 0 Then Return
-            If RefuseOffline(items) Then Return
+            Dim meant = items.ToList()
+            If CatalogInputQueue.Defer(Sub() ApplyFavoriteTo(meant, value)) OrElse RefuseOffline(items) Then Return
             items = WithHiddenPartners(items)
             RecordMarks(MarkKind.Favorite, items, value)
-            For Each item In items
-                Dim before = item.IsFavorite
-                item.IsFavorite = value
-                PersistFavorite(item, value, before)
-            Next
+            Using CatalogFileBatch.Collect(items.Where(Function(i) Not i.IsRemoteAsset).Select(Function(i) i.ItemPath))
+                For Each item In items
+                    Dim before = item.IsFavorite
+                    item.IsFavorite = value
+                    PersistFavorite(item, value, before)
+                Next
+            End Using
             Me.RaisePropertyChanged(NameOf(SelectedIsFavorite))
             If _sortMode = "Favorite" Then FilterAndSort()
         End Sub
@@ -3947,7 +3962,8 @@ Namespace ViewModels
         ''' Pseudo-Pfad ist dafuer ein stabiler Schluessel in der Bibliothek.</summary>
         Friend Sub ApplyColorLabelTo(items As IList(Of ImageItem), colorLabel As String)
             If items Is Nothing OrElse items.Count = 0 Then Return
-            If RefuseOffline(items) Then Return
+            Dim meant = items.ToList()
+            If CatalogInputQueue.Defer(Sub() ApplyColorLabelTo(meant, colorLabel)) OrElse RefuseOffline(items) Then Return
             items = WithHiddenPartners(items)
             ' Das Infopanel hat das Etikett der sichtbaren Kacheln schon geaendert; den alten Stand
             ' kennt nur noch der Katalog.
@@ -3955,17 +3971,23 @@ Namespace ViewModels
             For Each item In items
                 item.ColorLabel = If(colorLabel, "")
             Next
-            LibraryService.Instance.SetColorLabelForMany(items.Select(Function(i) i.ItemPath), If(colorLabel, ""), syncToXmp:=True)
+            Using CatalogFileBatch.Collect()
+                LibraryService.Instance.SetColorLabelForMany(items.Select(Function(i) i.ItemPath), If(colorLabel, ""), syncToXmp:=True)
+            End Using
             If _filterColorLabels.Count > 0 Then FilterAfterMark(items)
         End Sub
 
         Friend Sub ApplyTagTo(items As IList(Of ImageItem), tag As String, add As Boolean)
             If items Is Nothing OrElse items.Count = 0 OrElse String.IsNullOrEmpty(tag) Then Return
-            If RefuseOffline(items) Then Return
+            Dim meant = items.ToList()
+            If CatalogInputQueue.Defer(Sub() ApplyTagTo(meant, tag, add)) OrElse RefuseOffline(items) Then Return
             ' Das Infopanel hat die Stichwortliste der sichtbaren Kachel schon geaendert, die der
             ' verborgenen Dateien derselben Aufnahme bzw. Serie noch nicht.
             Dim visible As New HashSet(Of ImageItem)(items)
             items = WithSeriesMembersInNormalGallery(items)
+            For Each item In items
+                item.MarkEdits += 1
+            Next
             For Each partner In items.Where(Function(i) Not visible.Contains(i))
                 Dim tags = If(partner.Tags, New List(Of String)()).ToList()
                 Dim has = tags.Contains(tag, StringComparer.OrdinalIgnoreCase)
@@ -3973,22 +3995,24 @@ Namespace ViewModels
                 If Not add AndAlso has Then tags.RemoveAll(Function(t) String.Equals(t, tag, StringComparison.OrdinalIgnoreCase))
                 partner.Tags = tags
             Next
-            For Each item In items
-                If item.IsImmichAsset Then
-                    If add Then
-                        Dim ignored = ImmichService.AddTagToAssetAsync(item.ImmichAssetId, tag)
+            Using CatalogFileBatch.Collect(items.Where(Function(i) Not i.IsRemoteAsset).Select(Function(i) i.ItemPath))
+                For Each item In items
+                    If item.IsImmichAsset Then
+                        If add Then
+                            Dim ignored = ImmichService.AddTagToAssetAsync(item.ImmichAssetId, tag)
+                        Else
+                            Dim ignored = ImmichService.RemoveTagFromAssetAsync(item.ImmichAssetId, tag)
+                        End If
+                    ElseIf item.IsNextcloudAsset Then
+                        ' Auf diesem Server sind Stichwoerter System-Tags des Kerns, dieselben, die
+                        ' Memories liest. Geschrieben wird ueber die Dateikennung - sie steht am Element,
+                        ' anders als der Pfad im Dateibaum braucht sie kein Nachladen.
+                        Dim ignored = WriteNextcloudTagAsync(item, tag, add)
                     Else
-                        Dim ignored = ImmichService.RemoveTagFromAssetAsync(item.ImmichAssetId, tag)
+                        item.Tags = LibraryService.Instance.ChangeTag(item.ItemPath, tag, add, item.Tags)
                     End If
-                ElseIf item.IsNextcloudAsset Then
-                    ' Auf diesem Server sind Stichwoerter System-Tags des Kerns, dieselben, die
-                    ' Memories liest. Geschrieben wird ueber die Dateikennung - sie steht am Element,
-                    ' anders als der Pfad im Dateibaum braucht sie kein Nachladen.
-                    Dim ignored = WriteNextcloudTagAsync(item, tag, add)
-                Else
-                    item.Tags = LibraryService.Instance.ChangeTag(item.ItemPath, tag, add, item.Tags)
-                End If
-            Next
+                Next
+            End Using
             RefreshTagFilterOptions()
         End Sub
 
@@ -4094,11 +4118,15 @@ Namespace ViewModels
 
         Private Sub SetSelectedRating(ratingText As String)
             Dim rating As Integer
-            If Not Integer.TryParse(ratingText, rating) Then Return
-            Dim images = WithHiddenPartners(GetSelectedImageItems())
+            If Integer.TryParse(ratingText, rating) Then ToggleRatingOf(GetSelectedImageItems(), rating)
+        End Sub
+
+        Private Sub ToggleRatingOf(selection As List(Of ImageItem), rating As Integer)
+            If CatalogInputQueue.Defer(Sub() ToggleRatingOf(selection, rating)) Then Return
+            Dim images = WithHiddenPartners(selection)
             If images.Count = 0 OrElse RefuseOffline(images) Then Return
 
-            Dim currentRating = SelectedRating
+            Dim currentRating = CommonRating(selection)
             Dim targetRating = If(currentRating = rating, 0, rating)
             ' Alte Werte VOR dem Setzen sichern - nur damit kann ein abgelehnter Immich-Schreibvorgang
             ' die Kachel wieder auf ihren echten Stand zurückdrehen.
@@ -4109,7 +4137,9 @@ Namespace ViewModels
             Next
             ' Lokale gebündelt (ein DB-/XMP-Durchlauf), Immich-Items einzeln an den Server.
             Dim localPaths = images.Where(Function(i) Not i.IsImmichAsset).Select(Function(i) i.ItemPath).ToList()
-            If localPaths.Count > 0 Then LibraryService.Instance.SetRatingForMany(localPaths, targetRating, syncToXmp:=True)
+            Using CatalogFileBatch.Collect()
+                If localPaths.Count > 0 Then LibraryService.Instance.SetRatingForMany(localPaths, targetRating, syncToXmp:=True)
+            End Using
             For Each im In images.Where(Function(i) i.IsImmichAsset)
                 PersistRating(im, targetRating, vorherProItem(im))
             Next
@@ -4127,7 +4157,12 @@ Namespace ViewModels
         ''' Taste die Farbe, statt sie wegzunehmen. Sonst hinge das Ergebnis daran, welches Bild
         ''' zufällig zuerst in der Auswahl steht.</summary>
         Private Sub SetSelectedColorLabel(colorLabel As String)
-            Dim images = WithHiddenPartners(GetSelectedImageItems())
+            ToggleColorLabelOf(GetSelectedImageItems(), colorLabel)
+        End Sub
+
+        Private Sub ToggleColorLabelOf(selection As List(Of ImageItem), colorLabel As String)
+            If CatalogInputQueue.Defer(Sub() ToggleColorLabelOf(selection, colorLabel)) Then Return
+            Dim images = WithHiddenPartners(selection)
             If images.Count = 0 OrElse RefuseOffline(images) Then Return
 
             Dim value = If(colorLabel, "")
@@ -4139,7 +4174,9 @@ Namespace ViewModels
             For Each item In images
                 item.ColorLabel = target
             Next
-            LibraryService.Instance.SetColorLabelForMany(images.Select(Function(i) i.ItemPath), target, syncToXmp:=True)
+            Using CatalogFileBatch.Collect()
+                LibraryService.Instance.SetColorLabelForMany(images.Select(Function(i) i.ItemPath), target, syncToXmp:=True)
+            End Using
             If _filterColorLabels.Count > 0 Then FilterAfterMark(images)
         End Sub
 
@@ -4149,27 +4186,34 @@ Namespace ViewModels
         ''' funktionieren mit: der Pseudo-Pfad ist ein stabiler library.db-Schlüssel - das Etikett
         ''' ist aber rein lokal und wandert nicht zum Server.</summary>
         Public Sub SetItemColorLabel(item As ImageItem, colorLabel As String)
-            If item Is Nothing OrElse Not item.IsImage OrElse RefuseOffline({item}) Then Return
+            If item Is Nothing OrElse Not item.IsImage Then Return
+            Dim meant As New List(Of ImageItem)()
+            If SelectedItems IsNot Nothing AndAlso SelectedItems.Contains(item) Then
+                meant.AddRange(SelectedItems.Where(Function(i) i IsNot Nothing AndAlso i.IsImage))
+            End If
+            If meant.Count = 0 Then meant.Add(item)
+            ToggleItemColorLabel(item, meant, colorLabel)
+        End Sub
+
+        Private Sub ToggleItemColorLabel(item As ImageItem, meant As List(Of ImageItem), colorLabel As String)
+            If CatalogInputQueue.Defer(Sub() ToggleItemColorLabel(item, meant, colorLabel)) OrElse RefuseOffline({item}) Then Return
             Dim value = If(colorLabel, "")
             Dim target = If(String.Equals(item.ColorLabel, value, StringComparison.Ordinal), "", value)
-
-            Dim targets As New List(Of ImageItem)()
-            If SelectedItems IsNot Nothing AndAlso SelectedItems.Contains(item) Then
-                targets.AddRange(SelectedItems.Where(Function(i) i IsNot Nothing AndAlso i.IsImage))
-            End If
-            If targets.Count = 0 Then targets.Add(item)
-            targets = WithHiddenPartners(targets)
+            Dim targets = WithHiddenPartners(meant)
 
             RecordMarks(MarkKind.ColorLabel, targets, target)
             For Each t In targets
                 t.ColorLabel = target
             Next
-            LibraryService.Instance.SetColorLabelForMany(targets.Select(Function(t) t.ItemPath), target, syncToXmp:=True)
+            Using CatalogFileBatch.Collect()
+                LibraryService.Instance.SetColorLabelForMany(targets.Select(Function(t) t.ItemPath), target, syncToXmp:=True)
+            End Using
             If _filterColorLabels.Count > 0 Then FilterAfterMark(targets)
         End Sub
 
         Public Sub SetItemRating(item As ImageItem, rating As Integer)
-            If item Is Nothing OrElse Not item.IsImage OrElse RefuseOffline({item}) Then Return
+            If item Is Nothing OrElse Not item.IsImage Then Return
+            If CatalogInputQueue.Defer(Sub() SetItemRating(item, rating)) OrElse RefuseOffline({item}) Then Return
             Dim targetRating = If(item.Rating = rating, 0, rating)
             RecordMarks(MarkKind.Rating, WithHiddenPartners({item}), targetRating)
             For Each target In WithHiddenPartners({item})
@@ -10590,7 +10634,8 @@ Namespace ViewModels
         ''' <summary>Das Herz auf der KACHEL. Ein eigener Weg neben dem der Fusszeile, weil er genau
         ''' ein Bild umschaltet statt der ganzen Auswahl.</summary>
         Private Sub DoToggleFavorite(item As ImageItem)
-            If item Is Nothing OrElse item.IsFolder OrElse RefuseOffline({item}) Then Return
+            If item Is Nothing OrElse item.IsFolder Then Return
+            If CatalogInputQueue.Defer(Sub() DoToggleFavorite(item)) OrElse RefuseOffline({item}) Then Return
             Dim newVal = Not item.IsFavorite
             RecordMarks(MarkKind.Favorite, WithHiddenPartners({item}), newVal)
             For Each target In WithHiddenPartners({item})
@@ -10607,16 +10652,23 @@ Namespace ViewModels
         ''' Herz in der Fußleiste: setzt die gesamte Auswahl auf denselben Zustand, statt jedes Bild
         ''' einzeln umzuschalten - bei gemischter Auswahl werden also erst alle zu Favoriten.
         Private Sub ToggleSelectedFavorite()
-            Dim images = WithHiddenPartners(GetSelectedImageItems())
+            ToggleFavoriteOf(GetSelectedImageItems())
+        End Sub
+
+        Private Sub ToggleFavoriteOf(selection As List(Of ImageItem))
+            If CatalogInputQueue.Defer(Sub() ToggleFavoriteOf(selection)) Then Return
+            Dim images = WithHiddenPartners(selection)
             If images.Count = 0 OrElse RefuseOffline(images) Then Return
 
-            Dim target = Not SelectedIsFavorite
+            Dim target = Not selection.All(Function(i) i.IsFavorite)
             RecordMarks(MarkKind.Favorite, images, target)
-            For Each item In images
-                Dim before = item.IsFavorite
-                item.IsFavorite = target
-                PersistFavorite(item, target, before)
-            Next
+            Using CatalogFileBatch.Collect(images.Where(Function(i) Not i.IsRemoteAsset).Select(Function(i) i.ItemPath))
+                For Each item In images
+                    Dim before = item.IsFavorite
+                    item.IsFavorite = target
+                    PersistFavorite(item, target, before)
+                Next
+            End Using
 
             Me.RaisePropertyChanged(NameOf(SelectedIsFavorite))
             If _sortMode = "Favorite" Then FilterAndSort()
@@ -11311,6 +11363,7 @@ Namespace ViewModels
                                                            If i >= items.Count Then Exit Do
                                                            If cancellationToken.IsCancellationRequested Then Exit Do
                                                            Dim item = items(i)
+                                                           Dim markEdits = item.MarkEdits
                                                            Try
                                                                Dim data = ExifService.ReadExif(item.FilePath)
                                                                Dim fields = ExifService.ExtractSearchFields(data, item.FilePath)
@@ -11360,13 +11413,16 @@ Namespace ViewModels
                                                                                                               Sub()
                                                                                                           item.ImageWidth = width
                                                                                                           item.ImageHeight = height
-                                                                                                          If imported.Rating.HasValue Then item.Rating = imported.Rating.Value
-                                                                                                          If imported.Favorite.HasValue Then item.IsFavorite = imported.Favorite.Value
-                                                                                                          If imported.HasColorLabel Then item.ColorLabel = imported.ColorLabel
-                                                                                                          If imported.Pick.HasValue Then item.PickState = imported.Pick.Value
-                                                                                                          ' Der Tags-Setter verwirft den Suchtext-Cache selbst, die
-                                                                                                          ' importierten Stichworte sind also sofort auffindbar.
-                                                                                                          If imported.Tags IsNot Nothing Then item.Tags = imported.Tags
+                                                                                                          ' Seit dem Lesen hat der Anwender hier etwas gesetzt: das gilt.
+                                                                                                          If item.MarkEdits = markEdits Then
+                                                                                                              If imported.Rating.HasValue Then item.Rating = imported.Rating.Value
+                                                                                                              If imported.Favorite.HasValue Then item.IsFavorite = imported.Favorite.Value
+                                                                                                              If imported.HasColorLabel Then item.ColorLabel = imported.ColorLabel
+                                                                                                              If imported.Pick.HasValue Then item.PickState = imported.Pick.Value
+                                                                                                              ' Der Tags-Setter verwirft den Suchtext-Cache selbst, die
+                                                                                                              ' importierten Stichworte sind also sofort auffindbar.
+                                                                                                              If imported.Tags IsNot Nothing Then item.Tags = imported.Tags
+                                                                                                          End If
                                                                                                           item.ExifDateTaken = exifTaken
                                                                                                           item.ExifDateTakenOffset = exifTakenOffset
                                                                                                           item.ExifDateModified = exifModified
@@ -13159,7 +13215,7 @@ Namespace ViewModels
             ' noch einmal, weil X nicht durch das Menue geht.
             Dim visible = If(items, Enumerable.Empty(Of ImageItem)()).
                 Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsRemoteAsset).ToList()
-            If visible.Count = 0 Then Return
+            If visible.Count = 0 OrElse CatalogInputQueue.Defer(Sub() ToggleRejectFor(visible)) Then Return
             Dim target = If(visible.All(Function(i) i.IsRejected), 0, -1)
             ApplyPickState(WithHiddenPartners(visible), target)
         End Sub
@@ -13169,7 +13225,7 @@ Namespace ViewModels
         Public Sub SetPickStateFor(items As IEnumerable(Of ImageItem), state As Integer)
             Dim visible = If(items, Enumerable.Empty(Of ImageItem)()).
                 Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsRemoteAsset).ToList()
-            If visible.Count = 0 Then Return
+            If visible.Count = 0 OrElse CatalogInputQueue.Defer(Sub() SetPickStateFor(visible, state)) Then Return
             ApplyPickState(WithHiddenPartners(visible), state)
         End Sub
 
@@ -13184,6 +13240,7 @@ Namespace ViewModels
         End Sub
 
         Public Sub RejectRestOfStack(anchor As ImageItem)
+            If CatalogInputQueue.Defer(Sub() RejectRestOfStack(anchor)) Then Return
             Dim stack = anchor?.Stack
             If stack Is Nothing OrElse Not stack.IsBurst Then
                 StatusText = LocalizationService.T("Das gewählte Bild gehört zu keiner Serie")
@@ -13200,8 +13257,10 @@ Namespace ViewModels
             Dim keptCount = others.Count - rest.Count
             RunAsMarkStep(Sub()
                               Dim keptRejected = keep.Files.Where(Function(f) f.IsRejected).ToList()
-                              If keptRejected.Count > 0 Then ApplyPickState(keptRejected, 0)
-                              ApplyPickState(rest.SelectMany(Function(s) s.Files).ToList(), -1)
+                              Using CatalogFileBatch.Collect(stack.AllFiles().Where(Function(f) Not f.IsRemoteAsset).Select(Function(f) f.ItemPath))
+                                  If keptRejected.Count > 0 Then ApplyPickState(keptRejected, 0)
+                                  ApplyPickState(rest.SelectMany(Function(s) s.Files).ToList(), -1)
+                              End Using
                           End Sub)
             RefreshStackLeads({anchor})
             Dim culture = Globalization.CultureInfo.CurrentCulture
@@ -13217,7 +13276,9 @@ Namespace ViewModels
             For Each item In items
                 item.PickState = state
             Next
-            LibraryService.Instance.SetPickStateForMany(items.Select(Function(i) i.ItemPath), state, syncToXmp:=True)
+            Using CatalogFileBatch.Collect()
+                LibraryService.Instance.SetPickStateForMany(items.Select(Function(i) i.ItemPath), state, syncToXmp:=True)
+            End Using
             RefreshFolderCoversFor(items.Select(Function(i) i.FilePath))
             If _filterRejected <> "Show" Then
                 FilterAfterMark(items)
@@ -15383,6 +15444,7 @@ Namespace ViewModels
                     .TargetPath = LivePhotoService.PartnerTargetFor(follower, mapping.TargetPath)})
             Next
 
+            Await CatalogInputQueue.WhenIdleAsync()
             Dim errorMessage As String = Nothing
             Try
                 Dim sources = result.Mappings.Select(Function(m) m.SourcePath).ToList()
@@ -17856,6 +17918,7 @@ Namespace ViewModels
                 Dim notWritable = targets.Where(Function(p) Not IsBatchImageEditWritable(p)).ToList()
                 Dim scope = Await _mainVm.ShowRemoveMetadataAsync(targets.Count, writable.Count)
                 If scope Is Nothing Then Return 0
+                Await CatalogInputQueue.WhenIdleAsync()
 
                 StatusText = LocalizationService.T("Entferne Metadaten...")
                 ' Auch dieser Weg schreibt eine ganze Liste an Ort und Stelle und braucht deshalb
@@ -19756,6 +19819,7 @@ Namespace ViewModels
                                                          deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems),
                                                          denoiseSources:=targetItems.Select(Function(i) i.FilePath).ToList())
             If result Is Nothing Then Return
+            Await CatalogInputQueue.WhenIdleAsync()
             Dim applyPendingBaked = result.ApplyPendingBaked
 
             ' Die Vorlage trägt alles Bild-UNabhängige (Look, Größe, Wasserzeichen); die
@@ -20020,6 +20084,7 @@ Namespace ViewModels
                                                              deepSourceAvailable:=Await BatchIncludesDeepSourceAsync(targetItems),
                                                              denoiseSources:=targetItems.Select(Function(i) i.FilePath).ToList())
             If result Is Nothing Then Return
+            Await CatalogInputQueue.WhenIdleAsync()
             Dim isDngConversion = String.Equals(result.Format, "DNG", StringComparison.OrdinalIgnoreCase)
             ' "DNG linear" aus eigenem Schreiber: dieselbe Auswahl (RAW, keine DNG), aber ohne dnglab.
             ' Was der Schreiber ablehnt (Kamera ohne Matrix u. a.), zaehlt wie jede gescheiterte Datei.
@@ -20400,6 +20465,7 @@ Namespace ViewModels
         ''' vergebene Ziele und die Quellen selbst. Ohne es gilt jede Quelle für sich.</param>
         Private Async Function CopyOrMovePathAsync(source As String, targetFolder As String, movePath As Boolean, Optional duplicate As Boolean = False,
                                                    Optional run As TransferRun = Nothing) As Task(Of Boolean)
+            Await CatalogInputQueue.WhenIdleAsync()
             If Not File.Exists(source) AndAlso Not Directory.Exists(source) Then Return False
             If duplicate Then
                 If Not FileOperationPolicy.CanDuplicate(source, targetFolder) Then Return False
@@ -20863,6 +20929,8 @@ Namespace ViewModels
         ''' Teildatei nie die einzige Fassung, und das Aufräumen darf sie wegnehmen
         ''' (StagedFileTransfer.RemoveStaleParts).</summary>
         Private Shared Function TransferPath(source As String, target As String, movePath As Boolean, replaceConfirmed As Boolean) As TransferOutcome
+            CatalogFileBatch.SettleUnder(source)
+            CatalogFileBatch.SettleUnder(target)
             Dim isFile = File.Exists(source)
             ' Letzte Absicherung: ein Ziel, das die Quelle selbst ist (ueber einen anderen Pfad
             ' erreicht), wird nie ersetzt. Das Ersetzen legte sonst Quelle und Begleitdateien

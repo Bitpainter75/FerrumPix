@@ -8276,6 +8276,7 @@ Namespace ViewModels
             Dim editorKeepsEdits = Editor IsNot Nothing AndAlso Editor.HasUnsavedChanges AndAlso
                                    Not String.IsNullOrEmpty(Editor.CurrentImagePath) AndAlso
                                    pathList.Any(Function(p) String.Equals(p, Editor.CurrentImagePath, PathIdentity.Comparison))
+            Await CatalogInputQueue.WhenIdleAsync()
             If Not editorKeepsEdits Then Editor?.ReleaseCurrentImageIfAny(pathList)
 
             beforeDelete?.Invoke()
@@ -8392,6 +8393,7 @@ Namespace ViewModels
 
         Private Sub DeletePath(itemPath As String, useTrash As Boolean)
             If String.IsNullOrEmpty(itemPath) Then Return
+            CatalogFileBatch.SettleUnder(itemPath)
 
             If useTrash Then
                 ' Ob es eine DATEI war, vorher festhalten: danach ist sie weg und laesst sich nicht
@@ -8467,6 +8469,7 @@ Namespace ViewModels
             Dim newBaseName = Await ShowInputAsync(AppDialogKind.Rename, "Umbenennen", promptMessage, baseName, "Umbenennen", "Abbrechen")
             If String.IsNullOrWhiteSpace(newBaseName) OrElse String.Equals(newBaseName, baseName, StringComparison.Ordinal) Then Return
             Dim newName = newBaseName & extension
+            Await CatalogInputQueue.WhenIdleAsync()
 
             Dim errorMessage As String = Nothing
             Try

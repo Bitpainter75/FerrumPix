@@ -108,6 +108,7 @@ Namespace ViewModels
             End SyncLock
             For Each item In items
                 If item Is Nothing Then Continue For
+                item.MarkEdits += 1
                 Dim before = If(beforeOf Is Nothing, MarkValueOf(item, kind), beforeOf(item))
                 If Object.Equals(before, after) Then Continue For
                 changes.Add(New MarkChange With {.Item = item, .FilePath = item.FilePath, .VariantId = item.VariantId, .MoveCount = moveCount,
@@ -167,6 +168,7 @@ Namespace ViewModels
 
         Private Async Function MoveMarkStepAsync(source As List(Of List(Of MarkChange)), target As List(Of List(Of MarkChange)),
                                                  nothingText As String, doneText As String) As Task
+            If CatalogInputQueue.Defer(Function() MoveMarkStepAsync(source, target, nothingText, doneText)) Then Return
             If _isMovingMarks Then Return
             If source.Count = 0 Then
                 StatusText = nothingText
@@ -232,9 +234,11 @@ Namespace ViewModels
                     StatusText = LocalizationService.T("Inzwischen anders markiert, nichts geändert")
                     Return
                 End If
-                For Each group In resolved.GroupBy(Function(c) (c.Kind, c.After))
-                    WriteMarks(group.Key.Kind, group.Key.After, group.ToList())
-                Next
+                Using CatalogFileBatch.Collect(resolved.Where(Function(c) Not c.Item.IsRemoteAsset).Select(Function(c) c.ItemPath))
+                    For Each group In resolved.GroupBy(Function(c) (c.Kind, c.After))
+                        WriteMarks(group.Key.Kind, group.Key.After, group.ToList())
+                    Next
+                End Using
                 target.Add(resolved)
 
                 Me.RaisePropertyChanged(NameOf(SelectedRating))
@@ -319,6 +323,9 @@ Namespace ViewModels
         ''' gemerkte Pfad, die Kachel kann noch den alten tragen.</summary>
         Private Sub WriteMarks(kind As MarkKind, value As Object, changes As List(Of MarkChange))
             Dim library = LibraryService.Instance
+            For Each change In changes
+                change.Item.MarkEdits += 1
+            Next
             Select Case kind
                 Case MarkKind.Rating
                     Dim rating = CInt(value)

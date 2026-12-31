@@ -73,6 +73,10 @@
   into an even light grey; now they stay closer to white. This applies to new edits, and edits you already saved keep
   their look.
 
+- **FerrumPix stays responsive while you mark many pictures.** Stars, labels, picks, favorites and keywords on a large
+  selection are now written in the background, and the status bar shows the progress. You can keep scrolling and
+  browsing. Anything that needs the same files waits its turn, and closing FerrumPix waits until everything is written.
+
 ### Fixes
 
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show

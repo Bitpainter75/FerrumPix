@@ -16083,4 +16083,7 @@
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>การนำเข้ายังทำงานอยู่ หากคุณปิด FerrumPix ตอนนี้ ไฟล์ที่เหลือจะไม่อยู่ในปลายทาง</value></data>
   <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>ยังย้ายไฟล์ไม่เสร็จ หากคุณปิด FerrumPix ตอนนี้ ไฟล์ที่เหลือจะยังอยู่ที่เดิม</value></data>
   <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>ไฟล์ที่กำลังดำเนินการจะถูกย้ายจนเสร็จ</value></data>
+  <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
+    <value>กำลังเขียนข้อมูล: {0} จาก {1}</value>
+  </data>
 </root>

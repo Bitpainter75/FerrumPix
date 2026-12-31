@@ -42,6 +42,7 @@ Namespace Services
                                       sidecarKeywords As IEnumerable(Of String),
                                       Optional pp3 As Pp3SidecarService.Pp3Data = Nothing) As List(Of String)
             Dim library = LibraryService.Instance
+            CatalogFileBatch.Settle(filePath)
             Dim all As New List(Of String)()
             ' Die .pp3 des fremden Entwicklers und die .rrdata eines anderen, beide nur mit
             ' eingeschalteter Einstellung (Pp3SidecarService.Read). Wer sie schon gelesen hat,

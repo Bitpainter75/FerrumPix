@@ -309,6 +309,13 @@ Namespace Services
         ' die Gesichtsregionen (XmpFaceRegionService.WriteRegions) dieselbe Datei unter derselben
         ' Sperre schreiben.
         Friend Shared ReadOnly _sidecarWriteLock As New Object()
+
+        ''' <summary>Haelt dieser Faden die Schreibsperre der XMP-Beistelldateien? (CatalogFileBatch)</summary>
+        Friend Shared ReadOnly Property HoldsSidecarWriteLock As Boolean
+            Get
+                Return Threading.Monitor.IsEntered(_sidecarWriteLock)
+            End Get
+        End Property
         ' Pfad-Schluessel: PathIdentity.Comparer statt OrdinalIgnoreCase. Auf Linux sind
         ' /Bilder/RAW.jpg und /Bilder/raw.jpg zwei Dateien - vorher teilten sie sich den
         ' EXIF-Eintrag, die zweite Datei bekam also die Aufnahmedaten der ersten angezeigt.

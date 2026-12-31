@@ -53,6 +53,7 @@ Namespace Services
             If ImmichService.IsImmichPseudoPath(filePath) OrElse ImmichService.IsImmichTempPath(filePath) OrElse
                NextcloudService.IsNextcloudTempPath(filePath) Then Return
             Dim library = LibraryService.Instance
+            CatalogFileBatch.Settle(filePath)
             Try
                 ' Was in einer .fpxmp neben dem Bild steht, gehoert in den Katalog - die portable
                 ' Quelle fuer Bewertung, Etikett und Stichwoerter bei RAW und PSD. Nur lesen.

@@ -5622,7 +5622,8 @@ Namespace ViewModels
                                           ElseIf Not String.IsNullOrEmpty(_nextcloudSourcePseudoPath) Then
                                               LibraryService.Instance.SetRating(_nextcloudSourcePseudoPath, value, syncToXmp:=False)
                                           ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                              LibraryService.Instance.SetRating(CurrentItemPath, value, syncToXmp:=True)
+                                              Dim target = CurrentItemPath
+                                              CatalogInputQueue.RunBehind(Sub() LibraryService.Instance.SetRating(target, value, syncToXmp:=True))
                                           End If
                                       End Sub
 
@@ -5634,7 +5635,8 @@ Namespace ViewModels
                                                 ' Den Favoriten kennt dieser Server als Eigenschaft AN DER DATEI.
                                                 Dim ignored = NextcloudService.SetFavoriteAsync(_nextcloudSourcePath, value)
                                             ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                                LibraryService.Instance.SetFavorite(CurrentItemPath, value)
+                                                Dim target = CurrentItemPath
+                                                CatalogInputQueue.RunBehind(Sub() LibraryService.Instance.SetFavorite(target, value))
                                             End If
                                         End Sub
 
@@ -5649,7 +5651,8 @@ Namespace ViewModels
                                               ElseIf Not String.IsNullOrEmpty(_nextcloudSourcePseudoPath) Then
                                                   LibraryService.Instance.SetColorLabelForMany({_nextcloudSourcePseudoPath}, value)
                                               ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                                  LibraryService.Instance.SetColorLabelForMany({CurrentItemPath}, value, syncToXmp:=True)
+                                                  Dim target = CurrentItemPath
+                                                  CatalogInputQueue.RunBehind(Sub() LibraryService.Instance.SetColorLabelForMany({target}, value, syncToXmp:=True))
                                               End If
                                           End Sub
 
@@ -5668,7 +5671,9 @@ Namespace ViewModels
                                            ' den Katalog, wo es niemand wiederfindet.
                                            Dim ignored = NextcloudService.SetTagByPathAsync(_nextcloudSourcePath, tag, gesetzt)
                                        ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                           LibraryService.Instance.ChangeTag(CurrentItemPath, tag, gesetzt, InfoPanel.Tags)
+                                           Dim target = CurrentItemPath
+                                           Dim shownTags = InfoPanel.Tags.ToList()
+                                           CatalogInputQueue.RunBehind(Sub() LibraryService.Instance.ChangeTag(target, tag, gesetzt, shownTags))
                                        End If
                                    End Sub
         End Sub
@@ -22109,7 +22114,7 @@ Namespace ViewModels
                                                     .Rating = SetRatingCommand,
                                                     .ColorLabel = SetColorLabelCommand,
                                                     .PickState = New DelegateCommand(
-                                                        Sub(p) RefreshCatalogState(MenuCommands.WritePickState(ContextItems, MenuCommands.PickStateFrom(p)))),
+                                                        Sub(p) MenuCommands.ApplyPickState(ContextItems, p, Sub(paths) RefreshCatalogState(paths))),
                                                     .CopyPlace = CopyPlaceCommand,
                                                     .OpenPlaceInOsm = OpenPlaceInOsmCommand,
                                                     .PastePlace = PastePlaceCommand,

@@ -24,6 +24,7 @@ Namespace Services
         ''' Leer, wenn das System nichts sagt. Der Wortlaut kommt vom System und steht deshalb in
         ''' dessen Sprache, nicht in der der Anwendung.</summary>
         Public Shared Function MoveToTrash(path As String, ByRef reason As String) As Boolean
+            CatalogFileBatch.SettleUnder(path)
             If Not MoveToTrashCore(path, reason) Then Return False
             ' Geloescht heisst auch: keine Freigabe per Link zeigt den Pfad mehr, auch nicht, wenn
             ' spaeter eine andere Datei dort liegt (ShareStore).
