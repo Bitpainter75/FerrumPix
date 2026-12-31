@@ -194,13 +194,15 @@ Namespace Services
                 If open <> CatalogField.None Then
                     Dim writtenAt = File.GetLastWriteTimeUtc(sidecarPath)
                     ' Beim ersten Blick hat der Abgleich nur vermerkt, und gefuellt wird nur Leeres. Danach
-                    ' hat er schon entschieden, und offen ist nur noch, was im Katalog nie einen Wert hatte.
+                    ' hat er schon entschieden, und offen ist nur noch, was der Anwender nie selbst gesetzt hat.
                     Dim isUndecided = Function(changedAt As String) changedAt.Length = 0 OrElse
                                                                     (taken.FirstSight AndAlso ForeignIsNewer(writtenAt, changedAt, False))
                     Dim fields = open And stored.Where(Function(isEmpty, changedAt) isEmpty AndAlso isUndecided(changedAt))
                     If fields <> CatalogField.None Then fields = fields And Not MarksNamedByFpxmp(filePath)
                     AdoptMarks(filePath, stored, fields, marks, favorite:=False, changedAt:=Nothing)
-                    If taken.FirstSight Then left = open And stored.Where(Function(isEmpty, changedAt) Not isEmpty AndAlso isUndecided(changedAt))
+                    ' Auch nach dem ersten Blick: der Katalog hat die Beistelldatei immer noch nicht gelesen, und
+                    ' die Angabe davor hat den anderen Wert darin stehen lassen.
+                    left = open And stored.Where(Function(isEmpty, changedAt) Not isEmpty AndAlso isUndecided(changedAt))
                 End If
                 If (changed And CatalogField.Keywords) = 0 Then KeywordFileWriter.AdoptUnreadSidecarWords(filePath, sidecar.Keywords)
                 Return left
