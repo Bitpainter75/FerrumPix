@@ -6365,7 +6365,8 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Die Rückfrage vor einem Löschen und vor anderem ohne Rückweg (ein ungespeichertes
-        ''' Ergebnis verwerfen, Gesichter und Personen entfernen). Ist es endgültig, bestätigt RETURN nur
+        ''' Ergebnis verwerfen, Personen, KI-Stichwörter, Katalogordner, Serveralben oder Benutzer
+        ''' entfernen). Ist es endgültig, bestätigt RETURN nur
         ''' auf dem angewählten Knopf (siehe <see cref="DialogConfirmNeedsFocus"/>); geht es in einen
         ''' Papierkorb, verhält sie sich wie <see cref="ShowConfirmAsync"/>.</summary>
         Public Async Function ShowDeleteConfirmAsync(titleText As String, messageText As String, permanent As Boolean, Optional confirmText As String = "OK", Optional cancelText As String = "Abbrechen") As Task(Of Boolean) Implements IViewerHost.ShowDeleteConfirmAsync

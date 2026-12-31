@@ -684,10 +684,10 @@ Namespace ViewModels
         Private Async Function DeleteUserAsync() As Task
             If Not SelectedUserIsOther OrElse _mainVm Is Nothing Then Return
             Dim account = _selectedUserRow.Account
-            Dim confirmed = Await _mainVm.ShowConfirmAsync(
+            Dim confirmed = Await _mainVm.ShowDeleteConfirmAsync(
                 LocalizationService.T("Benutzer löschen"),
                 String.Format(LocalizationService.T("{0} kann sich danach nicht mehr anmelden, und seine Regeln für Ordner sind weg. Seine Fotos und Bewertungen bleiben."), account.Name),
-                "Löschen", "Abbrechen")
+                True, "Löschen", "Abbrechen")
             If Not confirmed Then Return
             ReportUsers(UserOutcomeText(UserAccountService.Delete(account.Id)))
             ReloadUserRows(Nothing)

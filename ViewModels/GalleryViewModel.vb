@@ -5100,12 +5100,12 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Löscht das Album. Die FOTOS bleiben - es verschwinden nur die Verweise, das ist
-        ''' am Server gemessen. Deshalb genügt hier eine schlichte Rückfrage.</summary>
+        ''' am Server gemessen. Die Zusammenstellung selbst kommt nicht zurück.</summary>
         Public Async Sub DeleteNextcloudAlbum(node As VirtualNavigationNode)
             Try
                 If node Is Nothing OrElse Not node.IsNextcloudAlbumNode Then Return
-                Dim ok = Await _mainVm.ShowConfirmAsync(LocalizationService.T("Album löschen"),
-                            String.Format(LocalizationService.T("Album {0} löschen? Die Fotos bleiben erhalten."), node.Name))
+                Dim ok = Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Album löschen"),
+                            String.Format(LocalizationService.T("Album {0} löschen? Die Fotos bleiben erhalten."), node.Name), True)
                 If Not ok Then Return
                 If Not Await NextcloudService.DeleteAlbumAsync(node.Id) Then
                     StatusText = NextcloudService.LastError
@@ -5454,8 +5454,8 @@ Namespace ViewModels
 
                 If Not settings.DeleteSkipConfirmation Then
                     Dim message = String.Format(LocalizationService.T("Album {0} löschen? Die Fotos darin bleiben in Immich erhalten."), node.Name)
-                    If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Album löschen"), message,
-                                                          LocalizationService.T("Löschen"), LocalizationService.T("Abbrechen")) Then Return
+                    If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Album löschen"), message, True,
+                                                                LocalizationService.T("Löschen"), LocalizationService.T("Abbrechen")) Then Return
                 End If
 
                 If Not Await ImmichService.DeleteAlbumAsync(node.Id) Then
@@ -7679,9 +7679,9 @@ Namespace ViewModels
                 Dim message = String.Format(
                     LocalizationService.T("Die KI-Stichwörter von {0} Bildern werden aus dem Katalog entfernt, bei eingeschaltetem XMP-Abgleich auch aus der Beistelldatei. Zurück kommen sie nur über KI-Stichwörter neu analysieren."),
                     paths.Count)
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("KI-Stichwörter entfernen"), message,
-                                                      LocalizationService.T("Entfernen"),
-                                                      LocalizationService.T("Abbrechen")) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("KI-Stichwörter entfernen"), message, True,
+                                                            LocalizationService.T("Entfernen"),
+                                                            LocalizationService.T("Abbrechen")) Then Return
                 Dim count = Await Task.Run(Function() LibraryService.Instance.RemoveAiTags(paths))
                 StatusText = String.Format(LocalizationService.T("KI-Stichwörter aus {0} Bildern entfernt"), count)
                 RefreshTagFilterOptions()
@@ -7703,9 +7703,9 @@ Namespace ViewModels
                 Dim message = String.Format(
                     LocalizationService.T("Die Personen von {0} Bildern werden aus dem Katalog entfernt, auch von Hand zugeordnete, bei eingeschaltetem XMP-Abgleich auch die Namen in der Beistelldatei. Zurück kommen sie nur über Gesichter suchen."),
                     paths.Count)
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Personen entfernen"), message,
-                                                      LocalizationService.T("Entfernen"),
-                                                      LocalizationService.T("Abbrechen")) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Personen entfernen"), message, True,
+                                                            LocalizationService.T("Entfernen"),
+                                                            LocalizationService.T("Abbrechen")) Then Return
                 Dim count = Await Task.Run(Function() LibraryService.Instance.RemoveFacesForImages(paths))
                 StatusText = String.Format(LocalizationService.T("{0} Gesichter entfernt"), count)
                 RefreshPersonFilterOptions()
