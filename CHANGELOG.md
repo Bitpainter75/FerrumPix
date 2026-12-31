@@ -135,6 +135,10 @@
   notation or in a field of their own. FerrumPix left those in place when you removed the label, and it came back. The
   fields of other programs stay unchanged. If another program assigns a different color, it counts again.
 
+- **RAW files keep the stars, label and pick from their sidecar file.** If you rated, labeled or edited a RAW or PSD file
+  before FerrumPix had read its XMP sidecar file, the other details in there no longer showed up. This applies to files you
+  rate, label or edit from now on.
+
 - **A label text from another program stays in the file.** If a picture or its XMP sidecar file carried a label that is
   not one of the known colors, such as a customer name, changing the stars, the pick or the keywords could delete it. Now
   it stays until you set or remove a color label yourself.

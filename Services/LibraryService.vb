@@ -775,15 +775,19 @@ Namespace Services
             End Using
         End Function
 
-        ''' <summary>Die Katalogfelder einer Begleitdatei aus einem gemeinsamen Datenbankstand.</summary>
+        ''' <summary>Die Katalogfelder einer Begleitdatei aus einem gemeinsamen Datenbankstand. Sterne,
+        ''' Etikett und Markierung sind Nothing, wenn sie leer sind und der Anwender sie nie geaendert hat:
+        ''' leer kann dann auch "noch nicht eingelesen" heissen.</summary>
         Friend Function GetSidecarCatalogData(filePath As String) As RawSidecarService.RawSidecarCatalogData
             Dim result As New RawSidecarService.RawSidecarCatalogData With {
-                .Rating = 0, .IsFavorite = False, .ColorLabel = "", .HasKeywords = True, .PickState = 0
+                .IsFavorite = False, .HasKeywords = True
             }
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using cmd = conn.CreateCommand()
-                    cmd.CommandText = "SELECT Rating, IsFavorite, ColorLabel, Tags, PickState FROM ImageMeta WHERE FilePath=$p"
+                    cmd.CommandText = "SELECT Rating, IsFavorite, ColorLabel, Tags, PickState," &
+                                      " IFNULL(RatingChangedAt,''), IFNULL(ColorLabelChangedAt,''), IFNULL(PickStateChangedAt,'')" &
+                                      " FROM ImageMeta WHERE FilePath=$p"
                     cmd.Parameters.AddWithValue("$p", PathKey(filePath))
                     Using reader = cmd.ExecuteReader()
                         If reader.Read() Then
@@ -794,6 +798,10 @@ Namespace Services
                             If Not reader.IsDBNull(2) Then result.ColorLabel = reader.GetString(2).Trim()
                             If Not reader.IsDBNull(3) Then result.Keywords = ParseTags(reader.GetString(3))
                             If Not reader.IsDBNull(4) Then result.PickState = NormalizePickState(reader.GetInt32(4))
+                            Dim changedBefore = {reader.GetString(5).Length > 0, reader.GetString(6).Length > 0, reader.GetString(7).Length > 0}
+                            If result.Rating.GetValueOrDefault() = 0 Then result.Rating = If(changedBefore(0), CType(0, Integer?), Nothing)
+                            If String.IsNullOrEmpty(result.ColorLabel) Then result.ColorLabel = If(changedBefore(1), "", Nothing)
+                            If result.PickState.GetValueOrDefault() = 0 Then result.PickState = If(changedBefore(2), CType(0, Integer?), Nothing)
                         End If
                     End Using
                 End Using
@@ -865,7 +873,7 @@ Namespace Services
             ' Katalog (Rating/Label/Stichworte) optional zusätzlich ins XMP-Sidecar - gegated über die
             ' Einstellung SyncCatalogToXmp (siehe SyncCatalogToXmpSidecar). .fpxmp bleibt primär.
             If Not catalogOnly Then
-                SyncCatalogToFpxmp(filePath)
+                SyncCatalogToFpxmp(filePath, CatalogField.Rating)
                 If syncToXmp Then
                     SyncCatalogToXmpSidecar(filePath)
                     CatalogMarkFileWriter.Queue(filePath)
@@ -1000,7 +1008,7 @@ Namespace Services
 
             If Not catalogOnly Then
                 For Each path In list
-                    SyncCatalogToFpxmp(path)
+                    SyncCatalogToFpxmp(path, CatalogField.ColorLabel)
                 Next
                 If syncToXmp Then
                     For Each path In list
@@ -1072,7 +1080,7 @@ Namespace Services
 
             If Not catalogOnly Then
                 For Each path In list
-                    SyncCatalogToFpxmp(path)
+                    SyncCatalogToFpxmp(path, CatalogField.PickState)
                 Next
                 If syncToXmp Then
                     For Each path In list
@@ -1114,7 +1122,7 @@ Namespace Services
             End Using
 
             For Each path In list
-                SyncCatalogToFpxmp(path)
+                SyncCatalogToFpxmp(path, CatalogField.Rating)
             Next
             If syncToXmp Then
                 For Each path In list
@@ -1899,11 +1907,12 @@ Namespace Services
         ''' die primaere .fpxmp gespiegelt. Ein vorhandenes Entwicklungsrezept bleibt dabei erhalten;
         ''' eine vorhandene, aber nicht lesbare Datei wird nicht angefasst (siehe
         ''' RawSidecarService.TryWriteCatalog), und das wird gemeldet statt verschluckt.</summary>
-        Private Sub SyncCatalogToFpxmp(filePath As String)
+        ''' <param name="changed">Was der Anwender eben gesetzt oder geleert hat.</param>
+        Private Sub SyncCatalogToFpxmp(filePath As String, Optional changed As CatalogField = CatalogField.None)
             If String.IsNullOrWhiteSpace(filePath) OrElse Not RawSidecarService.IsReadOnlyFormat(filePath) Then Return
             Dim written = False
             Try
-                written = RawSidecarService.TryWriteCatalogFromLibrary(filePath, Me)
+                written = RawSidecarService.TryWriteCatalogFromLibrary(filePath, Me, changed)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToFpxmp", ex)
             End Try

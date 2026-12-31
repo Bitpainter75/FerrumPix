@@ -227,7 +227,7 @@ Namespace Services
                                 Dim source = If(sourceId.Length = 0, Nothing, variants.Find(sourceId))
                                 If sourceId.Length > 0 AndAlso source Is Nothing Then Return False
                                 Dim sourceCatalog = If(source Is Nothing, root.Element(Ns + "catalog"), source.Catalog)
-                                If sourceCatalog IsNot Nothing Then entry.Catalog = New XElement(sourceCatalog)
+                                If sourceCatalog IsNot Nothing Then entry.Catalog = CompleteCatalog(sourceCatalog)
                                 If fromCurrent Then
                                     entry.Json = If(source Is Nothing, root.Element(Ns + "adjustments")?.Value, source.Json)
                                     If source IsNot Nothing Then
@@ -304,7 +304,7 @@ Namespace Services
                         root.SetAttributeValue(EditedAttribute, If(first.Edited, "true", "false"))
                         ' Der Katalogblock der aufgerueckten Variante, an der Stelle des alten. Ohne
                         ' eigenen ein leerer: sonst gaelten die Angaben der geloeschten weiter.
-                        Dim catalogBlock = If(first.Catalog Is Nothing, CatalogNode(Nothing), New XElement(first.Catalog))
+                        Dim catalogBlock = If(first.Catalog Is Nothing, CatalogNode(Nothing), CompleteCatalog(first.Catalog))
                         Dim oldCatalog = root.Element(Ns + "catalog")
                         If oldCatalog IsNot Nothing Then
                             oldCatalog.ReplaceWith(catalogBlock)

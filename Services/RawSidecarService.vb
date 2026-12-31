@@ -628,16 +628,16 @@ Namespace Services
         Private Shared ReadOnly _writeLock As New Object()
 
         ''' <summary>Katalogteil einer .fpxmp. Nullable Werte unterscheiden alte Version-1-Dateien
-        ''' ohne Katalogblock von einem bewusst gesetzten 0/False; HasKeywords tut dasselbe fuer eine
-        ''' bewusst geleerte Stichwortliste.</summary>
+        ''' ohne Katalogblock und Angaben, die der Anwender nie angefasst hat, von einem bewusst
+        ''' gesetzten 0/False; HasKeywords tut dasselbe fuer eine bewusst geleerte Stichwortliste.</summary>
         Public NotInheritable Class RawSidecarCatalogData
             Public Property Rating As Integer?
             Public Property IsFavorite As Boolean?
-            ''' Nothing = Feld fehlt (alte Sidecar), Leerstring = Etikett bewusst entfernt.
+            ''' Nothing = Feld fehlt, Leerstring = Etikett bewusst entfernt.
             Public Property ColorLabel As String = Nothing
             Public Property Keywords As New List(Of String)()
             Public Property HasKeywords As Boolean
-            ''' Nothing = Feld fehlt (aeltere Sidecar); sonst -1 verworfen, 0 keine, 1 behalten.
+            ''' Nothing = Feld fehlt; sonst -1 verworfen, 0 keine, 1 behalten.
             Public Property PickState As Integer?
         End Class
 
@@ -1315,14 +1315,19 @@ Namespace Services
 
         ''' <summary>Der Datenbankstand wird erst unter der Schreibsperre gelesen, damit ein
         ''' wartender Schreiber keinen aelteren Katalogstand nach einem neueren zurueckschreibt.</summary>
-        Friend Shared Function TryWriteCatalogFromLibrary(rawPath As String, library As LibraryService) As Boolean
+        ''' <param name="changed">Was der Anwender eben gesetzt oder geleert hat: es kommt in jedem Fall
+        ''' in die Datei, auch leer.</param>
+        Friend Shared Function TryWriteCatalogFromLibrary(rawPath As String, library As LibraryService,
+                                                          Optional changed As CatalogField = CatalogField.None) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) OrElse library Is Nothing Then Return False
             SyncLock _writeLock
                 Using crossLock = LockAcrossProcesses(rawPath)
                     If crossLock Is Nothing Then Return False
                     Dim catalog = library.GetSidecarCatalogData(rawPath)
-                    Return TryWriteCatalog(rawPath, catalog.Rating.Value, catalog.IsFavorite.Value,
-                                           catalog.ColorLabel, catalog.Keywords, catalog.PickState.Value)
+                    If (changed And CatalogField.Rating) <> 0 Then catalog.Rating = catalog.Rating.GetValueOrDefault()
+                    If (changed And CatalogField.ColorLabel) <> 0 Then catalog.ColorLabel = If(catalog.ColorLabel, "")
+                    If (changed And CatalogField.PickState) <> 0 Then catalog.PickState = catalog.PickState.GetValueOrDefault()
+                    Return TryWriteCatalogData(rawPath, catalog)
                 End Using
             End SyncLock
         End Function
@@ -1340,6 +1345,18 @@ Namespace Services
         Public Shared Function TryWriteCatalog(rawPath As String, rating As Integer, isFavorite As Boolean, colorLabel As String,
                                                keywords As IEnumerable(Of String),
                                                Optional pickState As Integer = 0) As Boolean
+            Return TryWriteCatalogData(rawPath, New RawSidecarCatalogData With {
+                .Rating = Math.Max(0, Math.Min(5, rating)),
+                .IsFavorite = isFavorite,
+                .ColorLabel = If(colorLabel, "").Trim(),
+                .Keywords = NormalizeKeywords(keywords),
+                .HasKeywords = True,
+                .PickState = LibraryService.NormalizePickState(pickState)})
+        End Function
+
+        ''' <summary>Wie <see cref="TryWriteCatalog"/>. Eine Angabe, die Nothing ist, hat der Anwender nie
+        ''' angefasst (<see cref="CatalogNode"/>).</summary>
+        Private Shared Function TryWriteCatalogData(rawPath As String, catalog As RawSidecarCatalogData) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) Then Return False
             ' Lesen und Schreiben unter DERSELBEN Sperre: sonst kann ein anderer Schreiber dieser
             ' Anwendung die Datei zwischen beiden aendern, und sie wuerde mit dem alten Rezept ersetzt.
@@ -1350,26 +1367,12 @@ Namespace Services
                     Dim variantId As String = Nothing
                     Dim file = VariantKey.Split(rawPath, variantId)
                     If variantId.Length > 0 Then
-                        Return WriteVariantCatalog(file, variantId, New RawSidecarCatalogData With {
-                            .Rating = Math.Max(0, Math.Min(5, rating)),
-                            .IsFavorite = isFavorite,
-                            .ColorLabel = If(colorLabel, "").Trim(),
-                            .Keywords = NormalizeKeywords(keywords),
-                            .HasKeywords = True,
-                            .PickState = LibraryService.NormalizePickState(pickState)})
+                        Return WriteVariantCatalog(file, variantId, catalog)
                     End If
                     Dim adjustments As ImageAdjustments = Nothing
                     Dim state = ReadStoredRecipe(rawPath, adjustments)
                     If state = SidecarReadResult.Unreadable Then Return False
                     If state = SidecarReadResult.Missing Then adjustments = New ImageAdjustments()
-                    Dim catalog = New RawSidecarCatalogData With {
-                        .Rating = Math.Max(0, Math.Min(5, rating)),
-                        .IsFavorite = isFavorite,
-                        .ColorLabel = If(colorLabel, "").Trim(),
-                        .Keywords = NormalizeKeywords(keywords),
-                        .HasKeywords = True,
-                        .PickState = LibraryService.NormalizePickState(pickState)
-                    }
                     ' Hiess es "fehlt", wird nur angelegt, wenn am Ziel noch immer nichts liegt: eine Datei,
                     ' die ein anderes Programm inzwischen hingelegt hat, wird nicht ersetzt.
                     Return TryWriteCore(rawPath, adjustments, catalog, Nothing, Nothing,
@@ -1535,7 +1538,7 @@ Namespace Services
                     ' ihrer XMP; ein zweiter Ort in der .fpxmp gaebe dem Katalogindex eine neue
                     ' Vorrangfrage, und das Rezept liesse sich nicht mehr samt Datei entfernen
                     ' (TryRemoveRecipe).
-                    Dim catalogBlock = If(IsReadOnlyFormat(rawPath), CatalogNode(catalog), Nothing)
+                    Dim catalogBlock = If(IsReadOnlyFormat(rawPath), CatalogNode(catalog, present, omitUnknown:=True), Nothing)
                     Dim doc = New XDocument(
                         New XDeclaration("1.0", "utf-8", Nothing),
                         New XElement(Ns + "recipe",
@@ -1609,21 +1612,49 @@ Namespace Services
         End Function
 
         ''' <summary>Der Katalogblock, wie er in der Datei steht: fuer die Standardvariante unter dem
-        ''' Wurzelelement, fuer jede zusaetzliche Variante in ihrem Eintrag.</summary>
-        Private Shared Function CatalogNode(catalog As RawSidecarCatalogData) As XElement
+        ''' Wurzelelement, fuer jede zusaetzliche Variante in ihrem Eintrag.
+        '''
+        ''' SCHWEIGEN STATT LEER: ein leerer Wert heisst hier "bewusst entfernt" und geht beim Einlesen
+        ''' jeder anderen Quelle vor. Sterne, Etikett und Markierung, die der Anwender nie angefasst hat
+        ''' (Nothing), fehlen deshalb ganz, sonst sperrte die erste Angabe an einer RAW die uebrigen aus
+        ''' ihrer noch nicht gelesenen Beistelldatei.</summary>
+        ''' <param name="present">Die Wurzel der vorhandenen Datei. Steht die Angabe dort schon, wird sie
+        ''' ausdruecklich geleert und nicht weggelassen.</param>
+        ''' <param name="omitUnknown">Nur fuer die Standardvariante: eine zusaetzliche hat keine andere
+        ''' Quelle als ihren Eintrag.</param>
+        Private Shared Function CatalogNode(catalog As RawSidecarCatalogData, Optional present As XElement = Nothing,
+                                            Optional omitUnknown As Boolean = False) As XElement
+            Dim presentCatalog = present?.Element(Ns + "catalog")
+            Dim omits = Function(name As String, unknown As Boolean) omitUnknown AndAlso catalog IsNot Nothing AndAlso
+                                                                     unknown AndAlso presentCatalog?.Element(Ns + name) Is Nothing
             Dim keywordsNode = New XElement(Ns + "keywords")
             For Each keyword In NormalizeKeywords(catalog?.Keywords)
                 keywordsNode.Add(New XElement(Ns + "keyword", keyword))
             Next
             Dim safeRating = Math.Max(0, Math.Min(5, If(catalog Is Nothing, 0, catalog.Rating.GetValueOrDefault())))
             Dim isFavorite = catalog IsNot Nothing AndAlso catalog.IsFavorite.GetValueOrDefault()
-            Return New XElement(Ns + "catalog",
+            Dim node = New XElement(Ns + "catalog",
                 New XElement(Ns + "rating", safeRating.ToString(Globalization.CultureInfo.InvariantCulture)),
                 New XElement(Ns + "favorite", If(isFavorite, "true", "false")),
                 New XElement(Ns + "colorLabel", If(catalog?.ColorLabel, "").Trim()),
                 New XElement(Ns + "pick", LibraryService.NormalizePickState(
                     If(catalog Is Nothing, 0, catalog.PickState.GetValueOrDefault())).ToString(Globalization.CultureInfo.InvariantCulture)),
                 keywordsNode)
+            If omits("rating", Not (catalog?.Rating).HasValue) Then node.Element(Ns + "rating").Remove()
+            If omits("colorLabel", catalog?.ColorLabel Is Nothing) Then node.Element(Ns + "colorLabel").Remove()
+            If omits("pick", Not (catalog?.PickState).HasValue) Then node.Element(Ns + "pick").Remove()
+            Return node
+        End Function
+
+        ''' <summary>Der Katalogblock fuer den Eintrag einer zusaetzlichen Variante: was in
+        ''' <paramref name="source"/> fehlt, steht darin leer. Rueckt sie auf, gaelten sonst die Angaben der
+        ''' geloeschten Standardvariante weiter.</summary>
+        Private Shared Function CompleteCatalog(source As XElement) As XElement
+            Dim result = New XElement(source)
+            For Each neutral In CatalogNode(Nothing).Elements()
+                If neutral.Name <> Ns + "keywords" AndAlso result.Element(neutral.Name) Is Nothing Then result.Add(neutral)
+            Next
+            Return result
         End Function
 
         ''' <summary>Die gemerkten Werte dieser Begleitdatei verwerfen, die der Standardvariante und
