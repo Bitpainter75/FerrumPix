@@ -310,3 +310,7 @@
 
 - **XMP presets with open automatic values.** A slider for which a preset contains only a placeholder instead of a value
   now stays as it is instead of jumping to its limit. This also applies to the sliders of masks.
+
+- **Shortcuts work again right after choosing from a list in the editor.** After you pick a font or another entry from a list
+  in the editing panel, the keyboard goes back to the picture, or to the text you are writing. Before, the next letter
+  picked a different entry and SPACE opened the list again.

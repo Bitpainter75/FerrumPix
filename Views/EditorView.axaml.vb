@@ -1450,6 +1450,7 @@ Namespace Views
                           RoutingStrategies.Tunnel, handledEventsToo:=True)
             Me.AddHandler(InputElement.PointerPressedEvent, AddressOf OnPointerPressedReleaseInputFocus,
                           RoutingStrategies.Tunnel, handledEventsToo:=True)
+            InstallChoiceFocusReturn()
             ' Jeder Druck auf der Buehne merkt den Stand, auf den ESC zurueckfuehrt
             ' (EditorViewGestureCancel.vb).
             Me.AddHandler(InputElement.PointerPressedEvent, AddressOf OnStageGesturePressed,
