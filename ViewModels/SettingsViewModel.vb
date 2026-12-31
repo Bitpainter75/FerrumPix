@@ -6857,7 +6857,8 @@ Namespace ViewModels
         Private Async Function OfferModelsForSwitchAsync(featureName As String, keys As String(), switchOff As Action) As Task
             If _restoringSnapshot OrElse _mainVm Is Nothing Then Return
             ' Auch wenn alle Dateien da sind: RequestModelsAsync laedt dabei die Laufzeit und meldet,
-            ' wenn sie nicht geht. Das Einschalten ist der Moment, in dem sich das zeigen soll.
+            ' wenn sie nicht geht. Das Einschalten ist der Moment, in dem sich das zeigen soll. Die
+            ' Ortstabelle braucht keine Laufzeit und laedt auch keine.
             If Not Await RequestModelsAsync(featureName, keys) Then
                 switchOff()
                 Return
@@ -8885,8 +8886,14 @@ Namespace ViewModels
             ' ERST DIE LAUFZEIT. Hier will jemand eine KI-Funktion, also wird sie hier geladen,
             ' falls noch nicht geschehen; beim Start laedt sie nicht (AiModelService.RuntimeAvailable).
             ' Geht es nicht, kommt eine Meldung und die Funktion startet nicht, auch kein Download.
-            If Not Await EnsureModelRuntimeAsync(featureName) Then Return False
-            Dim missing = keys.Distinct().
+            ' Die Ortstabelle braucht sie nicht (ModelEntry.NeedsRuntime).
+            Dim wanted = keys.Distinct().ToList()
+            Dim needsRuntime = wanted.Any(Function(k)
+                                              Dim entry = AiModelService.EntryFor(k)
+                                              Return entry Is Nothing OrElse entry.NeedsRuntime
+                                          End Function)
+            If needsRuntime AndAlso Not Await EnsureModelRuntimeAsync(featureName) Then Return False
+            Dim missing = wanted.
                 Where(Function(k) String.IsNullOrEmpty(AiModelService.BestFile(k))).
                 Select(Function(k) AiModelService.EntryFor(k)).ToList()
             If missing.Count = 0 Then Return True

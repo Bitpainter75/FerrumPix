@@ -375,6 +375,15 @@ Namespace Services
             ''' Knopf holt die ganze Gruppe. Wer nur eines der Wahlmodelle will, legt seine Datei
             ''' selbst in den Modellordner.</summary>
             Public Property Group As String = ""
+
+            ''' <summary>Rechnet diese Datei auf der Laufzeit? Die Ortstabelle ist eine Datenbank und
+            ''' arbeitet auch dort, wo es die Laufzeit nicht gibt (macOS auf Intel).</summary>
+            Public ReadOnly Property NeedsRuntime As Boolean
+                Get
+                    Return Group <> "Orte"
+                End Get
+            End Property
+
             ''' <summary>Darf dieses Modell auf die Grafikkarte? Eine POSITIVLISTE, und zwar aus
             ''' Absicht: was hier nicht steht, rechnet auf dem Prozessor.
             '''

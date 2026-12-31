@@ -169,3 +169,7 @@
 
 - **Similar pictures leaves out merged results.** A finished HDR, focus stack or RAW panorama no longer appears in a
   group next to the shots it was made from.
+
+- **Intel Macs no longer offer AI models they cannot run.** The setup assistant leaves them out, and grayed-out buttons
+  say that models do not run on this device instead of asking for a missing file. *Name where photos were taken* works
+  there now.

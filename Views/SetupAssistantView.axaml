@@ -450,7 +450,7 @@
                         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
                             <StackPanel Spacing="8">
                                 <TextBlock Classes="setup-title" Text="Zusätzliche Fähigkeiten"/>
-                                <TextBlock Classes="setup-lead" TextWrapping="Wrap" Text="Einige Werkzeuge arbeiten mit Modellen, die auf diesem Rechner laufen. Lade jetzt, was du brauchst, oder später unter Einstellungen, KI und Ressourcen, Modelle."/>
+                                <TextBlock Classes="setup-lead" TextWrapping="Wrap" IsVisible="{Binding HasModelRuntime}" Text="Einige Werkzeuge arbeiten mit Modellen, die auf diesem Rechner laufen. Lade jetzt, was du brauchst, oder später unter Einstellungen, KI und Ressourcen, Modelle."/>
                             </StackPanel>
                             <!-- Jede Funktion als Karte mit Symbol, Name, Satz und Schalter, zweispaltig;
                                  vorhandene stehen an und gesperrt. Kartenansicht und Personen schliessen das

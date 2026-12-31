@@ -430,8 +430,7 @@
                     <!-- ERWEITERUNGEN: Dateien mit eigenen Reglern und eigener Farbrechnung. -->
                     <Border x:Name="ExtensionsSection" Classes="section">
                     </Border>
-                    <!-- KARTENANSICHT und Ortsnamen. Die Karte braucht keine Modell-Laufzeit, die
-                         Ortsnamen schon; ihre Zeile traegt die Bedingung selbst. -->
+                    <!-- KARTENANSICHT und Ortsnamen. Beide brauchen keine Modell-Laufzeit. -->
                     <Border x:Name="MapSection" Classes="section">
                     </Border>
                     <!-- PERSONEN: nur mit vorhandener Laufzeit fuer die Modelle, NICHT mit

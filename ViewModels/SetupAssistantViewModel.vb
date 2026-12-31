@@ -111,6 +111,14 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Gibt es die Laufzeit fuer gelernte Modelle? Ohne sie bietet die Modellseite nur an,
+        ''' was auch so arbeitet (Ortstabelle, Kartenansicht), und der Satz ueber die Modelle entfaellt.</summary>
+        Public ReadOnly Property HasModelRuntime As Boolean
+            Get
+                Return AiModelService.RuntimeAvailable
+            End Get
+        End Property
+
         Private ReadOnly Property CurrentPage As String
             Get
                 Return _pages(_index)

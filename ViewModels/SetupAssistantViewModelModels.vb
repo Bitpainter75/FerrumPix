@@ -139,6 +139,8 @@ Namespace ViewModels
             _peopleGroup = Nothing
             If _main.Settings Is Nothing Then Return
             For Each group In _main.Settings.ModelGroups
+                ' Ohne Laufzeit waere der Download vergeblich.
+                If Not HasModelRuntime AndAlso group.Files.Any(Function(d) d.NeedsRuntime) Then Continue For
                 ' Die Gruppe mit fremder Bedingung (Personen, ArcFace) steht NICHT in der Liste,
                 ' sondern als eigener Schalter darunter: dort kommt die Rueckfrage beim Einschalten
                 ' und nennt das Modell, um das es geht.
