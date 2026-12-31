@@ -1949,14 +1949,16 @@ Namespace Services
                 ' KI-Wörter sind, kommt nach dem Schreiben in die Merkliste (NoteAiXmpWords); ohne
                 ' den Schalter ist sie leer, weil dc:subject dann keine KI-Wörter mehr trägt.
                 Dim aiOnly As New List(Of String)()
-                Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
+                Dim own = GetTags(filePath)
+                Dim keywords = GetXmpSubjectKeywords(filePath, own, settings.WriteAiTagsToXmp, aiOnly)
                 Dim removed = RemovedFromSidecar(filePath, changed)
                 If ExifService.WriteXmpCatalogSidecar(filePath, If(leaves(CatalogField.Rating), CType(Nothing, Integer?), GetRating(filePath)), labelWord, keywords,
                                                       settings.CreateXmpSidecarIfMissing,
                                                       If(leaves(CatalogField.PickState), CType(Nothing, Integer?), GetPickState(filePath)), removedKeywords,
                                                       If(leaves(CatalogField.ColorLabel), XmpLabelScope.None,
                                                          XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath),
-                                                                         labelChanged:=(changed And CatalogField.ColorLabel) <> 0))) Then
+                                                                         labelChanged:=(changed And CatalogField.ColorLabel) <> 0)),
+                                                      ownKeywords:=own) Then
                     NoteAiXmpWords(filePath, aiOnly)
                     NoteSidecarWritten(filePath, CatalogField.All And Not left, removed)
                 End If

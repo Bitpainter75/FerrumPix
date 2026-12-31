@@ -160,6 +160,10 @@
   not one of the known colors, such as a customer name, changing the stars, the pick or the keywords could delete it. Now
   it stays until you set or remove a color label yourself.
 
+- **Keywords reach programs that work with keyword hierarchies.** darktable, for example, did not see a keyword you
+  added in FerrumPix once its sidecar file carried a hierarchy. Now your keywords are written there too, with their
+  place in your keyword order (*Animals > Dogs*), in sidecar files and picture files. Entries of other programs stay.
+
 - **A title or description you cleared stays empty.** Next to files FerrumPix does not write into, such as RAW, HEIC and
   TIFF, the value from the file came back at once. Now the field stays empty, also in the search and in exported files,
   until you or another program enters something new. The picture file itself is not changed.

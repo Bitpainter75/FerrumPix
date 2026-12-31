@@ -506,6 +506,27 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Die Stichwoerter, die der letzte Abgleich in die Beistelldatei auf dem Server geschrieben
+        ''' hat, samt KI-Woertern: der letzte Teil der Signatur (SettingsViewModel). Leer ohne Abgleich.</summary>
+        Public Function SyncedXmpKeywords(serverKey As String, fileId As String) As List(Of String)
+            Dim result As New List(Of String)()
+            If String.IsNullOrWhiteSpace(serverKey) OrElse String.IsNullOrWhiteSpace(fileId) Then Return result
+            Try
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    Using cmd = conn.CreateCommand()
+                        cmd.CommandText = "SELECT SourceSignature FROM XmpSidecarSync WHERE ServerKey=$s AND FileId=$f"
+                        cmd.Parameters.AddWithValue("$s", serverKey) : cmd.Parameters.AddWithValue("$f", fileId)
+                        Dim parts = If(TryCast(cmd.ExecuteScalar(), String), "").Split("|"c, 4)
+                        If parts.Length = 4 Then result.AddRange(parts(3).Split(","c, StringSplitOptions.RemoveEmptyEntries))
+                    End Using
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("NextcloudIndex.XmpSync", ex)
+            End Try
+            Return result
+        End Function
+
         Public Sub MarkXmpSidecarSynced(serverKey As String, fileId As String, sourceSignature As String)
             If String.IsNullOrWhiteSpace(serverKey) OrElse String.IsNullOrWhiteSpace(fileId) Then Return
             Try

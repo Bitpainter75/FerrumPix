@@ -2423,11 +2423,17 @@ Namespace Services
         ''' <paramref name="keywords"/>; alle anderen Eintraege dort bleiben.</param>
         ''' <param name="labelScope">Welches vorhandene Etikett dabei wegfallen darf, als Attribut wie als
         ''' Element (<see cref="LibraryService.XmpLabelScopeOf"/>).</param>
+        ''' <param name="ownKeywords">Die eigenen unter den Stichwoertern, wenn KI-Woerter dabei sind; Nothing:
+        ''' alle. Nur sie gehen auch in die Stufen (<see cref="KeywordXmpFields.WritePaths"/>).</param>
+        ''' <param name="formerKeywords">Was der letzte Abgleich geschrieben hat, wenn nicht bekannt ist, was der
+        ''' Anwender entfernt hat (<see cref="KeywordXmpFields.RemoveWrittenPaths"/>).</param>
         Public Shared Function WriteXmpCatalogSidecar(imagePath As String, rating As Integer?, colorLabelWord As String,
                                                       keywords As IEnumerable(Of String), createIfMissing As Boolean,
                                                       Optional pickState As Integer? = Nothing,
                                                       Optional removedKeywords As IEnumerable(Of String) = Nothing,
-                                                      Optional labelScope As XmpLabelScope = XmpLabelScope.None) As Boolean
+                                                      Optional labelScope As XmpLabelScope = XmpLabelScope.None,
+                                                      Optional ownKeywords As IEnumerable(Of String) = Nothing,
+                                                      Optional formerKeywords As IEnumerable(Of String) = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(imagePath) Then Return False
 
             Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
@@ -2492,9 +2498,13 @@ Namespace Services
                         End Select
                     End If
 
+                    Dim descriptions = doc.Descendants(rdfNamespace + "Description").ToList()
+                    Dim hadPathField = KeywordXmpFields.HasPathField(descriptions)
                     If removedKeywords IsNot Nothing Then
-                        KeywordXmpFields.RemoveWords(doc.Descendants(rdfNamespace + "Description"),
-                                                     removedKeywords.Except(If(keywords, Enumerable.Empty(Of String)()), StringComparer.OrdinalIgnoreCase))
+                        KeywordXmpFields.RemoveWords(descriptions, removedKeywords.Except(If(keywords, Enumerable.Empty(Of String)()), StringComparer.OrdinalIgnoreCase))
+                    End If
+                    If formerKeywords IsNot Nothing Then
+                        KeywordXmpFields.RemoveWrittenPaths(descriptions, formerKeywords.Except(If(keywords, Enumerable.Empty(Of String)()), StringComparer.OrdinalIgnoreCase))
                     End If
 
                     ' dc:subject als rdf:Bag neu aufbauen (vorhandenes ersetzen); leere Liste entfernt es.
@@ -2511,6 +2521,7 @@ Namespace Services
                         Next
                         description.Add(New XElement(dcNamespace + "subject", bag))
                     End If
+                    KeywordXmpFields.WritePaths(descriptions, description, If(ownKeywords, tagList), hadPathField)
 
                     Return WriteXmpSidecarAtomic(sidecarPath, doc)
                 End SyncLock

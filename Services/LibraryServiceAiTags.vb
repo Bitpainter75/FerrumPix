@@ -919,7 +919,8 @@ Namespace Services
                 If Not ExifService.WriteXmpCatalogSidecar(filePath, If((left And CatalogField.Rating) <> 0, CType(Nothing, Integer?), GetRating(filePath)),
                                                           labelWord, tags, settings.CreateXmpSidecarIfMissing,
                                                           labelScope:=If(leavesLabel, XmpLabelScope.None,
-                                                                         XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged:=False))) Then Return False
+                                                                         XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged:=False)),
+                                                          ownKeywords:=own) Then Return False
                 If labelRemoved <> CatalogField.None Then NoteSidecarWritten(filePath, CatalogField.ColorLabel, labelRemoved)
                 NoteAiXmpWords(filePath, aiOnly)
                 Return True

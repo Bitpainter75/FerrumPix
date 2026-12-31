@@ -292,7 +292,7 @@ Namespace Services
                 sidecarRemoved = sidecarRemoved And LibraryService.Instance.RemovedFromSidecar(imagePath, changed)
             End If
             Dim fileEdit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
-                Function(descriptions, target) ApplyToXmp(descriptions, target, fileValues, fields, labelScope:=fileScope)
+                Function(descriptions, target) ApplyToXmp(descriptions, target, fileValues, fields, labelScope:=fileScope, ownKeywords:=keywords)
             Dim edit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
                 Function(descriptions, target) ApplyToXmp(descriptions, target, values, fields, KeywordXmpFields.SidecarReadFields, sidecarScope)
             ' Die Beistelldatei bekommt mit "KI-Stichwörter in XMP schreiben" dieselbe Liste wie der
@@ -302,7 +302,7 @@ Namespace Services
             If (fields And CatalogField.Keywords) <> 0 AndAlso AppSettingsService.Load().WriteAiTagsToXmp Then
                 Dim sidecarValues = values.Clone()
                 sidecarValues.Keywords = LibraryService.Instance.GetXmpSubjectKeywords(imagePath, keywords, withAiTags:=True, aiOnlyWords:=aiOnly)
-                sidecarEdit = Function(descriptions, target) ApplyToXmp(descriptions, target, sidecarValues, fields, KeywordXmpFields.SidecarReadFields, sidecarScope)
+                sidecarEdit = Function(descriptions, target) ApplyToXmp(descriptions, target, sidecarValues, fields, KeywordXmpFields.SidecarReadFields, sidecarScope, keywords)
             End If
             Dim exifRating As Integer? = If((fields And CatalogField.Rating) <> 0, CType(values.Rating, Integer?), Nothing)
             Dim modifiedBefore = IO.File.GetLastWriteTime(imagePath)
@@ -333,10 +333,13 @@ Namespace Services
         ''' <param name="readFields">Die Stichwortfelder, die der Leser dieses Dokuments kennt; ohne
         ''' Angabe die der Bilddatei.</param>
         ''' <param name="labelScope">Welches vorhandene Etikett wegfallen darf (<see cref="ApplyLabel"/>).</param>
+        ''' <param name="ownKeywords">Die eigenen unter den Stichwoertern, wenn KI-Woerter dabei sind; Nothing:
+        ''' alle. Nur sie gehen auch in die Stufen (<see cref="KeywordXmpFields.WritePaths"/>).</param>
         Friend Shared Function ApplyToXmp(descriptions As IEnumerable(Of XElement), target As XElement,
                                           values As CatalogValues, fields As CatalogField,
                                           Optional readFields As IEnumerable(Of XName) = Nothing,
-                                          Optional labelScope As XmpLabelScope = XmpLabelScope.Any) As Boolean
+                                          Optional labelScope As XmpLabelScope = XmpLabelScope.Any,
+                                          Optional ownKeywords As IEnumerable(Of String) = Nothing) As Boolean
             Dim all = descriptions.ToList()
             Dim changed = False
             ' Eine Bewertung -1 ist die Ablehnung eines anderen Programms. Ohne Sterne bleibt sie
@@ -382,6 +385,7 @@ Namespace Services
             End If
             If (fields And CatalogField.Keywords) <> 0 Then
                 Dim keywords = MergeKeywords(values.Keywords)
+                Dim hadPathField = KeywordXmpFields.HasPathField(all)
                 changed = KeywordXmpFields.RemoveDropped(all, keywords, If(readFields, KeywordXmpFields.EmbeddedReadFields)) Or changed
                 changed = RemoveEverywhere(all, DcNs + "subject") Or changed
                 If keywords.Count > 0 Then
@@ -393,6 +397,7 @@ Namespace Services
                     target.Add(New XElement(DcNs + "subject", bag))
                     changed = True
                 End If
+                changed = KeywordXmpFields.WritePaths(all, target, If(ownKeywords, keywords), hadPathField) Or changed
             End If
             Return changed
         End Function
@@ -656,7 +661,7 @@ Namespace Services
             Return removed
         End Function
 
-        Private Shared Sub EnsurePrefix(target As XElement, prefix As String, ns As XNamespace)
+        Friend Shared Sub EnsurePrefix(target As XElement, prefix As String, ns As XNamespace)
             If target.GetPrefixOfNamespace(ns) IsNot Nothing Then Return
             target.SetAttributeValue(XNamespace.Xmlns + prefix, ns.NamespaceName)
         End Sub

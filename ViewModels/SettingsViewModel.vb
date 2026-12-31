@@ -5264,7 +5264,9 @@ Namespace ViewModels
                         Dim createIfMissing = AppSettingsService.Load().CreateXmpSidecarIfMissing
                         ' Ohne eigene Bewertung bleibt die der Beistelldatei stehen.
                         If Not ExifService.WriteXmpCatalogSidecar(localPath, LibraryService.Instance.GetSidecarCatalogData(pseudoPath).Rating, XmpSidecarService.LabelToXmpWord(LibraryService.Instance.GetColorLabel(pseudoPath)), keywords, createIfMissing:=createIfMissing,
-                                                                  labelScope:=LibraryService.Instance.XmpLabelScopeOf(pseudoPath, Nothing, labelChanged:=False)) Then Continue For
+                                                                  labelScope:=LibraryService.Instance.XmpLabelScopeOf(pseudoPath, Nothing, labelChanged:=False),
+                                                                  ownKeywords:=LibraryService.Instance.GetTags(pseudoPath),
+                                                                  formerKeywords:=NextcloudIndexService.Instance.SyncedXmpKeywords(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture))) Then Continue For
                         Dim xmpPath = XmpSidecarService.FindSidecar(localPath)
                         If String.IsNullOrWhiteSpace(xmpPath) Then Continue For
                         ' Zurück nur mit Bedingung: unter dem gefundenen Namen auf denselben Stand,

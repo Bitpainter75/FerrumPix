@@ -452,9 +452,9 @@ Namespace Services
                 Dim modifiedBefore = IO.File.GetLastWriteTime(filePath)
                 If note AndAlso (writes OrElse Not sameFile) Then NoteBefore(filePath, plan)
                 If plan.Xmp IsNot Nothing AndAlso plan.Iptc IsNot Nothing AndAlso SameWords(plan.Xmp, plan.Iptc) Then
-                    ImageProcessor.WriteKeywordsIntoFile(filePath, plan.Xmp, KeywordFileFields.Xmp Or KeywordFileFields.Iptc)
+                    ImageProcessor.WriteKeywordsIntoFile(filePath, plan.Xmp, KeywordFileFields.Xmp Or KeywordFileFields.Iptc, plan.Own)
                 Else
-                    If plan.Xmp IsNot Nothing Then ImageProcessor.WriteKeywordsIntoFile(filePath, plan.Xmp, KeywordFileFields.Xmp)
+                    If plan.Xmp IsNot Nothing Then ImageProcessor.WriteKeywordsIntoFile(filePath, plan.Xmp, KeywordFileFields.Xmp, plan.Own)
                     If plan.Iptc IsNot Nothing Then ImageProcessor.WriteKeywordsIntoFile(filePath, plan.Iptc, KeywordFileFields.Iptc)
                 End If
                 If plan.MergeFields <> KeywordFileFields.None Then

@@ -688,7 +688,8 @@ Namespace Services
             Return fields.OrderBy(Function(f) f.Tag).ToList()
         End Function
 
-        ''' <summary>Das Herkunftsfeld als XMP-Paket, mit Stichwoertern in dc:subject.</summary>
+        ''' <summary>Das Herkunftsfeld als XMP-Paket, mit Stichwoertern in dc:subject und, sobald eines
+        ''' unter einem anderen haengt, mit den Stufen (<see cref="KeywordXmpFields.NewPathTexts"/>).</summary>
         Private Shared Function BuildXmp(image As LinearDngImage, sampleFormat As LinearDngSampleFormat,
                                          headroomStops As Integer) As String
             Dim inv = Globalization.CultureInfo.InvariantCulture
@@ -698,6 +699,8 @@ Namespace Services
             text.Append("<?xpacket begin=""").Append(ChrW(&HFEFF)).Append(""" id=""W5M0MpCehiHzreSzNTczkc9d""?>")
             text.Append("<x:xmpmeta xmlns:x=""adobe:ns:meta/""><rdf:RDF xmlns:rdf=""http://www.w3.org/1999/02/22-rdf-syntax-ns#"">")
             text.Append("<rdf:Description rdf:about="""" xmlns:fplin=""").Append(OwnNamespace).Append("""")
+            Dim keywordPaths = KeywordXmpFields.NewPathTexts(keywords)
+            If keywordPaths.Count > 0 Then text.Append(" xmlns:lr=""http://ns.adobe.com/lightroom/1.0/""")
             If keywords.Count > 0 Then text.Append(" xmlns:dc=""http://purl.org/dc/elements/1.1/""")
             text.Append(" fplin:Version=""").Append(FormatVersion.ToString(inv)).Append("""")
             text.Append(" fplin:Origin=""").Append(Escape(image.Origin)).Append("""")
@@ -724,7 +727,15 @@ Namespace Services
                 For Each keyword In keywords
                     text.Append("<rdf:li>").Append(Escape(keyword)).Append("</rdf:li>")
                 Next
-                text.Append("</rdf:Bag></dc:subject></rdf:Description>")
+                text.Append("</rdf:Bag></dc:subject>")
+                If keywordPaths.Count > 0 Then
+                    text.Append("<lr:hierarchicalSubject><rdf:Bag>")
+                    For Each keywordPath In keywordPaths
+                        text.Append("<rdf:li>").Append(Escape(keywordPath)).Append("</rdf:li>")
+                    Next
+                    text.Append("</rdf:Bag></lr:hierarchicalSubject>")
+                End If
+                text.Append("</rdf:Description>")
             End If
             text.Append("</rdf:RDF></x:xmpmeta><?xpacket end=""w""?>")
             Return text.ToString()

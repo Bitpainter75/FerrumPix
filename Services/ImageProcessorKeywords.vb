@@ -57,21 +57,24 @@ Namespace Services
         ''' Alles uebrige bleibt Byte fuer Byte liegen: EXIF, Farbprofil, fremde XMP-Felder, die
         ''' anderen IPTC-Felder und die Bilddaten. Geschrieben wird atomar ueber eine Nachbardatei.
         ''' Laesst sich ein vorhandener Block nicht sicher zerlegen, bleibt die Datei unangetastet.</summary>
+        ''' <param name="ownKeywords">Die eigenen unter den Stichwoertern, wenn KI-Woerter dabei sind; Nothing:
+        ''' alle. Nur sie gehen auch in die Stufen (<see cref="KeywordXmpFields.WritePaths"/>).</param>
         ''' <returns>True, wenn die Datei neu geschrieben wurde.</returns>
         Public Shared Function WriteKeywordsIntoFile(path As String, keywords As IEnumerable(Of String),
-                                                     fields As KeywordFileFields) As Boolean
+                                                     fields As KeywordFileFields,
+                                                     Optional ownKeywords As IEnumerable(Of String) = Nothing) As Boolean
             If fields = KeywordFileFields.None OrElse String.IsNullOrWhiteSpace(path) OrElse Not File.Exists(path) Then Return False
-            Dim list = CleanKeywordList(keywords)
+            Dim change As New KeywordChange With {.Replacement = CleanKeywordList(keywords), .Own = CleanKeywordList(If(ownKeywords, keywords))}
             Try
                 Select Case IO.Path.GetExtension(path).ToLowerInvariant()
                     Case ".jpg", ".jpeg"
-                        Return WriteJpegKeywords(path, list, fields)
+                        Return WriteJpegKeywords(path, change, fields)
                     Case ".png"
                         If (fields And KeywordFileFields.Xmp) = 0 Then Return False
-                        Return WritePngKeywords(path, list)
+                        Return WritePngKeywords(path, change)
                     Case ".webp"
                         If (fields And KeywordFileFields.Xmp) = 0 Then Return False
-                        Return WriteWebpKeywords(path, list)
+                        Return WriteWebpKeywords(path, change)
                 End Select
             Catch ex As Exception
                 DiagnosticLogService.LogException("Keywords.WriteIntoFile", ex)
@@ -112,6 +115,8 @@ Namespace Services
         ''' einzelne heraus und dazu.</summary>
         Private NotInheritable Class KeywordChange
             Public Property Replacement As List(Of String)
+            ''' <summary>Beim Ersetzen die eigenen Stichwoerter, ohne die der Bilderkennung.</summary>
+            Public Property Own As New List(Of String)()
             Public Property Remove As New List(Of String)()
             Public Property Add As New List(Of String)()
 
@@ -189,7 +194,7 @@ Namespace Services
             If packet Is Nothing Then
                 Dim keywords = change.Apply(New List(Of String)())
                 If keywords.Count = 0 Then Return Nothing
-                Return Encoding.UTF8.GetBytes(NewKeywordXmpPacket(keywords))
+                Return Encoding.UTF8.GetBytes(NewKeywordXmpPacket(keywords, change.Own))
             End If
 
             Dim doc As XDocument
@@ -220,6 +225,7 @@ Namespace Services
                 If attribute IsNot Nothing Then present.Add(attribute.Value)
             Next
             Dim keywordList = change.Apply(present)
+            Dim hadPathField = KeywordXmpFields.HasPathField(descriptions)
             change.ApplyToOtherFields(descriptions, keywordList)
             For Each description In descriptions
                 description.Elements(KeywordDcNs + "subject").Remove()
@@ -236,6 +242,8 @@ Namespace Services
                     target.SetAttributeValue(XNamespace.Xmlns + "dc", KeywordDcNs.NamespaceName)
                 End If
                 target.Add(BuildKeywordSubject(keywordList))
+                ' Wechseln nur KI-Woerter, ist Own leer, und die Stufen bleiben, wie sie sind.
+                KeywordXmpFields.WritePaths(descriptions, target, change.Own, hadPathField)
             End If
 
             Return Encoding.UTF8.GetBytes(doc.ToString(SaveOptions.DisableFormatting))
@@ -251,16 +259,18 @@ Namespace Services
 
         ''' <summary>Ein neues Paket mit nur den Stichwoertern, im ueblichen Rahmen aus
         ''' xpacket-Anweisungen.</summary>
-        Private Shared Function NewKeywordXmpPacket(keywords As List(Of String)) As String
+        Private Shared Function NewKeywordXmpPacket(keywords As List(Of String), ownKeywords As List(Of String)) As String
             Dim xNs As XNamespace = "adobe:ns:meta/"
+            Dim description = New XElement(KeywordRdfNs + "Description",
+                New XAttribute(KeywordRdfNs + "about", ""),
+                New XAttribute(XNamespace.Xmlns + "dc", KeywordDcNs.NamespaceName),
+                BuildKeywordSubject(keywords))
+            KeywordXmpFields.WritePaths({description}, description, ownKeywords, hadField:=False)
             Dim meta = New XElement(xNs + "xmpmeta",
                 New XAttribute(XNamespace.Xmlns + "x", xNs.NamespaceName),
                 New XElement(KeywordRdfNs + "RDF",
                     New XAttribute(XNamespace.Xmlns + "rdf", KeywordRdfNs.NamespaceName),
-                    New XElement(KeywordRdfNs + "Description",
-                        New XAttribute(KeywordRdfNs + "about", ""),
-                        New XAttribute(XNamespace.Xmlns + "dc", KeywordDcNs.NamespaceName),
-                        BuildKeywordSubject(keywords))))
+                    description))
             Return "<?xpacket begin=""" & ChrW(&HFEFF) & """ id=""W5M0MpCehiHzreSzNTczkc9d""?>" &
                    meta.ToString(SaveOptions.DisableFormatting) &
                    "<?xpacket end=""w""?>"
@@ -277,18 +287,14 @@ Namespace Services
             Public Payload As Byte()
         End Class
 
-        Private Shared Function WriteJpegKeywords(path As String, keywords As List(Of String), fields As KeywordFileFields) As Boolean
+        Private Shared Function WriteJpegKeywords(path As String, change As KeywordChange, fields As KeywordFileFields) As Boolean
             Dim xmpBuilder As Func(Of Byte(), Byte()) = Nothing
             Dim iptcBuilder As Func(Of Byte(), Byte()) = Nothing
-            If (fields And KeywordFileFields.Xmp) <> 0 Then xmpBuilder = KeywordXmpBuilder(keywords)
+            If (fields And KeywordFileFields.Xmp) <> 0 Then xmpBuilder = KeywordXmpBuilder(change)
             If (fields And KeywordFileFields.Iptc) <> 0 Then
-                iptcBuilder = Function(existing) BuildKeywordPhotoshopPayload(existing, keywords)
+                iptcBuilder = Function(existing) BuildKeywordPhotoshopPayload(existing, change.Replacement)
             End If
             Return RewriteJpegXmpAndIptc(path, xmpBuilder, iptcBuilder)
-        End Function
-
-        Private Shared Function KeywordXmpBuilder(keywords As List(Of String)) As Func(Of Byte(), Byte())
-            Return KeywordXmpBuilder(New KeywordChange With {.Replacement = keywords})
         End Function
 
         ''' <summary>Der XMP-Bauer der Stichwoerter fuer alle drei Formate. Ein unlesbares Paket
@@ -800,8 +806,8 @@ Namespace Services
         ''' <summary>PNG: der iTXt-Block mit dem Schluessel "XML:com.adobe.xmp" wird ersetzt oder
         ''' vor dem ersten IDAT eingesetzt. Geschrieben wird er immer unkomprimiert, wie es die
         ''' XMP-Spezifikation fuer PNG empfiehlt.</summary>
-        Private Shared Function WritePngKeywords(path As String, keywords As List(Of String)) As Boolean
-            Return RewritePngXmp(path, KeywordXmpBuilder(keywords))
+        Private Shared Function WritePngKeywords(path As String, change As KeywordChange) As Boolean
+            Return RewritePngXmp(path, KeywordXmpBuilder(change))
         End Function
 
         ''' <summary>Das XMP eines PNG neu schreiben; der Bauer wie bei
@@ -905,8 +911,8 @@ Namespace Services
         ''' das XMP-Flag gesetzt. Fehlt der VP8X-Kopf (einfaches WebP), entsteht einer aus der
         ''' Bildgroesse. Anders als WithWebpMetadata bleibt das Farbprofil (ICCP) stehen: hier wird
         ''' nicht neu kodiert, die Bildpunkte gehoeren noch zu ihm.</summary>
-        Private Shared Function WriteWebpKeywords(path As String, keywords As List(Of String)) As Boolean
-            Return RewriteWebpXmp(path, KeywordXmpBuilder(keywords))
+        Private Shared Function WriteWebpKeywords(path As String, change As KeywordChange) As Boolean
+            Return RewriteWebpXmp(path, KeywordXmpBuilder(change))
         End Function
 
         ''' <summary>Das XMP eines WebP neu schreiben; der Bauer wie bei
