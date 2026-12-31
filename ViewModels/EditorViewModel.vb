@@ -12780,10 +12780,20 @@ Namespace ViewModels
         ''' Knopf sei schlimmer als keiner - das stimmt, solange es keinen Weg gibt, ihn zum Leben zu
         ''' erwecken. Den gibt es: der Einstellungsdialog laedt die Datei, und die Funktion selbst
         ''' fragt beim ersten Verwenden danach (EditorViewModelModelRequest.vb). Grau ist der Knopf
-        ''' deshalb nur noch ohne Modell-Laufzeit.</summary>
+        ''' deshalb nur noch ohne Modell-Laufzeit; dann hilft auch kein Download, und der Hinweis
+        ''' nennt die Laufzeit (<see cref="MissingRuntimeHint"/>).</summary>
         Public Shared ReadOnly Property MissingModelHint As String
             Get
+                If Not AiModelService.RuntimeAvailable Then Return MissingRuntimeHint
                 Return LocalizationService.T("Dafür fehlt eine Modelldatei. Beim ersten Verwenden wird gefragt, ob sie heruntergeladen werden soll.")
+            End Get
+        End Property
+
+        ''' <summary>Der Grund, wenn es auf diesem Geraet keine Modell-Laufzeit gibt; derselbe Text wie
+        ''' in der Meldung von SettingsViewModel.EnsureModelRuntimeAsync.</summary>
+        Public Shared ReadOnly Property MissingRuntimeHint As String
+            Get
+                Return LocalizationService.T("Die Laufzeit für die Modelle steht auf diesem Gerät nicht bereit. Die Funktion lässt sich deshalb nicht verwenden.")
             End Get
         End Property
 
@@ -13914,7 +13924,10 @@ Namespace ViewModels
                 If ok Then
                     StartModelDenoiseIfNeeded(approvedByUser:=True)
                 Else
-                    StatusText = LocalizationService.T("Das Bild wird ohne das gespeicherte Entrauschen gezeigt, das Modell fehlt.")
+                    ' Ohne Laufzeit fehlt nicht das Modell; warum es nicht geht, sagte schon die Meldung.
+                    StatusText = If(AiModelService.RuntimeAvailable,
+                                    LocalizationService.T("Das Bild wird ohne das gespeicherte Entrauschen gezeigt, das Modell fehlt."),
+                                    LocalizationService.T("Das Bild wird ohne das gespeicherte Entrauschen gezeigt."))
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Editor.ModelDenoise", ex)

@@ -1435,6 +1435,7 @@ Namespace ViewModels
 
         Public ReadOnly Property FineObjectEdgeHint As String
             Get
+                If Not AiModelService.RuntimeAvailable Then Return MissingRuntimeHint
                 If Not CanUseFineObjectEdge Then Return LocalizationService.T("Dafür fehlt die aktuelle Fassung des Modells Motiv auswählen. Laden kannst du sie in den Einstellungen unter Modelle")
                 Return LocalizationService.T("Holt die Kante genauer, vor allem an Fell und an unruhigen Rändern. Wirkt nur, wenn du einen Rahmen ziehst, nicht beim Klick. Dauert länger und belegt beim Rechnen rund 3 GB Arbeitsspeicher. Hat dein Rechner nur 8 GB, schließe vorher andere große Programme")
             End Get

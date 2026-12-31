@@ -4306,6 +4306,15 @@ Namespace ViewModels
         Private _objectEmbedding As SubjectMaskService.Einbettung
         Private _objectEmbeddingSource As Bitmap
 
+        ''' <summary>Warum eine Maske mit Modell nicht entsteht: die Datei fehlt, oder es gibt auf
+        ''' diesem Geraet keine Laufzeit dafuer.</summary>
+        Private Shared ReadOnly Property MissingMaskModelText As String
+            Get
+                If Not AiModelService.RuntimeAvailable Then Return EditorViewModel.MissingRuntimeHint
+                Return LocalizationService.T("Für diese Maske fehlt das Modell. In den Einstellungen unter Modelle laden.")
+            End Get
+        End Property
+
         ''' <summary>Objekt per Klick wie die Objektauswahl des Editors: das Objekt unter der Stelle am
         ''' gezeigten Bild (Ergebnis, sonst die Aufnahme links) kommt als Bestandteil auf die Maske, in
         ''' der Verknuepfung, mit <paramref name="subtract"/> (ALT) abgezogen. Das Bild wird einmal
@@ -4313,7 +4322,7 @@ Namespace ViewModels
         Public Async Function ApplyObjectAtAsync(u As Double, v As Double, Optional subtract As Boolean = False) As Task(Of Boolean)
             If _selectedRow Is Nothing OrElse _isRunning OrElse _isMaskBusy Then Return False
             If Not SubjectMaskService.Available Then
-                StatusText = LocalizationService.T("Für diese Maske fehlt das Modell. In den Einstellungen unter Modelle laden.")
+                StatusText = MissingMaskModelText
                 Return False
             End If
             Dim shown = If(_resultBitmap, _shotBitmap)
@@ -4409,7 +4418,7 @@ Namespace ViewModels
             End Try
             If part Is Nothing Then
                 StatusText = If(kind = "Luminance", LocalizationService.T("Die Maske ließ sich nicht rechnen."),
-                                LocalizationService.T("Für diese Maske fehlt das Modell. In den Einstellungen unter Modelle laden."))
+                                MissingMaskModelText)
                 Return False
             End If
             Dim componentKind = If(kind = "Subject", MaskComponentKinds.Subject,
