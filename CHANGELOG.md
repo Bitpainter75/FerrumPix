@@ -162,6 +162,8 @@
   permanently. ENTER now confirms this only when you have selected the button *Delete permanently*, not when the key is
   still held down or pressed twice.
 
+- **ENTER on *Cancel* cancels.** With the *Cancel* button of a dialog selected, ENTER confirmed the dialog anyway.
+
 - **Links from map services give the place itself.** When you paste a link under *Set location*, FerrumPix now takes the
   marked place instead of the center of the map shown. Links with encoded characters such as `%2C` are understood too.
 

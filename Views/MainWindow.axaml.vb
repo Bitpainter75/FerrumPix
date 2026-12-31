@@ -806,7 +806,7 @@ Namespace Views
                     descriptionTitle.Focus()
                     descriptionTitle.SelectAll()
                 Else
-                    Focus()
+                    ReleaseButtonFocusForDialog()
                 End If
             End Sub
 
@@ -814,6 +814,19 @@ Namespace Views
             ' sonst gegen den Fokus-Rückgabe-Mechanismus des schließenden Popups verlieren kann.
             Avalonia.Threading.Dispatcher.UIThread.Post(applyFocus, Avalonia.Threading.DispatcherPriority.Loaded)
             Avalonia.Threading.Dispatcher.UIThread.Post(applyFocus, Avalonia.Threading.DispatcherPriority.Background)
+        End Sub
+
+        ''' <summary>Ein Dialog ohne eigenes Feld geht nicht mit dem Fokus auf einem Knopf auf. Er laege
+        ''' sonst noch auf dem Knopf der Ansicht dahinter oder, wenn ein Dialog den anderen verdraengt,
+        ''' auf dessen Abbrechen: beide benutzen denselben Knopf, und RETURN braeche dann ab. Das Fenster
+        ''' selbst nimmt keinen Fokus an, deshalb hat ihn danach niemand. Was der Dialog inzwischen
+        ''' selbst angewaehlt hat, bleibt.</summary>
+        Private Sub ReleaseButtonFocusForDialog()
+            Dim manager = TopLevel.GetTopLevel(Me)?.FocusManager
+            Dim focused = TryCast(manager?.GetFocusedElement(), Button)
+            If focused Is Nothing Then Return
+            If focused IsNot _focusBeforeDialog AndAlso IsDialogButton(focused) Then Return
+            manager.Focus(Nothing)
         End Sub
 
         ''' KeyboardNavigation.TabNavigation="Cycle" allein reicht nicht, weil sich die fokussierbaren
@@ -1356,6 +1369,12 @@ Namespace Views
             Return button IsNot Nothing AndAlso _dialogOverlay IsNot Nothing AndAlso _dialogOverlay.IsVisualAncestorOf(button)
         End Function
 
+        ''' <summary>Der Abbrechen-Knopf der allgemeinen Dialoge, gleich wie er beschriftet ist.</summary>
+        Private Shared Function IsDialogCancelButton(vm As MainWindowViewModel, source As Object) As Boolean
+            Dim button = TryCast(source, Button)
+            Return button IsNot Nothing AndAlso ReferenceEquals(button.Command, vm.DialogCancelCommand)
+        End Function
+
         Private Async Sub OnWindowKeyDown(sender As Object, e As KeyEventArgs)
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
@@ -1418,6 +1437,9 @@ Namespace Views
                                 ' RETURN loest nur einen Knopf dieses Dialogs aus. Steht der Fokus noch
                                 ' anderswo, etwa in der Ansicht dahinter, geht die Taste nirgendwohin.
                                 e.Handled = Not IsDialogButton(e.Source)
+                            ElseIf IsDialogCancelButton(vm, e.Source) Then
+                                vm.CancelDialog()
+                                e.Handled = True
                             ElseIf Not vm.IsDialogPrimaryEnabled AndAlso ActsOnReturnItself(e.Source) Then
                                 ' Zu bestaetigen gibt es nichts, RETURN gehoert dann dem Element mit dem
                                 ' Fokus: auf Abbrechen schliesst es den Dialog, in einer offenen
@@ -1456,7 +1478,11 @@ Namespace Views
                         Case Key.Escape
                             vm.ClosePrintDialog()
                         Case Key.Return, Key.Enter
-                            vm.ConfirmPrint()
+                            If TryCast(e.Source, Button)?.Name = "PrintCancelButton" Then
+                                vm.ClosePrintDialog()
+                            Else
+                                vm.ConfirmPrint()
+                            End If
                     End Select
                     e.Handled = True
                     Return
