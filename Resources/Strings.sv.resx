@@ -16076,4 +16076,5 @@
   <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Behåll zoomen vid bildbyte</value></data>
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Nästa bild visas med samma zoom. När detta är avstängt börjar varje ny bild anpassad till fönstret.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>En sats körs fortfarande. Om du avslutar FerrumPix nu förblir de återstående bilderna obehandlade.</value></data>
+  <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>En import pågår fortfarande. Om du avslutar FerrumPix nu saknas de återstående filerna på målplatsen.</value></data>
 </root>

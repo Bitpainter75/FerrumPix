@@ -16080,4 +16080,5 @@
   <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>사진을 넘길 때 확대 비율 유지</value></data>
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>다음 사진이 같은 확대 비율로 표시됩니다. 끄면 새 사진은 항상 창에 맞춰 표시됩니다.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>일괄 작업이 아직 실행 중입니다. 지금 FerrumPix를 종료하면 나머지 이미지는 처리되지 않습니다.</value></data>
+  <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>가져오기가 아직 실행 중입니다. 지금 FerrumPix를 종료하면 나머지 파일이 대상에 없게 됩니다.</value></data>
 </root>

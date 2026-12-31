@@ -191,8 +191,8 @@ Namespace Services
     ''' einmal gelesen, wo es geht vom Datentraeger statt aus dem Zwischenspeicher des Systems
     ''' (<see cref="DiskReadback"/>), und mit der Pruefsumme (SHA-256) der Quelle verglichen, die beim Lesen
     ''' gerechnet wurde. Erst danach bekommt sie ihren Namen, und zwar ohne Ueberschreiben. Bricht der
-    ''' Lauf ab, bleibt hoechstens eine Zwischendatei liegen, nie eine halbe Datei unter echtem
-    ''' Namen; uebrig gebliebene raeumt der naechste Lauf in den Zielordnern weg.</item>
+    ''' Lauf ab, auch durch das Beenden der Anwendung, bleibt hoechstens eine Zwischendatei liegen, nie eine
+    ''' halbe Datei unter echtem Namen; uebrig gebliebene raeumt der naechste Lauf in den Zielordnern weg.</item>
     ''' <item>Vor dem Kopieren wird der freie Platz geprueft.</item>
     ''' <item>Ist Quelle, Ziel oder Sicherung unterwegs weg oder voll, haelt der Lauf an und nennt den
     ''' Grund (<see cref="ImportResult.StopReason"/>). Eine einzelne Datei, die scheitert, zaehlt als
@@ -726,15 +726,20 @@ Namespace Services
 
         ''' <summary><see cref="Run"/>, und danach steht der Lauf als letzter Import im Katalog, auch
         ''' nach einem Abbruch. Ein Lauf ohne neue Datei wird nicht festgehalten, und scheitert das
-        ''' Festhalten, gilt der Import trotzdem (LibraryService.RecordImport).</summary>
+        ''' Festhalten, gilt der Import trotzdem (LibraryService.RecordImport).
+        '''
+        ''' Das Beenden der Anwendung wartet begrenzt, bis das geschehen ist (<see cref="GpuShutdownService"/>):
+        ''' der abgebrochene Lauf raeumt seine Zwischendatei noch weg, und das Fertige steht im Katalog.</summary>
         Public Shared Function RunAndRecord(candidates As IList(Of ImportCandidate), targetRoot As String, pattern As String,
                                             backupRoot As String, token As CancellationToken,
                                             progress As Action(Of Integer, Integer),
                                             Optional sourceRoot As String = "",
                                             Optional job As String = "", Optional nameTemplate As String = "") As ImportResult
-            Dim result = Run(candidates, targetRoot, pattern, backupRoot, token, progress, sourceRoot, job, nameTemplate)
-            result.Recorded = LibraryService.Instance.RecordImport(result.NewFiles)
-            Return result
+            Using GpuShutdownService.TryEnter()
+                Dim result = Run(candidates, targetRoot, pattern, backupRoot, token, progress, sourceRoot, job, nameTemplate)
+                result.Recorded = LibraryService.Instance.RecordImport(result.NewFiles)
+                Return result
+            End Using
         End Function
 
         ''' <summary>Liest die Dateien ein, siehe Klassenbeschreibung. <paramref name="backupRoot"/>

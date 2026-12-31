@@ -242,3 +242,6 @@
 - **Closing FerrumPix no longer cuts off a running batch without asking.** While pictures are still being exported or edited
   in a batch, FerrumPix asks first. *Keep going* leaves the batch running, even if it is waiting for your answer about an
   existing file.
+
+- **Closing FerrumPix during an import asks too.** If you quit anyway, the file being copied is cleaned up, and the pictures
+  already imported are listed under *Last import*. Importing again continues with the rest.

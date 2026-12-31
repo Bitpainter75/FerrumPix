@@ -256,7 +256,7 @@ Namespace Views
         End Sub
 
         ''' <summary>Das Fenster soll gesperrt schliessen, und dabei waere zurueckzufragen (Editor mit
-        ''' ungespeicherten Aenderungen, Betrachter mit ungespeicherter Drehung, laufender Stapel, siehe
+        ''' ungespeicherten Aenderungen, Betrachter mit ungespeicherter Drehung, laufender Stapel oder Import, siehe
         ''' <see cref="MainWindowViewModel.ClosingNeedsQuestion"/>). Die Rueckfrage
         ''' nennt den Dateinamen und laege ohnehin unter dem Anmeldefenster, das Schliessen wartete
         ''' unsichtbar. Ohne Rueckfrage zu schliessen verwuerfe die Aenderungen still. Deshalb:

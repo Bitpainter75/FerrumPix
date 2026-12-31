@@ -6258,20 +6258,29 @@ Namespace ViewModels
             Return agreed
         End Function
 
-        ''' <summary>Muss das Schließen des Fensters nach einem laufenden Stapel fragen? Nicht, solange ein
-        ''' Modell geladen wird: dann öffnet sich kein Dialog, und das Fenster ließe sich nicht schließen.</summary>
-        Friend ReadOnly Property BatchNeedsCloseQuestion As Boolean
+        ''' <summary>Muss das Schließen des Fensters nach einem laufenden Stapel oder Import fragen? Nicht,
+        ''' solange ein Modell geladen wird: dann öffnet sich kein Dialog, und das Fenster ließe sich nicht
+        ''' schließen.</summary>
+        Friend ReadOnly Property RunNeedsCloseQuestion As Boolean
             Get
-                Return Gallery IsNot Nothing AndAlso Gallery.IsBatchRunning AndAlso Not _modalModelDownload
+                Return (IsImportRunning OrElse (Gallery IsNot Nothing AndAlso Gallery.IsBatchRunning)) AndAlso Not _modalModelDownload
             End Get
         End Property
 
-        ''' <summary>Fragt vor dem Schließen des Fensters nach einem laufenden Stapel. True ohne solchen
-        ''' oder wenn der Rest liegen bleiben darf; abgebrochen wird er erst durch das Beenden.</summary>
-        Friend Async Function ConfirmAbandonBatchAsync() As Task(Of Boolean)
-            If Not BatchNeedsCloseQuestion Then Return True
-            Return Await ShowConfirmAsync(LocalizationService.T("Schließen"),
-                                          LocalizationService.T("Ein Stapel läuft noch. Wenn du FerrumPix jetzt beendest, bleiben die restlichen Bilder unbearbeitet."),
+        ''' <summary>Fragt vor dem Schließen des Fensters nach einem laufenden Stapel oder Import, bei beiden
+        ''' zusammen einmal. True ohne solchen oder wenn der Rest liegen bleiben darf; abgebrochen wird erst
+        ''' durch das Beenden.</summary>
+        Friend Async Function ConfirmAbandonRunAsync() As Task(Of Boolean)
+            If Not RunNeedsCloseQuestion Then Return True
+            Dim lines As New List(Of String)()
+            If Gallery IsNot Nothing AndAlso Gallery.IsBatchRunning Then
+                lines.Add(LocalizationService.T("Ein Stapel läuft noch. Wenn du FerrumPix jetzt beendest, bleiben die restlichen Bilder unbearbeitet."))
+            End If
+            If IsImportRunning Then
+                lines.Add(LocalizationService.T("Ein Import läuft noch. Wenn du FerrumPix jetzt beendest, fehlen die restlichen Dateien am Ziel."))
+                lines.Add(LocalizationService.T("Ein erneuter Import macht mit den übrigen Dateien weiter."))
+            End If
+            Return Await ShowConfirmAsync(LocalizationService.T("Schließen"), String.Join(vbLf & vbLf, lines),
                                           LocalizationService.T("Jetzt beenden"), LocalizationService.T("Weiterrechnen"))
         End Function
 

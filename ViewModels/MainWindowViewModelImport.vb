@@ -935,8 +935,19 @@ Namespace ViewModels
                 .ShowOnlyImported = _dialogImportShowOnlyImported}
         End Function
 
-        ''' <summary>Der Lauf mit Warteanzeige, abbrechbar. Vorher der Platz: reicht er an einem der
-        ''' Ziele nicht, wird nichts kopiert.</summary>
+        ''' Die Marke des laufenden Imports, Nothing ohne einen.
+        Private _importCancellation As Threading.CancellationTokenSource
+
+        ''' <summary>Laeuft ein Import, dem beim Schliessen des Fensters noch Dateien fehlen wuerden? Nicht
+        ''' mehr, sobald er abgebrochen ist.</summary>
+        Friend ReadOnly Property IsImportRunning As Boolean
+            Get
+                Return _importCancellation IsNot Nothing AndAlso Not _importCancellation.IsCancellationRequested
+            End Get
+        End Property
+
+        ''' <summary>Der Lauf mit Warteanzeige, abbrechbar, auch durch das Beenden der Anwendung. Vorher der
+        ''' Platz: reicht er an einem der Ziele nicht, wird nichts kopiert.</summary>
         Public Async Function RunImportAsync(request As ImportDialogResult) As Task(Of ImportResult)
             If request Is Nothing Then Return Nothing
             For Each root In {request.TargetFolder, request.BackupFolder}.Where(Function(r) Not String.IsNullOrWhiteSpace(r))
@@ -995,8 +1006,12 @@ Namespace ViewModels
                 Next
             End If
 
-            Dim token = BeginBusyOverlayCancellation()
+            ' Eine eigene Marke: die der Anzeige gehoert einem spaeter begonnenen Lauf und waere dann weggeraeumt,
+            ' das Beenden erreichte diesen hier nicht mehr.
+            Dim cancellation = Threading.CancellationTokenSource.CreateLinkedTokenSource(BeginBusyOverlayCancellation(), GpuShutdownService.ClosingToken)
+            Dim token = cancellation.Token
             Dim total = request.Candidates.Count
+            _importCancellation = cancellation
             Try
                 BeginBusyOverlay(String.Format(LocalizationService.T("Wird importiert: {0} von {1}"), 0, total))
                 Return Await Task.Run(
@@ -1012,8 +1027,10 @@ Namespace ViewModels
                                                      End Sub,
                                                      request.SourceFolder, request.JobName, request.NameTemplate))
             Finally
+                _importCancellation = Nothing
                 EndBusyOverlay()
                 EndBusyOverlayCancellation()
+                cancellation.Dispose()
             End Try
         End Function
 

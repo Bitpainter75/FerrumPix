@@ -16080,4 +16080,5 @@
   <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>चित्र बदलते समय ज़ूम बनाए रखें</value></data>
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>अगला चित्र उसी ज़ूम स्तर पर दिखता है। बंद होने पर हर नया चित्र खिड़की में फ़िट होकर शुरू होता है।</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>एक बैच अभी चल रहा है। अगर आप FerrumPix अभी बंद करते हैं, तो बाकी चित्र संसाधित नहीं होंगे।</value></data>
+  <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>इंपोर्ट अभी चल रहा है। अगर आप FerrumPix अभी बंद करते हैं, तो बाकी फ़ाइलें गंतव्य पर नहीं होंगी।</value></data>
 </root>

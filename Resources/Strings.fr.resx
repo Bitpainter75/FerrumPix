@@ -16036,4 +16036,5 @@
   <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Conserver le zoom en changeant d’image</value></data>
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>L’image suivante s’affiche avec le même zoom. Si l’option est désactivée, chaque nouvelle image s’affiche d’abord ajustée à la fenêtre.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>Un traitement par lot est encore en cours. Si vous quittez FerrumPix maintenant, les images restantes ne seront pas traitées.</value></data>
+  <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Une importation est encore en cours. Si vous quittez FerrumPix maintenant, les fichiers restants manqueront à la destination.</value></data>
 </root>

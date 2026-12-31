@@ -616,11 +616,11 @@ Namespace Views
             Return True
         End Function
 
-        ''' <summary>Alle Rueckfragen vor dem Schliessen, der Reihe nach. Der Stapel zuerst: ein Nein darf
+        ''' <summary>Alle Rueckfragen vor dem Schliessen, der Reihe nach. Stapel und Import zuerst: ein Nein darf
         ''' nichts gekostet haben, die spaeteren Fragen speichern oder verwerfen schon. True, wenn das
         ''' Fenster zugehen darf.</summary>
         Private Shared Async Function ConfirmClosingAsync(vm As MainWindowViewModel) As Task(Of Boolean)
-            If Not Await vm.ConfirmAbandonBatchAsync() Then Return False
+            If Not Await vm.ConfirmAbandonRunAsync() Then Return False
             If vm.CurrentMode = AppMode.Editor AndAlso
                vm.Editor IsNot Nothing AndAlso vm.Editor.HasUnsavedChanges Then
                 If Not Await vm.Editor.ConfirmSaveBeforeLeavingAsync("die Anwendung schließt") Then Return False
@@ -667,9 +667,9 @@ Namespace Views
                     Return
                 End If
 
-                ' Ein laufender Stapel, in jeder Ansicht. Wartet er selbst auf eine Antwort, steht sein
+                ' Ein laufender Stapel oder Import, in jeder Ansicht. Wartet der Stapel selbst auf eine Antwort, steht sein
                 ' Dialog danach wieder da. Ein zweites Schliessen unter den offenen Fragen tut nichts.
-                If vm IsNot Nothing AndAlso vm.BatchNeedsCloseQuestion AndAlso
+                If vm IsNot Nothing AndAlso vm.RunNeedsCloseQuestion AndAlso
                    e.CloseReason = WindowCloseReason.WindowClosing Then
                     e.Cancel = True
                     If _closeRequestActive Then Return
@@ -1233,7 +1233,7 @@ Namespace Views
                 If Not _allowWindowClose AndAlso vm IsNot Nothing Then
                     ' Gesperrt keine Rueckfrage, siehe RefuseCloseWhileLocked.
                     If RefuseCloseWhileLocked(vm) Then Return
-                    If vm.BatchNeedsCloseQuestion Then
+                    If vm.RunNeedsCloseQuestion Then
                         If Not Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm)) Then Return
                     ElseIf Not Await ConfirmClosingAsync(vm) Then
                         Return

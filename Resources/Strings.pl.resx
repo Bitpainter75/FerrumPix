@@ -16076,4 +16076,5 @@
   <data name="Zoom_beim_Bl_ttern_behalten_4e81d956" xml:space="preserve"><value>Zachowaj powiększenie przy zmianie obrazu</value></data>
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Następny obraz pojawia się w tym samym powiększeniu. Po wyłączeniu każdy nowy obraz jest początkowo dopasowany do okna.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>Przetwarzanie wsadowe jeszcze trwa. Jeśli zamkniesz teraz FerrumPix, pozostałe obrazy nie zostaną przetworzone.</value></data>
+  <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Import jeszcze trwa. Jeśli zamkniesz teraz FerrumPix, w miejscu docelowym zabraknie pozostałych plików.</value></data>
 </root>

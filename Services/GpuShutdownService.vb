@@ -23,7 +23,8 @@ Namespace Services
     '''
     ''' DATEIEN: ein Stapel laeuft weiter, waehrend hier gewartet wird. Damit keine Datei entsteht, der ein
     ''' abgelehnter Schritt fehlt, bricht zuerst <see cref="ClosingToken"/> ab; und wer schon schreibt, wird
-    ''' mit abgewartet (<see cref="TryCommitFile"/>), damit keine Zwischendatei liegen bleibt.
+    ''' mit abgewartet (<see cref="TryCommitFile"/>), damit keine Zwischendatei liegen bleibt. Ebenso ein Import, bis
+    ''' er aufgeraeumt hat (<see cref="CardImportService.RunAndRecord"/>).
     '''
     ''' DIE SITZUNGEN AUF DER KARTE schliessen sich danach, und nur, wenn nichts mehr lief
     ''' (<see cref="GpuModelRunService.CloseSessionsAtExit"/>): der Treiber uebersetzt nach dem Laden eines Modells noch
