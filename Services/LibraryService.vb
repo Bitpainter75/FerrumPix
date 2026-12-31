@@ -2334,8 +2334,10 @@ Namespace Services
 
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
-                Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
-                    If FileOrigin.Blocks(filePath, exif.Origin) Then Return
+                ' Die Schreibsperre holt erst das Einfuegen: mehrere Leser zugleich warten sonst auch auf das
+                ' Vorbereiten der anderen. Es muss die ERSTE Anweisung bleiben, nach einem Lesen waere das
+                ' Hochstufen der Sperre nicht mehr sicher.
+                Using tx = conn.BeginTransaction(deferred:=True), cmd = conn.CreateCommand()
                     cmd.Transaction = tx
                     cmd.CommandText =
                         "INSERT INTO ImageMeta(FilePath,DateTaken,DateModifiedExif,Camera,Lens,Aperture,FocalLengthMm,Iso,ShutterSpeed,GpsLatitude,GpsLongitude,ImageWidth,ImageHeight,FileCreatedAt,HasExifMetadata,HasIptcMetadata,HasXmpMetadata,ScannedSourceModifiedAt,ScannedSidecarModifiedAt,ExifSummary,IptcSummary,XmpSummary,IccSummary,SummaryFormat,HasIccProfile,City,Country,CountryCode,CaptureMode,Title,Headline,Description,Creator,Credit,Copyright,DateTakenOffset,MotionKind,MotionId) " &
@@ -2399,6 +2401,8 @@ Namespace Services
                     cmd.Parameters.AddWithValue("$summaryFormat", If(summary.SummaryFormat, ""))
                     cmd.Parameters.AddWithValue("$hasIccProfile", If(summary.HasIccProfile, 1, 0))
                     cmd.ExecuteNonQuery()
+                    ' Unter der Sperre gefragt; ohne Commit bleibt von der Zeile nichts.
+                    If FileOrigin.Blocks(filePath, exif.Origin) Then Return
                     tx.Commit()
                 End Using
             End Using
