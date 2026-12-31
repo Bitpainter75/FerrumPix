@@ -78,7 +78,11 @@ Namespace Services
             Dim finished = True
             Try
                 Dim data = If(File.Exists(_filePath), Read(_filePath), Nothing)
-                finished = data Is Nothing OrElse Not (Directory.Exists(data.WorkFolder) OrElse File.Exists(data.PartFile))
+                ' Ist der Ordner der ZIP nicht zu erreichen, liegt der Rest auf einer getrennten Freigabe
+                ' vielleicht noch dort: dann raeumt der naechste Start (CleanUpRecorded).
+                finished = data Is Nothing OrElse
+                           Not (Directory.Exists(data.WorkFolder) OrElse File.Exists(data.PartFile) OrElse
+                                Not Directory.Exists(Path.GetDirectoryName(data.PartFile)))
                 If finished Then File.Delete(_filePath)
             Catch ex As Exception
                 finished = False
