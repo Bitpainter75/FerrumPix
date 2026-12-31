@@ -424,8 +424,9 @@
                 <StackPanel x:Name="AiCategory" Classes="settings-category" Spacing="32" IsVisible="False">
                     <TextBlock Classes="settings-category-title" Text="KI und Ressourcen" IsVisible="False"/>
                     <!-- MODELLE: der einzige Ort der Anwendung, der etwas aus dem Netz holt. KEINE
-                         ANZAHL im Text darunter, sie veraltet mit dem naechsten Eintrag. -->
-                    <Border x:Name="ModelsSection" Classes="section" IsVisible="{Binding ModelRuntimeAvailable}">
+                         ANZAHL im Text darunter, sie veraltet mit dem naechsten Eintrag. Ohne die
+                         Laufzeit fuer die Modelle steht darin nur die Ortstabelle. -->
+                    <Border x:Name="ModelsSection" Classes="section">
                     </Border>
                     <!-- ERWEITERUNGEN: Dateien mit eigenen Reglern und eigener Farbrechnung. -->
                     <Border x:Name="ExtensionsSection" Classes="section">

@@ -9,11 +9,11 @@
                          steht bei der Kartenansicht (MapSectionView). -->
                     <StackPanel Spacing="14">
                         <TextBlock x:Name="ModelsHeading" Classes="settings-subcategory first" Text="Modelle"/>
-                        <StackPanel Spacing="2">
+                        <StackPanel Spacing="2" IsVisible="{Binding ModelRuntimeAvailable}">
                             <TextBlock Text="Einige Werkzeuge brauchen eine Modelldatei, die sich hier nachladen lässt. Fehlt sie, fragt das Werkzeug beim ersten Verwenden nach dem Download." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel Spacing="10">
-                            <ItemsControl ItemsSource="{Binding ModelGroups}">
+                            <ItemsControl ItemsSource="{Binding ShownModelGroups}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Classes="adjustment-group" Margin="0,0,0,8">

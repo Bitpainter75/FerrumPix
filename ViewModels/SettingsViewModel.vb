@@ -8090,7 +8090,7 @@ Namespace ViewModels
             For Each n In {NameOf(FolderSummaryText),
                            NameOf(LensDatabaseInfo), NameOf(AdjustmentGroupItems),
                            NameOf(InfoPanelRowItems), NameOf(InfoPanelSectionItems),
-                           NameOf(ModelGroups), NameOf(GpuAccelerationStatusText),
+                           NameOf(ModelGroups), NameOf(ShownModelGroups), NameOf(GpuAccelerationStatusText),
                            NameOf(CameraProfileCountText)}
                 Me.RaisePropertyChanged(n)
             Next
@@ -8633,6 +8633,15 @@ Namespace ViewModels
         Public ReadOnly Property ModelGroups As ObservableCollection(Of ModelGroup) =
             New ObservableCollection(Of ModelGroup)()
 
+        ''' <summary>Die Gruppen, die dieses Geraet benutzen kann: ohne die Laufzeit fuer gelernte Modelle nur
+        ''' die Ortstabelle, ein Modell waere vergeblich geladen (ModelEntry.NeedsRuntime).</summary>
+        Public ReadOnly Property ShownModelGroups As IEnumerable(Of ModelGroup)
+            Get
+                If ModelRuntimeAvailable Then Return ModelGroups
+                Return ModelGroups.Where(Function(g) Not g.Files.Any(Function(f) f.NeedsRuntime)).ToList()
+            End Get
+        End Property
+
         Public ReadOnly Property ModelFolder As String
             Get
                 Return AiModelService.ModelFolder
@@ -8850,6 +8859,7 @@ Namespace ViewModels
             Dim ready = AiModelService.RuntimeReady
             If Not ready Then ready = Await Task.Run(Function() AiModelService.EnsureRuntime())
             Me.RaisePropertyChanged(NameOf(ModelRuntimeAvailable))
+            Me.RaisePropertyChanged(NameOf(ShownModelGroups))
             Me.RaisePropertyChanged(NameOf(GpuAccelerationStatusText))
             If ready Then Return True
             If _mainVm IsNot Nothing Then
