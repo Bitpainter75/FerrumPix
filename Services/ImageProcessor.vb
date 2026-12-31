@@ -1491,13 +1491,18 @@ Namespace Services
             ' Nur mit Kameraprofil: ohne bleibt alles wie vorher, auch das Rezept selbst als Rueckgabe.
             Dim wantedPath = If(String.IsNullOrEmpty(adj.CameraProfile), adj.CameraProfileSourcePath,
                                 If(sourcePath, adj.CameraProfileSourcePath))
+            ' Der Startwert der Belichtung gehoert der Datei; ohne Pfad bleibt der Vermerk.
+            Dim startExposure = If(Not fromRawStage, 0.0F,
+                                   If(String.IsNullOrEmpty(sourcePath), adj.StartExposureInSource,
+                                      ImageAdjustments.StartExposurePoints(sourcePath, adj.ChdkDevelopmentVersion)))
             If adj.ExposureInSource = points AndAlso adj.SourceFromRawStage = fromRawStage AndAlso
-               adj.ContrastPivotInSource = contrastPivot AndAlso
+               adj.ContrastPivotInSource = contrastPivot AndAlso adj.StartExposureInSource = startExposure AndAlso
                String.Equals(adj.CameraProfileSourcePath, wantedPath, StringComparison.Ordinal) Then Return adj
             Dim copy = adj.Clone()
             copy.ExposureInSource = points
             copy.SourceFromRawStage = fromRawStage
             copy.ContrastPivotInSource = contrastPivot
+            copy.StartExposureInSource = startExposure
             copy.CameraProfileSourcePath = If(wantedPath, "")
             Return copy
         End Function
@@ -6968,7 +6973,7 @@ Namespace Services
             ' komponierten auf veralteter Basis. Das gilt auch fuer APP-WEITE Render-Schalter,
             ' nicht nur adj-Felder - wer einen einfuehrt, muss ihn hier eintragen.
             Return String.Join("|", New Object() {
-                adj.Exposure, adj.ExposureInSource, adj.ChainExposureInRawStage(), adj.KneeInSource, adj.SourceFromRawStage, adj.ContrastPivotInSource, adj.RampBlackShareInSource, If(adj.ShadowSaturationInSource IsNot Nothing, 1, 0), adj.Brightness, adj.Contrast, adj.ContrastPivotVersion, adj.Saturation, adj.SaturationVersion, adj.Highlights, adj.ToneRuleVersion, adj.HighlightsShapeVersion, adj.HighlightsChromaVersion, adj.ShadowsLevel, adj.ShadowsGainVersion,
+                adj.Exposure, adj.ExposureInSource, adj.ChainExposureInRawStage(), adj.KneeInSource, adj.SourceFromRawStage, adj.ContrastPivotInSource, adj.StartExposureInSource, adj.RampBlackShareInSource, If(adj.ShadowSaturationInSource IsNot Nothing, 1, 0), adj.Brightness, adj.Contrast, adj.ContrastPivotVersion, adj.Saturation, adj.SaturationVersion, adj.Highlights, adj.ToneRuleVersion, adj.HighlightsShapeVersion, adj.HighlightsChromaVersion, adj.ShadowsLevel, adj.ShadowsGainVersion,
                 adj.Midtones, adj.MidtonesVersion,
                 adj.Whites, adj.WhitesShapeVersion, adj.Blacks, adj.BlacksShapeVersion, adj.ExposureShapeVersion, adj.ToneRestoreVersion, adj.Temperature, adj.Tint, adj.Sharpness, adj.SharpenRadius, adj.SharpenDetail,
                 adj.SharpnessAtOutputScale,

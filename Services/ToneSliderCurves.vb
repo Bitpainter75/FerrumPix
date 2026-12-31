@@ -125,6 +125,9 @@ Namespace Services
             ''' (<see cref="HoldTopLevels"/>); Nothing die des Eintrags.</summary>
             Public Weights As Double()()
             Public Curves As Double()()()
+            ''' <summary>Je Eichbild die letzte gut besetzte Stufe; darueber ist sein oberes Ende gehalten.
+            ''' Nothing ohne <see cref="HoldTopLevels"/>.</summary>
+            Public HeldFrom As Integer()
         End Class
 
         ''' <summary>Die Grenze, ueber der ein Bildpunkt als hell zaehlt, in L. Muss mit
@@ -403,10 +406,12 @@ Namespace Services
         Private Shared Sub HoldTopLevels(entry As NeighbourSetEntry, rule As NeighbourRule, share As Double, ending As Double)
             rule.Weights = entry.Weights.Select(Function(w) CType(w.Clone(), Double())).ToArray()
             rule.Curves = entry.Curves.Select(Function(stance) stance.Select(Function(c) CType(c.Clone(), Double())).ToArray()).ToArray()
+            rule.HeldFrom = New Integer(rule.Weights.Length - 1) {}
             For n = 0 To rule.Weights.Length - 1
                 Dim weights = rule.Weights(n)
                 Dim top = weights.Length - 1
                 Dim last = Array.FindLastIndex(weights, Function(w) w >= share)
+                rule.HeldFrom(n) = If(last < 0, top, last)
                 If last < 0 Then Continue For
                 For s = last + 1 To top
                     Dim factor = 1.0 + (ending - 1.0) * (s - last) / (top - last)
@@ -429,9 +434,12 @@ Namespace Services
         ''' Tonzonen ankommt. Nothing, wenn fuer den Regler keine solche Regel vorliegt; dann gelten
         ''' die Gruppen. <paramref name="highlightsShapeVersion"/> ist die Fassung der Lichter
         ''' (ImageAdjustments.HighlightsShapeVersion): ab 1 mischen die Nachbarn stetig (Eintrag
-        ''' "continuous"), ab 2 geglaettet (Eintrag "smooth"), 0 wie bis 0.9.95.</summary>
+        ''' "continuous"), ab 2 geglaettet (Eintrag "smooth"), 0 wie bis 0.9.95.
+        ''' <paramref name="highlightsTopEnd"/>: auf welchen Anteil seines Hubs abgesenkte Lichter am
+        ''' oberen Ende auslaufen (ImageAdjustments.HighlightsTopEnd); 1 aendert nichts.</summary>
         Public Shared Function ShapeCurves(slider As String, shape As Double(),
-                                           Optional highlightsShapeVersion As Integer = 0) As Double()()
+                                           Optional highlightsShapeVersion As Integer = 0,
+                                           Optional highlightsTopEnd As Double = 1.0) As Double()()
             If Curves Is Nothing OrElse shape Is Nothing OrElse shape.Length < 1001 Then Return Nothing
             Dim coarse = New Double(HistogramBins - 1) {}
             For k = 0 To 1000
@@ -441,7 +449,7 @@ Namespace Services
             If slider = "Highlights" AndAlso NeighbourSet IsNot Nothing Then
                 ' Messschalter NeighbourShapeProbe; ab Werk Nothing.
                 If NeighbourShapeProbe IsNot Nothing Then NeighbourShapeProbe(shape)
-                Return NeighbourCurves(NeighbourSet, coarse, RuleFor(NeighbourSet, highlightsShapeVersion))
+                Return NeighbourCurves(NeighbourSet, coarse, RuleFor(NeighbourSet, highlightsShapeVersion), highlightsTopEnd)
             End If
             Return Nothing
         End Function
@@ -582,7 +590,8 @@ Namespace Services
             Return result
         End Function
 
-        Private Shared Function NeighbourCurves(entry As NeighbourSetEntry, coarse As Double(), rule As NeighbourRule) As Double()()
+        Private Shared Function NeighbourCurves(entry As NeighbourSetEntry, coarse As Double(), rule As NeighbourRule,
+                                                Optional topEnd As Double = 1.0) As Double()()
             Dim cdf = New Double(HistogramBins - 1) {}
             Dim running = 0.0
             For i = 0 To HistogramBins - 1
@@ -615,6 +624,8 @@ Namespace Services
             Dim levels = weights(0).Length
             Dim result = New Double(3)() {}
             For k = 0 To 3
+                ' Nur die beiden Kurven abgesenkter Lichter (-100, -50) laufen am oberen Ende aus.
+                Dim endsLower = k <= 1 AndAlso topEnd <> 1.0 AndAlso rule.HeldFrom IsNot Nothing
                 ' Je Stufe der Basis das gewichtete Mittel, dann auf das Raster der Kurven.
                 Dim atLevel = New Double(levels - 1) {}
                 For s = 0 To levels - 1
@@ -623,7 +634,11 @@ Namespace Services
                         Dim n = nearest(i)
                         Dim w = weights(n)(s) / (distance(n) + 1.0)
                         If fade IsNot Nothing Then w *= fade(i)
-                        sum += curves(k)(n)(s) * w
+                        Dim lift = curves(k)(n)(s)
+                        If endsLower AndAlso s > rule.HeldFrom(n) Then
+                            lift *= 1.0 + (topEnd - 1.0) * (s - rule.HeldFrom(n)) / (levels - 1 - rule.HeldFrom(n))
+                        End If
+                        sum += lift * w
                         weight += w
                     Next
                     ' Der Boden je Stufe (Fassung 1 oder Messschalter NeighbourLevelFloor); in Fassung

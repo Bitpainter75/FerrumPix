@@ -1658,6 +1658,7 @@ Namespace Services
                         renderAdj = recipe.Clone()
                         renderAdj.ExposureInSource = recipe.WorkingImageExposure
                         renderAdj.SourceFromRawStage = fromRawStage
+                        If fromRawStage Then renderAdj.StartExposureInSource = ImageAdjustments.StartExposurePoints(loaded.BaseImagePath, recipe.ChdkDevelopmentVersion)
                         ' Die Farbtabellen des Kameraprofils brauchen die Datei, aus der das Bild kam.
                         If fromRawStage AndAlso If(recipe.EffectiveProfileTableOrder(), 0) >= 1 Then renderAdj.CameraProfileSourcePath = loaded.BaseImagePath
                         ' Der Drehpunkt des Kontrasts gehoert der RAW-Datei im Buendel, nicht dem

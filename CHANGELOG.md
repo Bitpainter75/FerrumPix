@@ -68,6 +68,10 @@
   the noise far less. Lowering it softens them without blurring the finest lines. The picture fitted to the window
   now shows the effect as strong as the export does. Edits you already saved stay as they are.
 
+- **Blown-out skies stay bright when you raise the exposure and lower the highlights.** On RAW files, such areas turned
+  into an even light grey; now they stay closer to white. This applies to new edits, and edits you already saved keep
+  their look.
+
 ### Fixes
 
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show

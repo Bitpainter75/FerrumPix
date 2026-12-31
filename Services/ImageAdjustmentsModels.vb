@@ -1010,9 +1010,12 @@ Namespace Services
         ''' Nenner gegen 0, wo die Nachbarn kaum Bildpunkte haben, und die Verstaerkung ist dafuer neu
         ''' geeicht (Werte im Eintrag "continuous" der Kurvendatei). Auch darin springt das obere Ende
         ''' noch, wenn die Nachbarn wechseln: auf den obersten Stufen hat kaum ein Eichbild Punkte.
-        ''' 2 (<see cref="CurrentHighlightsShapeVersion"/>): mehr Nachbarn mit breiterem Uebergang, und
+        ''' 2: mehr Nachbarn mit breiterem Uebergang, und
         ''' jedes Eichbild behaelt ueber seiner letzten gut besetzten Stufe seine Wirkung bis Weiss
         ''' (Eintrag "smooth", ToneSliderCurves.HoldTopLevels).
+        ''' 3 (<see cref="CurrentHighlightsShapeVersion"/>): wie 2, nur laeuft diese Wirkung abgesenkter
+        ''' Lichter mit angehobener Belichtung am oberen Ende aus (<see cref="HighlightsTopEnd"/>). Die
+        ''' Belichtung legt dort Flaechen nach Weiss, die der volle Hub zu einem flachen Grau machte.
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="ToneRuleVersion"/>. Die
         ''' Fassung wirkt nur mit Lichtern (<see cref="HighlightsShapeMatters"/>) und wird nur dann
@@ -1030,7 +1033,29 @@ Namespace Services
         ''' Fassung der jeweils anderen festgehalten.</summary>
         Public Property HighlightsShapeVersion As Integer = 0
         ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="HighlightsShapeVersion"/>).</summary>
-        Public Const CurrentHighlightsShapeVersion As Integer = 2
+        Public Const CurrentHighlightsShapeVersion As Integer = 3
+
+        ''' <summary>Oberes Ende der Lichterkurve ab der Fassung 3: der Anteil des Hubs, der bei Weiss
+        ''' bleibt, wenn die RAW-Stufe mindestens eine Blende mehr Belichtung traegt als beim Startwert der
+        ''' Datei; dazwischen linear. Festgeschrieben: ein anderer Wert ist eine neue Fassung. Gemessen an 22 Bildern mit
+        ''' teilweise ausgefressenen Flaechen (Diagnostics/Lichterzeichnung).</summary>
+        Private Const HighlightsTopEndAtOneStop As Double = 0.6
+
+        ''' <summary>Auf welchen Anteil seines Hubs ein Eichbild mit abgesenkten Lichtern bis Weiss
+        ''' auslaeuft (ToneSliderCurves.ShapeCurves). 1 in den Fassungen vor 3, ohne angehobene
+        ''' Belichtung in der RAW-Stufe und mit angehobenen Lichtern.</summary>
+        Public Function HighlightsTopEnd() As Double
+            If HighlightsShapeVersion < 3 OrElse Highlights >= 0.0F Then Return 1.0
+            Dim stops = (RawStageExposurePoints() - StartExposureInSource) / ExposurePointsPerStop
+            Return 1.0 - (1.0 - HighlightsTopEndAtOneStop) * Math.Max(0.0, Math.Min(1.0, stops))
+        End Function
+
+        ''' <summary>Die Belichtung, die das Quellbild in der RAW-Stufe traegt oder die die Kette ihr
+        ''' vorgreift, in Punkten des Reglers; 0 ohne RAW-Stufe und beim Filmnegativ.</summary>
+        Private Function RawStageExposurePoints() As Single
+            If Not SourceFromRawStage OrElse Not ExposureBelongsToRawStage() Then Return 0.0F
+            Return If(ChainExposureInRawStage(), Exposure, ExposureInSource)
+        End Function
 
         ''' <summary>Wirkt die Fassung der Lichter nach den Nachbarn in diesem Rezept? Nur mit Lichtern.</summary>
         Public Function HighlightsShapeMatters() As Boolean
@@ -1516,6 +1541,21 @@ Namespace Services
         <System.Text.Json.Serialization.JsonIgnore>
         Public Property ContrastPivotInSource As Double = 0.0
 
+        ''' <summary>Der Startwert der Belichtung der Datei, aus der das Quellbild kam, in Punkten des
+        ''' Reglers (<see cref="StartExposurePoints"/>). Gelesen vom oberen Ende abgesenkter Lichter
+        ''' (<see cref="HighlightsTopEnd"/>): dort zaehlt, was der Nutzer angehoben hat, nicht was die Kamera
+        ''' verlangt. Wie <see cref="ContrastPivotInSource"/> eine Eigenschaft des Bildes: nicht
+        ''' gespeichert, nicht uebertragen.</summary>
+        <System.Text.Json.Serialization.JsonIgnore>
+        Public Property StartExposureInSource As Single = 0.0F
+
+        ''' <summary>Der Startwert der Belichtung einer RAW ohne Rezept, in Punkten des Reglers.</summary>
+        Public Shared Function StartExposurePoints(path As String, chdkVersion As Integer) As Single
+            ' In der abgeloesten Fassung 0 einer CHDK-DNG zaehlt die Belichtung von 0 aus.
+            If String.IsNullOrWhiteSpace(path) OrElse (chdkVersion = 0 AndAlso RawDecodeService.IsChdkDngFile(path)) Then Return 0.0F
+            Return CSng(RawDecodeService.BaselineExposureStops(path, chdkVersion) * ExposurePointsPerStop)
+        End Function
+
         ''' <summary>Dreht der Kontrast dieses Rezepts um den Punkt des Bildes
         ''' (<see cref="ContrastPivotVersion"/> 1)? Nur mit Kontrast, bei einem Quellbild aus der
         ''' RAW-Stufe mit bekanntem Drehpunkt und ohne Filmnegativ; sonst dreht er fest wie in
@@ -1576,8 +1616,8 @@ Namespace Services
         ''' Eine Maskenebene hat keine Belichtung in der RAW-Stufe und rechnet immer mit dem ganzen
         ''' Wert.</summary>
         Public Function ChainHighlights() As Single
-            If Highlights >= 0.0F OrElse Not SourceFromRawStage OrElse Not ExposureBelongsToRawStage() Then Return Highlights
-            Dim inRawStage = If(ChainExposureInRawStage(), Exposure, ExposureInSource)
+            If Highlights >= 0.0F Then Return Highlights
+            Dim inRawStage = RawStageExposurePoints()
             If inRawStage <= 0.0F Then Return Highlights
             Dim lowered = Math.Min(1.0, -Highlights / 100.0)
             Dim scale = 1.0 - (1.0 - HighlightsExposureScale(inRawStage / ExposurePointsPerStop)) * lowered
@@ -3071,7 +3111,7 @@ Namespace Services
             "WhiteBalanceAnchorX", "WhiteBalanceAnchorY", "WhiteBalanceCamera", "WhiteBalanceBakedGains", "WhiteBalanceModel", "WhiteBalanceMode",
             "RawHighlightRecovery", "RawSensorEdgeCrop", "RawCameraAspectCrop", "ChdkDevelopmentVersion", "HighlightColorVersion", "CameraVignettingVersion", "HdrStillVersion",
             "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "CameraProfileSourcePath", "ProfileTableOrderVersion", "ExposureInSource", "SourceFollowsRawExposure", "KneeInSource", "SourceFromRawStage", "ContrastPivotInSource",
-            "RampBlackShareInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
+            "RampBlackShareInSource", "StartExposureInSource", "ShadowSaturationInSource", "SharpnessAtOutputScale", "RawModelDenoise", "RawModelDenoiseStrength", "RawModelDenoiseMethod", "RawModelDenoiseNetwork",
             "LensDistortion", "LensTca", "LensVignetting", "LensModel",
             "LensDistortionAmount", "LensTcaAmount", "LensVignettingAmount", "LensTcaRed", "LensTcaBlue", "LensTcaAuto",
             "DefringePurple", "ForeignMasksSkipped",
@@ -4335,6 +4375,7 @@ Namespace Services
                 .KneeInSource = KneeInSource,
                 .SourceFromRawStage = SourceFromRawStage,
                 .ContrastPivotInSource = ContrastPivotInSource,
+                .StartExposureInSource = StartExposureInSource,
                 .RampBlackShareInSource = RampBlackShareInSource,
                 .ShadowSaturationInSource = ShadowSaturationInSource,
                 .SharpnessAtOutputScale = SharpnessAtOutputScale,

@@ -622,7 +622,7 @@ Namespace Services
                 "StartValueFields,ExposureOnStartValue,KelvinHasRelativeForm,SetsWhiteBalance")
             add(DisplayFieldBase,
                 "GeometryOperations,ExposureInSource,SourceFollowsRawExposure,RampBlackShareInSource," &
-                "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ContrastPivotInSource,ColorNoiseReduction,ColorNoiseModel," &
+                "ShadowSaturationInSource,KneeInSource,SourceFromRawStage,ContrastPivotInSource,StartExposureInSource,ColorNoiseReduction,ColorNoiseModel," &
                 "DefringePurple,RotationDegrees,PerspectiveHorizontal,PerspectiveVertical," &
                 "PerspectiveAspect,PerspectiveScale,PerspectiveCorner0X,PerspectiveCorner0Y,PerspectiveCorner1X," &
                 "PerspectiveCorner1Y,PerspectiveCorner2X,PerspectiveCorner2Y,PerspectiveCorner3X,PerspectiveCorner3Y," &
