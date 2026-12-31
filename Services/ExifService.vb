@@ -2412,6 +2412,7 @@ Namespace Services
         ''' xmp:Label. Leere Stichwortliste entfernt dc:subject. Legt nur bei
         ''' <paramref name="createIfMissing"/> eine neue Datei an. Gegated wird über die Einstellung im
         ''' Aufrufer (LibraryService), NICHT hier.</summary>
+        ''' <param name="rating">Nothing laesst eine vorhandene Bewertung unangetastet.</param>
         ''' <param name="pickState">Markierung beim Aussortieren als xmpDM:good (1 True, -1 False)
         ''' und xmpDM:pick (1, -1); 0 entfernt beide. Nothing laesst vorhandene Felder unangetastet,
         ''' fuer Aufrufer, die nur Stichwoerter oder Sterne nachziehen. Eine vorhandene Bewertung -1
@@ -2422,7 +2423,7 @@ Namespace Services
         ''' <paramref name="keywords"/>; alle anderen Eintraege dort bleiben.</param>
         ''' <param name="labelScope">Welches vorhandene Etikett dabei wegfallen darf, als Attribut wie als
         ''' Element (<see cref="LibraryService.XmpLabelScopeOf"/>).</param>
-        Public Shared Function WriteXmpCatalogSidecar(imagePath As String, rating As Integer, colorLabelWord As String,
+        Public Shared Function WriteXmpCatalogSidecar(imagePath As String, rating As Integer?, colorLabelWord As String,
                                                       keywords As IEnumerable(Of String), createIfMissing As Boolean,
                                                       Optional pickState As Integer? = Nothing,
                                                       Optional removedKeywords As IEnumerable(Of String) = Nothing,
@@ -2439,7 +2440,7 @@ Namespace Services
             Dim rdfNamespace As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
             Dim xmpNamespace As XNamespace = "http://ns.adobe.com/xap/1.0/"
             Dim dcNamespace As XNamespace = "http://purl.org/dc/elements/1.1/"
-            Dim safeRating = Math.Max(0, Math.Min(5, rating)).ToString(CultureInfo.InvariantCulture)
+            Dim safeRating = Math.Max(0, Math.Min(5, rating.GetValueOrDefault())).ToString(CultureInfo.InvariantCulture)
 
             Try
                 SyncLock _sidecarWriteLock
@@ -2460,7 +2461,7 @@ Namespace Services
                     ' Abgleich nicht mehr als verworfen.
                     Dim keepsReject = safeRating = "0" AndAlso XmpSidecarService.CarriesRejectRating(doc) AndAlso
                                       (Not pickState.HasValue OrElse LibraryService.NormalizePickState(pickState.Value) = -1)
-                    If Not keepsReject AndAlso (safeRating <> "0" OrElse hadRating) Then
+                    If rating.HasValue AndAlso Not keepsReject AndAlso (safeRating <> "0" OrElse hadRating) Then
                         ' Die Elementform daneben faellt weg, sonst bliebe dort der alte Wert stehen.
                         doc.Descendants(xmpNamespace + "Rating").ToList().ForEach(Sub(e) e.Remove())
                         description.SetAttributeValue(xmpNamespace + "Rating", safeRating)

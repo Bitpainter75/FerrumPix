@@ -133,7 +133,19 @@ Namespace Services
             If LibraryService.IsServerTempPath(filePath) OrElse Not library.HasReadCurrentFile(filePath) Then
                 fileWords = library.WithoutOwnAiFileWords(filePath, ReadEmbedded(filePath))
             End If
+            ImportWithoutRemoved(filePath, sidecarWords, fileWords)
+        End Sub
+
+        ''' <summary>Dasselbe fuer die Woerter einer eben gelesenen XMP-Beistelldatei allein, deren heutigen
+        ''' Stand der Katalog nicht kennt.</summary>
+        Friend Shared Sub AdoptUnreadSidecarWords(filePath As String, words As List(Of String))
+            If words Is Nothing Then Return
+            ImportWithoutRemoved(filePath, LibraryService.Instance.WithoutOwnAiTags(filePath, words), New List(Of String)())
+        End Sub
+
+        Private Shared Sub ImportWithoutRemoved(filePath As String, sidecarWords As List(Of String), fileWords As List(Of String))
             If sidecarWords.Count = 0 AndAlso fileWords.Count = 0 Then Return
+            Dim library = LibraryService.Instance
             Dim merged As List(Of String)
             SyncLock library.KeywordGate
                 ' Der Vermerk wird hier nur befragt; nach dem Schreiben raeumt PruneRemovedWords ihn auf.

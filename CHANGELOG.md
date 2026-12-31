@@ -151,6 +151,11 @@
   before FerrumPix had read its XMP sidecar file, the other details in there no longer showed up. This applies to files you
   rate, label or edit from now on.
 
+- **Setting stars, a label or a pick no longer deletes the other details.** On a picture FerrumPix had not read yet, one
+  such change could clear the rest in its sidecar file: stars removed the pick, a label reset the stars, and RAW files
+  also lost the favorite and the keywords. The same happened when you edited, rotated or titled such a RAW file. Now only
+  what you change is changed, and everything else also appears in FerrumPix.
+
 - **A label text from another program stays in the file.** If a picture or its XMP sidecar file carried a label that is
   not one of the known colors, such as a customer name, changing the stars, the pick or the keywords could delete it. Now
   it stays until you set or remove a color label yourself.

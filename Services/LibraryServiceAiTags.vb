@@ -897,9 +897,9 @@ Namespace Services
             Try
                 Dim settings = AppSettingsService.Load()
                 If Not settings.WriteAiTagsToXmp Then Return False
-                ' Bewertung und Etikett gehen mit hinein: eine fremde, juengere Aenderung vorher
-                ' uebernehmen, sonst schriebe dieser Weg sie mit dem Stand des Katalogs zu.
-                ReconcileBeforeOwnXmpWrite(filePath)
+                ' Bewertung und Etikett gehen mit hinein: was der Katalog davon noch nicht gelesen hat, kommt
+                ' vorher herein, sonst schriebe dieser Weg es mit dessen Stand zu.
+                Dim left = AdoptBeforeOwnXmpWrite(filePath)
                 Dim own = GetTags(filePath)
                 Dim present = KeywordImportService.ReadSidecarKeywords(filePath)
                 If present IsNot Nothing AndAlso present.Count > 0 Then
@@ -913,10 +913,13 @@ Namespace Services
                 End If
                 Dim aiOnly As New List(Of String)()
                 Dim tags = GetXmpSubjectKeywords(filePath, own, withAiTags:=True, aiOnlyWords:=aiOnly)
-                Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
+                Dim leavesLabel = (left And CatalogField.ColorLabel) <> 0
+                Dim labelWord = If(leavesLabel, "", XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath)))
                 Dim labelRemoved = RemovedFromSidecar(filePath, CatalogField.None) And CatalogField.ColorLabel
-                If Not ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, tags, settings.CreateXmpSidecarIfMissing,
-                                                          labelScope:=XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged:=False)) Then Return False
+                If Not ExifService.WriteXmpCatalogSidecar(filePath, If((left And CatalogField.Rating) <> 0, CType(Nothing, Integer?), GetRating(filePath)),
+                                                          labelWord, tags, settings.CreateXmpSidecarIfMissing,
+                                                          labelScope:=If(leavesLabel, XmpLabelScope.None,
+                                                                         XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged:=False))) Then Return False
                 If labelRemoved <> CatalogField.None Then NoteSidecarWritten(filePath, CatalogField.ColorLabel, labelRemoved)
                 NoteAiXmpWords(filePath, aiOnly)
                 Return True

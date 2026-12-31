@@ -737,7 +737,7 @@ Namespace Services
                     cmd.ExecuteNonQuery()
                 End Using
             End Using
-            SyncCatalogToFpxmp(filePath)
+            SyncCatalogToFpxmp(filePath, favoriteChanged:=True)
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.IsFavorite = isFavorite})
         End Sub
 
@@ -873,11 +873,8 @@ Namespace Services
             ' Katalog (Rating/Label/Stichworte) optional zusätzlich ins XMP-Sidecar - gegated über die
             ' Einstellung SyncCatalogToXmp (siehe SyncCatalogToXmpSidecar). .fpxmp bleibt primär.
             If Not catalogOnly Then
-                SyncCatalogToFpxmp(filePath, CatalogField.Rating)
-                If syncToXmp Then
-                    SyncCatalogToXmpSidecar(filePath)
-                    CatalogMarkFileWriter.Queue(filePath)
-                End If
+                SyncCatalogToFiles(filePath, syncToXmp, CatalogField.Rating)
+                If syncToXmp Then CatalogMarkFileWriter.Queue(filePath, CatalogField.Rating)
             End If
             If localChange AndAlso rating = 0 Then KeywordFileWriter.QueueRemovedMarksCheck({filePath})
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange({filePath}) With {.Rating = rating})
@@ -1008,14 +1005,9 @@ Namespace Services
 
             If Not catalogOnly Then
                 For Each path In list
-                    SyncCatalogToFpxmp(path, CatalogField.ColorLabel)
+                    SyncCatalogToFiles(path, syncToXmp, CatalogField.ColorLabel)
+                    If syncToXmp Then CatalogMarkFileWriter.Queue(path, CatalogField.ColorLabel)
                 Next
-                If syncToXmp Then
-                    For Each path In list
-                        SyncCatalogToXmpSidecar(path, changed:=CatalogField.ColorLabel)
-                        CatalogMarkFileWriter.Queue(path, CatalogField.ColorLabel)
-                    Next
-                End If
             End If
             If localChange AndAlso value.Length = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.ColorLabel = value})
@@ -1080,14 +1072,9 @@ Namespace Services
 
             If Not catalogOnly Then
                 For Each path In list
-                    SyncCatalogToFpxmp(path, CatalogField.PickState)
+                    SyncCatalogToFiles(path, syncToXmp, CatalogField.PickState)
+                    If syncToXmp Then CatalogMarkFileWriter.Queue(path, CatalogField.PickState)
                 Next
-                If syncToXmp Then
-                    For Each path In list
-                        SyncCatalogToXmpSidecar(path, changed:=CatalogField.PickState)
-                        CatalogMarkFileWriter.Queue(path, CatalogField.PickState)
-                    Next
-                End If
             End If
             If localChange AndAlso value = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.PickState = value})
@@ -1122,14 +1109,9 @@ Namespace Services
             End Using
 
             For Each path In list
-                SyncCatalogToFpxmp(path, CatalogField.Rating)
+                SyncCatalogToFiles(path, syncToXmp, CatalogField.Rating)
+                If syncToXmp Then CatalogMarkFileWriter.Queue(path, CatalogField.Rating)
             Next
-            If syncToXmp Then
-                For Each path In list
-                    SyncCatalogToXmpSidecar(path)
-                    CatalogMarkFileWriter.Queue(path)
-                Next
-            End If
             If rating = 0 Then KeywordFileWriter.QueueRemovedMarksCheck(list)
             RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.Rating = rating})
         End Sub
@@ -1702,16 +1684,20 @@ Namespace Services
         ''' <paramref name="syncToXmp"/> gilt das ohnehin.</param>
         Public Sub SetTags(filePath As String, tags As IEnumerable(Of String), Optional syncToXmp As Boolean = False,
                            Optional deliberate As Boolean = False)
-            UpdateTags(filePath, syncToXmp, syncToXmp OrElse deliberate, Function(former) tags.ToList())
+            UpdateTags(filePath, syncToXmp, syncToXmp OrElse deliberate, Function(former) tags.ToList(), wholeList:=True)
         End Sub
 
         ''' <summary>Der gemeinsame Weg jeder Aenderung: <paramref name="change"/> bekommt die Liste im
         ''' Katalog (leer ohne <paramref name="deliberate"/>) und gibt die neue zurueck.</summary>
         ''' <param name="removedTag">Ein Wort, das der Anwender entfernt, auch wenn es im Katalog noch
         ''' nicht stand.</param>
+        ''' <param name="wholeList">Die neue Liste gilt ganz: auch was die Begleitdateien daneben noch
+        ''' fuehren, faellt weg. Sonst kommen Woerter, die der Katalog dort noch nicht gelesen hat,
+        ''' dazu.</param>
         Private Function UpdateTags(filePath As String, syncToXmp As Boolean, deliberate As Boolean,
                                     change As Func(Of List(Of String), List(Of String)),
-                                    Optional removedTag As String = Nothing) As List(Of String)
+                                    Optional removedTag As String = Nothing,
+                                    Optional wholeList As Boolean = False) As List(Of String)
             Dim former As New List(Of String)()
             If Not IsCatalogWritable(filePath) Then Return change(former)
             Dim tags As List(Of String)
@@ -1732,13 +1718,12 @@ Namespace Services
             End SyncLock
 
             ' Ausserhalb der Sperre: die Begleitdateien koennen auf einer langsamen Freigabe liegen.
-            SyncCatalogToFpxmp(filePath)
-            If syncToXmp Then
-                SyncCatalogToXmpSidecar(filePath, former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList())
-                KeywordFileWriter.Queue(filePath)
-            End If
+            Dim dropped = former.Except(tags, StringComparer.OrdinalIgnoreCase).ToList()
+            If Not String.IsNullOrWhiteSpace(removedTag) Then dropped.Add(removedTag)
+            SyncCatalogToFiles(filePath, syncToXmp, If(wholeList, CatalogField.Keywords, CatalogField.None), dropped)
+            If syncToXmp Then KeywordFileWriter.Queue(filePath)
             If anyRemoved Then KeywordFileWriter.QueueRemovedCheck(filePath)
-            Return tags
+            Return If(wholeList, tags, GetTags(filePath))
         End Function
 
         Private Sub StoreTags(filePath As String, tags As IEnumerable(Of String))
@@ -1907,12 +1892,15 @@ Namespace Services
         ''' die primaere .fpxmp gespiegelt. Ein vorhandenes Entwicklungsrezept bleibt dabei erhalten;
         ''' eine vorhandene, aber nicht lesbare Datei wird nicht angefasst (siehe
         ''' RawSidecarService.TryWriteCatalog), und das wird gemeldet statt verschluckt.</summary>
-        ''' <param name="changed">Was der Anwender eben gesetzt oder geleert hat.</param>
-        Private Sub SyncCatalogToFpxmp(filePath As String, Optional changed As CatalogField = CatalogField.None)
+        ''' <param name="changed">Was der Anwender eben gesetzt oder geleert hat, wie bei
+        ''' <see cref="GetSidecarCatalogDataForWrite"/>.</param>
+        Private Sub SyncCatalogToFpxmp(filePath As String, Optional changed As CatalogField = CatalogField.None,
+                                       Optional favoriteChanged As Boolean = False,
+                                       Optional removedKeywords As IEnumerable(Of String) = Nothing)
             If String.IsNullOrWhiteSpace(filePath) OrElse Not RawSidecarService.IsReadOnlyFormat(filePath) Then Return
             Dim written = False
             Try
-                written = RawSidecarService.TryWriteCatalogFromLibrary(filePath, Me, changed)
+                written = RawSidecarService.TryWriteCatalogFromLibrary(filePath, Me, changed, favoriteChanged, removedKeywords)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToFpxmp", ex)
             End Try
@@ -1921,6 +1909,17 @@ Namespace Services
                 New IOException("Katalogaenderung nicht in die Begleitdatei geschrieben (unlesbar oder Schreibfehler): " &
                                 RawSidecarService.SidecarPathFor(filePath)))
             RaiseEvent CatalogSidecarNotWritten(Me, filePath)
+        End Sub
+
+        ''' <summary>Eine bewusste Aenderung in die Begleitdateien: die .fpxmp und, mit
+        ''' <paramref name="syncToXmp"/> und eingeschaltetem Abgleich, die XMP-Beistelldatei. Was der Katalog
+        ''' darin noch nicht gelesen hat, kommt vor dem ersten Schreiben herein (LibraryServiceUnreadMarks.vb).</summary>
+        Private Sub SyncCatalogToFiles(filePath As String, syncToXmp As Boolean, changed As CatalogField,
+                                       Optional removedKeywords As IEnumerable(Of String) = Nothing)
+            Dim writesXmp = syncToXmp AndAlso AppSettingsService.Load().SyncCatalogToXmp
+            Dim left = If(writesXmp, AdoptBeforeOwnXmpWrite(filePath, changed, removedKeywords), CatalogField.None)
+            SyncCatalogToFpxmp(filePath, changed, removedKeywords:=removedKeywords)
+            If writesXmp Then SyncCatalogToXmpSidecar(filePath, removedKeywords, changed, left)
         End Sub
 
         ''' <summary>Schreibt den aktuellen Katalog (Rating/Farb-Label/Stichworte) dieser Datei zusätzlich
@@ -1932,8 +1931,10 @@ Namespace Services
         ''' anderer Programme, sonst laese der naechste Lauf sie von dort wieder ein.</param>
         ''' <param name="changed">Etikett oder Markierung, wenn der Anwender sie eben gesetzt oder entfernt
         ''' hat.</param>
-        Private Sub SyncCatalogToXmpSidecar(filePath As String, Optional removedKeywords As IEnumerable(Of String) = Nothing,
-                                            Optional changed As CatalogField = CatalogField.None)
+        ''' <param name="left">Die Angaben, die in der Beistelldatei stehen bleiben
+        ''' (<see cref="AdoptBeforeOwnXmpWrite"/>, das vorher laeuft).</param>
+        Private Sub SyncCatalogToXmpSidecar(filePath As String, removedKeywords As IEnumerable(Of String),
+                                            changed As CatalogField, left As CatalogField)
             If String.IsNullOrWhiteSpace(filePath) Then Return
             ' Die XMP-Beistelldatei gehoert der Datei und traegt die Angaben der Standardvariante.
             ' Die einer zusaetzlichen Variante stehen allein in der .fpxmp.
@@ -1941,11 +1942,8 @@ Namespace Services
             Try
                 Dim settings = AppSettingsService.Load()
                 If Not settings.SyncCatalogToXmp Then Return
-                ' Geschrieben werden alle drei Angaben aus dem Katalog. Was ein anderes Programm
-                ' seit dem letzten Abgleich an der Datei geaendert hat und juenger ist als die eigene
-                ' Aenderung, kommt vorher herein; sonst ginge es hier verloren.
-                ReconcileBeforeOwnXmpWrite(filePath)
-                Dim labelWord = XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath))
+                Dim leaves = Function(field As CatalogField) (left And field) <> 0
+                Dim labelWord = If(leaves(CatalogField.ColorLabel), "", XmpSidecarService.LabelToXmpWord(GetColorLabel(filePath)))
                 ' dc:subject wird ganz neu aufgebaut; mit "KI-Stichwörter in XMP schreiben" gehören
                 ' die KI-Wörter dazu, sonst nähme jede Bewertung sie aus der Datei. Welche davon nur
                 ' KI-Wörter sind, kommt nach dem Schreiben in die Merkliste (NoteAiXmpWords); ohne
@@ -1953,12 +1951,14 @@ Namespace Services
                 Dim aiOnly As New List(Of String)()
                 Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
                 Dim removed = RemovedFromSidecar(filePath, changed)
-                If ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
-                                                      settings.CreateXmpSidecarIfMissing, GetPickState(filePath), removedKeywords,
-                                                      XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath),
-                                                                      labelChanged:=(changed And CatalogField.ColorLabel) <> 0)) Then
+                If ExifService.WriteXmpCatalogSidecar(filePath, If(leaves(CatalogField.Rating), CType(Nothing, Integer?), GetRating(filePath)), labelWord, keywords,
+                                                      settings.CreateXmpSidecarIfMissing,
+                                                      If(leaves(CatalogField.PickState), CType(Nothing, Integer?), GetPickState(filePath)), removedKeywords,
+                                                      If(leaves(CatalogField.ColorLabel), XmpLabelScope.None,
+                                                         XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath),
+                                                                         labelChanged:=(changed And CatalogField.ColorLabel) <> 0))) Then
                     NoteAiXmpWords(filePath, aiOnly)
-                    NoteSidecarWritten(filePath, CatalogField.All, removed)
+                    NoteSidecarWritten(filePath, CatalogField.All And Not left, removed)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)

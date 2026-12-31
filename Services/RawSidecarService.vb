@@ -904,7 +904,7 @@ Namespace Services
             If variantId.Length > 0 Then
                 written = WriteVariantRecipe(file, variantId, adjustments, edited, guard:=captured) = ModifyRecipeResult.Written
             Else
-                Dim catalog = LibraryService.Instance.GetSidecarCatalogData(rawPath)
+                Dim catalog = LibraryService.Instance.GetSidecarCatalogDataForWrite(rawPath)
                 ' Was ein anderer seit dem Lesen am Katalog geaendert hat, gilt Feld fuer Feld vor
                 ' dem Stand der eigenen Datenbank, der davon nichts weiss.
                 If diskChanged Then catalog = MergeCatalog(opened.Catalog, captured.Catalog, catalog)
@@ -1325,13 +1325,17 @@ Namespace Services
         ''' wartender Schreiber keinen aelteren Katalogstand nach einem neueren zurueckschreibt.</summary>
         ''' <param name="changed">Was der Anwender eben gesetzt oder geleert hat: es kommt in jedem Fall
         ''' in die Datei, auch leer.</param>
+        ''' <param name="favoriteChanged">Dasselbe fuer den Favoriten.</param>
+        ''' <param name="removedKeywords">Eben entfernte Stichwoerter.</param>
         Friend Shared Function TryWriteCatalogFromLibrary(rawPath As String, library As LibraryService,
-                                                          Optional changed As CatalogField = CatalogField.None) As Boolean
+                                                          Optional changed As CatalogField = CatalogField.None,
+                                                          Optional favoriteChanged As Boolean = False,
+                                                          Optional removedKeywords As IEnumerable(Of String) = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(rawPath) OrElse Not IsReadOnlyFormat(rawPath) OrElse library Is Nothing Then Return False
             SyncLock _writeLock
                 Using crossLock = LockAcrossProcesses(rawPath)
                     If crossLock Is Nothing Then Return False
-                    Dim catalog = library.GetSidecarCatalogData(rawPath)
+                    Dim catalog = library.GetSidecarCatalogDataForWrite(rawPath, changed, favoriteChanged, removedKeywords)
                     If (changed And CatalogField.Rating) <> 0 Then catalog.Rating = catalog.Rating.GetValueOrDefault()
                     If (changed And CatalogField.ColorLabel) <> 0 Then catalog.ColorLabel = If(catalog.ColorLabel, "")
                     If (changed And CatalogField.PickState) <> 0 Then catalog.PickState = catalog.PickState.GetValueOrDefault()
@@ -1467,7 +1471,7 @@ Namespace Services
                                 If variantResult = ModifyRecipeResult.Unreadable Then Return variantResult
                                 written = variantResult = ModifyRecipeResult.Written
                             Else
-                                Dim catalog = LibraryService.Instance.GetSidecarCatalogData(rawPath)
+                                Dim catalog = LibraryService.Instance.GetSidecarCatalogDataForWrite(rawPath)
                                 written = TryWriteCore(rawPath, adjustments, catalog, developedThumbnail, edited,
                                                        requireAbsent:=state = SidecarReadResult.Missing, guard:=captured)
                             End If
@@ -3950,7 +3954,7 @@ Namespace Services
                                 merged.SetCleared(pair.Key, True)
                             End If
                         Next
-                        Dim catalog = LibraryService.Instance.GetSidecarCatalogData(rawPath)
+                        Dim catalog = LibraryService.Instance.GetSidecarCatalogDataForWrite(rawPath)
                         ' Ein leerer Block muss ausdruecklich als leer hinein, sonst behielte TryWriteCore
                         ' den alten aus der Datei.
                         Return TryWriteCore(rawPath, adjustments, catalog, Nothing, Nothing,
@@ -4114,7 +4118,7 @@ Namespace Services
                         Dim state = ReadStoredRecipe(rawPath, adjustments)
                         If state = SidecarReadResult.Unreadable Then Return False
                         If state = SidecarReadResult.Missing Then adjustments = New ImageAdjustments()
-                        Dim catalog = LibraryService.Instance.GetSidecarCatalogData(rawPath)
+                        Dim catalog = LibraryService.Instance.GetSidecarCatalogDataForWrite(rawPath)
                         If Not TryWriteCore(rawPath, adjustments, catalog, Nothing, Nothing,
                                             requireAbsent:=state = SidecarReadResult.Missing,
                                             imported:=incoming) Then Return False

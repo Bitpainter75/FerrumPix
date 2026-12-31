@@ -34,8 +34,7 @@ Namespace Services
         Private Shared ReadOnly _queue As New PendingFileQueue("Catalog.MarkFileWriter", AddressOf Write) With {
             .IsKnown = Function(path) LibraryService.Instance.HasCatalogRow(path)}
 
-        ''' <summary>Was der Anwender an einer wartenden Datei selbst gesetzt oder entfernt hat (Etikett,
-        ''' Markierung). Je Aenderung ein eigenes Objekt.</summary>
+        ''' <summary>Was der Anwender an einer wartenden Datei selbst gesetzt oder entfernt hat. Je Aenderung ein eigenes Objekt.</summary>
         Private NotInheritable Class MarkChange
             Public ReadOnly Fields As CatalogField
             Public Sub New(fields As CatalogField)
@@ -43,8 +42,8 @@ Namespace Services
             End Sub
         End Class
 
-        ''' <summary>Die wartenden Dateien mit einer eigenen Aenderung an Etikett oder Markierung. Nur dort
-        ''' ersetzt das Schreiben auch einen Text ohne bekannte Farbe; am Katalog ist das nicht zu sehen,
+        ''' <summary>Die wartenden Dateien mit einer eigenen Aenderung. Nur dort ersetzt das Schreiben einen
+        ''' ungelesenen Wert der Datei und einen Text ohne bekannte Farbe; am Katalog ist das nicht zu sehen,
         ''' wenn er schon vorher keine Angabe fuehrte.</summary>
         Private Shared ReadOnly _changed As New Dictionary(Of String, MarkChange)(StringComparer.Ordinal)
 
@@ -53,8 +52,7 @@ Namespace Services
 
         ''' <summary>Reiht eine Datei ein, wenn die Einstellung an ist und das Format die Angaben
         ''' aufnehmen kann. Serverbilder fallen weg.</summary>
-        ''' <param name="changed">Etikett oder Markierung, wenn der Anwender sie eben gesetzt oder entfernt
-        ''' hat.</param>
+        ''' <param name="changed">Was der Anwender eben gesetzt oder entfernt hat.</param>
         Public Shared Sub Queue(filePath As String, Optional changed As CatalogField = CatalogField.None)
             If String.IsNullOrWhiteSpace(filePath) Then Return
             If Not AppSettingsService.Load().WriteMarksToFile Then Return
@@ -76,7 +74,8 @@ Namespace Services
                 _changed.TryGetValue(path, change)
             End SyncLock
             Dim changed = If(change Is Nothing, CatalogField.None, change.Fields)
-            Dim result = CatalogMetadataService.WriteToFile(path, CatalogMetadataService.ReadCatalog(path), Fields,
+            Dim left = LibraryService.Instance.AdoptBeforeOwnFileWrite(path, changed)
+            Dim result = CatalogMetadataService.WriteToFile(path, CatalogMetadataService.ReadCatalog(path), Fields And Not left,
                 Function(target) LibraryService.Instance.XmpLabelScopeOf(path, target, labelChanged:=(changed And CatalogField.ColorLabel) <> 0), changed)
             If Not result.Success Then
                 DiagnosticLogService.LogAlways("Catalog.MarkFileWriter", "rating, label and pick not written into the file: " & path)

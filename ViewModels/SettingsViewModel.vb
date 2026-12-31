@@ -5262,7 +5262,8 @@ Namespace ViewModels
                             Continue For
                         End If
                         Dim createIfMissing = AppSettingsService.Load().CreateXmpSidecarIfMissing
-                        If Not ExifService.WriteXmpCatalogSidecar(localPath, LibraryService.Instance.GetRating(pseudoPath), XmpSidecarService.LabelToXmpWord(LibraryService.Instance.GetColorLabel(pseudoPath)), keywords, createIfMissing:=createIfMissing,
+                        ' Ohne eigene Bewertung bleibt die der Beistelldatei stehen.
+                        If Not ExifService.WriteXmpCatalogSidecar(localPath, LibraryService.Instance.GetSidecarCatalogData(pseudoPath).Rating, XmpSidecarService.LabelToXmpWord(LibraryService.Instance.GetColorLabel(pseudoPath)), keywords, createIfMissing:=createIfMissing,
                                                                   labelScope:=LibraryService.Instance.XmpLabelScopeOf(pseudoPath, Nothing, labelChanged:=False)) Then Continue For
                         Dim xmpPath = XmpSidecarService.FindSidecar(localPath)
                         If String.IsNullOrWhiteSpace(xmpPath) Then Continue For

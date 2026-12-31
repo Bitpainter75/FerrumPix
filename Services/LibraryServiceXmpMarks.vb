@@ -14,6 +14,8 @@ Namespace Services
         ''' <summary>Das Etikett als Farbwert; Nothing heisst "nicht angefasst".</summary>
         Public Property ColorLabel As String
         Public Property PickState As Integer?
+        ''' <summary>Diese Beistelldatei war dem Abgleich noch nicht bekannt.</summary>
+        Public Property FirstSight As Boolean
 
         Public ReadOnly Property Any As Boolean
             Get
@@ -230,6 +232,7 @@ Namespace Services
                                           writeOwnSidecar As Boolean,
                                           ownSidecarCatalog As RawSidecarService.RawSidecarCatalogData) As XmpMarksTaken
             Dim taken As New XmpMarksTaken()
+            Dim followed = CatalogField.None
             If String.IsNullOrWhiteSpace(filePath) OrElse String.IsNullOrWhiteSpace(sidecarPath) Then Return taken
             If Not IsCatalogWritable(filePath) OrElse VariantKey.IsVariant(filePath) Then Return taken
             Try
@@ -241,6 +244,7 @@ Namespace Services
                     If row Is Nothing Then
                         ' Zum ersten Mal gesehen: nur vermerken, der Aufrufer fuellt wie bisher Leeres.
                         WriteXmpMarkSync(conn, sidecarKey, current)
+                        taken.FirstSight = True
                         Return taken
                     End If
 
@@ -312,6 +316,13 @@ Namespace Services
                         taken.PickState = 0
                     End If
 
+                    ' Diese Angaben traegt der Katalog jetzt so wie die Beistelldatei; die .fpxmp hat noch den
+                    ' Wert davor und darf ihn unten nicht zurueckgeben.
+                    If taken.Rating.HasValue OrElse (ratingChanged AndAlso current.Rating.Value = catalogRating) Then followed = followed Or CatalogField.Rating
+                    If taken.ColorLabel IsNot Nothing OrElse
+                       (labelChanged AndAlso String.Equals(current.ColorLabel, catalogLabel, StringComparison.OrdinalIgnoreCase)) Then followed = followed Or CatalogField.ColorLabel
+                    If taken.PickState.HasValue OrElse (pickChanged AndAlso current.PickState.Value = catalogPick) Then followed = followed Or CatalogField.PickState
+
                     If taken.Any Then
                         ' Pruefen und Schreiben in EINER Anweisung: vergibt der Nutzer genau jetzt
                         ' selbst einen Wert, aendert sich dessen Zeit, und nichts wird geschrieben. Der
@@ -352,7 +363,7 @@ Namespace Services
                 ' Die .fpxmp auch dann nachziehen, wenn nichts mehr zu uebernehmen war: ein frueherer
                 ' Abgleich ohne Schreibrecht kann den Wert schon in den Katalog gelegt haben, und
                 ' der Vermerk oben gilt jetzt als abgeglichen.
-                If writeOwnSidecar Then SyncCatalogToFpxmp(filePath)
+                If writeOwnSidecar Then SyncCatalogToFpxmp(filePath, followed)
                 If taken.Any Then
                     DiagnosticLogService.LogAlways("Library.XmpMarks",
                         "Aenderung aus der Beistelldatei uebernommen: " & Path.GetFileName(sidecarPath))
@@ -514,20 +525,6 @@ Namespace Services
             End Try
             Return fpxmpCatalog
         End Function
-
-        ''' <summary>Vor einem eigenen Schreiben, das Bewertung und Etikett aus dem Katalog in die
-        ''' Beistelldatei legt: eine juengere fremde Aenderung zuerst hereinholen.</summary>
-        Private Sub ReconcileBeforeOwnXmpWrite(filePath As String)
-            If String.IsNullOrWhiteSpace(filePath) OrElse VariantKey.IsVariant(filePath) Then Return
-            Try
-                Dim sidecarPath = XmpSidecarService.FindSidecar(filePath)
-                If String.IsNullOrEmpty(sidecarPath) Then Return
-                ReconcileXmpMarks(filePath, sidecarPath, XmpSidecarService.ReadSidecar(sidecarPath),
-                                  writeOwnSidecar:=True, ownSidecarCatalog:=Nothing)
-            Catch ex As Exception
-                DiagnosticLogService.LogException("Library.ReconcileBeforeOwnXmpWrite", ex)
-            End Try
-        End Sub
 
         ''' <summary>FerrumPix hat <paramref name="sidecarPath"/> gerade geschrieben
         ''' (ExifService.WriteXmpSidecarAtomic). Stand im gelesenen Inhalt
