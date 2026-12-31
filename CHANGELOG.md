@@ -253,3 +253,6 @@
 
 - **Downloading server pictures into a folder never leaves half a file behind.** Dragging or pasting pictures from Immich or
   Nextcloud into a folder now shows each file only once it is complete, even if FerrumPix is closed in between.
+
+- **Uploading to an Immich album adds each picture right away.** Before, the album was filled only after the last upload, so
+  closing FerrumPix in between left the pictures on the server but not in the album.

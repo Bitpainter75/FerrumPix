@@ -5449,12 +5449,9 @@ Namespace ViewModels
                 For Each p In paths
                     done += 1
                     StatusText = String.Format(LocalizationService.T("Lade nach Immich hoch… ({0}/{1})"), done, paths.Count)
-                    Dim id = Await ImmichService.UploadAssetAsync(p)
+                    Dim id = Await UploadIntoAlbumAsync(p, albumId)
                     If Not String.IsNullOrEmpty(id) Then uploaded.Add(id)
                 Next
-                If Not String.IsNullOrEmpty(albumId) AndAlso uploaded.Count > 0 Then
-                    Await ImmichService.AddAssetsToAlbumAsync(albumId, uploaded)
-                End If
                 StatusText = String.Format(LocalizationService.T("{0} von {1} nach Immich hochgeladen"), uploaded.Count, paths.Count)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Immich.UploadFlow", ex)
@@ -5477,6 +5474,19 @@ Namespace ViewModels
                 End If
             End If
         End Sub
+
+        ''' <summary>Lädt eine Datei hoch und ordnet sie gleich danach dem Album zu, wenn eines angegeben
+        ''' ist. Beides in einem Zug und nicht am Ende für alle: endet FerrumPix dazwischen, fehlt sonst
+        ''' jedes schon hochgeladene Bild im Album. Scheitert die Zuordnung, steht das im Protokoll, und
+        ''' das Bild zählt als hochgeladen. Das Beenden wartet auf eine begonnene Zuordnung.</summary>
+        Private Shared Async Function UploadIntoAlbumAsync(filePath As String, albumId As String) As Task(Of String)
+            Dim id = Await ImmichService.UploadAssetAsync(filePath).ConfigureAwait(False)
+            If String.IsNullOrEmpty(id) OrElse String.IsNullOrEmpty(albumId) Then Return id
+            Using GpuShutdownService.TryEnter()
+                Await ImmichService.AddAssetsToAlbumAsync(albumId, {id}).ConfigureAwait(False)
+            End Using
+            Return id
+        End Function
 
         ''' <summary>Lädt die Albenliste im Hintergrund und hängt sie (unter „Alle Fotos") in den
         ''' Immich-Bereich. Ein nicht erreichbarer Server hinterlässt einfach nur „Alle Fotos".</summary>
