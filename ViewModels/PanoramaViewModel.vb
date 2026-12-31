@@ -422,8 +422,8 @@ Namespace ViewModels
         Private Async Function ConfirmReplaceAsync() As Task(Of Boolean)
             Dim shown = _result
             If _mainVm Is Nothing OrElse Not HasUnsavedResult OrElse shown.IsReplaceConfirmed Then Return True
-            Dim confirmed = Await _mainVm.ShowConfirmAsync(Title, LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
-                                                           "Verwerfen", "Abbrechen")
+            Dim confirmed = Await _mainVm.ShowDeleteConfirmAsync(Title, LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
+                                                                 True, "Verwerfen", "Abbrechen")
             shown.IsReplaceConfirmed = confirmed
             ' Das Bedienelement nimmt den alten Wert erst an, wenn es mit seiner eigenen Aenderung fertig ist.
             If Not confirmed Then Await Task.Yield()
@@ -1613,8 +1613,8 @@ Namespace ViewModels
                                                       "Abbrechen und verlassen", "Weiterrechnen")
             End If
             If HasUnsavedResult Then
-                Return Await _mainVm.ShowConfirmAsync(Title, LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
-                                                      "Verwerfen", "Abbrechen")
+                Return Await _mainVm.ShowDeleteConfirmAsync(Title, LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
+                                                            True, "Verwerfen", "Abbrechen")
             End If
             Return True
         End Function

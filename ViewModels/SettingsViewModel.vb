@@ -7369,11 +7369,11 @@ Namespace ViewModels
                         detail = LocalizationService.T("Benannt hast du bisher niemanden. Ein neuer Suchlauf findet die Gesichter wieder, dauert aber so lange wie beim ersten Mal.")
                     End If
 
-                    Dim goAhead = Await _mainVm.ShowConfirmAsync(
+                    Dim goAhead = Await _mainVm.ShowDeleteConfirmAsync(
                         LocalizationService.T("Gefundene Gesichter entfernen?"),
                         LocalizationService.T("Die Personenerkennung ist jetzt aus. Sollen die gefundenen Gesichter und Personen aus der Bibliothek entfernt werden?") &
                             vbLf & vbLf & detail,
-                        "Entfernen", "Behalten")
+                        True, "Entfernen", "Behalten")
                     If Not goAhead Then Return
                 End If
 

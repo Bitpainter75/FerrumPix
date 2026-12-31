@@ -232,3 +232,6 @@
 - **A logo with its own color profile keeps its colors as a watermark.** A logo saved in Adobe RGB, Display P3 or another
   color space came out too pale or shifted, on screen and in the exported file. The same goes for picture layers in
   older projects that still point to such a file.
+
+- **ENTER no longer throws away an unsaved result by accident.** Discarding an unsaved HDR, focus stack or panorama, and
+  removing faces or groups of people, now needs the button itself: ENTER only confirms after you have selected it.

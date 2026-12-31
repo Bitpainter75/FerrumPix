@@ -6412,11 +6412,11 @@ Namespace ViewModels
             End If
             If _hasUnsavedResult OrElse HasUnsavedCheckpoint Then
                 ' Ist das gezeigte gespeichert, geht es um ein anderes der Liste; sonst wunderte die Frage.
-                Return Await _mainVm.ShowConfirmAsync(Title,
-                                                      If(_hasUnsavedResult,
-                                                         LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
-                                                         LocalizationService.T("Unter den Zwischenständen ist noch ein volles Ergebnis nicht gespeichert. Verwerfen?")),
-                                                      "Verwerfen", "Abbrechen")
+                Return Await _mainVm.ShowDeleteConfirmAsync(Title,
+                                                            If(_hasUnsavedResult,
+                                                               LocalizationService.T("Das Ergebnis ist noch nicht gespeichert. Verwerfen?"),
+                                                               LocalizationService.T("Unter den Zwischenständen ist noch ein volles Ergebnis nicht gespeichert. Verwerfen?")),
+                                                            True, "Verwerfen", "Abbrechen")
             End If
             Return abandonsRun OrElse Await ConfirmDiscardMaskEditsAsync()
         End Function

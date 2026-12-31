@@ -759,7 +759,7 @@ Namespace ViewModels
                 If info.Named > 0 Then
                     message &= " " & String.Format(LocalizationService.T("{0} davon tragen einen Namen; die Namen gehen verloren."), info.Named)
                 End If
-                Dim ok = Await _mainVm.ShowConfirmAsync(LocalizationService.T("Markierte Gruppen entfernen?"), message, "Entfernen")
+                Dim ok = Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Markierte Gruppen entfernen?"), message, True, "Entfernen")
                 If Not ok Then Return
             End If
             RemoveSelectedGroups()

@@ -4147,8 +4147,8 @@ Namespace ViewModels
         Private _dialogConfirmNeedsFocus As Boolean
 
         ''' <summary>RETURN gehört in diesem Dialog nur dem Knopf, der den Fokus hat, und bestätigt sonst
-        ''' nicht. Für die Rückfragen vor einem endgültigen Löschen: ein noch gehaltenes oder zweites
-        ''' RETURN löschte sonst ungelesen.</summary>
+        ''' nicht. Für die Rückfragen vor allem ohne Rückweg (<see cref="ShowDeleteConfirmAsync"/>): ein
+        ''' noch gehaltenes oder zweites RETURN löschte sonst ungelesen.</summary>
         Public ReadOnly Property DialogConfirmNeedsFocus As Boolean
             Get
                 Return _dialogConfirmNeedsFocus
@@ -6221,9 +6221,10 @@ Namespace ViewModels
             Return result IsNot Nothing
         End Function
 
-        ''' <summary>Die Rückfrage vor einem Löschen. Ist es endgültig, bestätigt RETURN nur auf dem
-        ''' angewählten Knopf (siehe <see cref="DialogConfirmNeedsFocus"/>); geht es in einen Papierkorb,
-        ''' verhält sie sich wie <see cref="ShowConfirmAsync"/>.</summary>
+        ''' <summary>Die Rückfrage vor einem Löschen und vor anderem ohne Rückweg (ein ungespeichertes
+        ''' Ergebnis verwerfen, Gesichter und Personen entfernen). Ist es endgültig, bestätigt RETURN nur
+        ''' auf dem angewählten Knopf (siehe <see cref="DialogConfirmNeedsFocus"/>); geht es in einen
+        ''' Papierkorb, verhält sie sich wie <see cref="ShowConfirmAsync"/>.</summary>
         Public Async Function ShowDeleteConfirmAsync(titleText As String, messageText As String, permanent As Boolean, Optional confirmText As String = "OK", Optional cancelText As String = "Abbrechen") As Task(Of Boolean) Implements IViewerHost.ShowDeleteConfirmAsync
             Dim answer = ShowConfirmAsync(titleText, messageText, confirmText, cancelText)
             ' Der Dialog steht schon, Tasten kommen aber erst nach diesem Schritt des Bedienfadens an.
