@@ -404,7 +404,7 @@ Namespace ViewModels
                 "Vibrance", "Saturation", "SaturationVersion",
                 "Clarity", "Sharpness", "SharpenRadius", "SharpenDetail", "SharpenMasking", "SharpenMethod", "SharpenDeconvolutionModel",
                 "NoiseReduction", "NoiseReductionDetail", "Blur", "ColorNoiseReduction", "ColorNoiseModel", "FarbrauschGrob",
-                "ColorNoiseCoarseScale", "NoiseReductionMethod", "Haze", "HazeModel", "AddNoise", "Structure", "Glow",
+                "ColorNoiseCoarseScale", "NoiseReductionMethod", "Haze", "HazeModel", "AddNoise", "Structure", "StructureVersion", "Glow",
                 "Vignette", "VignetteTransition", "VignetteRoundness", "VignetteFeather", "VignetteCenterX",
                 "VignetteCenterY", "VignetteStyle",
                 "Grain", "GrainSize", "GrainFrequency", "GrainColor", "GrainModel", "ColorNoiseAdd", "DustScratches",
@@ -421,7 +421,7 @@ Namespace ViewModels
         Private Shared Function BuildLookPropertyNames() As String()
             Dim names As New List(Of String) From {
                 "Exposure", "ExposureShapeVersion", "Brightness", "Contrast", "ContrastPivotVersion", "Highlights", "ToneRuleVersion", "HighlightsShapeVersion", "HighlightsChromaVersion", "ShadowsLevel", "ShadowsGainVersion", "Midtones", "MidtonesVersion", "Whites", "WhitesShapeVersion", "Blacks", "BlacksShapeVersion", "ToneRestoreVersion",
-                "Clarity", "Structure", "Haze", "HazeModel", "Vibrance", "Saturation", "SaturationVersion",
+                "Clarity", "Structure", "StructureVersion", "Haze", "HazeModel", "Vibrance", "Saturation", "SaturationVersion",
                 "Sharpness", "SharpenRadius", "SharpenDetail", "SharpenMasking",
                 "NoiseReduction", "NoiseReductionDetail", "Blur", "ColorNoiseReduction", "ColorNoiseModel", "ColorNoiseAdd",
                 "Grain", "GrainSize", "GrainFrequency", "GrainColor", "GrainModel",

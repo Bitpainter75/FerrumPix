@@ -64,6 +64,10 @@
   when you raise *Saturation*: a yellow wall stays yellow, and a blue sky stays deep. Lowering it is more even, too. This
   also applies to masks. Edits you already saved stay as they are, and JPEG and other finished pictures work as before.
 
+- **The *Structure* slider works on surfaces instead of grain.** Raising it brings out stone, bark and foliage and lifts
+  the noise far less. Lowering it softens them without blurring the finest lines. The picture fitted to the window
+  now shows the effect as strong as the export does. Edits you already saved stay as they are.
+
 ### Fixes
 
 - **HDR pictures in HEIC, AVIF and JPEG XL no longer look flat and grey.** Files with an HDR curve (PQ or HLG) now show

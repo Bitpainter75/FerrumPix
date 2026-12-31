@@ -626,8 +626,12 @@ Namespace Services
         '''
         ''' SaturationVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern, und
         ''' die Saettigung einer RAW rechnete danach wieder hinter der Tonkurve. Gespeichert wird es nur
-        ''' mit Saettigung ungleich 0.</summary>
-        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "HighlightsChromaVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "CameraVignettingVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "TransparentEdgeModel", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains", "HdrStillVersion", "ProfileTableOrderVersion", "SaturationVersion"}
+        ''' mit Saettigung ungleich 0.
+        '''
+        ''' StructureVersion: ebenso. Eine aeltere Fassung verloere das Feld beim naechsten Stern, und die
+        ''' Struktur wirkte danach mit dem kleinen Radius der Fassung 0. Gespeichert wird es nur mit
+        ''' Struktur.</summary>
+        Friend Shared ReadOnly RecipeFieldsSinceFloor As String() = {"HazeModel", "GrainModel", "ToneRuleVersion", "ChdkDevelopmentVersion", "LensTcaAuto", "SharpenNoiseThreshold", "SharpenDeconvolutionModel", "ColorNoiseModel", "ContrastPivotVersion", "HighlightsShapeVersion", "HighlightsChromaVersion", "ShadowsGainVersion", "WhitesShapeVersion", "BlacksShapeVersion", "ExposureShapeVersion", "HighlightColorVersion", "CameraVignettingVersion", "ToneRestoreVersion", "SharpenNoiseThresholdModel", "Midtones", "MidtonesVersion", "MixerVersion", "TransparentEdgeModel", "CameraProfile", "CameraProfileName", "CameraProfileDigest", "CameraProfileToneCurve", "CameraProfileXmpDigest", "ForeignMasksSkipped", "RawModelDenoiseMethod", "RawModelDenoiseNetwork", "WhiteBalanceBakedGains", "HdrStillVersion", "ProfileTableOrderVersion", "SaturationVersion", "StructureVersion"}
         Private Shared ReadOnly Ns As XNamespace = "https://github.com/Bitpainter75/FerrumPix/ns/recipe/1.0"
         Private Shared ReadOnly _writeLock As New Object()
 

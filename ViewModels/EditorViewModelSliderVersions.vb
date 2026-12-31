@@ -25,6 +25,7 @@ Namespace ViewModels
             Public ToneRestore As Integer
             Public Mixer As Integer
             Public TransparentEdge As Integer
+            Public [Structure] As Integer
 
             ''' <summary>Der Satz, den eine neue Bearbeitung bekommt.</summary>
             Public Shared Function Current() As SliderVersions
@@ -41,7 +42,8 @@ Namespace ViewModels
                     .ExposureShape = ImageAdjustments.CurrentExposureShapeVersion,
                     .ToneRestore = ImageAdjustments.CurrentToneRestoreVersion,
                     .Mixer = ImageAdjustments.CurrentMixerVersion,
-                    .TransparentEdge = ImageAdjustments.CurrentTransparentEdgeModel}
+                    .TransparentEdge = ImageAdjustments.CurrentTransparentEdgeModel,
+                    .[Structure] = ImageAdjustments.CurrentStructureVersion}
             End Function
 
             ''' <summary>Uebernimmt aus einem Rezept jede Fassung, die darin oder in seinen Maskenebenen
@@ -60,6 +62,7 @@ Namespace ViewModels
                 ToneRestore = If(ImageAdjustments.ToneRestoreVersionOfImage(recipe), ToneRestore)
                 Mixer = If(ImageAdjustments.MixerVersionOfImage(recipe), Mixer)
                 TransparentEdge = If(ImageAdjustments.TransparentEdgeModelOfImage(recipe), TransparentEdge)
+                [Structure] = If(ImageAdjustments.StructureVersionOfImage(recipe), [Structure])
             End Sub
 
             ''' <summary>Dasselbe aus den Reglern eines Objekts. <paramref name="recipe"/> ist das ganze
@@ -92,7 +95,8 @@ Namespace ViewModels
                     .ExposureShape = _exposureShapeVersion,
                     .ToneRestore = _toneRestoreVersion,
                     .Mixer = _mixerVersion,
-                    .TransparentEdge = _transparentEdgeModel}
+                    .TransparentEdge = _transparentEdgeModel,
+                    .[Structure] = _structureVersion}
             End Get
             Set(value As SliderVersions)
                 _toneRuleVersion = value.ToneRule
@@ -108,6 +112,7 @@ Namespace ViewModels
                 _toneRestoreVersion = value.ToneRestore
                 _mixerVersion = value.Mixer
                 _transparentEdgeModel = value.TransparentEdge
+                _structureVersion = value.[Structure]
             End Set
         End Property
 

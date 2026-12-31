@@ -3144,6 +3144,7 @@ Namespace Services
         '''
         ''' <paramref name="sceneShortEdge"/>: kurze Kante des Bildes im Massstab von
         ''' <paramref name="pixelWidth"/>, fuer die Korngroesse der eigenen Anpassungen (ObjectFrame).
+        ''' <paramref name="sceneScale"/>: siehe <see cref="ObjectSceneScale"/>.
         '''
         ''' Diese Huelle ist der Messpunkt um ein einzelnes Objekt, wie es der Kompositor des Editors
         ''' zeichnet; gerechnet wird in <see cref="RenderAnnotationOverlaySkCore"/>.</summary>
@@ -3151,15 +3152,17 @@ Namespace Services
                                                          Optional maxRenderDimension As Single = MaxOverlayRenderDim,
                                                          Optional measureClip As SKPoint() = Nothing,
                                                          Optional applyOwnWarp As Boolean = False,
-                                                         Optional sceneShortEdge As Integer = 0) As AnnotationOverlaySkRender
+                                                         Optional sceneShortEdge As Integer = 0,
+                                                         Optional sceneScale As Double = 1.0) As AnnotationOverlaySkRender
             Return PerformanceTraceService.Measure("Objekte: einzelnes Objekt zeichnen",
                 Function() RenderAnnotationOverlaySkCore(annotation, pixelWidth, pixelHeight, maxRenderDimension, measureClip, applyOwnWarp,
-                                                         sceneShortEdge))
+                                                         sceneShortEdge, sceneScale))
         End Function
 
         Private Shared Function RenderAnnotationOverlaySkCore(annotation As ImageAnnotation, pixelWidth As Integer, pixelHeight As Integer,
                                                               maxRenderDimension As Single, measureClip As SKPoint(),
-                                                              applyOwnWarp As Boolean, sceneShortEdge As Integer) As AnnotationOverlaySkRender
+                                                              applyOwnWarp As Boolean, sceneShortEdge As Integer,
+                                                              sceneScale As Double) As AnnotationOverlaySkRender
             If annotation Is Nothing Then Return Nothing
             Dim layout = ComputeOverlayLayout(annotation, pixelWidth, pixelHeight, maxRenderDimension)
             Dim renderAnnotation = layout.RenderAnnotation
@@ -3252,7 +3255,7 @@ Namespace Services
                 ' Bezug der oertlichen Lichter und Tiefen ist das Objektrechteck, wie im Bildrender
                 ' (DrawAnnotationViaLayer), nicht dieses Bitmap samt Effektrand.
                 Dim processed = ProcessObjectLayer(bitmap, objectAdj, SKRect.Create(objectX, objectY, objW, objH),
-                                                   sceneShortEdge * CDbl(renderScale), measureMask)
+                                                   sceneShortEdge * CDbl(renderScale), measureMask, Math.Min(1.0, sceneScale * renderScale))
                 If Not Object.ReferenceEquals(processed, bitmap) Then bitmap.Dispose()
                 bitmap = processed
             End If
@@ -4175,7 +4178,8 @@ Namespace Services
                 ' den Masken.
                 _layerSourceKeyAfterDetail = If(selectionBaseline Is Nothing AndAlso useColorNoiseCache, _layerSourceKey, Nothing)
                 Try
-                    processed = ApplyDetailAdjustmentStagesCore(processed, adj, owned, DisplayOutputScale(source, adj))
+                    processed = ApplyDetailAdjustmentStagesCore(processed, adj, owned, DisplayOutputScale(source, adj),
+                                                                If(_objectSourceScale, StructureScaleFor(source.Width, source.Height, adj)))
                     ' Die Detailstufen enden mit dem Zuruecklesen; ein ausstehendes Bild bleibt hier nie.
                     processed = MaterializeGpuPending(processed, owned)
                 Finally
@@ -4258,16 +4262,25 @@ Namespace Services
             Return TakeOwnership(ApplyPixelAdjustmentStagesCore(source, adj, owned, toneReference), owned)
         End Function
 
+        ''' <summary>Dieselbe Kette auf einer verkleinerten Quelle.</summary>
+        ''' <param name="sourceScale">Siehe <see cref="StructureScaleFor"/>; 1 ist die volle Groesse.</param>
+        Private Shared Function ApplyPixelAdjustmentStagesAtScale(source As SKBitmap, adj As ImageAdjustments,
+                                                                  sourceScale As Double) As SKBitmap
+            Dim owned = False
+            Return TakeOwnership(ApplyPixelAdjustmentStagesCore(source, adj, owned, sourceScale:=sourceScale), owned)
+        End Function
+
         ''' <summary>Der Kern der Pixelkette. <paramref name="owned"/> wandert durch: beim Eintritt
         ''' sagt es, ob <paramref name="source"/> uns gehört, beim Austritt, ob das Ergebnis uns
         ''' gehört. Nur so kann die Kette ohne Eingangskopie beginnen - siehe
         ''' <see cref="ReplaceBitmapOwned"/>.</summary>
         Private Shared Function ApplyPixelAdjustmentStagesCore(source As SKBitmap, adj As ImageAdjustments,
                                                                ByRef owned As Boolean,
-                                                               Optional toneReference As ToneReference = Nothing) As SKBitmap
+                                                               Optional toneReference As ToneReference = Nothing,
+                                                               Optional sourceScale As Double = 1.0) As SKBitmap
             Try
                 Dim toned = ApplyToneAdjustmentStagesCore(source, adj, owned, toneReference)
-                Return ApplyDetailAdjustmentStagesCore(toned, adj, owned)
+                Return ApplyDetailAdjustmentStagesCore(toned, adj, owned, sourceScale:=sourceScale)
             Finally
                 ClearSharpenNoiseBeforeChain()
             End Try
@@ -4490,9 +4503,11 @@ Namespace Services
         ''' <summary>Die raeumlichen Detail- und Effektstufen. Ihr Ergebnis ist die Grundlage
         ''' des Detail-Caches vor den Maskenebenen.</summary>
         ''' <param name="outputScale">Siehe <see cref="DisplayOutputScale"/>; 1 rechnet wie die Ausgabe.</param>
+        ''' <param name="sourceScale">Siehe <see cref="StructureScaleFor"/>; 1 ist die volle Groesse.</param>
         Private Shared Function ApplyDetailAdjustmentStagesCore(source As SKBitmap, adj As ImageAdjustments,
                                                                 ByRef owned As Boolean,
-                                                                Optional outputScale As Double = 1.0) As SKBitmap
+                                                                Optional outputScale As Double = 1.0,
+                                                                Optional sourceScale As Double = 1.0) As SKBitmap
             Dim processed = source
             ' Der Name fuer das Ausgangsbild der Korrekturebenen gilt nur fuer diesen Lauf, nicht fuer
             ' eine Kette darin (genommen, nicht nur gelesen).
@@ -4537,14 +4552,14 @@ Namespace Services
                                            Function(d) ApplyClarityDeep(d, adj.Clarity / 100.0F, fillArea.ShortEdge))
             End If
             If adj.[Structure] <> 0 Then
-                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Struktur", StructureOnGpu(adj.[Structure] / 100.0F),
-                                           Function(s) ApplyStructure(s, adj.[Structure] / 100.0F),
-                                           Function(d) ApplyStructureDeep(d, adj.[Structure] / 100.0F))
+                processed = RunSurroundStage(session, processed, owned, fillArea, "Pixel: Struktur", StructureStageOnGpu(adj, sourceScale),
+                                           Function(s) ApplyStructureStage(s, adj, sourceScale),
+                                           Function(d) ApplyStructureStageDeep(d, adj, sourceScale))
             End If
             If adj.Haze <> 0 Then
                 ' Der Name des Bilds an dieser Stelle, solange es nur am Rezept davor haengt: dann
                 ' bleiben Zellmittel, Dunstlicht und Karte im Zug liegen (ImageProcessorHazeState.vb).
-                Dim hazeInput = HazeInputKey(adj)
+                Dim hazeInput = HazeInputKey(adj, sourceScale)
                 ' Mit Transparenz schaetzt der Dunst nur aus dem, was deckt (ImageProcessorTransparentHaze.vb).
                 processed = RunDetailStage(session, processed, owned, "Pixel: Dunst",
                                            If(adj.Haze > 0, HazeOnGpu(adj.Haze / 100.0F, hazeInput, fillArea),
@@ -5456,8 +5471,9 @@ Namespace Services
                                 ' Fertig: processed traegt die Korrektur bereits.
                             Else
                                 Dim layerInput = processed
+                                Dim layerScale = StructureScaleFor(pipelineInputWidth, pipelineInputHeight, adj)
                                 Using adjusted = PerformanceTraceService.Measure("Layers: chain of the layer",
-                                                                                 Function() ApplyPixelAdjustmentStages(layerInput, layerPixelAdjustments))
+                                                                                 Function() ApplyPixelAdjustmentStagesAtScale(layerInput, layerPixelAdjustments, layerScale))
                                     Dim blended = PerformanceTraceService.Measure("Layers: blend through the mask",
                                                                                   Function() CompositeSelectionScoped(layerInput, adjusted, effectMask))
                                     ' Die Kette der Ebene hat das tiefe Bild mitgerechnet; gemischt wird
@@ -6706,7 +6722,7 @@ Namespace Services
         ''' Stufe dazu passen, siehe ComputeToneCacheKey.</summary>
         Private Shared Sub NeutralizeDetailStages(tone As ImageAdjustments)
             Dim neutral = New ImageAdjustments()
-            tone.Clarity = neutral.Clarity : tone.Structure = neutral.Structure : tone.Haze = neutral.Haze
+            tone.Clarity = neutral.Clarity : tone.Structure = neutral.Structure : tone.StructureVersion = neutral.StructureVersion : tone.Haze = neutral.Haze
             tone.HazeModel = neutral.HazeModel
             tone.NoiseReduction = neutral.NoiseReduction : tone.NoiseReductionMethod = neutral.NoiseReductionMethod
             tone.NoiseReductionDetail = neutral.NoiseReductionDetail : tone.Blur = neutral.Blur
@@ -6963,7 +6979,7 @@ Namespace Services
                 adj.NoiseReduction, adj.NoiseReductionMethod, adj.NoiseReductionDetail, adj.Blur, adj.ColorNoiseReduction,
                 adj.ColorNoiseModel, adj.FarbrauschGrob, adj.ColorNoiseCoarseScale,
                 adj.ColorNoiseAdd,
-                adj.DustScratches, adj.Haze, adj.HazeModel, adj.AddNoise, adj.[Structure], adj.Glow,
+                adj.DustScratches, adj.Haze, adj.HazeModel, adj.AddNoise, adj.[Structure], adj.StructureVersion, adj.Glow,
                 adj.PerspectiveHorizontal, adj.PerspectiveVertical, adj.PerspectiveAspect, adj.PerspectiveScale,
                 adj.PerspectiveCorner0X, adj.PerspectiveCorner0Y, adj.PerspectiveCorner1X, adj.PerspectiveCorner1Y,
                 adj.PerspectiveCorner2X, adj.PerspectiveCorner2Y, adj.PerspectiveCorner3X, adj.PerspectiveCorner3Y,
@@ -7231,7 +7247,8 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 used(Function(a) a.Haze > 0, AddressOf ImageAdjustments.HazeModelOfImage),
                 used(Function(a) a.Grain > 0, AddressOf ImageAdjustments.GrainModelOfImage),
                 used(Function(a) a.SharpenMethod = SharpenMethod.Deconvolution, AddressOf ImageAdjustments.SharpenDeconvolutionModelOfImage),
-                used(Function(a) a.TransparentEdgeMatters(), AddressOf ImageAdjustments.TransparentEdgeModelOfImage)})
+                used(Function(a) a.TransparentEdgeMatters(), AddressOf ImageAdjustments.TransparentEdgeModelOfImage),
+                used(Function(a) a.StructureMatters(), AddressOf ImageAdjustments.StructureVersionOfImage)})
         End Function
 
         ''' <summary>Stabiler Fingerabdruck der Auswahlmaske für den Basis-Cache-Schlüssel.

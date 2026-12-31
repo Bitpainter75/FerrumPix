@@ -72,7 +72,7 @@ Namespace Services
         ''' <summary>Der Name des Bilds vor der Dunststufe, oder Nothing ohne benannten Eingang der
         ''' Detailstufen. Traegt jede Stufe, die in ApplyDetailAdjustmentStagesCore davor steht. Auf dem
         ''' rufenden Faden zu bilden, _detailSourceKey gilt je Faden.</summary>
-        Private Shared Function HazeInputKey(adj As ImageAdjustments) As String
+        Private Shared Function HazeInputKey(adj As ImageAdjustments, sourceScale As Double) As String
             Dim detailKey = _detailSourceKey
             If detailKey Is Nothing OrElse adj Is Nothing Then Return Nothing
             Dim soft = String.Equals(If(adj.FilterPreset, "").Trim(), "weich", StringComparison.OrdinalIgnoreCase)
@@ -81,6 +81,7 @@ Namespace Services
             Return String.Join("#", detailKey, route, If(soft, adj.FilterStrength, 0.0F).ToString("R", CultureInfo.InvariantCulture),
                                adj.Clarity.ToString("R", CultureInfo.InvariantCulture),
                                adj.[Structure].ToString("R", CultureInfo.InvariantCulture),
+                               If(adj.UsesStructureVersion1(), $"{adj.StructureVersion}:{sourceScale.ToString("R", CultureInfo.InvariantCulture)}", "0"),
                                If(adj.UsesTransparentEdgeModel1(), 1, 0))
         End Function
 

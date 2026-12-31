@@ -645,7 +645,7 @@ Namespace Services
             Dim developedSuffix = DevelopedThumbnailSuffix(filePath)
             Return $"{imageHash}_{lastWriteTicksUtc}_{fileSize}_q{quality}_w{width}" &
                    $"{SidecarRotationSuffix(filePath)}{developedSuffix}{ChdkTileSuffix(filePath, developedSuffix)}" &
-                   $"{HighlightColorTileSuffix(filePath, developedSuffix)}{CameraVignettingTileSuffix(filePath, developedSuffix)}{CameraProfileTileSuffix(filePath, developedSuffix)}{SaturationTileSuffix(filePath, developedSuffix)}" &
+                   $"{HighlightColorTileSuffix(filePath, developedSuffix)}{CameraVignettingTileSuffix(filePath, developedSuffix)}{CameraProfileTileSuffix(filePath, developedSuffix)}{SaturationTileSuffix(filePath, developedSuffix)}{StructureTileSuffix(filePath, developedSuffix)}" &
                    $"{LiftedRecipeTileSuffix(filePath, developedSuffix)}" &
                    $"{StartValuesTileSuffix(filePath, developedSuffix)}" &
                    $"{CameraAspectTileSuffix(filePath, developedSuffix)}" &
@@ -767,6 +767,13 @@ Namespace Services
             If String.IsNullOrEmpty(developedSuffix) OrElse Not RawPreviewService.IsSupportedRaw(filePath) Then Return ""
             Dim version = If(ImageAdjustments.SaturationVersionOfImage(RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))), 0)
             Return If(version > 0, "_sat" & version.ToString(Globalization.CultureInfo.InvariantCulture), "")
+        End Function
+
+        ''' <summary>Dasselbe fuer die Struktur (ImageAdjustments.StructureVersion).</summary>
+        Private Shared Function StructureTileSuffix(filePath As String, developedSuffix As String) As String
+            If String.IsNullOrEmpty(developedSuffix) OrElse Not RawPreviewService.IsSupportedRaw(filePath) Then Return ""
+            Dim version = If(ImageAdjustments.StructureVersionOfImage(RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))), 0)
+            Return If(version > 0, "_str" & version.ToString(Globalization.CultureInfo.InvariantCulture), "")
         End Function
 
         ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer ORF, die auf das Seitenverhaeltnis

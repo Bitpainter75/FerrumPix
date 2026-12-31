@@ -1245,6 +1245,11 @@ Namespace Services
                 adj.TransparentEdgeModel = lookBefore.TransparentEdgeModel
             End If
             If Not adj.TransparentEdgeMatters() Then adj.TransparentEdgeModel = 0
+            ' Ebenso die Fassung der Struktur (ImageAdjustments.StructureVersion).
+            Dim structureValue As Double
+            If TryGetXmpDouble(values, "Texture", structureValue) OrElse Not adj.StructureMatters() Then
+                adj.StructureVersion = If(adj.StructureMatters(), ImageAdjustments.CurrentStructureVersion, 0)
+            End If
             ' Die Fassung der Rauschschwelle (ImageAdjustments.SharpenNoiseThresholdModel) kommt mit
             ' der Schwelle aus dem eigenen Namensraum. Ein aelteres eigenes Preset traegt nur die
             ' Schwelle: schaltet es sie erst ein, bekommt sie die aktuelle Fassung, sonst bleibt die
@@ -1926,6 +1931,8 @@ Namespace Services
             a.HazeModel = ImageAdjustments.HazeModelAfter(0, 0, a.Haze)
             ' Ebenso Klarheit und Struktur an Raendern zur Transparenz.
             a.TransparentEdgeModel = If(a.TransparentEdgeMatters(), ImageAdjustments.CurrentTransparentEdgeModel, 0)
+            ' Und die Struktur ihre aktuelle Fassung.
+            a.StructureVersion = If(a.StructureMatters(), ImageAdjustments.CurrentStructureVersion, 0)
             ' Gehobene Sättigung setzt sanft ein: 0,25 wirkt wie 9, 0,5 wie 20, 1 wie 57.
             Dim saturation = read("LocalSaturation")
             a.Saturation = Clamp100(If(saturation > 0, 57.0 * Math.Pow(saturation, 1.4), saturation * 100.0))

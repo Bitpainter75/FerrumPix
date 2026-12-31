@@ -156,7 +156,7 @@ Namespace Services
             ' (ImageAdjustments.TransparentEdgeMatters); als Feld steht sie hier, mitgenommen wird sie
             ' mit jedem von ihnen (TouchesTransparentEdge).
             list.Add(E("clarity", "details", "Klarheit", "Clarity", "TransparentEdgeModel"))
-            list.Add(E("structure", "details", "Struktur", "Structure"))
+            list.Add(E("structure", "details", "Struktur", "Structure", "StructureVersion"))
             ' Die Fassung des Dunstes geht mit dem Dunst: eingefuegt sieht er aus wie in der Quelle.
             list.Add(E("haze", "details", "Dunst", "Haze", "HazeModel"))
             list.Add(E("glow", "details", "Glühen", "Glow"))
@@ -419,6 +419,9 @@ Namespace Services
             Dim edgeChosen = False
             Dim edgeMatteredBefore = target.TransparentEdgeMatters()
             Dim edgeModelBefore = target.TransparentEdgeModel
+            Dim structureChosen = False
+            Dim structureMatteredBefore = target.StructureMatters()
+            Dim structureVersionBefore = target.StructureVersion
             Dim whiteBalanceChosen = False
             Dim tableOrderBefore = target.EffectiveProfileTableOrder()
             For Each entry In _all
@@ -440,6 +443,7 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.ShadowsLevel) Then shadowsChosen = True
                     If field = NameOf(ImageAdjustments.Midtones) Then midtonesChosen = True
                     If field = NameOf(ImageAdjustments.Saturation) Then saturationChosen = True
+                    If field = NameOf(ImageAdjustments.[Structure]) Then structureChosen = True
                     If field = NameOf(ImageAdjustments.Whites) Then whitesChosen = True
                     If field = NameOf(ImageAdjustments.Blacks) Then blacksChosen = True
                     If field = NameOf(ImageAdjustments.Exposure) Then exposureChosen = True
@@ -590,6 +594,16 @@ Namespace Services
             Else
                 target.TransparentEdgeModel = edgeModelBefore
             End If
+            ' Die Fassung der Struktur (ImageAdjustments.StructureVersion) ebenso, mit der Struktur der Quelle.
+            If Not target.StructureMatters() Then
+                target.StructureVersion = 0
+            ElseIf structureChosen AndAlso source.StructureMatters() Then
+                target.StructureVersion = source.StructureVersion
+            ElseIf Not structureMatteredBefore Then
+                target.StructureVersion = ImageAdjustments.CurrentStructureVersion
+            Else
+                target.StructureVersion = structureVersionBefore
+            End If
             ' Die Fassung der Farbtabellen des Kameraprofils ebenso, mit dem Weissabgleich
             ' (ImageAdjustments.ProfileTableOrderVersion). Das Profil selbst kommt danach.
             target.SettleProfileTableOrder(tableOrderBefore, If(whiteBalanceChosen, source, Nothing))
@@ -646,6 +660,8 @@ Namespace Services
                     If field = NameOf(ImageAdjustments.MixerVersion) Then Continue For
                     ' Und die Fassung der Raender zur Transparenz beim Eintrag Klarheit.
                     If field = NameOf(ImageAdjustments.TransparentEdgeModel) Then Continue For
+                    ' Und die Fassung der Struktur beim Eintrag Struktur.
+                    If field = NameOf(ImageAdjustments.StructureVersion) Then Continue For
                     ' Und die Rauschschwelle beim Eintrag Staerke der Schaerfe.
                     If field = NameOf(ImageAdjustments.SharpenNoiseThreshold) Then Continue For
                     ' Und ihre Fassung.

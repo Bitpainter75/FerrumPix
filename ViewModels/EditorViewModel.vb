@@ -326,6 +326,9 @@ Namespace ViewModels
         ''' Fassung der Raender zur Transparenz der Sitzung (ImageAdjustments.TransparentEdgeModel), nach
         ''' derselben Regel; ins Rezept nur mit einem Regler, an dem sie haengt.
         Private _transparentEdgeModel As Integer = ImageAdjustments.CurrentTransparentEdgeModel
+        ''' Fassung der Struktur der Sitzung (ImageAdjustments.StructureVersion), nach derselben Regel; ins
+        ''' Rezept nur mit Struktur.
+        Private _structureVersion As Integer = ImageAdjustments.CurrentStructureVersion
         ''' Fassung der Farbtabellen des Kameraprofils der Sitzung
         ''' (ImageAdjustments.ProfileTableOrderVersion), nach derselben Regel; ins Rezept nur mit Profil
         ''' und eigenem Weissabgleich. Sie gehoert dem Bild, auch wenn die Regler ein Objekt bedienen.
@@ -2637,6 +2640,7 @@ Namespace ViewModels
             If look.ToneRestoreMatters() Then look.ToneRestoreVersion = _toneRestoreVersion
             If look.MixerMatters() Then look.MixerVersion = _mixerVersion
             If look.TransparentEdgeMatters() Then look.TransparentEdgeModel = _transparentEdgeModel
+            If look.StructureMatters() Then look.StructureVersion = _structureVersion
         End Sub
 
         ''' Sagt dieses Feld, in welcher Fassung ein Regler rechnet, und nicht, wie er steht?
@@ -28285,6 +28289,7 @@ Namespace ViewModels
                 .HazeModel = If(_haze > 0, _hazeModel, 0),
                 .AddNoise = CSng(_addNoise),
                 .[Structure] = CSng(_structure),
+                .StructureVersion = If(CSng(_structure) <> 0.0F, _structureVersion, 0),
                 .Glow = CSng(_glow),
                 .Vignette = CSng(_vignette),
                 .VignetteTransition = CSng(_vignetteTransition),
@@ -30791,6 +30796,7 @@ Namespace ViewModels
             _toneRestoreVersion = ImageAdjustments.CurrentToneRestoreVersion
             _mixerVersion = ImageAdjustments.CurrentMixerVersion
             _transparentEdgeModel = ImageAdjustments.CurrentTransparentEdgeModel
+            _structureVersion = ImageAdjustments.CurrentStructureVersion
             _profileTableOrderVersion = ImageAdjustments.CurrentProfileTableOrderVersion
             _addNoise = 0
             _structure = 0
@@ -36894,6 +36900,8 @@ Namespace ViewModels
                 If p.Name = NameOf(ImageAdjustments.MixerVersion) Then Continue For
                 ' Und die Fassung der Raender zur Transparenz, unten nach ihren Reglern.
                 If p.Name = NameOf(ImageAdjustments.TransparentEdgeModel) Then Continue For
+                ' Und die Fassung der Struktur, unten nach der Struktur.
+                If p.Name = NameOf(ImageAdjustments.StructureVersion) Then Continue For
                 ' Und die Fassung des Zurueckrechnens, unten mit dem Verfahren.
                 If p.Name = NameOf(ImageAdjustments.SharpenDeconvolutionModel) Then Continue For
                 ' Und die Fassung der Rauschschwelle, unten mit der Schwelle.
@@ -37054,6 +37062,14 @@ Namespace ViewModels
                 result.TransparentEdgeModel = after.TransparentEdgeModel
             Else
                 result.TransparentEdgeModel = ImageAdjustments.TransparentEdgeModelOnOpen(before)
+            End If
+            ' Die Fassung der Struktur nach derselben Regel.
+            If Not result.StructureMatters() Then
+                result.StructureVersion = 0
+            ElseIf after.StructureMatters() AndAlso k > 0.005 Then
+                result.StructureVersion = after.StructureVersion
+            Else
+                result.StructureVersion = ImageAdjustments.StructureVersionOnOpen(before)
             End If
             ' Die Fassung der Farbtabellen des Kameraprofils nach derselben Regel.
             If Not result.ProfileTableOrderMatters() Then
@@ -37275,6 +37291,8 @@ Namespace ViewModels
             If look.MixerMatters() Then _mixerVersion = ImageAdjustments.MixerVersionOnOpen(look)
             ' Ebenso die Fassung der Raender zur Transparenz.
             If look.TransparentEdgeMatters() Then _transparentEdgeModel = ImageAdjustments.TransparentEdgeModelOnOpen(look)
+            ' Ebenso die Fassung der Struktur, wenn der Look sie setzt.
+            If look.[Structure] <> 0 Then _structureVersion = ImageAdjustments.StructureVersionOnOpen(look)
             ' Ebenso die Fassung der Farbtabellen des Kameraprofils, wenn der Look den Weissabgleich setzt.
             If Not keepProfileTableOrder AndAlso Not CaptureWhiteBalanceService.IsWhiteBalanceUntouched(look) Then
                 _profileTableOrderVersion = ImageAdjustments.ProfileTableOrderVersionOnOpen(look)

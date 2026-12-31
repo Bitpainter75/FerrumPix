@@ -670,6 +670,7 @@ Namespace Services
                    a.ColorNoiseAdd = 0 AndAlso
                    a.Sharpness = 0 AndAlso
                    a.Clarity = 0 AndAlso
+                   Not a.UsesStructureVersion1() AndAlso
                    a.Blur = 0 AndAlso
                    a.Haze = 0 AndAlso
                    IsNoiseReductionCropSafe(a) AndAlso

@@ -102,13 +102,16 @@ Namespace Services
         ''' <summary>Rechnet die eigenen Anpassungen eines Objekts auf seiner Ebene.
         ''' <paramref name="objectRect"/>: das Objektrechteck auf der Ebene, zugleich Bezug der oertlichen
         ''' Lichter und Tiefen. <paramref name="sceneShortEdge"/>: kurze Kante des Bildes im Massstab der
-        ''' Ebene, 0 wenn unbekannt (dann die des Objekts).</summary>
+        ''' Ebene, 0 wenn unbekannt (dann die des Objekts). <paramref name="sceneScale"/>: siehe
+        ''' <see cref="ObjectSceneScale"/>, im Massstab der Ebene.</summary>
         Private Shared Function ProcessObjectLayer(layer As SKBitmap, objectAdj As ImageAdjustments, objectRect As SKRect,
-                                                   sceneShortEdge As Double, measureMask As Byte()) As SKBitmap
+                                                   sceneShortEdge As Double, measureMask As Byte(), sceneScale As Double) As SKBitmap
             objectAdj.SourceWidthPixels = layer.Width
             objectAdj.SourceHeightPixels = layer.Height
             Dim previous = _objectFrame
+            Dim previousScale = _objectSourceScale
             _objectFrame = Nothing
+            _objectSourceScale = sceneScale
             If objectAdj.UsesObjectFrameModel1() Then
                 _objectFrame = New ObjectFrame With {
                     .Rect = objectRect, .LayerWidth = layer.Width, .LayerHeight = layer.Height,
@@ -120,6 +123,7 @@ Namespace Services
                     Function() WithToneMeasureMask(measureMask, layer.Width, layer.Height, Function() ProcessBitmapBase(layer, objectAdj)))
             Finally
                 _objectFrame = previous
+                _objectSourceScale = previousScale
             End Try
         End Function
 
@@ -146,13 +150,14 @@ Namespace Services
                                                             sourceWidth As Integer, sourceHeight As Integer,
                                                             layerWidth As Integer, layerHeight As Integer,
                                                             offsetX As Integer, offsetY As Integer,
-                                                            blendModeName As String, coverage As Byte()) As Boolean
+                                                            blendModeName As String, coverage As Byte(),
+                                                            sceneScale As Double) As Boolean
             If Not HasObjectAdjustments(annotation) OrElse Not annotation.Adjustments.UsesObjectFrameModel1() Then Return False
             If OverlaySceneRenderer.MustBakeForWarp(annotation) OrElse OverlaySceneRenderer.MustBakeForWarp(renderAnnotation) Then Return False
             If CDbl(rect.Width) * rect.Height > CDbl(ObjectLayerLimit) * sourceWidth * sourceHeight Then Return False
             Dim render = Function(clip As SKPoint(), width As Integer, height As Integer) _
                              RenderAnnotationOverlaySk(renderAnnotation, width, height, Single.PositiveInfinity, clip, applyOwnWarp:=True,
-                                                       sceneShortEdge:=Math.Min(sourceWidth, sourceHeight))
+                                                       sceneShortEdge:=Math.Min(sourceWidth, sourceHeight), sceneScale:=sceneScale)
             Dim targetW = Math.Max(1, CInt(Math.Round(rect.Width)))
             Dim targetH = Math.Max(1, CInt(Math.Round(rect.Height)))
             Dim warped = renderAnnotation.OwnWarp IsNot Nothing AndAlso Not renderAnnotation.OwnWarp.IsEmpty

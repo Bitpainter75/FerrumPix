@@ -243,6 +243,7 @@ Namespace Services
 
             Dim drawn = 0
             Dim sceneShortEdge = Math.Min(sceneWidth, sceneHeight)
+            Dim sceneScale = ImageProcessor.ObjectSceneScale(sceneWidth, sceneHeight, adj)
             Dim startIndex = ComputeCompositorStartIndex(adj)
             For i = startIndex To adj.Annotations.Count - 1
                 Dim annotation = adj.Annotations(i)
@@ -273,16 +274,16 @@ Namespace Services
                 If readsStatistics Then
                     ' Ein verzerrtes Objekt waechst um seine Verzerrung, und wie weit, sagt erst das
                     ' Rendern; die Ausdehnung kommt dann aus dem letzten Eintrag.
-                    Dim extent = If(warped, cache.PeekExtent(renderAnnotation, targetW, targetH, sceneShortEdge),
+                    Dim extent = If(warped, cache.PeekExtent(renderAnnotation, targetW, targetH, sceneShortEdge, sceneScale),
                                     ImageProcessor.ComputeOverlayExtent(renderAnnotation, targetW, targetH, Single.PositiveInfinity))
                     measureClip = ComputeMeasureClip(renderAnnotation, rect, targetW, targetH, sceneWidth, sceneHeight, extent)
                 End If
-                Dim entry = cache.GetOrRender(renderAnnotation, targetW, targetH, measureClip, sceneShortEdge)
+                Dim entry = cache.GetOrRender(renderAnnotation, targetW, targetH, measureClip, sceneShortEdge, sceneScale)
                 If readsStatistics AndAlso warped AndAlso measureClip Is Nothing AndAlso entry IsNot Nothing Then
                     ' Beim ersten Rendern war die Ausdehnung unbekannt. Ragt das verzerrte Bitmap
                     ' ueber den Bildrand, einmal mit Maske nachrechnen; danach kennt PeekExtent sie.
                     measureClip = ComputeMeasureClip(renderAnnotation, rect, targetW, targetH, sceneWidth, sceneHeight, entry.Extent)
-                    If measureClip IsNot Nothing Then entry = cache.GetOrRender(renderAnnotation, targetW, targetH, measureClip, sceneShortEdge)
+                    If measureClip IsNot Nothing Then entry = cache.GetOrRender(renderAnnotation, targetW, targetH, measureClip, sceneShortEdge, sceneScale)
                 End If
                 If entry Is Nothing OrElse entry.Image Is Nothing Then Continue For
                 If entry.ObjectWidth <= 0 OrElse entry.ObjectHeight <= 0 Then Continue For

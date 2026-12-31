@@ -601,7 +601,7 @@ Namespace Services
                 "NegativeEnabled,NegativeMonochrome,NegativeBaseColor,NegativeDensityColor,NegativeGamma,NegativeModel,NegativeGrayBalance," &
                 "FilterPreset,FilterStrength,LutPath,LutStrength")
             add(DisplayFieldStage,
-                "Clarity,Structure,Haze,HazeModel,Grain,GrainSize,GrainFrequency,GrainColor,GrainModel," &
+                "Clarity,Structure,StructureVersion,Haze,HazeModel,Grain,GrainSize,GrainFrequency,GrainColor,GrainModel," &
                 "Sharpness,SharpenRadius,SharpenDetail,SharpenMasking,SharpenMethod,SharpenNoiseThreshold,SharpenNoiseThresholdModel,SharpenDeconvolutionModel,SharpnessAtOutputScale,TransparentEdgeModel," &
                 "NoiseReduction,NoiseReductionMethod,NoiseReductionDetail,Blur,Glow,AddNoise," &
                 "Vignette,VignetteTransition,VignetteRoundness,VignetteFeather,VignetteCenterX,VignetteCenterY,VignetteStyle," &
@@ -815,7 +815,8 @@ Namespace Services
                                                   Optional noiseMask As Func(Of GRContext, SKImage) = Nothing,
                                                   Optional noiseFields As Func(Of NoiseFieldStore) = Nothing,
                                                   Optional haze As DisplayHaze = Nothing,
-                                                  Optional fillArea As TransparentEdgeArea = Nothing) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
+                                                  Optional fillArea As TransparentEdgeArea = Nothing,
+                                                  Optional sourceScale As Double = 1.0) As List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))
             reason = ""
             Dim stages As New List(Of (Name As String, Gpu As Func(Of GRContext, SKImage, SKSurface)))()
             Dim failed As String = Nothing
@@ -841,7 +842,7 @@ Namespace Services
             If adj.Clarity <> 0 Then addSurroundStage("Klarheit", ClarityOnGpuWithoutReadback(
                 If(fillArea.IsEmpty, base.Width, fillArea.Bounds.Width), If(fillArea.IsEmpty, base.Height, fillArea.Bounds.Height),
                 adj.Clarity / 100.0F, fillArea.ShortEdge))
-            If adj.[Structure] <> 0 Then addSurroundStage("Struktur", StructureOnGpu(adj.[Structure] / 100.0F))
+            If adj.[Structure] <> 0 Then addSurroundStage("Struktur", StructureStageOnGpu(adj, sourceScale))
             If Math.Abs(DisplayHazeAmount(adj)) > 0.001F Then
                 If haze Is Nothing Then
                     If failed Is Nothing Then failed = "Dunst: Schaetzung fehlt"
@@ -1027,7 +1028,8 @@ Namespace Services
             Dim stages = PerformanceTraceService.Measure("Kartenanzeige: Stufen bauen",
                 Function() BuildDisplayStages(bitmap, adj, DisplayOutputScale(source, adj), stageReason, sceneLimit, maskOfFrame,
                                               Function() fieldsHolder.Value, haze,
-                                              fillArea:=If(adj.UsesTransparentEdgeModel1(), base.TransparentFillArea(), Nothing)))
+                                              fillArea:=If(adj.UsesTransparentEdgeModel1(), base.TransparentFillArea(), Nothing),
+                                              sourceScale:=StructureScaleFor(source.Width, source.Height, adj)))
             If stages Is Nothing Then reason = stageReason : Return Nothing
             Dim frame As New DisplayFrame With {
                 .Base = base, .Width = bitmap.Width, .Height = bitmap.Height,

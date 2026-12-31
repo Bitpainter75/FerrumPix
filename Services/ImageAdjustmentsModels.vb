@@ -815,6 +815,8 @@ Namespace Services
             look.MixerVersion = If(look.MixerMatters(), CurrentMixerVersion, 0)
             ' Ebenso die Fassung der Raender zur Transparenz.
             look.TransparentEdgeModel = If(look.TransparentEdgeMatters(), CurrentTransparentEdgeModel, 0)
+            ' Ebenso die Fassung der Struktur.
+            look.StructureVersion = If(look.StructureMatters(), CurrentStructureVersion, 0)
             look.FilterPreset = name.Trim()
             look.FilterStrength = CSng(Math.Max(0, Math.Min(100, strengthPercent)))
             Return look
@@ -1967,6 +1969,39 @@ Namespace Services
 
         Public Property AddNoise As Single = 0
         Public Property [Structure] As Single = 0
+
+        ''' <summary>Fassung der Struktur. 0 gilt fuer jedes Rezept ohne das Feld: eine Unschaerfemaske mit
+        ''' kleinem Radius (ImageProcessor.ApplyStructure). 1 (<see cref="CurrentStructureVersion"/>): je
+        ''' Kanal ein Fuehrungsfilter als Basis, mit gemessenen Gewichten und einem Radius, der auf einer
+        ''' verkleinerten Quelle mitschrumpft (ImageProcessorStructure.vb). Alle Werte der Fassung 1 stehen
+        ''' dort fest; eine Neueichung ist eine neue Fassung.
+        '''
+        ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
+        ''' Fassung wirkt nur mit Struktur (<see cref="StructureMatters"/>) und wird nur dann gespeichert.
+        ''' EIN PIXELREGLER, wandert also mit der Struktur (Eintrag Struktur, AdjustmentEntries); eine
+        ''' Maskenebene rechnet mit der Fassung des Bildes (<see cref="AdoptImageRecipeVersions"/>). Allein
+        ''' zaehlt das Feld nie als Bearbeitung.</summary>
+        Public Property StructureVersion As Integer = 0
+        ''' <summary>Die Fassung, die neue Bearbeitungen bekommen (siehe <see cref="StructureVersion"/>).</summary>
+        Public Const CurrentStructureVersion As Integer = 1
+
+        ''' <summary>Wirkt die Fassung der Struktur in diesem Rezept? Nur mit Struktur.</summary>
+        Public Function StructureMatters() As Boolean
+            Return [Structure] <> 0.0F
+        End Function
+
+        ''' <summary>Rechnet die Struktur dieses Rezepts mit dem Fuehrungsfilter?</summary>
+        Public Function UsesStructureVersion1() As Boolean
+            Return StructureVersion >= 1 AndAlso StructureMatters()
+        End Function
+
+        ''' <summary>Die Fassung der Struktur fuer ein Rezept, das der Editor oeffnet: wirkt sie darin,
+        ''' seine; sonst die aktuelle. Dieselbe Regel wie <see cref="HighlightsShapeVersionOnOpen"/>.</summary>
+        Public Shared Function StructureVersionOnOpen(loaded As ImageAdjustments) As Integer
+            If loaded IsNot Nothing AndAlso loaded.StructureMatters() Then Return loaded.StructureVersion
+            Return CurrentStructureVersion
+        End Function
+
         Public Property Glow As Single = 0
         Public Property Vibrance As Single = 0
 
@@ -3303,6 +3338,7 @@ Namespace Services
                 If p.Name = NameOf(MixerVersion) Then Continue For
                 If p.Name = NameOf(TransparentEdgeModel) Then Continue For
                 If p.Name = NameOf(SharpenDeconvolutionModel) Then Continue For
+                If p.Name = NameOf(StructureVersion) Then Continue For
                 If p.Name = NameOf(SharpenNoiseThresholdModel) Then Continue For
                 Dim value = p.GetValue(look)
                 Dim standard = p.GetValue(neutral)
@@ -3350,6 +3386,9 @@ Namespace Services
             ' Ebenso die Fassung der Raender zur Transparenz, mit jedem Regler, an dem sie haengt.
             If SetsTransparentEdgeSlider(look, neutral) Then TransparentEdgeModel = TransparentEdgeModelOnOpen(look)
             If Not TransparentEdgeMatters() Then TransparentEdgeModel = 0
+            ' Ebenso die Struktur mit ihrer Fassung.
+            If look.[Structure] <> neutral.[Structure] Then StructureVersion = StructureVersionOnOpen(look)
+            If Not StructureMatters() Then StructureVersion = 0
             ' Setzt der Look den Dunst, bringt er seine Fassung mit.
             If look.Haze <> neutral.Haze Then HazeModel = If(look.Haze > 0, look.HazeModel, 0)
             ' Dasselbe fuer das Korn und seine Fassung.
@@ -3413,8 +3452,8 @@ Namespace Services
         ''' Betroffen sind die Fassungen, die mit einem Regler wandern und in der Kette einer Ebene
         ''' liegen: Tonfassung, Kontrast, Lichter nach den Nachbarn, Buntheit abgesenkter Lichter,
         ''' gehobene Tiefen, Mitteltoene, Saettigung, Weiss, Restore der Tonstufe, Farbrauschminderung,
-        ''' Dunst, Korn, Zurueckrechnen, die Raender zur Transparenz und die Rauschschwelle der Schaerfe. Den
-        ''' Drehpunkt des Kontrasts
+        ''' Dunst, Korn, Zurueckrechnen, die Raender zur Transparenz, Struktur und die Rauschschwelle der
+        ''' Schaerfe. Den Drehpunkt des Kontrasts
         ''' (<see cref="ContrastPivotInSource"/>) reicht der Aufrufer dazu herein; die Tonfassung
         ''' wirkt in einer Ebene nicht, weil sie keine Belichtung in der RAW-Stufe hat, und folgt nur
         ''' mit. Die Fassungen der Entwicklung
@@ -3440,6 +3479,7 @@ Namespace Services
             SharpenDeconvolutionModel = If(SharpenMethod = SharpenMethod.Deconvolution,
                                            If(SharpenDeconvolutionModelOfImage(image), CurrentSharpenDeconvolutionModel), 0)
             TransparentEdgeModel = If(TransparentEdgeMatters(), If(TransparentEdgeModelOfImage(image), CurrentTransparentEdgeModel), 0)
+            StructureVersion = If(StructureMatters(), If(StructureVersionOfImage(image), CurrentStructureVersion), 0)
             SharpenNoiseThreshold = If(Sharpness > 0, image.SharpenNoiseThreshold, 0)
             ' Die Fassung der Schwelle kommt mit ihr aus dem Grundrezept.
             SharpenNoiseThresholdModel = If(SharpenNoiseThreshold > 0, image.SharpenNoiseThresholdModel, 0)
@@ -3656,6 +3696,11 @@ Namespace Services
         ''' <summary>Fassung der Raender zur Transparenz von Bild und Maskenebenen.</summary>
         Public Shared Function TransparentEdgeModelOfImage(image As ImageAdjustments) As Integer?
             Return RecipeVersionOfImage(image, Function(a) a.TransparentEdgeMatters(), Function(a) a.TransparentEdgeModel)
+        End Function
+
+        ''' <summary>Fassung der Struktur von Bild und Maskenebenen.</summary>
+        Public Shared Function StructureVersionOfImage(image As ImageAdjustments) As Integer?
+            Return RecipeVersionOfImage(image, Function(a) a.StructureMatters(), Function(a) a.StructureVersion)
         End Function
 
         ''' <summary>Fassung der Farbrauschminderung von Bild und Maskenebenen.</summary>
@@ -4038,6 +4083,8 @@ Namespace Services
                 If p.Name = NameOf(MixerVersion) Then Continue For
                 ' Ebenso die Fassung der Raender zur Transparenz; mit ihr zaehlen ihre Regler.
                 If p.Name = NameOf(TransparentEdgeModel) Then Continue For
+                ' Ebenso die Fassung der Struktur; mit ihr zaehlt die Struktur.
+                If p.Name = NameOf(StructureVersion) Then Continue For
                 ' Ebenso die Fassung der Farbrauschminderung; mit ihr zaehlt ihr Regler.
                 If p.Name = NameOf(ColorNoiseModel) Then Continue For
                 ' Ebenso die Fassung des Zurueckrechnens; mit ihm zaehlt das Verfahren.
@@ -4147,6 +4194,9 @@ Namespace Services
             ' Die Fassung des Farbmischers wirkt nur mit einem Band des Farbmischers.
             If Not own.MixerMatters() Then own.MixerVersion = 0
             If Not reference.MixerMatters() Then reference.MixerVersion = 0
+            ' Die Fassung der Struktur wirkt nur mit Struktur.
+            If Not own.StructureMatters() Then own.StructureVersion = 0
+            If Not reference.StructureMatters() Then reference.StructureVersion = 0
             ' Die Rauschschwelle der Schaerfe hat keinen Regler; sie ist ein Stand der Startwerte und
             ' allein nie eine Bearbeitung (SharpenNoiseThreshold), weder neu gegen alt noch umgekehrt.
             own.SharpenNoiseThreshold = reference.SharpenNoiseThreshold
@@ -4344,6 +4394,7 @@ Namespace Services
                 .TransparentEdgeModel = TransparentEdgeModel,
                 .AddNoise = AddNoise,
                 .Structure = [Structure],
+                .StructureVersion = StructureVersion,
                 .Glow = Glow,
                 .Vignette = Vignette,
                 .VignetteTransition = VignetteTransition,
