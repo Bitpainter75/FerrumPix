@@ -919,6 +919,8 @@ Namespace ViewModels
             ' Ein Stapel-Umbenennen, das ein Absturz oder eine getrennte Freigabe unterbrach: im
             ' Hintergrund nachholen und danach sagen, was geschah.
             BatchRenameTransaction.StartRecovery(Sub(message) Dispatcher.UIThread.Post(Sub() ReportFileWarning(message)))
+            ' Ebenso ein Verschieben oder Kopieren, das mitten in einer Datei endete.
+            FileTransferRecovery.StartRecovery(Sub(message) Dispatcher.UIThread.Post(Sub() ReportFileWarning(message)))
 
             DialogConfirmCommand = ReactiveCommand.Create(Sub() ConfirmDialog())
             DismissFileWarningCommand = ReactiveCommand.Create(Sub() FileWarning = "")

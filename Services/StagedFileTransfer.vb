@@ -86,6 +86,7 @@ Namespace Services
             If Not File.Exists(source) Then Throw New FileNotFoundException("Begleitdatei nicht gefunden", source)
             If moveFile Then
                 Dim staging = StagingPathFor(target)
+                FileTransferJournal.NoteCarry(source, staging, target, moves:=True)
                 If TryRenameOnly(source, staging) Then
                     Try
                         File.Move(staging, target, overwrite:=False)
@@ -102,6 +103,7 @@ Namespace Services
                 End If
             End If
             Dim part = PartPathFor(target)
+            FileTransferJournal.NoteCarry(source, part, target, moves:=moveFile)
             Try
                 File.Copy(source, part, overwrite:=False)
                 If moveFile Then EnsureCopyOnDisk(source, part)

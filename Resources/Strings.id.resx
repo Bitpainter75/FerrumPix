@@ -16086,4 +16086,7 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Menulis data: {0} dari {1}</value>
   </data>
+  <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>Pemindahan yang terputus telah diselesaikan: {0}</value></data>
+  <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Pemindahan yang terputus telah dibatalkan: {0}</value></data>
+  <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Pemindahan yang terputus tidak dapat diselesaikan. Periksa berkas berikut: {0}</value></data>
 </root>

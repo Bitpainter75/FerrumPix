@@ -16060,4 +16060,7 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Angaben werden geschrieben: {0} von {1}</value>
   </data>
+  <data name="Ein_unterbrochenes_Verschieben_wurde_abgeschloss_9ee14c33" xml:space="preserve"><value>Ein unterbrochenes Verschieben wurde abgeschlossen: {0}</value></data>
+  <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Ein unterbrochenes Verschieben wurde zurückgenommen: {0}</value></data>
+  <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Ein unterbrochenes Verschieben ließ sich nicht abschließen. Bitte diese Dateien prüfen: {0}</value></data>
 </root>

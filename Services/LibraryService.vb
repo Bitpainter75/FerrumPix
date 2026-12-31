@@ -502,6 +502,14 @@ Namespace Services
             End Try
         End Sub
 
+        ''' <summary>Die Einhaengeorte, die der Katalog schon gesehen hat.</summary>
+        Friend Function SeenMounts() As IReadOnlyCollection(Of String)
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Return ReadSeenMounts(conn)
+            End Using
+        End Function
+
         Private Shared Function ReadSeenMounts(conn As SqliteConnection) As List(Of String)
             Dim result As New List(Of String)()
             Using cmd = conn.CreateCommand()
@@ -2713,6 +2721,14 @@ Namespace Services
                 End Using
             Next
             Return False
+        End Function
+
+        ''' <summary>Steht im Katalog etwas zu dieser Datei oder unter diesem Ordner?</summary>
+        Friend Function HasCatalogRows(filePath As String) As Boolean
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Return HasRows(conn, Nothing, PathKey(filePath))
+            End Using
         End Function
 
         ''' <summary>Der Umzug der Katalogzeilen eines ganzen Stapels in EINER Transaktion, fuer

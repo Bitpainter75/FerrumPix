@@ -267,3 +267,8 @@
 
 - **An interrupted backup cleans up after itself.** Closing FerrumPix during a backup could leave a copy of the catalog in the
   temporary folder and half a ZIP file next to the target. Both are now removed, at the latest on the next start.
+
+- **A crash while files are being moved no longer separates a picture from its edits.** If FerrumPix ends in the middle of a
+  file, the next start finishes the move or takes it back, together with the edit, XMP files, stars, keywords and people,
+  and tells you which file it was. This also covers moves to another drive and files you chose to replace. If a drive is
+  not connected, FerrumPix waits for it. An interrupted copy no longer leaves a hidden partial file behind.
