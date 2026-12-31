@@ -296,7 +296,9 @@ Namespace Services
         ''' <summary>Wie CreateEntryFromFile, aber das Prozessende bricht auch mitten in einem grossen Katalog ab.</summary>
         Private Shared Sub AddEntry(archive As ZipArchive, sourceFile As String, entryName As String, closing As CancellationToken)
             Dim entry = archive.CreateEntry(entryName, CompressionLevel.Optimal)
-            entry.LastWriteTime = File.GetLastWriteTime(sourceFile)
+            ' ZIP kennt nur die Jahre 1980 bis 2107; eine Zeit ausserhalb wirft.
+            Dim writtenAt = File.GetLastWriteTime(sourceFile)
+            entry.LastWriteTime = If(writtenAt.Year >= 1980 AndAlso writtenAt.Year <= 2107, writtenAt, New DateTime(1980, 1, 1))
             ' Die Rechte der Datei, sonst entstuende sie beim Zurueckholen mit denen fuer alle.
             If Not OperatingSystem.IsWindows() Then entry.ExternalAttributes = (RegularFileBit Or CInt(File.GetUnixFileMode(sourceFile))) << 16
             Using reader = File.OpenRead(sourceFile), writer = entry.Open()
