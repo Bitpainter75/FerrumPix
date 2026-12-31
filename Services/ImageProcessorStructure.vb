@@ -8,7 +8,7 @@ Namespace Services
     '
     ' Die Fassung 0 (ApplyStructure) ist eine Unschaerfemaske mit Sigma 1,24. Gemessen gegen die
     ' Referenz wirkt sie nur in den feinsten beiden Baendern und dort zu stark: sie hebt Korn, wo die
-    ' Referenz Flaechen zeichnet (Audits/RENDERPIPELINE.md, "Struktur
+    ' Referenz Flaechen zeichnet (RENDERPIPELINE.md, "Struktur
     ' (Fassung 1)").
     '
     ' Die Fassung 1 nimmt je Kanal einen Fuehrungsfilter als Basis: Kastenmittel mit Radius 12 auf einem
