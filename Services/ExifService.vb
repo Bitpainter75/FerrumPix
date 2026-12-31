@@ -2503,9 +2503,9 @@ Namespace Services
                         KeywordXmpFields.RemoveWrittenPaths(descriptions, formerKeywords.Except(If(keywords, Enumerable.Empty(Of String)()), StringComparer.OrdinalIgnoreCase))
                     End If
 
-                    ' dc:subject als rdf:Bag neu aufbauen (vorhandenes ersetzen); leere Liste entfernt es.
-                    Dim existingSubject = description.Element(dcNamespace + "subject")
-                    If existingSubject IsNot Nothing Then existingSubject.Remove()
+                    ' dc:subject als rdf:Bag neu aufbauen; leere Liste entfernt es. Aus ALLEN Knoten, auch als
+                    ' Attribut: ein Rest in einem anderen Knoten braechte entfernte Woerter zurueck.
+                    CatalogMetadataService.RemoveEverywhere(descriptions, dcNamespace + "subject")
                     Dim tagList = If(keywords, Enumerable.Empty(Of String)()).
                         Select(Function(k) If(k, "").Trim()).Where(Function(k) k.Length > 0).
                         Distinct(StringComparer.OrdinalIgnoreCase).ToList()

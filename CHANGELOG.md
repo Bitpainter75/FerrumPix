@@ -164,6 +164,10 @@
   added in FerrumPix once its sidecar file carried a hierarchy. Now your keywords are written there too, with their
   place in your keyword order (*Animals > Dogs*), in sidecar files and picture files. Entries of other programs stay.
 
+- **Keywords in sidecar files with several sections.** Some programs spread the keywords of a sidecar file over several
+  sections or store a single one in a short form. FerrumPix now reads all of them, writes each keyword once, and a
+  removed keyword no longer stays behind in the file.
+
 - **darktable's internal keywords stay out of your keyword list.** Its sidecar files also carry entries such as
   *darktable*, *format* and *cr2*, which FerrumPix took over as your own keywords. New pictures no longer bring them in,
   and they stay in the file for darktable. Keywords already in your catalog are not touched.

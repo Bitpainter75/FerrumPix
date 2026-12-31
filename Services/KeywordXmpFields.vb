@@ -121,13 +121,17 @@ Namespace Services
             Return RemoveWords(all, dropped.Where(Function(w) Not keep.Contains(w)))
         End Function
 
-        ''' <summary>Liest die Stichwoerter der genannten Felder aus allen Description-Knoten.</summary>
+        ''' <summary>Liest die Stichwoerter der genannten Felder aus allen Description-Knoten. Auch ein
+        ''' einzelnes Wort als Attribut oder ohne Liste: die Schreiber ersetzen beides, ungelesen ginge es
+        ''' dabei verloren.</summary>
         Public Shared Function ReadWords(descriptions As IEnumerable(Of XElement), readFields As IEnumerable(Of XName)) As KeywordReading
             Dim reading As New KeywordReading()
             For Each description In descriptions
                 For Each name In readFields
-                    For Each item In description.Elements(name).Descendants(RdfNs + "li")
-                        reading.Add(item.Value, isSubject:=name = SubjectField, separator:=If(WordFields(name), "|"c))
+                    Dim values = description.Attributes(name).Select(Function(a) a.Value).
+                        Concat(description.Elements(name).SelectMany(AddressOf ItemsOf).Select(Function(i) i.Value))
+                    For Each value In values
+                        reading.Add(value, isSubject:=name = SubjectField, separator:=If(WordFields(name), "|"c))
                     Next
                 Next
             Next
