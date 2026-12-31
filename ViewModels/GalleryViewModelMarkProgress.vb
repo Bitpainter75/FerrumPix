@@ -15,10 +15,8 @@ Namespace ViewModels
         Private Const MarkProgressDelayMs As Long = 250
         Private Const MarkProgressStepMs As Long = 100
 
-        ''' <summary>Fertige und alle Dateien, vom schreibenden Faden; nur unter der Sperre.</summary>
-        Private _markProgress As (Done As Integer, Total As Integer)
-        Private ReadOnly _markProgressGate As New Object()
-        Private _markProgressPosted As Boolean
+        ''' <summary>1, solange <see cref="ShowMarkProgress"/> eingereiht ist.</summary>
+        Private _markProgressPosted As Integer
 
         ' Nur auf dem Oberflaechenfaden.
         Private _markProgressStarted As Long
@@ -39,20 +37,15 @@ Namespace ViewModels
         End Function
 
         Private Sub OnMarkFilesProgress(done As Integer, total As Integer)
-            SyncLock _markProgressGate
-                _markProgress = (done, total)
-                If _markProgressPosted Then Return
-                _markProgressPosted = True
-            End SyncLock
+            If Interlocked.Exchange(_markProgressPosted, 1) <> 0 Then Return
             Dispatcher.UIThread.Post(AddressOf ShowMarkProgress, DispatcherPriority.Background)
         End Sub
 
         Private Sub ShowMarkProgress()
-            Dim progress As (Done As Integer, Total As Integer)
-            SyncLock _markProgressGate
-                _markProgressPosted = False
-                progress = _markProgress
-            End SyncLock
+            Interlocked.Exchange(_markProgressPosted, 0)
+            ' Den Stand frisch lesen: die Meldungen kommen von mehreren Faeden, und eine aeltere kann nach der
+            ' letzten eintreffen. Sie liesse den Fortschritt sonst stehen.
+            Dim progress = CatalogFileBatch.Progress
             If progress.Total = 0 OrElse _searchRunRow IsNot Nothing Then
                 Dim wasShown = _markProgressText IsNot Nothing
                 _markProgressText = Nothing
