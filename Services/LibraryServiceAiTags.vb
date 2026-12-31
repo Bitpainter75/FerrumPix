@@ -128,7 +128,7 @@ Namespace Services
         ''' mehr vorkommen, bleiben damit nicht als Geisterstichwörter zurück.</summary>
         Public Sub ReplaceAiTags(filePath As String, tags As IEnumerable(Of AiImageTag),
                                  sourceModifiedAt As String, modelKey As String, modelVersion As String)
-            If Not IsCatalogWritable(filePath) Then Return
+            If Not IsCatalogWritable(filePath) OrElse FileOrigin.IsStale(filePath) Then Return
             Dim clean = If(tags, Enumerable.Empty(Of AiImageTag)()).
                 Where(Function(t) t IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(t.Canonical)).
                 GroupBy(Function(t) t.Canonical.Trim(), StringComparer.OrdinalIgnoreCase).
@@ -137,7 +137,7 @@ Namespace Services
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using tx = conn.BeginTransaction()
-                        If MovedPaths.HasLeft(filePath) Then Return
+                        If FileOrigin.Blocks(filePath) Then Return
                         Using remove = conn.CreateCommand()
                             remove.Transaction = tx
                             remove.CommandText = "DELETE FROM AiImageTag WHERE FilePath=$p"

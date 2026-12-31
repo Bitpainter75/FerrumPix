@@ -34,6 +34,8 @@ Namespace Services
     ' Typisierte, für die Datenbank/Suche geeignete Teilmenge der EXIF-Daten - abgeleitet aus den
     ' bereits von ReadExif erzeugten formatierten Anzeige-Strings (kein zweites Einlesen der Datei).
     Public Class ExifSearchFields
+        ''' <summary>Der Stand der Datei, bevor sie gelesen wurde (ExifData.Origin); Nothing ohne Datei.</summary>
+        Friend Property Origin As FileOrigin
         Public Property DateTaken As String = ""       ' EXIF-Rohformat "YYYY:MM:DD HH:MM:SS" - sortiert korrekt als Text
         ''' <summary>Die Zone der Aufnahmezeit, leer ohne (siehe ExifData.DateTakenOffset).</summary>
         Public Property DateTakenOffset As String = ""
@@ -134,6 +136,9 @@ Namespace Services
     End Class
 
     Public Class ExifData
+        ''' <summary>Der Stand der Datei, bevor sie gelesen wurde: nur solange sie so daliegt, gehoeren diese Angaben in
+        ''' ihre Katalogzeile.</summary>
+        Friend Property Origin As FileOrigin
         Public Property FileName As String = ""
         ''' <summary>Der ORDNER, in dem die Datei liegt - nicht der volle Pfad. Der Dateiname
         ''' steht in der Info-Leiste direkt darueber, beides zusammen waere er zweimal.
@@ -284,6 +289,9 @@ Namespace Services
             Public Property LastWriteUtc As DateTime
             Public Property Size As Long
             Public Property Data As ExifData
+            ''' <summary>Der Umzugsstand vor dem Lesen: nach einem Tausch kann unter dem Pfad ein anderes Bild mit
+            ''' gleicher Zeit und Groesse liegen.</summary>
+            Public Property Epoch As Long
             ''' <summary>Die Stelle in <see cref="_cacheOrder"/>, damit ein Treffer sie ohne Suche
             ''' nach vorn holt.</summary>
             Public Property OrderNode As LinkedListNode(Of String)
@@ -338,6 +346,8 @@ Namespace Services
         ''' Felder ersetzen, die der Leser aus der Bilddatei in diesem Format liefert.</summary>
         Private Class SidecarOverrideEntry
             Public Property SidecarPath As String
+            ''' <summary>Wie ExifCacheEntry.Epoch.</summary>
+            Public Property Epoch As Long
             Public Property LastWriteUtc As DateTime
             Public Property Size As Long
             Public Property Copyright As String = ""
@@ -363,18 +373,23 @@ Namespace Services
         ''' ein geteiltes Cache-Objekt dürfte dadurch nicht verändert werden.
         ''' </summary>
         Public Shared Function ReadExif(imagePath As String) As ExifData
-            If String.IsNullOrWhiteSpace(imagePath) OrElse Not System.IO.File.Exists(imagePath) Then Return New ExifData()
+            If String.IsNullOrWhiteSpace(imagePath) Then Return New ExifData()
 
+            ' Vor dem ersten Blick auf die Datei.
+            Dim epoch = MovedPaths.Epoch
             Dim fileInfo = New System.IO.FileInfo(imagePath)
+            Dim origin = FileOrigin.Take(imagePath, fileInfo)
+            If Not fileInfo.Exists Then Return New ExifData With {.Origin = origin}
             Dim lastWriteUtc = fileInfo.LastWriteTimeUtc
             Dim size = fileInfo.Length
 
             SyncLock _cacheLock
                 Dim entry As ExifCacheEntry = Nothing
-                If _cache.TryGetValue(imagePath, entry) AndAlso entry.LastWriteUtc = lastWriteUtc AndAlso entry.Size = size Then
+                If _cache.TryGetValue(imagePath, entry) AndAlso entry.LastWriteUtc = lastWriteUtc AndAlso entry.Size = size AndAlso
+                   Not MovedPaths.InvolvedSince(imagePath, entry.Epoch) Then
                     _cacheOrder.Remove(entry.OrderNode)
                     _cacheOrder.AddFirst(entry.OrderNode)
-                    Return WithSidecarOverrides(imagePath, CloneExifData(entry.Data))
+                    Return WithSidecarOverrides(imagePath, CloneExifData(entry.Data), origin)
                 End If
             End SyncLock
 
@@ -383,13 +398,13 @@ Namespace Services
             SyncLock _cacheLock
                 RemoveCacheEntry(imagePath)
                 Dim node = _cacheOrder.AddFirst(imagePath)
-                _cache(imagePath) = New ExifCacheEntry With {.LastWriteUtc = lastWriteUtc, .Size = size, .Data = freshData, .OrderNode = node}
+                _cache(imagePath) = New ExifCacheEntry With {.Epoch = epoch, .LastWriteUtc = lastWriteUtc, .Size = size, .Data = freshData, .OrderNode = node}
                 While _cache.Count > MaxCacheEntries AndAlso _cacheOrder.Last IsNot Nothing
                     RemoveCacheEntry(_cacheOrder.Last.Value)
                 End While
             End SyncLock
 
-            Return WithSidecarOverrides(imagePath, CloneExifData(freshData))
+            Return WithSidecarOverrides(imagePath, CloneExifData(freshData), origin)
         End Function
 
         ''' <summary>Legt Urheberrechtshinweis UND Aufnahmezeit aus der Beistelldatei ueber die
@@ -418,8 +433,9 @@ Namespace Services
         ''' Nur EINE Vorrangregel im ganzen Programm: `CopyrightService.ReadCopyright` liest ueber
         ''' genau diesen Weg. Zwei Regeln fuer dasselbe Feld hiessen, dass die Info-Leiste den einen
         ''' und der Dialog den anderen Wert zeigt, sobald eine Datei beides traegt.</summary>
-        Private Shared Function WithSidecarOverrides(imagePath As String, data As ExifData) As ExifData
+        Private Shared Function WithSidecarOverrides(imagePath As String, data As ExifData, origin As FileOrigin) As ExifData
             If data Is Nothing Then Return data
+            data.Origin = origin
             ' Die beschreibenden Felder aus derselben Rangfolge wie Dialog und Katalog; hier, weil
             ' auch sie aus der Beistelldatei kommen koennen (Grund 1 unten).
             Try
@@ -1131,6 +1147,7 @@ Namespace Services
             Dim result As New ExifSearchFields()
             If data Is Nothing Then Return result
 
+            result.Origin = data.Origin
             result.DateTaken = data.DateTaken
             result.DateTakenOffset = data.DateTakenOffset
             result.DateModifiedExif = data.DateModifiedExif
@@ -2749,6 +2766,7 @@ Namespace Services
         ''' zergliedern - und zwei Zwischenspeicher, die auseinanderlaufen koennen.</summary>
         Private Shared Function ReadSidecarOverrides(imagePath As String) As SidecarOverrideEntry
             If String.IsNullOrWhiteSpace(imagePath) Then Return Nothing
+            Dim epoch = MovedPaths.Epoch
             Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
             If String.IsNullOrEmpty(sidecarPath) Then
                 ' Keine Beistelldatei mehr da - ein gemerkter Wert waere ab jetzt falsch.
@@ -2770,12 +2788,14 @@ Namespace Services
                cached IsNot Nothing AndAlso
                String.Equals(cached.SidecarPath, sidecarPath, StringComparison.Ordinal) AndAlso
                cached.LastWriteUtc = info.LastWriteTimeUtc AndAlso
-               cached.Size = info.Length Then
+               cached.Size = info.Length AndAlso
+               Not MovedPaths.InvolvedSince(imagePath, cached.Epoch) Then
                 Return cached
             End If
 
             Dim parsed = ParseSidecarOverrides(sidecarPath)
             parsed.SidecarPath = sidecarPath
+            parsed.Epoch = epoch
             parsed.LastWriteUtc = info.LastWriteTimeUtc
             parsed.Size = info.Length
             _sidecarOverrideCache(imagePath) = parsed

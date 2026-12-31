@@ -183,6 +183,9 @@
 - **Moving pictures while a folder is still being read leaves nothing behind.** A moved picture could stay in the catalog
   at its old place as well, although no file was there any more.
 
+- **Renaming while a folder is still being read keeps every picture's own details.** When pictures swapped or passed on
+  their names in a batch, one could take over the camera, capture time, stars and keywords of another.
+
 - **A title that could not be saved for a RAW or PSD file leaves no trace.** If the file with your edits could not be
   written, the new title or description was already in the XMP sidecar file. Now that file gets its old content back.
 

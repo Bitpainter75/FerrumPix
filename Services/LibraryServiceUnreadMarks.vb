@@ -68,7 +68,7 @@ Namespace Services
         ''' die Zeiten stehen.</param>
         Private Sub AdoptMarks(filePath As String, stored As StoredMarks, fields As CatalogField, marks As FileMarks,
                                favorite As Boolean, changedAt As String)
-            If fields = CatalogField.None AndAlso Not favorite Then Return
+            If (fields = CatalogField.None AndAlso Not favorite) OrElse FileOrigin.IsStale(filePath) Then Return
             Dim values As New List(Of (Column As String, Value As Object))()
             Dim add = Sub(field As CatalogField, column As String, value As Object)
                           If (fields And field) = 0 Then Return
@@ -82,7 +82,7 @@ Namespace Services
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
-                    If MovedPaths.HasLeft(filePath) Then Return
+                    If FileOrigin.Blocks(filePath) Then Return
                     cmd.Transaction = tx
                     cmd.CommandText =
                         "INSERT INTO ImageMeta(FilePath," & String.Join(",", values.Select(Function(v) v.Column)) & ") VALUES($p," &
@@ -243,8 +243,10 @@ Namespace Services
                        Not GetRemovedMarks(filePath).Marks(KeywordSource.ImageFile).SameIn(marks)
             If open = CatalogField.None Then Return left
             Dim modifiedAt = File.GetLastWriteTimeUtc(filePath)
-            AdoptMarks(filePath, stored, open And stored.Where(Function(isEmpty, changedAt) isEmpty AndAlso changedAt.Length = 0),
-                       marks, favorite:=False, changedAt:=Nothing)
+            Using FileOrigin.Recording(data.Origin)
+                AdoptMarks(filePath, stored, open And stored.Where(Function(isEmpty, changedAt) isEmpty AndAlso changedAt.Length = 0),
+                           marks, favorite:=False, changedAt:=Nothing)
+            End Using
             Return left Or (open And stored.Where(
                 Function(isEmpty, changedAt) If(changedAt.Length = 0, Not isEmpty, ForeignIsNewer(modifiedAt, changedAt, False))))
         End Function

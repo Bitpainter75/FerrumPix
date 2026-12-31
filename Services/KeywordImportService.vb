@@ -50,6 +50,8 @@ Namespace Services
             ' Ein entferntes Wort steht in seiner Quelle, bis jemand sie schreibt: es zaehlt nicht
             ' (RemovedKeywords). Gemerkt bleibt danach nur, was noch darin steht.
             SyncLock library.KeywordGate
+                ' Der Vermerk gehoert zu dem Bild, das jetzt hier liegt, die Woerter zu einem anderen.
+                If FileOrigin.Blocks(filePath) Then Return Nothing
                 Dim removed = library.GetRemovedKeywords(filePath)
                 Dim all = Offered(filePath, removed, embeddedKeywords, sidecarKeywords, pp3?.Keywords)
                 If Not library.BringsBackRemoved(filePath, all) Then

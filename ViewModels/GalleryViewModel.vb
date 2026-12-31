@@ -9325,6 +9325,7 @@ Namespace ViewModels
                                                         As (Rating As Integer?, Favorite As Boolean?, ColorLabel As String, HasColorLabel As Boolean, Tags As List(Of String), Pick As Integer?)
             Dim result As (Rating As Integer?, Favorite As Boolean?, ColorLabel As String, HasColorLabel As Boolean, Tags As List(Of String), Pick As Integer?) =
                 (Nothing, Nothing, "", False, Nothing, Nothing)
+            Dim recording = FileOrigin.Recording(fields?.Origin)
             Try
                 ' .fpxmp ist fuer RAW/PSD die primaere portable Katalogquelle. Vor dem XMP-Fallback
                 ' exakt nach SQLite uebernehmen; explizite Leerwerte (0/False/keine Tags/kein Label)
@@ -9453,6 +9454,8 @@ Namespace ViewModels
                 Dim withFileKeywords = KeywordImportService.Import(filePath, embeddedKeywords, sidecar?.Keywords, pp3)
                 If withFileKeywords IsNot Nothing Then result.Tags = withFileKeywords
             Catch
+            Finally
+                recording?.Dispose()
             End Try
             Return result
         End Function

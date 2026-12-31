@@ -83,12 +83,13 @@ Namespace Services
 
             Try
                 Dim info As New FileInfo(filePath)
+                Dim origin = FileOrigin.Take(filePath, info)
                 Dim stamp = If(info.Exists, info.LastWriteTime.ToString("o"), "")
                 ' DURCH DIE DECODE-SCHLEUSE, und nur der Decode. Es laeuft immer nur einer in der
                 ' ganzen Anwendung (siehe DecodeGate); ohne sie stuende dieser hier neben dem Bild
                 ' im Betrachter und neben den Kacheln der Galerie. Das Modell selbst bleibt
                 ' DRAUSSEN: ein Ordner braucht Minuten, und solange stuende sonst jede Anzeige.
-                Using source = DecodeGate.Run(Function() DecodeUpright(filePath))
+                Using recording = FileOrigin.Recording(origin), source = DecodeGate.Run(Function() DecodeUpright(filePath))
                     If source Is Nothing OrElse source.Width < 1 OrElse source.Height < 1 Then
                         ' Nicht lesbar: trotzdem als analysiert vermerken, sonst versucht es jeder
                         ' weitere Kataloglauf erneut - bei einem Bestand voller RAWs oder Videos

@@ -85,8 +85,11 @@ Namespace Services
             ' Ohne Versatz geschrieben (Kind Unspecified) gilt die Ortszeit, wie beim Schreiben.
             If Not DateTimeOffset.TryParse(a, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, first) Then Return False
             If Not DateTimeOffset.TryParse(b, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, second) Then Return False
-            Dim x = first.UtcTicks
-            Dim y = second.UtcTicks
+            Return SameTicks(first.UtcTicks, second.UtcTicks)
+        End Function
+
+        ''' <summary>Dasselbe fuer zwei Zeitpunkte in Ticks (UTC).</summary>
+        Friend Shared Function SameTicks(x As Long, y As Long) As Boolean
             If x = y Then Return True
             For Each stepTicks In PrecisionSteps
                 If x Mod stepTicks = 0 OrElse y Mod stepTicks = 0 Then

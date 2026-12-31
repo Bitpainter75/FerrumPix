@@ -250,6 +250,8 @@ Namespace Services
                                                writeOwnSidecar As Boolean, ownSidecarCatalog As RawSidecarService.RawSidecarCatalogData,
                                                changed As CatalogField, removedKeywords As IEnumerable(Of String)) As XmpMarksTaken
             Dim taken As New XmpMarksTaken()
+            ' Auch der Vermerk des Abgleichs gehoert zu der Datei, die gelesen wurde.
+            If FileOrigin.Blocks(filePath) Then Return taken
             Dim followed = CatalogField.None
             Try
                 Dim current = XmpMarkValues.From(sidecar)
@@ -341,6 +343,7 @@ Namespace Services
                     If taken.PickState.HasValue OrElse (pickChanged AndAlso current.PickState.Value = catalogPick) Then followed = followed Or CatalogField.PickState
 
                     If taken.Any Then
+                        If FileOrigin.IsStale(filePath) Then Return New XmpMarksTaken()
                         ' Pruefen und Schreiben in EINER Anweisung: vergibt der Nutzer genau jetzt
                         ' selbst einen Wert, aendert sich dessen Zeit, und nichts wird geschrieben. Der
                         ' Abgleich bleibt dann offen und wird beim naechsten Mal neu entschieden.
@@ -349,7 +352,7 @@ Namespace Services
                         If taken.ColorLabel IsNot Nothing Then sets.Add("ColorLabel=$c")
                         If taken.PickState.HasValue Then sets.Add("PickState=$s")
                         Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
-                            If MovedPaths.HasLeft(filePath) Then Return New XmpMarksTaken()
+                            If FileOrigin.Blocks(filePath) Then Return New XmpMarksTaken()
                             cmd.Transaction = tx
                             cmd.CommandText =
                                 "INSERT INTO ImageMeta(FilePath" & If(taken.Rating.HasValue, ",Rating", "") &

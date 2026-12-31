@@ -72,11 +72,11 @@ Namespace Services
         ''' <summary>Vermerkt ein Bild als durchsucht, das sich nicht lesen liess. Anders als
         ''' <see cref="SaveFaces"/> mit leerer Liste bleiben die schon bekannten Gesichter stehen.</summary>
         Public Sub MarkFaceScanUnreadable(filePath As String, sourceModifiedAt As String)
-            If String.IsNullOrWhiteSpace(filePath) Then Return
+            If String.IsNullOrWhiteSpace(filePath) OrElse FileOrigin.IsStale(filePath) Then Return
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
-                    If MovedPaths.HasLeft(filePath) Then Return
+                    If FileOrigin.Blocks(filePath) Then Return
                     cmd.Transaction = tx
                     cmd.CommandText =
                         "INSERT INTO ScannedImage(FilePath,SourceModifiedAt,FaceCount,ScannedAt) " &
@@ -101,7 +101,7 @@ Namespace Services
         ''' Handarbeit des Benutzers und darf nicht an einem Neu-Scan haengen.</summary>
         Public Sub SaveFaces(filePath As String, sourceModifiedAt As String,
                              faces As IReadOnlyList(Of DetectedFace))
-            If String.IsNullOrWhiteSpace(filePath) Then Return
+            If String.IsNullOrWhiteSpace(filePath) OrElse FileOrigin.IsStale(filePath) Then Return
 
             ' Die Mitten werden waehrend der Transaktion FORTGESCHRIEBEN, damit jedes weitere
             ' Gesicht dieses Bildes gegen den aktuellen Stand vergleicht. Kommt die Transaktion nicht
@@ -128,7 +128,7 @@ Namespace Services
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using tx = conn.BeginTransaction()
-                    If MovedPaths.HasLeft(filePath) Then Return
+                    If FileOrigin.Blocks(filePath) Then Return
                     ' HANDARBEIT BLEIBT STEHEN. Wer einen Namen eingetragen oder eine
                     ' Fehlzuordnung geloest hat, hat damit entschieden - ein erneuter Durchlauf
                     ' darf das nicht ueberschreiben. Diese Gesichter werden weder geloescht noch

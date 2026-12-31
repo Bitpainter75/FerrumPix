@@ -859,10 +859,11 @@ Namespace Services
             Dim localChange = Not catalogOnly AndAlso Not onlyIfUnrated AndAlso Not imported
             Dim changed As Integer
             Using CatalogFileBatch.Reserve(filePath)
+                If (onlyIfUnrated OrElse imported) AndAlso FileOrigin.IsStale(filePath) Then Return False
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
                     Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
-                        If (onlyIfUnrated OrElse imported) AndAlso MovedPaths.HasLeft(filePath) Then Return False
+                        If (onlyIfUnrated OrElse imported) AndAlso FileOrigin.Blocks(filePath) Then Return False
                         cmd.Transaction = tx
                         cmd.CommandText = If(localChange,
                             "INSERT INTO ImageMeta(FilePath,Rating,RatingChangedAt) VALUES($p,$r,$at) " &
@@ -989,6 +990,8 @@ Namespace Services
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Select(AddressOf MovedPaths.Current).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return False
             Dim value = If(colorLabel, "")
+            If onlyIfEmpty OrElse imported Then list.RemoveAll(AddressOf FileOrigin.IsStale)
+            If list.Count = 0 Then Return False
             Dim localChange = Not catalogOnly AndAlso Not imported AndAlso Not onlyIfEmpty
             Dim written As New List(Of String)()
             Using CatalogFileBatch.Reserve(list)
@@ -1008,7 +1011,7 @@ Namespace Services
                             Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                             Dim cParam = cmd.Parameters.Add("$c", SqliteType.Text)
                             For Each path In list
-                                If (onlyIfEmpty OrElse imported) AndAlso MovedPaths.HasLeft(path) Then Continue For
+                                If (onlyIfEmpty OrElse imported) AndAlso FileOrigin.Blocks(path) Then Continue For
                                 pParam.Value = PathKey(path)
                                 cParam.Value = value
                                 If cmd.ExecuteNonQuery() > 0 Then written.Add(path)
@@ -1061,6 +1064,8 @@ Namespace Services
             Dim list = If(filePaths, Enumerable.Empty(Of String)()).Select(AddressOf MovedPaths.Current).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return False
             Dim value = NormalizePickState(pickState)
+            If onlyIfEmpty OrElse imported Then list.RemoveAll(AddressOf FileOrigin.IsStale)
+            If list.Count = 0 Then Return False
             Dim localChange = Not catalogOnly AndAlso Not imported AndAlso Not onlyIfEmpty
             Dim written As New List(Of String)()
             Using CatalogFileBatch.Reserve(list)
@@ -1081,7 +1086,7 @@ Namespace Services
                             Dim sParam = cmd.Parameters.Add("$s", SqliteType.Integer)
                             sParam.Value = value
                             For Each path In list
-                                If (onlyIfEmpty OrElse imported) AndAlso MovedPaths.HasLeft(path) Then Continue For
+                                If (onlyIfEmpty OrElse imported) AndAlso FileOrigin.Blocks(path) Then Continue For
                                 pParam.Value = PathKey(path)
                                 If cmd.ExecuteNonQuery() > 0 Then written.Add(path)
                             Next
@@ -1913,12 +1918,12 @@ Namespace Services
                         merged.Add(keyword)
                         added = True
                     Next
-                    If Not added Then Return Nothing
+                    If Not added OrElse FileOrigin.IsStale(filePath) Then Return Nothing
 
                     Using conn = New SqliteConnection(_connectionString)
                         conn.Open()
                         Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
-                            If MovedPaths.HasLeft(filePath) Then Return Nothing
+                            If FileOrigin.Blocks(filePath) Then Return Nothing
                             cmd.Transaction = tx
                             cmd.CommandText =
                                 "INSERT INTO ImageMeta(FilePath,Tags) VALUES($p,$t) " &
@@ -1942,7 +1947,7 @@ Namespace Services
         ''' lassen den jeweiligen Katalogwert unangetastet. Es wird absichtlich direkt geschrieben,
         ''' damit der Import nicht dieselbe Sidecar erneut speichert und ihren Frische-Stempel bewegt.</summary>
         Public Function ImportFpxmpCatalogData(filePath As String) As RawSidecarService.RawSidecarCatalogData
-            Using CatalogFileBatch.Reserve(filePath)
+            Using recording = FileOrigin.RecordingFromNow(filePath), reserved = CatalogFileBatch.Reserve(filePath)
                 If Not IsCatalogWritable(filePath) OrElse Not RawSidecarService.IsReadOnlyFormat(filePath) Then Return Nothing
                 Dim data = RawSidecarService.TryReadCatalog(filePath)
                 If data Is Nothing Then Return Nothing
@@ -1970,13 +1975,14 @@ Namespace Services
                     ' in der XMP-Beistelldatei den Wert nicht ueberschreibt (LibraryServiceXmpMarks.vb,
                     ' ForeignIsNewer). Ein unveraenderter Wert behaelt seine Zeit.
                     Dim changedAt = File.GetLastWriteTimeUtc(RawSidecarService.SidecarPathFor(filePath)).ToString("o", CultureInfo.InvariantCulture)
+                    If FileOrigin.IsStale(filePath) Then Return Nothing
                     Dim newRating = Math.Max(0, Math.Min(5, rating))
                     Dim newLabel = If(colorLabel, "")
                     Dim newPick = NormalizePickState(pick)
                     Using conn = New SqliteConnection(_connectionString)
                         conn.Open()
                         Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
-                            If MovedPaths.HasLeft(filePath) Then Return Nothing
+                            If FileOrigin.Blocks(filePath) Then Return Nothing
                             cmd.Transaction = tx
                             cmd.CommandText =
                                 "INSERT INTO ImageMeta(FilePath,Rating,IsFavorite,ColorLabel,Tags,PickState,RatingChangedAt,ColorLabelChangedAt,PickStateChangedAt) " &
@@ -2159,6 +2165,7 @@ Namespace Services
             Try
                 Dim fi = New FileInfo(filePath)
                 If fi.Exists Then currentModifiedAt = fi.LastWriteTime.ToString("o")
+                If exif.Origin IsNot Nothing AndAlso exif.Origin.HasChanged(fi) Then Return
             Catch
             End Try
 
@@ -2181,8 +2188,10 @@ Namespace Services
                 exif.Description = ImageDescriptionService.Read(filePath)
             End If
             If importFileCatalogData Then
-                FileCatalogImportService.Import(filePath, exif.EmbeddedRating, exif.EmbeddedColorLabel,
-                                                exif.EmbeddedPickState, exif.EmbeddedKeywords, forCatalogIndex:=False)
+                Using FileOrigin.Recording(exif.Origin)
+                    FileCatalogImportService.Import(filePath, exif.EmbeddedRating, exif.EmbeddedColorLabel,
+                                                    exif.EmbeddedPickState, exif.EmbeddedKeywords, forCatalogIndex:=False)
+                End Using
             End If
             SetExifData(filePath, exif, summary)
         End Sub
@@ -2315,6 +2324,9 @@ Namespace Services
                     fileCreatedAt = fi.CreationTime.ToString("o")
                     scannedSourceModifiedAt = fi.LastWriteTime.ToString("o")
                 End If
+                ' Die Zeile traegt die Zeit von JETZT: liegt hier inzwischen eine andere Datei, gaelte sie mit den
+                ' Angaben der alten als frisch.
+                If exif.Origin IsNot Nothing AndAlso exif.Origin.HasChanged(fi) Then Return
             Catch
             End Try
 
@@ -2323,7 +2335,7 @@ Namespace Services
             Using conn = New SqliteConnection(_connectionString)
                 conn.Open()
                 Using tx = conn.BeginTransaction(), cmd = conn.CreateCommand()
-                    If MovedPaths.HasLeft(filePath) Then Return
+                    If FileOrigin.Blocks(filePath, exif.Origin) Then Return
                     cmd.Transaction = tx
                     cmd.CommandText =
                         "INSERT INTO ImageMeta(FilePath,DateTaken,DateModifiedExif,Camera,Lens,Aperture,FocalLengthMm,Iso,ShutterSpeed,GpsLatitude,GpsLongitude,ImageWidth,ImageHeight,FileCreatedAt,HasExifMetadata,HasIptcMetadata,HasXmpMetadata,ScannedSourceModifiedAt,ScannedSidecarModifiedAt,ExifSummary,IptcSummary,XmpSummary,IccSummary,SummaryFormat,HasIccProfile,City,Country,CountryCode,CaptureMode,Title,Headline,Description,Creator,Credit,Copyright,DateTakenOffset,MotionKind,MotionId) " &

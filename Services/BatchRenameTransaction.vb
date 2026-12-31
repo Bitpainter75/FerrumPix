@@ -480,9 +480,12 @@ Namespace Services
             FaultProbe?.Invoke("catalog", journal.FilePath)
         End Sub
 
+        ''' <summary>Solange der Stapel laeuft: die Ordnerregeln gelten an allen Namen, und was jemand unter einem
+        ''' davon liest, kommt nicht in den Katalog.</summary>
         Private Shared Function GuardFolders(data As BatchRenameJournal.Content) As List(Of IDisposable)
             Return data.Moves.Where(Function(m) m.IsFolder).
-                Select(Function(m) UserAccountService.GuardFolderMove(m.OldPath, m.ViaPath, m.NewPath)).ToList()
+                Select(Function(m) UserAccountService.GuardFolderMove(m.OldPath, m.ViaPath, m.NewPath)).
+                Append(MovedPaths.BeginMoving(data.Moves.SelectMany(Function(m) {m.OldPath, m.NewPath}))).ToList()
         End Function
 
         Private Shared Sub ReleaseGuards(guards As List(Of IDisposable))

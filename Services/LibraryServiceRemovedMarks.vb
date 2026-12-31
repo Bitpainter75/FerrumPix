@@ -179,6 +179,8 @@ Namespace Services
                                        foreign As Pp3SidecarService.Pp3Data) As (Embedded As FileMarks, Sidecar As FileMarks, Foreign As FileMarks)
             Dim fromSidecar = New FileMarks(sidecar?.Rating, sidecar?.ColorLabel, sidecar?.PickState)
             Dim fromForeign = New FileMarks(foreign?.Rating, foreign?.ColorLabel, foreign?.PickState)
+            ' Der Vermerk gehoert zu dem Bild, das jetzt hier liegt, die Angaben zu einem anderen.
+            If FileOrigin.Blocks(filePath) Then Return (New FileMarks(Nothing, Nothing, Nothing), New FileMarks(Nothing, Nothing, Nothing), New FileMarks(Nothing, Nothing, Nothing))
             ChangeRemovedMarks(filePath,
                 Sub(removed)
                     embedded = removed.Without(KeywordSource.ImageFile, embedded)

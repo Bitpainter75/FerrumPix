@@ -274,6 +274,7 @@ Namespace Services
                         Continue For
                     End If
 
+                    Dim origin = If(isImmich, Nothing, FileOrigin.Take(filePath))
                     Dim stamp = ScanStamp(filePath, isImmich)
                     If Not force AndAlso Not library.NeedsFaceScan(filePath, stamp) Then
                         result.Skipped += 1
@@ -285,11 +286,14 @@ Namespace Services
                         Continue For
                     End If
 
+                    ' Erst hier: ein schon durchsuchtes Bild kostet keinen weiteren Dateizugriff.
+                    origin?.Remember(New FileInfo(filePath))
+
                     ' DURCH DIE DECODE-SCHLEUSE, und nur der Decode. Es laeuft immer nur einer in der
                     ' ganzen Anwendung (siehe DecodeGate); ohne die Schleuse liefe hier einer neben
                     ' dem Bild im Betrachter und neben den Kacheln. Die Suche selbst bleibt DRAUSSEN:
                     ' ein Ordner braucht Minuten, und solange stuende sonst jede andere Anzeige.
-                    Using bitmap = DecodeGate.Run(Function() DecodeForScan(filePath, isImmich))
+                    Using recording = FileOrigin.Recording(origin), bitmap = DecodeGate.Run(Function() DecodeForScan(filePath, isImmich))
                         If bitmap Is Nothing Then
                             ' Eine nicht lesbare DATEI trotzdem als gescannt vermerken, sonst versucht es
                             ' jeder weitere Lauf erneut. Bei Immich steckt dahinter meist der Server, der

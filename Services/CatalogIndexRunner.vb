@@ -549,8 +549,11 @@ Namespace Services
             '
             ' ERST UEBERNEHMEN, DANN STEMPELN: zieht das Bild dazwischen um oder bricht die Uebernahme ab,
             ' gaelte es sonst als gelesen, und die Angaben kaemen nie.
-            Dim adopted = FileCatalogImportService.Import(filePath, ExifService.GetXmpRating(data), data?.XmpColorLabel,
+            Dim adopted As Boolean
+            Using FileOrigin.Recording(data?.Origin)
+                adopted = FileCatalogImportService.Import(filePath, ExifService.GetXmpRating(data), data?.XmpColorLabel,
                                                           data?.XmpPickState, data?.EmbeddedKeywords, forCatalogIndex:=True)
+            End Using
             timings?.AddStep(CatalogIndexStep.Sidecars, stepStart)
             If Not adopted Then
                 result.Failed += 1
