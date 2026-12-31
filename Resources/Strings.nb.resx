@@ -16077,4 +16077,6 @@
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Det neste bildet vises med samme zoom. Når dette er slått av, starter hvert nytt bilde tilpasset vinduet.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>En kjøring pågår fortsatt. Hvis du avslutter FerrumPix nå, blir de gjenværende bildene ikke behandlet.</value></data>
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>En import pågår fortsatt. Hvis du avslutter FerrumPix nå, mangler de gjenværende filene på målet.</value></data>
+  <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>Filer flyttes fortsatt. Hvis du avslutter FerrumPix nå, blir de gjenværende der de er.</value></data>
+  <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>Den pågående filen flyttes ferdig.</value></data>
 </root>

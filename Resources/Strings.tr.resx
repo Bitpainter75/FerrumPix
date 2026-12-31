@@ -16081,4 +16081,6 @@
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Sonraki resim aynı yakınlaştırmayla görünür. Kapalıyken her yeni resim pencereye sığdırılmış olarak başlar.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>Toplu işlem hâlâ sürüyor. FerrumPix'i şimdi kapatırsanız kalan görüntüler işlenmez.</value></data>
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>İçe aktarma hâlâ sürüyor. FerrumPix'i şimdi kapatırsanız kalan dosyalar hedefte eksik olur.</value></data>
+  <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>Dosyalar hâlâ taşınıyor. FerrumPix'i şimdi kapatırsanız kalanlar oldukları yerde kalır.</value></data>
+  <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>İşlemdeki dosyanın taşınması tamamlanır.</value></data>
 </root>

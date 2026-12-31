@@ -16081,4 +16081,6 @@
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Gambar berikutnya muncul dengan tingkat zoom yang sama. Jika dimatikan, setiap gambar baru mulai dengan pas di jendela.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>Proses massal masih berjalan. Jika Anda menutup FerrumPix sekarang, gambar yang tersisa tidak akan diproses.</value></data>
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Impor masih berjalan. Jika Anda menutup FerrumPix sekarang, file yang tersisa tidak akan ada di tujuan.</value></data>
+  <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>File masih sedang dipindahkan. Jika Anda menutup FerrumPix sekarang, file yang tersisa tetap di tempatnya.</value></data>
+  <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>File yang sedang diproses tetap dipindahkan sampai selesai.</value></data>
 </root>

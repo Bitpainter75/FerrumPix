@@ -6221,10 +6221,14 @@ Namespace ViewModels
             Return result IsNot Nothing
         End Function
 
+        ''' <summary>Der Dialog, den das zugestimmte Schließen unbeantwortet ließ.</summary>
+        Private _abandonedDialog As TaskCompletionSource(Of String)
+
         ''' <summary>Stellt Rückfragen über einem Dialog, der schon offen ist und auf seine Antwort wartet
         ''' (der Dateikonflikt eines Stapels). Ohne diesen Weg beantwortete die neue Frage ihn mit
         ''' Abbrechen. Sagt der Nutzer nein, steht der Dialog wieder da, wie er war.</summary>
-        ''' <param name="questions">Die Rückfragen; True heißt zugestimmt, dann bleibt der Dialog weg.</param>
+        ''' <param name="questions">Die Rückfragen; True heißt zugestimmt, dann bleibt der Dialog weg
+        ''' (<see cref="FinishMovesBeforeClosingAsync"/>).</param>
         Friend Async Function AskOverOpenDialogAsync(questions As Func(Of Task(Of Boolean))) As Task(Of Boolean)
             Dim waiting = _dialogCompletion
             If waiting Is Nothing Then Return Await questions()
@@ -6236,7 +6240,9 @@ Namespace ViewModels
             Try
                 agreed = Await questions()
             Finally
-                If Not agreed Then
+                If agreed Then
+                    _abandonedDialog = waiting
+                Else
                     If _dialogCompletion IsNot Nothing Then
                         ' Inzwischen kam ein anderer Dialog: dann gilt wie sonst, der ältere ist abgebrochen.
                         waiting.TrySetResult(Nothing)
@@ -6258,18 +6264,20 @@ Namespace ViewModels
             Return agreed
         End Function
 
-        ''' <summary>Muss das Schließen des Fensters nach einem laufenden Stapel oder Import fragen? Nicht,
-        ''' solange ein Modell geladen wird: dann öffnet sich kein Dialog, und das Fenster ließe sich nicht
+        ''' <summary>Muss das Schließen des Fensters nach einem laufenden Stapel oder Import oder
+        ''' nach einem Verschieben fragen? Nicht, solange ein Modell geladen wird: dann öffnet sich kein Dialog, und das Fenster ließe sich nicht
         ''' schließen.</summary>
         Friend ReadOnly Property RunNeedsCloseQuestion As Boolean
             Get
-                Return (IsImportRunning OrElse (Gallery IsNot Nothing AndAlso Gallery.IsBatchRunning)) AndAlso Not _modalModelDownload
+                Return (IsImportRunning OrElse (Gallery IsNot Nothing AndAlso (Gallery.IsBatchRunning OrElse Gallery.IsMoveRunning))) AndAlso
+                       Not _modalModelDownload
             End Get
         End Property
 
-        ''' <summary>Fragt vor dem Schließen des Fensters nach einem laufenden Stapel oder Import, bei beiden
-        ''' zusammen einmal. True ohne solchen oder wenn der Rest liegen bleiben darf; abgebrochen wird erst
-        ''' durch das Beenden.</summary>
+        ''' <summary>Fragt vor dem Schließen des Fensters nach einem laufenden Stapel oder Import und nach
+        ''' einem Verschieben, bei mehreren zusammen einmal. True ohne solches oder wenn der Rest liegen
+        ''' bleiben darf; angehalten wird erst nach allen Rückfragen (<see cref="FinishMovesBeforeClosingAsync"/>,
+        ''' Stapel und Import durch das Beenden).</summary>
         Friend Async Function ConfirmAbandonRunAsync() As Task(Of Boolean)
             If Not RunNeedsCloseQuestion Then Return True
             Dim lines As New List(Of String)()
@@ -6280,8 +6288,30 @@ Namespace ViewModels
                 lines.Add(LocalizationService.T("Ein Import läuft noch. Wenn du FerrumPix jetzt beendest, fehlen die restlichen Dateien am Ziel."))
                 lines.Add(LocalizationService.T("Ein erneuter Import macht mit den übrigen Dateien weiter."))
             End If
+            If Gallery IsNot Nothing AndAlso Gallery.IsMoveRunning Then
+                lines.Add(LocalizationService.T("Es werden noch Dateien verschoben. Wenn du FerrumPix jetzt beendest, bleiben die restlichen, wo sie sind."))
+                lines.Add(LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
+            End If
             Return Await ShowConfirmAsync(LocalizationService.T("Schließen"), String.Join(vbLf & vbLf, lines),
                                           LocalizationService.T("Jetzt beenden"), LocalizationService.T("Weiterrechnen"))
+        End Function
+
+        ''' <summary>Nach der letzten Rückfrage und vor dem Schließen des Fensters: hält das Verschieben an und
+        ''' wartet, bis die laufende Datei samt Rezept und Katalog am Ziel ist. Wartet der Lauf auf die
+        ''' Antwort eines Dialogs, den <see cref="AskOverOpenDialogAsync"/> beiseitelegte, ist sie
+        ''' Abbrechen.</summary>
+        Friend Async Function FinishMovesBeforeClosingAsync() As Task
+            Dim abandoned = _abandonedDialog
+            _abandonedDialog = Nothing
+            If Gallery Is Nothing OrElse Not Gallery.IsMoveRunning Then Return
+            Dim ended = Gallery.StopMovesAsync()
+            abandoned?.TrySetResult(Nothing)
+            BeginBusyOverlay(LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
+            Try
+                Await ended
+            Finally
+                EndBusyOverlay()
+            End Try
         End Function
 
         ''' <summary>Die Rückfrage vor einem Löschen und vor anderem ohne Rückweg (ein ungespeichertes
@@ -8460,24 +8490,28 @@ Namespace ViewModels
                     End If
                     Viewer.ReleaseCurrentImageIfAny({itemPath})
                     Editor.ReleaseCurrentImageIfAny({itemPath})
-                    CaseOnlyRename.Rename(itemPath, target)
-                    Dim failed = RawSidecarService.AccompanyMove(itemPath, target)
-                    LibraryService.Instance.MoveEverythingForPath(itemPath, target)
-                    ' Traegt die andere Haelfte den neuen Stamm schon ("img.heic" zu "IMG.mov"), ist fuer
-                    ' sie nichts zu tun.
-                    If livePartner IsNot Nothing AndAlso Not String.Equals(livePartner, livePartnerTarget, StringComparison.Ordinal) Then
-                        Try
-                            GalleryViewModel.ThrowIfTargetSidecarConflict(livePartner, livePartnerTarget, replaceConfirmed:=False)
-                            CaseOnlyRename.Rename(livePartner, livePartnerTarget)
-                            failed.AddRange(RawSidecarService.AccompanyMove(livePartner, livePartnerTarget))
-                            LibraryService.Instance.MoveEverythingForPath(livePartner, livePartnerTarget)
-                        Catch ex As Exception
-                            ' Die Datei selbst IST umbenannt; die Haelfte, die nicht mitkam, steht in
-                            ' der Warnung, wie eine liegen gebliebene Begleitdatei.
-                            DiagnosticLogService.LogException("Rename.LivePartner", ex)
-                            failed.Add(livePartner)
-                        End Try
-                    End If
+                    Dim failed As List(Of String)
+                    Using closingHold = GpuShutdownService.TryEnter()
+                        If closingHold Is Nothing Then Return
+                        CaseOnlyRename.Rename(itemPath, target)
+                        failed = RawSidecarService.AccompanyMove(itemPath, target)
+                        LibraryService.Instance.MoveEverythingForPath(itemPath, target)
+                        ' Traegt die andere Haelfte den neuen Stamm schon ("img.heic" zu "IMG.mov"), ist fuer
+                        ' sie nichts zu tun.
+                        If livePartner IsNot Nothing AndAlso Not String.Equals(livePartner, livePartnerTarget, StringComparison.Ordinal) Then
+                            Try
+                                GalleryViewModel.ThrowIfTargetSidecarConflict(livePartner, livePartnerTarget, replaceConfirmed:=False)
+                                CaseOnlyRename.Rename(livePartner, livePartnerTarget)
+                                failed.AddRange(RawSidecarService.AccompanyMove(livePartner, livePartnerTarget))
+                                LibraryService.Instance.MoveEverythingForPath(livePartner, livePartnerTarget)
+                            Catch ex As Exception
+                                ' Die Datei selbst IST umbenannt; die Haelfte, die nicht mitkam, steht in
+                                ' der Warnung, wie eine liegen gebliebene Begleitdatei.
+                                DiagnosticLogService.LogException("Rename.LivePartner", ex)
+                                failed.Add(livePartner)
+                            End Try
+                        End If
+                    End Using
                     afterRename?.Invoke(target)
                     ' Die Datei IST umbenannt. Eine liegen gebliebene Begleitdatei gehoert deshalb in
                     ' die Warnung des Fensters und nicht in "Umbenennen fehlgeschlagen": das lud dazu
@@ -8488,7 +8522,8 @@ Namespace ViewModels
                     Return
                 Else
                     ' Bis die Ordnerregeln nachgezogen sind, gelten sie an beiden Namen.
-                    Using UserAccountService.GuardFolderMove(itemPath, target)
+                    Using closingHold = GpuShutdownService.TryEnter(), guard = UserAccountService.GuardFolderMove(itemPath, target)
+                        If closingHold Is Nothing Then Return
                         CaseOnlyRename.Rename(itemPath, target)
                         ' Katalog und Kacheln hängen am PFAD. Ohne diesen Schritt verlor jedes Umbenennen
                         ' Bewertung, Etikett, Stichwörter und Personen, und der ganze Ordner wurde neu

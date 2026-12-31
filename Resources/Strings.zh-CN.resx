@@ -16035,4 +16035,6 @@
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>下一张图片以相同的缩放比例显示。关闭后，每张新图片都从适合窗口开始显示。</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>批处理仍在运行。如果现在退出 FerrumPix，其余图片将不会被处理。</value></data>
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>导入仍在进行。如果现在退出 FerrumPix，目标位置将缺少其余文件。</value></data>
+  <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>文件仍在移动。如果现在退出 FerrumPix，其余文件将留在原处。</value></data>
+  <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>正在处理的文件会移动完成。</value></data>
 </root>

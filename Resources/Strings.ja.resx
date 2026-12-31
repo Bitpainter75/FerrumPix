@@ -16077,4 +16077,6 @@
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>次の画像を同じズーム倍率で表示します。オフにすると、新しい画像は毎回全体表示から始まります。</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>一括処理がまだ実行中です。今 FerrumPix を終了すると、残りの画像は処理されません。</value></data>
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>取り込みがまだ実行中です。今 FerrumPix を終了すると、残りのファイルは取り込まれません。</value></data>
+  <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>ファイルの移動がまだ実行中です。今 FerrumPix を終了すると、残りのファイルは元の場所に残ります。</value></data>
+  <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>処理中のファイルは最後まで移動されます。</value></data>
 </root>

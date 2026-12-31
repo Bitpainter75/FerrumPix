@@ -16037,4 +16037,6 @@
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>La siguiente imagen aparece con el mismo zoom. Si está desactivado, cada imagen nueva empieza ajustada a la ventana.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>Todavía hay un lote en curso. Si cierras FerrumPix ahora, las imágenes restantes quedarán sin procesar.</value></data>
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Todavía hay una importación en curso. Si cierras FerrumPix ahora, los archivos restantes faltarán en el destino.</value></data>
+  <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>Todavía se están moviendo archivos. Si cierras FerrumPix ahora, los restantes se quedan donde están.</value></data>
+  <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>El archivo en curso se termina de mover.</value></data>
 </root>

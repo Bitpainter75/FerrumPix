@@ -616,7 +616,7 @@ Namespace Views
             Return True
         End Function
 
-        ''' <summary>Alle Rueckfragen vor dem Schliessen, der Reihe nach. Stapel und Import zuerst: ein Nein darf
+        ''' <summary>Alle Rueckfragen vor dem Schliessen, der Reihe nach. Stapel, Import und Verschieben zuerst: ein Nein darf
         ''' nichts gekostet haben, die spaeteren Fragen speichern oder verwerfen schon. True, wenn das
         ''' Fenster zugehen darf.</summary>
         Private Shared Async Function ConfirmClosingAsync(vm As MainWindowViewModel) As Task(Of Boolean)
@@ -667,7 +667,7 @@ Namespace Views
                     Return
                 End If
 
-                ' Ein laufender Stapel oder Import, in jeder Ansicht. Wartet der Stapel selbst auf eine Antwort, steht sein
+                ' Ein laufender Stapel, Import oder ein Verschieben, in jeder Ansicht. Wartet der Lauf selbst auf eine Antwort, steht sein
                 ' Dialog danach wieder da. Ein zweites Schliessen unter den offenen Fragen tut nichts.
                 If vm IsNot Nothing AndAlso vm.RunNeedsCloseQuestion AndAlso
                    e.CloseReason = WindowCloseReason.WindowClosing Then
@@ -676,6 +676,7 @@ Namespace Views
                     _closeRequestActive = True
                     Try
                         If Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm)) Then
+                            Await vm.FinishMovesBeforeClosingAsync()
                             _allowWindowClose = True
                             Close()
                         End If
@@ -1238,6 +1239,7 @@ Namespace Views
                     ElseIf Not Await ConfirmClosingAsync(vm) Then
                         Return
                     End If
+                    Await vm.FinishMovesBeforeClosingAsync()
                 End If
 
                 _allowWindowClose = True

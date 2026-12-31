@@ -16081,4 +16081,6 @@
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>अगला चित्र उसी ज़ूम स्तर पर दिखता है। बंद होने पर हर नया चित्र खिड़की में फ़िट होकर शुरू होता है।</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>एक बैच अभी चल रहा है। अगर आप FerrumPix अभी बंद करते हैं, तो बाकी चित्र संसाधित नहीं होंगे।</value></data>
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>इंपोर्ट अभी चल रहा है। अगर आप FerrumPix अभी बंद करते हैं, तो बाकी फ़ाइलें गंतव्य पर नहीं होंगी।</value></data>
+  <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>फ़ाइलें अभी स्थानांतरित की जा रही हैं। अगर आप FerrumPix अभी बंद करते हैं, तो बाकी फ़ाइलें वहीं रहेंगी जहाँ वे हैं।</value></data>
+  <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>चल रही फ़ाइल का स्थानांतरण पूरा किया जाएगा।</value></data>
 </root>

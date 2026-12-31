@@ -1437,27 +1437,31 @@ Namespace Services
             Dim problem = Await Task.Run(
                 Function() As String
                     Try
-                        For Each move In moves.Concat(halfMoves)
-                            ViewModels.GalleryViewModel.ThrowIfTargetSidecarConflict(move.Source, move.Target, replaceConfirmed:=False)
-                        Next
-                        For Each move In moves
-                            If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
-                            CaseOnlyRename.Rename(move.Source, move.Target)
-                            leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
-                            LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
-                        Next
-                        For Each move In halfMoves
-                            If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
-                            Try
+                        ' Das Beenden wartet, bis Dateien, Rezepte und Katalog zusammen umgezogen sind.
+                        Using closingHold = GpuShutdownService.TryEnter()
+                            If closingHold Is Nothing Then Return LocalizationService.T("Die Änderung konnte nicht gespeichert werden")
+                            For Each move In moves.Concat(halfMoves)
+                                ViewModels.GalleryViewModel.ThrowIfTargetSidecarConflict(move.Source, move.Target, replaceConfirmed:=False)
+                            Next
+                            For Each move In moves
+                                If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
                                 CaseOnlyRename.Rename(move.Source, move.Target)
                                 leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
                                 LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
-                            Catch ex As Exception
-                                ' Das Bild IST umbenannt: kein Fehlschlag, sondern ein Hinweis.
-                                DiagnosticLogService.LogException("BrowserBridge.Mobile.Rename.LivePartner", ex)
-                                leftBehind.Add(move.Source)
-                            End Try
-                        Next
+                            Next
+                            For Each move In halfMoves
+                                If String.Equals(move.Source, move.Target, StringComparison.Ordinal) Then Continue For
+                                Try
+                                    CaseOnlyRename.Rename(move.Source, move.Target)
+                                    leftBehind.AddRange(RawSidecarService.AccompanyMove(move.Source, move.Target))
+                                    LibraryService.Instance.MoveEverythingForPath(move.Source, move.Target)
+                                Catch ex As Exception
+                                    ' Das Bild IST umbenannt: kein Fehlschlag, sondern ein Hinweis.
+                                    DiagnosticLogService.LogException("BrowserBridge.Mobile.Rename.LivePartner", ex)
+                                    leftBehind.Add(move.Source)
+                                End Try
+                            Next
+                        End Using
                         Return Nothing
                     Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
                         DiagnosticLogService.LogException("BrowserBridge.Mobile.Rename", ex)

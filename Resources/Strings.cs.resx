@@ -16077,4 +16077,6 @@
   <data name="Das_n_chste_Bild_erscheint_in_derselben_Zoomstuf_b472a4e4" xml:space="preserve"><value>Další obrázek se zobrazí ve stejném přiblížení. Je-li vypnuto, každý nový obrázek se nejprve zobrazí celý.</value></data>
   <data name="Ein_Stapel_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6c5871b5" xml:space="preserve"><value>Dávka stále běží. Pokud FerrumPix nyní ukončíte, zbývající obrázky zůstanou nezpracované.</value></data>
   <data name="Ein_Import_l_uft_noch_Wenn_du_FerrumPix_jetzt_be_6a5cd42f" xml:space="preserve"><value>Import stále běží. Pokud FerrumPix nyní ukončíte, zbývající soubory budou v cíli chybět.</value></data>
+  <data name="Es_werden_noch_Dateien_verschoben_Wenn_du_Ferrum_348bc0cf" xml:space="preserve"><value>Soubory se stále přesouvají. Pokud FerrumPix nyní ukončíte, zbývající zůstanou tam, kde jsou.</value></data>
+  <data name="Die_laufende_Datei_wird_noch_fertig_verschoben_7c81f8e8" xml:space="preserve"><value>Rozpracovaný soubor se ještě přesune celý.</value></data>
 </root>

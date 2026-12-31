@@ -15907,39 +15907,50 @@ Namespace ViewModels
             Dim leftoverCompanions As New List(Of String)()
             Dim skippedItems As New List(Of String)()
             Dim folderSources As List(Of String) = Nothing
+            If cut Then
+                _moveLoops += 1
+                _moveRuns += 1
+            End If
             Try
-                sourcePaths = paths.
-                    Where(Function(p) Not String.IsNullOrEmpty(p) AndAlso (File.Exists(p) OrElse Directory.Exists(p))).
-                    Distinct(PathIdentity.Comparer).
-                    Where(Function(p) Not String.Equals(NormalizePath(p), NormalizePath(targetFolder), PathIdentity.Comparison)).
-                    Where(Function(p) If(cut, FileOperationPolicy.CanMove(p, targetFolder), FileOperationPolicy.CanCopy(p))).
-                    ToList()
-                Dim run As New TransferRun(sourcePaths)
-                ' Live Photos im Lauf: ihre Haelften bekommen denselben Zielstamm (ResolveCopyTargetAsync).
-                Await Task.Run(AddressOf run.FindLivePairs)
-                folderSources = Await Task.Run(Function() sourcePaths.Where(Function(p) Directory.Exists(p)).ToList())
+                Try
+                    sourcePaths = paths.
+                        Where(Function(p) Not String.IsNullOrEmpty(p) AndAlso (File.Exists(p) OrElse Directory.Exists(p))).
+                        Distinct(PathIdentity.Comparer).
+                        Where(Function(p) Not String.Equals(NormalizePath(p), NormalizePath(targetFolder), PathIdentity.Comparison)).
+                        Where(Function(p) If(cut, FileOperationPolicy.CanMove(p, targetFolder), FileOperationPolicy.CanCopy(p))).
+                        ToList()
+                    Dim run As New TransferRun(sourcePaths)
+                    ' Live Photos im Lauf: ihre Haelften bekommen denselben Zielstamm (ResolveCopyTargetAsync).
+                    Await Task.Run(AddressOf run.FindLivePairs)
+                    folderSources = Await Task.Run(Function() sourcePaths.Where(Function(p) Directory.Exists(p)).ToList())
 
-                Await RunSidecarBatchAsync(Async Function()
-                                               For Each source In sourcePaths
-                                                   Try
-                                                       If Await CopyOrMovePathAsync(source, targetFolder, cut, run:=run) Then
-                                                           completedSources.Add(source)
-                                                       End If
-                                                   Catch ex As TargetSidecarConflictException
-                                                       ' Eine fremde Begleitdatei am Ziel hält nur
-                                                       ' dieses Element auf, nicht den Lauf.
-                                                       skippedItems.Add(ex.Message)
-                                                   End Try
-                                               Next
-                                           End Function, leftoverCompanions)
-                ClearSelection()
-                ReportAlreadySameFiles(run.AlreadySameFile)
-            Catch ex As Exception
-                errorMessage = ex.Message
+                    Await RunSidecarBatchAsync(Async Function()
+                                                   For Each source In sourcePaths
+                                                       If cut AndAlso Not MayStartTransfer(source, run) Then Continue For
+                                                       Try
+                                                           If Await CopyOrMovePathAsync(source, targetFolder, cut, run:=run) Then
+                                                               completedSources.Add(source)
+                                                           End If
+                                                       Catch ex As TargetSidecarConflictException
+                                                           ' Eine fremde Begleitdatei am Ziel hält nur
+                                                           ' dieses Element auf, nicht den Lauf.
+                                                           skippedItems.Add(ex.Message)
+                                                       End Try
+                                                   Next
+                                               End Function, leftoverCompanions)
+                    ClearSelection()
+                    ReportAlreadySameFiles(run.AlreadySameFile)
+                Catch ex As Exception
+                    errorMessage = ex.Message
+                Finally
+                    If cut Then _moveLoops -= 1
+                End Try
+                Await FollowTransferAsync(sourcePaths, completedSources, folderSources, targetFolder, moved:=cut, aborted:=errorMessage IsNot Nothing)
+                Await ReportTransferFailuresAsync(LocalizationService.T("Einfügen fehlgeschlagen"), skippedItems, errorMessage)
+                Await ReportLeftoverCompanionsAsync(leftoverCompanions)
+            Finally
+                If cut Then EndMoveRun()
             End Try
-            Await FollowTransferAsync(sourcePaths, completedSources, folderSources, targetFolder, moved:=cut, aborted:=errorMessage IsNot Nothing)
-            Await ReportTransferFailuresAsync(LocalizationService.T("Einfügen fehlgeschlagen"), skippedItems, errorMessage)
-            Await ReportLeftoverCompanionsAsync(leftoverCompanions)
         End Function
 
         ''' <summary>Zieht Ansicht und Baum nach einem Einfuegen oder Verschieben nach, AUCH nach einem
@@ -20229,40 +20240,49 @@ Namespace ViewModels
             Dim leftoverCompanions As New List(Of String)()
             Dim skippedItems As New List(Of String)()
             Dim folderSources As List(Of String) = Nothing
+            _moveLoops += 1
+            _moveRuns += 1
             Try
-                sourcePaths = paths.
-                    Where(Function(p) Not String.IsNullOrEmpty(p)).
-                    Distinct(PathIdentity.Comparer).
-                    Where(Function(p) Not String.Equals(NormalizePath(p), NormalizePath(targetFolder), PathIdentity.Comparison)).
-                    Where(Function(p) FileOperationPolicy.CanMove(p, targetFolder)).
-                    ToList()
-                If sourcePaths.Count = 0 Then Return
-                Dim run As New TransferRun(sourcePaths)
-                ' Live Photos im Lauf: ihre Haelften bekommen denselben Zielstamm (ResolveCopyTargetAsync).
-                Await Task.Run(AddressOf run.FindLivePairs)
-                folderSources = Await Task.Run(Function() sourcePaths.Where(Function(p) Directory.Exists(p)).ToList())
+                Try
+                    sourcePaths = paths.
+                        Where(Function(p) Not String.IsNullOrEmpty(p)).
+                        Distinct(PathIdentity.Comparer).
+                        Where(Function(p) Not String.Equals(NormalizePath(p), NormalizePath(targetFolder), PathIdentity.Comparison)).
+                        Where(Function(p) FileOperationPolicy.CanMove(p, targetFolder)).
+                        ToList()
+                    If sourcePaths.Count = 0 Then Return
+                    Dim run As New TransferRun(sourcePaths)
+                    ' Live Photos im Lauf: ihre Haelften bekommen denselben Zielstamm (ResolveCopyTargetAsync).
+                    Await Task.Run(AddressOf run.FindLivePairs)
+                    folderSources = Await Task.Run(Function() sourcePaths.Where(Function(p) Directory.Exists(p)).ToList())
 
-                Await RunSidecarBatchAsync(Async Function()
-                                               For Each source In sourcePaths
-                                                   Try
-                                                       If Await CopyOrMovePathAsync(source, targetFolder, True, run:=run) Then
-                                                           completedSources.Add(source)
-                                                       End If
-                                                   Catch ex As TargetSidecarConflictException
-                                                       ' Eine fremde Begleitdatei am Ziel hält nur
-                                                       ' dieses Element auf, nicht den Lauf.
-                                                       skippedItems.Add(ex.Message)
-                                                   End Try
-                                               Next
-                                           End Function, leftoverCompanions)
-                ClearSelection()
-                ReportAlreadySameFiles(run.AlreadySameFile)
-            Catch ex As Exception
-                errorMessage = ex.Message
+                    Await RunSidecarBatchAsync(Async Function()
+                                                   For Each source In sourcePaths
+                                                       If Not MayStartTransfer(source, run) Then Continue For
+                                                       Try
+                                                           If Await CopyOrMovePathAsync(source, targetFolder, True, run:=run) Then
+                                                               completedSources.Add(source)
+                                                           End If
+                                                       Catch ex As TargetSidecarConflictException
+                                                           ' Eine fremde Begleitdatei am Ziel hält nur
+                                                           ' dieses Element auf, nicht den Lauf.
+                                                           skippedItems.Add(ex.Message)
+                                                       End Try
+                                                   Next
+                                               End Function, leftoverCompanions)
+                    ClearSelection()
+                    ReportAlreadySameFiles(run.AlreadySameFile)
+                Catch ex As Exception
+                    errorMessage = ex.Message
+                Finally
+                    _moveLoops -= 1
+                End Try
+                Await FollowTransferAsync(sourcePaths, completedSources, folderSources, targetFolder, moved:=True, aborted:=errorMessage IsNot Nothing)
+                Await ReportTransferFailuresAsync(LocalizationService.T("Verschieben fehlgeschlagen"), skippedItems, errorMessage)
+                Await ReportLeftoverCompanionsAsync(leftoverCompanions)
+            Finally
+                EndMoveRun()
             End Try
-            Await FollowTransferAsync(sourcePaths, completedSources, folderSources, targetFolder, moved:=True, aborted:=errorMessage IsNot Nothing)
-            Await ReportTransferFailuresAsync(LocalizationService.T("Verschieben fehlgeschlagen"), skippedItems, errorMessage)
-            Await ReportLeftoverCompanionsAsync(leftoverCompanions)
         End Function
 
         Public Sub ClearSelection()
@@ -20388,31 +20408,38 @@ Namespace ViewModels
             ' Kopieren kann bei großen Dateien und Ordnern Sekunden dauern - nicht auf dem UI-Thread.
             ' TransferPath legt den Inhalt erst vollständig neben das Ziel und hängt ihn dann um;
             ' ein vorhandenes Ziel ersetzt es nur, wenn es zum Überschreiben freigegeben ist.
-            Dim outcome = Await Task.Run(Function()
-                               If cleanFolder IsNot Nothing Then StagedFileTransfer.RemoveStaleParts(cleanFolder)
-                               ' Beim Verschieben gelten die Ordnerregeln an beiden Orten, bis sie unten
-                               ' nachgezogen sind. Eine Kopie braucht das nicht (Using mit Nothing).
-                               Using If(movePath, UserAccountService.GuardFolderMove(source, target), Nothing)
-                                   Dim result = TransferPath(source, target, movePath, resolved.ReplaceConfirmed)
-                                   ' Beim Verschieben ziehen Katalogzeilen und Kacheln mit. Eine Kopie ist
-                                   ' ein NEUES Bild, die Zeilen des Originals bleiben, wo sie sind. Hat sie
-                                   ' aber ein vorhandenes Ziel ÜBERSCHRIEBEN, gilt dort alles der Quelle,
-                                   ' auch im Katalog: sonst erbte die neue Datei Sterne, Etikett,
-                                   ' Stichwörter und Personen der überschriebenen (CopyCatalogEntries).
-                                   ' Ließ sich beim Verschieben über eine Dateisystemgrenze die Quelle nicht
-                                   ' entfernen, ist daraus eine Kopie geworden (MoveBecameCopy): die Quelle
-                                   ' liegt weiter da und behält ihre Zeilen, das Ziel bekommt Kopien davon,
-                                   ' denn es sollte ja die Quelle mitsamt ihren Daten werden.
-                                   If movePath AndAlso Not result.MoveBecameCopy Then
-                                       LibraryService.Instance.MoveEverythingForPath(source, target)
-                                   ElseIf result.MoveBecameCopy OrElse resolved.ReplaceConfirmed Then
-                                       LibraryService.Instance.CopyCatalogEntries(source, target)
-                                   Else
-                                       LibraryService.Instance.CopyAiWordRecords(source, target)
-                                   End If
-                                   Return result
+            Dim outcome = Await Task.Run(Function() As TransferOutcome
+                               ' Beim Verschieben wartet das Prozessende auf diese Datei, bis auch Rezept
+                               ' und Katalog am neuen Pfad sind; hat es schon begonnen, bleibt sie, wo sie ist.
+                               Dim closingHold = If(movePath, GpuShutdownService.TryEnter(), Nothing)
+                               If movePath AndAlso closingHold Is Nothing Then Return Nothing
+                               Using closingHold
+                                   If cleanFolder IsNot Nothing Then StagedFileTransfer.RemoveStaleParts(cleanFolder)
+                                   ' Beim Verschieben gelten die Ordnerregeln an beiden Orten, bis sie unten
+                                   ' nachgezogen sind. Eine Kopie braucht das nicht (Using mit Nothing).
+                                   Using If(movePath, UserAccountService.GuardFolderMove(source, target), Nothing)
+                                       Dim result = TransferPath(source, target, movePath, resolved.ReplaceConfirmed)
+                                       ' Beim Verschieben ziehen Katalogzeilen und Kacheln mit. Eine Kopie ist
+                                       ' ein NEUES Bild, die Zeilen des Originals bleiben, wo sie sind. Hat sie
+                                       ' aber ein vorhandenes Ziel ÜBERSCHRIEBEN, gilt dort alles der Quelle,
+                                       ' auch im Katalog: sonst erbte die neue Datei Sterne, Etikett,
+                                       ' Stichwörter und Personen der überschriebenen (CopyCatalogEntries).
+                                       ' Ließ sich beim Verschieben über eine Dateisystemgrenze die Quelle nicht
+                                       ' entfernen, ist daraus eine Kopie geworden (MoveBecameCopy): die Quelle
+                                       ' liegt weiter da und behält ihre Zeilen, das Ziel bekommt Kopien davon,
+                                       ' denn es sollte ja die Quelle mitsamt ihren Daten werden.
+                                       If movePath AndAlso Not result.MoveBecameCopy Then
+                                           LibraryService.Instance.MoveEverythingForPath(source, target)
+                                       ElseIf result.MoveBecameCopy OrElse resolved.ReplaceConfirmed Then
+                                           LibraryService.Instance.CopyCatalogEntries(source, target)
+                                       Else
+                                           LibraryService.Instance.CopyAiWordRecords(source, target)
+                                       End If
+                                       Return result
+                                   End Using
                                End Using
                            End Function)
+            If outcome Is Nothing Then Return False
             run?.Claim(target, source)
             ' Ein Rest des ersetzten Ziels in die Warnung des Fensters: der Vorgang ist gelungen und
             ' soll nicht auf einen Dialog warten, aber der Pfad muss sichtbar bleiben.
@@ -20852,6 +20879,9 @@ Namespace ViewModels
                         ' Warten auf die Platte hielte jede kleine Datei auf einer Freigabe auf.
                         ' Scheitert es, faellt die Kopie unten weg, und an der Quelle ist nichts geschehen.
                         StagedFileTransfer.EnsureCopyOnDisk(source, staging)
+                        ' Hat das Prozessende waehrend der Kopie begonnen, reicht die Frist vielleicht
+                        ' nicht mehr fuer Rezept und Katalog: die Kopie faellt weg, die Quelle bleibt.
+                        GpuShutdownService.ClosingToken.ThrowIfCancellationRequested()
                     End If
                 Else
                     staging = StagedFileTransfer.PartPathFor(target)

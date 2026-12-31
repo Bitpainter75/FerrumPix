@@ -246,3 +246,7 @@
 
 - **Closing FerrumPix during an import asks too.** If you quit anyway, the file being copied is cleaned up, and the pictures
   already imported are listed under *Last import*. Importing again continues with the rest.
+
+- **Closing FerrumPix while files are being moved no longer loses ratings and people.** A picture could arrive in its new
+  folder while its stars, labels, keywords and people stayed behind. Now FerrumPix asks first and finishes the file in
+  progress with everything that belongs to it. The remaining files stay where they are.
