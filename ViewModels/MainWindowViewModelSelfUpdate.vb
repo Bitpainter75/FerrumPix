@@ -45,7 +45,7 @@ Namespace ViewModels
                 DiagnosticLogService.LogException("SelfUpdate.Find", ex)
                 unreachable = True
             Finally
-                EndBusyOverlay()
+                EndPassingBusyOverlay()
             End Try
 
             If unreachable Then
@@ -91,12 +91,16 @@ Namespace ViewModels
             If Not go Then Return False
 
             Dim problem As String = ""
-            Dim cancel = BeginBusyOverlayCancellation()
+            Dim shown = String.Format(LocalizationService.T("FerrumPix {0} wird geladen…"), package.Version)
+            Dim cancel = BeginBusyOverlayCancellation(False, Function() shown)
             Try
-                BeginBusyOverlay(String.Format(LocalizationService.T("FerrumPix {0} wird geladen…"), package.Version))
+                BeginBusyOverlay(shown)
                 Dim progress As New Progress(Of Double)(
-                    Sub(share) UpdateBusyOverlay(String.Format(LocalizationService.T("FerrumPix {0} wird geladen… {1} %"),
-                                                               package.Version, CInt(share * 100).ToString(CultureInfo.CurrentCulture))))
+                    Sub(share)
+                        shown = String.Format(LocalizationService.T("FerrumPix {0} wird geladen… {1} %"),
+                                              package.Version, CInt(share * 100).ToString(CultureInfo.CurrentCulture))
+                        UpdateBusyOverlay(shown)
+                    End Sub)
                 problem = Await SelfUpdateService.PrepareAsync(package, progress, cancel)
             Catch ex As OperationCanceledException
                 Return False
@@ -105,7 +109,7 @@ Namespace ViewModels
                 problem = LocalizationService.T("Die Aktualisierung ist fehlgeschlagen. Die laufende Fassung bleibt unverändert.")
             Finally
                 EndBusyOverlay()
-                EndBusyOverlayCancellation()
+                EndBusyOverlayCancellation(cancel)
             End Try
             If problem.Length > 0 Then
                 Await ShowMessageAsync(LocalizationService.T("Aktualisierung fehlgeschlagen"), problem)

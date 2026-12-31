@@ -549,6 +549,7 @@ Public Class App
 
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose
         BuildApplicationMenu(vm)
+        If OperatingSystem.IsMacOS() Then AskBeforeQuitting(desktop, win)
         If showNow Then win.Show()
     End Sub
 
@@ -625,6 +626,19 @@ Public Class App
             ' Ein Menue ist kein Grund, den Start zu verlieren.
             DiagnosticLogService.LogException("App.Programmmenue", ex)
         End Try
+    End Sub
+
+    ''' <summary>Beenden im Programmmenue und im Dock des Mac fragt wie das Schliessen des Fensters.
+    '''
+    ''' Beide Wege melden sich hier an, das Menue ueber TryShutdown, das Dock ueber die Anfrage des Systems;
+    ''' danach schliesst Avalonia die Fenster und achtet auf deren Einspruch. Das Abmelden kommt denselben
+    ''' Weg, das Fenster bekommt dann aber OSShutdown als Grund. <c>Shutdown</c> (SIGTERM, STRG+C) meldet
+    ''' sich nicht an. Ist das Fenster schon zu, beendet diese Anfrage nur noch die Anwendung.</summary>
+    Friend Shared Sub AskBeforeQuitting(desktop As IClassicDesktopStyleApplicationLifetime, win As MainWindow)
+        AddHandler desktop.ShutdownRequested,
+            Sub(sender, e)
+                If Not e.Cancel AndAlso win.IsVisible Then win.ExpectQuit()
+            End Sub
     End Sub
 
     Public Shared Sub ApplyIcon(win As Window)

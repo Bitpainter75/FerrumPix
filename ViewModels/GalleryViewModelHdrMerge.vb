@@ -164,19 +164,22 @@ Namespace ViewModels
                 End If
                 Dim plan = Await _mainVm.ShowMergeSeriesDialogAsync(paths)
                 If Not plan.HasValue Then Return
-                Dim cancel = _mainVm.BeginBusyOverlayCancellation()
+                Dim shown = LocalizationService.T("Reihen werden zusammengefügt…")
+                Dim cancel = _mainVm.BeginBusyOverlayCancellation(False, Function() shown)
                 Dim outcomes As List(Of MergeSeriesOutcome)
                 Try
-                    _mainVm.BeginBusyOverlay(LocalizationService.T("Reihen werden zusammengefügt…"))
+                    _mainVm.BeginBusyOverlay(shown)
                     outcomes = Await _mainVm.Merge.RunSeriesAsync(plan.Value.Kind, plan.Value.Series,
                         Sub(text) Avalonia.Threading.Dispatcher.UIThread.Post(
                             Sub()
                                 ' Nach dem X steht dort "Wird abgebrochen…"; das bleibt stehen.
-                                If Not cancel.IsCancellationRequested Then _mainVm.UpdateBusyOverlay(text)
+                                If cancel.IsCancellationRequested Then Return
+                                shown = text
+                                _mainVm.UpdateBusyOverlay(text)
                             End Sub), cancel)
                 Finally
                     _mainVm.EndBusyOverlay()
-                    _mainVm.EndBusyOverlayCancellation()
+                    _mainVm.EndBusyOverlayCancellation(cancel)
                 End Try
                 For Each target In outcomes.Where(Function(o) o.Success).Select(Function(o) o.TargetPath).ToList()
                     SyncFolderAfterMerge(target, "")

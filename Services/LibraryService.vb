@@ -735,6 +735,7 @@ Namespace Services
         End Function
 
         Public Sub SetFavorite(filePath As String, isFavorite As Boolean)
+            filePath = MovedPaths.Current(filePath)
             If Not IsCatalogWritable(filePath) Then Return
             Using CatalogFileBatch.Reserve(filePath)
                 Using conn = New SqliteConnection(_connectionString)
@@ -861,6 +862,7 @@ Namespace Services
         Public Function SetRating(filePath As String, rating As Integer, Optional syncToXmp As Boolean = False,
                                   Optional catalogOnly As Boolean = False, Optional onlyIfUnrated As Boolean = False,
                                   Optional imported As Boolean = False) As Boolean
+            filePath = MovedPaths.Current(filePath)
             If Not IsCatalogWritable(filePath) Then Return False
             Dim localChange = Not catalogOnly AndAlso Not onlyIfUnrated AndAlso Not imported
             Dim changed As Integer
@@ -983,12 +985,17 @@ Namespace Services
         ''' Uebernahme aus Datei und Begleitdateien (FileCatalogImportService). Gemeldet wird trotzdem.</param>
         ''' <param name="imported">Der Wert kommt aus einer Datei, nicht vom Nutzer: die Zeit der
         ''' eigenen Aenderung (ColorLabelChangedAt) bleibt stehen.</param>
-        Public Sub SetColorLabelForMany(filePaths As IEnumerable(Of String), colorLabel As String, Optional syncToXmp As Boolean = False,
-                                        Optional catalogOnly As Boolean = False, Optional imported As Boolean = False)
-            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
-            If list.Count = 0 Then Return
+        ''' <param name="onlyIfEmpty">Fuer die Uebernahme aus Dateien: nur, solange die Zeile kein Etikett
+        ''' traegt, geprueft in derselben Anweisung (wie onlyIfUnrated in <see cref="SetRating"/>).</param>
+        ''' <returns>False, wenn nichts geschrieben wurde.</returns>
+        Public Function SetColorLabelForMany(filePaths As IEnumerable(Of String), colorLabel As String, Optional syncToXmp As Boolean = False,
+                                             Optional catalogOnly As Boolean = False, Optional imported As Boolean = False,
+                                             Optional onlyIfEmpty As Boolean = False) As Boolean
+            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Select(AddressOf MovedPaths.Current).Where(AddressOf IsCatalogWritable).ToList()
+            If list.Count = 0 Then Return False
             Dim value = If(colorLabel, "")
-            Dim localChange = Not catalogOnly AndAlso Not imported
+            Dim localChange = Not catalogOnly AndAlso Not imported AndAlso Not onlyIfEmpty
+            Dim written As New List(Of String)()
             Using CatalogFileBatch.Reserve(list)
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
@@ -1000,26 +1007,29 @@ Namespace Services
                                 "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c," &
                                 "ColorLabelChangedAt=CASE WHEN IFNULL(ImageMeta.ColorLabel,'')=$c THEN ImageMeta.ColorLabelChangedAt ELSE $at END",
                                 "INSERT INTO ImageMeta(FilePath,ColorLabel) VALUES($p,$c) " &
-                                "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c")
+                                "ON CONFLICT(FilePath) DO UPDATE SET ColorLabel=$c" &
+                                If(onlyIfEmpty, " WHERE IFNULL(ImageMeta.ColorLabel,'')=''", ""))
                             If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                             Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                             Dim cParam = cmd.Parameters.Add("$c", SqliteType.Text)
                             For Each path In list
                                 pParam.Value = PathKey(path)
                                 cParam.Value = value
-                                cmd.ExecuteNonQuery()
+                                If cmd.ExecuteNonQuery() > 0 Then written.Add(path)
                             Next
                         End Using
                         transaction.Commit()
                     End Using
                 End Using
+                If written.Count = 0 Then Return False
 
                 If Not catalogOnly Then
-                    WriteMarkFiles(list, syncToXmp, CatalogField.ColorLabel, isCleared:=localChange AndAlso value.Length = 0)
+                    WriteMarkFiles(written, syncToXmp, CatalogField.ColorLabel, isCleared:=localChange AndAlso value.Length = 0)
                 End If
-                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.ColorLabel = value})
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(written) With {.ColorLabel = value})
+                Return True
             End Using
-        End Sub
+        End Function
 
         Friend Shared Function NormalizePickState(value As Integer) As Integer
             Return Math.Max(-1, Math.Min(1, value))
@@ -1047,12 +1057,16 @@ Namespace Services
         ''' wird trotzdem, damit Kacheln und Info-Leisten die Markierung zeigen.</param>
         ''' <param name="imported">Der Wert kommt aus einer Datei, nicht vom Nutzer: die Zeit der
         ''' eigenen Aenderung (PickStateChangedAt) bleibt stehen.</param>
-        Public Sub SetPickStateForMany(filePaths As IEnumerable(Of String), pickState As Integer, Optional syncToXmp As Boolean = False,
-                                       Optional catalogOnly As Boolean = False, Optional imported As Boolean = False)
-            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
-            If list.Count = 0 Then Return
+        ''' <param name="onlyIfEmpty">Wie in <see cref="SetColorLabelForMany"/>.</param>
+        ''' <returns>False, wenn nichts geschrieben wurde.</returns>
+        Public Function SetPickStateForMany(filePaths As IEnumerable(Of String), pickState As Integer, Optional syncToXmp As Boolean = False,
+                                            Optional catalogOnly As Boolean = False, Optional imported As Boolean = False,
+                                            Optional onlyIfEmpty As Boolean = False) As Boolean
+            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Select(AddressOf MovedPaths.Current).Where(AddressOf IsCatalogWritable).ToList()
+            If list.Count = 0 Then Return False
             Dim value = NormalizePickState(pickState)
-            Dim localChange = Not catalogOnly AndAlso Not imported
+            Dim localChange = Not catalogOnly AndAlso Not imported AndAlso Not onlyIfEmpty
+            Dim written As New List(Of String)()
             Using CatalogFileBatch.Reserve(list)
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
@@ -1064,31 +1078,34 @@ Namespace Services
                                 "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s," &
                                 "PickStateChangedAt=CASE WHEN IFNULL(ImageMeta.PickState,0)=$s THEN ImageMeta.PickStateChangedAt ELSE $at END",
                                 "INSERT INTO ImageMeta(FilePath,PickState) VALUES($p,$s) " &
-                                "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s")
+                                "ON CONFLICT(FilePath) DO UPDATE SET PickState=$s" &
+                                If(onlyIfEmpty, " WHERE IFNULL(ImageMeta.PickState,0)=0", ""))
                             If localChange Then cmd.Parameters.AddWithValue("$at", LocalChangeStamp())
                             Dim pParam = cmd.Parameters.Add("$p", SqliteType.Text)
                             Dim sParam = cmd.Parameters.Add("$s", SqliteType.Integer)
                             sParam.Value = value
                             For Each path In list
                                 pParam.Value = PathKey(path)
-                                cmd.ExecuteNonQuery()
+                                If cmd.ExecuteNonQuery() > 0 Then written.Add(path)
                             Next
                         End Using
                         transaction.Commit()
                     End Using
                 End Using
+                If written.Count = 0 Then Return False
 
                 If Not catalogOnly Then
-                    WriteMarkFiles(list, syncToXmp, CatalogField.PickState, isCleared:=localChange AndAlso value = 0)
+                    WriteMarkFiles(written, syncToXmp, CatalogField.PickState, isCleared:=localChange AndAlso value = 0)
                 End If
-                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(list) With {.PickState = value})
+                RaiseEvent AttributesChanged(Me, New CatalogAttributeChange(written) With {.PickState = value})
+                Return True
             End Using
-        End Sub
+        End Function
 
         ''' <summary>Setzt die Bewertung für mehrere Dateien in einer einzigen Transaktion/Verbindung
         ''' (statt einer eigenen Verbindung + eigenem Commit pro Datei) - wichtig bei Mehrfachauswahl.</summary>
         Public Sub SetRatingForMany(filePaths As IEnumerable(Of String), rating As Integer, Optional syncToXmp As Boolean = False)
-            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
+            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Select(AddressOf MovedPaths.Current).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return
             Using CatalogFileBatch.Reserve(list)
                 Using conn = New SqliteConnection(_connectionString)
@@ -1795,6 +1812,7 @@ Namespace Services
                                     Optional removedTag As String = Nothing,
                                     Optional wholeList As Boolean = False) As List(Of String)
             Dim former As New List(Of String)()
+            filePath = MovedPaths.Current(filePath)
             If Not IsCatalogWritable(filePath) Then Return change(former)
             Using CatalogFileBatch.Reserve(filePath)
                 Dim tags As List(Of String)
@@ -1810,6 +1828,7 @@ Namespace Services
                         Dim removed = GetRemovedKeywords(filePath)
                         removed.Note(candidates, tags)
                         SaveRemovedKeywords(filePath, removed)
+                        RememberRemovedThisSession(filePath, candidates.Except(tags, StringComparer.OrdinalIgnoreCase))
                         anyRemoved = Not removed.IsEmpty
                     End If
                 End SyncLock
@@ -1997,6 +2016,15 @@ Namespace Services
             RaiseEvent CatalogSidecarNotWritten(Me, filePath)
         End Sub
 
+        ''' <summary>Meldet ein gescheitertes Schreiben der XMP-Beistelldatei, sofern es ueberhaupt etwas zu
+        ''' schreiben gab: ein Serverbild hat keine, und ohne Datei und ohne Erlaubnis zum Anlegen ist
+        ''' nichts misslungen.</summary>
+        Private Sub ReportXmpSidecarRefused(filePath As String, createIfMissing As Boolean)
+            If IsServerPseudoPath(filePath) Then Return
+            If Not createIfMissing AndAlso String.IsNullOrEmpty(XmpSidecarService.FindSidecar(filePath)) Then Return
+            ReportXmpSidecarNotWritten(filePath)
+        End Sub
+
         ''' <summary>Jede bewusste lokale Katalogaenderung an RAW/PSD wird ohne Einstellungs-Gate in
         ''' die primaere .fpxmp gespiegelt. Ein vorhandenes Entwicklungsrezept bleibt dabei erhalten;
         ''' eine vorhandene, aber nicht lesbare Datei wird nicht angefasst (siehe
@@ -2085,9 +2113,8 @@ Namespace Services
                                                       ownKeywords:=own) Then
                     NoteAiXmpWords(filePath, aiOnly)
                     NoteSidecarWritten(filePath, CatalogField.All And Not left, removed)
-                ElseIf Not IsServerPseudoPath(filePath) AndAlso
-                       (settings.CreateXmpSidecarIfMissing OrElse Not String.IsNullOrEmpty(XmpSidecarService.FindSidecar(filePath))) Then
-                    ReportXmpSidecarNotWritten(filePath)
+                Else
+                    ReportXmpSidecarRefused(filePath, settings.CreateXmpSidecarIfMissing)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)
@@ -2917,6 +2944,7 @@ Namespace Services
         Public Function MoveEverythingForPath(oldPath As String, newPath As String) As (CatalogRows As Integer, Thumbnails As Integer)
             UserAccountService.MoveFolderRules(oldPath, newPath)
             Dim rows = MoveCatalogEntries(oldPath, newPath)
+            MovedPaths.Note(oldPath, newPath)
             Dim thumbs = ThumbnailCacheService.MoveCachedThumbnails(oldPath, newPath)
             ' Freigaben per Link zeigen weiter auf die Datei bzw. den Ordner (ShareStore).
             ShareStore.MovePath(oldPath, newPath)
@@ -2934,6 +2962,7 @@ Namespace Services
         ''' <paramref name="actualPath"/>, auch wenn hier erst auf einen Zwischennamen umgezogen wird.
         ''' Ein zweiter Lauf desselben Umzugs findet am alten Pfad nichts mehr und tut nichts.</summary>
         Friend Sub MoveAttachmentsOfBatch(oldPath As String, newPath As String, actualPath As String, isFolder As Boolean)
+            MovedPaths.Note(oldPath, newPath)
             ThumbnailCacheService.MoveCachedThumbnailsForBatch(oldPath, newPath, actualPath, isFolder)
             ShareStore.MovePath(oldPath, newPath)
             KeywordFileWriter.MovePath(oldPath, newPath)

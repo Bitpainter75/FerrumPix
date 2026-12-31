@@ -293,7 +293,7 @@ Namespace ViewModels
                 DiagnosticLogService.LogException("Backup.Create", ex)
                 errorText = ex.Message
             Finally
-                EndBusyOverlay()
+                EndPassingBusyOverlay()
             End Try
             If errorText IsNot Nothing Then
                 Await ShowMessageAsync(LocalizationService.T("Sichern fehlgeschlagen"), errorText)
@@ -330,7 +330,7 @@ Namespace ViewModels
                     ToDictionary(Function(r) r.Root, Function(r) r.Target)
                 problem = Await Task.Run(Function() CatalogBackupService.StageRestore(source, parts, remaps))
             Finally
-                EndBusyOverlay()
+                EndPassingBusyOverlay()
             End Try
             If Not String.IsNullOrEmpty(problem) Then
                 Await ShowMessageAsync(LocalizationService.T("Wiederherstellen fehlgeschlagen"), problem)

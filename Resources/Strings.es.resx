@@ -16046,4 +16046,16 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Se deshizo un movimiento interrumpido: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>No se pudo completar un movimiento interrumpido. Comprueba estos archivos: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} imagen(es) se subieron a Immich, pero no están en el álbum</value></data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix todavía está escribiendo archivos, pero hace un rato que no avanza. Puede que una unidad no responda. En cuanto todo esté escrito, FerrumPix se cerrará por sí solo.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Si cierras de todos modos, se pueden perder datos que aún no se han escrito, por ejemplo valoraciones y palabras clave.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Seguir esperando</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Cerrar de todos modos</value>
+  </data>
 </root>

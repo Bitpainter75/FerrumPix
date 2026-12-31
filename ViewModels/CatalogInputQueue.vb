@@ -1,6 +1,9 @@
 Imports System
+Imports System.Collections.Concurrent
 Imports System.Collections.Generic
+Imports System.Threading
 Imports System.Threading.Tasks
+Imports Avalonia.Threading
 Imports FerrumPix.Services
 
 Namespace ViewModels
@@ -18,6 +21,12 @@ Namespace ViewModels
         Private Shared _drain As Task
         ''' <summary>Gerade laeuft eine wartende Eingabe an: was sie ruft, wartet nicht noch einmal.</summary>
         Private Shared _isExecuting As Boolean
+        ''' <summary>Die zuletzt angelaufene Eingabe und der Kontext, in dem sie nach einem Await weiterlaeuft.</summary>
+        Private Shared _running As Task = Task.CompletedTask
+        Private Shared ReadOnly _context As New InputContext()
+        ''' <summary>So lange wartet ein Beenden ohne Aufschub auf eine Eingabe, die erst nachsieht: haengt ein
+        ''' Netzlaufwerk, endet das Programm trotzdem.</summary>
+        Private Const FinishTimeoutMs As Integer = 5000
 
         Private Sub New()
         End Sub
@@ -70,15 +79,22 @@ Namespace ViewModels
         End Function
 
         Private Shared Async Function Execute(action As Func(Of Task)) As Task
+            Start(action)
+            Await _running
+        End Function
+
+        Private Shared Sub Start(action As Func(Of Task))
+            _isExecuting = True
             Try
-                Dim running As Task
-                _isExecuting = True
-                Try
-                    running = action()
-                Finally
-                    _isExecuting = False
-                End Try
-                Await running
+                _context.Run(Sub() _running = LogFailure(action))
+            Finally
+                _isExecuting = False
+            End Try
+        End Sub
+
+        Private Shared Async Function LogFailure(action As Func(Of Task)) As Task
+            Try
+                Await action()
             Catch ex As Exception
                 DiagnosticLogService.LogException("Catalog.InputQueue", ex)
             End Try
@@ -91,14 +107,57 @@ Namespace ViewModels
             End While
         End Function
 
-        ''' <summary>Dasselbe, ohne den Faden herzugeben: fuer ein Beenden, das sich nicht aufschieben laesst.</summary>
+        ''' <summary>Dasselbe, ohne den Faden herzugeben: fuer ein Beenden, das sich nicht aufschieben laesst.
+        ''' Eine Eingabe, die im Hintergrund nachsieht (Zuruecknehmen an nicht gezeigten Bildern), kehrt
+        ''' dorthin nicht mehr ueber den Dispatcher zurueck, deshalb laeuft sie hier zu Ende.</summary>
         Friend Shared Sub FinishNow()
             Do
+                Dim deadline = Environment.TickCount64 + FinishTimeoutMs
+                While Not _running.IsCompleted
+                    If Not _context.RunNext(20) AndAlso Environment.TickCount64 > deadline Then
+                        DiagnosticLogService.LogAlways("Catalog.InputQueue", "beim Beenden nicht rechtzeitig fertig")
+                        Return
+                    End If
+                End While
                 CatalogFileBatch.WaitIdle()
                 If _waiting.Count = 0 Then Return
-                Dim ignored = Execute(_waiting.Dequeue())
+                Start(_waiting.Dequeue())
             Loop
         End Sub
+
+        ''' <summary>Der Oberflaechenfaden fuer wartende Eingaben: was nach einem Await folgt, laeuft wie sonst
+        ''' ueber den Dispatcher, oder <see cref="FinishNow"/> holt es selbst ab.</summary>
+        Private NotInheritable Class InputContext
+            Inherits SynchronizationContext
+
+            Private ReadOnly _posted As New BlockingCollection(Of Action)()
+
+            Public Overrides Sub Post(d As SendOrPostCallback, state As Object)
+                _posted.Add(Sub() d(state))
+                Dispatcher.UIThread.Post(Sub() RunNext(0))
+            End Sub
+
+            Public Overrides Function CreateCopy() As SynchronizationContext
+                Return Me
+            End Function
+
+            Friend Function RunNext(timeoutMs As Integer) As Boolean
+                Dim continuation As Action = Nothing
+                If Not _posted.TryTake(continuation, timeoutMs) Then Return False
+                Run(continuation)
+                Return True
+            End Function
+
+            Friend Sub Run(action As Action)
+                Dim outer = Current
+                SetSynchronizationContext(Me)
+                Try
+                    action()
+                Finally
+                    SetSynchronizationContext(outer)
+                End Try
+            End Sub
+        End Class
 
     End Class
 

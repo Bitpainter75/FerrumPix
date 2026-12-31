@@ -2304,7 +2304,7 @@ Namespace Services
         ''' Abschneiden bei Abbruch/voller Platte und vor verschränkten Schreibern. Das Dokument
         ''' muss aus <see cref="OpenOrCreateSidecarDocument"/> stammen: von dort traegt es den
         ''' gelesenen Stand, gegen den <see cref="ReplaceSidecarIfUnchanged"/> prueft.</summary>
-        Private Shared Function WriteXmpSidecarAtomic(sidecarPath As String, doc As XDocument) As Boolean
+        Private Shared Function WriteXmpSidecarAtomic(sidecarPath As String, doc As XDocument, Optional written As SidecarEdit = Nothing) As Boolean
             Dim before = doc.Annotation(Of SidecarSnapshot)()
             If before Is Nothing Then Return False
             SyncLock _sidecarWriteLock
@@ -2328,6 +2328,12 @@ Namespace Services
                     Dim beforeWriteUtc = If(before.Bytes Is Nothing, DateTime.MinValue, System.IO.File.GetLastWriteTimeUtc(finalPath))
                     If Not ReplaceSidecarIfUnchanged(tempPath, finalPath, before) Then Return False
                     LibraryService.NoteOwnXmpSidecarWrite(sidecarPath, before.Bytes, bytes, beforeWriteUtc)
+                    If written IsNot Nothing Then
+                        written.SidecarPath = finalPath
+                        written.LinkPath = sidecarPath
+                        written.Before = before.Bytes
+                        written.After = bytes
+                    End If
                     Return True
                 Catch ex As Exception
                     PendingFileQueue.NoteFailure(ex)
@@ -2391,18 +2397,45 @@ Namespace Services
             End SyncLock
         End Function
 
-        ''' <summary>Setzt eine Beistelldatei Byte fuer Byte auf einen vorher gesicherten Stand
-        ''' zurueck - atomar und unter derselben Sperre wie jedes andere Schreiben einer
-        ''' Beistelldatei. Fuer Vorgaenge, die Beistelldatei und Bilddatei nacheinander schreiben
-        ''' und beim Scheitern des zweiten Schritts den ersten zuruecknehmen
-        ''' (ImageDescriptionService.Write).</summary>
-        Friend Shared Function RestoreXmpSidecar(sidecarPath As String, content As Byte()) As Boolean
-            If String.IsNullOrWhiteSpace(sidecarPath) OrElse content Is Nothing Then Return False
+        ''' <summary>Ein Schreibvorgang an einer Beistelldatei; ohne Pfad hat sich nichts geaendert.</summary>
+        Public NotInheritable Class SidecarEdit
+            Public SidecarPath As String
+            ''' <summary>Der Name neben dem Bild; SidecarPath ist das Ziel, falls er ein Verweis ist.</summary>
+            Public LinkPath As String
+            ''' <summary>Nothing, wenn die Datei dabei entstand.</summary>
+            Public Before As Byte()
+            Public After As Byte()
+        End Class
+
+        ''' <summary>Nimmt einen Schreibvorgang zurueck: der alte Inhalt kommt wieder, eine dabei entstandene
+        ''' Datei verschwindet. Hat inzwischen jemand anderes sie geaendert, bleibt sie, wie sie ist (False).</summary>
+        Friend Shared Function RevertXmpSidecar(written As SidecarEdit) As Boolean
+            If String.IsNullOrEmpty(written?.SidecarPath) Then Return True
             SyncLock _sidecarWriteLock
+                Dim tempPath As String = Nothing
                 Try
-                    Return ImageProcessor.WriteAllBytesAtomic(sidecarPath, content)
+                    If written.Before Is Nothing Then
+                        Dim current = ReadSidecarSnapshot(written.SidecarPath).Bytes
+                        If current Is Nothing Then Return True
+                        If Not current.SequenceEqual(written.After) Then Return False
+                        System.IO.File.Delete(written.SidecarPath)
+                        Return True
+                    End If
+                    Dim candidate = ImageProcessor.AtomicSiblingPath(written.SidecarPath)
+                    Using fs As New System.IO.FileStream(candidate, System.IO.FileMode.CreateNew, System.IO.FileAccess.Write)
+                        tempPath = candidate
+                        fs.Write(written.Before, 0, written.Before.Length)
+                    End Using
+                    If Not ReplaceSidecarIfUnchanged(tempPath, written.SidecarPath, New SidecarSnapshot With {.Bytes = written.After}) Then Return False
+                    ' Auch das ist ein eigenes Schreiben: der alte Stand gaelte sonst als fremde Aenderung von jetzt.
+                    LibraryService.NoteOwnXmpSidecarWrite(written.LinkPath, written.After, written.Before, DateTime.UtcNow)
+                    Return True
                 Catch ex As Exception
-                    DiagnosticLogService.LogException("Exif.RestoreXmpSidecar", ex)
+                    DiagnosticLogService.LogException("Exif.RevertXmpSidecar", ex)
+                    Try
+                        If tempPath IsNot Nothing Then System.IO.File.Delete(tempPath)
+                    Catch
+                    End Try
                     Return False
                 End Try
             End SyncLock
@@ -2675,10 +2708,12 @@ Namespace Services
         '''
         ''' Meldet die Aenderung "nichts geaendert" (False), wird nichts geschrieben und der Pfad
         ''' trotzdem zurueckgegeben: es gab nichts zu tun, und das ist kein Fehler.</summary>
+        ''' <param name="written">Bekommt den Stand davor und danach, fuer <see cref="RevertXmpSidecar"/>.</param>
         ''' <returns>Der Pfad der Beistelldatei, oder "" wenn nichts geschrieben werden konnte oder
         ''' keine da ist und keine angelegt werden soll.</returns>
         Friend Shared Function EditXmpSidecar(imagePath As String, createIfMissing As Boolean,
-                                              edit As Func(Of IEnumerable(Of XElement), XElement, Boolean)) As String
+                                              edit As Func(Of IEnumerable(Of XElement), XElement, Boolean),
+                                              Optional written As SidecarEdit = Nothing) As String
             If String.IsNullOrWhiteSpace(imagePath) OrElse edit Is Nothing Then Return ""
 
             Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
@@ -2700,7 +2735,7 @@ Namespace Services
                     ' Eine vorhandene Datei, an der sich nichts aendert, bleibt Byte fuer Byte liegen;
                     ' eine neue wird nur angelegt, wenn wirklich etwas hineinkommt.
                     If Not changed Then Return If(existed, sidecarPath, "")
-                    If Not WriteXmpSidecarAtomic(sidecarPath, doc) Then Return ""
+                    If Not WriteXmpSidecarAtomic(sidecarPath, doc, written) Then Return ""
                     Return sidecarPath
                 End SyncLock
             Catch ex As Exception

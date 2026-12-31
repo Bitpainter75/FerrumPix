@@ -16086,4 +16086,16 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>中断された移動を元に戻しました: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>中断された移動を完了できませんでした。次のファイルを確認してください: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} 枚の画像は Immich にアップロードされましたが、アルバムに入っていません</value></data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix はまだファイルを書き込んでいますが、しばらく進んでいません。ドライブが応答していない可能性があります。すべて書き込まれると、FerrumPix は自動的に終了します。</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>このまま終了すると、評価やキーワードなど、まだ書き込まれていない情報が失われることがあります。</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>待機を続ける</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>それでも終了</value>
+  </data>
 </root>

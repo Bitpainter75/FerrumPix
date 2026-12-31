@@ -5100,12 +5100,12 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Löscht das Album. Die FOTOS bleiben - es verschwinden nur die Verweise, das ist
-        ''' am Server gemessen. Deshalb genügt hier eine schlichte Rückfrage.</summary>
+        ''' am Server gemessen. Die Zusammenstellung selbst kommt nicht zurück.</summary>
         Public Async Sub DeleteNextcloudAlbum(node As VirtualNavigationNode)
             Try
                 If node Is Nothing OrElse Not node.IsNextcloudAlbumNode Then Return
-                Dim ok = Await _mainVm.ShowConfirmAsync(LocalizationService.T("Album löschen"),
-                            String.Format(LocalizationService.T("Album {0} löschen? Die Fotos bleiben erhalten."), node.Name))
+                Dim ok = Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Album löschen"),
+                            String.Format(LocalizationService.T("Album {0} löschen? Die Fotos bleiben erhalten."), node.Name), True)
                 If Not ok Then Return
                 If Not Await NextcloudService.DeleteAlbumAsync(node.Id) Then
                     StatusText = NextcloudService.LastError
@@ -5454,8 +5454,8 @@ Namespace ViewModels
 
                 If Not settings.DeleteSkipConfirmation Then
                     Dim message = String.Format(LocalizationService.T("Album {0} löschen? Die Fotos darin bleiben in Immich erhalten."), node.Name)
-                    If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Album löschen"), message,
-                                                          LocalizationService.T("Löschen"), LocalizationService.T("Abbrechen")) Then Return
+                    If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Album löschen"), message, True,
+                                                                LocalizationService.T("Löschen"), LocalizationService.T("Abbrechen")) Then Return
                 End If
 
                 If Not Await ImmichService.DeleteAlbumAsync(node.Id) Then
@@ -7688,9 +7688,9 @@ Namespace ViewModels
                 Dim message = String.Format(
                     LocalizationService.T("Die KI-Stichwörter von {0} Bildern werden aus dem Katalog entfernt, bei eingeschaltetem XMP-Abgleich auch aus der Beistelldatei. Zurück kommen sie nur über KI-Stichwörter neu analysieren."),
                     paths.Count)
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("KI-Stichwörter entfernen"), message,
-                                                      LocalizationService.T("Entfernen"),
-                                                      LocalizationService.T("Abbrechen")) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("KI-Stichwörter entfernen"), message, True,
+                                                            LocalizationService.T("Entfernen"),
+                                                            LocalizationService.T("Abbrechen")) Then Return
                 Dim count = Await Task.Run(Function() LibraryService.Instance.RemoveAiTags(paths))
                 StatusText = String.Format(LocalizationService.T("KI-Stichwörter aus {0} Bildern entfernt"), count)
                 RefreshTagFilterOptions()
@@ -7712,9 +7712,9 @@ Namespace ViewModels
                 Dim message = String.Format(
                     LocalizationService.T("Die Personen von {0} Bildern werden aus dem Katalog entfernt, auch von Hand zugeordnete, bei eingeschaltetem XMP-Abgleich auch die Namen in der Beistelldatei. Zurück kommen sie nur über Gesichter suchen."),
                     paths.Count)
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Personen entfernen"), message,
-                                                      LocalizationService.T("Entfernen"),
-                                                      LocalizationService.T("Abbrechen")) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Personen entfernen"), message, True,
+                                                            LocalizationService.T("Entfernen"),
+                                                            LocalizationService.T("Abbrechen")) Then Return
                 Dim count = Await Task.Run(Function() LibraryService.Instance.RemoveFacesForImages(paths))
                 StatusText = String.Format(LocalizationService.T("{0} Gesichter entfernt"), count)
                 RefreshPersonFilterOptions()
@@ -9386,7 +9386,7 @@ Namespace ViewModels
 
                 Dim ratingSource = If(fpxmpCatalog?.Rating.HasValue, 0,
                                       {offer.Sidecar.Rating, offer.Foreign.Rating, offer.Embedded.Rating}.FirstOrDefault(Function(r) r > 0))
-                ' Pruefen und Schreiben in einer Anweisung (onlyIfUnrated): eine Bewertung, die der
+                ' Pruefen und Schreiben in einer Anweisung (onlyIfUnrated, unten onlyIfEmpty): eine Angabe, die der
                 ' Nutzer genau jetzt vergibt, ueberschreibt der Import sonst. Die .fpxmp bei RAW und
                 ' PSD legt dieser Weg bewusst an, er ist der Ordnerlauf der Galerie.
                 If ratingSource > 0 AndAlso currentRating = 0 AndAlso Not taken.Rating.HasValue AndAlso
@@ -9400,14 +9400,13 @@ Namespace ViewModels
                     ' wird nur, was im Katalog leer ist.
                     If offer.Sidecar.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                        (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-                       LibraryService.Instance.GetPickState(filePath) = 0 Then
-                        LibraryService.Instance.SetPickStateForMany({filePath}, offer.Sidecar.PickState, imported:=True)
+                       LibraryService.Instance.SetPickStateForMany({filePath}, offer.Sidecar.PickState, imported:=True, onlyIfEmpty:=True) Then
                         result.Pick = offer.Sidecar.PickState
                     End If
 
                     If (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso taken.ColorLabel Is Nothing AndAlso
-                       Not String.IsNullOrEmpty(offer.Sidecar.ColorLabel) AndAlso String.IsNullOrEmpty(currentColorLabel) Then
-                        LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Sidecar.ColorLabel, imported:=True)
+                       Not String.IsNullOrEmpty(offer.Sidecar.ColorLabel) AndAlso String.IsNullOrEmpty(currentColorLabel) AndAlso
+                       LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Sidecar.ColorLabel, imported:=True, onlyIfEmpty:=True) Then
                         result.ColorLabel = offer.Sidecar.ColorLabel
                         result.HasColorLabel = True
                     End If
@@ -9417,8 +9416,7 @@ Namespace ViewModels
                 ' Regel wie die der Beistelldatei: die .fpxmp geht vor, gefuellt wird nur, was leer ist.
                 If offer.Foreign.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-                   LibraryService.Instance.GetPickState(filePath) = 0 Then
-                    LibraryService.Instance.SetPickStateForMany({filePath}, offer.Foreign.PickState, imported:=True)
+                   LibraryService.Instance.SetPickStateForMany({filePath}, offer.Foreign.PickState, imported:=True, onlyIfEmpty:=True) Then
                     result.Pick = offer.Foreign.PickState
                 End If
 
@@ -9426,8 +9424,8 @@ Namespace ViewModels
                 ' der Katalog keines traegt - dieselbe Regel wie oben.
                 If Not String.IsNullOrEmpty(offer.Foreign.ColorLabel) AndAlso Not result.HasColorLabel AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
-                   String.IsNullOrEmpty(currentColorLabel) Then
-                    LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Foreign.ColorLabel, imported:=True)
+                   String.IsNullOrEmpty(currentColorLabel) AndAlso
+                   LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Foreign.ColorLabel, imported:=True, onlyIfEmpty:=True) Then
                     result.ColorLabel = offer.Foreign.ColorLabel
                     result.HasColorLabel = True
                 End If
@@ -9436,15 +9434,14 @@ Namespace ViewModels
                 ' derselben Regel. Ein JPEG aus einem anderen Programm traegt sie oft nur dort.
                 If offer.Embedded.PickState <> 0 AndAlso Not taken.PickState.HasValue AndAlso
                    (fpxmpCatalog Is Nothing OrElse Not fpxmpCatalog.PickState.HasValue) AndAlso
-                   LibraryService.Instance.GetPickState(filePath) = 0 Then
-                    LibraryService.Instance.SetPickStateForMany({filePath}, offer.Embedded.PickState, imported:=True)
+                   LibraryService.Instance.SetPickStateForMany({filePath}, offer.Embedded.PickState, imported:=True, onlyIfEmpty:=True) Then
                     result.Pick = offer.Embedded.PickState
                 End If
                 If Not String.IsNullOrEmpty(offer.Embedded.ColorLabel) AndAlso
                    Not result.HasColorLabel AndAlso
                    (fpxmpCatalog Is Nothing OrElse fpxmpCatalog.ColorLabel Is Nothing) AndAlso
-                   String.IsNullOrEmpty(currentColorLabel) Then
-                    LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Embedded.ColorLabel, imported:=True)
+                   String.IsNullOrEmpty(currentColorLabel) AndAlso
+                   LibraryService.Instance.SetColorLabelForMany({filePath}, offer.Embedded.ColorLabel, imported:=True, onlyIfEmpty:=True) Then
                     result.ColorLabel = offer.Embedded.ColorLabel
                     result.HasColorLabel = True
                 End If
@@ -15469,7 +15466,7 @@ Namespace ViewModels
                 Try
                     Await Task.Run(Sub() BatchRenameTransaction.Run(renames))
                 Finally
-                    _mainVm.EndBusyOverlay()
+                    _mainVm.EndPassingBusyOverlay()
                     _batchRenameRunning = False
                 End Try
 
@@ -16880,6 +16877,7 @@ Namespace ViewModels
         ''' zeigte auf einen Lauf, den es nicht mehr gibt.</summary>
         Public Async Function ResizeImageItemsAsync(items As IList(Of ImageItem)) As Task
             Try
+                PrepareBatchRun()
                 Await ResizeImageItemsCoreAsync(items)
             Finally
                 EndBatchRun()
@@ -17128,6 +17126,7 @@ Namespace ViewModels
         ''' <param name="vorgabe">Siehe BatchConvertSelected.</param>
         Private Async Sub ApplyFilterSelected(Optional vorgabe As IList(Of ImageItem) = Nothing)
             Try
+                PrepareBatchRun()
                 Await ApplyFilterSelectedCoreAsync(vorgabe)
             Catch ex As Exception
                 ' Eigenes Try, weil es ein Async Sub ist: eine Ausnahme darin landet sonst beim
@@ -17570,6 +17569,7 @@ Namespace ViewModels
                 If pixelTarget = MainWindowViewModel.PastePixelTarget.Cancelled Then Return
             End If
 
+            PrepareBatchRun()
             Dim cancel = BeginBatchRun(targets.Count)
             For Each gone In candidates.Except(targets)
                 _batchMissing.Enqueue(gone.FilePath)
@@ -17912,6 +17912,7 @@ Namespace ViewModels
         Private Async Function RemoveMetadataSelectedAsync(Optional preset As IList(Of ImageItem) = Nothing) As Task(Of Integer)
             Dim result = 0
             Try
+                PrepareBatchRun()
                 Dim targets = GetMetadataTargetPaths(preset)
                 If targets.Count = 0 Then
                     StatusText = LocalizationService.T("Für diese Dateien lassen sich keine Metadaten entfernen.")
@@ -18052,6 +18053,7 @@ Namespace ViewModels
         ''' <param name="vorgabe">Siehe BatchConvertSelected.</param>
         Private Async Sub ApplyWatermarkSelected(Optional vorgabe As IList(Of ImageItem) = Nothing)
             Try
+                PrepareBatchRun()
                 Await ApplyWatermarkSelectedCoreAsync(vorgabe)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.ApplyWatermark", ex)
@@ -18271,58 +18273,85 @@ Namespace ViewModels
         ' Warum es das braucht: ein Bild vierfach zu vergroessern kostet auf dem Prozessor
         ' achteinhalb Minuten, und bis hierher stand dazu nur "x von y Dateien" - von einem Haenger
         ' nicht zu unterscheiden, und ohne Rueckweg, wenn man sich in der Auswahl vertan hat.
-        Private _batchCancellation As Threading.CancellationToken
+        '
+        ' Ein zweiter Stapel kann beginnen, waehrend der erste noch schreibt (die Kuerzel sind frei). Dann
+        ' teilen sich beide Anzeige, X und Zaehler: das X bricht beide ab, und jeder meldet nur sich selbst ab.
+        Private NotInheritable Class BatchRun
+            Public Cancellation As Threading.CancellationToken
+        End Class
+
+        ''' <summary>Die laufenden Stapel. Nur auf dem Anzeigefaden.</summary>
+        Private ReadOnly _batchRuns As New List(Of BatchRun)()
+        ''' <summary>Der Stapel, zu dem der Ablauf gehoert, der gerade rechnet; auch in seinen Arbeitsfaeden.
+        ''' Gesetzt vom Mantel (<see cref="PrepareBatchRun"/>), damit er ihn am Ende noch kennt.</summary>
+        Private Shared ReadOnly _ownBatchRun As New Threading.AsyncLocal(Of BatchRun)()
         Private _batchFilesDone As Integer
         Private _batchFilesTotal As Integer
         Private _batchTilesDone As Integer
         Private _batchTilesTotal As Integer
-        Private _batchRunning As Boolean
 
         ''' <summary>Laeuft ein Stapel, dem beim Schliessen des Fensters noch Bilder fehlen wuerden? Auch
         ''' waehrend er auf eine Antwort wartet (Dateikonflikt), aber nicht mehr, sobald er abgebrochen
         ''' ist.</summary>
         Friend ReadOnly Property IsBatchRunning As Boolean
             Get
-                Return _batchRunning AndAlso Not BatchWasCancelled()
+                Return _batchRuns.Any(Function(run) Not run.Cancellation.IsCancellationRequested)
             End Get
         End Property
+
+        ''' <summary>Vor dem Dialog eines Stapels: was in diesem Ablauf danach beginnt und endet, ist ein
+        ''' eigener Lauf. Wird der Dialog verworfen, hat er nie begonnen, und <see cref="EndBatchRun"/> tut
+        ''' nichts.</summary>
+        Private Shared Sub PrepareBatchRun()
+            _ownBatchRun.Value = New BatchRun()
+        End Sub
 
         ''' <summary>Beginn eines Stapellaufs. Zurueck kommt die Marke; sie geht in die
         ''' Schreibschleifen und von dort ueber <c>SaveImage</c> bis in die Modelldienste.</summary>
         Private Function BeginBatchRun(total As Integer) As Threading.CancellationToken
-            _batchFilesDone = 0
-            _batchFilesTotal = Math.Max(0, total)
+            If _ownBatchRun.Value Is Nothing OrElse _batchRuns.Contains(_ownBatchRun.Value) Then PrepareBatchRun()
+            Dim run = _ownBatchRun.Value
+            If _batchRuns.Count = 0 Then
+                _batchFilesDone = 0
+                _batchFilesTotal = 0
+                _batchUnreadable.Clear()
+                _batchNewerVersion.Clear()
+                _batchMissing.Clear()
+                _batchRecipeNotices.Clear()
+                _batchKeptAttachment.Clear()
+                _batchFailures.Clear()
+                _batchWhiteBalanceDropped.Clear()
+            End If
+            _batchFilesTotal += Math.Max(0, total)
             _batchTilesDone = 0
             _batchTilesTotal = 0
-            _batchUnreadable.Clear()
-            _batchNewerVersion.Clear()
-            _batchMissing.Clear()
-            _batchRecipeNotices.Clear()
-            _batchKeptAttachment.Clear()
-            _batchFailures.Clear()
-            _batchWhiteBalanceDropped.Clear()
-            _batchCancellation = _mainVm.BeginBusyOverlayCancellation(stopWhenClosing:=True)
-            _batchRunning = True
+            run.Cancellation = _mainVm.BeginBusyOverlayCancellation(True, AddressOf BatchProgressText)
+            _batchRuns.Add(run)
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
             DenoiseModelService.Progress = AddressOf ReportBatchTiles
-            Return _batchCancellation
+            Return run.Cancellation
         End Function
 
-        ''' <summary>Ende, egal ob fertig, abgebrochen oder fehlgeschlagen. Darf mehrfach und auch
-        ''' ohne vorherigen Beginn laufen - die Stapelwege haben mehrere Ausgaenge.</summary>
+        ''' <summary>Ende des eigenen Laufs, egal ob fertig, abgebrochen oder fehlgeschlagen. Darf mehrfach
+        ''' und auch ohne vorherigen Beginn laufen - die Stapelwege haben mehrere Ausgaenge. Ein anderer
+        ''' Stapel, der noch laeuft, behaelt seine Marke, das X und die Anzeige.</summary>
         Private Sub EndBatchRun()
+            Dim run = _ownBatchRun.Value
+            If run Is Nothing OrElse Not _batchRuns.Remove(run) Then Return
+            _batchTilesTotal = 0
+            _mainVm.EndBusyOverlayCancellation(run.Cancellation)
+            If _batchRuns.Count > 0 Then Return
             UpscaleModelService.Progress = Nothing
             DenoiseModelService.Progress = Nothing
-            _mainVm.EndBusyOverlayCancellation()
-            _batchRunning = False
-            _batchCancellation = Nothing
-            _batchTilesTotal = 0
         End Sub
 
-        ''' <summary>Hat der Nutzer den laufenden Stapel angehalten?</summary>
+        ''' <summary>Hat der Nutzer den Stapel angehalten, zu dem dieser Ablauf gehoert?</summary>
         Private Function BatchWasCancelled() As Boolean
-            Return _batchCancellation.IsCancellationRequested
+            Dim run = _ownBatchRun.Value
+            If run IsNot Nothing AndAlso run.Cancellation.CanBeCanceled Then Return run.Cancellation.IsCancellationRequested
+            ' Ohne eigenen Lauf (eine Meldung von anderswo): sind alle laufenden abgebrochen?
+            Return _batchRuns.Count > 0 AndAlso Not IsBatchRunning
         End Function
 
         ''' <summary>Kachelmeldung eines Modelldienstes. Kommt aus dem HINTERGRUND, die Anzeige
@@ -19812,6 +19841,7 @@ Namespace ViewModels
             ' Haelt den Rechner wach, vom Bestaetigen des Exports bis zu seinem Ende; je Export eine eigene Sperre.
             Dim awake As IDisposable = Nothing
             Try
+                PrepareBatchRun()
                 Await ExportSelectedCoreAsync(vorgabe, Sub() awake = SleepInhibitService.Acquire(LocalizationService.T("Exportiere…")))
             Finally
                 EndBatchRun()
@@ -20079,6 +20109,7 @@ Namespace ViewModels
         ''' der Betrachter denselben Ablauf fuer das angezeigte Bild aus - eine Umsetzung, nicht zwei.</param>
         Private Async Sub BatchConvertSelected(Optional vorgabe As IList(Of ImageItem) = Nothing)
             Try
+                PrepareBatchRun()
                 Await BatchConvertSelectedCoreAsync(vorgabe)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.BatchConvert", ex)

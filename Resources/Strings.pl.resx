@@ -16086,4 +16086,16 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Przerwane przenoszenie zostało cofnięte: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Nie udało się dokończyć przerwanego przenoszenia. Sprawdź te pliki: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>Obrazy przesłane do Immich, których nie ma w albumie: {0}</value></data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix nadal zapisuje pliki, ale od pewnego czasu nic się nie dzieje. Być może któryś dysk nie odpowiada. Gdy wszystko zostanie zapisane, FerrumPix zamknie się sam.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Jeśli mimo to zamkniesz program, dane, które nie zostały jeszcze zapisane, mogą zostać utracone, na przykład oceny i słowa kluczowe.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Czekaj dalej</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Zamknij mimo to</value>
+  </data>
 </root>

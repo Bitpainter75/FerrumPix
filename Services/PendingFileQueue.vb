@@ -222,6 +222,7 @@ Namespace Services
                     _current = Nothing
                     _currentMovedTo = Nothing
                 End SyncLock
+                PendingFileWriters.NoteFileDone()
             End While
         End Sub
 

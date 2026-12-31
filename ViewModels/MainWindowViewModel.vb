@@ -374,7 +374,7 @@ Namespace ViewModels
 
         Public Sub EndModalModelDownload()
             _modalModelDownload = False
-            EndBusyOverlay()
+            EndPassingBusyOverlay()
         End Sub
 
         Public ReadOnly Property IsModalModelDownloadRunning As Boolean
@@ -400,12 +400,24 @@ Namespace ViewModels
         ' BEWUSST NICHT an <see cref="EndBusyOverlay"/> gehaengt: ein Stapel zeigt die Anzeige
         ' mehrfach (erst die lokalen Dateien, dann die Serverbilder) und muss zwischendurch
         ' abbrechbar bleiben. Die Marke gehoert dem ganzen Lauf, die Anzeige nur einem Abschnitt.
-        Private _busyOverlayCancellation As Threading.CancellationTokenSource
+        '
+        ' MEHRERE LAEUFE ZUGLEICH (ein Import, waehrend ein Stapel rechnet) teilen sich Anzeige und X: das X
+        ' bricht alle ab. Jeder hat aber seine eigene Marke und raeumt nur die weg.
+        Private NotInheritable Class BusyOverlayRun
+            Public Source As Threading.CancellationTokenSource
+            Public Text As Func(Of String)
+        End Class
+
+        ''' <summary>Die laufenden abbrechbaren Vorgaenge. Nur auf dem Anzeigefaden.</summary>
+        Private ReadOnly _busyOverlayRuns As New List(Of BusyOverlayRun)()
+        ''' <summary>Hat <see cref="ResumeBusyOverlay"/> die Anzeige wieder geoeffnet? Dann schliesst sie
+        ''' spaetestens der letzte Lauf.</summary>
+        Private _busyOverlayResumed As Boolean
 
         ''' <summary>Laesst sich der laufende Vorgang abbrechen? Steuert das X in der Anzeige.</summary>
         Public ReadOnly Property CanCancelBusyOverlay As Boolean
             Get
-                Return _busyOverlayCancellation IsNot Nothing
+                Return _busyOverlayRuns.Count > 0
             End Get
         End Property
 
@@ -414,37 +426,63 @@ Namespace ViewModels
         ''' Aufrufer mit <see cref="BeginBusyOverlay"/> - sie soll erst stehen, wenn wirklich
         ''' gerechnet wird, und nicht schon waehrend der Rueckfragen davor.</summary>
         ''' <param name="stopWhenClosing">Bricht auch das Beenden der Anwendung den Lauf ab?</param>
-        Public Function BeginBusyOverlayCancellation(Optional stopWhenClosing As Boolean = False) As Threading.CancellationToken
-            EndBusyOverlayCancellation()
-            _busyOverlayCancellation = If(stopWhenClosing,
+        ''' <param name="text">Der jetzige Text des Laufs, falls ein anderer die Anzeige schliesst.</param>
+        Public Function BeginBusyOverlayCancellation(stopWhenClosing As Boolean, text As Func(Of String)) As Threading.CancellationToken
+            Dim source = If(stopWhenClosing,
                 Threading.CancellationTokenSource.CreateLinkedTokenSource(GpuShutdownService.ClosingToken),
                 New Threading.CancellationTokenSource())
+            _busyOverlayRuns.Add(New BusyOverlayRun With {.Source = source, .Text = text})
             Me.RaisePropertyChanged(NameOf(CanCancelBusyOverlay))
-            Return _busyOverlayCancellation.Token
+            Return source.Token
         End Function
 
-        ''' <summary>Den laufenden Stapel abbrechen. Wirkt nicht sofort: das Bild, an dem gerade
+        ''' <summary>Alle laufenden Vorgaenge dieser Anzeige abbrechen. Wirkt nicht sofort: das Bild, an dem gerade
         ''' gerechnet wird, steigt an der naechsten Kachelgrenze aus und wird NICHT geschrieben.
         ''' Deshalb sagt die Anzeige danach "wird abgebrochen" - sonst haelt man den Knopf fuer
         ''' kaputt und drueckt weiter.</summary>
         Public Sub RequestBusyOverlayCancel()
-            If _busyOverlayCancellation Is Nothing Then Return
-            Try
-                _busyOverlayCancellation.Cancel()
-            Catch ex As ObjectDisposedException
-                ' Der Lauf war in derselben Sekunde fertig - dann gibt es nichts abzubrechen.
-                Return
-            End Try
+            ' Eine Kopie: Cancel ruft Fortsetzungen sofort, und die koennen ihren Lauf beenden.
+            For Each run In _busyOverlayRuns.ToList()
+                Try
+                    run.Source.Cancel()
+                Catch ex As ObjectDisposedException
+                    ' Der Lauf war in derselben Sekunde fertig - dann gibt es nichts abzubrechen.
+                End Try
+            Next
+            If _busyOverlayRuns.Count = 0 Then Return
             UpdateBusyOverlay(LocalizationService.T("Wird abgebrochen…"))
         End Sub
 
-        ''' <summary>Ende - egal ob fertig, abgebrochen oder fehlgeschlagen. Wird der Aufruf
-        ''' vergessen, zeigt das X auf einen Lauf, den es nicht mehr gibt.</summary>
-        Public Sub EndBusyOverlayCancellation()
-            If _busyOverlayCancellation Is Nothing Then Return
-            _busyOverlayCancellation.Dispose()
-            _busyOverlayCancellation = Nothing
+        ''' <summary>Ende des Laufs mit dieser Marke - egal ob fertig, abgebrochen oder fehlgeschlagen. Wird
+        ''' der Aufruf vergessen, zeigt das X auf einen Lauf, den es nicht mehr gibt. Laeuft daneben noch ein
+        ''' anderer, behaelt er das X und bekommt die Anzeige zurueck.</summary>
+        Public Sub EndBusyOverlayCancellation(token As Threading.CancellationToken)
+            Dim run = _busyOverlayRuns.FirstOrDefault(Function(r) r.Source.Token = token)
+            If run Is Nothing Then Return
+            _busyOverlayRuns.Remove(run)
+            run.Source.Dispose()
+            If _busyOverlayRuns.Count = 0 Then
+                If _busyOverlayResumed Then EndBusyOverlay()
+                _busyOverlayResumed = False
+            End If
             Me.RaisePropertyChanged(NameOf(CanCancelBusyOverlay))
+            ResumeBusyOverlay()
+        End Sub
+
+        ''' <summary>Schliesst die Anzeige eines kurzen Vorgangs ohne eigenes X. Rechnet daneben ein
+        ''' abbrechbarer Lauf, steht sie danach wieder mit dessen Text.</summary>
+        Public Sub EndPassingBusyOverlay()
+            EndBusyOverlay()
+            ResumeBusyOverlay()
+        End Sub
+
+        ''' <summary>Der zuletzt begonnene Lauf, der noch nicht abgebrochen ist, bekommt die Anzeige
+        ''' zurueck, die ein anderer geschlossen hat. Unter einem Dialog stoert sie nicht.</summary>
+        Private Sub ResumeBusyOverlay()
+            Dim run = _busyOverlayRuns.LastOrDefault(Function(r) Not r.Source.IsCancellationRequested)
+            If run Is Nothing Then Return
+            _busyOverlayResumed = True
+            BeginBusyOverlay(run.Text())
         End Sub
 
         ''' <summary>Eigenes Try, weil es ein <c>Async Sub</c> ist: eine Ausnahme darin landet sonst
@@ -6226,12 +6264,63 @@ Namespace ViewModels
         ''' <summary>Der Dialog, den das zugestimmte Schließen unbeantwortet ließ.</summary>
         Private _abandonedDialog As TaskCompletionSource(Of String)
 
-        ''' <summary>Stellt Rückfragen über einem Dialog, der schon offen ist und auf seine Antwort wartet
-        ''' (der Dateikonflikt eines Stapels). Ohne diesen Weg beantwortete die neue Frage ihn mit
-        ''' Abbrechen. Sagt der Nutzer nein, steht der Dialog wieder da, wie er war.</summary>
+        ''' <summary>Die laufenden Rückfragen vor dem Schließen, sonst Nothing. Das Ergebnis ist ihre Antwort;
+        ''' nach einem Ja bleibt es stehen, denn das Fenster geht zu.</summary>
+        Private _closeQuestions As TaskCompletionSource(Of Boolean)
+
+        ''' <summary>Trägt der Ablauf, der die Rückfragen stellt, auch über Await und den Arbeitsfaden hinweg.
+        ''' Daran erkennt <see cref="MayShowDialogAsync"/> seine Dialoge; ein Lauf dahinter hat den Wert nicht.</summary>
+        Private Shared ReadOnly _askingFlow As New AsyncLocal(Of TaskCompletionSource(Of Boolean))()
+
+        Private Function WaitsForCloseQuestions() As Boolean
+            Return _closeQuestions IsNot Nothing AndAlso _askingFlow.Value IsNot _closeQuestions
+        End Function
+
+        ''' <summary>Ein Lauf, der im Hintergrund weiterarbeitet, stellt keinen Dialog vor die Rückfragen beim
+        ''' Schließen: ein RETURN für "Jetzt beenden" beantwortete sonst dessen "Überschreiben". Er wartet
+        ''' hier, bis sie beantwortet sind und kein anderer Dialog mehr offen ist. False heißt, das Fenster
+        ''' schließt; der Dialog gilt dann als abgebrochen.
+        '''
+        ''' <see cref="ShowDialogAsync"/> fragt selbst. Vorher fragen muss nur, wer für seinen Dialog schon
+        ''' etwas setzt, das der Dialog davor auch benutzt.</summary>
+        Private Async Function MayShowDialogAsync() As Task(Of Boolean)
+            If Not WaitsForCloseQuestions() Then Return True
+            Do
+                If WaitsForCloseQuestions() Then
+                    If Await _closeQuestions.Task Then Return False
+                ElseIf _dialogCompletion IsNot Nothing Then
+                    Await _dialogCompletion.Task
+                Else
+                    Return True
+                End If
+            Loop
+        End Function
+
+        ''' <summary>Stellt die Rückfragen vor dem Schließen. Dialoge aus laufenden Arbeiten warten so lange
+        ''' (<see cref="MayShowDialogAsync"/>). Ein Dialog, der schon offen ist und auf seine Antwort wartet
+        ''' (der Dateikonflikt eines Stapels), wird mit <paramref name="setAsideOpenDialog"/> beiseitegelegt
+        ''' und steht nach einem Nein wieder da, wie er war; sonst beantwortet ihn die erste Frage mit
+        ''' Abbrechen.</summary>
         ''' <param name="questions">Die Rückfragen; True heißt zugestimmt, dann bleibt der Dialog weg
         ''' (<see cref="FinishMovesBeforeClosingAsync"/>).</param>
-        Friend Async Function AskOverOpenDialogAsync(questions As Func(Of Task(Of Boolean))) As Task(Of Boolean)
+        Friend Async Function AskOverOpenDialogAsync(questions As Func(Of Task(Of Boolean)),
+                                                     Optional setAsideOpenDialog As Boolean = True) As Task(Of Boolean)
+            Dim asking = New TaskCompletionSource(Of Boolean)(TaskCreationOptions.RunContinuationsAsynchronously)
+            _closeQuestions = asking
+            _askingFlow.Value = asking
+            Dim agreed = False
+            Try
+                agreed = If(setAsideOpenDialog, Await AskWithDialogSetAsideAsync(questions), Await questions())
+            Finally
+                If Not agreed Then
+                    _closeQuestions = Nothing
+                    asking.TrySetResult(False)
+                End If
+            End Try
+            Return agreed
+        End Function
+
+        Private Async Function AskWithDialogSetAsideAsync(questions As Func(Of Task(Of Boolean))) As Task(Of Boolean)
             Dim waiting = _dialogCompletion
             If waiting Is Nothing Then Return Await questions()
             Dim kind = DialogKind, title = DialogTitle, icon = DialogIconSource, message = DialogMessage, input = DialogInputText
@@ -6302,25 +6391,26 @@ Namespace ViewModels
         ''' wartet, bis die laufende Datei samt Rezept und Katalog am Ziel ist. Wartet der Lauf auf die
         ''' Antwort eines Dialogs, den <see cref="AskOverOpenDialogAsync"/> beiseitelegte, ist sie
         ''' Abbrechen.</summary>
-        Friend Async Function FinishMovesBeforeClosingAsync() As Task
+        ''' <returns>False: das Laufwerk antwortet nicht, und der Nutzer beendet trotzdem.</returns>
+        Friend Async Function FinishMovesBeforeClosingAsync() As Task(Of Boolean)
             Dim abandoned = _abandonedDialog
             _abandonedDialog = Nothing
-            If Gallery Is Nothing OrElse Not Gallery.IsMoveRunning Then Return
-            Dim ended = Gallery.StopMovesAsync()
+            Dim moving = Gallery IsNot Nothing AndAlso Gallery.IsMoveRunning
+            ' Erst anhalten, dann antworten: sonst begaenne der Lauf noch die naechste Datei.
+            Dim ended = If(moving, Gallery.StopMovesAsync(), Task.CompletedTask)
+            _closeQuestions?.TrySetResult(True)
+            If Not moving Then Return True
             abandoned?.TrySetResult(Nothing)
-            BeginBusyOverlay(LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
-            Try
-                Await ended
-            Finally
-                EndBusyOverlay()
-            End Try
+            Return Await WaitOrQuitAnywayAsync(ended, Function() LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
         End Function
 
         ''' <summary>Die Rückfrage vor einem Löschen und vor anderem ohne Rückweg (ein ungespeichertes
-        ''' Ergebnis verwerfen, Gesichter und Personen entfernen). Ist es endgültig, bestätigt RETURN nur
+        ''' Ergebnis verwerfen, Personen, KI-Stichwörter, Katalogordner, Serveralben oder Benutzer
+        ''' entfernen, eine Freigabe widerrufen). Ist es endgültig, bestätigt RETURN nur
         ''' auf dem angewählten Knopf (siehe <see cref="DialogConfirmNeedsFocus"/>); geht es in einen
         ''' Papierkorb, verhält sie sich wie <see cref="ShowConfirmAsync"/>.</summary>
         Public Async Function ShowDeleteConfirmAsync(titleText As String, messageText As String, permanent As Boolean, Optional confirmText As String = "OK", Optional cancelText As String = "Abbrechen") As Task(Of Boolean) Implements IViewerHost.ShowDeleteConfirmAsync
+            If Not Await MayShowDialogAsync() Then Return False
             Dim answer = ShowConfirmAsync(titleText, messageText, confirmText, cancelText)
             ' Der Dialog steht schon, Tasten kommen aber erst nach diesem Schritt des Bedienfadens an.
             If permanent AndAlso Not answer.IsCompleted Then _dialogConfirmNeedsFocus = True
@@ -7431,6 +7521,7 @@ Namespace ViewModels
 
         Public Async Function ShowFileConflictAsync(existingPath As String, incomingPath As String,
                                                     Optional incomingIsPlanned As Boolean = False) As Task(Of FileConflictDialogResult) Implements IEditorHost.ShowFileConflictAsync
+            If Not Await MayShowDialogAsync() Then Return New FileConflictDialogResult With {.Choice = FileConflictChoice.Cancel}
             ' Schreibt der Lauf auf die Datei, die er gerade LIEST? Dann ist "eine Datei mit diesem
             ' Namen existiert bereits" die falsche Auskunft - es ist dieselbe Datei, und sie wird
             ' ersetzt. Kommt vor, wenn der Zielordner der Ordner der Quelle ist und das Namensmuster
@@ -7674,6 +7765,9 @@ Namespace ViewModels
             ' Waehrend ein Stapel sein Modell laedt, oeffnet sich kein Dialog, auch nicht ueber ein
             ' Tastenkuerzel (siehe BeginModalModelDownload). Nothing ist dieselbe Antwort wie Abbrechen.
             If _modalModelDownload Then Return Task.FromResult(Of String)(Nothing)
+            If WaitsForCloseQuestions() Then
+                Return ShowDialogAfterCloseQuestionsAsync(kind, titleText, messageText, initialText, confirmText, cancelText, secondaryText)
+            End If
             If _dialogCompletion IsNot Nothing Then
                 _dialogCompletion.TrySetResult(Nothing)
             End If
@@ -7690,6 +7784,11 @@ Namespace ViewModels
             DialogSecondaryText = LocalizationService.T(secondaryText)
             RaiseDialogOpenState()
             Return _dialogCompletion.Task
+        End Function
+
+        Private Async Function ShowDialogAfterCloseQuestionsAsync(kind As AppDialogKind, titleText As String, messageText As String, initialText As String, confirmText As String, cancelText As String, secondaryText As String) As Task(Of String)
+            If Not Await MayShowDialogAsync() Then Return Nothing
+            Return Await ShowDialogAsync(kind, titleText, messageText, initialText, confirmText, cancelText, secondaryText)
         End Function
 
         ''' <summary>Meldet, dass ein Dialog offen steht, samt allem, was daran haengt.</summary>

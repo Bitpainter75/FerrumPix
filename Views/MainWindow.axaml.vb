@@ -630,6 +630,17 @@ Namespace Views
             Return Await ConfirmMergeBeforeClosingAsync(vm)
         End Function
 
+        ''' <summary>Muss vor dem Schliessen etwas gefragt werden (<see cref="ConfirmClosingAsync"/>)? Die Ansichten
+        ''' zum Zusammenfuegen zaehlen auch, wenn gerade eine andere davor steht.</summary>
+        Private Shared Function NeedsCloseQuestions(vm As MainWindowViewModel) As Boolean
+            If vm Is Nothing Then Return False
+            Return vm.RunNeedsCloseQuestion OrElse
+                (vm.CurrentMode = AppMode.Editor AndAlso vm.Editor IsNot Nothing AndAlso vm.Editor.HasUnsavedChanges) OrElse
+                (vm.CurrentMode = AppMode.Viewer AndAlso vm.Viewer IsNot Nothing) OrElse
+                (vm.Merge IsNot Nothing AndAlso vm.Merge.NeedsLeaveConfirmation) OrElse
+                (vm.Panorama IsNot Nothing AndAlso vm.Panorama.NeedsLeaveConfirmation)
+        End Function
+
         ''' <summary>Laeuft schon ein Schliessen, das auf das Schreiben der Angaben wartet?</summary>
         Private _isFinishingWrites As Boolean
 
@@ -640,7 +651,8 @@ Namespace Views
         ''' BIS ZUM ERSTEN AWAIT OHNE UMWEG: der Rufer liest e.Cancel, sobald sein Ereignis zurueckkehrt.</summary>
         Private Async Function FinishWritesBeforeClosingAsync(vm As MainWindowViewModel, e As WindowClosingEventArgs) As Task(Of Boolean)
             ' Nicht jede Plattform nennt beim eigenen Fensterknopf WindowClosing (OnCloseClick).
-            Dim canWait = e.CloseReason = WindowCloseReason.WindowClosing OrElse e.CloseReason = WindowCloseReason.Undefined
+            Dim closeReason = CloseReasonOf(e)
+            Dim canWait = closeReason = WindowCloseReason.WindowClosing OrElse closeReason = WindowCloseReason.Undefined
             If _isFinishingWrites AndAlso canWait Then
                 e.Cancel = True
                 Return True
@@ -653,32 +665,81 @@ Namespace Views
 
             e.Cancel = True
             _isFinishingWrites = True
+            Dim finished = False
             Dim showProgress As Action(Of Integer, Integer) =
                 Sub(done, total)
                     If total > 0 Then Dispatcher.UIThread.Post(Sub() If _isFinishingWrites Then vm?.UpdateBusyOverlay(GalleryViewModel.MarkProgressText(done, total)))
                 End Sub
-            Dim progress = CatalogFileBatch.Progress
-            vm?.BeginBusyOverlay(If(progress.Total > 0, GalleryViewModel.MarkProgressText(progress.Done, progress.Total),
-                                    LocalizationService.T("Wird gespeichert…")))
+            Dim busyText = Function()
+                               Dim progress = CatalogFileBatch.Progress
+                               Return If(progress.Total > 0, GalleryViewModel.MarkProgressText(progress.Done, progress.Total),
+                                         LocalizationService.T("Wird gespeichert…"))
+                           End Function
             AddHandler CatalogFileBatch.ProgressChanged, showProgress
             Try
-                Await CatalogInputQueue.WhenIdleAsync()
-                Await Task.Run(Sub() PendingFileWriters.WaitUntilWritten())
+                Dim writing = FinishWritesAsync()
+                If vm Is Nothing Then
+                    Await writing
+                    finished = True
+                Else
+                    finished = Await vm.WaitOrQuitAnywayAsync(writing, busyText)
+                End If
             Finally
                 RemoveHandler CatalogFileBatch.ProgressChanged, showProgress
                 _isFinishingWrites = False
-                vm?.EndBusyOverlay()
             End Try
-            Close()
+            If finished Then Close() Else QuitAnyway()
             Return True
+        End Function
+
+        Private Shared Async Function FinishWritesAsync() As Task
+            Await CatalogInputQueue.WhenIdleAsync()
+            Await Task.Run(Sub() PendingFileWriters.WaitUntilWritten())
+        End Function
+
+        ''' <summary>Der Nutzer beendet, obwohl ein Laufwerk nicht antwortet: nichts wartet mehr auf Dateien.</summary>
+        Private _quitsAnyway As Boolean
+
+        Private Sub QuitAnyway()
+            DiagnosticLogService.LogAlways("App.Exit", "trotz ausstehender Dateien beendet")
+            _quitsAnyway = True
+            _allowWindowClose = True
+            TerminationSignalService.GuardExit()()
+            Close()
+        End Sub
+
+        ''' <summary>Das Schliessen, das jetzt folgt, kommt vom Beenden im Programmmenue oder im Dock des Mac.</summary>
+        Private _quitRequested As Boolean
+
+        ''' <summary>Der Nutzer beendet die Anwendung ueber das Programmmenue oder das Dock (App.AskBeforeQuitting).
+        ''' Avalonia schliesst gleich danach das Fenster und nennt denselben Grund wie bei SIGTERM; nur diese
+        ''' Ankuendigung unterscheidet beides.</summary>
+        Friend Sub ExpectQuit()
+            _quitRequested = True
+            Dispatcher.UIThread.Post(
+                Sub()
+                    _quitRequested = False
+                    ' Aus dem Dock laesst sich auch beenden, wenn das Fenster unten liegt: die Frage muss man sehen.
+                    If Not IsVisible Then Return
+                    If WindowState = WindowState.Minimized Then WindowState = WindowState.Normal
+                    Activate()
+                End Sub, DispatcherPriority.Send)
+        End Sub
+
+        ''' <summary>Der Grund des Schliessens. Beenden von Hand gilt wie das Schliessen des Fensters, das
+        ''' Abmelden und SIGTERM bleiben, was sie sind, und fragen nicht.</summary>
+        Private Function CloseReasonOf(e As WindowClosingEventArgs) As WindowCloseReason
+            If _quitRequested AndAlso e.CloseReason = WindowCloseReason.ApplicationShutdown Then Return WindowCloseReason.WindowClosing
+            Return e.CloseReason
         End Function
 
         Private Async Sub HandleWindowClosing(sender As Object, e As WindowClosingEventArgs)
             Try
                 Dim vm = TryCast(DataContext, MainWindowViewModel)
+                Dim closeReason = CloseReasonOf(e)
 
                 If _allowWindowClose Then
-                    If Await FinishWritesBeforeClosingAsync(vm, e) Then Return
+                    If Not _quitsAnyway AndAlso Await FinishWritesBeforeClosingAsync(vm, e) Then Return
                     vm?.Viewer?.ShutdownVideo()
                     ' Szene-/Zoom-Worker stilllegen: eine ausstehende Fortsetzung griff sonst waehrend
                     ' des Fenster-Teardowns auf die bereits disposte Anzeige zu (Absturz beim Beenden).
@@ -697,7 +758,7 @@ Namespace Views
                     ' Ebenso die Suchlisten: sie gehen im Hintergrund hinaus (GalleryViewModel.SaveSearches).
                     vm?.Gallery?.FlushSearchListSaves()
                     ' Und fuer Stichwoerter und Bewertungen, die noch in die Bilddateien sollen.
-                    PendingFileWriters.FlushOnExit()
+                    If Not _quitsAnyway Then PendingFileWriters.FlushOnExit()
                     ' Dasselbe fuer die gesammelten Messungen des Diagnoseprotokolls: sie gehen nur
                     ' alle zwei Sekunden hinaus, der letzte Schritt vor dem Beenden fehlte sonst.
                     PerformanceTraceService.Flush()
@@ -706,67 +767,33 @@ Namespace Views
 
                 ' Gesperrt keine Rueckfrage: sie nennt das Bild. Das Schliessen unterbleibt, das
                 ' Anmeldefenster sagt warum (MainWindowLock.RefuseCloseWhileLocked).
-                If e.CloseReason = WindowCloseReason.WindowClosing AndAlso RefuseCloseWhileLocked(vm) Then
+                If closeReason = WindowCloseReason.WindowClosing AndAlso RefuseCloseWhileLocked(vm) Then
                     e.Cancel = True
                     Return
                 End If
 
-                ' Ein laufender Stapel, Import oder ein Verschieben, in jeder Ansicht. Wartet der Lauf selbst auf eine Antwort, steht sein
-                ' Dialog danach wieder da. Ein zweites Schliessen unter den offenen Fragen tut nichts.
-                If vm IsNot Nothing AndAlso vm.RunNeedsCloseQuestion AndAlso
-                   e.CloseReason = WindowCloseReason.WindowClosing Then
+                ' Gefragt wird nur beim Schliessen von Hand. Wartet ein Lauf selbst auf eine Antwort, steht
+                ' sein Dialog danach wieder da. Ein zweites Schliessen unter den offenen Fragen tut nichts.
+                '
+                ' Das Video erst abräumen, wenn feststeht, dass wirklich geschlossen wird: bricht der Nutzer
+                ' die Nachfrage nach ungespeicherten Änderungen ab, bleibt die App offen - dann darf der Player
+                ' nicht schon tot sein.
+                If closeReason = WindowCloseReason.WindowClosing AndAlso (_closeRequestActive OrElse NeedsCloseQuestions(vm)) Then
                     e.Cancel = True
                     If _closeRequestActive Then Return
                     _closeRequestActive = True
                     Try
-                        If Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm)) Then
-                            Await vm.FinishMovesBeforeClosingAsync()
-                            _allowWindowClose = True
-                            Close()
+                        If Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm), setAsideOpenDialog:=vm.RunNeedsCloseQuestion) Then
+                            If Await vm.FinishMovesBeforeClosingAsync() Then
+                                _allowWindowClose = True
+                                Close()
+                            Else
+                                QuitAnyway()
+                            End If
                         End If
                     Finally
                         _closeRequestActive = False
                     End Try
-                    Return
-                End If
-
-                ' Das Video erst abräumen, wenn feststeht, dass wirklich geschlossen wird: bricht der Nutzer
-                ' die Nachfrage nach ungespeicherten Änderungen ab, bleibt die App offen - dann darf der Player
-                ' nicht schon tot sein.
-                If vm IsNot Nothing AndAlso
-                   vm.CurrentMode = AppMode.Editor AndAlso
-                   vm.Editor IsNot Nothing AndAlso
-                   vm.Editor.HasUnsavedChanges AndAlso
-                   e.CloseReason = WindowCloseReason.WindowClosing Then
-                    e.Cancel = True
-                    If Await vm.Editor.ConfirmSaveBeforeLeavingAsync("die Anwendung schließt") AndAlso Await ConfirmMergeBeforeClosingAsync(vm) Then
-                        _allowWindowClose = True
-                        Close()
-                    End If
-                    Return
-                End If
-
-                If vm IsNot Nothing AndAlso
-                   vm.CurrentMode = AppMode.Viewer AndAlso
-                   vm.Viewer IsNot Nothing AndAlso
-                   e.CloseReason = WindowCloseReason.WindowClosing Then
-                    e.Cancel = True
-                    If Await vm.Viewer.ConfirmPendingRotationAsync("die Anwendung schließt") AndAlso Await ConfirmMergeBeforeClosingAsync(vm) Then
-                        _allowWindowClose = True
-                        Close()
-                    End If
-                    Return
-                End If
-
-                ' Die Ansichten zum Zusammenfuegen, auch wenn gerade eine andere Ansicht davor steht.
-                If ((vm?.Merge IsNot Nothing AndAlso vm.Merge.NeedsLeaveConfirmation) OrElse
-                    (vm?.Panorama IsNot Nothing AndAlso vm.Panorama.NeedsLeaveConfirmation)) AndAlso
-                   e.CloseReason = WindowCloseReason.WindowClosing Then
-                    e.Cancel = True
-                    If Await ConfirmMergeBeforeClosingAsync(vm) Then
-                        _allowWindowClose = True
-                        Close()
-                    End If
                     Return
                 End If
 
@@ -885,7 +912,7 @@ Namespace Views
                     descriptionTitle.Focus()
                     descriptionTitle.SelectAll()
                 Else
-                    ReleaseButtonFocusForDialog()
+                    ReleaseFocusForDialog()
                 End If
             End Sub
 
@@ -897,13 +924,18 @@ Namespace Views
 
         ''' <summary>Ein Dialog ohne eigenes Feld geht nicht mit dem Fokus auf einem Knopf auf. Er laege
         ''' sonst noch auf dem Knopf der Ansicht dahinter oder, wenn ein Dialog den anderen verdraengt,
-        ''' auf dessen Abbrechen: beide benutzen denselben Knopf, und RETURN braeche dann ab. Das Fenster
+        ''' auf dessen Abbrechen: beide benutzen denselben Knopf, und RETURN braeche dann ab. Auch ein Textfeld
+        ''' dahinter behaelt ihn nicht, sonst tippte man unter dem Dialog weiter. Das Fenster
         ''' selbst nimmt keinen Fokus an, deshalb hat ihn danach niemand. Was der Dialog inzwischen
         ''' selbst angewaehlt hat, bleibt.</summary>
-        Private Sub ReleaseButtonFocusForDialog()
+        Private Sub ReleaseFocusForDialog()
             Dim manager = TopLevel.GetTopLevel(Me)?.FocusManager
-            Dim focused = TryCast(manager?.GetFocusedElement(), Button)
-            If focused Is Nothing Then Return
+            Dim focused = manager?.GetFocusedElement()
+            If TypeOf focused Is TextBox Then
+                If Not IsInDialog(focused) Then manager.Focus(Nothing)
+                Return
+            End If
+            If TypeOf focused IsNot Button Then Return
             If focused IsNot _focusBeforeDialog AndAlso IsDialogButton(focused) Then Return
             manager.Focus(Nothing)
         End Sub
@@ -1444,7 +1476,13 @@ Namespace Views
         ''' <summary>Ist das ein Knopf des offenen Dialogs und keiner der Ansicht dahinter?</summary>
         Private Function IsDialogButton(source As Object) As Boolean
             Dim button = TryCast(source, Button)
-            Return button IsNot Nothing AndAlso _dialogOverlay IsNot Nothing AndAlso _dialogOverlay.IsVisualAncestorOf(button)
+            Return button IsNot Nothing AndAlso IsInDialog(button)
+        End Function
+
+        ''' <summary>Liegt das Element im offenen Dialog und nicht in der Ansicht dahinter?</summary>
+        Private Function IsInDialog(source As Object) As Boolean
+            Dim element = TryCast(source, Visual)
+            Return element IsNot Nothing AndAlso _dialogOverlay IsNot Nothing AndAlso _dialogOverlay.IsVisualAncestorOf(element)
         End Function
 
         ''' <summary>Loest RETURN diesen Knopf selbst aus? Ja fuer jeden Knopf der Dialogflaeche, auch in
@@ -1512,7 +1550,7 @@ Namespace Views
                             ' Ein mehrzeiliges Feld (die Beschreibung) braucht RETURN fuer den
                             ' Zeilenumbruch. Dort bestaetigt erst STRG+RETURN; der Handler hier
                             ' laeuft im Tunnel und kaeme dem Feld sonst immer zuvor.
-                            Dim multiline = TryCast(e.Source, TextBox)
+                            Dim multiline = If(IsInDialog(e.Source), TryCast(e.Source, TextBox), Nothing)
                             If multiline IsNot Nothing AndAlso multiline.AcceptsReturn AndAlso
                                Not e.KeyModifiers.HasFlag(KeyModifiers.Control) Then
                                 e.Handled = False
@@ -1529,7 +1567,7 @@ Namespace Views
                                 ' Fokus: auf Abbrechen schliesst es den Dialog, in einer offenen
                                 ' Auswahlliste nimmt es den Eintrag.
                                 e.Handled = False
-                            ElseIf vm.DialogShowsFileConflict AndAlso TypeOf e.Source Is TextBox Then
+                            ElseIf vm.DialogShowsFileConflict AndAlso TypeOf e.Source Is TextBox AndAlso IsInDialog(e.Source) Then
                                 ' Wer im Namensfeld ENTER drueckt, will diesen Namen und nicht
                                 ' ueberschreiben: derselbe Weg wie der Knopf "Umbenennen".
                                 vm.RenameConflictDialog()

@@ -306,13 +306,15 @@ Namespace Services
         ''' gefragt (FromExifData), und ein Wert, der dort aus einem Katalog des Referenzprogramms steht, verdeckte
         ''' sonst jede Aenderung im Dialog. Die XMP-Beistelldatei bleibt dabei, damit andere Programme
         ''' sehen, was hier eingegeben wurde. Scheitert die .fpxmp, gilt das Schreiben als gescheitert:
-        ''' sonst zeigte FerrumPix weiter den alten Wert.</summary>
+        ''' sonst zeigte FerrumPix weiter den alten Wert. Die XMP bekommt dann ihren alten Inhalt zurueck,
+        ''' ausser ein anderes Programm hat sie inzwischen geaendert.</summary>
         Public Shared Function Write(imagePath As String,
                                      changes As IReadOnlyDictionary(Of ImageDescriptionField, String)) As MetadataWriteResult
             If String.IsNullOrWhiteSpace(imagePath) OrElse Not File.Exists(imagePath) Then Return New MetadataWriteResult()
             Dim cleaned = CleanChanges(changes)
             If cleaned.Count = 0 Then Return New MetadataWriteResult With {.Success = True}
             Dim cleared = FieldsStillEmbedded(imagePath, cleaned)
+            Dim written As New ExifService.SidecarEdit()
             Dim result = MetadataFileWriter.Write(imagePath,
                                                   Function() ImageProcessor.WriteDescriptionIntoFile(imagePath, cleaned),
                                                   Function(descriptions, target)
@@ -320,12 +322,15 @@ Namespace Services
                                                       Return ApplyClearedFields(descriptions, target, cleaned, cleared) OrElse changed
                                                   End Function,
                                                   createsValues:=cleared.Count > 0 OrElse cleaned.Values.Any(Function(v) v.Length > 0),
-                                                  logName:="Description")
+                                                  logName:="Description", written:=written)
             If result.Success AndAlso RawSidecarService.IsReadOnlyFormat(imagePath) Then
                 If RawSidecarService.TryWriteDescription(imagePath, cleaned, noteCleared:=True) Then
                     ExifService.Invalidate(imagePath)
                 Else
                     DiagnosticLogService.LogAlways("Description", "nicht in die .fpxmp geschrieben: " & IO.Path.GetFileName(imagePath))
+                    If Not ExifService.RevertXmpSidecar(written) Then
+                        DiagnosticLogService.LogAlways("Description", "XMP-Beistelldatei nicht zurueckgesetzt: " & IO.Path.GetFileName(imagePath))
+                    End If
                     result.Success = False
                 End If
             End If

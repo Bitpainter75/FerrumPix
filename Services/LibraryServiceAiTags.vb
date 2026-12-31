@@ -565,7 +565,7 @@ Namespace Services
         '''
         ''' EINE Abfrage je Datei: der Import ist ein heißer Pfad des Katalogindex. Nothing, wenn es
         ''' nichts abzuziehen gibt oder die Abfrage scheitert (dann bleibt alles stehen).</summary>
-        Private Function GetOwnAiXmpWords(filePath As String) As HashSet(Of String)
+        Friend Function GetOwnAiXmpWords(filePath As String) As HashSet(Of String)
             If String.IsNullOrWhiteSpace(filePath) OrElse IsServerPseudoPath(filePath) Then Return Nothing
             If Not HasAnyAiTags() AndAlso Not HasAnyAiXmpRecord() Then Return Nothing
             Dim recorded As String = Nothing
@@ -638,6 +638,7 @@ Namespace Services
                 Select(Function(w) If(w, "").Replace(AiXmpWordSeparator, " "c).Trim()).Where(Function(w) w.Length > 0).
                 Distinct(StringComparer.OrdinalIgnoreCase).ToList()
             Dim stored = String.Join(AiXmpWordSeparator, words)
+            RememberDroppedAiWords(filePath, GetOwnAiXmpWords(filePath), words)
             Try
                 Using conn = New SqliteConnection(_connectionString)
                     conn.Open()
@@ -733,6 +734,18 @@ Namespace Services
             Return (CType(fields, KeywordFileFields), parts.Skip(1).ToList())
         End Function
 
+        ''' <summary>Eigene KI-Wörter, die eben aus der Datei gefallen sind. Sobald die Merkliste sie nicht
+        ''' mehr nennt, hielte ein Einlesen mit dem Stand davor sie für Stichwörter des Anwenders. Gerufen,
+        ''' BEVOR sich die Merkliste ändert.</summary>
+        Private Sub RememberDroppedAiWords(filePath As String, former As IEnumerable(Of String), kept As IEnumerable(Of String))
+            If former Is Nothing Then Return
+            Dim dropped = WithoutWords(former, kept)
+            If dropped.Count = 0 Then Return
+            SyncLock KeywordGate
+                RememberRemovedThisSession(filePath, dropped)
+            End SyncLock
+        End Sub
+
         ''' <summary>Hält fest, welche KI-Wörter in welchen Feldern der Bilddatei stehen. Eine leere
         ''' Liste löscht den Vermerk. Wörter, die zugleich eigene Stichwörter sind, gehören nicht
         ''' hinein. Eine Zeile wird nur für Wörter angelegt, wie bei <see cref="NoteAiXmpWords"/>.</summary>
@@ -742,6 +755,7 @@ Namespace Services
                 Select(Function(w) If(w, "").Replace(AiXmpWordSeparator, " "c).Trim()).Where(Function(w) w.Length > 0).
                 Distinct(StringComparer.OrdinalIgnoreCase).ToList()
             If list.Count = 0 AndAlso Not HasAnyAiFileRecord() Then Return
+            RememberDroppedAiWords(filePath, GetAiFileRecord(filePath).Words, list)
             Dim stored As Object = DBNull.Value
             If list.Count > 0 AndAlso fields <> KeywordFileFields.None Then
                 stored = CInt(fields).ToString(CultureInfo.InvariantCulture) & AiXmpWordSeparator & String.Join(AiXmpWordSeparator, list)
@@ -947,7 +961,10 @@ Namespace Services
                                                           labelWord, tags, settings.CreateXmpSidecarIfMissing,
                                                           labelScope:=If(leavesLabel, XmpLabelScope.None,
                                                                          XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged:=False)),
-                                                          ownKeywords:=own) Then Return False
+                                                          ownKeywords:=own) Then
+                    ReportXmpSidecarRefused(filePath, settings.CreateXmpSidecarIfMissing)
+                    Return False
+                End If
                 If labelRemoved <> CatalogField.None Then NoteSidecarWritten(filePath, CatalogField.ColorLabel, labelRemoved)
                 NoteAiXmpWords(filePath, aiOnly)
                 Return True

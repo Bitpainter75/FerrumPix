@@ -16086,4 +16086,16 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Přerušený přesun byl vrácen zpět: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Přerušený přesun se nepodařilo dokončit. Zkontrolujte tyto soubory: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>Snímky nahrané do Immich, které nejsou v albu: {0}</value></data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix ještě zapisuje soubory, ale už nějakou dobu se nic neděje. Některý disk možná neodpovídá. Jakmile bude vše zapsáno, FerrumPix se zavře sám.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Pokud program přesto ukončíte, mohou se ztratit údaje, které ještě nejsou zapsány, například hodnocení a klíčová slova.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Čekat dál</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Přesto ukončit</value>
+  </data>
 </root>

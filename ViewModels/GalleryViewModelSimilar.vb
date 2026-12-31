@@ -106,10 +106,11 @@ Namespace ViewModels
             End If
 
             Dim run = Interlocked.Increment(_similarRun)
-            Dim token = _mainVm.BeginBusyOverlayCancellation()
+            Dim shown = SimilarProgressText(0, candidates.Count)
+            Dim token = _mainVm.BeginBusyOverlayCancellation(False, Function() shown)
             Dim hashes As New Dictionary(Of String, Byte())(PathIdentity.Comparer)
             Try
-                _mainVm.BeginBusyOverlay(SimilarProgressText(0, candidates.Count))
+                _mainVm.BeginBusyOverlay(shown)
                 Dim paths = candidates.Select(Function(i) i.FilePath).ToList()
                 Await Task.Run(
                     Sub()
@@ -121,7 +122,8 @@ Namespace ViewModels
                                 Dim done = index + 1
                                 Dispatcher.UIThread.Post(Sub()
                                                              If Not token.IsCancellationRequested Then
-                                                                 _mainVm.UpdateBusyOverlay(SimilarProgressText(done, paths.Count))
+                                                                 shown = SimilarProgressText(done, paths.Count)
+                                                                 _mainVm.UpdateBusyOverlay(shown)
                                                              End If
                                                          End Sub)
                             End If
@@ -129,7 +131,7 @@ Namespace ViewModels
                     End Sub)
             Finally
                 _mainVm.EndBusyOverlay()
-                _mainVm.EndBusyOverlayCancellation()
+                _mainVm.EndBusyOverlayCancellation(token)
             End Try
             If token.IsCancellationRequested OrElse run <> _similarRun Then Return
 

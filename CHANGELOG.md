@@ -76,6 +76,7 @@
 - **FerrumPix stays responsive while you mark many pictures.** Stars, labels, picks, favorites and keywords on a large
   selection are now written in the background, and the status bar shows the progress. You can keep scrolling and
   browsing. Anything that needs the same files waits its turn, and closing FerrumPix waits until everything is written.
+  When a drive stops answering, you can keep waiting or quit anyway.
 
 ### Fixes
 
@@ -173,6 +174,21 @@
   skipped every picture and wrote nothing. Now stars, labels and keywords reach the sidecar files on the server,
   also when you remove them.
 
+- **A color label or pick you set while a folder is being read stays.** On pictures FerrumPix had not read yet, the
+  value from the file could replace the one you had just set.
+
+- **Marks set right after moving a picture stay with it.** Stars, labels, picks, favorites and keywords could end up at
+  the old place and were missing on the picture.
+
+- **A title that could not be saved for a RAW or PSD file leaves no trace.** If the file with your edits could not be
+  written, the new title or description was already in the XMP sidecar file. Now that file gets its old content back.
+
+- **Changes by other programs survive a failed save.** If a JPEG, PNG or WebP could not be written, FerrumPix put the
+  old XMP sidecar file back, even when another program had changed it in the meantime. That change now stays.
+
+- **HDR pictures in JPEG XL are recognized on older Linux systems too.** With an older version of the system's
+  JPEG XL library, such files looked flat and could be replaced by an SDR version.
+
 - **Moved keywords are updated in your files.** When you move a keyword in your keyword order, a file still carrying the
   old place gets the new one the next time its keywords are written. Places set by other programs stay.
 
@@ -225,7 +241,8 @@
   file. Now it does the same as *Rename*. An empty name no longer skips the file, *Rename* waits until you enter one.
 
 - **An unreadable XMP file is reported.** When a rating, label, mark or keyword could not be written to a damaged XMP
-  file, FerrumPix left the file alone but said nothing. Now a message names the picture, or the number of pictures.
+  file, FerrumPix left the file alone but said nothing. Now a message names the picture, or the number of pictures. This
+  includes AI keywords and the names of people.
 
 - **Nextcloud: writing the catalog to XMP keeps other keywords.** Keywords that another program had put into the XMP file
   on the server were lost. Now only the keywords from FerrumPix change, and an unreadable XMP file is counted in the
@@ -245,15 +262,21 @@
   color space came out too pale or shifted, on screen and in the exported file. The same goes for picture layers in
   older projects that still point to such a file.
 
-- **ENTER no longer throws away an unsaved result by accident.** Discarding an unsaved HDR, focus stack or panorama, and
-  removing faces or groups of people, now needs the button itself: ENTER only confirms after you have selected it.
+- **ENTER no longer throws away an unsaved result by accident.** Discarding an unsaved HDR, focus stack or panorama now
+  needs the button itself: ENTER only confirms after you have selected it. The same goes for removing faces, people and
+  AI keywords, taking folders out of the catalog, deleting server albums and users, and revoking a shared link, also on
+  the mobile page.
 
 - **Closing FerrumPix no longer cuts off a running batch without asking.** While pictures are still being exported or edited
   in a batch, FerrumPix asks first. *Keep going* leaves the batch running, even if it is waiting for your answer about an
-  existing file.
+  existing file. Dismissing another batch dialog, or an import, a search for similar pictures or a merge that ends
+  meanwhile, no longer takes away the X that cancels the running batch.
 
 - **Closing FerrumPix during an import asks too.** If you quit anyway, the file being copied is cleaned up, and the pictures
   already imported are listed under *Last import*. Importing again continues with the rest.
+
+- **Quitting on the Mac asks before unsaved work is lost.** *Quit* in the application menu and in the Dock closed FerrumPix
+  without a question, even with unsaved edits. Now it asks just like closing the window.
 
 - **Closing FerrumPix while files are being moved no longer loses ratings and people.** A picture could arrive in its new
   folder while its stars, labels, keywords and people stayed behind. Now FerrumPix asks first and finishes the file in

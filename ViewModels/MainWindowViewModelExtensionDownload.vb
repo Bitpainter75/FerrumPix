@@ -314,7 +314,7 @@ Namespace ViewModels
                 DiagnosticLogService.LogException("Extensions.Index", ex)
                 problem = ex.Message
             Finally
-                EndBusyOverlay()
+                EndPassingBusyOverlay()
             End Try
             If problem IsNot Nothing Then
                 Await ShowMessageAsync(LocalizationService.T("Erweiterungen herunterladen"),

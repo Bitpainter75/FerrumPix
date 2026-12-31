@@ -204,8 +204,8 @@ Namespace ViewModels
             Try
                 If row Is Nothing Then Return
                 If _mainVm IsNot Nothing Then
-                    Dim confirmed = Await _mainVm.ShowConfirmAsync(row.Title,
-                        LocalizationService.T("Diese Freigabe widerrufen? Der Link funktioniert danach nicht mehr."), "Widerrufen", "Abbrechen")
+                    Dim confirmed = Await _mainVm.ShowDeleteConfirmAsync(row.Title,
+                        LocalizationService.T("Diese Freigabe widerrufen? Der Link funktioniert danach nicht mehr."), True, "Widerrufen", "Abbrechen")
                     If Not confirmed Then Return
                 End If
                 ' Inzwischen von anderer Stelle widerrufen ist kein Fehlschlag.

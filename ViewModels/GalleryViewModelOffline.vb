@@ -345,8 +345,8 @@ Namespace ViewModels
                     LocalizationService.T("{0} Katalogeinträge unter {1} samt Unterordnern und Vorschaubildern aus dem Katalog entfernen? Der Ordner wird danach auch nicht mehr überwacht. Bewertungen, Etiketten, Stichwörter und Personen dieser Bilder gehen dabei verloren. Die Dateien auf dem Laufwerk bleiben unberührt."),
                     LocalizationService.T("{0} Katalogeinträge unter {1} samt Unterordnern und Vorschaubildern aus dem Katalog entfernen? Bewertungen, Etiketten, Stichwörter und Personen dieser Bilder gehen dabei verloren. Die Dateien auf dem Laufwerk bleiben unberührt."))
                 Dim question = String.Format(Globalization.CultureInfo.CurrentCulture, template, count, folderPath)
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Aus dem Katalog entfernen"), question,
-                                                      LocalizationService.T("Entfernen"), LocalizationService.T("Abbrechen")) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Aus dem Katalog entfernen"), question, True,
+                                                            LocalizationService.T("Entfernen"), LocalizationService.T("Abbrechen")) Then Return
                 Dim result = Await RemoveFolderFromCatalogAsync(folderPath)
                 If result.Rows < 0 Then
                     StatusText = LocalizationService.T("In einem anderen Fenster läuft gerade ein Hintergrundlauf. Bitte danach noch einmal versuchen.")
@@ -448,8 +448,8 @@ Namespace ViewModels
                     LocalizationService.T("{0} Katalogeinträge in {1} Ordnern samt Unterordnern und Vorschaubildern aus dem Katalog entfernen? Überwachte Ordner darunter werden danach nicht mehr überwacht. Bewertungen, Etiketten, Stichwörter und Personen dieser Bilder gehen dabei verloren. Die Dateien auf dem Laufwerk bleiben unberührt."),
                     LocalizationService.T("{0} Katalogeinträge in {1} Ordnern samt Unterordnern und Vorschaubildern aus dem Katalog entfernen? Bewertungen, Etiketten, Stichwörter und Personen dieser Bilder gehen dabei verloren. Die Dateien auf dem Laufwerk bleiben unberührt."))
                 Dim question = String.Format(Globalization.CultureInfo.CurrentCulture, template, count, folders.Count)
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Aus dem Katalog entfernen"), question,
-                                                      LocalizationService.T("Entfernen"), LocalizationService.T("Abbrechen")) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Aus dem Katalog entfernen"), question, True,
+                                                            LocalizationService.T("Entfernen"), LocalizationService.T("Abbrechen")) Then Return
                 Dim rows = 0, tiles = 0
                 For Each folder In folders
                     Dim result = Await RemoveFolderFromCatalogAsync(folder)

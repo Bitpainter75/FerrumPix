@@ -103,6 +103,11 @@ Namespace Services
             If OperatingSystem.IsWindows() Then Thread.Sleep(HardLimitMs)
         End Sub
 
+        ''' <summary>Fuer ein Beenden, das auf nichts mehr warten soll: der Prozess endet spaetestens nach
+        ''' <see cref="HardLimitMs"/>, auch wenn ein Faden in einem Dateiaufruf haengt oder eine Sperre haelt,
+        ''' auf die das Aufraeumen wartet. Ersetzen darf das nur der Pruefstand.</summary>
+        Friend Shared Property GuardExit As Action = AddressOf StartHardLimit
+
         Private Shared Sub StartHardLimit()
             Dim guard As New Thread(
                 Sub()

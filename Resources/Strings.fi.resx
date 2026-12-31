@@ -16086,4 +16086,16 @@
   <data name="Ein_unterbrochenes_Verschieben_wurde_zur_ckgenom_057e8c7d" xml:space="preserve"><value>Keskeytynyt siirto peruttiin: {0}</value></data>
   <data name="Ein_unterbrochenes_Verschieben_lie_sich_nicht_ab_9874ca23" xml:space="preserve"><value>Keskeytynyttä siirtoa ei voitu suorittaa loppuun. Tarkista nämä tiedostot: {0}</value></data>
   <data name="0_Bild_er_sind_nach_Immich_hochgeladen_aber_nich_e39ee39c" xml:space="preserve"><value>{0} kuva(a) on lähetetty Immichiin, mutta ne eivät ole albumissa</value></data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix kirjoittaa vielä tiedostoja, mutta mitään ei ole tapahtunut hetkeen. Jokin asema ei ehkä vastaa. Kun kaikki on kirjoitettu, FerrumPix sulkeutuu itsestään.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Jos lopetat silti, tiedot, joita ei ole vielä kirjoitettu, voivat kadota, esimerkiksi arviot ja avainsanat.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Jatka odottamista</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Lopeta silti</value>
+  </data>
 </root>
