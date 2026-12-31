@@ -6266,7 +6266,7 @@ Namespace ViewModels
 
         ''' <summary>Die laufenden Rückfragen vor dem Schließen, sonst Nothing. Das Ergebnis ist ihre Antwort;
         ''' nach einem Ja bleibt es stehen, denn das Fenster geht zu. Scheitert das Schließen danach, leert
-        ''' es <see cref="FinishMovesBeforeClosingAsync"/>.</summary>
+        ''' es <see cref="NoteCloseFailed"/>.</summary>
         Private _closeQuestions As TaskCompletionSource(Of Boolean)
 
         ''' <summary>Trägt der Ablauf, der die Rückfragen stellt, auch über Await und den Arbeitsfaden hinweg.
@@ -6396,27 +6396,18 @@ Namespace ViewModels
         Friend Async Function FinishMovesBeforeClosingAsync() As Task(Of Boolean)
             Dim abandoned = _abandonedDialog
             _abandonedDialog = Nothing
-            Dim finished = False
             Try
                 Dim moving = Gallery IsNot Nothing AndAlso Gallery.IsMoveRunning
                 ' Erst anhalten, dann antworten: sonst begaenne der Lauf noch die naechste Datei.
                 Dim ended = If(moving, Gallery.StopMovesAsync(), Task.CompletedTask)
                 _closeQuestions?.TrySetResult(True)
-                Dim closes = True
-                If moving Then
-                    abandoned?.TrySetResult(Nothing)
-                    closes = Await WaitOrQuitAnywayAsync(ended, Function() LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
-                End If
-                finished = True
-                Return closes
-            Finally
-                If Not finished Then
-                    ' Das Fenster bleibt offen: spaetere Dialoge gaelten sonst still als abgebrochen.
-                    Dim questions = _closeQuestions
-                    _closeQuestions = Nothing
-                    questions?.TrySetResult(False)
-                    abandoned?.TrySetResult(Nothing)
-                End If
+                If Not moving Then Return True
+                abandoned?.TrySetResult(Nothing)
+                Return Await WaitOrQuitAnywayAsync(ended, Function() LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
+            Catch
+                abandoned?.TrySetResult(Nothing)
+                NoteCloseFailed()
+                Throw
             End Try
         End Function
 

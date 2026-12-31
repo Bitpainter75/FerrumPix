@@ -48,13 +48,20 @@ Namespace ViewModels
 
         ''' <summary>Haelt die laufenden Verschiebungen an und kehrt zurueck, wenn die begonnene Datei
         ''' ganz am Ziel ist und ihre Meldungen beantwortet sind. Danach muss das Fenster zugehen: es
-        ''' beginnt keine Verschiebung mehr.</summary>
+        ''' beginnt keine Verschiebung mehr, ausser nach <see cref="AllowMovesAgain"/>.</summary>
         Friend Async Function StopMovesAsync() As Task
             _stopMoves = True
             If _moveRuns = 0 Then Return
             If _movesEnded Is Nothing Then _movesEnded = New TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
             Await _movesEnded.Task
         End Function
+
+        ''' <summary>Nimmt <see cref="StopMovesAsync"/> zurueck, wenn das Fenster doch offen bleibt. Auch das
+        ''' gemeldete Ende: sonst wartete das naechste Schliessen nicht auf einen neuen Lauf.</summary>
+        Friend Sub AllowMovesAgain()
+            _stopMoves = False
+            _movesEnded = Nothing
+        End Sub
 
     End Class
 

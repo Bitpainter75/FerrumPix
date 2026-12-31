@@ -45,6 +45,17 @@ Namespace ViewModels
             End Try
         End Function
 
+        ''' <summary>Das zugestimmte Schliessen ist gescheitert, das Fenster bleibt offen: Dialoge gelten nicht
+        ''' mehr als abgebrochen, es darf wieder verschoben werden, und ein Lauf daneben bekommt seine Anzeige
+        ''' zurueck.</summary>
+        Friend Sub NoteCloseFailed()
+            Dim questions = _closeQuestions
+            _closeQuestions = Nothing
+            questions?.TrySetResult(False)
+            Gallery?.AllowMovesAgain()
+            ResumeBusyOverlay()
+        End Sub
+
         Private Async Function AskQuitAnywayAsync(work As Task) As Task(Of Boolean)
             Dim ask = Function() ShowQuitAnywayAsync(work)
             If _closeQuestions Is Nothing Then Return Await AskOverOpenDialogAsync(ask)

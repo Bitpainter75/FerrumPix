@@ -684,6 +684,11 @@ Namespace Views
                 Else
                     finished = Await vm.WaitOrQuitAnywayAsync(writing, busyText)
                 End If
+            Catch
+                ' Das Fenster bleibt offen: das naechste Schliessen fragt wieder.
+                _allowWindowClose = False
+                vm?.NoteCloseFailed()
+                Throw
             Finally
                 RemoveHandler CatalogFileBatch.ProgressChanged, showProgress
                 _isFinishingWrites = False
@@ -1321,6 +1326,9 @@ Namespace Views
 
                 _allowWindowClose = True
                 Close()
+            Catch ex As Exception
+                ' Wie in HandleWindowClosing: sonst beendet der Fehler den Prozess.
+                DiagnosticLogService.LogException("MainWindow.OnCloseClick", ex)
             Finally
                 _closeRequestActive = False
             End Try
