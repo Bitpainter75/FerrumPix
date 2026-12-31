@@ -429,7 +429,7 @@ Namespace Services
             Return False
         End Function
 
-        Private Shared Function IsRejectRating(value As String) As Boolean
+        Friend Shared Function IsRejectRating(value As String) As Boolean
             Dim parsed As Double
             Return TryParseRating(value, parsed) AndAlso Math.Round(parsed) < 0
         End Function

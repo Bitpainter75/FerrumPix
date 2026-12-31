@@ -167,6 +167,9 @@
 - **Moved keywords are updated in your files.** When you move a keyword in your keyword order, a file still carrying the
   old place gets the new one the next time its keywords are written. Places set by other programs stay.
 
+- **Stars and flags in sidecar files with several sections.** Changing the stars or the flag could leave the old value in
+  another section of the file, so other programs might show it instead of the new one. Now only the new value remains.
+
 - **Keywords in sidecar files with several sections.** Some programs spread the keywords of a sidecar file over several
   sections or store a single one in a short form. FerrumPix now reads all of them, writes each keyword once, and a
   removed keyword no longer stays behind in the file.

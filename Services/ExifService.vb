@@ -2261,6 +2261,7 @@ Namespace Services
                     If description Is Nothing Then Return False
 
                     description.SetAttributeValue(XNamespace.Xmlns + "xmp", xmpNamespace.NamespaceName)
+                    CatalogMetadataService.RemoveEverywhere(SidecarDescriptions(doc), xmpNamespace + "Rating")
                     description.SetAttributeValue(xmpNamespace + "Rating", safeRating)
 
                     Return WriteXmpSidecarAtomic(sidecarPath, doc)
@@ -2454,8 +2455,9 @@ Namespace Services
                     ' Eine 0 nur dort, wo schon eine Bewertung stand, die sie zuruecknimmt. Ohne Sterne im
                     ' Katalog (oft nur: noch nicht eingelesen) bekaeme eine neue Beistelldatei sonst eine
                     ' 0, die fuer andere Programme den Sternen der Bilddatei widerspricht.
-                    Dim hadRating = description.Attribute(xmpNamespace + "Rating") IsNot Nothing OrElse
-                                    doc.Descendants(xmpNamespace + "Rating").Any()
+                    Dim descriptions = SidecarDescriptions(doc)
+                    Dim hadRating = descriptions.Attributes(xmpNamespace + "Rating").Any() OrElse
+                                    descriptions.Elements(xmpNamespace + "Rating").Any()
                     ' Eine Bewertung -1 ist die Ablehnung eines anderen Programms. Sie bleibt stehen,
                     ' solange keine Sterne kommen und die Markierung verworfen bleibt (oder der Aufrufer
                     ' sie gar nicht kennt); sonst saehe jenes Programm das Bild nach dem naechsten
@@ -2463,20 +2465,20 @@ Namespace Services
                     Dim keepsReject = safeRating = "0" AndAlso XmpSidecarService.CarriesRejectRating(doc) AndAlso
                                       (Not pickState.HasValue OrElse LibraryService.NormalizePickState(pickState.Value) = -1)
                     If rating.HasValue AndAlso Not keepsReject AndAlso (safeRating <> "0" OrElse hadRating) Then
-                        ' Die Elementform daneben faellt weg, sonst bliebe dort der alte Wert stehen.
-                        doc.Descendants(xmpNamespace + "Rating").ToList().ForEach(Sub(e) e.Remove())
+                        CatalogMetadataService.RemoveEverywhere(descriptions, xmpNamespace + "Rating")
                         description.SetAttributeValue(xmpNamespace + "Rating", safeRating)
+                    ElseIf rating.HasValue AndAlso keepsReject Then
+                        CatalogMetadataService.KeepOnlyRejectRating(descriptions)
                     End If
 
-                    CatalogMetadataService.ApplyLabel(doc.Descendants(rdfNamespace + "Description").ToList(), description, colorLabelWord, labelScope)
+                    CatalogMetadataService.ApplyLabel(descriptions, description, colorLabelWord, labelScope)
 
                     If pickState.HasValue Then
                         Dim xmpDmNamespace As XNamespace = "http://ns.adobe.com/xmp/1.0/DynamicMedia/"
                         ' Beide Felder der Markierung: xmpDM:good (True/False) und xmpDM:pick (1/-1),
-                        ' das zweite liest und schreibt das Referenzprogramm. Eine Elementform
-                        ' daneben faellt weg, sonst stuende ein zweiter, alter Wert in der Datei.
+                        ' das zweite liest und schreibt das Referenzprogramm.
                         For Each name In {xmpDmNamespace + "good", xmpDmNamespace + "pick"}
-                            doc.Descendants(name).ToList().ForEach(Sub(e) e.Remove())
+                            CatalogMetadataService.RemoveEverywhere(descriptions, name)
                         Next
                         Select Case LibraryService.NormalizePickState(pickState.Value)
                             Case 1
@@ -2487,13 +2489,9 @@ Namespace Services
                                 description.SetAttributeValue(XNamespace.Xmlns + "xmpDM", xmpDmNamespace.NamespaceName)
                                 description.SetAttributeValue(xmpDmNamespace + "good", "False")
                                 description.SetAttributeValue(xmpDmNamespace + "pick", "-1")
-                            Case Else
-                                description.SetAttributeValue(xmpDmNamespace + "good", Nothing)
-                                description.SetAttributeValue(xmpDmNamespace + "pick", Nothing)
                         End Select
                     End If
 
-                    Dim descriptions = doc.Descendants(rdfNamespace + "Description").ToList()
                     Dim hadPathField = KeywordXmpFields.HasPathField(descriptions)
                     Dim internalWords = KeywordXmpFields.ReadWords(descriptions, KeywordXmpFields.SidecarReadFields).InternalSubjects
                     If removedKeywords IsNot Nothing Then
@@ -3101,6 +3099,14 @@ Namespace Services
             End If
             doc.AddAnnotation(before)
             Return doc
+        End Function
+
+        ''' <summary>Alle Knoten, aus denen der Leser der Beistelldatei Werte nimmt. Ein Feld darf in jedem
+        ''' davon stehen; wer es ersetzt, raeumt deshalb alle, sonst stuende der alte Wert neben dem
+        ''' neuen.</summary>
+        Private Shared Function SidecarDescriptions(doc As XDocument) As List(Of XElement)
+            Dim rdfNamespace As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            Return doc.Descendants(rdfNamespace + "Description").ToList()
         End Function
 
         ''' <summary>Der rdf:Description-Knoten, in den die Werte gehoeren; fehlende Ebenen werden

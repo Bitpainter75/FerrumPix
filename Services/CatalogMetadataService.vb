@@ -362,6 +362,7 @@ Namespace Services
             Dim keepsReject = (fields And CatalogField.Rating) <> 0 AndAlso values.Rating = 0 AndAlso
                               ((fields And CatalogField.PickState) = 0 OrElse values.PickState < 0) AndAlso
                               XmpSidecarService.CarriesRejectRating(all.SelectMany(Function(d) d.DescendantsAndSelf()))
+            If keepsReject Then changed = KeepOnlyRejectRating(all)
             If (fields And CatalogField.Rating) <> 0 AndAlso Not keepsReject Then
                 changed = RemoveEverywhere(all, XmpNs + "Rating") Or changed
                 ' Die Bildverwaltung von Windows fuehrt die Bewertung zusaetzlich in Prozent. Stand
@@ -672,6 +673,33 @@ Namespace Services
                 For Each stale In description.Elements(name).ToList()
                     stale.Remove()
                     removed = True
+                Next
+            Next
+            Return removed
+        End Function
+
+        ''' <summary>Die Sterne sind weg, die Ablehnung eines anderen Programms (Bewertung -1) bleibt: nimmt
+        ''' Sterne aus den Knoten, in denen sie neben ihr stehen, und laesst sie selbst einmal stehen.</summary>
+        Friend Shared Function KeepOnlyRejectRating(descriptions As IEnumerable(Of XElement)) As Boolean
+            Dim kept = False
+            Dim removed = False
+            For Each description In descriptions
+                Dim attribute = description.Attribute(XmpNs + "Rating")
+                If attribute IsNot Nothing Then
+                    If Not kept AndAlso XmpSidecarService.IsRejectRating(attribute.Value) Then
+                        kept = True
+                    Else
+                        attribute.Remove()
+                        removed = True
+                    End If
+                End If
+                For Each element In description.Elements(XmpNs + "Rating").ToList()
+                    If Not kept AndAlso XmpSidecarService.IsRejectRating(element.Value) Then
+                        kept = True
+                    Else
+                        element.Remove()
+                        removed = True
+                    End If
                 Next
             Next
             Return removed
