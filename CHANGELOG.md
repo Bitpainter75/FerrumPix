@@ -158,9 +158,9 @@
   footer. In the comparison the color labels covered the rating stars, with the info sidebar open even in larger windows.
   Now the zoom slider moves aside, long texts in the footer are shortened, and the color labels get their own line.
 
-- **ENTER no longer deletes for good by accident.** If the trash refuses a file, FerrumPix asks whether to delete it
-  permanently. ENTER now confirms this only when you have selected the button *Delete permanently*, not when the key is
-  still held down or pressed twice.
+- **ENTER no longer deletes for good by accident.** When something would be gone for good, ENTER only confirms after you
+  have selected the button for it. This covers deleting without the trash, deleting permanently on Immich and Nextcloud,
+  emptying the trash of a server and deleting a variant. Moving to the trash is still confirmed with ENTER.
 
 - **ENTER on *Cancel* cancels.** With the *Cancel* button of a dialog selected, ENTER confirmed the dialog anyway.
 

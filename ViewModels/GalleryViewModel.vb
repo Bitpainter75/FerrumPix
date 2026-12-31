@@ -5850,8 +5850,9 @@ Namespace ViewModels
             If node Is Nothing OrElse Not node.IsTrashNode Then Return
             Dim istNextcloud = String.Equals(node.Kind, "NextcloudTrash", StringComparison.Ordinal)
             Try
-                Dim ok = Await _mainVm.ShowConfirmAsync(LocalizationService.T("Papierkorb leeren"),
+                Dim ok = Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Papierkorb leeren"),
                             LocalizationService.T("Alles im Papierkorb des Servers endgültig löschen? Das lässt sich nicht rückgängig machen."),
+                            True,
                             LocalizationService.T("Papierkorb leeren"),
                             LocalizationService.T("Abbrechen"))
                 If Not ok Then Return
@@ -14940,7 +14941,7 @@ Namespace ViewModels
                 Dim question = If(permanent,
                                   String.Format(LocalizationService.T("{0} Bild(er) endgültig vom Server löschen? Der Papierkorb hilft danach nicht mehr."), items.Count),
                                   String.Format(LocalizationService.T("{0} Bild(er) auf dem Server löschen?"), items.Count))
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Löschen"), question) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Löschen"), question, permanent) Then Return
             End If
 
             Dim deletedCount = 0
@@ -15049,7 +15050,7 @@ Namespace ViewModels
                                  $"{items(0).FileName} {verb}?",
                                  $"{items.Count} {LocalizationService.T("Elemente")} {verb}?")
                 Dim confirmText = If(permanent, LocalizationService.T("Löschen"), LocalizationService.T("In den Papierkorb"))
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Aus Immich löschen"), message, confirmText, LocalizationService.T("Abbrechen")) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Aus Immich löschen"), message, permanent, confirmText, LocalizationService.T("Abbrechen")) Then Return
             End If
 
             IsLoading = True
@@ -17664,11 +17665,11 @@ Namespace ViewModels
                     ' die Datei bleibt, und die erste zusätzliche rückt auf. Ohne zusätzliche ist
                     ' sie die Datei selbst, und die löscht das gewöhnliche Löschen.
                     If Not item.IsVariant AndAlso variants.Count = 0 Then Return Nothing
-                    Dim confirmed = Await _mainVm.ShowConfirmAsync(
+                    Dim confirmed = Await _mainVm.ShowDeleteConfirmAsync(
                         LocalizationService.T("Variante löschen"),
                         String.Format(LocalizationService.T("Die Variante {0} wird gelöscht. Das lässt sich nicht zurücknehmen."),
                                       If(item.IsVariant, item.VariantName, DefaultVariantName())),
-                        "Löschen", "Abbrechen")
+                        True, "Löschen", "Abbrechen")
                     If Not confirmed Then Return Nothing
                     Dim promotedKey As String = Nothing
                     result = Await Task.Run(Function() RawSidecarService.TryDeleteVariant(key, promotedKey))

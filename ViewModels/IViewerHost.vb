@@ -58,6 +58,9 @@ Namespace ViewModels
         Function ShowConfirmAsync(titleText As String, messageText As String,
                                   Optional confirmText As String = "OK",
                                   Optional cancelText As String = "Abbrechen") As Task(Of Boolean)
+        Function ShowDeleteConfirmAsync(titleText As String, messageText As String, permanent As Boolean,
+                                        Optional confirmText As String = "OK",
+                                        Optional cancelText As String = "Abbrechen") As Task(Of Boolean)
 
         ''' <summary>Der gemeinsame Loeschweg. <paramref name="listFileNames"/> nennt in der
         ''' Rueckfrage bei mehreren Dateien ihre Namen (Ordnervergleich, "Behalten, uebrige

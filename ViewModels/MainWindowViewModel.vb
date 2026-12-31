@@ -4131,8 +4131,8 @@ Namespace ViewModels
         Private _dialogConfirmNeedsFocus As Boolean
 
         ''' <summary>RETURN gehört in diesem Dialog nur dem Knopf, der den Fokus hat, und bestätigt sonst
-        ''' nicht. Für die Rückfrage zum endgültigen Löschen: sie kommt unerwartet nach der gewöhnlichen,
-        ''' und ein noch gehaltenes oder zweites RETURN löschte sonst ungelesen.</summary>
+        ''' nicht. Für die Rückfragen vor einem endgültigen Löschen: ein noch gehaltenes oder zweites
+        ''' RETURN löschte sonst ungelesen.</summary>
         Public ReadOnly Property DialogConfirmNeedsFocus As Boolean
             Get
                 Return _dialogConfirmNeedsFocus
@@ -6205,13 +6205,14 @@ Namespace ViewModels
             Return result IsNot Nothing
         End Function
 
-        ''' <summary>Wie <see cref="ShowConfirmAsync"/>, aber RETURN bestätigt nur auf dem angewählten
-        ''' Knopf (siehe <see cref="DialogConfirmNeedsFocus"/>).</summary>
-        Private Async Function ShowDeliberateConfirmAsync(titleText As String, messageText As String, confirmText As String, cancelText As String) As Task(Of Boolean)
-            Dim answer = ShowDialogAsync(AppDialogKind.Message, titleText, messageText, "", confirmText, cancelText)
+        ''' <summary>Die Rückfrage vor einem Löschen. Ist es endgültig, bestätigt RETURN nur auf dem
+        ''' angewählten Knopf (siehe <see cref="DialogConfirmNeedsFocus"/>); geht es in einen Papierkorb,
+        ''' verhält sie sich wie <see cref="ShowConfirmAsync"/>.</summary>
+        Public Async Function ShowDeleteConfirmAsync(titleText As String, messageText As String, permanent As Boolean, Optional confirmText As String = "OK", Optional cancelText As String = "Abbrechen") As Task(Of Boolean) Implements IViewerHost.ShowDeleteConfirmAsync
+            Dim answer = ShowConfirmAsync(titleText, messageText, confirmText, cancelText)
             ' Der Dialog steht schon, Tasten kommen aber erst nach diesem Schritt des Bedienfadens an.
-            If Not answer.IsCompleted Then _dialogConfirmNeedsFocus = True
-            Return Await answer IsNot Nothing
+            If permanent AndAlso Not answer.IsCompleted Then _dialogConfirmNeedsFocus = True
+            Return Await answer
         End Function
 
         ''' <summary>Die Rückfrage vor dem Einfügen von Anpassungen in Dateien ohne Begleitdatei
@@ -8146,7 +8147,7 @@ Namespace ViewModels
                                String.Format(LocalizationService.T("{0} Variante(n) werden mit gelöscht."), variantCount)
                 End If
                 Dim confirmText = If(useTrash, "In den Papierkorb", "Löschen")
-                If Not Await ShowConfirmAsync("Löschen", message, confirmText, "Abbrechen") Then Return
+                If Not Await ShowDeleteConfirmAsync("Löschen", message, Not useTrash, confirmText, "Abbrechen") Then Return
             End If
 
             Viewer.ReleaseCurrentImageIfAny(pathList)
@@ -8177,7 +8178,7 @@ Namespace ViewModels
                 For Each refusal In notTrashed
                     DiagnosticLogService.LogAlways("Delete", $"Papierkorb abgelehnt: {refusal.Path} - {If(refusal.Reason.Length = 0, "ohne Angabe", refusal.Reason)}")
                 Next
-                If Await ShowDeliberateConfirmAsync("Papierkorb nicht verfügbar", TrashRefusalQuestion(notTrashed), "Endgültig löschen", "Abbrechen") Then
+                If Await ShowDeleteConfirmAsync("Papierkorb nicht verfügbar", TrashRefusalQuestion(notTrashed), True, "Endgültig löschen", "Abbrechen") Then
                     Dim refusedPaths = notTrashed.Select(Function(r) r.Path).ToList()
                     Dim permanentFailures = Await Task.Run(Function() DeletePathsCollecting(refusedPaths, False, Nothing))
                     DiagnosticLogService.LogAlways("Delete", $"{refusedPaths.Count} Element(e) nach abgelehntem Papierkorb endgültig, Fehler={permanentFailures.Count}")

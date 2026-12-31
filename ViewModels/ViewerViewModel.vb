@@ -6424,7 +6424,7 @@ Namespace ViewModels
                 Dim question = If(permanent,
                                   String.Format(LocalizationService.T("{0} Bild(er) endgültig vom Server löschen? Der Papierkorb hilft danach nicht mehr."), 1),
                                   String.Format(LocalizationService.T("{0} Bild(er) auf dem Server löschen?"), 1))
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Löschen"), question) Then Return
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Löschen"), question, permanent) Then Return
             End If
 
             Dim ok = If(permanent,
@@ -6460,8 +6460,9 @@ Namespace ViewModels
                               LocalizationService.T("endgültig aus Immich löschen"),
                               LocalizationService.T("in den Immich-Papierkorb verschieben"))
                 Dim confirmText = If(permanent, LocalizationService.T("Löschen"), LocalizationService.T("In den Papierkorb"))
-                If Not Await _mainVm.ShowConfirmAsync(LocalizationService.T("Aus Immich löschen"),
+                If Not Await _mainVm.ShowDeleteConfirmAsync(LocalizationService.T("Aus Immich löschen"),
                                                       $"{CurrentFileName} {verb}?",
+                                                      permanent,
                                                       confirmText,
                                                       LocalizationService.T("Abbrechen")) Then Return
             End If
