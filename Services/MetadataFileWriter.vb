@@ -50,11 +50,13 @@ Namespace Services
         ''' (ImageDescriptionService). Nur dann darf fuer ein Format, in dessen Datei wir nicht schreiben,
         ''' eine neue Beistelldatei entstehen.</param>
         ''' <param name="logName">Name im Protokoll.</param>
+        ''' <param name="written">Bekommt, was in die Beistelldatei ging, wenn nur sie geschrieben wird.</param>
         Public Shared Function Write(imagePath As String,
                                      writeIntoFile As Func(Of Boolean),
                                      editSidecar As Func(Of IEnumerable(Of XElement), XElement, Boolean),
                                      createsValues As Boolean,
-                                     logName As String) As MetadataWriteResult
+                                     logName As String,
+                                     Optional written As ExifService.SidecarEdit = Nothing) As MetadataWriteResult
             Dim result As New MetadataWriteResult()
             If String.IsNullOrWhiteSpace(imagePath) OrElse Not File.Exists(imagePath) Then Return result
 
@@ -102,7 +104,7 @@ Namespace Services
                 result.Success = True
                 Return result
             End If
-            result.Success = Not String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=createsValues, edit:=editSidecar))
+            result.Success = Not String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=createsValues, edit:=editSidecar, written:=written))
             Return result
         End Function
 

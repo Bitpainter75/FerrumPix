@@ -176,6 +176,9 @@
 - **A color label or pick you set while a folder is being read stays.** On pictures FerrumPix had not read yet, the
   value from the file could replace the one you had just set.
 
+- **A title that could not be saved for a RAW or PSD file leaves no trace.** If the file with your edits could not be
+  written, the new title or description was already in the XMP sidecar file. Now that file gets its old content back.
+
 - **Moved keywords are updated in your files.** When you move a keyword in your keyword order, a file still carrying the
   old place gets the new one the next time its keywords are written. Places set by other programs stay.
 
