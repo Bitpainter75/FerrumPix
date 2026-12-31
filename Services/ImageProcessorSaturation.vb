@@ -1,4 +1,5 @@
 Imports System
+Imports System.Runtime.CompilerServices
 
 Namespace Services
 
@@ -57,29 +58,67 @@ Namespace Services
 
         ''' <summary>Die Stufe auf einem Bildpunkt (Gammawerte). Je Kanal gibt es einen groessten Abstand
         ''' von der Leuchtdichte, den der reinen Grundfarbe bei voller Aussteuerung; weiter zieht der
-        ''' Regler nicht auseinander.</summary>
+        ''' Regler nicht auseinander. Sie liest bis zu 14 Tabellenwerte je Bildpunkt; <see cref="SampleInline"/>
+        ''' gibt dieselben Werte wie SampleTable, nur ohne Aufruf.</summary>
         Private Shared Sub ApplySaturationBeforeCurve(ByRef rr As Single, ByRef gg As Single, ByRef bb As Single, factor As Single,
                                                       toLinear As Single(), toGamma As Single())
-            Dim lr = SampleTable(toLinear, rr), lg = SampleTable(toLinear, gg), lb = SampleTable(toLinear, bb)
+            Dim lr = SampleInline(toLinear, rr), lg = SampleInline(toLinear, gg), lb = SampleInline(toLinear, bb)
             Dim p = RawToProPhoto
-            Dim r = Math.Max(0.0F, p(0) * lr + p(1) * lg + p(2) * lb)
-            Dim g = Math.Max(0.0F, p(3) * lr + p(4) * lg + p(5) * lb)
-            Dim b = Math.Max(0.0F, p(6) * lr + p(7) * lg + p(8) * lb)
-            ToneByExtremes(r, g, b, _saturationBeforeCurve, toGamma)
+            Dim r = AtLeastZero(p(0) * lr + p(1) * lg + p(2) * lb)
+            Dim g = AtLeastZero(p(3) * lr + p(4) * lg + p(5) * lb)
+            Dim b = AtLeastZero(p(6) * lr + p(7) * lg + p(8) * lb)
+            CurveByExtremes(r, g, b, _saturationBeforeCurve, toGamma)
             Dim share = SaturationLuminance
             Dim luminance = share(0) * r + share(1) * g + share(2) * b
             r = MoveFromLuminance(r, luminance, factor, 1.0F - share(0))
             g = MoveFromLuminance(g, luminance, factor, 1.0F - share(1))
             b = MoveFromLuminance(b, luminance, factor, 1.0F - share(2))
-            ToneByExtremes(r, g, b, _saturationThroughCurve, toGamma)
+            CurveByExtremes(r, g, b, _saturationThroughCurve, toGamma)
             Dim q = RawFromProPhoto
-            rr = SampleTable(toGamma, Clamp(q(0) * r + q(1) * g + q(2) * b, 0.0F, 1.0F))
-            gg = SampleTable(toGamma, Clamp(q(3) * r + q(4) * g + q(5) * b, 0.0F, 1.0F))
-            bb = SampleTable(toGamma, Clamp(q(6) * r + q(7) * g + q(8) * b, 0.0F, 1.0F))
+            rr = SampleInline(toGamma, q(0) * r + q(1) * g + q(2) * b)
+            gg = SampleInline(toGamma, q(3) * r + q(4) * g + q(5) * b)
+            bb = SampleInline(toGamma, q(6) * r + q(7) * g + q(8) * b)
         End Sub
 
+        ''' <summary>Dieselbe Rechnung wie ToneByExtremes, mit <see cref="SampleInline"/>.</summary>
+        Private Shared Sub CurveByExtremes(ByRef r As Single, ByRef g As Single, ByRef b As Single,
+                                           table As Single(), toGamma As Single())
+            Dim hi = If(r > g, If(r > b, r, b), If(g > b, g, b))
+            Dim lo = If(r < g, If(r < b, r, b), If(g < b, g, b))
+            Dim hiOut = SampleInline(table, SampleInline(toGamma, hi))
+            If hi - lo < 0.0000001F Then
+                r = hiOut : g = hiOut : b = hiOut
+                Return
+            End If
+            Dim loOut = SampleInline(table, SampleInline(toGamma, lo))
+            Dim k = (hiOut - loOut) / (hi - lo)
+            r = loOut + (r - lo) * k
+            g = loOut + (g - lo) * k
+            b = loOut + (b - lo) * k
+        End Sub
+
+        ''' <summary>Wie SampleTable, in den Aufrufer eingesetzt; klemmt ebenso auf 0 bis 1.</summary>
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
+        Private Shared Function SampleInline(table As Single(), v As Single) As Single
+            If v <= 0.0F Then Return table(0)
+            If v >= 1.0F Then Return table(PointOpTableSize - 1)
+            Dim pos = v * (PointOpTableSize - 1)
+            Dim i = CInt(Math.Truncate(pos))
+            Dim low = table(i)
+            Return low + (table(i + 1) - low) * (pos - i)
+        End Function
+
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
+        Private Shared Function AtLeastZero(v As Single) As Single
+            Return If(v > 0.0F, v, 0.0F)
+        End Function
+
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Private Shared Function MoveFromLuminance(value As Single, luminance As Single, factor As Single, reach As Single) As Single
-            Return Clamp(luminance + Clamp((value - luminance) * factor, -reach, reach), 0.0F, 1.0F)
+            Dim distance = (value - luminance) * factor
+            If distance > reach Then distance = reach Else If distance < -reach Then distance = -reach
+            Dim moved = luminance + distance
+            Return If(moved < 0.0F, 0.0F, If(moved > 1.0F, 1.0F, moved))
         End Function
 
         ''' <summary>Fuer die Pipette im alten Weissabgleichmodell: dieser Bildpunkt (Gammawerte) nach
