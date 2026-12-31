@@ -76,6 +76,7 @@
 - **FerrumPix stays responsive while you mark many pictures.** Stars, labels, picks, favorites and keywords on a large
   selection are now written in the background, and the status bar shows the progress. You can keep scrolling and
   browsing. Anything that needs the same files waits its turn, and closing FerrumPix waits until everything is written.
+  When a drive stops answering, you can keep waiting or quit anyway.
 
 ### Fixes
 

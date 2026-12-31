@@ -16082,4 +16082,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Uppgifter skrivs: {0} av {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix skriver fortfarande filer, men inget har hänt på ett tag. En enhet kanske inte svarar. När allt är skrivet stängs FerrumPix av sig självt.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Om du avslutar ändå kan uppgifter som inte har skrivits än gå förlorade, till exempel betyg och nyckelord.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Fortsätt vänta</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Avsluta ändå</value>
+  </data>
 </root>

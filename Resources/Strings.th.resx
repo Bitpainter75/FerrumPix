@@ -16086,4 +16086,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>กำลังเขียนข้อมูล: {0} จาก {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix ยังเขียนไฟล์อยู่ แต่ไม่มีความคืบหน้ามาสักพักแล้ว ไดรฟ์บางตัวอาจไม่ตอบสนอง เมื่อเขียนทุกอย่างเสร็จแล้ว FerrumPix จะปิดเอง</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>หากคุณยังคงปิด ข้อมูลที่ยังไม่ได้เขียนอาจสูญหาย เช่น การให้คะแนนและคำสำคัญ</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>รอต่อไป</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>ปิดอยู่ดี</value>
+  </data>
 </root>

@@ -264,6 +264,7 @@ Namespace Services
                     done = total - _open
                     Monitor.PulseAll(_gate)
                 End SyncLock
+                PendingFileWriters.NoteFileDone()
                 Try
                     RaiseEvent ProgressChanged(done, total)
                 Catch ex As Exception

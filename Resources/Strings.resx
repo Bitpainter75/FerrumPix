@@ -16061,4 +16061,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Writing image details: {0} of {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix is still writing files, but nothing has moved for a while. A drive may not be responding. As soon as everything is written, FerrumPix closes by itself.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>If you quit anyway, details that are not written yet can be lost, such as ratings and keywords.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Keep waiting</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Quit anyway</value>
+  </data>
 </root>

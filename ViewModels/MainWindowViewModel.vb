@@ -6351,21 +6351,17 @@ Namespace ViewModels
         ''' wartet, bis die laufende Datei samt Rezept und Katalog am Ziel ist. Wartet der Lauf auf die
         ''' Antwort eines Dialogs, den <see cref="AskOverOpenDialogAsync"/> beiseitelegte, ist sie
         ''' Abbrechen.</summary>
-        Friend Async Function FinishMovesBeforeClosingAsync() As Task
+        ''' <returns>False: das Laufwerk antwortet nicht, und der Nutzer beendet trotzdem.</returns>
+        Friend Async Function FinishMovesBeforeClosingAsync() As Task(Of Boolean)
             Dim abandoned = _abandonedDialog
             _abandonedDialog = Nothing
             Dim moving = Gallery IsNot Nothing AndAlso Gallery.IsMoveRunning
             ' Erst anhalten, dann antworten: sonst begaenne der Lauf noch die naechste Datei.
             Dim ended = If(moving, Gallery.StopMovesAsync(), Task.CompletedTask)
             _closeQuestions?.TrySetResult(True)
-            If Not moving Then Return
+            If Not moving Then Return True
             abandoned?.TrySetResult(Nothing)
-            BeginBusyOverlay(LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
-            Try
-                Await ended
-            Finally
-                EndBusyOverlay()
-            End Try
+            Return Await WaitOrQuitAnywayAsync(ended, Function() LocalizationService.T("Die laufende Datei wird noch fertig verschoben."))
         End Function
 
         ''' <summary>Die Rückfrage vor einem Löschen und vor anderem ohne Rückweg (ein ungespeichertes

@@ -16082,4 +16082,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Zapisují se údaje: {0} z {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix ještě zapisuje soubory, ale už nějakou dobu se nic neděje. Některý disk možná neodpovídá. Jakmile bude vše zapsáno, FerrumPix se zavře sám.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Pokud program přesto ukončíte, mohou se ztratit údaje, které ještě nejsou zapsány, například hodnocení a klíčová slova.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Čekat dál</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Přesto ukončit</value>
+  </data>
 </root>

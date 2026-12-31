@@ -16082,4 +16082,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Запись данных: {0} из {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix ещё записывает файлы, но уже некоторое время ничего не происходит. Возможно, один из дисков не отвечает. Как только всё будет записано, FerrumPix закроется сам.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Если всё равно закрыть программу, ещё не записанные данные могут быть потеряны, например оценки и ключевые слова.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Ждать дальше</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Всё равно закрыть</value>
+  </data>
 </root>

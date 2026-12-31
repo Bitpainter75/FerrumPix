@@ -16082,4 +16082,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Gegevens worden geschreven: {0} van {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix schrijft nog bestanden, maar er zit al een tijdje geen voortgang in. Misschien reageert een schijf niet. Zodra alles is geschreven, sluit FerrumPix vanzelf.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Als je toch afsluit, kunnen gegevens die nog niet zijn geschreven verloren gaan, bijvoorbeeld beoordelingen en trefwoorden.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Blijven wachten</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Toch afsluiten</value>
+  </data>
 </root>

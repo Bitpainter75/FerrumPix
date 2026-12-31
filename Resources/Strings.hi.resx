@@ -16086,4 +16086,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>जानकारी लिखी जा रही है: {1} में से {0}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix अभी भी फ़ाइलें लिख रहा है, लेकिन कुछ समय से कोई प्रगति नहीं हुई है। शायद कोई ड्राइव जवाब नहीं दे रही है। सब कुछ लिखे जाने पर FerrumPix अपने आप बंद हो जाएगा।</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>यदि आप फिर भी बंद करते हैं, तो अभी तक न लिखी गई जानकारी खो सकती है, जैसे रेटिंग और कीवर्ड।</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>प्रतीक्षा जारी रखें</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>फिर भी बंद करें</value>
+  </data>
 </root>

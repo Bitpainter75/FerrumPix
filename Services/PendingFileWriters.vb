@@ -18,6 +18,20 @@ Namespace Services
         ''' naechsten Einlesen der Stand von vor der Angabe.</summary>
         Private Const ExitWaitMs As Integer = 10000
 
+        Private Shared _filesWritten As Long
+
+        ''' <summary>Zaehlt jede Datei, mit der einer der Schreiber fertig ist, auch eine gescheiterte. Nur zum
+        ''' Vergleichen: bleibt die Zahl stehen, geht es nicht voran.</summary>
+        Friend Shared ReadOnly Property FilesWritten As Long
+            Get
+                Return Threading.Interlocked.Read(_filesWritten)
+            End Get
+        End Property
+
+        Friend Shared Sub NoteFileDone()
+            Threading.Interlocked.Increment(_filesWritten)
+        End Sub
+
         Private Sub New()
         End Sub
 

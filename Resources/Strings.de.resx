@@ -16060,4 +16060,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Angaben werden geschrieben: {0} von {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix schreibt noch Dateien, aber seit einer Weile geht es nicht voran. Vielleicht antwortet ein Laufwerk nicht. Sobald alles geschrieben ist, schließt FerrumPix von selbst.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Wenn du trotzdem beendest, können Angaben verloren gehen, die noch nicht geschrieben sind, zum Beispiel Bewertungen und Stichwörter.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Weiterwarten</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Trotzdem beenden</value>
+  </data>
 </root>

@@ -16041,4 +16041,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>A gravar dados: {0} de {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>O FerrumPix ainda está a gravar ficheiros, mas há algum tempo que não há progresso. Talvez uma unidade não responda. Assim que tudo estiver gravado, o FerrumPix fecha-se sozinho.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Se fechar mesmo assim, podem perder-se informações ainda não gravadas, por exemplo classificações e palavras-chave.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Continuar à espera</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Fechar mesmo assim</value>
+  </data>
 </root>

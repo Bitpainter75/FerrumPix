@@ -16082,4 +16082,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Opplysninger skrives: {0} av {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix skriver fortsatt filer, men det har ikke skjedd noe på en stund. Kanskje en stasjon ikke svarer. Så snart alt er skrevet, lukkes FerrumPix av seg selv.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Hvis du avslutter likevel, kan opplysninger som ikke er skrevet ennå, gå tapt, for eksempel vurderinger og nøkkelord.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Fortsett å vente</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Avslutt likevel</value>
+  </data>
 </root>

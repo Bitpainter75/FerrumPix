@@ -16086,4 +16086,16 @@
   <data name="Angaben_werden_geschrieben_0_von_1_95334d73" xml:space="preserve">
     <value>Menulis data: {0} dari {1}</value>
   </data>
+  <data name="FerrumPix_schreibt_noch_Dateien_aber_seit_einer__231df483" xml:space="preserve">
+    <value>FerrumPix masih menulis file, tetapi sudah beberapa saat tidak ada kemajuan. Mungkin ada drive yang tidak merespons. Setelah semuanya ditulis, FerrumPix menutup sendiri.</value>
+  </data>
+  <data name="Wenn_du_trotzdem_beendest_k_nnen_Angaben_verlore_9e574cbb" xml:space="preserve">
+    <value>Jika Anda tetap menutup, informasi yang belum ditulis dapat hilang, misalnya peringkat dan kata kunci.</value>
+  </data>
+  <data name="Weiterwarten_5860a39c" xml:space="preserve">
+    <value>Tetap menunggu</value>
+  </data>
+  <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
+    <value>Tetap tutup</value>
+  </data>
 </root>

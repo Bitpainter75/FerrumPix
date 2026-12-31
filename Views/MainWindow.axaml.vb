@@ -665,25 +665,48 @@ Namespace Views
 
             e.Cancel = True
             _isFinishingWrites = True
+            Dim finished = False
             Dim showProgress As Action(Of Integer, Integer) =
                 Sub(done, total)
                     If total > 0 Then Dispatcher.UIThread.Post(Sub() If _isFinishingWrites Then vm?.UpdateBusyOverlay(GalleryViewModel.MarkProgressText(done, total)))
                 End Sub
-            Dim progress = CatalogFileBatch.Progress
-            vm?.BeginBusyOverlay(If(progress.Total > 0, GalleryViewModel.MarkProgressText(progress.Done, progress.Total),
-                                    LocalizationService.T("Wird gespeichert…")))
+            Dim busyText = Function()
+                               Dim progress = CatalogFileBatch.Progress
+                               Return If(progress.Total > 0, GalleryViewModel.MarkProgressText(progress.Done, progress.Total),
+                                         LocalizationService.T("Wird gespeichert…"))
+                           End Function
             AddHandler CatalogFileBatch.ProgressChanged, showProgress
             Try
-                Await CatalogInputQueue.WhenIdleAsync()
-                Await Task.Run(Sub() PendingFileWriters.WaitUntilWritten())
+                Dim writing = FinishWritesAsync()
+                If vm Is Nothing Then
+                    Await writing
+                    finished = True
+                Else
+                    finished = Await vm.WaitOrQuitAnywayAsync(writing, busyText)
+                End If
             Finally
                 RemoveHandler CatalogFileBatch.ProgressChanged, showProgress
                 _isFinishingWrites = False
-                vm?.EndBusyOverlay()
             End Try
-            Close()
+            If finished Then Close() Else QuitAnyway()
             Return True
         End Function
+
+        Private Shared Async Function FinishWritesAsync() As Task
+            Await CatalogInputQueue.WhenIdleAsync()
+            Await Task.Run(Sub() PendingFileWriters.WaitUntilWritten())
+        End Function
+
+        ''' <summary>Der Nutzer beendet, obwohl ein Laufwerk nicht antwortet: nichts wartet mehr auf Dateien.</summary>
+        Private _quitsAnyway As Boolean
+
+        Private Sub QuitAnyway()
+            DiagnosticLogService.LogAlways("App.Exit", "trotz ausstehender Dateien beendet")
+            _quitsAnyway = True
+            _allowWindowClose = True
+            TerminationSignalService.GuardExit()()
+            Close()
+        End Sub
 
         ''' <summary>Das Schliessen, das jetzt folgt, kommt vom Beenden im Programmmenue oder im Dock des Mac.</summary>
         Private _quitRequested As Boolean
@@ -716,7 +739,7 @@ Namespace Views
                 Dim closeReason = CloseReasonOf(e)
 
                 If _allowWindowClose Then
-                    If Await FinishWritesBeforeClosingAsync(vm, e) Then Return
+                    If Not _quitsAnyway AndAlso Await FinishWritesBeforeClosingAsync(vm, e) Then Return
                     vm?.Viewer?.ShutdownVideo()
                     ' Szene-/Zoom-Worker stilllegen: eine ausstehende Fortsetzung griff sonst waehrend
                     ' des Fenster-Teardowns auf die bereits disposte Anzeige zu (Absturz beim Beenden).
@@ -735,7 +758,7 @@ Namespace Views
                     ' Ebenso die Suchlisten: sie gehen im Hintergrund hinaus (GalleryViewModel.SaveSearches).
                     vm?.Gallery?.FlushSearchListSaves()
                     ' Und fuer Stichwoerter und Bewertungen, die noch in die Bilddateien sollen.
-                    PendingFileWriters.FlushOnExit()
+                    If Not _quitsAnyway Then PendingFileWriters.FlushOnExit()
                     ' Dasselbe fuer die gesammelten Messungen des Diagnoseprotokolls: sie gehen nur
                     ' alle zwei Sekunden hinaus, der letzte Schritt vor dem Beenden fehlte sonst.
                     PerformanceTraceService.Flush()
@@ -761,9 +784,12 @@ Namespace Views
                     _closeRequestActive = True
                     Try
                         If Await vm.AskOverOpenDialogAsync(Function() ConfirmClosingAsync(vm), setAsideOpenDialog:=vm.RunNeedsCloseQuestion) Then
-                            Await vm.FinishMovesBeforeClosingAsync()
-                            _allowWindowClose = True
-                            Close()
+                            If Await vm.FinishMovesBeforeClosingAsync() Then
+                                _allowWindowClose = True
+                                Close()
+                            Else
+                                QuitAnyway()
+                            End If
                         End If
                     Finally
                         _closeRequestActive = False
