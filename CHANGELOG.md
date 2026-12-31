@@ -183,6 +183,9 @@
 - **A title that could not be saved for a RAW or PSD file leaves no trace.** If the file with your edits could not be
   written, the new title or description was already in the XMP sidecar file. Now that file gets its old content back.
 
+- **Changes by other programs survive a failed save.** If a JPEG, PNG or WebP could not be written, FerrumPix put the
+  old XMP sidecar file back, even when another program had changed it in the meantime. That change now stays.
+
 - **HDR pictures in JPEG XL are recognized on older Linux systems too.** With an older version of the system's
   JPEG XL library, such files looked flat and could be replaced by an SDR version.
 

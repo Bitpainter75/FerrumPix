@@ -2330,6 +2330,7 @@ Namespace Services
                     LibraryService.NoteOwnXmpSidecarWrite(sidecarPath, before.Bytes, bytes, beforeWriteUtc)
                     If written IsNot Nothing Then
                         written.SidecarPath = finalPath
+                        written.LinkPath = sidecarPath
                         written.Before = before.Bytes
                         written.After = bytes
                     End If
@@ -2399,6 +2400,8 @@ Namespace Services
         ''' <summary>Ein Schreibvorgang an einer Beistelldatei; ohne Pfad hat sich nichts geaendert.</summary>
         Public NotInheritable Class SidecarEdit
             Public SidecarPath As String
+            ''' <summary>Der Name neben dem Bild; SidecarPath ist das Ziel, falls er ein Verweis ist.</summary>
+            Public LinkPath As String
             ''' <summary>Nothing, wenn die Datei dabei entstand.</summary>
             Public Before As Byte()
             Public After As Byte()
@@ -2409,6 +2412,7 @@ Namespace Services
         Friend Shared Function RevertXmpSidecar(written As SidecarEdit) As Boolean
             If String.IsNullOrEmpty(written?.SidecarPath) Then Return True
             SyncLock _sidecarWriteLock
+                Dim tempPath As String = Nothing
                 Try
                     If written.Before Is Nothing Then
                         Dim current = ReadSidecarSnapshot(written.SidecarPath).Bytes
@@ -2417,30 +2421,21 @@ Namespace Services
                         System.IO.File.Delete(written.SidecarPath)
                         Return True
                     End If
-                    Dim tempPath = ImageProcessor.AtomicSiblingPath(written.SidecarPath)
-                    Using fs As New System.IO.FileStream(tempPath, System.IO.FileMode.CreateNew, System.IO.FileAccess.Write)
+                    Dim candidate = ImageProcessor.AtomicSiblingPath(written.SidecarPath)
+                    Using fs As New System.IO.FileStream(candidate, System.IO.FileMode.CreateNew, System.IO.FileAccess.Write)
+                        tempPath = candidate
                         fs.Write(written.Before, 0, written.Before.Length)
                     End Using
-                    Return ReplaceSidecarIfUnchanged(tempPath, written.SidecarPath, New SidecarSnapshot With {.Bytes = written.After})
+                    If Not ReplaceSidecarIfUnchanged(tempPath, written.SidecarPath, New SidecarSnapshot With {.Bytes = written.After}) Then Return False
+                    ' Auch das ist ein eigenes Schreiben: der alte Stand gaelte sonst als fremde Aenderung von jetzt.
+                    LibraryService.NoteOwnXmpSidecarWrite(written.LinkPath, written.After, written.Before, DateTime.UtcNow)
+                    Return True
                 Catch ex As Exception
                     DiagnosticLogService.LogException("Exif.RevertXmpSidecar", ex)
-                    Return False
-                End Try
-            End SyncLock
-        End Function
-
-        ''' <summary>Setzt eine Beistelldatei Byte fuer Byte auf einen vorher gesicherten Stand
-        ''' zurueck - atomar und unter derselben Sperre wie jedes andere Schreiben einer
-        ''' Beistelldatei. Fuer Vorgaenge, die Beistelldatei und Bilddatei nacheinander schreiben
-        ''' und beim Scheitern des zweiten Schritts den ersten zuruecknehmen
-        ''' (ImageDescriptionService.Write).</summary>
-        Friend Shared Function RestoreXmpSidecar(sidecarPath As String, content As Byte()) As Boolean
-            If String.IsNullOrWhiteSpace(sidecarPath) OrElse content Is Nothing Then Return False
-            SyncLock _sidecarWriteLock
-                Try
-                    Return ImageProcessor.WriteAllBytesAtomic(sidecarPath, content)
-                Catch ex As Exception
-                    DiagnosticLogService.LogException("Exif.RestoreXmpSidecar", ex)
+                    Try
+                        If tempPath IsNot Nothing Then System.IO.File.Delete(tempPath)
+                    Catch
+                    End Try
                     Return False
                 End Try
             End SyncLock

@@ -29,7 +29,8 @@ Namespace Services
     '''
     ''' ALLES ODER NICHTS ueber beide Dateien: zuerst den alten Inhalt der Beistelldatei sichern und
     ''' sie schreiben (klein, atomar); scheitert das, ist nichts veraendert. Dann die Bilddatei
-    ''' (atomar); scheitert DAS, wird die Beistelldatei Byte fuer Byte zurueckgesetzt. Andersherum
+    ''' (atomar); scheitert DAS, wird die Beistelldatei Byte fuer Byte zurueckgesetzt, ausser ein anderes
+    ''' Programm hat sie inzwischen geaendert (ExifService.RevertXmpSidecar). Andersherum
     ''' liesse sich ein schon geschriebenes Foto nur mit einer Kopie der ganzen Datei zuruecknehmen.
     '''
     ''' KEIN Ausweichen in die Beistelldatei, wenn die Bilddatei sich nicht schreiben laesst: sie
@@ -50,7 +51,7 @@ Namespace Services
         ''' (ImageDescriptionService). Nur dann darf fuer ein Format, in dessen Datei wir nicht schreiben,
         ''' eine neue Beistelldatei entstehen.</param>
         ''' <param name="logName">Name im Protokoll.</param>
-        ''' <param name="written">Bekommt, was in die Beistelldatei ging, wenn nur sie geschrieben wird.</param>
+        ''' <param name="written">Bekommt, was in die Beistelldatei ging.</param>
         Public Shared Function Write(imagePath As String,
                                      writeIntoFile As Func(Of Boolean),
                                      editSidecar As Func(Of IEnumerable(Of XElement), XElement, Boolean),
@@ -58,21 +59,13 @@ Namespace Services
                                      logName As String,
                                      Optional written As ExifService.SidecarEdit = Nothing) As MetadataWriteResult
             Dim result As New MetadataWriteResult()
+            If written Is Nothing Then written = New ExifService.SidecarEdit()
             If String.IsNullOrWhiteSpace(imagePath) OrElse Not File.Exists(imagePath) Then Return result
 
             If ImageProcessor.CanWriteKeywordsInto(imagePath) Then
                 result.Target = MetadataWriteTarget.InFile
-                Dim existingSidecar = XmpSidecarService.FindSidecar(imagePath)
-                Dim sidecarBefore As Byte() = Nothing
-                If Not String.IsNullOrEmpty(existingSidecar) Then
-                    Try
-                        sidecarBefore = File.ReadAllBytes(existingSidecar)
-                    Catch ex As Exception
-                        DiagnosticLogService.LogException(logName & ".ReadSidecar", ex)
-                        PendingFileQueue.NoteFailure(ex)
-                        Return result
-                    End Try
-                    If String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=False, edit:=editSidecar)) Then
+                If Not String.IsNullOrEmpty(XmpSidecarService.FindSidecar(imagePath)) Then
+                    If String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=False, edit:=editSidecar, written:=written)) Then
                         DiagnosticLogService.LogAlways(logName & ".SyncSidecar",
                                                        "Beistelldatei nicht geschrieben, Bild unveraendert: " & imagePath)
                         ' Ohne genaueren Grund: meist hat ein anderes Programm sie gerade geaendert.
@@ -87,11 +80,10 @@ Namespace Services
                     DiagnosticLogService.LogException(logName & ".WriteIntoFile", ex)
                     PendingFileQueue.NoteFailure(ex)
                     ' Mit dem Bild umbenannt, liegt die Beistelldatei nicht mehr hier: unter dem alten
-                    ' Namen darf keine neue entstehen.
-                    If sidecarBefore IsNot Nothing AndAlso File.Exists(existingSidecar) AndAlso
-                       Not ExifService.RestoreXmpSidecar(existingSidecar, sidecarBefore) Then
+                    ' Namen entsteht dann keine neue.
+                    If Not ExifService.RevertXmpSidecar(written) Then
                         DiagnosticLogService.LogAlways(logName & ".SyncSidecar",
-                                                       "Bild nicht geschrieben und Beistelldatei nicht zurueckgesetzt, sie traegt den neuen Stand: " & existingSidecar)
+                                                       "Bild nicht geschrieben und Beistelldatei nicht zurueckgesetzt: " & written.SidecarPath)
                     End If
                     Return result
                 End Try
