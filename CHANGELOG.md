@@ -166,7 +166,9 @@
   have selected the button for it. This covers deleting without the trash, deleting permanently on Immich and Nextcloud,
   emptying the trash of a server and deleting a variant. Moving to the trash is still confirmed with ENTER.
 
-- **ENTER on *Cancel* cancels.** With the *Cancel* button of a dialog selected, ENTER confirmed the dialog anyway.
+- **ENTER presses the button you selected.** In dialogs, ENTER always carried out the main action, even with another
+  button selected: *Skip* still overwrote the file, *Don't save* saved, and *Cancel* confirmed. Without a selected
+  button, ENTER confirms as before.
 
 - **Links from map services give the place itself.** When you paste a link under *Set location*, FerrumPix now takes the
   marked place instead of the center of the map shown. Links with encoded characters such as `%2C` are understood too.

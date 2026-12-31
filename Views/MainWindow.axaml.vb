@@ -1369,10 +1369,15 @@ Namespace Views
             Return button IsNot Nothing AndAlso _dialogOverlay IsNot Nothing AndAlso _dialogOverlay.IsVisualAncestorOf(button)
         End Function
 
-        ''' <summary>Der Abbrechen-Knopf der allgemeinen Dialoge, gleich wie er beschriftet ist.</summary>
-        Private Shared Function IsDialogCancelButton(vm As MainWindowViewModel, source As Object) As Boolean
+        ''' <summary>Loest RETURN diesen Knopf selbst aus? Ja fuer jeden Knopf der Dialogflaeche, auch in
+        ''' ihren Aufklappmenues (die haengen nur logisch darunter). Haken und Schalter erben von Button,
+        ''' zaehlen hier aber nicht: auf ihnen bestaetigt RETURN den Dialog.</summary>
+        Friend Shared Function ReturnBelongsToButton(overlay As Control, source As Object) As Boolean
             Dim button = TryCast(source, Button)
-            Return button IsNot Nothing AndAlso ReferenceEquals(button.Command, vm.DialogCancelCommand)
+            If overlay Is Nothing OrElse button Is Nothing OrElse
+               TypeOf button Is Avalonia.Controls.Primitives.ToggleButton Then Return False
+            Return overlay.IsVisualAncestorOf(button) OrElse
+                   Avalonia.LogicalTree.LogicalExtensions.IsLogicalAncestorOf(overlay, button)
         End Function
 
         Private Async Sub OnWindowKeyDown(sender As Object, e As KeyEventArgs)
@@ -1429,17 +1434,14 @@ Namespace Views
                             If multiline IsNot Nothing AndAlso multiline.AcceptsReturn AndAlso
                                Not e.KeyModifiers.HasFlag(KeyModifiers.Control) Then
                                 e.Handled = False
-                            ElseIf TryCast(e.Source, Button)?.Name = "SetPlaceEnableMapButton" Then
-                                ' Der Knopf fragt nur nach der Karte; RETURN auf ihm soll ihn ausloesen
-                                ' und nicht den Dialog schliessen.
-                                e.Handled = False
                             ElseIf vm.DialogConfirmNeedsFocus Then
                                 ' RETURN loest nur einen Knopf dieses Dialogs aus. Steht der Fokus noch
                                 ' anderswo, etwa in der Ansicht dahinter, geht die Taste nirgendwohin.
                                 e.Handled = Not IsDialogButton(e.Source)
-                            ElseIf IsDialogCancelButton(vm, e.Source) Then
-                                vm.CancelDialog()
-                                e.Handled = True
+                            ElseIf ReturnBelongsToButton(_dialogOverlay, e.Source) Then
+                                ' Der angewaehlte Knopf gilt, nicht die Standardaktion: Ueberspringen
+                                ' ueberschreibt nicht, Nicht speichern speichert nicht.
+                                e.Handled = False
                             ElseIf Not vm.IsDialogPrimaryEnabled AndAlso ActsOnReturnItself(e.Source) Then
                                 ' Zu bestaetigen gibt es nichts, RETURN gehoert dann dem Element mit dem
                                 ' Fokus: auf Abbrechen schliesst es den Dialog, in einer offenen
@@ -1478,11 +1480,8 @@ Namespace Views
                         Case Key.Escape
                             vm.ClosePrintDialog()
                         Case Key.Return, Key.Enter
-                            If TryCast(e.Source, Button)?.Name = "PrintCancelButton" Then
-                                vm.ClosePrintDialog()
-                            Else
-                                vm.ConfirmPrint()
-                            End If
+                            If ReturnBelongsToButton(_printDialogOverlay, e.Source) Then Return
+                            vm.ConfirmPrint()
                     End Select
                     e.Handled = True
                     Return

@@ -1726,6 +1726,10 @@ Namespace Views
                 Return
             End If
 
+            ' RETURN auf einem Knopf des Dialogs "Neues Bild" gilt diesem Knopf und nicht einem
+            ' angefangenen Pfad oder einer offenen Verzerrung dahinter.
+            If e.Key = Key.Enter AndAlso MainWindow.ReturnBelongsToButton(_newDocumentDialogOverlay, e.Source) Then Return
+
             ' LEERTASTE schwenkt auch, wenn der letzte Klick einem Knopf galt: der Knopf bekaeme sie
             ' sonst und loeste noch einmal aus. Auch die Wiederholungen der gehaltenen Taste gehoeren
             ' nicht ihm, das Loslassen nimmt OnKeyUp im Tunnel.
