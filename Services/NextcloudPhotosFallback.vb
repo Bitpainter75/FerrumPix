@@ -720,6 +720,39 @@ Namespace Services
             Return hits(0).FileName
         End Function
 
+        ''' <summary>So viele Kennungen fragt <see cref="PathsOfAsync"/> auf einmal ab.</summary>
+        Friend Const PathBatchSize As Integer = CoordinateBatchSize
+
+        ''' <summary>Die Pfade im Dateibaum zu hoechstens <see cref="PathBatchSize"/> Kennungen, in EINER Suche.
+        ''' Fuer Wege, die neben die Datei schreiben: die Tagesliste von Memories nennt nur den Dateinamen
+        ''' (basename), und je Bild die Einzelheiten zu holen waere je Bild eine Anfrage. Gefragt wird immer der
+        ''' Server, ein gemerkter Pfad kann veraltet sein. Was er nicht findet, fehlt im Ergebnis.</summary>
+        Friend Shared Async Function PathsOfAsync(fileIds As IReadOnlyCollection(Of Long), cancellationToken As CancellationToken) As Task(Of Dictionary(Of Long, String))
+            Dim result = New Dictionary(Of Long, String)()
+            If fileIds.Count = 0 Then Return result
+            Dim user = If(AppSettingsService.Load().NextcloudUserName, "").Trim()
+            Dim body = New StringBuilder()
+            body.Append("<?xml version=""1.0"" encoding=""UTF-8""?>")
+            body.Append("<d:searchrequest xmlns:d=""DAV:"" xmlns:oc=""http://owncloud.org/ns"">")
+            body.Append("<d:basicsearch><d:select><d:prop><oc:fileid/></d:prop></d:select>")
+            body.Append("<d:from><d:scope><d:href>/files/").Append(XmlText(user)).Append("</d:href><d:depth>infinity</d:depth></d:scope></d:from>")
+            body.Append("<d:where><d:or>")
+            For Each id In fileIds
+                body.Append("<d:eq><d:prop><oc:fileid/></d:prop><d:literal>")
+                body.Append(id.ToString(CultureInfo.InvariantCulture))
+                body.Append("</d:literal></d:eq>")
+            Next
+            body.Append("</d:or></d:where>")
+            body.Append("<d:limit><d:nresults>").Append(fileIds.Count.ToString(CultureInfo.InvariantCulture)).Append("</d:nresults></d:limit>")
+            body.Append("</d:basicsearch></d:searchrequest>")
+            Dim xml = Await SendDavBodyAsync("SEARCH", DavRootUrl(""), body.ToString(), "0", cancellationToken).ConfigureAwait(False)
+            If xml Is Nothing Then Return result
+            For Each photo In ParseFileResponses(xml, user)
+                result(photo.FileId) = photo.FileName
+            Next
+            Return result
+        End Function
+
         ''' <summary>Einzelheiten zu einer Aufnahme ohne Memories: die Eigenschaften der Datei plus
         ''' ihre Stichwoerter. Beides sind zwei Aufrufe, weil der Kern sie getrennt fuehrt.</summary>
         Friend Shared Async Function FallbackInfoAsync(fileId As String, cancellationToken As CancellationToken) As Task(Of NextcloudPhoto)

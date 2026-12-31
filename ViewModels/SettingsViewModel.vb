@@ -5218,6 +5218,16 @@ Namespace ViewModels
             End Try
         End Function
 
+        ''' <summary>Was der XMP-Lauf fuer ein Serverbild schriebe, und ob der letzte Lauf das schon getan hat.
+        ''' Die KI-Begriffe in der Sprache, die fuer XMP gewaehlt ist (wie lokal).</summary>
+        Private Shared Function NextcloudXmpSource(photo As NextcloudService.NextcloudPhoto, pseudoPath As String) _
+                                                   As (Keywords As List(Of String), Signature As String, NeedsSync As Boolean)
+            Dim library = LibraryService.Instance
+            Dim keywords = library.GetXmpSubjectKeywords(pseudoPath, library.GetTags(pseudoPath), withAiTags:=True).OrderBy(Function(t) t, StringComparer.OrdinalIgnoreCase).ToList()
+            Dim signature = String.Join("|", {photo.ETag, library.GetRating(pseudoPath).ToString(CultureInfo.InvariantCulture), library.GetColorLabel(pseudoPath), String.Join(",", keywords)})
+            Return (keywords, signature, NextcloudIndexService.Instance.XmpSidecarNeedsSync(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), signature))
+        End Function
+
         ''' <summary>Schreibt bewusst den FerrumPix-Katalog nach Nextcloud-XMP. Anders als der
         ''' normale Katalogsync läuft das nie nebenbei: jede Datei bedeutet einen Download und einen
         ''' WebDAV-Upload. Vorhandenes XMP wird zuerst geholt und von ExifService nur ergänzt.</summary>
@@ -5237,17 +5247,41 @@ Namespace ViewModels
                     Next
                 Next
                 Dim done = 0, written = 0, failed = 0, conflicts = 0
-                For Each photo In photos
+                Dim paths As New Dictionary(Of Long, String)()
+                For index = 0 To photos.Count - 1
+                    Dim photo = photos(index)
                     token.ThrowIfCancellationRequested()
                     done += 1
                     ServerScanMessage = String.Format(LocalizationService.T("XMP-Sidecars: {0} von {1}"), done, photos.Count)
-                    Dim remotePath = photo.FileName
-                    If String.IsNullOrWhiteSpace(remotePath) Then Continue For
                     Dim pseudoPath = NextcloudService.MakePseudoPath(photo.FileId.ToString(CultureInfo.InvariantCulture), photo.DisplayName)
-                    ' Die KI-Begriffe in der Sprache, die fuer XMP gewaehlt ist (wie lokal).
-                    Dim keywords = LibraryService.Instance.GetXmpSubjectKeywords(pseudoPath, LibraryService.Instance.GetTags(pseudoPath), withAiTags:=True).OrderBy(Function(t) t, StringComparer.OrdinalIgnoreCase).ToList()
-                    Dim sourceSignature = String.Join("|", {photo.ETag, LibraryService.Instance.GetRating(pseudoPath).ToString(CultureInfo.InvariantCulture), LibraryService.Instance.GetColorLabel(pseudoPath), String.Join(",", keywords)})
-                    If Not NextcloudIndexService.Instance.XmpSidecarNeedsSync(NextcloudService.ServerKey, photo.FileId.ToString(CultureInfo.InvariantCulture), sourceSignature) Then Continue For
+                    Dim source = NextcloudXmpSource(photo, pseudoPath)
+                    If Not source.NeedsSync Then Continue For
+                    Dim keywords = source.Keywords
+                    Dim sourceSignature = source.Signature
+                    ' Mit Memories nennt die Liste keinen Pfad. Gefragt wird fuer die naechsten Bilder, die
+                    ' geschrieben werden, zusammen; nur was die Suche nicht findet, einzeln.
+                    Dim remotePath = photo.FileName
+                    If String.IsNullOrWhiteSpace(remotePath) AndAlso Not paths.TryGetValue(photo.FileId, remotePath) Then
+                        Dim first = index
+                        Dim wanted = Await Task.Run(
+                            Function() photos.Skip(first).Where(
+                                Function(p) String.IsNullOrWhiteSpace(p.FileName) AndAlso
+                                    NextcloudXmpSource(p, NextcloudService.MakePseudoPath(p.FileId.ToString(CultureInfo.InvariantCulture), p.DisplayName)).NeedsSync).
+                                Take(NextcloudService.PathBatchSize).Select(Function(p) p.FileId).ToList())
+                        Dim found = Await NextcloudService.PathsOfAsync(wanted, token)
+                        For Each id In wanted
+                            Dim foundPath As String = Nothing
+                            paths(id) = If(found.TryGetValue(id, foundPath), foundPath, "")
+                        Next
+                        paths.TryGetValue(photo.FileId, remotePath)
+                    End If
+                    If String.IsNullOrWhiteSpace(remotePath) Then
+                        remotePath = (Await NextcloudService.GetInfoAsync(photo.FileId.ToString(CultureInfo.InvariantCulture), token))?.FileName
+                    End If
+                    If String.IsNullOrWhiteSpace(remotePath) Then
+                        failed += 1
+                        Continue For
+                    End If
                     Dim localPath As String = Nothing
                     Try
                         localPath = Await NextcloudService.DownloadOriginalToWorkTempAsync(photo.FileId.ToString(CultureInfo.InvariantCulture), photo.DisplayName, token)
