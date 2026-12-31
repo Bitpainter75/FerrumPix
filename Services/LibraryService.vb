@@ -727,6 +727,7 @@ Namespace Services
         End Function
 
         Public Sub SetFavorite(filePath As String, isFavorite As Boolean)
+            filePath = MovedPaths.Current(filePath)
             If Not IsCatalogWritable(filePath) Then Return
             Using CatalogFileBatch.Reserve(filePath)
                 Using conn = New SqliteConnection(_connectionString)
@@ -853,6 +854,7 @@ Namespace Services
         Public Function SetRating(filePath As String, rating As Integer, Optional syncToXmp As Boolean = False,
                                   Optional catalogOnly As Boolean = False, Optional onlyIfUnrated As Boolean = False,
                                   Optional imported As Boolean = False) As Boolean
+            filePath = MovedPaths.Current(filePath)
             If Not IsCatalogWritable(filePath) Then Return False
             Dim localChange = Not catalogOnly AndAlso Not onlyIfUnrated AndAlso Not imported
             Dim changed As Integer
@@ -981,7 +983,7 @@ Namespace Services
         Public Function SetColorLabelForMany(filePaths As IEnumerable(Of String), colorLabel As String, Optional syncToXmp As Boolean = False,
                                              Optional catalogOnly As Boolean = False, Optional imported As Boolean = False,
                                              Optional onlyIfEmpty As Boolean = False) As Boolean
-            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
+            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Select(AddressOf MovedPaths.Current).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return False
             Dim value = If(colorLabel, "")
             Dim localChange = Not catalogOnly AndAlso Not imported AndAlso Not onlyIfEmpty
@@ -1052,7 +1054,7 @@ Namespace Services
         Public Function SetPickStateForMany(filePaths As IEnumerable(Of String), pickState As Integer, Optional syncToXmp As Boolean = False,
                                             Optional catalogOnly As Boolean = False, Optional imported As Boolean = False,
                                             Optional onlyIfEmpty As Boolean = False) As Boolean
-            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
+            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Select(AddressOf MovedPaths.Current).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return False
             Dim value = NormalizePickState(pickState)
             Dim localChange = Not catalogOnly AndAlso Not imported AndAlso Not onlyIfEmpty
@@ -1095,7 +1097,7 @@ Namespace Services
         ''' <summary>Setzt die Bewertung für mehrere Dateien in einer einzigen Transaktion/Verbindung
         ''' (statt einer eigenen Verbindung + eigenem Commit pro Datei) - wichtig bei Mehrfachauswahl.</summary>
         Public Sub SetRatingForMany(filePaths As IEnumerable(Of String), rating As Integer, Optional syncToXmp As Boolean = False)
-            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Where(AddressOf IsCatalogWritable).ToList()
+            Dim list = If(filePaths, Enumerable.Empty(Of String)()).Select(AddressOf MovedPaths.Current).Where(AddressOf IsCatalogWritable).ToList()
             If list.Count = 0 Then Return
             Using CatalogFileBatch.Reserve(list)
                 Using conn = New SqliteConnection(_connectionString)
@@ -1802,6 +1804,7 @@ Namespace Services
                                     Optional removedTag As String = Nothing,
                                     Optional wholeList As Boolean = False) As List(Of String)
             Dim former As New List(Of String)()
+            filePath = MovedPaths.Current(filePath)
             If Not IsCatalogWritable(filePath) Then Return change(former)
             Using CatalogFileBatch.Reserve(filePath)
                 Dim tags As List(Of String)
@@ -2924,6 +2927,7 @@ Namespace Services
         Public Function MoveEverythingForPath(oldPath As String, newPath As String) As (CatalogRows As Integer, Thumbnails As Integer)
             UserAccountService.MoveFolderRules(oldPath, newPath)
             Dim rows = MoveCatalogEntries(oldPath, newPath)
+            MovedPaths.Note(oldPath, newPath)
             Dim thumbs = ThumbnailCacheService.MoveCachedThumbnails(oldPath, newPath)
             ' Freigaben per Link zeigen weiter auf die Datei bzw. den Ordner (ShareStore).
             ShareStore.MovePath(oldPath, newPath)
@@ -2941,6 +2945,7 @@ Namespace Services
         ''' <paramref name="actualPath"/>, auch wenn hier erst auf einen Zwischennamen umgezogen wird.
         ''' Ein zweiter Lauf desselben Umzugs findet am alten Pfad nichts mehr und tut nichts.</summary>
         Friend Sub MoveAttachmentsOfBatch(oldPath As String, newPath As String, actualPath As String, isFolder As Boolean)
+            MovedPaths.Note(oldPath, newPath)
             ThumbnailCacheService.MoveCachedThumbnailsForBatch(oldPath, newPath, actualPath, isFolder)
             ShareStore.MovePath(oldPath, newPath)
             KeywordFileWriter.MovePath(oldPath, newPath)
