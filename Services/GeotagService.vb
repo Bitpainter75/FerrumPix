@@ -115,6 +115,18 @@ Namespace Services
         ''' Eine Zahl mit Vorzeichen und Nachkommastellen, irgendwo im Text.
         Private Shared ReadOnly NumberPattern As New Regex("[-+]?\d{1,3}(?:[.,]\d+)?", RegexOptions.Compiled)
 
+        ''' Eine Adresse im Text: mit Schema, als geo-Angabe oder ohne Schema ("rechner.tld/...").
+        Private Shared ReadOnly AddressPattern As New Regex(
+            "\b(?:[a-z][a-z0-9+.\-]*://|geo:|(?:[a-z0-9\-]+\.)+[a-z]{2,}/)\S+", RegexOptions.Compiled Or RegexOptions.IgnoreCase)
+
+        ''' Die Nadel eines Kartenlinks: Breite und Laenge des Ortes selbst.
+        Private Shared ReadOnly MapPinPattern As New Regex(
+            "!3d([-+]?\d{1,3}(?:\.\d+)?)!4d([-+]?\d{1,3}(?:\.\d+)?)", RegexOptions.Compiled)
+
+        ''' Die Mitte des gezeigten Kartenausschnitts in einem Kartenlink.
+        Private Shared ReadOnly MapCenterPattern As New Regex(
+            "/@([-+]?\d{1,3}(?:\.\d+)?),([-+]?\d{1,3}(?:\.\d+)?)", RegexOptions.Compiled)
+
         ''' <summary>Liest eine Koordinate aus dem, was jemand eintippt oder hineinwirft.
         '''
         ''' EIN Feld, kein Umschalter: der Nutzer soll nicht erst sagen muessen, in welcher Form er
@@ -127,15 +139,56 @@ Namespace Services
         ''' traegt oft die Zoomstufe direkt vor der Koordinate ("#map=15/48.1372/11.5761"). Deshalb
         ''' die Regel: steht die Koordinate ALLEIN im Feld, gehen auch runde Zahlen durch; steht sie
         ''' zwischen anderem Text, muessen beide Werte Nachkommastellen haben. Eine Zoomstufe hat
-        ''' keine, ein Aufnahmeort praktisch immer.</summary>
+        ''' keine, ein Aufnahmeort praktisch immer.
+        '''
+        ''' EIN KARTENLINK kann zwei Orte tragen: die Mitte des Ausschnitts ("/@Breite,Laenge") und die
+        ''' Nadel ("!3dBreite!4dLaenge"). Gemeint ist die Nadel; die Mitte wandert beim Verschieben der
+        ''' Karte. Nur Adressen werden prozentdekodiert, freier Text bleibt, wie er ist.</summary>
         Public Shared Function TryParseCoordinates(text As String, ByRef latitude As Double, ByRef longitude As Double) As Boolean
             latitude = 0 : longitude = 0
             If String.IsNullOrWhiteSpace(text) Then Return False
             ' Das typografische Minus (U+2212) steht in kopierten Texten und in der Anzeige mancher Sprachen.
             Dim input = text.Trim().Replace(ChrW(&H2212), "-"c)
 
+            Dim decoded = AddressPattern.Replace(input, Function(m) DecodeAddress(m.Value))
+            Dim hasAddress = AddressPattern.IsMatch(input)
+            If hasAddress AndAlso TryParseMapPin(decoded, latitude, longitude) Then Return True
+
             If TryParseDegreeMinuteSecond(input, latitude, longitude) Then Return True
-            Return TryParseDecimalPair(input, latitude, longitude)
+            If hasAddress AndAlso input.IndexOf("°"c) < 0 AndAlso decoded.IndexOf("°"c) >= 0 Then
+                ' Der Ort steht verschluesselt in Grad und Minuten im Link. Nennt der Link daneben die
+                ' Kartenmitte, gilt ohne Nadel sie.
+                Dim center = MapCenterPattern.Match(decoded)
+                If center.Success AndAlso TryTakePair(center, latitude, longitude) Then Return True
+                If TryParseDegreeMinuteSecond(decoded, latitude, longitude) Then Return True
+            End If
+            Return TryParseDecimalPair(decoded, latitude, longitude)
+        End Function
+
+        ''' <summary>Loest die Prozentkodierung einer Adresse auf. Das Plus steht dort fuer ein
+        ''' Leerzeichen; ein echtes Plus kommt als %2B und bleibt deshalb erhalten.</summary>
+        Private Shared Function DecodeAddress(address As String) As String
+            Return Uri.UnescapeDataString(address.Replace("+"c, " "c)).Replace(ChrW(&H2212), "-"c)
+        End Function
+
+        ''' <summary>Die Nadel eines Kartenlinks. Stehen mehrere darin, gilt die letzte gueltige: davor
+        ''' koennen Orte stehen, von denen aus der gezeigte geoeffnet wurde.</summary>
+        Private Shared Function TryParseMapPin(address As String, ByRef latitude As Double, ByRef longitude As Double) As Boolean
+            Dim pins = MapPinPattern.Matches(address)
+            For i = pins.Count - 1 To 0 Step -1
+                If TryTakePair(pins(i), latitude, longitude) Then Return True
+            Next
+            Return False
+        End Function
+
+        ''' <summary>Uebernimmt Breite und Laenge aus den beiden Gruppen eines Fundes, wenn sie eine
+        ''' Koordinate sein koennen.</summary>
+        Private Shared Function TryTakePair(found As Match, ByRef latitude As Double, ByRef longitude As Double) As Boolean
+            Dim lat = ParseNumber(found.Groups(1).Value)
+            Dim lon = ParseNumber(found.Groups(2).Value)
+            If Not IsValidCoordinate(lat, lon) Then Return False
+            latitude = lat : longitude = lon
+            Return True
         End Function
 
         Private Shared Function TryParseDegreeMinuteSecond(input As String, ByRef latitude As Double, ByRef longitude As Double) As Boolean

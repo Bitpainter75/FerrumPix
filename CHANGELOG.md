@@ -156,3 +156,6 @@
 - **ENTER no longer deletes for good by accident.** If the trash refuses a file, FerrumPix asks whether to delete it
   permanently. ENTER now confirms this only when you have selected the button *Delete permanently*, not when the key is
   still held down or pressed twice.
+
+- **Links from map services give the place itself.** When you paste a link under *Set location*, FerrumPix now takes the
+  marked place instead of the center of the map shown. Links with encoded characters such as `%2C` are understood too.
