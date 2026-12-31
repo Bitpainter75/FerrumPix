@@ -225,7 +225,8 @@
   file. Now it does the same as *Rename*. An empty name no longer skips the file, *Rename* waits until you enter one.
 
 - **An unreadable XMP file is reported.** When a rating, label, mark or keyword could not be written to a damaged XMP
-  file, FerrumPix left the file alone but said nothing. Now a message names the picture, or the number of pictures.
+  file, FerrumPix left the file alone but said nothing. Now a message names the picture, or the number of pictures. This
+  includes AI keywords and the names of people.
 
 - **Nextcloud: writing the catalog to XMP keeps other keywords.** Keywords that another program had put into the XMP file
   on the server were lost. Now only the keywords from FerrumPix change, and an unreadable XMP file is counted in the

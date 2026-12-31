@@ -1989,6 +1989,15 @@ Namespace Services
             RaiseEvent CatalogSidecarNotWritten(Me, filePath)
         End Sub
 
+        ''' <summary>Meldet ein gescheitertes Schreiben der XMP-Beistelldatei, sofern es ueberhaupt etwas zu
+        ''' schreiben gab: ein Serverbild hat keine, und ohne Datei und ohne Erlaubnis zum Anlegen ist
+        ''' nichts misslungen.</summary>
+        Private Sub ReportXmpSidecarRefused(filePath As String, createIfMissing As Boolean)
+            If IsServerPseudoPath(filePath) Then Return
+            If Not createIfMissing AndAlso String.IsNullOrEmpty(XmpSidecarService.FindSidecar(filePath)) Then Return
+            ReportXmpSidecarNotWritten(filePath)
+        End Sub
+
         ''' <summary>Jede bewusste lokale Katalogaenderung an RAW/PSD wird ohne Einstellungs-Gate in
         ''' die primaere .fpxmp gespiegelt. Ein vorhandenes Entwicklungsrezept bleibt dabei erhalten;
         ''' eine vorhandene, aber nicht lesbare Datei wird nicht angefasst (siehe
@@ -2077,9 +2086,8 @@ Namespace Services
                                                       ownKeywords:=own) Then
                     NoteAiXmpWords(filePath, aiOnly)
                     NoteSidecarWritten(filePath, CatalogField.All And Not left, removed)
-                ElseIf Not IsServerPseudoPath(filePath) AndAlso
-                       (settings.CreateXmpSidecarIfMissing OrElse Not String.IsNullOrEmpty(XmpSidecarService.FindSidecar(filePath))) Then
-                    ReportXmpSidecarNotWritten(filePath)
+                Else
+                    ReportXmpSidecarRefused(filePath, settings.CreateXmpSidecarIfMissing)
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("Library.SyncCatalogToXmpSidecar", ex)

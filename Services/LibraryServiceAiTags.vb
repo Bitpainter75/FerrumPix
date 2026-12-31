@@ -947,7 +947,10 @@ Namespace Services
                                                           labelWord, tags, settings.CreateXmpSidecarIfMissing,
                                                           labelScope:=If(leavesLabel, XmpLabelScope.None,
                                                                          XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged:=False)),
-                                                          ownKeywords:=own) Then Return False
+                                                          ownKeywords:=own) Then
+                    ReportXmpSidecarRefused(filePath, settings.CreateXmpSidecarIfMissing)
+                    Return False
+                End If
                 If labelRemoved <> CatalogField.None Then NoteSidecarWritten(filePath, CatalogField.ColorLabel, labelRemoved)
                 NoteAiXmpWords(filePath, aiOnly)
                 Return True

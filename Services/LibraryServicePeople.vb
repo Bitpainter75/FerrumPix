@@ -1615,6 +1615,7 @@ Namespace Services
             Catch ex As Exception
                 ' Scheitert die Uebernahme, wird nicht geschrieben: sonst ginge der fremde Name verloren.
                 DiagnosticLogService.LogException("Library.ImportForeignFaceRegions", ex)
+                ReportXmpSidecarNotWritten(imagePath)
                 Return
             End Try
 
@@ -1639,7 +1640,9 @@ Namespace Services
                                   Dim y = region.CenterY * size.Height - height / 2
                                   Return unnamed.Any(Function(f) RectsMeanSameFace(f.X, f.Y, f.Width, f.Height, x, y, width, height))
                               End Function
-            XmpFaceRegionService.WriteRegions(sidecarPath, size.Width, size.Height, regions, keepForeign)
+            If Not XmpFaceRegionService.WriteRegions(sidecarPath, size.Width, size.Height, regions, keepForeign) Then
+                ReportXmpSidecarNotWritten(imagePath)
+            End If
         End Sub
 
         ''' <summary>Was aus einem von Hand aufgezogenen Gesicht geworden ist.</summary>
@@ -1924,7 +1927,9 @@ Namespace Services
                         If String.IsNullOrEmpty(sidecarPath) Then Continue For
                         Dim size = XmpFaceRegionService.ReadOrientedPixelSize(path)
                         If size.Width <= 0 OrElse size.Height <= 0 Then Continue For
-                        XmpFaceRegionService.WriteRegions(sidecarPath, size.Width, size.Height, New List(Of FaceRegion)())
+                        If Not XmpFaceRegionService.WriteRegions(sidecarPath, size.Width, size.Height, New List(Of FaceRegion)()) Then
+                            ReportXmpSidecarNotWritten(path)
+                        End If
                     Catch ex As Exception
                         DiagnosticLogService.LogException("Library.RemoveFaceRegionsFromXmp", ex)
                     End Try
