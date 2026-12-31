@@ -17,6 +17,10 @@ Namespace Services
     ' DIE LICHTERSCHULTER BLEIBT STEHEN: zurueckgenommen wird nur die Tonkurve. So ist auch gemessen
     ' (Diagnostics/Saettigung), und die Stelle haengt damit an keinem Knie. Bringt ein Kameraprofil seine
     ' eigene Tonkurve mit, dient trotzdem die ACR3-Kurve als Weg, wie beim Weissabgleich.
+    '
+    ' FERTIGE BILDER (JPEG, TIFF, HEIC) rechnen dasselbe, mit derselben ACR3-Kurve als Weg. An 23 JPEG
+    ' traf diese Stelle die Referenz besser als die Rechnung ohne Kurve und als die Stelle vor der Kurve
+    ' der Belichtung an fertigen Bildern (ExposureShapeVersion1). Das Filmnegativ bleibt bei der Matrix.
     Partial Public Class ImageProcessor
 
         ''' <summary>Anteile der drei Kanaele an der Leuchtdichte in linearem ProPhoto (D50): die

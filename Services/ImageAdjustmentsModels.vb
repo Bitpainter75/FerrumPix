@@ -1488,15 +1488,16 @@ Namespace Services
 
         ''' <summary>Fassung der Saettigung (<see cref="Saturation"/>). 0 gilt fuer jedes Rezept ohne das
         ''' Feld: eine Farbmatrix auf den Gammawerten des Bildes (ImageProcessor.BuildPointOpColorMatrix).
-        ''' 1 (<see cref="CurrentSaturationVersion"/>): bei einem Bild aus der RAW-Stufe in linearem
-        ''' ProPhoto vor der Tonkurve (ImageProcessorSaturation.vb). An 57 Aufnahmen gemessen sinkt der
-        ''' Abstand zur Referenz bei +100 von 5,9 auf 2,3, bei +50 von 3,0 auf 1,3
-        ''' (Diagnostics/Saettigung).
+        ''' 1 (<see cref="CurrentSaturationVersion"/>): in linearem ProPhoto vor der Tonkurve
+        ''' (ImageProcessorSaturation.vb). An 57 RAW-Aufnahmen gemessen sinkt der Abstand zur Referenz
+        ''' bei +100 von 5,9 auf 2,3, bei +50 von 3,0 auf 1,3, an 23 JPEG von 2,8 auf 0,6 und von 1,7 auf
+        ''' 0,6 (Diagnostics/Saettigung).
         '''
-        ''' NUR FUER BILDER AUS DER RAW-STUFE (<see cref="UsesSaturationBeforeCurve"/>): ein fertiges Bild
-        ''' (JPEG, PNG, TIFF) und ein Filmnegativ haben keine solche Kurve und rechnen in jeder Fassung
-        ''' mit der Farbmatrix. Die Fassung steht trotzdem im Rezept, damit sie beim Uebertragen auf
-        ''' eine RAW mitkommt.
+        ''' FUER RAWS UND FERTIGE BILDER (JPEG, PNG, TIFF, HEIC): ein fertiges Bild geht auf demselben Weg
+        ''' durch die umgekehrte ACR3-Kurve, obwohl es sie nie durchlief; so rechnet auch die Referenz.
+        ''' NICHT BEIM FILMNEGATIV (<see cref="UsesSaturationBeforeCurve"/>): die Umkehr entwickelt ohne
+        ''' diese Kurve, und eine Referenz dafuer gibt es nicht. Dort rechnet jede Fassung mit der
+        ''' Farbmatrix. Die Fassung steht trotzdem im Rezept, damit sie beim Uebertragen mitkommt.
         '''
         ''' WANN EIN REZEPT DIE NEUE FASSUNG BEKOMMT: wie bei <see cref="HighlightsShapeVersion"/>. Die
         ''' Fassung wirkt nur mit Saettigung (<see cref="SaturationMatters"/>) und wird nur dann
@@ -1511,11 +1512,11 @@ Namespace Services
             Return Saturation <> 0.0F
         End Function
 
-        ''' <summary>Rechnet die Kette die Saettigung vor der Tonkurve? In der Fassung 1 an einem Bild
-        ''' aus der RAW-Stufe (<see cref="SourceFromRawStage"/>), auch in einer Maskenebene darueber,
-        ''' nicht beim Filmnegativ.</summary>
+        ''' <summary>Rechnet die Kette die Saettigung vor der Tonkurve? In der Fassung 1, gleich woher
+        ''' das Bild kommt, nicht beim Filmnegativ. Eine Maskenebene weiss nichts vom Negativ unter ihr;
+        ''' sie bekommt dort die Fassung 0 (ImageProcessor.PrepareLayerPixelAdjustments).</summary>
         Public Function UsesSaturationBeforeCurve() As Boolean
-            Return SaturationVersion >= 1 AndAlso SaturationMatters() AndAlso SourceFromRawStage AndAlso ExposureBelongsToRawStage()
+            Return SaturationVersion >= 1 AndAlso SaturationMatters() AndAlso Not NegativeEnabled
         End Function
 
         ''' <summary>Die Fassung der Saettigung fuer ein Rezept, das der Editor oeffnet: wirkt sie

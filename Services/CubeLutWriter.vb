@@ -81,6 +81,9 @@ Namespace Services
         Public Shared Function ExtractRecipe(current As ImageAdjustments, entries As IEnumerable(Of AdjustmentEntry)) As ImageAdjustments
             If current Is Nothing Then Return New ImageAdjustments()
             Dim recipe = AdjustmentEntries.Extract(current.ExtractTransferableAdjustments(), entries)
+            ' Das Filmnegativ kommt nicht in die LUT, seine Saettigung rechnet aber mit der Farbmatrix
+            ' (ImageAdjustments.UsesSaturationBeforeCurve). Ohne die Fassung 0 wiche die LUT vom Editor ab.
+            If current.NegativeEnabled Then recipe.SaturationVersion = 0
             If current.BoostsLuminanceDetail() Then
                 recipe.SourceFromRawStage = True
                 recipe.Exposure = current.Exposure

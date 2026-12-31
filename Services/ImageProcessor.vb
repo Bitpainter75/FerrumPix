@@ -5555,6 +5555,9 @@ Namespace Services
             ' Die Belichtung einer Ebene rechnet in der Fassung 0 (ImageAdjustments.
             ' ExposureShapeVersion): die Fassung 1 ist nur fuer das Bild selbst gemessen.
             layerPixelAdjustments.ExposureShapeVersion = 0
+            ' Ueber einem Filmnegativ rechnet die Saettigung wie im Bild mit der Farbmatrix
+            ' (ImageAdjustments.UsesSaturationBeforeCurve); die Ebene selbst traegt die Umkehr nicht.
+            If adj.NegativeEnabled Then layerPixelAdjustments.SaturationVersion = 0
             ' Die Mitteltoene einer Ebene kommen zu denen des Bildes hinzu; die Summe bleibt bei
             ' plus/minus 2 Blenden. Gerechnet wird die Ebene mit dem Teil, der darin noch Platz hat.
             ' Gespeichert bleibt ihr eigener Wert.

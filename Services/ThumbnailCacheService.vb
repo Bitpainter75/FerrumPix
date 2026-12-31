@@ -759,12 +759,12 @@ Namespace Services
                    If(order > 0, "_pt" & order.ToString(Globalization.CultureInfo.InvariantCulture), "")
         End Function
 
-        ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer RAW, deren Saettigung in einer
-        ''' Fassung ueber 0 rechnet (ImageAdjustments.SaturationVersion): eine fremde Entwicklung bekommt
-        ''' die aktuelle beim Lesen, ohne dass sich ein Zeitstempel aendert. Jede andere Kachel behaelt
-        ''' ihren Namen.</summary>
+        ''' <summary>Teil des Namens fuer eine aus dem Rezept gerechnete Kachel, RAW oder fertiges Bild,
+        ''' deren Saettigung in einer Fassung ueber 0 rechnet (ImageAdjustments.SaturationVersion): eine
+        ''' fremde Entwicklung bekommt die aktuelle beim Lesen, ohne dass sich ein Zeitstempel aendert.
+        ''' Jede andere Kachel behaelt ihren Namen.</summary>
         Private Shared Function SaturationTileSuffix(filePath As String, developedSuffix As String) As String
-            If String.IsNullOrEmpty(developedSuffix) OrElse Not RawPreviewService.IsSupportedRaw(filePath) Then Return ""
+            If String.IsNullOrEmpty(developedSuffix) Then Return ""
             Dim version = If(ImageAdjustments.SaturationVersionOfImage(RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))), 0)
             Return If(version > 0, "_sat" & version.ToString(Globalization.CultureInfo.InvariantCulture), "")
         End Function
