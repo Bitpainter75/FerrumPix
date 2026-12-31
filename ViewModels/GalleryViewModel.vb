@@ -16868,6 +16868,7 @@ Namespace ViewModels
         ''' zeigte auf einen Lauf, den es nicht mehr gibt.</summary>
         Public Async Function ResizeImageItemsAsync(items As IList(Of ImageItem)) As Task
             Try
+                PrepareBatchRun()
                 Await ResizeImageItemsCoreAsync(items)
             Finally
                 EndBatchRun()
@@ -17116,6 +17117,7 @@ Namespace ViewModels
         ''' <param name="vorgabe">Siehe BatchConvertSelected.</param>
         Private Async Sub ApplyFilterSelected(Optional vorgabe As IList(Of ImageItem) = Nothing)
             Try
+                PrepareBatchRun()
                 Await ApplyFilterSelectedCoreAsync(vorgabe)
             Catch ex As Exception
                 ' Eigenes Try, weil es ein Async Sub ist: eine Ausnahme darin landet sonst beim
@@ -17558,6 +17560,7 @@ Namespace ViewModels
                 If pixelTarget = MainWindowViewModel.PastePixelTarget.Cancelled Then Return
             End If
 
+            PrepareBatchRun()
             Dim cancel = BeginBatchRun(targets.Count)
             For Each gone In candidates.Except(targets)
                 _batchMissing.Enqueue(gone.FilePath)
@@ -17900,6 +17903,7 @@ Namespace ViewModels
         Private Async Function RemoveMetadataSelectedAsync(Optional preset As IList(Of ImageItem) = Nothing) As Task(Of Integer)
             Dim result = 0
             Try
+                PrepareBatchRun()
                 Dim targets = GetMetadataTargetPaths(preset)
                 If targets.Count = 0 Then
                     StatusText = LocalizationService.T("Für diese Dateien lassen sich keine Metadaten entfernen.")
@@ -18040,6 +18044,7 @@ Namespace ViewModels
         ''' <param name="vorgabe">Siehe BatchConvertSelected.</param>
         Private Async Sub ApplyWatermarkSelected(Optional vorgabe As IList(Of ImageItem) = Nothing)
             Try
+                PrepareBatchRun()
                 Await ApplyWatermarkSelectedCoreAsync(vorgabe)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.ApplyWatermark", ex)
@@ -18259,58 +18264,99 @@ Namespace ViewModels
         ' Warum es das braucht: ein Bild vierfach zu vergroessern kostet auf dem Prozessor
         ' achteinhalb Minuten, und bis hierher stand dazu nur "x von y Dateien" - von einem Haenger
         ' nicht zu unterscheiden, und ohne Rueckweg, wenn man sich in der Auswahl vertan hat.
+        '
+        ' Ein zweiter Stapel kann beginnen, waehrend der erste noch schreibt (die Kuerzel sind frei). Dann
+        ' teilen sich beide Marke und Zaehler, und jeder meldet nur sich selbst ab. Haengt der erste nach dem
+        ' X nur noch aus, bekommt der zweite eine eigene Marke.
+        Private NotInheritable Class BatchRun
+            Public Cancellation As Threading.CancellationToken
+        End Class
+
+        ''' <summary>Die laufenden Stapel. Nur auf dem Anzeigefaden.</summary>
+        Private ReadOnly _batchRuns As New List(Of BatchRun)()
+        ''' <summary>Der Stapel, zu dem der Ablauf gehoert, der gerade rechnet; auch in seinen Arbeitsfaeden.
+        ''' Gesetzt vom Mantel (<see cref="PrepareBatchRun"/>), damit er ihn am Ende noch kennt.</summary>
+        Private Shared ReadOnly _ownBatchRun As New Threading.AsyncLocal(Of BatchRun)()
+        ''' <summary>Die Marke des zuletzt begonnenen Laufs, zu ihr gehoert das X.</summary>
         Private _batchCancellation As Threading.CancellationToken
         Private _batchFilesDone As Integer
         Private _batchFilesTotal As Integer
         Private _batchTilesDone As Integer
         Private _batchTilesTotal As Integer
-        Private _batchRunning As Boolean
+        Private _batchOverlayRestored As Boolean
 
         ''' <summary>Laeuft ein Stapel, dem beim Schliessen des Fensters noch Bilder fehlen wuerden? Auch
         ''' waehrend er auf eine Antwort wartet (Dateikonflikt), aber nicht mehr, sobald er abgebrochen
         ''' ist.</summary>
         Friend ReadOnly Property IsBatchRunning As Boolean
             Get
-                Return _batchRunning AndAlso Not BatchWasCancelled()
+                Return _batchRuns.Any(Function(run) Not run.Cancellation.IsCancellationRequested)
             End Get
         End Property
+
+        ''' <summary>Vor dem Dialog eines Stapels: was in diesem Ablauf danach beginnt und endet, ist ein
+        ''' eigener Lauf. Wird der Dialog verworfen, hat er nie begonnen, und <see cref="EndBatchRun"/> tut
+        ''' nichts.</summary>
+        Private Shared Sub PrepareBatchRun()
+            _ownBatchRun.Value = New BatchRun()
+        End Sub
 
         ''' <summary>Beginn eines Stapellaufs. Zurueck kommt die Marke; sie geht in die
         ''' Schreibschleifen und von dort ueber <c>SaveImage</c> bis in die Modelldienste.</summary>
         Private Function BeginBatchRun(total As Integer) As Threading.CancellationToken
-            _batchFilesDone = 0
-            _batchFilesTotal = Math.Max(0, total)
+            If _ownBatchRun.Value Is Nothing OrElse _batchRuns.Contains(_ownBatchRun.Value) Then PrepareBatchRun()
+            Dim run = _ownBatchRun.Value
+            Dim joins = IsBatchRunning
+            If _batchRuns.Count = 0 Then
+                _batchFilesDone = 0
+                _batchFilesTotal = 0
+                _batchUnreadable.Clear()
+                _batchNewerVersion.Clear()
+                _batchMissing.Clear()
+                _batchRecipeNotices.Clear()
+                _batchKeptAttachment.Clear()
+                _batchFailures.Clear()
+                _batchWhiteBalanceDropped.Clear()
+            End If
+            _batchFilesTotal += Math.Max(0, total)
             _batchTilesDone = 0
             _batchTilesTotal = 0
-            _batchUnreadable.Clear()
-            _batchNewerVersion.Clear()
-            _batchMissing.Clear()
-            _batchRecipeNotices.Clear()
-            _batchKeptAttachment.Clear()
-            _batchFailures.Clear()
-            _batchWhiteBalanceDropped.Clear()
-            _batchCancellation = _mainVm.BeginBusyOverlayCancellation(stopWhenClosing:=True)
-            _batchRunning = True
+            If Not joins Then _batchCancellation = _mainVm.BeginBusyOverlayCancellation(stopWhenClosing:=True)
+            run.Cancellation = _batchCancellation
+            _batchRuns.Add(run)
             ' Die beiden Modelldienste melden je Kachel - im Stapel hoerte dem bisher niemand zu.
             UpscaleModelService.Progress = AddressOf ReportBatchTiles
             DenoiseModelService.Progress = AddressOf ReportBatchTiles
-            Return _batchCancellation
+            Return run.Cancellation
         End Function
 
-        ''' <summary>Ende, egal ob fertig, abgebrochen oder fehlgeschlagen. Darf mehrfach und auch
-        ''' ohne vorherigen Beginn laufen - die Stapelwege haben mehrere Ausgaenge.</summary>
+        ''' <summary>Ende des eigenen Laufs, egal ob fertig, abgebrochen oder fehlgeschlagen. Darf mehrfach
+        ''' und auch ohne vorherigen Beginn laufen - die Stapelwege haben mehrere Ausgaenge. Ein anderer
+        ''' Stapel, der noch laeuft, behaelt seine Marke und das X.</summary>
         Private Sub EndBatchRun()
+            Dim run = _ownBatchRun.Value
+            If run Is Nothing OrElse Not _batchRuns.Remove(run) Then Return
+            If Not _batchRuns.Any(Function(other) other.Cancellation = _batchCancellation) Then _mainVm.EndBusyOverlayCancellation()
+            _batchTilesTotal = 0
+            If _batchRuns.Count > 0 Then
+                ' Dieser Lauf hat die gemeinsame Anzeige geschlossen; der andere rechnet noch und braucht sein X.
+                If IsBatchRunning AndAlso Not _mainVm.IsDialogOpen Then
+                    _batchOverlayRestored = True
+                    _mainVm.BeginBusyOverlay(BatchProgressText())
+                End If
+                Return
+            End If
+            If _batchOverlayRestored Then _mainVm.EndBusyOverlay()
+            _batchOverlayRestored = False
             UpscaleModelService.Progress = Nothing
             DenoiseModelService.Progress = Nothing
-            _mainVm.EndBusyOverlayCancellation()
-            _batchRunning = False
             _batchCancellation = Nothing
-            _batchTilesTotal = 0
         End Sub
 
-        ''' <summary>Hat der Nutzer den laufenden Stapel angehalten?</summary>
+        ''' <summary>Hat der Nutzer den Stapel angehalten, zu dem dieser Ablauf gehoert?</summary>
         Private Function BatchWasCancelled() As Boolean
-            Return _batchCancellation.IsCancellationRequested
+            Dim run = _ownBatchRun.Value
+            Return If(run IsNot Nothing AndAlso run.Cancellation.CanBeCanceled, run.Cancellation, _batchCancellation).IsCancellationRequested
         End Function
 
         ''' <summary>Kachelmeldung eines Modelldienstes. Kommt aus dem HINTERGRUND, die Anzeige
@@ -19794,6 +19840,7 @@ Namespace ViewModels
             ' Haelt den Rechner wach, vom Bestaetigen des Exports bis zu seinem Ende; je Export eine eigene Sperre.
             Dim awake As IDisposable = Nothing
             Try
+                PrepareBatchRun()
                 Await ExportSelectedCoreAsync(vorgabe, Sub() awake = SleepInhibitService.Acquire(LocalizationService.T("Exportiere…")))
             Finally
                 EndBatchRun()
@@ -20061,6 +20108,7 @@ Namespace ViewModels
         ''' der Betrachter denselben Ablauf fuer das angezeigte Bild aus - eine Umsetzung, nicht zwei.</param>
         Private Async Sub BatchConvertSelected(Optional vorgabe As IList(Of ImageItem) = Nothing)
             Try
+                PrepareBatchRun()
                 Await BatchConvertSelectedCoreAsync(vorgabe)
             Catch ex As Exception
                 DiagnosticLogService.LogException("Gallery.BatchConvert", ex)
