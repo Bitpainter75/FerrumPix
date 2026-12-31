@@ -5262,7 +5262,8 @@ Namespace ViewModels
                             Continue For
                         End If
                         Dim createIfMissing = AppSettingsService.Load().CreateXmpSidecarIfMissing
-                        If Not ExifService.WriteXmpCatalogSidecar(localPath, LibraryService.Instance.GetRating(pseudoPath), XmpSidecarService.LabelToXmpWord(LibraryService.Instance.GetColorLabel(pseudoPath)), keywords, createIfMissing:=createIfMissing) Then Continue For
+                        If Not ExifService.WriteXmpCatalogSidecar(localPath, LibraryService.Instance.GetRating(pseudoPath), XmpSidecarService.LabelToXmpWord(LibraryService.Instance.GetColorLabel(pseudoPath)), keywords, createIfMissing:=createIfMissing,
+                                                                  labelScope:=LibraryService.Instance.XmpLabelScopeOf(pseudoPath, Nothing, labelChanged:=False)) Then Continue For
                         Dim xmpPath = XmpSidecarService.FindSidecar(localPath)
                         If String.IsNullOrWhiteSpace(xmpPath) Then Continue For
                         ' Zurück nur mit Bedingung: unter dem gefundenen Namen auf denselben Stand,

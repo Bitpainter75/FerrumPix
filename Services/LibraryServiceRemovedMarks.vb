@@ -44,9 +44,13 @@ Namespace Services
 
     End Structure
 
-    ''' <summary>Welches Etikett der Beistelldatei der Anwender entfernt hat (ExifService.WriteXmpCatalogSidecar).</summary>
-    Public Enum RemovedXmpLabel
-        ''' <summary>Keins: der Katalog fuehrt nur keins.</summary>
+    ''' <summary>Welches vorhandene xmp:Label ein Schreiben ersetzen oder entfernen darf
+    ''' (<see cref="CatalogMetadataService.ApplyLabel"/>). Ein Text ohne bekannte Farbe ("Kunde Nord") kommt
+    ''' von einem anderen Programm, und der Katalog zeigt ihn nie: er faellt nur, wenn der Anwender selbst
+    ''' ein Etikett setzt oder entfernt.</summary>
+    Public Enum XmpLabelScope
+        ''' <summary>Der Anwender hat das Etikett nie angefasst: ohne Farbe im Katalog bleibt jedes, eine
+        ''' eingelesene Farbe ersetzt nur eine bekannte.</summary>
         None
         ''' <summary>Eine Farbe, die FerrumPix kennt.</summary>
         KnownColor
@@ -265,13 +269,34 @@ Namespace Services
             Return emptied
         End Function
 
-        ''' <summary>Was ein leeres Etikett im Katalog beim Schreiben der Beistelldatei sagt. Eben
-        ''' entfernt (<paramref name="labelChanged"/>): kein Etikett mehr, gleich welcher Text. Frueher
-        ''' entfernt: keine der bekannten Farben. Ein anderer Text dort kann inzwischen von einem anderen
-        ''' Programm stammen, und der Katalog zeigt ihn nie; er bleibt.</summary>
-        Private Function RemovedLabelOf(filePath As String, labelChanged As Boolean) As RemovedXmpLabel
-            If labelChanged Then Return RemovedXmpLabel.Any
-            Return If((EmptiedMarks(filePath) And CatalogField.ColorLabel) <> 0, RemovedXmpLabel.KnownColor, RemovedXmpLabel.None)
+        ''' <summary>Welches Etikett in <paramref name="targetPath"/> (Bild- oder Beistelldatei) dem des
+        ''' Katalogs weicht. Eben gesetzt oder entfernt (<paramref name="labelChanged"/>): jedes, gleich
+        ''' welcher Text. Sonst bleibt ein Text ohne bekannte Farbe: er kann inzwischen von einem anderen
+        ''' Programm stammen. Nur eine Farbe, die der Anwender selbst gesetzt hat, waehrend nichts
+        ''' geschrieben wurde, ersetzt auch ihn, ausser die Datei ist juenger (<see cref="ForeignIsNewer"/>).</summary>
+        ''' <param name="targetPath">Nothing: ihr Alter ist nicht bekannt, die eigene Farbe gilt.</param>
+        Friend Function XmpLabelScopeOf(filePath As String, targetPath As String, labelChanged As Boolean) As XmpLabelScope
+            If labelChanged Then Return XmpLabelScope.Any
+            Dim label = ""
+            Dim changedAt = ""
+            Using conn = New SqliteConnection(_connectionString)
+                conn.Open()
+                Using cmd = conn.CreateCommand()
+                    cmd.CommandText = "SELECT IFNULL(ColorLabel,''), IFNULL(ColorLabelChangedAt,'') FROM ImageMeta WHERE FilePath=$p"
+                    cmd.Parameters.AddWithValue("$p", PathKey(filePath))
+                    Using reader = cmd.ExecuteReader()
+                        If reader.Read() Then
+                            label = reader.GetString(0)
+                            changedAt = reader.GetString(1)
+                        End If
+                    End Using
+                End Using
+            End Using
+            If changedAt.Length = 0 Then Return XmpLabelScope.None
+            If label.Length = 0 Then Return XmpLabelScope.KnownColor
+            If Not String.IsNullOrEmpty(targetPath) AndAlso File.Exists(targetPath) AndAlso
+               ForeignIsNewer(File.GetLastWriteTimeUtc(targetPath), changedAt, False) Then Return XmpLabelScope.KnownColor
+            Return XmpLabelScope.Any
         End Function
 
         ''' <summary>Welche der drei Angaben hat der Anwender bewusst weggenommen, waehrend die Bilddatei

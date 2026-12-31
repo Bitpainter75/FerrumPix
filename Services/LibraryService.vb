@@ -1005,7 +1005,7 @@ Namespace Services
                 If syncToXmp Then
                     For Each path In list
                         SyncCatalogToXmpSidecar(path, labelChanged:=True)
-                        CatalogMarkFileWriter.Queue(path)
+                        CatalogMarkFileWriter.Queue(path, labelChanged:=True)
                     Next
                 End If
             End If
@@ -1943,8 +1943,8 @@ Namespace Services
                 Dim aiOnly As New List(Of String)()
                 Dim keywords = GetXmpSubjectKeywords(filePath, GetTags(filePath), settings.WriteAiTagsToXmp, aiOnly)
                 If ExifService.WriteXmpCatalogSidecar(filePath, GetRating(filePath), labelWord, keywords,
-                                                      settings.CreateXmpSidecarIfMissing, GetPickState(filePath),
-                                                      removedKeywords, RemovedLabelOf(filePath, labelChanged)) Then
+                                                      settings.CreateXmpSidecarIfMissing, GetPickState(filePath), removedKeywords,
+                                                      XmpLabelScopeOf(filePath, XmpSidecarService.FindSidecar(filePath), labelChanged)) Then
                     NoteAiXmpWords(filePath, aiOnly)
                     ForgetRemovedMarks(filePath, KeywordSource.Sidecar)
                 End If

@@ -130,6 +130,10 @@
 - **A removed color label no longer returns from an XMP sidecar file.** Some programs write the label in a second
   notation. FerrumPix left that one in place when you removed or changed the label, and the old label came back.
 
+- **A label text from another program stays in the file.** If a picture or its XMP sidecar file carried a label that is
+  not one of the known colors, such as a customer name, changing the stars, the pick or the keywords could delete it. Now
+  it stays until you set or remove a color label yourself.
+
 - **A title or description you cleared stays empty.** Next to files FerrumPix does not write into, such as RAW, HEIC and
   TIFF, the value from the file came back at once. Now the field stays empty, also in the search and in exported files,
   until you or another program enters something new. The picture file itself is not changed.

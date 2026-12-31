@@ -1,4 +1,6 @@
 Imports System
+Imports System.Collections.Generic
+Imports System.Linq
 
 Namespace Services
 
@@ -32,29 +34,60 @@ Namespace Services
         Private Shared ReadOnly _queue As New PendingFileQueue("Catalog.MarkFileWriter", AddressOf Write) With {
             .IsKnown = Function(path) LibraryService.Instance.HasCatalogRow(path)}
 
+        ''' <summary>Die wartenden Dateien, deren Etikett der Anwender selbst gesetzt oder entfernt hat, je
+        ''' mit einer Marke dieser Aenderung. Nur dort ersetzt das Schreiben auch einen Text ohne bekannte
+        ''' Farbe; am Katalog ist das nicht zu sehen, wenn er schon vorher kein Etikett fuehrte.</summary>
+        Private Shared ReadOnly _labelChanged As New Dictionary(Of String, Object)(StringComparer.Ordinal)
+
         Private Sub New()
         End Sub
 
         ''' <summary>Reiht eine Datei ein, wenn die Einstellung an ist und das Format die Angaben
         ''' aufnehmen kann. Serverbilder fallen weg.</summary>
-        Public Shared Sub Queue(filePath As String)
+        ''' <param name="labelChanged">Der Anwender hat eben das Etikett gesetzt oder entfernt.</param>
+        Public Shared Sub Queue(filePath As String, Optional labelChanged As Boolean = False)
             If String.IsNullOrWhiteSpace(filePath) Then Return
             If Not AppSettingsService.Load().WriteMarksToFile Then Return
             If LibraryService.IsServerPseudoPath(filePath) OrElse Not ImageProcessor.CanWriteKeywordsInto(filePath) Then Return
+            If labelChanged Then
+                SyncLock _labelChanged
+                    _labelChanged(filePath) = New Object()
+                End SyncLock
+            End If
             _queue.Add(filePath)
         End Sub
 
         Private Shared Sub Write(path As String)
             If Not AppSettingsService.Load().WriteMarksToFile Then Return
-            Dim result = CatalogMetadataService.WriteToFile(path, CatalogMetadataService.ReadCatalog(path), Fields)
+            Dim change As Object = Nothing
+            SyncLock _labelChanged
+                _labelChanged.TryGetValue(path, change)
+            End SyncLock
+            Dim labelChanged = change IsNot Nothing
+            Dim result = CatalogMetadataService.WriteToFile(path, CatalogMetadataService.ReadCatalog(path), Fields,
+                Function(target) LibraryService.Instance.XmpLabelScopeOf(path, target, labelChanged))
             If Not result.Success Then
                 DiagnosticLogService.LogAlways("Catalog.MarkFileWriter", "rating, label and pick not written into the file: " & path)
+                Return
             End If
+            ' Eine Aenderung, die waehrend des Schreibens dazukam, wartet auf das naechste.
+            SyncLock _labelChanged
+                Dim current As Object = Nothing
+                If labelChanged AndAlso _labelChanged.TryGetValue(path, current) AndAlso current Is change Then _labelChanged.Remove(path)
+            End SyncLock
         End Sub
 
         ''' <summary>Eine Datei oder ein Ordner ist umgezogen: wartende Eintraege ziehen mit. Gerufen
         ''' von LibraryService.MoveEverythingForPath, nachdem der Katalog am neuen Ort steht.</summary>
         Friend Shared Sub MovePath(oldPath As String, newPath As String)
+            SyncLock _labelChanged
+                For Each waiting In _labelChanged.ToList()
+                    Dim moved = ShareStore.MovedPath(waiting.Key, oldPath, newPath)
+                    If moved Is Nothing Then Continue For
+                    _labelChanged.Remove(waiting.Key)
+                    _labelChanged(moved) = waiting.Value
+                Next
+            End SyncLock
             _queue.MovePath(oldPath, newPath)
         End Sub
 

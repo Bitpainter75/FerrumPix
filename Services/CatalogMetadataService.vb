@@ -235,14 +235,23 @@ Namespace Services
         ''' verloren zu gehen (<see cref="KeywordFileWriter.ReplaceFromCatalog"/>). Eine im Vergleich
         ''' gewaehlte Liste geht dagegen direkt an WriteToFile: der Anwender hat beide Seiten gesehen.</summary>
         Public Shared Function WriteCatalogToFile(imagePath As String, fields As CatalogField) As MetadataWriteResult
-            If (fields And CatalogField.Keywords) = 0 Then Return WriteToFile(imagePath, ReadCatalog(imagePath), fields)
-            Return KeywordFileWriter.ReplaceFromCatalog(imagePath, Function() WriteToFile(imagePath, ReadCatalog(imagePath), fields))
+            ' Der Anwender verlangt das Ersetzen: eine bekannte Farbe faellt auch, wenn der Katalog keine
+            ' fuehrt. Einen Text ohne bekannte Farbe hat er nirgends gesehen, der bleibt.
+            Dim scope As Func(Of String, XmpLabelScope) =
+                Function(target) If(LibraryService.Instance.XmpLabelScopeOf(imagePath, target, labelChanged:=False) = XmpLabelScope.Any,
+                                    XmpLabelScope.Any, XmpLabelScope.KnownColor)
+            If (fields And CatalogField.Keywords) = 0 Then Return WriteToFile(imagePath, ReadCatalog(imagePath), fields, scope)
+            Return KeywordFileWriter.ReplaceFromCatalog(imagePath, Function() WriteToFile(imagePath, ReadCatalog(imagePath), fields, scope))
         End Function
 
         ''' <summary>Schreibt die genannten Angaben an die Datei und ERSETZT dort die vorhandenen:
         ''' eine Bewertung 0, kein Etikett, keine Markierung und eine leere Stichwortliste entfernen
         ''' das jeweilige Feld.</summary>
-        Public Shared Function WriteToFile(imagePath As String, values As CatalogValues, fields As CatalogField) As MetadataWriteResult
+        ''' <param name="labelScope">Fuer Werte aus dem Katalog: welches Etikett in der genannten Bild- oder
+        ''' Beistelldatei wegfallen darf. Ohne Angabe hat der Anwender den Wert fuer diese Datei bestimmt,
+        ''' und jedes faellt.</param>
+        Public Shared Function WriteToFile(imagePath As String, values As CatalogValues, fields As CatalogField,
+                                           Optional labelScope As Func(Of String, XmpLabelScope) = Nothing) As MetadataWriteResult
             If values Is Nothing OrElse fields = CatalogField.None Then Return New MetadataWriteResult With {.Success = True}
             Dim keywords = MergeKeywords(values.Keywords)
             Dim createsValues = ((fields And CatalogField.Rating) <> 0 AndAlso values.Rating <> 0) OrElse
@@ -265,10 +274,18 @@ Namespace Services
             If (fields And CatalogField.Keywords) <> 0 Then
                 iptc = New Dictionary(Of Integer, List(Of String)) From {{25, If(plan?.Iptc, keywords)}}
             End If
+            ' Beide Dateien vor dem Schreiben gefragt, danach stimmen ihre Zeiten nicht mehr.
+            Dim writesLabel = (fields And CatalogField.ColorLabel) <> 0
+            Dim fileScope = XmpLabelScope.Any
+            Dim sidecarScope = XmpLabelScope.Any
+            If writesLabel AndAlso labelScope IsNot Nothing Then
+                fileScope = labelScope(imagePath)
+                sidecarScope = labelScope(XmpSidecarService.FindSidecar(imagePath))
+            End If
             Dim fileEdit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
-                Function(descriptions, target) ApplyToXmp(descriptions, target, fileValues, fields)
+                Function(descriptions, target) ApplyToXmp(descriptions, target, fileValues, fields, labelScope:=fileScope)
             Dim edit As Func(Of IEnumerable(Of XElement), XElement, Boolean) =
-                Function(descriptions, target) ApplyToXmp(descriptions, target, values, fields, KeywordXmpFields.SidecarReadFields)
+                Function(descriptions, target) ApplyToXmp(descriptions, target, values, fields, KeywordXmpFields.SidecarReadFields, sidecarScope)
             ' Die Beistelldatei bekommt mit "KI-Stichwörter in XMP schreiben" dieselbe Liste wie der
             ' Katalog-Sync, also samt KI-Wörtern.
             Dim sidecarEdit = edit
@@ -276,7 +293,7 @@ Namespace Services
             If (fields And CatalogField.Keywords) <> 0 AndAlso AppSettingsService.Load().WriteAiTagsToXmp Then
                 Dim sidecarValues = values.Clone()
                 sidecarValues.Keywords = LibraryService.Instance.GetXmpSubjectKeywords(imagePath, keywords, withAiTags:=True, aiOnlyWords:=aiOnly)
-                sidecarEdit = Function(descriptions, target) ApplyToXmp(descriptions, target, sidecarValues, fields, KeywordXmpFields.SidecarReadFields)
+                sidecarEdit = Function(descriptions, target) ApplyToXmp(descriptions, target, sidecarValues, fields, KeywordXmpFields.SidecarReadFields, sidecarScope)
             End If
             Dim exifRating As Integer? = If((fields And CatalogField.Rating) <> 0, CType(values.Rating, Integer?), Nothing)
             Dim modifiedBefore = IO.File.GetLastWriteTime(imagePath)
@@ -306,9 +323,11 @@ Namespace Services
         ''' sonst kaeme es beim naechsten Einlesen ueber die Hierarchie zurueck.</summary>
         ''' <param name="readFields">Die Stichwortfelder, die der Leser dieses Dokuments kennt; ohne
         ''' Angabe die der Bilddatei.</param>
+        ''' <param name="labelScope">Welches vorhandene Etikett wegfallen darf (<see cref="ApplyLabel"/>).</param>
         Friend Shared Function ApplyToXmp(descriptions As IEnumerable(Of XElement), target As XElement,
                                           values As CatalogValues, fields As CatalogField,
-                                          Optional readFields As IEnumerable(Of XName) = Nothing) As Boolean
+                                          Optional readFields As IEnumerable(Of XName) = Nothing,
+                                          Optional labelScope As XmpLabelScope = XmpLabelScope.Any) As Boolean
             Dim all = descriptions.ToList()
             Dim changed = False
             ' Eine Bewertung -1 ist die Ablehnung eines anderen Programms. Ohne Sterne bleibt sie
@@ -338,13 +357,7 @@ Namespace Services
                 End If
             End If
             If (fields And CatalogField.ColorLabel) <> 0 Then
-                changed = RemoveEverywhere(all, XmpNs + "Label") Or changed
-                Dim word = XmpSidecarService.LabelToXmpWord(values.ColorLabel)
-                If word.Length > 0 Then
-                    EnsurePrefix(target, "xmp", XmpNs)
-                    target.SetAttributeValue(XmpNs + "Label", word)
-                    changed = True
-                End If
+                changed = ApplyLabel(all, target, XmpSidecarService.LabelToXmpWord(values.ColorLabel), labelScope) Or changed
             End If
             If (fields And CatalogField.PickState) <> 0 Then
                 changed = RemoveEverywhere(all, XmpDmNs + "good") Or changed
@@ -371,6 +384,31 @@ Namespace Services
                     target.Add(New XElement(DcNs + "subject", bag))
                     changed = True
                 End If
+            End If
+            Return changed
+        End Function
+
+        ''' <summary>Setzt xmp:Label auf <paramref name="word"/> oder nimmt es ohne Wort weg, Attribut und
+        ''' Element gleich, in jedem Knoten. Was <paramref name="scope"/> nicht erfasst, bleibt stehen; neben
+        ''' einem Text ohne bekannte Farbe, der bleibt, wird auch nichts gesetzt, sonst laese ein anderes
+        ''' Programm zwei Etiketten.</summary>
+        Friend Shared Function ApplyLabel(descriptions As IEnumerable(Of XElement), target As XElement,
+                                          word As String, scope As XmpLabelScope) As Boolean
+            Dim name = XmpNs + "Label"
+            Dim attributes = descriptions.SelectMany(Function(d) d.Attributes(name)).ToList()
+            Dim elements = descriptions.SelectMany(Function(d) d.Elements(name)).ToList()
+            Dim texts = attributes.Select(Function(a) a.Value).Concat(elements.Select(Function(e) e.Value)).ToList()
+            Dim isForeign = Function(text As String) Not String.IsNullOrWhiteSpace(text) AndAlso XmpSidecarService.MapLabel(text).Length = 0
+            Dim sets = Not String.IsNullOrEmpty(word)
+            If sets AndAlso scope <> XmpLabelScope.Any AndAlso texts.Any(isForeign) Then Return False
+            If Not sets AndAlso scope = XmpLabelScope.None Then Return False
+            Dim goes = Function(text As String) scope = XmpLabelScope.Any OrElse Not isForeign(text)
+            Dim changed = sets OrElse texts.Any(goes)
+            attributes.Where(Function(a) goes(a.Value)).ToList().ForEach(Sub(a) a.Remove())
+            elements.Where(Function(e) goes(e.Value)).ToList().ForEach(Sub(e) e.Remove())
+            If sets Then
+                EnsurePrefix(target, "xmp", XmpNs)
+                target.SetAttributeValue(name, word)
             End If
             Return changed
         End Function
