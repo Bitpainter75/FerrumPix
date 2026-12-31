@@ -282,9 +282,11 @@ Namespace Services
             Return directory.Images.Skip(1).Any(Function(image) image.Offset > 0 AndAlso IsGainMap(stream, directory.PositionOf(image)))
         End Function
 
-        ''' <summary>Nennt das Verzeichnis eine Stelle, an der kein Bild beginnt?</summary>
+        ''' <summary>Nennt das Verzeichnis eine Stelle, an der kein Zusatzbild beginnt? Auch der Kopf des
+        ''' Hauptbilds ist keine: dort liegt hoechstens dessen Vorschau.</summary>
         Private Shared Function PointsNowhere(stream As Stream, directory As ImageDirectory) As Boolean
-            Return directory.Images.Skip(1).Any(Function(image) image.Offset > 0 AndAlso Not HasMarkerAt(stream, directory.PositionOf(image), &HD8))
+            Return directory.Images.Skip(1).Any(Function(image) image.Offset > 0 AndAlso
+                (directory.PositionOf(image) < directory.HeaderEnd OrElse Not HasMarkerAt(stream, directory.PositionOf(image), &HD8)))
         End Function
 
         ''' <summary>Weist sich das Bild an dieser Stelle in seinem Kopf als Gain Map aus?</summary>
