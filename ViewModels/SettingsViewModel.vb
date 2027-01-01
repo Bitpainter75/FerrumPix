@@ -320,6 +320,9 @@ Namespace ViewModels
         Private _savedGalleryTileFrame As Boolean = True
         Private _savedGalleryWallBadgesOnHover As Boolean = True
         Private _savedWindowTitleFacts As New List(Of InfoPanelRow)()
+        Private _savedInfoPanelRows As New List(Of InfoPanelRow)()
+        Private _savedScopeInInfoSidebar As Boolean = True
+        Private _savedScopeInAdjustmentPanels As Boolean = True
         Private _savedGalleryTileCaptionLeft As String = TileCaptionSettings.DefaultLeft
         Private _savedGalleryTileCaptionRight As String = TileCaptionSettings.DefaultRight
         Private _savedFilmstripTileFrame As Boolean = True
@@ -3274,9 +3277,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _scopeInInfoSidebar = value Then Return
                 Me.RaiseAndSetIfChanged(_scopeInInfoSidebar, value)
-                AppSettingsService.SaveScopePlacement(_scopeInInfoSidebar, _scopeInAdjustmentPanels)
-                ScopeSelectionViewModel.ApplyPlacement(_scopeInInfoSidebar, _scopeInAdjustmentPanels)
-                _mainVm?.RefreshScopePlacement()
+                SaveScopePlacement()
             End Set
         End Property
 
@@ -3288,11 +3289,20 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _scopeInAdjustmentPanels = value Then Return
                 Me.RaiseAndSetIfChanged(_scopeInAdjustmentPanels, value)
-                AppSettingsService.SaveScopePlacement(_scopeInInfoSidebar, _scopeInAdjustmentPanels)
-                ScopeSelectionViewModel.ApplyPlacement(_scopeInInfoSidebar, _scopeInAdjustmentPanels)
-                _mainVm?.RefreshScopePlacement()
+                SaveScopePlacement()
             End Set
         End Property
+
+        ''' <summary>Den Ort des Analysebildes speichern und anwenden. Geschrieben wird nur der
+        ''' umgelegte Schalter, der andere kann inzwischen woanders umgestellt worden sein.</summary>
+        Private Sub SaveScopePlacement()
+            UpdateChangedSettings(Sub(s)
+                                      s.ScopeInInfoSidebar = _scopeInInfoSidebar
+                                      s.ScopeInAdjustmentPanels = _scopeInAdjustmentPanels
+                                  End Sub)
+            ScopeSelectionViewModel.ApplyPlacement(_scopeInInfoSidebar, _scopeInAdjustmentPanels)
+            _mainVm?.RefreshScopePlacement()
+        End Sub
 
         Public Property EditorLayersPanelExpanded As Boolean
             Get
@@ -6816,6 +6826,9 @@ Namespace ViewModels
             _savedGalleryTileFrame = _galleryTileFrame
             _savedGalleryWallBadgesOnHover = _galleryWallBadgesOnHover
             _savedWindowTitleFacts = WindowTitleFacts.AllRows.Where(AddressOf WindowTitleFacts.IsVisible).ToList()
+            _savedInfoPanelRows = InfoPanelRowSettings.AllEntries.Where(AddressOf InfoPanelRowSettings.IsVisible).ToList()
+            _savedScopeInInfoSidebar = _scopeInInfoSidebar
+            _savedScopeInAdjustmentPanels = _scopeInAdjustmentPanels
             _savedGalleryTileCaptionLeft = _galleryTileCaptionLeft
             _savedGalleryTileCaptionRight = _galleryTileCaptionRight
             _savedFilmstripTileFrame = _filmstripTileFrame
@@ -7092,6 +7105,9 @@ Namespace ViewModels
             GalleryTileFrame = _savedGalleryTileFrame
             GalleryWallBadgesOnHover = _savedGalleryWallBadgesOnHover
             SelectWindowTitleFacts(_savedWindowTitleFacts)
+            SelectInfoPanelRows(_savedInfoPanelRows)
+            ScopeInInfoSidebar = _savedScopeInInfoSidebar
+            ScopeInAdjustmentPanels = _savedScopeInAdjustmentPanels
             SetGalleryTileCaption(_savedGalleryTileCaptionLeft, _savedGalleryTileCaptionRight)
             FilmstripTileFrame = _savedFilmstripTileFrame
             FilmstripTilesKeepAspect = _savedFilmstripTilesKeepAspect
@@ -7191,6 +7207,13 @@ Namespace ViewModels
             Next
         End Sub
 
+        ''' <summary>Genau diese Zeilen und Bereiche in der Info-Leiste, ebenfalls ueber die Haken.</summary>
+        Private Sub SelectInfoPanelRows(rows As IEnumerable(Of InfoPanelRow))
+            For Each item In InfoPanelRowItems.Concat(InfoPanelSectionItems)
+                item.IsVisibleEntry = rows.Contains(item.Row)
+            Next
+        End Sub
+
         ''' <summary>"Auf Standardeinstellungen zurücksetzen" ist durch, alle Werte sind gesetzt.</summary>
         Public Event DefaultsRestored As EventHandler
 
@@ -7286,6 +7309,9 @@ Namespace ViewModels
             GalleryTileFrame = True
             GalleryWallBadgesOnHover = True
             SelectWindowTitleFacts(Array.Empty(Of InfoPanelRow)())
+            SelectInfoPanelRows(InfoPanelRowSettings.DefaultEntries())
+            ScopeInInfoSidebar = New AppSettings().ScopeInInfoSidebar
+            ScopeInAdjustmentPanels = New AppSettings().ScopeInAdjustmentPanels
             SetGalleryTileCaption(TileCaptionSettings.DefaultLeft, TileCaptionSettings.DefaultRight)
             FilmstripTileFrame = True
             FilmstripTilesKeepAspect = False

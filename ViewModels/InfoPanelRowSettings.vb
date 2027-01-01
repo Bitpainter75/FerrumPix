@@ -68,7 +68,7 @@ Namespace ViewModels
         Public Shared Event Changed()
 
         Shared Sub New()
-            ReadFrom(AppSettingsService.Load())
+            ReadFrom(AppSettingsService.Load(), _visible)
         End Sub
 
         ''' <summary>Die Zeilen des Reiters "Allgemein" in ihrer ANZEIGEREIHENFOLGE. Ein Ort fuer die
@@ -104,6 +104,14 @@ Namespace ViewModels
             Return If(_visible.TryGetValue(row, value), value, True)
         End Function
 
+        ''' <summary>Was ab Werk angehakt ist. Aus einer frischen <see cref="AppSettings"/>, damit die
+        ''' Vorgaben nur dort stehen.</summary>
+        Public Shared Function DefaultEntries() As IReadOnlyList(Of InfoPanelRow)
+            Dim defaults As New Dictionary(Of InfoPanelRow, Boolean)()
+            ReadFrom(New AppSettings(), defaults)
+            Return AllEntries.Where(Function(row) defaults(row)).ToList()
+        End Function
+
         ''' <summary>Uebernimmt eine Wahl aus dem Einstellungsdialog: erst schreiben, dann melden.
         ''' Umgekehrt zeichnete die Leiste noch mit dem alten Stand.</summary>
         Public Shared Sub SetVisible(row As InfoPanelRow, visible As Boolean)
@@ -113,35 +121,35 @@ Namespace ViewModels
             RaiseEvent Changed()
         End Sub
 
-        Private Shared Sub ReadFrom(settings As AppSettings)
+        Private Shared Sub ReadFrom(settings As AppSettings, target As Dictionary(Of InfoPanelRow, Boolean))
             If settings Is Nothing Then Return
-            _visible(InfoPanelRow.DateTaken) = settings.InfoPanelShowDateTaken
-            _visible(InfoPanelRow.Camera) = settings.InfoPanelShowCamera
-            _visible(InfoPanelRow.Lens) = settings.InfoPanelShowLens
-            _visible(InfoPanelRow.Aperture) = settings.InfoPanelShowAperture
-            _visible(InfoPanelRow.ShutterSpeed) = settings.InfoPanelShowShutterSpeed
-            _visible(InfoPanelRow.Iso) = settings.InfoPanelShowIso
-            _visible(InfoPanelRow.ExposureCompensation) = settings.InfoPanelShowExposureCompensation
-            _visible(InfoPanelRow.FocalLength) = settings.InfoPanelShowFocalLength
-            _visible(InfoPanelRow.Dimensions) = settings.InfoPanelShowDimensions
-            _visible(InfoPanelRow.Megapixels) = settings.InfoPanelShowMegapixels
-            _visible(InfoPanelRow.AspectRatio) = settings.InfoPanelShowAspectRatio
-            _visible(InfoPanelRow.ColorSpace) = settings.InfoPanelShowColorSpace
-            _visible(InfoPanelRow.FileSize) = settings.InfoPanelShowFileSize
-            _visible(InfoPanelRow.FileCreated) = settings.InfoPanelShowFileCreated
-            _visible(InfoPanelRow.FileModified) = settings.InfoPanelShowFileModified
-            _visible(InfoPanelRow.FolderPath) = settings.InfoPanelShowFolderPath
-            _visible(InfoPanelRow.Place) = settings.InfoPanelShowPlace
-            _visible(InfoPanelRow.Copyright) = settings.InfoPanelShowCopyright
-            _visible(InfoPanelRow.Title) = settings.InfoPanelShowTitle
-            _visible(InfoPanelRow.Headline) = settings.InfoPanelShowHeadline
-            _visible(InfoPanelRow.Description) = settings.InfoPanelShowDescription
-            _visible(InfoPanelRow.Creator) = settings.InfoPanelShowCreator
-            _visible(InfoPanelRow.Credit) = settings.InfoPanelShowCredit
-            _visible(InfoPanelRow.Rating) = settings.InfoPanelShowRating
-            _visible(InfoPanelRow.ColorLabel) = settings.InfoPanelShowColorLabel
-            _visible(InfoPanelRow.Tags) = settings.InfoPanelShowTags
-            _visible(InfoPanelRow.AiTags) = settings.InfoPanelShowAiTags
+            target(InfoPanelRow.DateTaken) = settings.InfoPanelShowDateTaken
+            target(InfoPanelRow.Camera) = settings.InfoPanelShowCamera
+            target(InfoPanelRow.Lens) = settings.InfoPanelShowLens
+            target(InfoPanelRow.Aperture) = settings.InfoPanelShowAperture
+            target(InfoPanelRow.ShutterSpeed) = settings.InfoPanelShowShutterSpeed
+            target(InfoPanelRow.Iso) = settings.InfoPanelShowIso
+            target(InfoPanelRow.ExposureCompensation) = settings.InfoPanelShowExposureCompensation
+            target(InfoPanelRow.FocalLength) = settings.InfoPanelShowFocalLength
+            target(InfoPanelRow.Dimensions) = settings.InfoPanelShowDimensions
+            target(InfoPanelRow.Megapixels) = settings.InfoPanelShowMegapixels
+            target(InfoPanelRow.AspectRatio) = settings.InfoPanelShowAspectRatio
+            target(InfoPanelRow.ColorSpace) = settings.InfoPanelShowColorSpace
+            target(InfoPanelRow.FileSize) = settings.InfoPanelShowFileSize
+            target(InfoPanelRow.FileCreated) = settings.InfoPanelShowFileCreated
+            target(InfoPanelRow.FileModified) = settings.InfoPanelShowFileModified
+            target(InfoPanelRow.FolderPath) = settings.InfoPanelShowFolderPath
+            target(InfoPanelRow.Place) = settings.InfoPanelShowPlace
+            target(InfoPanelRow.Copyright) = settings.InfoPanelShowCopyright
+            target(InfoPanelRow.Title) = settings.InfoPanelShowTitle
+            target(InfoPanelRow.Headline) = settings.InfoPanelShowHeadline
+            target(InfoPanelRow.Description) = settings.InfoPanelShowDescription
+            target(InfoPanelRow.Creator) = settings.InfoPanelShowCreator
+            target(InfoPanelRow.Credit) = settings.InfoPanelShowCredit
+            target(InfoPanelRow.Rating) = settings.InfoPanelShowRating
+            target(InfoPanelRow.ColorLabel) = settings.InfoPanelShowColorLabel
+            target(InfoPanelRow.Tags) = settings.InfoPanelShowTags
+            target(InfoPanelRow.AiTags) = settings.InfoPanelShowAiTags
         End Sub
 
         Private Shared Sub WriteTo(settings As AppSettings, row As InfoPanelRow, visible As Boolean)

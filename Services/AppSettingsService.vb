@@ -3346,16 +3346,6 @@ Namespace Services
             Return result
         End Function
 
-        ''' <summary>Die beiden Orte des Analysebildes. Zusammen gespeichert, weil sie zusammen
-        ''' gewaehlt werden - zwei Schreibvorgaenge fuer eine Entscheidung waeren zwei Gelegenheiten,
-        ''' dass nur die Haelfte ankommt.</summary>
-        Public Shared Sub SaveScopePlacement(inInfoSidebar As Boolean, inAdjustmentPanels As Boolean)
-            Update(Sub(s)
-                       s.ScopeInInfoSidebar = inInfoSidebar
-                       s.ScopeInAdjustmentPanels = inAdjustmentPanels
-                   End Sub)
-        End Sub
-
         ''' <summary>Bei Datumssortierung ist der Tag der Normalfall;
         ''' Monat und Jahr sind fuer grosse Bestaende umschaltbar.</summary>
         Public Const DefaultGalleryGroupDateStep As String = "Day"
