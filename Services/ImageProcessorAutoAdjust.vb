@@ -47,6 +47,11 @@ Namespace Services
         Private Const AutoExposureDamping As Double = 0.6
         Private Const AutoWhiteBalanceDamping As Double = 0.6
 
+        ''' <summary>Ab dieser Buntheit gilt ein gruener Ton in der Messung des Farbstichs als Laub oder Gras
+        ''' (<see cref="AutoIsFoliageTone"/>). Darunter ist er fast grau und zaehlt weiter: dort zeigt sich
+        ''' ein echter Gruenstich.</summary>
+        Private Const AutoFoliageChroma As Double = 0.06
+
         ''' <summary>HOHE ISO. Ab hier beginnt die Automatik, Aufhellung, Weiss, Tiefen und
         ''' Weissabgleich zu daempfen; bei <see cref="AutoNoiseIsoFull"/> ist die Daempfung voll.
         ''' BEFUND (Nutzer, GX8 bei ISO 6400 unter Kunstlicht): die Automatik hob das Bild um eine
@@ -381,6 +386,9 @@ Namespace Services
             Dim total As Long = 0
             Dim sumR As Double = 0, sumG As Double = 0, sumB As Double = 0
             Dim midCount As Long = 0
+            ' Dasselbe ohne die Toene von Laub und Gras.
+            Dim plainR As Double = 0, plainG As Double = 0, plainB As Double = 0
+            Dim plainCount As Long = 0
             Dim sumChroma As Double = 0
             Dim chromaCount As Long = 0
 
@@ -433,6 +441,10 @@ Namespace Services
                         If chroma <= 0.16 Then
                             sumR += r : sumG += g : sumB += b
                             midCount += 1
+                            If Not AutoIsFoliageTone(r, g, b, chroma) Then
+                                plainR += r : plainG += g : plainB += b
+                                plainCount += 1
+                            End If
                         End If
                     End If
                 Next
@@ -647,33 +659,60 @@ Namespace Services
             ' Grauwelt über die Mitteltöne: im Mittel sollte ein Bild neutral sein. Gedämpft und eng
             ' geklemmt, weil die Annahme bei Sonnenuntergang, Kerzenlicht oder einer einfarbigen
             ' Fläche gerade NICHT stimmt - dort soll die Automatik nur den groben Stich nehmen.
-            ' Unter 5% neutralen Stichproben ist die Messung Zufall (Makro auf eine Blüte, Sonnenuntergang
-            ' formatfüllend) - dann lieber gar kein Weissabgleich als ein geratener.
-            If midCount > 0 AndAlso midCount >= total \ 20 Then
-                Dim mr = sumR / midCount
-                Dim mg = sumG / midCount
-                Dim mb = sumB / midCount
-                ' Engine: Rot wird mit (1 + Temp/200), Blau mit (1 - Temp/200) multipliziert. Gleich
-                ' gesetzt und nach Temp aufgelöst ergibt das genau diesen Ausdruck.
-                If mr + mb > 1.0 Then
-                    ' Bei hoher ISO weniger: dort ist das Licht meist Kunstlicht, und seine Farbe ist
-                    ' die Stimmung der Szene.
-                    Dim temperature = 200.0 * (mb - mr) / (mr + mb) * AutoWhiteBalanceDamping * whiteBalanceKeep
-                    temperature = AutoClamp(temperature, -20.0, 20.0)
-                    If Math.Abs(temperature) < 1.5 Then temperature = 0.0
-                    result.Temperature = Math.Round(temperature)
-                End If
-                If mg > 1.0 Then
-                    ' Grün gegen den (bereits temperaturkorrigierten) Rot/Blau-Mittelwert abgleichen.
-                    Dim neutral = (mr * (1.0 + result.Temperature / 200.0) + mb * (1.0 - result.Temperature / 200.0)) / 2.0
-                    Dim tint = 200.0 * (neutral - mg) / mg * AutoWhiteBalanceDamping * whiteBalanceKeep
-                    tint = AutoClamp(tint, -20.0, 20.0)
-                    If Math.Abs(tint) < 1.5 Then tint = 0.0
-                    result.Tint = Math.Round(tint)
-                End If
-            End If
+            '
+            ' LAUB UND GRAS MESSEN NICHT MIT. Schattiges oder mattes Laub liegt unter der Grenze fuer nahezu
+            ' neutrale Flaechen und saehe sonst wie ein Gruenstich aus: die Automatik naehme das Gruen zurueck,
+            ' das Laub wuerde matt und Helles rosa. Weil dabei nur gruene Toene wegfallen, neigt der Rest
+            ' ein wenig zu Magenta. Die Auswahl darf die Korrektur gegen Gruen deshalb verkleinern, aber kein
+            ' Gruen hinzufuegen, das die Messung ueber alle neutralen Flaechen nicht verlangt.
+            Dim every = AutoWhiteBalanceOf(sumR, sumG, sumB, midCount, total, whiteBalanceKeep)
+            Dim plain = AutoWhiteBalanceOf(plainR, plainG, plainB, plainCount, total, whiteBalanceKeep)
+            result.Temperature = plain.Temperature
+            result.Tint = Math.Min(plain.Tint, Math.Max(every.Tint, 0.0))
 
             Return result
+        End Function
+
+        ''' <summary>Ein Ton wie Laub oder Gras: Gruen ist der staerkste Kanal, der Farbton liegt zwischen Gelb
+        ''' (60 Grad) und knapp vor Cyan (170 Grad), und er ist bunter als <see cref="AutoFoliageChroma"/>.
+        ''' <paramref name="chroma"/>: Abstand des staerksten vom schwaechsten Kanal, 0 bis 1.</summary>
+        Private Shared Function AutoIsFoliageTone(r As Double, g As Double, b As Double, chroma As Double) As Boolean
+            If chroma <= AutoFoliageChroma OrElse g < r OrElse g < b Then Return False
+            ' 170 Grad: Blau liegt um 50/60 der Spanne ueber Rot.
+            Return b - r <= chroma * 255.0 * (50.0 / 60.0)
+        End Function
+
+        ''' <summary>Temperatur und Ausschlag fuer Gruen aus der Summe nahezu neutraler Bildpunkte; 0 und 0, wenn
+        ''' es zu wenige sind. <paramref name="total"/>: alle Stichproben des Bildes,
+        ''' <paramref name="keep"/>: was die hohe ISO vom Weissabgleich uebrig laesst.</summary>
+        Private Shared Function AutoWhiteBalanceOf(sumR As Double, sumG As Double, sumB As Double, count As Long,
+                                                   total As Long, keep As Double) As (Temperature As Double, Tint As Double)
+            Dim temperature = 0.0, tint = 0.0
+            ' Unter 5% neutralen Stichproben ist die Messung Zufall (Makro auf eine Blüte, Sonnenuntergang
+            ' formatfüllend) - dann lieber gar kein Weissabgleich als ein geratener.
+            If count <= 0 OrElse count < total \ 20 Then Return (temperature, tint)
+            Dim mr = sumR / count
+            Dim mg = sumG / count
+            Dim mb = sumB / count
+            ' Engine: Rot wird mit (1 + Temp/200), Blau mit (1 - Temp/200) multipliziert. Gleich
+            ' gesetzt und nach Temp aufgelöst ergibt das genau diesen Ausdruck.
+            If mr + mb > 1.0 Then
+                ' Bei hoher ISO weniger: dort ist das Licht meist Kunstlicht, und seine Farbe ist
+                ' die Stimmung der Szene.
+                temperature = 200.0 * (mb - mr) / (mr + mb) * AutoWhiteBalanceDamping * keep
+                temperature = AutoClamp(temperature, -20.0, 20.0)
+                If Math.Abs(temperature) < 1.5 Then temperature = 0.0
+                temperature = Math.Round(temperature)
+            End If
+            If mg > 1.0 Then
+                ' Grün gegen den (bereits temperaturkorrigierten) Rot/Blau-Mittelwert abgleichen.
+                Dim neutral = (mr * (1.0 + temperature / 200.0) + mb * (1.0 - temperature / 200.0)) / 2.0
+                tint = 200.0 * (neutral - mg) / mg * AutoWhiteBalanceDamping * keep
+                tint = AutoClamp(tint, -20.0, 20.0)
+                If Math.Abs(tint) < 1.5 Then tint = 0.0
+                tint = Math.Round(tint)
+            End If
+            Return (temperature, tint)
         End Function
 
         ''' <summary>Kleinster Tonwert (0..1), unterhalb dessen <paramref name="fraction"/> aller

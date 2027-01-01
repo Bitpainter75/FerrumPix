@@ -84,6 +84,9 @@
   greener, and those with a magenta cast even more magenta. Edits you have already saved keep their look; use Auto again to
   get the corrected tint.
 
+- **Auto keeps foliage and grass green.** It took a lot of foliage for a green cast, which made the green dull and gray
+  areas pinkish.
+
 - **The *Tint* slider goes the right way for JPEG, PNG and TIFF.** Moving it to the right made these pictures and inserted
   image layers greener, although the slider shows magenta there. Now right is magenta and left is green, as with RAW
   files. Built-in looks and XMP presets that use *Tint* therefore look different when you apply them to such a picture.
