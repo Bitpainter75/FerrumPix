@@ -3395,8 +3395,13 @@ Namespace Services
         '''   der aktuellen Fassung (ImageAdjustments.ColorNoiseModel).
         ''' - die Automatik der Farbsaeume: der Vermerk ImageAdjustments.LensTcaAutoPending, damit
         '''   sie beim ersten Oeffnen misst (crs:ChromaticAberrationR/B werden nicht gelesen).
+        ''' - die Belichtungsangabe der Datei (DR-Modus, Tonwertprioritaet, BaselineExposure einer DNG).
+        '''   Das Referenzprogramm rechnet sie unter seinem Regler, hier steht sie IM Regler: die
+        '''   Belichtung der Quelle kommt auf den Startwert obendrauf, ohne Angabe ist es der
+        '''   Startwert (AdjustmentTransfer.RaiseExposureOfImport).
+        ''' - die Farbe heller Flaechen in der aktuellen Fassung (ImageAdjustments.HighlightColorVersion).
         ''' Das Rezept entsteht hier neu; ein schon gespeichertes Rezept kommt nie hierher und rechnet
-        ''' wie zuvor. PSD und Dateien mit linearem Licht bleiben ohne alle drei, wie bei
+        ''' wie zuvor. PSD und Dateien mit linearem Licht bleiben ohne all das, wie bei
         ''' ForUneditedRaw: die Startwerte gelten Sensordaten nach dem Demosaic, und die Automatik
         ''' misst in der RAW-Stufe, die beide nicht durchlaufen.</summary>
         Private Shared Sub ApplyImportedRecipeStart(look As ImageAdjustments, path As String, sourceXmp As String)
@@ -3412,7 +3417,22 @@ Namespace Services
             If look.LensTcaAuto = 0 AndAlso look.LensTcaRed = 0 AndAlso look.LensTcaBlue = 0 Then
                 look.LensTcaAuto = ImageAdjustments.LensTcaAutoPending
             End If
+            look.HighlightColorVersion = ImageAdjustments.HighlightColorVersionForNewRecipe(file)
+            AdjustmentTransfer.RaiseExposureOfImport(look, file, sourceXmp)
         End Sub
+
+        ''' <summary>Der Ausgangslook, in den eine fremde Entwicklung gelesen wird: neutral, mit der
+        ''' Fassung der Entwicklung, die ein neues Rezept dieser Datei bekommt
+        ''' (ImageAdjustments.ChdkDevelopmentVersion). An ihr haengen Aufnahme-Weisspunkt und
+        ''' Belichtungsangabe; sie muss deshalb vor dem Lesen feststehen. Ohne sie gaelte das Rezept
+        ''' einer CHDK-DNG beim naechsten Lesen als altes und bekaeme seinen Startwert ein zweites Mal
+        ''' (<see cref="LiftChdkDevelopment"/>).</summary>
+        Private Shared Function ImportBase(path As String) As ImageAdjustments
+            Dim file = VariantKey.FileOf(path)
+            Dim base As New ImageAdjustments()
+            If RawPreviewService.IsSupportedRaw(file) Then base.ChdkDevelopmentVersion = ImageAdjustments.ChdkDevelopmentVersionForNewRecipe(file)
+            Return base
+        End Function
 
         ''' <summary>Traegt der Text einer fremden Entwicklung crs:ColorNoiseReduction (als Attribut
         ''' oder Element)? crs:ColorNoiseReductionDetail und -Smoothness zaehlen nicht.</summary>
@@ -3446,7 +3466,7 @@ Namespace Services
                 ' crs:AsShotTemperature, holt der Import die Aufnahmetemperatur aus der RAW-Datei
                 ' selbst, statt D65 anzunehmen.
                 Dim xmpText = File.ReadAllText(xmpPath)
-                Dim look = XmpPresetService.LoadLookFromText(xmpText, imagePath:=rawPath)
+                Dim look = XmpPresetService.LoadLookFromText(xmpText, ImportBase(rawPath), rawPath)
                 ' Die Retusche gehoert zu den eigenen Einstellungen des Fotos und kommt nur hier
                 ' mit, nie aus einem Preset (siehe XmpRetouchService). Eine Datei, die nur
                 ' Staubstellen traegt, ist ebenso bearbeitet wie eine mit Reglern.
@@ -3536,7 +3556,7 @@ Namespace Services
         ''' <summary>Die Entwicklung aus dem Katalog als neues Rezept, oder Nothing, wenn sie nichts
         ''' enthaelt, was hier etwas aendert.</summary>
         Private Shared Function ForeignCatalogDevelopment(rawPath As String, xmp As String) As ImageAdjustments
-            Dim look = XmpPresetService.LoadLookFromText(xmp, imagePath:=rawPath)
+            Dim look = XmpPresetService.LoadLookFromText(xmp, ImportBase(rawPath), rawPath)
             If look Is Nothing Then Return Nothing
             Dim spots = XmpRetouchService.AddToRecipe(look, xmp, rawPath)
             Dim masks = XmpMaskService.AddToRecipe(look, xmp, rawPath)

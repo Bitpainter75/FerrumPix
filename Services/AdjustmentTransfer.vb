@@ -45,7 +45,8 @@ Namespace Services
     ''' NICHT HIERHER gehoert alles am SELBEN Bild (Verlauf, Varianten, Oeffnen, Zuruecksetzen,
     ''' Masken) und kein Filter mit eigener Matrix und keine LUT: sie tragen kein StartValueFields
     ''' und gehen unveraendert durch. Ebenso die Entwicklung aus einer XMP-Beistelldatei: sie ist das
-    ''' Rezept ihres Bildes (RawSidecarService).</summary>
+    ''' Rezept ihres Bildes (RawSidecarService) und nimmt von hier nur die Regel der Belichtung
+    ''' (<see cref="RaiseExposureOfImport"/>).</summary>
     Public NotInheritable Class AdjustmentTransfer
 
         Private Sub New()
@@ -294,9 +295,22 @@ Namespace Services
             AdaptWhiteBalance(look, target, Nothing, developsRaw:=False, New AdjustmentTransferOutcome())
         End Sub
 
+        ''' <summary>Die Belichtung eines NEUEN Rezepts aus einer fremden Entwicklung (Beistelldatei,
+        ''' Katalog; RawSidecarService.ApplyImportedRecipeStart), nach derselben Regel wie bei einem
+        ''' XMP-Preset: sie kommt auf den Startwert der Aufnahme obendrauf. Genau einmal je Rezept, der
+        ''' Import legt nur an, wo keines ist.</summary>
+        ''' <param name="look">Die gelesene Entwicklung; wird veraendert.</param>
+        ''' <param name="sourceXmp">Ihr Text. Nennt er in einer eigenen Feldliste die Belichtung
+        ''' (XmpPresetWriter), ist sie schon der Reglerstand und bleibt.</param>
+        Friend Shared Sub RaiseExposureOfImport(look As ImageAdjustments, path As String, sourceXmp As String)
+            Dim ownFields = XmpPresetService.PresetFieldsFromText(If(sourceXmp, ""))
+            If ownFields IsNot Nothing AndAlso ownFields.Contains(NameOf(ImageAdjustments.Exposure)) Then Return
+            RaiseExposureFrom(look, StartValuesOf(path, look.NegativeEnabled, look.ChdkDevelopmentVersion, look.CameraProfile), unsetToo:=True)
+        End Sub
+
         ''' <summary>Setzt die Belichtung eines XMP-Presets auf den Startwert der Aufnahme obendrauf,
         ''' begrenzt auf den Bereich des Reglers, in der aktuellen Fassung.</summary>
-        ''' <param name="unsetToo">Auch ohne Belichtung im Preset: dann ist es der Startwert selbst.</param>
+        ''' <param name="unsetToo">Auch ohne Belichtung in der Quelle: dann ist es der Startwert selbst.</param>
         Private Shared Sub RaiseExposureFrom(look As ImageAdjustments, start As ImageAdjustments, Optional unsetToo As Boolean = False)
             If start.Exposure = 0.0F OrElse (look.Exposure = 0.0F AndAlso Not unsetToo) Then Return
             Dim named = look.Exposure <> 0.0F

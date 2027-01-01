@@ -96,6 +96,10 @@
   and after a correction the old location is left nowhere in the file or in exports. A write-protected file keeps its
   location and is not counted as changed.
 
+- **Edits from Lightroom arrive with the right brightness.** RAW files that carry their own brightness setting, such as
+  Fujifilm with DR200 or DR400, Canon with Highlight Tone Priority and some DNGs, came out too dark or too bright when
+  FerrumPix took over their edit from a Lightroom sidecar file or catalog. Edits already taken over stay as they are.
+
 - **Auto corrects a color cast on RAW files instead of making it stronger.** Pictures with a green cast came out even
   greener, and those with a magenta cast even more magenta. Edits you have already saved keep their look; use Auto again to
   get the corrected tint.
