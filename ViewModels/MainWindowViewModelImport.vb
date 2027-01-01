@@ -1012,6 +1012,8 @@ Namespace ViewModels
             Dim cancellation = Threading.CancellationTokenSource.CreateLinkedTokenSource(overlayToken, GpuShutdownService.ClosingToken)
             Dim token = cancellation.Token
             _importCancellation = cancellation
+            ' Erst hier: bis zum Beginn stehen noch Dialoge offen.
+            Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Importieren"))
             Try
                 BeginBusyOverlay(shown)
                 Return Await Task.Run(
@@ -1028,6 +1030,7 @@ Namespace ViewModels
                                                      End Sub,
                                                      request.SourceFolder, request.JobName, request.NameTemplate))
             Finally
+                awake.Dispose()
                 _importCancellation = Nothing
                 EndBusyOverlay()
                 EndBusyOverlayCancellation(overlayToken)

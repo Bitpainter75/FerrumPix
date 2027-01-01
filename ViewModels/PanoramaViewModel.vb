@@ -1167,6 +1167,7 @@ Namespace ViewModels
                 ProgressPercent = 0
                 ProgressText = LocalizationService.T("Panorama wartet auf den laufenden Auftrag")
                 RaiseAll()
+                Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Zusammenfügen"))
                 Try
                     ' Eine Schlange mit HDR und Fokusstapel: jeder Lauf haelt mehrere Gigabyte.
                     Await MergeViewModel._mergeQueue.WaitAsync(cancel.Token)
@@ -1222,6 +1223,7 @@ Namespace ViewModels
                     _runProblem = LocalizationService.T("Panorama konnte nicht erstellt werden")
                     Return False
                 Finally
+                    awake.Dispose()
                     If entered Then MergeViewModel._mergeQueue.Release()
                     If _cancel Is cancel Then _cancel = Nothing
                     _isRunning = False
@@ -1502,6 +1504,7 @@ Namespace ViewModels
             Dim hadSchedule = CancelScheduledPreview()
             _isSaving = True
             RaiseRunState()
+            Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Wird gespeichert…"))
             Try
                 Dim target = HdrMergeService.TargetPathFor(_firstSource, PanoramaService.FileSuffix, Path.GetExtension(result.WorkPath))
                 Dim width = result.Outcome.ResultWidth, height = result.Outcome.ResultHeight
@@ -1521,6 +1524,7 @@ Namespace ViewModels
                 _mainVm?.Gallery?.SyncFolderAfterMerge(target, StatusText)
                 Return target
             Finally
+                awake.Dispose()
                 _isSaving = False
                 Me.RaisePropertyChanged(NameOf(TargetText))
                 RaiseRunState()

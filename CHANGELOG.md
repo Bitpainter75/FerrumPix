@@ -6,6 +6,9 @@
   same white balance as the *Auto* button and leaves all other sliders alone. Before, it made every picture slightly
   warmer. Edits you already have stay as they are.
 
+- **The computer stays awake during longer work.** While the import copies your pictures, and while HDR, focus stacking and
+  panorama calculate or save, the computer no longer goes to sleep by itself. The screen may still turn off.
+
 ## 1.0.9
 
 ### Changes

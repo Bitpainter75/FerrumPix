@@ -70,6 +70,7 @@ Namespace ViewModels
             Catch ex As OperationCanceledException
                 Return outcomes
             End Try
+            Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Reihen werden zusammengefügt…"))
             Try
                 For i = 0 To series.Count - 1
                     If cancel.IsCancellationRequested Then Exit For
@@ -90,6 +91,7 @@ Namespace ViewModels
                     If outcome.NotEnoughMemory Then Await Task.Run(Sub() PanoramaMemory.ReleaseAfterShortage())
                 Next
             Finally
+                awake.Dispose()
                 _mergeQueue.Release()
             End Try
             Return outcomes

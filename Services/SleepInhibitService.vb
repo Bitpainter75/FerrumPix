@@ -9,7 +9,7 @@ Imports Microsoft.Win32.SafeHandles
 Namespace Services
 
     ''' <summary>Haelt den Rechner wach, solange ein langer Lauf arbeitet (Export, Katalogindex,
-    ''' Gesichtssuche). Verhindert wird nur der automatische Ruhezustand: der Bildschirm darf
+    ''' Gesichtssuche, Kartenimport, Zusammenfuegen). Verhindert wird nur der automatische Ruhezustand: der Bildschirm darf
     ''' ausgehen (ausser unter COSMIC, siehe AcquireLinux), und wer den Rechner selbst schlafen legt, soll das weiter koennen.
     '''
     ''' Jeder Lauf holt sich mit <see cref="Acquire"/> eine Anmeldung und gibt sie am Ende frei. Die

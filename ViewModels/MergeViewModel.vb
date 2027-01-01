@@ -2311,6 +2311,7 @@ Namespace ViewModels
                 ProgressPercent = 0
                 ProgressText = If(focusStack, LocalizationService.T("Fokusstapel wartet auf den laufenden Auftrag"), LocalizationService.T("HDR wartet auf den laufenden Auftrag"))
                 Dim entered = False
+                Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Zusammenfügen"))
                 Try
                     Dim waitingSince = Diagnostics.Stopwatch.GetTimestamp()
                     Await _mergeQueue.WaitAsync(cancel.Token)
@@ -2509,6 +2510,7 @@ Namespace ViewModels
                     DiagnosticLogService.LogException("Merge.AbandonedRun", ex)
                     Return False
                 Finally
+                    awake.Dispose()
                     trace?.Finish()
                     ' Vor der Schlange: der naechste Lauf in ihr setzt seinen eigenen Vorrat.
                     If entered Then
@@ -6144,9 +6146,11 @@ Namespace ViewModels
             Dim generation = _loadGeneration
             If CancelScheduledPreview() Then _previewWanted = True
             IsSaving = True
+            Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Wird gespeichert…"))
             Try
                 Return Await SaveCheckpointAsync(_currentCheckpoint)
             Finally
+                awake.Dispose()
                 IsSaving = False
                 If _previewWanted AndAlso generation = _loadGeneration Then SchedulePreviewRefresh()
             End Try
@@ -6287,6 +6291,7 @@ Namespace ViewModels
                 ProgressPercent = 0
                 ProgressText = LocalizationService.T("Ebenen werden ausgegeben")
                 Dim entered = False
+                Dim awake = SleepInhibitService.Acquire(LocalizationService.T("Ebenen werden ausgegeben"))
                 Try
                     Await _mergeQueue.WaitAsync(cancel.Token)
                     entered = True
@@ -6301,6 +6306,7 @@ Namespace ViewModels
                     DiagnosticLogService.LogException("Merge.ExportLayers", ex)
                     shortage = True
                 Finally
+                    awake.Dispose()
                     cancelled = cancel.IsCancellationRequested AndAlso Not written
                     If entered Then _mergeQueue.Release()
                     _cancel = Nothing
