@@ -1,5 +1,5 @@
 # Objektivkennungen fuer das Sony-A- und Minolta-AF-Bajonett: die Zahl aus dem LensID-Feld des Herstellerteils.
-# Quelle: ExifTool 13.71, lib/Image/ExifTool/Minolta.pm, Tabelle %minoltaLensTypes
+# Quelle: ExifTool 13.72, lib/Image/ExifTool/Minolta.pm, Tabelle %minoltaLensTypes
 # SHA-256 der Quelldatei: 19763a4f847de83ce119f3031c8219411cac234110fdff21bcfd90bf466b389b
 # ExifTool: Copyright 2003-2026 Phil Harvey. Freie Software unter denselben Bedingungen wie Perl
 # (Artistic License oder GNU GPL); FerrumPix verwendet die Tabelle unter der GNU GPL.
