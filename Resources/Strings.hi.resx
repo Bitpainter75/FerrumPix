@@ -7794,6 +7794,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>रेटिंग, लेबल और कीवर्ड बगल पट्टी में तय किए जा सकते हैं। यदि आप उन्हें कहीं और रखते हैं तो यहाँ से हटा दें।</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>शीर्षक पट्टी में खींचने का डेटा</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>दर्शक और संपादक में चुनी गई प्रविष्टियाँ फ़ाइल नाम के बाद दिखाता है। जगह कम होने पर अंतिम प्रविष्टियाँ छोड़ दी जाती हैं।</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>रेटिंग और पसंदीदा</value>
   </data>

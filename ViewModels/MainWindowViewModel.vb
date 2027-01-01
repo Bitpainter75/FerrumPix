@@ -637,6 +637,54 @@ Namespace ViewModels
             End Get
         End Property
 
+        Private _windowTitleFacts As IReadOnlyList(Of String) = Array.Empty(Of String)()
+
+        ''' <summary>Die gewaehlten Aufnahmedaten hinter dem Dateinamen, aus der Info-Leiste der aktiven
+        ''' Ansicht (<see cref="WindowTitleFacts"/>). Leer in der Galerie, ohne Bild und gesperrt.
+        ''' Steht fest, seit <see cref="RefreshWindowTitle"/> zuletzt lief, und damit immer auf demselben
+        ''' Bild wie der Name.</summary>
+        Public ReadOnly Property WindowTitleFactTexts As IReadOnlyList(Of String)
+            Get
+                Return _windowTitleFacts
+            End Get
+        End Property
+
+        ''' <summary>Ist fuer die Fensterleiste wenigstens eine Angabe gewaehlt? Erst dann folgt der
+        ''' Titel dem freien Platz der Leiste (MainWindow.PlaceWindowBreadcrumb).</summary>
+        Public ReadOnly Property ShowsWindowTitleFacts As Boolean
+            Get
+                Return WindowTitleFacts.IsAnyVisible
+            End Get
+        End Property
+
+        Private Sub UpdateWindowTitleFacts()
+            Dim data As ExifData = Nothing
+            If Not String.IsNullOrEmpty(WindowTitleFileName) Then
+                data = If(CurrentMode = AppMode.Editor, Editor?.InfoPanel?.ExifInfo, Viewer?.InfoPanel?.ExifInfo)
+            End If
+            Dim texts = WindowTitleFacts.Build(data)
+            ' Gemeldet nur bei anderem Inhalt: der Titel wird oft erneuert, und jede Meldung baute die
+            ' Texte in der Leiste neu.
+            If texts.SequenceEqual(_windowTitleFacts) Then Return
+            _windowTitleFacts = texts
+            Me.RaisePropertyChanged(NameOf(WindowTitleFactTexts))
+        End Sub
+
+        ''' <summary>Die Aufnahmedaten von Betrachter und Editor kommen nach dem Bildwechsel an oder
+        ''' aendern sich mit einer Bearbeitung; die Fensterleiste zieht dann nach.</summary>
+        Private Sub WatchWindowTitleFacts()
+            Dim follow = Sub(s As Object, e As System.ComponentModel.PropertyChangedEventArgs)
+                             If e.PropertyName = NameOf(InfoPanelViewModel.ExifInfo) AndAlso WindowTitleFacts.IsAnyVisible Then RefreshWindowTitle()
+                         End Sub
+            AddHandler Viewer.InfoPanel.PropertyChanged, follow
+            AddHandler Editor.InfoPanel.PropertyChanged, follow
+            AddHandler WindowTitleFacts.Changed,
+                Sub()
+                    Me.RaisePropertyChanged(NameOf(ShowsWindowTitleFacts))
+                    RefreshWindowTitle()
+                End Sub
+        End Sub
+
         ''' <summary>In der Galerie steht statt des Dateinamens der Pfad in der Fensterleiste.
         ''' Gesperrt nicht: die Leiste bleibt dann sichtbar und darf keinen Ordner nennen.</summary>
         Public ReadOnly Property IsWindowBreadcrumbVisible As Boolean
@@ -685,6 +733,7 @@ Namespace ViewModels
         ''' Bildwechsel gerufen - sie leiten sich ab und melden sonst nie von selbst.</summary>
         Public Sub RefreshWindowTitle() Implements IViewerHost.RefreshWindowTitle, IEditorHost.RefreshWindowTitle
             Me.RaisePropertyChanged(NameOf(WindowTitleFileName))
+            UpdateWindowTitleFacts()
             Me.RaisePropertyChanged(NameOf(IsWindowBreadcrumbVisible))
             Me.RaisePropertyChanged(NameOf(HasWindowTitleColorLabel))
             Me.RaisePropertyChanged(NameOf(WindowTitleColorLabelBrush))
@@ -899,6 +948,7 @@ Namespace ViewModels
             Gallery = New GalleryViewModel(Me)
             Viewer = New ViewerViewModel(Me)
             Editor = New EditorViewModel(Me)
+            WatchWindowTitleFacts()
             ' Bewertung, Favorit und Etikett: wer sie auch setzt, alle Ansichten ziehen nach.
             AddHandler LibraryService.Instance.AttributesChanged, AddressOf OnCatalogAttributesChanged
             ' Das Anmeldefenster (MainWindowViewModelLock.vb).

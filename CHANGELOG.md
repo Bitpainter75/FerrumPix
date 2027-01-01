@@ -2,6 +2,10 @@
 
 ### Changes
 
+- **Shooting data in the title bar.** The viewer and the editor can show the camera, lens, focal length, aperture,
+  exposure time, ISO and exposure compensation after the file name. Choose what you want to see in the settings under
+  *Info sidebar*. Nothing is ticked at first.
+
 - **A panorama tells you when you zoomed in between.** If the pictures of a panorama have different focal lengths, a note
   next to the result says so, because the panorama can turn out crooked. Untick the picture that differs, and the note
   goes away.

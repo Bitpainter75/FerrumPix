@@ -7755,6 +7755,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Rating, label and keywords can be set in the sidebar. If you keep them elsewhere, take them out here.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Shooting data in the title bar</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Shows the chosen entries after the file name in the viewer and the editor. If there is not enough room, the last ones are left out.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Rating and favourite</value>
   </data>

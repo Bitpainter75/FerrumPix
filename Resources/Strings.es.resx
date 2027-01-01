@@ -7754,6 +7754,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>La valoración, la etiqueta y las palabras clave se pueden fijar en el panel. Quien las gestione en otro sitio, las quita aquí.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Datos de captura en la barra de título</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Muestra los datos elegidos detrás del nombre del archivo en el visor y el editor. Si no hay espacio suficiente, se omiten los últimos.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Valoración y favorito</value>
   </data>

@@ -162,6 +162,7 @@ Namespace Services
                 E("info.histogramsliders", "InfoPanelSection", LocalizationService.T("Histogramm bei den Reglern im Editor"), "ScopeInAdjustmentPanels"),
                 E("info.entries", "InfoPanelSection", LocalizationService.T("Angaben im Reiter Allgemein"), "InfoPanelShow*"),
                 E("info.sections", "InfoPanelSection", LocalizationService.T("Bereiche der Leiste")),
+                E("info.titlebar", "InfoPanelSection", LocalizationService.T("Aufnahmedaten in der Titelleiste"), "WindowTitleShow*"),
                 E("gallery.hidden", "GallerySection", LocalizationService.T("Versteckte Ordner anzeigen"), "ShowHiddenFolders"),
                 E("gallery.unreachable", "GallerySection", LocalizationService.T("Ordner auf nicht erreichbaren Laufwerken aus dem Katalog anzeigen"), "GalleryShowCatalogOnlyFolders"),
                 E("gallery.folders", "GallerySection", LocalizationService.T("Ordner in der Galerie anzeigen"), "GalleryShowFolders"),

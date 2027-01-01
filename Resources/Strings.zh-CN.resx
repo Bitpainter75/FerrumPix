@@ -7752,6 +7752,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>评分、标签和关键词都可以在面板中设置。如果你在别处管理它们，可以在这里去掉。</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>标题栏中的拍摄数据</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>在查看器和编辑器中，于文件名后显示所选条目。空间不足时，省略靠后的条目。</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>评分和收藏</value>
   </data>

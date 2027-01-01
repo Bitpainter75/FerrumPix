@@ -135,5 +135,30 @@
                             </ItemsControl>
                         </StackPanel>
 
+                        <!-- Dieselben Angaben wie oben, aber hinter dem Dateinamen in der Fensterleiste
+                             (WindowTitleFacts). Ab Werk ist nichts gewaehlt. -->
+                        <StackPanel Spacing="8">
+                            <StackPanel Spacing="2" HorizontalAlignment="Left" MaxWidth="660">
+                                <TextBlock Text="Aufnahmedaten in der Titelleiste" FontSize="{DynamicResource FP.Font.Body}"/>
+                                <TextBlock Text="Zeigt die gewählten Angaben in Viewer und Editor hinter dem Dateinamen. Reicht der Platz nicht, entfallen die hinteren." Foreground="{DynamicResource FP.Text.Secondary}" FontSize="{DynamicResource FP.Font.Body}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding WindowTitleFactItems}" HorizontalAlignment="Stretch">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="3"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsVisibleEntry, Mode=TwoWay}"
+                                                  Margin="0,0,12,2">
+                                            <TextBlock Classes="no-translate" Text="{Binding Label}"
+                                                       FontSize="{DynamicResource FP.Font.Body}"/>
+                                        </CheckBox>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
                     </StackPanel>
 </UserControl>

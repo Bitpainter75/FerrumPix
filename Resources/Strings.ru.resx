@@ -7794,6 +7794,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Оценку, метку и ключевые слова можно задать на панели. Если вы ведёте их в другом месте, уберите их здесь.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Данные съёмки в заголовке окна</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Показывает выбранные данные после имени файла в просмотрщике и редакторе. Если места не хватает, последние опускаются.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Оценка и избранное</value>
   </data>

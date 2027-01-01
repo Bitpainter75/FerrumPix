@@ -7794,6 +7794,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Bedømmelse, etiket og nøgleord kan sættes i panelet. Holder du dem et andet sted, tager du dem væk her.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Optagelsesdata i titellinjen</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Viser de valgte oplysninger efter filnavnet i fremviseren og redigeringen. Er der ikke plads nok, udelades de sidste.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Bedømmelse og favorit</value>
   </data>

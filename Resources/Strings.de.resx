@@ -7754,6 +7754,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Bewertung, Etikett und Stichwörter lassen sich in der Leiste setzen. Wer sie woanders pflegt, nimmt sie hier heraus.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Aufnahmedaten in der Titelleiste</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Zeigt die gewählten Angaben in Viewer und Editor hinter dem Dateinamen. Reicht der Platz nicht, entfallen die hinteren.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Bewertung und Favorit</value>
   </data>

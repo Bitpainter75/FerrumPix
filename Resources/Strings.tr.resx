@@ -7794,6 +7794,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Puan, etiket ve anahtar sözcükler kenar çubuğunda ayarlanabilir. Bunları başka yerde tutuyorsanız buradan çıkarın.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Başlık çubuğunda çekim verileri</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Seçilen girdileri izleyicide ve düzenleyicide dosya adından sonra gösterir. Yer yetmezse sondakiler gösterilmez.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Puan ve sık kullanılan</value>
   </data>

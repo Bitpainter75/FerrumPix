@@ -7754,6 +7754,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Voto, etichetta e parole chiave si impostano nel pannello. Chi li gestisce altrove, li toglie qui.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Dati di scatto nella barra del titolo</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Mostra le voci scelte dopo il nome del file nel visualizzatore e nell'editor. Se lo spazio non basta, le ultime vengono omesse.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Voto e preferito</value>
   </data>

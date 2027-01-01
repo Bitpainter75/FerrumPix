@@ -129,8 +129,13 @@ Namespace Views
         ''' <summary>Abstand des Pfads zu Logo, Hinweis und Knoepfen, in Punkten.</summary>
         Private Const WindowBreadcrumbGap As Double = 16.0
 
-        ''' <summary>Der Pfad der Galerie folgt der Breite der Leiste und allem, was links und
-        ''' rechts darin steht: Logo mit Aktualisierungshinweis, "Sperren" und Fensterknoepfe.</summary>
+        ''' <summary>So breit wird der Dateiname hoechstens, solange keine Aufnahmedaten gewaehlt sind,
+        ''' in Punkten.</summary>
+        Private Const WindowTitleNameWidth As Double = 420.0
+
+        ''' <summary>Der Pfad der Galerie und der Titel mit Aufnahmedaten folgen der Breite der Leiste und
+        ''' allem, was links und rechts darin steht: Logo mit Aktualisierungshinweis, "Sperren" und
+        ''' Fensterknoepfe.</summary>
         Private Sub InstallWindowBreadcrumbPlacement()
             Dim follow = Sub(s As Object, e As AvaloniaPropertyChangedEventArgs)
                              If e.Property Is BoundsProperty OrElse e.Property Is IsVisibleProperty Then
@@ -138,7 +143,7 @@ Namespace Views
                              End If
                          End Sub
             For Each partName In {"TopWindowDragArea", "WindowBreadcrumbHost", "WindowLogoPanel", "WindowLockButton",
-                              "CustomWindowControlsHost"}
+                              "CustomWindowControlsHost", "WindowTitleFactList"}
                 Dim part = Me.FindControl(Of Control)(partName)
                 If part IsNot Nothing Then AddHandler part.PropertyChanged, follow
             Next
@@ -147,7 +152,9 @@ Namespace Views
 
         ''' <summary>Setzt die Raender des Pfads auf das, was links und rechts belegt ist. Beide
         ''' gleich gross, damit er in der Fenstermitte steht; bleibt dabei zu wenig Platz (kleines
-        ''' Fenster mit Aktualisierungshinweis), steht er in der Mitte der freien Flaeche.</summary>
+        ''' Fenster mit Aktualisierungshinweis), steht er in der Mitte der freien Flaeche. Derselbe
+        ''' Platz gilt fuer Dateiname und Aufnahmedaten, sobald welche gewaehlt sind; ohne sie steht
+        ''' der Name ohne Raender in der Fenstermitte.</summary>
         Friend Sub PlaceWindowBreadcrumb()
             Dim host = Me.FindControl(Of Panel)("WindowBreadcrumbHost")
             Dim bar = Me.FindControl(Of Border)("TopWindowDragArea")
@@ -179,6 +186,16 @@ Namespace Views
             End If
             Dim wanted = New Thickness(left, 0, right, 0)
             If host.Margin <> wanted Then host.Margin = wanted
+
+            Dim title = Me.FindControl(Of DockPanel)("WindowTitleHost")
+            Dim titleName = Me.FindControl(Of TextBlock)("WindowTitleName")
+            Dim facts = Me.FindControl(Of ItemsControl)("WindowTitleFactList")
+            If title Is Nothing OrElse titleName Is Nothing OrElse facts Is Nothing Then Return
+            Dim titleMargin = If(facts.IsVisible, wanted, New Thickness(0))
+            If title.Margin <> titleMargin Then title.Margin = titleMargin
+            ' Mit Aufnahmedaten begrenzt der freie Platz den Namen: er wird erst gekuerzt, wenn keine
+            ' Angabe mehr dahinter steht.
+            titleName.MaxWidth = If(facts.IsVisible, Double.PositiveInfinity, WindowTitleNameWidth)
         End Sub
 
         ''' <summary>Zeigt oder verbirgt das Anmeldefenster nach dem Stand des ViewModels. Die Ansicht

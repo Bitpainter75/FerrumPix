@@ -104,28 +104,54 @@
                              Titel nicht in der Fenstermitte: die Spalte beginnt erst hinter dem
                              Logo, und die dritte Spalte ist leer - ihre Mitte liegt also um die
                              halbe Logobreite nach rechts versetzt. -->
-                        <StackPanel Grid.Column="0"
-                                    Grid.ColumnSpan="3"
-                                    Orientation="Horizontal"
-                                    Spacing="8"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    IsHitTestVisible="False">
+                        <!-- Dahinter auf Wunsch Aufnahmedaten (WindowTitleFacts). Sind welche gewaehlt,
+                             setzt MainWindow.PlaceWindowBreadcrumb den Rand auf die freie Breite.
+                             Das DockPanel gibt dem Namen den Platz zuerst; TrailingDropPanel laesst
+                             hinten weg, was danach nicht mehr passt. -->
+                        <DockPanel x:Name="WindowTitleHost"
+                                   Grid.Column="0"
+                                   Grid.ColumnSpan="3"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False">
                             <Ellipse Width="10" Height="10"
+                                     DockPanel.Dock="Left"
+                                     Margin="0,0,8,0"
                                      Fill="{Binding WindowTitleColorLabelBrush}"
                                      IsVisible="{Binding HasWindowTitleColorLabel}"
                                      VerticalAlignment="Center"/>
                             <!-- Akzentfarbe = entwickeltes RAW, in Betrachter und Editor. Ist bei einem RAW nur die
                                  eingebettete JPEG-Vorschau zu sehen, bleibt der Name gedaempft
                                  wie bei jedem anderen Bild. -->
-                            <TextBlock Text="{Binding WindowTitleFileName}"
+                            <TextBlock x:Name="WindowTitleName"
+                                       DockPanel.Dock="Left"
+                                       Text="{Binding WindowTitleFileName}"
                                        Classes="window-title"
                                        Classes.raw-developed="{Binding IsWindowTitleRawDeveloped}"
                                        VerticalAlignment="Center"
                                        MaxWidth="420"
                                        TextTrimming="CharacterEllipsis"
                                        FontSize="{DynamicResource FP.Font.Body}"/>
-                        </StackPanel>
+                            <ItemsControl x:Name="WindowTitleFactList"
+                                          ItemsSource="{Binding WindowTitleFactTexts}"
+                                          IsVisible="{Binding ShowsWindowTitleFacts}"
+                                          Focusable="False"
+                                          VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <controls:TrailingDropPanel Margin="14,0,0,0"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Classes="no-translate"
+                                                   Text="{Binding}"
+                                                   Foreground="{DynamicResource FP.Text.Muted}"
+                                                   FontSize="{DynamicResource FP.Font.Body}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DockPanel>
 
                         <!-- DER PFAD DER GALERIE: die Ordner darueber (klickbar) und der aktuelle. Die
                              freie Breite zwischen Logo und Knoepfen setzt

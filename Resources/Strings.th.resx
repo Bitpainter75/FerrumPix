@@ -7794,6 +7794,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>ตั้งคะแนน ป้าย และคำสำคัญได้ในแถบด้านข้าง หากคุณเก็บสิ่งเหล่านี้ไว้ที่อื่น ให้เอาออกจากที่นี่</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>ข้อมูลการถ่ายในแถบชื่อเรื่อง</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>แสดงรายการที่เลือกต่อจากชื่อไฟล์ในตัวแสดงภาพและตัวแก้ไข หากพื้นที่ไม่พอ รายการท้ายสุดจะถูกละไว้</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>คะแนนและรายการโปรด</value>
   </data>

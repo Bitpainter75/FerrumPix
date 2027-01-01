@@ -7794,6 +7794,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>Peringkat, label, dan kata kunci dapat diatur di bilah sisi. Jika Anda menyimpannya di tempat lain, keluarkan dari sini.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Data pemotretan di bilah judul</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Menampilkan entri yang dipilih setelah nama berkas di penampil dan penyunting. Jika ruang tidak cukup, entri paling belakang dihilangkan.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Peringkat dan favorit</value>
   </data>

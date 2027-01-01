@@ -319,6 +319,7 @@ Namespace ViewModels
         Private _savedFilmstripKeepSelectionCentered As Boolean = False
         Private _savedGalleryTileFrame As Boolean = True
         Private _savedGalleryWallBadgesOnHover As Boolean = True
+        Private _savedWindowTitleFacts As New List(Of InfoPanelRow)()
         Private _savedGalleryTileCaptionLeft As String = TileCaptionSettings.DefaultLeft
         Private _savedGalleryTileCaptionRight As String = TileCaptionSettings.DefaultRight
         Private _savedFilmstripTileFrame As Boolean = True
@@ -3849,6 +3850,10 @@ Namespace ViewModels
         ''' mehreren markierten Bildern.</summary>
         Public ReadOnly Property InfoPanelSectionItems As New ObservableCollection(Of InfoPanelRowItem)()
 
+        ''' <summary>Die Aufnahmedaten hinter dem Dateinamen in der Fensterleiste, als Haken zum
+        ''' Anwaehlen, in der Reihenfolge der Leiste (<see cref="WindowTitleFacts.AllRows"/>).</summary>
+        Public ReadOnly Property WindowTitleFactItems As New ObservableCollection(Of InfoPanelRowItem)()
+
         ''' <summary>Baut die Hakenliste neu auf. Die Beschriftungen kommen ÜBERSETZT aus dem
         ''' ViewModel: der Sprach-Baumlauf sieht nur, was beim Wechsel schon im Baum steht - was eine
         ''' Liste erst danach erzeugt, bliebe deutsch.</summary>
@@ -3860,6 +3865,15 @@ Namespace ViewModels
             InfoPanelSectionItems.Clear()
             For Each row In InfoPanelRowSettings.AllSections
                 InfoPanelSectionItems.Add(NewInfoPanelRowItem(row))
+            Next
+            WindowTitleFactItems.Clear()
+            For Each row In WindowTitleFacts.AllRows
+                Dim item = New InfoPanelRowItem With {
+                    .Row = row,
+                    .Label = InfoPanelRowLabel(row),
+                    .Store = AddressOf WindowTitleFacts.SetVisible}
+                item.SetVisible(WindowTitleFacts.IsVisible(row))
+                WindowTitleFactItems.Add(item)
             Next
         End Sub
 
@@ -6801,6 +6815,7 @@ Namespace ViewModels
             _savedFilmstripKeepSelectionCentered = _filmstripKeepSelectionCentered
             _savedGalleryTileFrame = _galleryTileFrame
             _savedGalleryWallBadgesOnHover = _galleryWallBadgesOnHover
+            _savedWindowTitleFacts = WindowTitleFacts.AllRows.Where(AddressOf WindowTitleFacts.IsVisible).ToList()
             _savedGalleryTileCaptionLeft = _galleryTileCaptionLeft
             _savedGalleryTileCaptionRight = _galleryTileCaptionRight
             _savedFilmstripTileFrame = _filmstripTileFrame
@@ -7076,6 +7091,7 @@ Namespace ViewModels
             FilmstripKeepSelectionCentered = _savedFilmstripKeepSelectionCentered
             GalleryTileFrame = _savedGalleryTileFrame
             GalleryWallBadgesOnHover = _savedGalleryWallBadgesOnHover
+            SelectWindowTitleFacts(_savedWindowTitleFacts)
             SetGalleryTileCaption(_savedGalleryTileCaptionLeft, _savedGalleryTileCaptionRight)
             FilmstripTileFrame = _savedFilmstripTileFrame
             FilmstripTilesKeepAspect = _savedFilmstripTilesKeepAspect
@@ -7165,6 +7181,14 @@ Namespace ViewModels
 
             Me.RaisePropertyChanged(NameOf(ApplicationScaleScreenStatusText))
             Me.RaisePropertyChanged(NameOf(IsApplicationScaleRestartRequired))
+        End Sub
+
+        ''' <summary>Genau diese Aufnahmedaten in der Fensterleiste, ueber die Haken: so stehen Liste,
+        ''' Einstellungsdatei und Leiste gleich.</summary>
+        Private Sub SelectWindowTitleFacts(rows As IEnumerable(Of InfoPanelRow))
+            For Each item In WindowTitleFactItems
+                item.IsVisibleEntry = rows.Contains(item.Row)
+            Next
         End Sub
 
         ''' <summary>"Auf Standardeinstellungen zurücksetzen" ist durch, alle Werte sind gesetzt.</summary>
@@ -7261,6 +7285,7 @@ Namespace ViewModels
             FilmstripKeepSelectionCentered = False
             GalleryTileFrame = True
             GalleryWallBadgesOnHover = True
+            SelectWindowTitleFacts(Array.Empty(Of InfoPanelRow)())
             SetGalleryTileCaption(TileCaptionSettings.DefaultLeft, TileCaptionSettings.DefaultRight)
             FilmstripTileFrame = True
             FilmstripTilesKeepAspect = False
@@ -8151,7 +8176,7 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(GpuDeviceMissingText))
             For Each n In {NameOf(FolderSummaryText),
                            NameOf(LensDatabaseInfo), NameOf(AdjustmentGroupItems),
-                           NameOf(InfoPanelRowItems), NameOf(InfoPanelSectionItems),
+                           NameOf(InfoPanelRowItems), NameOf(InfoPanelSectionItems), NameOf(WindowTitleFactItems),
                            NameOf(ModelGroups), NameOf(ShownModelGroups), NameOf(GpuAccelerationStatusText),
                            NameOf(CameraProfileCountText)}
                 Me.RaisePropertyChanged(n)
@@ -9363,6 +9388,10 @@ Namespace ViewModels
         Public Property Row As InfoPanelRow
         Public Property Label As String = ""
 
+        ''' <summary>Wohin der Haken schreibt. Ab Werk die Zeilen der Info-Leiste; die Angaben der
+        ''' Fensterleiste (<see cref="WindowTitleFacts"/>) setzen hier ihren eigenen Weg ein.</summary>
+        Public Property Store As Action(Of InfoPanelRow, Boolean) = AddressOf InfoPanelRowSettings.SetVisible
+
         Private _istSichtbar As Boolean = True
         Public Property IsVisibleEntry As Boolean
             Get
@@ -9371,7 +9400,7 @@ Namespace ViewModels
             Set(value As Boolean)
                 If _istSichtbar = value Then Return
                 Me.RaiseAndSetIfChanged(_istSichtbar, value)
-                InfoPanelRowSettings.SetVisible(Row, value)
+                Store.Invoke(Row, value)
             End Set
         End Property
 

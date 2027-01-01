@@ -407,6 +407,16 @@ Namespace Services
         ''' der Einstellungen teilt die Instanz.
         Public Property LastFrameStyle As FrameStyleMemory = Nothing
 
+        ' Die Aufnahmedaten hinter dem Dateinamen in der Fensterleiste (WindowTitleFacts). Ab Werk
+        ' alle aus; fehlen die Felder in einer aelteren Datei, bleibt es dabei.
+        Public Property WindowTitleShowCamera As Boolean = False
+        Public Property WindowTitleShowLens As Boolean = False
+        Public Property WindowTitleShowFocalLength As Boolean = False
+        Public Property WindowTitleShowAperture As Boolean = False
+        Public Property WindowTitleShowShutterSpeed As Boolean = False
+        Public Property WindowTitleShowIso As Boolean = False
+        Public Property WindowTitleShowExposureCompensation As Boolean = False
+
         ' ── Welche Zeilen der Reiter "Allgemein" im Infopanel zeigt ──────────────
         '
         ' Je Zeile ein eigener Schalter und keine Liste in einer Zeichenkette: eine leere Liste

@@ -7753,6 +7753,12 @@
   <data name="Bewertung_Etikett_und_Stichw_rter_lassen_sich_in_ab61da37" xml:space="preserve">
     <value>A classificação, a etiqueta e as palavras-chave definem-se no painel. Quem as trata noutro sítio, retira-as aqui.</value>
   </data>
+  <data name="Aufnahmedaten_in_der_Titelleiste_97b70490" xml:space="preserve">
+    <value>Dados de captura na barra de título</value>
+  </data>
+  <data name="Zeigt_die_gew_hlten_Angaben_in_Viewer_und_Editor_4edde250" xml:space="preserve">
+    <value>Mostra os dados escolhidos a seguir ao nome do ficheiro no visualizador e no editor. Se não houver espaço, os últimos são omitidos.</value>
+  </data>
   <data name="Bewertung_und_Favorit_68baccb4" xml:space="preserve">
     <value>Classificação e favorito</value>
   </data>
