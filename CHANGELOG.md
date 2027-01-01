@@ -329,3 +329,7 @@
 
 - **Placeholders in the rename dialog are added at the end.** Clicking a placeholder without first clicking into the name
   field put it at the start of the name. If you have placed the cursor yourself, the placeholder still goes there.
+
+- **Move whole folders to another drive.** Cutting and pasting a folder or dragging it to another drive failed with an error.
+  Now it moves with everything in it, including ratings, keywords, people and edits. The status bar shows the progress, and
+  you can stop at any time. The old folder is removed only after everything has arrived.

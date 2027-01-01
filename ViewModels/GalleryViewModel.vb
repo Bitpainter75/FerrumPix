@@ -20538,7 +20538,11 @@ Namespace ViewModels
             ' Kopieren kann bei großen Dateien und Ordnern Sekunden dauern - nicht auf dem UI-Thread.
             ' TransferPath legt den Inhalt erst vollständig neben das Ziel und hängt ihn dann um;
             ' ein vorhandenes Ziel ersetzt es nur, wenn es zum Überschreiben freigegeben ist.
-            Dim outcome = Await Task.Run(Function() As TransferOutcome
+            Dim folderMove = If(movePath AndAlso Directory.Exists(source),
+                                BeginFolderMove(Sub() LibraryService.Instance.MoveEverythingForPath(source, target)), Nothing)
+            Dim outcome As TransferOutcome
+            Try
+                outcome = Await Task.Run(Function() As TransferOutcome
                                ' Beim Verschieben wartet das Prozessende auf diese Datei, bis auch Rezept
                                ' und Katalog am neuen Pfad sind; hat es schon begonnen, bleibt sie, wo sie ist.
                                Dim closingHold = If(movePath, GpuShutdownService.TryEnter(), Nothing)
@@ -20550,7 +20554,7 @@ Namespace ViewModels
                                    ' Ebenso die Angaben der Quelle: was dazukommt, wird am Ziel geschrieben.
                                    Using guard = If(movePath, UserAccountService.GuardFolderMove(source, target), Nothing),
                                          moving = If(movePath, CatalogFileBatch.HoldMoving(source), Nothing)
-                                       Dim result = TransferPath(source, target, movePath, resolved.ReplaceConfirmed)
+                                       Dim result = TransferPathCore(source, target, movePath, resolved.ReplaceConfirmed, folderMove)
                                        ' Beim Verschieben ziehen Katalogzeilen und Kacheln mit. Eine Kopie ist
                                        ' ein NEUES Bild, die Zeilen des Originals bleiben, wo sie sind. Hat sie
                                        ' aber ein vorhandenes Ziel ÜBERSCHRIEBEN, gilt dort alles der Quelle,
@@ -20560,7 +20564,10 @@ Namespace ViewModels
                                        ' entfernen, ist daraus eine Kopie geworden (MoveBecameCopy): die Quelle
                                        ' liegt weiter da und behält ihre Zeilen, das Ziel bekommt Kopien davon,
                                        ' denn es sollte ja die Quelle mitsamt ihren Daten werden.
-                                       If movePath AndAlso Not result.MoveBecameCopy Then
+                                       If result.CatalogMoved Then
+                                           ' Die Quelle steht doch noch ganz da: auch sie behält ihre Angaben.
+                                           If result.MoveBecameCopy Then LibraryService.Instance.CopyCatalogEntries(target, source)
+                                       ElseIf movePath AndAlso Not result.MoveBecameCopy Then
                                            LibraryService.Instance.MoveEverythingForPath(source, target)
                                        ElseIf result.MoveBecameCopy OrElse resolved.ReplaceConfirmed Then
                                            LibraryService.Instance.CopyCatalogEntries(source, target)
@@ -20571,6 +20578,12 @@ Namespace ViewModels
                                    End Using
                                End Using
                            End Function)
+            Catch ex As OperationCanceledException When folderMove IsNot Nothing
+                If run IsNot Nothing Then run.WasCancelled = True
+                Return False
+            Finally
+                EndFolderMove(folderMove)
+            End Try
             If outcome Is Nothing Then Return False
             run?.Claim(target, source)
             ' Ein Rest des ersetzten Ziels in die Warnung des Fensters: der Vorgang ist gelungen und
@@ -20980,8 +20993,17 @@ Namespace ViewModels
         ''' nur über eine Kopie (anderes Dateisystem), kopiert TransferPath selbst in eine Teildatei
         ''' und entfernt die Quelle erst, wenn die Kopie am Ziel hängt. So ist eine liegengebliebene
         ''' Teildatei nie die einzige Fassung, und das Aufräumen darf sie wegnehmen
-        ''' (StagedFileTransfer.RemoveStaleParts).</summary>
+        ''' (StagedFileTransfer.RemoveStaleParts).
+        '''
+        ''' Ein Ordner geht über eine Dateisystemgrenze als Ganzes (MoveFolderAcrossDevices).</summary>
         Private Shared Function TransferPath(source As String, target As String, movePath As Boolean, replaceConfirmed As Boolean) As TransferOutcome
+            Return TransferPathCore(source, target, movePath, replaceConfirmed, Nothing)
+        End Function
+
+        ''' <param name="folderMove">Fortschritt, Abbruch und Katalog für einen Ordner, der kopiert
+        ''' werden muss; Nothing ohne das.</param>
+        Private Shared Function TransferPathCore(source As String, target As String, movePath As Boolean, replaceConfirmed As Boolean,
+                                                 folderMove As FolderMoveRun) As TransferOutcome
             CatalogFileBatch.SettleUnder(source)
             CatalogFileBatch.SettleUnder(target)
             Dim isFile = File.Exists(source)
@@ -21000,9 +21022,12 @@ Namespace ViewModels
             Dim copiedMove = False
             Try
                 If movePath AndAlso Not isFile Then
-                    ' Ein Ordner geht nur innerhalb desselben Datenträgers, wie bisher.
                     staging = StagedFileTransfer.StagingPathFor(target)
-                    Directory.Move(source, staging)
+                    Try
+                        Directory.Move(source, staging)
+                    Catch ex As IOException When StagedFileTransfer.IsCrossDeviceError(ex, source, staging)
+                        Return MoveFolderAcrossDevices(source, target, replaceConfirmed, folderMove)
+                    End Try
                 ElseIf movePath Then
                     staging = StagedFileTransfer.StagingPathFor(target)
                     If Not StagedFileTransfer.TryRenameOnly(source, staging) Then
@@ -21079,6 +21104,55 @@ Namespace ViewModels
             Return outcome
         End Function
 
+        ''' <summary>Verschiebt einen Ordner auf ein anderes Dateisystem (FolderRelocation.MoveWholeFolder):
+        ''' die ganze Kopie in einen Nachbarordner des Ziels, ein Umbenennen ans Ziel, der Katalog,
+        ''' und erst danach geht die Quelle. Der Katalog kommt VOR der Quelle: endet der Prozess beim
+        ''' Entfernen vieler Dateien, hängen Sterne und Stichwörter schon am neuen Ort.</summary>
+        Private Shared Function MoveFolderAcrossDevices(source As String, target As String, replaceConfirmed As Boolean,
+                                                        folderMove As FolderMoveRun) As TransferOutcome
+            Dim outcome As New TransferOutcome()
+            Dim catalogError As Exception = Nothing
+            Using writable = CatalogFileBatch.SuspendMoving(source)
+                Dim options As New FolderRelocationOptions With {
+                    .DetailProgress = folderMove?.Progress,
+                    .SettleSource = Sub() writable?.Dispose(),
+                    .CompleteCopy = Sub(oldFolder, staging)
+                                        ' Ein Ende des Prozesses fände hier sonst den Ordner am Ziel
+                                        ' und den Katalog noch am alten Pfad.
+                                        GpuShutdownService.ClosingToken.ThrowIfCancellationRequested()
+                                        outcome.LeftoverOldVersions = RunWithTargetSetAside(target, replaceConfirmed,
+                                                                                            Sub() MoveFileOrFolder(staging, target))
+                                        Try
+                                            folderMove?.MoveCatalog?.Invoke()
+                                            outcome.CatalogMoved = folderMove IsNot Nothing
+                                        Catch ex As Exception
+                                            ' Der Ordner hängt schon am Ziel: fertig machen, dann melden.
+                                            catalogError = ex
+                                        End Try
+                                    End Sub}
+                Using stopping = CancellationTokenSource.CreateLinkedTokenSource(If(folderMove?.Cancellation, CancellationToken.None),
+                                                                                GpuShutdownService.ClosingToken)
+                    Dim result = FolderRelocation.MoveWholeFolder(source, StagedFileTransfer.PartPathFor(target), options, stopping.Token)
+                    Select Case result.Outcome
+                        Case FolderRelocationOutcome.Cancelled
+                            Throw New OperationCanceledException()
+                        Case FolderRelocationOutcome.TargetFull
+                            Throw New IOException(String.Format(LocalizationService.T("Am Ziel {0} ist kein Platz mehr frei."),
+                                                                IO.Path.GetDirectoryName(target)))
+                        Case FolderRelocationOutcome.Failed
+                            Throw New IOException(result.Detail)
+                    End Select
+                    If result.SourceRemains Then
+                        outcome.LeftoverOldVersions.Add(source)
+                        ' Ließ sich gar nichts entfernen (schreibgeschützte Karte), ist es eine Kopie.
+                        outcome.MoveBecameCopy = result.RemovedFiles = 0 AndAlso result.MovedFiles > 0
+                    End If
+                End Using
+            End Using
+            If catalogError IsNot Nothing Then Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(catalogError)
+            Return outcome
+        End Function
+
         ''' <summary>Was nach einem gelungenen TransferPath zu melden bleibt: Begleitdateien, die nicht
         ''' mitkamen, und Reste des ersetzten Ziels, die sich nicht entfernen liessen.</summary>
         Private NotInheritable Class TransferOutcome
@@ -21088,6 +21162,8 @@ Namespace ViewModels
             ''' eine Dateisystemgrenze nicht entfernen. Der Katalog behandelt den Vorgang dann wie
             ''' eine Kopie, die Quelle behält ihre Zeilen.</summary>
             Public MoveBecameCopy As Boolean
+            ''' <summary>Ein Ordner kam über eine Dateisystemgrenze, sein Katalog ist schon am Ziel.</summary>
+            Public CatalogMoved As Boolean
         End Class
 
         ''' <summary>Das Gedächtnis eines Laufs aus Einfügen oder Verschieben über mehrere Quellen:
@@ -21129,6 +21205,8 @@ Namespace ViewModels
             ' Ziele beim Verschieben, an denen schon dieselbe Datei als harter Link lag; nach dem
             ' Lauf in einer Meldung gesammelt (ReportAlreadySameFiles).
             Friend ReadOnly AlreadySameFile As New List(Of String)()
+            ''' <summary>Der Nutzer hat den Umzug eines Ordners abgebrochen: der Rest beginnt nicht.</summary>
+            Friend WasCancelled As Boolean
 
             Public Sub New(sources As IEnumerable(Of String))
                 _sourcePaths = sources.ToList()
@@ -21299,8 +21377,8 @@ Namespace ViewModels
                 sidecarPath)
         End Function
 
-        ''' <summary>Verschiebt über Ordner- und Datenträgergrenzen; ein Ordner geht dabei nur
-        ''' innerhalb desselben Datenträgers (Directory.Move).</summary>
+        ''' <summary>Hängt etwas um; ein Ordner geht dabei nur innerhalb desselben Datenträgers
+        ''' (Directory.Move). Über die Grenze siehe MoveFolderAcrossDevices.</summary>
         Private Shared Sub MoveFileOrFolder(source As String, target As String)
             If File.Exists(source) Then
                 File.Move(source, target)

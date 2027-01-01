@@ -73,6 +73,22 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Ob ein Umbenennen daran scheiterte, dass Quelle und Ziel auf verschiedenen
+        ''' Dateisystemen liegen. Nur dann wird ein Ordner kopiert; eine unter Windows offene Datei
+        ''' darin oder fehlende Rechte bleiben ein Fehler.
+        '''
+        ''' Der Fehlercode (EXDEV unter Unix, ERROR_NOT_SAME_DEVICE unter Windows) allein genuegt nicht:
+        ''' beim ersten Aufruf im Prozess meldet .NET 10 unter Linux dafuer manchmal einen falschen
+        ''' (203). Deshalb zaehlen auch verschiedene Geraete der beiden Ordner.</summary>
+        Friend Shared Function IsCrossDeviceError(ex As IOException, source As String, target As String) As Boolean
+            If (ex.HResult And &HFFFF) = If(OperatingSystem.IsWindows(), 17, 18) Then Return True
+            Dim sourceParent = FileSystemIdentity.TryGet(Path.GetDirectoryName(Path.GetFullPath(source)))
+            Dim targetParent = FileSystemIdentity.TryGet(Path.GetDirectoryName(Path.GetFullPath(target)))
+            Return sourceParent.HasValue AndAlso targetParent.HasValue AndAlso
+                   sourceParent.Value.Wide = targetParent.Value.Wide AndAlso
+                   sourceParent.Value.Device <> targetParent.Value.Device
+        End Function
+
         ''' <summary>Verschiebt oder kopiert eine Begleitdatei wie File.Move und File.Copy ohne
         ''' Ueberschreiben, aber unter dem Endnamen erscheint sie erst vollstaendig: auf demselben
         ''' Dateisystem ueber zwei Umbenennungen (die zweite ersetzt nie), sonst ueber eine Teildatei,

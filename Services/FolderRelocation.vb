@@ -27,6 +27,10 @@ Namespace Services
         Public Property Copied As Boolean
         ''' <summary>Die Meldung des Dateisystems oder die Datei, an der es scheiterte.</summary>
         Public Property Detail As String = ""
+        ''' <summary>Nur <see cref="FolderRelocation.MoveWholeFolder"/>: wie viele Dateien am alten Ort
+        ''' entfernt sind, und ob dort noch etwas liegt.</summary>
+        Public Property RemovedFiles As Integer
+        Public Property SourceRemains As Boolean
     End Class
 
     ''' <summary>Ein Zwischenstand eines Umzugs fuer die Anzeige: wie viele Dateien und Bytes
@@ -63,6 +67,10 @@ Namespace Services
         ''' <summary>Laeuft nach dem Kopieren, vor dem Leeren des alten Orts, mit (alter Ort, neuer
         ''' Ort). Eine Ausnahme darin baut alles zurueck.</summary>
         Public Property CompleteCopy As Action(Of String, String)
+
+        ''' <summary>Nur <see cref="FolderRelocation.MoveWholeFolder"/>: laeuft nach dem ersten Durchgang
+        ''' und haelt Schreiber an der Quelle an, bevor der zweite nachzieht.</summary>
+        Public Property SettleSource As Action
 
         ''' <summary>Freier Platz an einem Ort; Nothing misst ueber DriveInfo. Fuer den Pruefstand.</summary>
         Public Property FreeSpaceProbe As Func(Of String, Long)
@@ -581,6 +589,184 @@ Namespace Services
             progress?.Report(1.0)
             Return result
         End Function
+
+        ''' <summary>Zieht einen ganzen Ordner auf ein anderes Dateisystem um, fuer das Verschieben in
+        ''' der Galerie. <paramref name="target"/> darf es noch nicht geben: hier wird nie mit einem
+        ''' vorhandenen Ordner zusammengefuehrt und nichts als "schon da" uebergangen (anders als
+        ''' <see cref="MoveContents"/>, das einen abgebrochenen Umzug fortsetzt).
+        '''
+        ''' Mit kommen auch leere Ordner, versteckte Dateien, Verweise als Verweise und die
+        ''' Aenderungszeiten von Dateien und Ordnern. Jede Kopie steht in voller Laenge auf der
+        ''' Platte, bevor die naechste beginnt. Waehrend der Kopie darf an der Quelle weiter
+        ''' geschrieben werden: ein zweiter Durchgang nach
+        ''' <see cref="FolderRelocationOptions.SettleSource"/> zieht nach, was sich geaendert hat.
+        '''
+        ''' <see cref="FolderRelocationOptions.CompleteCopy"/> haengt die fertige Kopie an ihren Platz.
+        ''' Davor nimmt jeder Abbruch und jeder Fehler das ganze Ziel zurueck, und die Quelle ist
+        ''' unberuehrt; danach geht die Quelle, und nur, was sich seit der Kopie nicht geaendert hat.</summary>
+        Public Shared Function MoveWholeFolder(source As String, target As String, options As FolderRelocationOptions,
+                                               cancellationToken As CancellationToken) As FolderRelocationResult
+            Dim result As New FolderRelocationResult With {.Copied = True}
+            source = TrimDir(source)
+            target = TrimDir(target)
+            If AnythingAt(target) OrElse PathIdentity.IsAncestorOrSelf(source, target) Then
+                result.Detail = target
+                Return result
+            End If
+
+            Dim folderLink = LinkAt(source)
+            Dim copied As New Dictionary(Of String, (Length As Long, WriteTimeUtc As DateTime))(StringComparer.Ordinal)
+            Dim targetFor = Function(path As String) IO.Path.Combine(target, IO.Path.GetRelativePath(source, path))
+            Try
+                If folderLink IsNot Nothing Then
+                    result.MovedFiles = 1
+                    ' Der Ordner selbst ist ein Verweis: nur er zieht um, nicht, was dahinter liegt.
+                    CreateLink(target, folderLink, isDirectory:=True)
+                Else
+                    Dim found = EnumerateTree(source)
+                    Dim totalBytes = found.Where(Function(i) LinkTargetOf(i) Is Nothing).Sum(Function(i) DirectCast(i, FileInfo).Length)
+                    Dim free = FreeBytesAt(options, IO.Path.GetDirectoryName(target))
+                    If free >= 0 AndAlso free < totalBytes + options.FreeSpaceReserveBytes Then
+                        result.Outcome = FolderRelocationOutcome.TargetFull
+                        Return result
+                    End If
+                    Directory.CreateDirectory(target)
+                    Dim doneBytes = 0L
+                    Dim report = Sub() options.DetailProgress?.Report(New FolderMoveProgress With {
+                                     .FilesDone = Math.Min(copied.Count, found.Count), .FilesTotal = found.Count,
+                                     .BytesDone = Math.Min(doneBytes, totalBytes), .BytesTotal = totalBytes,
+                                     .Source = source, .Target = target})
+                    For round = 1 To 2
+                        If round = 2 Then
+                            options.SettleSource?.Invoke()
+                            found = EnumerateTree(source)
+                        End If
+                        For Each folder In EnumerateRealDirectories(source)
+                            Directory.CreateDirectory(targetFor(folder))
+                        Next
+                        For Each info In found
+                            If cancellationToken.IsCancellationRequested Then Exit For
+                            report()
+                            If CopyForWholeFolder(info, targetFor(info.FullName), copied) Then doneBytes += copied(info.FullName).Length
+                        Next
+                        If cancellationToken.IsCancellationRequested Then
+                            RemoveWholeCopy(target)
+                            result.Outcome = FolderRelocationOutcome.Cancelled
+                            Return result
+                        End If
+                    Next
+                    ' Was waehrend der Kopie an der Quelle geloescht wurde, taucht am Ziel nicht wieder auf.
+                    For Each gone In copied.Keys.Except(found.Select(Function(i) i.FullName), StringComparer.Ordinal).ToList()
+                        File.Delete(targetFor(gone))
+                        copied.Remove(gone)
+                    Next
+                    result.MovedFiles = copied.Count
+                    ' Zuletzt, weil jede Datei darin die Zeit ihres Ordners aendert; tiefste zuerst.
+                    For Each folder In EnumerateRealDirectories(source).OrderByDescending(Function(p) p.Length).Append(source).ToList()
+                        CarryFolderAttributes(folder, If(folder = source, target, targetFor(folder)))
+                    Next
+                End If
+                options.CompleteCopy?.Invoke(source, target)
+            Catch ex As Exception
+                RemoveWholeCopy(target)
+                result.Outcome = If(TypeOf ex Is IOException AndAlso IsDiskFull(options, DirectCast(ex, IOException), target, 0),
+                                    FolderRelocationOutcome.TargetFull, FolderRelocationOutcome.Failed)
+                result.Detail = ex.Message
+                DiagnosticLogService.LogException("FolderRelocation.MoveWholeFolder", ex)
+                Return result
+            End Try
+
+            If folderLink IsNot Nothing Then
+                Try
+                    DeleteLink(source)
+                    result.RemovedFiles = 1
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("FolderRelocation.RemoveSource", ex)
+                End Try
+            Else
+                For Each pair In copied
+                    Try
+                        ' Inzwischen geaendert: dann steht hier die neuere Fassung, und sie bleibt.
+                        If Not StateOf(New FileInfo(pair.Key)).Equals(pair.Value) Then Continue For
+                        If LinkAt(pair.Key) IsNot Nothing Then DeleteLink(pair.Key) Else File.Delete(pair.Key)
+                        result.RemovedFiles += 1
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("FolderRelocation.RemoveSource", ex)
+                    End Try
+                Next
+                RemoveEmptyDirectories(source)
+            End If
+            result.SourceRemains = AnythingAt(source)
+            result.Outcome = FolderRelocationOutcome.Moved
+            Return result
+        End Function
+
+        ''' <summary>Kopiert eine Datei oder einen Verweis und merkt den Stand der Quelle davor. False,
+        ''' wenn er schon so am Ziel liegt oder die Datei inzwischen fort ist. Liegt am Ziel etwas, das
+        ''' nicht von hier stammt, fliegt eine Ausnahme: zwei Namen, die sich nur in Gross und Klein
+        ''' unterscheiden, sind auf manchem Laufwerk derselbe.</summary>
+        Private Shared Function CopyForWholeFolder(info As FileSystemInfo, target As String,
+                                                   copied As Dictionary(Of String, (Length As Long, WriteTimeUtc As DateTime))) As Boolean
+            Dim state = StateOf(info)
+            Dim known As (Length As Long, WriteTimeUtc As DateTime) = Nothing
+            Dim again = copied.TryGetValue(info.FullName, known)
+            If again AndAlso known.Equals(state) Then Return False
+            Dim linkTarget = LinkTargetOf(info)
+            If linkTarget IsNot Nothing Then
+                If again Then DeleteLink(target)
+                CreateLink(target, linkTarget, TypeOf info Is DirectoryInfo)
+            Else
+                If again Then File.Delete(target)
+                Try
+                    File.Copy(info.FullName, target, overwrite:=False)
+                    StagedFileTransfer.EnsureCopyOnDisk(info.FullName, target)
+                Catch ex As IOException When Not File.Exists(info.FullName)
+                    copied.Remove(info.FullName)
+                    Return False
+                Catch ex As IOException When Not again AndAlso Not StateOf(New FileInfo(info.FullName)).Equals(state)
+                    ' Waehrend der Kopie geschrieben: der gemerkte Stand ist der alte, und der zweite
+                    ' Durchgang holt den neuen.
+                End Try
+            End If
+            copied(info.FullName) = state
+            Return True
+        End Function
+
+        ''' <summary>Groesse und Aenderungszeit einer Datei, eines Verweises seine eigene Zeit.</summary>
+        Private Shared Function StateOf(info As FileSystemInfo) As (Length As Long, WriteTimeUtc As DateTime)
+            info.Refresh()
+            Dim fileInfo = TryCast(info, FileInfo)
+            If fileInfo Is Nothing OrElse Not fileInfo.Exists OrElse LinkTargetOf(info) IsNot Nothing Then Return (0L, info.LastWriteTimeUtc)
+            Return (fileInfo.Length, info.LastWriteTimeUtc)
+        End Function
+
+        ''' <summary>Rechte und Aenderungszeit eines Ordners. Manches Laufwerk nimmt sie nicht an; die
+        ''' Kopie ist trotzdem vollstaendig. Die Rechte des Besitzers bleiben, sonst liesse sich die
+        ''' Kopie eines schreibgeschuetzten Ordners nicht mehr umhaengen oder zuruecknehmen.</summary>
+        Private Shared Sub CarryFolderAttributes(source As String, target As String)
+            Try
+                If Not OperatingSystem.IsWindows() Then
+                    File.SetUnixFileMode(target, File.GetUnixFileMode(source) Or UnixFileMode.UserRead Or
+                                                 UnixFileMode.UserWrite Or UnixFileMode.UserExecute)
+                End If
+                Directory.SetLastWriteTimeUtc(target, Directory.GetLastWriteTimeUtc(source))
+            Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                DiagnosticLogService.LogException("FolderRelocation.FolderAttributes", ex)
+            End Try
+        End Sub
+
+        ''' <summary>Nimmt eine unfertige Kopie ganz weg; sie ist allein von hier.</summary>
+        Private Shared Sub RemoveWholeCopy(target As String)
+            Try
+                If LinkAt(target) IsNot Nothing Then
+                    DeleteLink(target)
+                ElseIf Directory.Exists(target) Then
+                    Directory.Delete(target, recursive:=True)
+                End If
+            Catch ex As Exception
+                DiagnosticLogService.LogException("FolderRelocation.RemoveWholeCopy", ex)
+            End Try
+        End Sub
 
         ''' <summary>Die Endung einer Datei, die gerade kopiert wird.</summary>
         Friend Const PartSuffix As String = ".ferrumpix-part"
