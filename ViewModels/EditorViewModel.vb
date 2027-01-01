@@ -18694,6 +18694,12 @@ Namespace ViewModels
                     If targetKelvin >= 0.0 Then
                         _whiteBalanceKelvin = targetKelvin
                         _whiteBalanceKelvinTint = 0.0
+                        If targetKelvin = 0.0 Then
+                            ' Ohne Kelvin-Zahl wirkte ein relativer Versatz aus einem alten Rezept wieder.
+                            _temperature = 0.0
+                            _tint = 0.0
+                            Me.RaisePropertyChanged(NameOf(Temperature))
+                        End If
                         Me.RaisePropertyChanged(NameOf(KelvinTemperature))
                         Me.RaisePropertyChanged(NameOf(Tint))
                         RaiseResetButtonStateChanged()
@@ -18702,8 +18708,10 @@ Namespace ViewModels
                     End If
                 End If
 
-                Dim targetTemperature = _temperature
-                Dim targetTint = _tint
+                ' "Wie Aufnahme" ist hier der Versatz 0, "Benutzerdefiniert" laesst die Werte stehen.
+                Dim asShot = String.Equals(value, "Wie Aufnahme", StringComparison.Ordinal)
+                Dim targetTemperature = If(asShot, 0.0, _temperature)
+                Dim targetTint = If(asShot, 0.0, _tint)
                 For Each preset In WhiteBalanceShiftPresets
                     If Not String.Equals(preset.Name, value, StringComparison.Ordinal) Then Continue For
                     targetTemperature = preset.Temperature
