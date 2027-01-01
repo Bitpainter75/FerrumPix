@@ -1173,8 +1173,10 @@ Namespace Services
         ''' StrokeEdgeVersion (MaskedAdjustmentLayer): die Kante, nach der die Kontur einer Auswahl
         ''' rechnet. Eine aeltere Fassung zeichnete sie mit der alten Rechnung.
         ''' ResizeRotateBox (Groessenschritt der Geometrie): der Kasten dreht sich mit dem Bild. Steht
-        ''' nur in der Datei, wenn es an ist; eine aeltere Fassung rechnete ohne es eine andere Groesse.</summary>
-        Friend Shared ReadOnly NestedRecipeFieldsSinceFloor As String() = {"RefinementVersion", "StrokeEdgeVersion", "ResizeRotateBox"}
+        ''' nur in der Datei, wenn es an ist; eine aeltere Fassung rechnete ohne es eine andere Groesse.
+        ''' CalculationVersion (RetouchSpot): die Rechnung von Stempel und Verwischen am Bildrand und auf
+        ''' halb durchsichtigen Stellen. Eine aeltere Fassung rechnete den Punkt wie bisher.</summary>
+        Friend Shared ReadOnly NestedRecipeFieldsSinceFloor As String() = {"RefinementVersion", "StrokeEdgeVersion", "ResizeRotateBox", "CalculationVersion"}
 
         Private Shared Function NestedOnlyFieldSinceFloor(key As String, value As System.Text.Json.Nodes.JsonNode) As Boolean
             If Not NestedRecipeFieldsSinceFloor.Contains(key, StringComparer.OrdinalIgnoreCase) Then Return False

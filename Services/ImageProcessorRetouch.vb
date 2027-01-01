@@ -183,14 +183,22 @@ Namespace Services
             Dim strength = Clamp(spot.StrengthPercent, 0, 100) / 100.0F
             Dim alphaFactor = flow * opacity * strength
 
+            Dim currentCalculation = spot.CalculationVersion >= RetouchSpot.CurrentCalculation
+
             If spot.HasCloneSource Then
-                ' Die Quelle ebenso, sonst verschoebe sich der Versatz zwischen Quelle und Ziel.
-                Dim sx = Clamp(spot.SourceXPixels * scaleX, -radius, source.Width + radius)
-                Dim sy = Clamp(spot.SourceYPixels * scaleY, -radius, source.Height + radius)
+                ' Die Quelle ebenso, sonst verschoebe sich der Versatz zwischen Quelle und Ziel. Ab
+                ' Fassung 1 bleibt sie, wo sie ist: weiter draussen gibt sie ohnehin nichts her.
+                Dim sx = spot.SourceXPixels * scaleX
+                Dim sy = spot.SourceYPixels * scaleY
+                If Not currentCalculation Then
+                    sx = Clamp(sx, -radius, source.Width + radius)
+                    sy = Clamp(sy, -radius, source.Height + radius)
+                End If
                 ' Der Stempel soll denselben bereits bearbeiteten Stand sehen wie Reparatur und
                 ' Verwischen. Sonst kopiert er nach nachfolgenden Retuschen wieder Textur aus einem
                 ' älteren, retuschefreien Zwischenstand zurück.
-                DrawCloneStamp(canvas, result, cx, cy, sx, sy, radius, alphaFactor, spot.HardnessPercent)
+                DrawCloneStamp(canvas, result, cx, cy, sx, sy, radius, alphaFactor, spot.HardnessPercent,
+                               If(currentCalculation, SKShaderTileMode.Decal, SKShaderTileMode.Clamp))
             Else
                 ' Verwischen soll auf dem bereits retuschierten Ergebnis aufbauen, damit nach einer
                 ' Reparatur nicht wieder Textur aus dem Ursprungsbild "hineingewischt" wird.
@@ -208,9 +216,11 @@ Namespace Services
 
         ''' Kopiert eine weich auslaufende Scheibe von (sx, sy) nach (cx, cy). Der Bitmap-Shader wird
         ''' um den Versatz verschoben, ein Radial-Verlauf liefert per DstIn die Kantenmaske.
+        ''' <paramref name="outside"/> sagt, was neben dem Bild gilt: Decal laesst das Ziel dort stehen,
+        ''' Clamp zieht die Randfarbe weiter (Fassung 0).
         Private Shared Sub DrawCloneStamp(canvas As SKCanvas, source As SKBitmap,
                                           cx As Single, cy As Single, sx As Single, sy As Single, radius As Single, flow As Single,
-                                          hardnessPercent As Single)
+                                          hardnessPercent As Single, outside As SKShaderTileMode)
             ' NUR DEN QUELLKREIS KOPIEREN. Aus einer veraenderbaren Bitmap legt Skia fuer den Shader
             ' eine Kopie an - aus der ganzen Bitmap waren das bei 50 MP je Punkt 200 MB, und ein Zug
             ' mit 208 Punkten brauchte 7 s zum Einrechnen (Befund, Profil: 85 % in CreateBitmap).
@@ -221,6 +231,10 @@ Namespace Services
             ' bleibt damit eine Momentaufnahme wie zuvor: ueberlappt die Quelle das Ziel, sieht der
             ' Punkt den Stand von vor seinem Zeichnen. Bitgleich zum Weg ueber die ganze Bitmap,
             ' Pruefung "Stempel: Vorlage aus dem Quellausschnitt zeichnet wie aus der ganzen Bitmap".
+            '
+            ' Der Rand haelt zugleich die Kanten des Ausschnitts vom Kreis fern, wo er nicht am Bildrand
+            ' endet: Decal schneidet deshalb nur an echten Bildkanten. Abgetastet wird der naechste
+            ' Bildpunkt, ein Punkt hat also entweder eine Quelle oder keine, ohne halb gedeckten Saum.
             Const sourcePad As Integer = 4
             Dim sourceWidth = source.Width, sourceHeight = source.Height
             Dim subsetLeft = Math.Max(0, CInt(Math.Floor(sx - radius)) - sourcePad)
@@ -228,17 +242,21 @@ Namespace Services
             Dim subsetRight = Math.Min(sourceWidth, CInt(Math.Ceiling(sx + radius)) + sourcePad)
             Dim subsetBottom = Math.Min(sourceHeight, CInt(Math.Ceiling(sy + radius)) + sourcePad)
             If subsetRight <= subsetLeft OrElse subsetBottom <= subsetTop Then Return
+            ' Liegt der Kreis samt Glaettung ganz im Bild, liest er nie daneben. Clamp ist dort etwas
+            ' schneller und gibt dasselbe.
+            If sx - radius >= 1 AndAlso sy - radius >= 1 AndAlso
+               sx + radius <= sourceWidth - 1 AndAlso sy + radius <= sourceHeight - 1 Then outside = SKShaderTileMode.Clamp
             Using subset = New SKBitmap()
                 If Not source.ExtractSubset(subset, New SKRectI(subsetLeft, subsetTop, subsetRight, subsetBottom)) Then Return
-                DrawCloneStampFrom(canvas, subset, subsetLeft, subsetTop, cx, cy, sx, sy, radius, flow, hardnessPercent)
+                DrawCloneStampFrom(canvas, subset, subsetLeft, subsetTop, cx, cy, sx, sy, radius, flow, hardnessPercent, outside)
             End Using
         End Sub
 
         Private Shared Sub DrawCloneStampFrom(canvas As SKCanvas, source As SKBitmap, sourceLeft As Integer, sourceTop As Integer,
                                               cx As Single, cy As Single, sx As Single, sy As Single, radius As Single, flow As Single,
-                                              hardnessPercent As Single)
+                                              hardnessPercent As Single, outside As SKShaderTileMode)
             Dim offset = SKMatrix.CreateTranslation(cx - sx + sourceLeft, cy - sy + sourceTop)
-            Using bitmapShader = SKShader.CreateBitmap(source, SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, offset)
+            Using bitmapShader = SKShader.CreateBitmap(source, outside, outside, offset)
                 Using mask = SKShader.CreateRadialGradient(New SKPoint(cx, cy), radius,
                                                            {SKColors.White.WithAlpha(CByte(255 * flow)), SKColors.White.WithAlpha(CByte(255 * flow)), SKColors.Transparent},
                                                            RetouchFeatherStops(hardnessPercent), SKShaderTileMode.Clamp)

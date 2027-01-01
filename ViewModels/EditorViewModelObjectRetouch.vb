@@ -90,7 +90,8 @@ Namespace ViewModels
                 .OpacityPercent = CSng(_brushOpacity),
                 .FlowPercent = CSng(_brushFlow),
                 .Mode = If(isHeal, "Heal", "Blur"),
-                .StrokeId = If(isHeal, _activeRetouchStrokeId, 0)
+                .StrokeId = If(isHeal, _activeRetouchStrokeId, 0),
+                .CalculationVersion = If(isHeal, 0, RetouchSpot.CurrentCalculation)
             }
 
             Dim sourceDisplayX As Double = -1
@@ -104,15 +105,12 @@ Namespace ViewModels
                 Dim candidateX = displayX - _objectCloneOffsetXDisplay
                 Dim candidateY = displayY - _objectCloneOffsetYDisplay
                 Dim source = placement.DisplayToImage(candidateX, candidateY)
-                ' Wandert die Quelle aus dem Ebenenbild, bleibt der Punkt ohne sie und fällt auf den
-                ' Ringmittelwert zurück - dieselbe Regel wie im Foto.
-                If source.X >= 0 AndAlso source.Y >= 0 AndAlso
-                   source.X <= placement.ImageWidth AndAlso source.Y <= placement.ImageHeight Then
-                    spot.SourceXPixels = source.X
-                    spot.SourceYPixels = source.Y
-                    sourceDisplayX = candidateX
-                    sourceDisplayY = candidateY
-                End If
+                ' Die Quelle darf neben dem Ebenenbild liegen - dieselbe Regel wie im Foto.
+                spot.Mode = RetouchSpot.CloneMode
+                spot.SourceXPixels = source.X
+                spot.SourceYPixels = source.Y
+                sourceDisplayX = candidateX
+                sourceDisplayY = candidateY
             End If
 
             ' Erst der erste Punkt, der die Ebene wirklich trifft, schreibt in die Historie - ein Zug
@@ -122,7 +120,7 @@ Namespace ViewModels
             End If
             _objectRetouchSpots.Add(spot)
             ' Der Zwilling im Anzeigeraster trägt ALLES mit, was das Ergebnis ausmacht - Stärke,
-            ' Deckkraft, Fluss und die Klonquelle. Ohne die Quelle wäre der Stempel in der Ansicht
+            ' Deckkraft, Fluss, die Fassung der Rechnung und die Klonquelle. Ohne die Quelle wäre der Stempel in der Ansicht
             ' ein Verwischen, und die Live-Ansicht zeigte etwas anderes als das Ergebnis.
             _objectRetouchDisplaySpots.Add(New RetouchSpot With {
                 .XPixels = CSng(displayX),
@@ -134,6 +132,7 @@ Namespace ViewModels
                 .FlowPercent = spot.FlowPercent,
                 .Mode = spot.Mode,
                 .StrokeId = spot.StrokeId,
+                .CalculationVersion = spot.CalculationVersion,
                 .SourceXPixels = CSng(sourceDisplayX),
                 .SourceYPixels = CSng(sourceDisplayY)
             })

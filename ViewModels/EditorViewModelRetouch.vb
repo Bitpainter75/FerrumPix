@@ -171,7 +171,8 @@ Namespace ViewModels
                 .OpacityPercent = CSng(_brushOpacity),
                 .FlowPercent = CSng(_brushFlow),
                 .Mode = If(_isRepairMode AndAlso Not _isCloneMode, "Heal", "Blur"),
-                .StrokeId = If(_isRepairMode AndAlso Not _isCloneMode, _activeRetouchStrokeId, 0)
+                .StrokeId = If(_isRepairMode AndAlso Not _isCloneMode, _activeRetouchStrokeId, 0),
+                .CalculationVersion = If(_isRepairMode AndAlso Not _isCloneMode, 0, RetouchSpot.CurrentCalculation)
             }
 
             If IsCloneMode AndAlso HasCloneSource Then
@@ -188,14 +189,11 @@ Namespace ViewModels
                     _hasCloneOffset = True
                 End If
 
-                Dim sourceX = targetX - _cloneOffsetXPixels
-                Dim sourceY = targetY - _cloneOffsetYPixels
-                ' Wandert die Quelle beim Ziehen aus dem Bild, bleibt der Punkt ohne Quelle und fällt
-                ' auf den Ringmittelwert zurück, statt an der Bildkante Pixel zu wiederholen.
-                If sourceX >= 0 AndAlso sourceY >= 0 AndAlso sourceX <= baseWidth AndAlso sourceY <= baseHeight Then
-                    spot.SourceXPixels = CSng(sourceX)
-                    spot.SourceYPixels = CSng(sourceY)
-                End If
+                ' Auch neben dem Bild: gestempelt wird der Teil des Kreises, dessen Quelle im Bild
+                ' liegt, der Rest des Ziels bleibt stehen (DrawCloneStamp).
+                spot.Mode = RetouchSpot.CloneMode
+                spot.SourceXPixels = CSng(targetX - _cloneOffsetXPixels)
+                spot.SourceYPixels = CSng(targetY - _cloneOffsetYPixels)
             End If
 
             _retouchSpots.Add(spot)

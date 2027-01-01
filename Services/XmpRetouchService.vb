@@ -24,7 +24,7 @@ Namespace Services
     ''' anwendet (LibRaws flip), nicht mit einer zweiten Quelle dafuer.</para>
     '''
     ''' <para>DIE ARTEN. "clone" wird ein Stempel mit seiner Quelle, wie ihn der Editor anlegt
-    ''' (Art "Blur" samt Quellpunkt). "heal" wird unsere Reparatur OHNE Quelle: sie fuellt die
+    ''' (Art "Clone" samt Quellpunkt). "heal" wird unsere Reparatur OHNE Quelle: sie fuellt die
     ''' Stelle aus ihrer Umgebung selbst, eine fremde Quelle kennt sie nicht. Ein Pinselbereich
     ''' wird je Tupfer eine Stelle mit gemeinsamer Strichnummer; die Reparatur fuellt ihn dann als
     ''' EINE Flaeche. Andere Arten (generatives Entfernen) und Formen ohne Gegenstueck fallen weg
@@ -286,10 +286,12 @@ Namespace Services
                         .StrokeId = strokeId
                     }
                     If area.IsClone Then
-                        ' Wie der Stempel des Editors: Art "Blur" mit Quellpunkt.
-                        spot.Mode = "Blur"
-                        spot.SourceXPixels = Math.Max(0.0F, at.X + dx)
-                        spot.SourceYPixels = Math.Max(0.0F, at.Y + dy)
+                        ' Wie ein neuer Stempelpunkt des Editors. Die Quelle darf neben dem Bild liegen,
+                        ' der Versatz bleibt damit fuer jeden Tupfer des Bereichs derselbe.
+                        spot.Mode = RetouchSpot.CloneMode
+                        spot.CalculationVersion = RetouchSpot.CurrentCalculation
+                        spot.SourceXPixels = at.X + dx
+                        spot.SourceYPixels = at.Y + dy
                     Else
                         spot.Mode = "Heal"
                     End If

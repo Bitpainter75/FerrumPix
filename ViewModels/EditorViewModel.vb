@@ -10993,8 +10993,8 @@ Namespace ViewModels
 
         ''' Liefert die Bildstelle in Prozent, aus der ein Retusche-Punkt an (xPercent, yPercent)
         ''' kopieren würde - solange noch kein Versatz feststeht, ist das der gesetzte Quellpunkt
-        ''' selbst. IsValid ist False, wenn keine Quelle gesetzt ist oder die Abtaststelle aus dem
-        ''' Bild gewandert ist; dann greift der Ringmittelwert.
+        ''' selbst. IsValid ist False, wenn keine Quelle gesetzt ist oder die Mitte der Abtaststelle
+        ''' aus dem Bild gewandert ist; gestempelt wird dann nur noch, was ihr Kreis im Bild findet.
         Public Function GetCloneSamplePercent(xPercent As Double, yPercent As Double) As (X As Double, Y As Double, IsValid As Boolean)
             If Not IsCloneMode OrElse Not HasCloneSource Then Return (0, 0, False)
             ' Auf einer EBENE steht der Versatz in Anzeigepunkten, nicht in Arbeitsbild-Pixeln.
@@ -35540,9 +35540,14 @@ Namespace ViewModels
             result.XPixels = CSng(p.X)
             result.YPixels = CSng(p.Y)
             If spot.HasCloneSource Then
-                Dim s = TransformWorkingPixelToDisplayPixel(spot.SourceXPixels, spot.SourceYPixels, baseWidth, baseHeight, displaySize.Width, displaySize.Height)
-                result.SourceXPixels = CSng(s.X)
-                result.SourceYPixels = CSng(s.Y)
+                ' Ohne Beschnitt auf das sichtbare Bild: die Quelle darf neben ihm liegen, und der Teil
+                ' ihres Kreises im Bild stempelt trotzdem. Mit Beschnitt fiele der Punkt nach einer
+                ' Drehung aus der Live-Ansicht.
+                Dim s As SKPoint
+                If Not ImageProcessor.TrySourcePointToGeometryOutputUnclipped(spot.SourceXPixels, spot.SourceYPixels, baseWidth, baseHeight,
+                                                                              BuildAppliedGeometryAdjustments(), s) Then s = New SKPoint(-100000, -100000)
+                result.SourceXPixels = s.X
+                result.SourceYPixels = s.Y
             End If
             Return result
         End Function

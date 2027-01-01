@@ -19,6 +19,10 @@
   example with an APS-C lens, the corners came out too bright and lines could bend. The lens profile now matches the
   recorded part. Edits you already have stay as they are.
 
+- **The clone stamp works up to the edge of the picture.** When the source moved out of the picture while you were
+  painting, the photo turned blurry at the target, and close to the edge the stamp left streaks. Now only the part that
+  has a source is stamped, and the rest of the picture stays as it is.
+
 - **The computer stays awake during longer work.** While the import copies your pictures, and while HDR, focus stacking and
   panorama calculate or save, the computer no longer goes to sleep by itself. The screen may still turn off.
 

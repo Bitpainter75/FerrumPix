@@ -121,18 +121,36 @@ Namespace Services
         ' Haerte der Kante: bis hierhin (Prozent des Radius) voll deckend, danach auslaufend. 55
         ' ist die fruehere feste Kante (ImageProcessor.DefaultRetouchHardnessPercent).
         Public Property HardnessPercent As Single = 55
+        ''' <summary>"Blur", "Heal" oder <see cref="CloneMode"/>. Stempelpunkte der Fassung 0 stehen als
+        ''' "Blur" mit Quellpunkt in der Datei.</summary>
         Public Property Mode As String = "Blur"
         Public Property StrokeId As Integer = 0
 
-        ''' Klonquelle in Bildpixeln: von hier wird die Textur kopiert. Ein negativer Wert bedeutet
-        ''' "kein Quellpunkt gesetzt" - dann greift der Ringmittelwert-Rückfall in ApplyRetouch, der
-        ''' die Umgebung des Ziels mittelt.
+        ''' <summary>Art eines Stempelpunkts ab Fassung 1. Sie sagt selbst, dass der Punkt eine Quelle hat:
+        ''' die Quelle darf dann auch neben dem Bild liegen, also negativ sein.</summary>
+        Public Const CloneMode As String = "Clone"
+
+        ''' <summary>Die Fassung, mit der ein neuer Stempel- oder Verwischpunkt rechnet
+        ''' (<see cref="CalculationVersion"/>).</summary>
+        Public Const CurrentCalculation As Integer = 1
+
+        ''' <summary>Fassung der Rechnung von Stempel und Verwischen. 0: der Stempel zieht am Bildrand die
+        ''' Randfarbe weiter, das Verwischen legt sein Ergebnis ueber das Bild, womit halb durchsichtige
+        ''' Stellen dichter werden. 1: wo die Quelle des Stempels neben dem Bild liegt, bleibt das Ziel
+        ''' stehen, und das Verwischen mischt samt Deckung. Gesetzt wird sie, wenn der Punkt entsteht; ein
+        ''' gespeicherter behaelt seine. Der Reparaturpinsel kennt keinen Unterschied und traegt 0.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property CalculationVersion As Integer = 0
+
+        ''' Klonquelle in Bildpixeln: von hier wird die Textur kopiert. In Fassung 0 heisst ein negativer
+        ''' Wert "kein Quellpunkt gesetzt", der Punkt verwischt dann.
         Public Property SourceXPixels As Single = -1
         Public Property SourceYPixels As Single = -1
 
         Public ReadOnly Property HasCloneSource As Boolean
             Get
-                Return SourceXPixels >= 0 AndAlso SourceYPixels >= 0
+                Return (CalculationVersion >= CurrentCalculation AndAlso String.Equals(Mode, CloneMode, StringComparison.OrdinalIgnoreCase)) OrElse
+                       (SourceXPixels >= 0 AndAlso SourceYPixels >= 0)
             End Get
         End Property
 
@@ -143,6 +161,7 @@ Namespace Services
                 .FlowPercent = FlowPercent, .HardnessPercent = HardnessPercent,
                 .Mode = If(String.IsNullOrWhiteSpace(Mode), "Blur", Mode),
                 .StrokeId = StrokeId,
+                .CalculationVersion = CalculationVersion,
                 .SourceXPixels = SourceXPixels, .SourceYPixels = SourceYPixels,
                 .UnknownFields = RecipeUnknownFields.CopyOf(UnknownFields)
             }
