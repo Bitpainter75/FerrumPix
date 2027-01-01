@@ -537,6 +537,10 @@ Namespace ViewModels
                         Dim whole = New SKRectI(0, 0, copy.Width, copy.Height)
                         Using before = ImageProcessor.CopyRegion(decoded, whole)
                             If before Is Nothing Then Return False
+                            ' Nur das Verwischen kann Deckung wegnehmen; gesperrt bleibt auch die.
+                            Dim blurs = spots.Any(Function(s) s.CalculationVersion >= RetouchSpot.CurrentCalculation AndAlso
+                                                              Not s.HasCloneSource)
+                            If blurs AndAlso Not ImageProcessor.RestoreLoweredCoverage(copy, before) Then Return False
                             If Not ApplyTransparencyLock(copy, before, decoded, whole) Then Return False
                         End Using
                     End If

@@ -205,7 +205,7 @@ Namespace Services
                 ' BEFUND: KEINE Umgebungsfarb-Scheibe mehr darueber - beim Ziehen ueberlappen
                 ' dutzende Spots, und die 28-%-Scheiben konvergierten gegen eine flache Fremdfarbe
                 ' (brauner Schmier). Die Scheibe war Fleckentferner-Logik, kein Verwischen.
-                DrawBlurSpot(result, canvas, cx, cy, radius, alphaFactor, spot.HardnessPercent)
+                DrawBlurSpot(result, canvas, cx, cy, radius, alphaFactor, spot.HardnessPercent, currentCalculation)
             End If
         End Sub
 
@@ -283,7 +283,7 @@ Namespace Services
 
         Private Shared Sub DrawBlurSpot(result As SKBitmap, canvas As SKCanvas,
                                         cx As Single, cy As Single, radius As Single, flow As Single,
-                                        hardnessPercent As Single)
+                                        hardnessPercent As Single, mixCoverage As Boolean)
             If result Is Nothing OrElse canvas Is Nothing Then Return
             flow = Clamp(flow, 0.0F, 1.0F)
             If radius <= 0.5F OrElse flow <= 0.001F Then Return
@@ -299,12 +299,19 @@ Namespace Services
             Dim width = right - left
             Dim height = bottom - top
             If width <= 0 OrElse height <= 0 Then Return
+            Dim blurRadius = Math.Max(1, CInt(Math.Round(sigma * 1.35F)))
+
+            ' Wo alles deckt, sind Auflegen und Mischen dasselbe. Der Weg unten bleibt dort, damit ein
+            ' deckendes Foto bitgleich bleibt.
+            If mixCoverage AndAlso Not IsRegionOpaque(result, left, top, width, height) Then
+                MixBlurSpot(result, canvas, left, top, width, height, blurRadius, cx, cy, radius, flow, hardnessPercent)
+                Return
+            End If
 
             ' Die Region direkt aus dem Arbeitsbild lesen. Eine zusaetzliche Patch-Bitmap samt
             ' SKCanvas-Kopie pro Spot verdoppelte zuvor den nativen Speicherverkehr, obwohl der
             ' Box-Blur die Pixel danach ohnehin in verwaltete Puffer uebernahm.
-            Using blurred = FastBoxBlurRegion(result, left, top, width, height,
-                                              Math.Max(1, CInt(Math.Round(sigma * 1.35F))))
+            Using blurred = FastBoxBlurRegion(result, left, top, width, height, blurRadius)
                 Dim bounds = New SKRect(left, top, right, bottom)
                 canvas.SaveLayer(bounds, Nothing)
                 canvas.DrawBitmap(blurred, left, top)
@@ -326,10 +333,168 @@ Namespace Services
             End Using
         End Sub
 
+        ''' <summary>Gibt Punkten, deren Deckung unter die von <paramref name="before"/> gefallen ist, diese
+        ''' zurueck und behaelt ihre neue Farbe. Fuer das Verwischen auf einer Ebene mit gesperrter
+        ''' Transparenz: die Mischung nimmt an der Kante auch Deckung weg, und die Sperre danach
+        ''' (RestoreOutsideCoverage) haelt nur auf, was hinzukommt.</summary>
+        Friend Shared Function RestoreLoweredCoverage(target As SKBitmap, before As SKBitmap) As Boolean
+            If target Is Nothing OrElse before Is Nothing Then Return False
+            If target.ColorType <> SKColorType.Bgra8888 OrElse before.ColorType <> SKColorType.Bgra8888 Then Return False
+            If target.Width <> before.Width OrElse target.Height <> before.Height Then Return False
+            Dim targetPtr = target.GetPixels(), beforePtr = before.GetPixels()
+            Dim targetStride = target.RowBytes, beforeStride = before.RowBytes
+            Dim rowBytes = target.Width * 4
+            ForEachRow(target.Width, target.Height,
+                       Sub(y)
+                           Dim rowPtr = IntPtr.Add(targetPtr, y * targetStride)
+                           Dim now(rowBytes - 1) As Byte
+                           Dim old(rowBytes - 1) As Byte
+                           Marshal.Copy(rowPtr, now, 0, rowBytes)
+                           Marshal.Copy(IntPtr.Add(beforePtr, y * beforeStride), old, 0, rowBytes)
+                           Dim changed = False
+                           For o = 0 To rowBytes - 1 Step 4
+                               Dim alpha = CInt(now(o + 3)), wanted = CInt(old(o + 3))
+                               If alpha >= wanted Then Continue For
+                               changed = True
+                               For channel = o To o + 2
+                                   now(channel) = If(alpha = 0, old(channel),
+                                                     CByte(Math.Min(wanted, (CInt(now(channel)) * wanted + alpha \ 2) \ alpha)))
+                               Next
+                               now(o + 3) = CByte(wanted)
+                           Next
+                           If changed Then Marshal.Copy(now, 0, rowPtr, rowBytes)
+                       End Sub)
+            Return True
+        End Function
+
+        ''' <summary>Der Live-Flicken liegt UEBER dem alten Stand. Gesucht ist deshalb der Punkt, der ueber
+        ''' <paramref name="baseline"/> gelegt wie <paramref name="pixels"/> aussieht, nicht der neue Punkt
+        ''' selbst: halb durchsichtig auf halb durchsichtig ergaebe drei Viertel Deckung. Beide Zeilen sind
+        ''' verrechnet (premultiplied), ersetzt wird in <paramref name="pixels"/> ab <paramref name="offset"/>.
+        '''
+        ''' Auflegen kann Deckung nur mehren. Wird ein Punkt durchsichtiger, als er war, stimmt deshalb die
+        ''' Farbe, die Deckung bleibt bis zum fertigen Bild die alte.</summary>
+        Friend Shared Sub ToOverlayPixel(pixels As Byte(), baseline As Byte(), offset As Integer)
+            Dim newAlpha = pixels(offset + 3) / 255.0
+            Dim oldAlpha = baseline(offset + 3) / 255.0
+            If oldAlpha <= 0 OrElse (oldAlpha >= 1 AndAlso newAlpha >= 1) Then Return
+            If newAlpha <= 0 Then
+                For channel = offset To offset + 2
+                    pixels(channel) = 0
+                Next
+                Return
+            End If
+
+            ' Flicken = fixed + cover * slope je Kanal, mit der kleinsten Deckung cover, bei der jeder
+            ' Kanal zwischen 0 und cover bleibt.
+            Dim cover = If(oldAlpha >= 1, 0.0, Math.Max(0.0, (newAlpha - oldAlpha) / (1.0 - oldAlpha)))
+            For channel = offset To offset + 2
+                Dim color = Math.Min(1.0, pixels(channel) / 255.0 / newAlpha)
+                Dim old = baseline(channel) / 255.0
+                Dim fixed = oldAlpha * color - old
+                Dim slope = color * (1.0 - oldAlpha) + old
+                If fixed < 0 Then
+                    cover = Math.Max(cover, -fixed / slope)
+                ElseIf fixed > 0 Then
+                    cover = Math.Max(cover, fixed / (1.0 - slope))
+                End If
+            Next
+            cover = Math.Min(1.0, cover)
+            Dim coverByte = CInt(Math.Round(cover * 255.0))
+            For channel = offset To offset + 2
+                Dim color = Math.Min(1.0, pixels(channel) / 255.0 / newAlpha)
+                Dim old = baseline(channel) / 255.0
+                Dim value = oldAlpha * color - old + cover * (color * (1.0 - oldAlpha) + old)
+                pixels(channel) = CByte(Math.Max(0, Math.Min(coverByte, CInt(Math.Round(value * 255.0)))))
+            Next
+            pixels(offset + 3) = CByte(coverByte)
+        End Sub
+
+        ''' <summary>Deckt in der Region jeder Punkt voll? Ein Format, dessen Deckung sich nicht direkt
+        ''' ablesen laesst, gilt als nicht deckend.</summary>
+        Private Shared Function IsRegionOpaque(source As SKBitmap, left As Integer, top As Integer,
+                                               width As Integer, height As Integer) As Boolean
+            If source.AlphaType = SKAlphaType.Opaque Then Return True
+            If source.ColorType <> SKColorType.Bgra8888 AndAlso source.ColorType <> SKColorType.Rgba8888 Then Return False
+            Dim basePtr = source.GetPixels()
+            If basePtr = IntPtr.Zero Then Return False
+            Dim stride = source.RowBytes
+            Dim rowBytes = width * 4
+            Dim row = PlanePool(Of Byte).Rent(rowBytes)
+            Try
+                For y = 0 To height - 1
+                    Marshal.Copy(IntPtr.Add(basePtr, (top + y) * stride + left * 4), row, 0, rowBytes)
+                    For o = 3 To rowBytes - 1 Step 4
+                        If row(o) <> 255 Then Return False
+                    Next
+                Next
+                Return True
+            Finally
+                PlanePool(Of Byte).Return(row)
+            End Try
+        End Function
+
+        ''' <summary>Verwischen dort, wo nicht alles deckt: alt*(1-m) + weich*m auf verrechneten Werten,
+        ''' die Deckung eingeschlossen. Das weiche Stueck aufzulegen (SrcOver) machte aus 50 % Deckung
+        ''' 75 %, und die Kante eines freigestellten Motivs wuchs mit jedem Tupfer nach aussen.
+        '''
+        ''' Gerechnet wird der Anteil je Punkt und nicht mit zwei Skia-Mischungen nacheinander: deren
+        ''' Rundung liesse eine gleichmaessige Flaeche unter vielen Tupfern wandern. Aus demselben Grund
+        ''' rundet das Weichzeichnen hier, statt abzuschneiden: sonst verloere die Kante mit jedem Tupfer
+        ''' ein wenig Deckung.</summary>
+        Private Shared Sub MixBlurSpot(result As SKBitmap, canvas As SKCanvas,
+                                       left As Integer, top As Integer, width As Integer, height As Integer,
+                                       blurRadius As Integer, cx As Single, cy As Single, radius As Single,
+                                       flow As Single, hardnessPercent As Single)
+            Dim info = New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul, result.ColorSpace)
+            Using patch = New SKBitmap(info)
+                Using pixels = result.PeekPixels()
+                    If pixels Is Nothing OrElse Not pixels.ReadPixels(info, patch.GetPixels(), patch.RowBytes, left, top) Then Return
+                End Using
+                Using blurred = FastBoxBlurRegion(patch, 0, 0, width, height, blurRadius, roundToNearest:=True)
+                    If blurred Is Nothing Then Return
+                    Dim strength = CByte(255 * flow) / 255.0F
+                    Dim inner = RetouchFeatherStops(hardnessPercent)(1)
+                    Dim rowBytes = width * 4
+                    Dim oldRow = PlanePool(Of Byte).Rent(rowBytes)
+                    Dim softRow = PlanePool(Of Byte).Rent(rowBytes)
+                    Try
+                        For y = 0 To height - 1
+                            Dim dy = top + y + 0.5F - cy
+                            If Math.Abs(dy) >= radius Then Continue For
+                            Dim patchRow = IntPtr.Add(patch.GetPixels(), y * patch.RowBytes)
+                            Marshal.Copy(patchRow, oldRow, 0, rowBytes)
+                            Marshal.Copy(IntPtr.Add(blurred.GetPixels(), y * blurred.RowBytes), softRow, 0, rowBytes)
+                            For x = 0 To width - 1
+                                Dim dx = left + x + 0.5F - cx
+                                Dim distance = CSng(Math.Sqrt(dx * dx + dy * dy)) / radius
+                                If distance >= 1.0F Then Continue For
+                                Dim m = strength
+                                If distance > inner Then m *= (1.0F - distance) / (1.0F - inner)
+                                Dim o = x * 4
+                                For channel = o To o + 3
+                                    Dim before = CInt(oldRow(channel))
+                                    oldRow(channel) = CByte(Math.Floor(before + (CInt(softRow(channel)) - before) * m + 0.5F))
+                                Next
+                            Next
+                            Marshal.Copy(oldRow, 0, patchRow, rowBytes)
+                        Next
+                    Finally
+                        PlanePool(Of Byte).Return(oldRow)
+                        PlanePool(Of Byte).Return(softRow)
+                    End Try
+                End Using
+                patch.SetImmutable()
+                Using replacePaint = New SKPaint With {.BlendMode = SKBlendMode.Src}
+                    canvas.DrawBitmap(patch, left, top, replacePaint)
+                End Using
+            End Using
+        End Sub
+
         Private Shared Function FastBoxBlurRegion(source As SKBitmap,
                                                   left As Integer, top As Integer,
                                                   width As Integer, height As Integer,
-                                                  radius As Integer) As SKBitmap
+                                                  radius As Integer, Optional roundToNearest As Boolean = False) As SKBitmap
             If source Is Nothing Then Return Nothing
             If width <= 0 OrElse height <= 0 Then Return Nothing
             radius = Math.Max(1, Math.Min(radius, Math.Max(width, height)))
@@ -393,10 +558,11 @@ Namespace Services
                             samples += 1
                         End If
                         Dim outOffset = row + o
-                        tmp(outOffset) = CByte(sum0 \ samples)
-                        tmp(outOffset + 1) = CByte(sum1 \ samples)
-                        tmp(outOffset + 2) = CByte(sum2 \ samples)
-                        tmp(outOffset + 3) = CByte(sum3 \ samples)
+                        Dim half = If(roundToNearest, samples \ 2, 0)
+                        tmp(outOffset) = CByte((sum0 + half) \ samples)
+                        tmp(outOffset + 1) = CByte((sum1 + half) \ samples)
+                        tmp(outOffset + 2) = CByte((sum2 + half) \ samples)
+                        tmp(outOffset + 3) = CByte((sum3 + half) \ samples)
                     Next
                 Next
 
@@ -423,10 +589,11 @@ Namespace Services
                             samples += 1
                         End If
                         Dim outOffset = y * rowByteCount + columnOffset
-                        output(outOffset) = CByte(sum0 \ samples)
-                        output(outOffset + 1) = CByte(sum1 \ samples)
-                        output(outOffset + 2) = CByte(sum2 \ samples)
-                        output(outOffset + 3) = CByte(sum3 \ samples)
+                        Dim half = If(roundToNearest, samples \ 2, 0)
+                        output(outOffset) = CByte((sum0 + half) \ samples)
+                        output(outOffset + 1) = CByte((sum1 + half) \ samples)
+                        output(outOffset + 2) = CByte((sum2 + half) \ samples)
+                        output(outOffset + 3) = CByte((sum3 + half) \ samples)
                     Next
                 Next
 

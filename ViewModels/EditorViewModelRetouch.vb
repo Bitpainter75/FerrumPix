@@ -688,6 +688,8 @@ Namespace ViewModels
                             If row(x) = baselineRow(x) AndAlso row(x + 1) = baselineRow(x + 1) AndAlso
                                row(x + 2) = baselineRow(x + 2) AndAlso row(x + 3) = baselineRow(x + 3) Then
                                 row(x) = 0 : row(x + 1) = 0 : row(x + 2) = 0 : row(x + 3) = 0
+                            Else
+                                ImageProcessor.ToOverlayPixel(row, baselineRow, x)
                             End If
                         Next
                     End If

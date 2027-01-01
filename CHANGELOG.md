@@ -23,6 +23,10 @@
   painting, the photo turned blurry at the target, and close to the edge the stamp left streaks. Now only the part that
   has a source is stamped, and the rest of the picture stays as it is.
 
+- **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
+  and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
+  the shape stays the same. Pictures without transparency look the same as before.
+
 - **The computer stays awake during longer work.** While the import copies your pictures, and while HDR, focus stacking and
   panorama calculate or save, the computer no longer goes to sleep by itself. The screen may still turn off.
 
