@@ -83,6 +83,9 @@
 
 ### Fixes
 
+- **Keep and reject in the viewer's context menu mark RAW and JPEG together.** With stacking turned on, the menu only
+  marked the file you were looking at, unlike the rating bar in fullscreen.
+
 - **Auto corrects a color cast on RAW files instead of making it stronger.** Pictures with a green cast came out even
   greener, and those with a magenta cast even more magenta. Edits you have already saved keep their look; use Auto again to
   get the corrected tint.

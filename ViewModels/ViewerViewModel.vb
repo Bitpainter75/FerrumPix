@@ -3133,16 +3133,24 @@ Namespace ViewModels
         ''' (MainWindowViewModel.ApplyCatalogAttributesToItems).</summary>
         Private Sub TogglePickState(state As Integer)
             If Not CanSetPickState Then Return
-            Dim target = If(_currentPickState = state, 0, state)
+            SetCurrentPickState(If(_currentPickState = state, 0, state))
+        End Sub
+
+        ''' <summary>Der gemeinsame Weg von Bewertungsleiste und Kontextmenue fuer das gezeigte Bild, samt
+        ''' RAW+JPEG-Partner (<see cref="CatalogTargets"/>); <paramref name="target"/> ist der Zielwert.</summary>
+        Private Sub SetCurrentPickState(target As Integer)
             _currentPickState = target
             RaisePickState()
-            Dim paths = CatalogTargets()
+            WritePickState(CatalogTargets(), target)
+            If target <> 0 Then AdvanceAfterMark()
+        End Sub
+
+        Private Sub WritePickState(paths As List(Of String), target As Integer)
             CatalogInputQueue.RunBehind(
                 Sub()
                     LibraryService.Instance.SetPickStateForMany(paths, target, syncToXmp:=True)
                     If _isCompareMode Then LoadCompareMarkers()
                 End Sub)
-            If target <> 0 Then AdvanceAfterMark()
         End Sub
 
         ''' <summary>Mit der Einstellung "Nach dem Bewerten zum naechsten Bild" weiterblaettern, auf
@@ -3173,13 +3181,21 @@ Namespace ViewModels
         End Function
 
         ''' <summary>Behalten und Verwerfen aus dem Kontextmenue; der Parameter ist der Zielwert.
-        ''' Weiter geht es nur, wenn das Menue das gezeigte Bild meint.</summary>
+        ''' Meint das Menue nicht das gezeigte Bild (im Vergleich die Kachel eines anderen Felds), wird
+        ''' nur markiert und nicht weitergeblaettert.</summary>
         Private Sub SetPickStateFromMenu(parameter As Object)
             Dim meant = PickItemsOfOpenMenu()
             If meant Is Nothing OrElse meant.Count = 0 Then Return
-            Dim isShown = meant.Count = 1 AndAlso meant(0) IsNot Nothing AndAlso PathIdentity.AreSame(meant(0).ItemPath, CurrentItemPath)
-            MenuCommands.ApplyPickState(meant, parameter, Sub(paths) RefreshCatalogState(paths))
-            If isShown AndAlso MenuCommands.PickStateFrom(parameter) <> 0 Then AdvanceAfterMark()
+            Dim target = MenuCommands.PickStateFrom(parameter)
+            If CanSetPickState AndAlso meant.Count = 1 AndAlso meant(0) IsNot Nothing AndAlso
+               PathIdentity.AreSame(meant(0).ItemPath, CurrentItemPath) Then
+                SetCurrentPickState(target)
+                Return
+            End If
+            Dim paths = meant.Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsRemoteAsset AndAlso
+                                                Not String.IsNullOrEmpty(i.FilePath)).
+                              SelectMany(Function(i) WithGalleryPartners(i.ItemPath)).ToList()
+            If paths.Count > 0 Then WritePickState(paths, target)
         End Sub
 
         ''' <summary>Der Pfad samt seinem RAW+JPEG-Partner, sobald in der Galerie Stapel eingeschaltet

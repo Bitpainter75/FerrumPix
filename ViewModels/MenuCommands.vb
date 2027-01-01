@@ -138,7 +138,7 @@ Namespace ViewModels
             Return Services.LibraryService.NormalizePickState(value)
         End Function
 
-        ''' <summary><see cref="WritePickState"/> fuer Betrachter und Editor, hinter Angaben, die noch
+        ''' <summary><see cref="WritePickState"/> fuer den Editor, hinter Angaben, die noch
         ''' warten (<see cref="CatalogInputQueue"/>).</summary>
         Friend Shared Sub ApplyPickState(items As IEnumerable(Of Models.ImageItem), parameter As Object, refresh As Action(Of List(Of String)))
             Dim meant = If(items, Enumerable.Empty(Of Models.ImageItem)()).ToList()
@@ -146,7 +146,7 @@ Namespace ViewModels
             CatalogInputQueue.RunBehind(Sub() refresh(WritePickState(meant, state)))
         End Sub
 
-        ''' <summary>Behalten oder Verwerfen fuer die gemeinten Bilder schreiben, fuer Betrachter und
+        ''' <summary>Behalten oder Verwerfen fuer die gemeinten Bilder schreiben, fuer den
         ''' Editor. Nur LOKALE Bilder: die Markierung lebt im lokalen Katalog. Gibt die Pfade zurueck,
         ''' damit der Aufrufer sein offenes Bild nachziehen kann.</summary>
         Public Shared Function WritePickState(items As IEnumerable(Of Models.ImageItem), state As Integer) As List(Of String)
