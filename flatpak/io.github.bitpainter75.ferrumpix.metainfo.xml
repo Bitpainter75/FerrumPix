@@ -112,6 +112,26 @@
 
   <releases>
 
+    <release version="1.0.9-1" date="2027-01-01">
+      <description>
+        <p>This update keeps colors truer and looks after your ratings, keywords and originals more carefully:</p>
+        <p xml:lang="de">Dieses Update hält Farben natürlicher und geht sorgfältiger mit Bewertungen, Stichwörtern und Originalen um:</p>
+        <ul>
+          <li>Saturation, camera profiles and Auto keep colors truer, and Structure brings out surfaces instead of noise.</li>
+          <li xml:lang="de">Sättigung, Kameraprofile und Auto halten Farben natürlicher, und Struktur betont Oberflächen statt Rauschen.</li>
+          <li>Show everything from the last import, and have every imported file checked on the disk itself.</li>
+          <li xml:lang="de">Zeige alles aus dem letzten Import an, und jede importierte Datei wird auf dem Laufwerk selbst geprüft.</li>
+          <li>The crop and rotation from Lightroom come along with the edit.</li>
+          <li xml:lang="de">Zuschnitt und Drehung aus Lightroom kommen mit der Bearbeitung mit.</li>
+          <li>Drop a picture or folder on the viewer to open it, and zoom with a double-click.</li>
+          <li xml:lang="de">Ziehe ein Bild oder einen Ordner auf den Betrachter, um es zu öffnen, und zoome mit einem Doppelklick.</li>
+          <li>Marking many pictures runs in the background, and FerrumPix is ready for Immich 4.</li>
+          <li xml:lang="de">Das Markieren vieler Bilder läuft im Hintergrund, und FerrumPix ist bereit für Immich 4.</li>
+          <li>Fixes: removed stars, labels and keywords stay removed, ENTER no longer deletes for good by accident, closing FerrumPix asks before it interrupts running work, and many more.</li>
+          <li xml:lang="de">Behoben: Entfernte Sterne, Etiketten und Stichwörter bleiben entfernt, ENTER löscht nicht mehr aus Versehen endgültig, FerrumPix fragt beim Schließen nach, bevor es laufende Arbeit unterbricht, und vieles mehr.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.8-1" date="2026-12-30">
       <description>
         <p>This update makes selections and masks more precise and saving more reliable:</p>
