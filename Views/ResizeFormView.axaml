@@ -123,7 +123,7 @@
                 <CheckBox Content="Rahmen nach Bildformat drehen"
                           IsChecked="{Binding DialogBatchResizeRotateBox}" FontSize="{DynamicResource FP.Font.Small}"
                           IsEnabled="{Binding IsDialogBatchResizeRotateBoxEnabled}"
-                          ToolTip.Tip="Tauscht Breite und Höhe, wenn das Bild anders herum liegt als der Rahmen: 1920 × 1080 gilt für ein Hochformat als 1080 × 1920." />
+                          ToolTip.Tip="Tauscht Breite und Höhe, wenn das Bild anders herum liegt als der Rahmen: 1920 x 1080 gilt für ein Hochformat als 1080 x 1920." />
                 <CheckBox Content="Nicht vergrößern"
                           IsChecked="{Binding DialogBatchResizeNoUpscale}" FontSize="{DynamicResource FP.Font.Small}"
                           ToolTip.Tip="Bilder, die bereits kleiner als die Zielgröße sind, bleiben unverändert - sonst würden sie hochgerechnet und täuschten Auflösung vor." />

@@ -4407,8 +4407,8 @@
   <data name="Rahmen_nach_Bildformat_drehen_19a51347" xml:space="preserve">
     <value>Rotate box to match the image</value>
   </data>
-  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_caf4873c" xml:space="preserve">
-    <value>Swaps width and height when the image is oriented differently from the box: for a portrait image, 1920 × 1080 counts as 1080 × 1920.</value>
+  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_b10ec0da" xml:space="preserve">
+    <value>Swaps width and height when the image is oriented differently from the box: for a portrait image, 1920 x 1080 counts as 1080 x 1920.</value>
   </data>
   <data name="Nicht_vergr_ern_3a4b9ec8" xml:space="preserve">
     <value>Do not enlarge</value>

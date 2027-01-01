@@ -4406,8 +4406,8 @@
   <data name="Rahmen_nach_Bildformat_drehen_19a51347" xml:space="preserve">
     <value>Tourner le cadre selon le format de l'image</value>
   </data>
-  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_caf4873c" xml:space="preserve">
-    <value>Échange la largeur et la hauteur quand l'image n'a pas la même orientation que le cadre : pour une image en portrait, 1920 × 1080 devient 1080 × 1920.</value>
+  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_b10ec0da" xml:space="preserve">
+    <value>Échange la largeur et la hauteur quand l'image n'a pas la même orientation que le cadre : pour une image en portrait, 1920 x 1080 devient 1080 x 1920.</value>
   </data>
   <data name="Nicht_vergr_ern_3a4b9ec8" xml:space="preserve">
     <value>Ne pas agrandir</value>

@@ -4404,8 +4404,8 @@
   <data name="Rahmen_nach_Bildformat_drehen_19a51347" xml:space="preserve">
     <value>이미지 방향에 맞춰 상자 회전</value>
   </data>
-  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_caf4873c" xml:space="preserve">
-    <value>이미지 방향이 상자와 다르면 너비와 높이를 서로 바꿉니다. 세로 이미지에서는 1920 × 1080이 1080 × 1920으로 적용됩니다.</value>
+  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_b10ec0da" xml:space="preserve">
+    <value>이미지 방향이 상자와 다르면 너비와 높이를 서로 바꿉니다. 세로 이미지에서는 1920 x 1080이 1080 x 1920으로 적용됩니다.</value>
   </data>
   <data name="Nicht_vergr_ern_3a4b9ec8" xml:space="preserve">
     <value>확대하지 않기</value>
