@@ -308,7 +308,7 @@ Namespace ViewModels
                                                      Optional known As Func(Of String, Boolean) = Nothing) As List(Of ImageItem)
             Dim rows = LibraryService.Instance.GetImagesInFolder(folder, restoreSpelling:=False).
                 Where(Function(meta) meta IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(meta.FilePath) AndAlso
-                                     _imageExtensions.Contains(IO.Path.GetExtension(meta.FilePath).ToLowerInvariant()) AndAlso
+                                     MediaFileTypes.IsDisplayable(meta.FilePath) AndAlso
                                      (known Is Nothing OrElse Not known(meta.FilePath)))
             Dim items = BuildCatalogItems(rows, thumbnailToken)
             For Each item In items

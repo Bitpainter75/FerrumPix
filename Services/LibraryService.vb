@@ -3763,8 +3763,8 @@ Namespace Services
                     ' benannte Ort zum Aufraeumen: der Nutzer hat ihn angeklickt, es
                     ' geschieht nichts still nebenbei. Dasselbe fuer Zeilen aus einem
                     ' Systemordner ("@eaDir", "#snapshot"), die ein Lauf vor dem Riegel dort
-                    ' aufgenommen hat.
-                    If FileOperationPolicy.IsTrashOrSystemFolder(p) Then
+                    ' aufgenommen hat, und fuer die Hilfsdateien von macOS ("._IMG_0001.JPG").
+                    If FileOperationPolicy.IsTrashOrSystemFolder(p) OrElse MediaFileTypes.IsMacCompanion(p) Then
                         orphans.Add(p)
                         progress?.Invoke(checkedCount, allPaths.Count)
                         Continue For
@@ -3878,6 +3878,9 @@ Namespace Services
         ''' IsTrashFolder, auch "#recycle" und "@Recycle" der NAS) und Mediatheken von macOS
         ''' (IsInPhotoLibrary) bleiben davon ausgenommen: dort liegen echte Fotos.
         '''
+        ''' Dasselbe fuer die Hilfsdateien von macOS (MediaFileTypes.IsMacCompanion): auch sie sind nie
+        ''' Fotos, und ihre Zeilen stammen aus Laeufen, die sie noch fuer Bilder hielten.
+        '''
         ''' Auf die Ordner eingegrenzt wie <see cref="CountOrphanedRecordsUnder"/>: der Lauf hat nur
         ''' sie angesehen.</summary>
         ''' <returns>Wie viele Bildpfade entfernt wurden.</returns>
@@ -3906,7 +3909,7 @@ Namespace Services
                                 ' Ein Papierkorb ("#recycle", ".Trash-1000") ist auch ein Systemordner,
                                 ' bleibt aber bei der Ansage-Regel: dort liegen echte, weggeworfene Fotos.
                                 If FileOperationPolicy.IsTrashFolder(p) OrElse FileOperationPolicy.IsInPhotoLibrary(p) Then Continue While
-                                If FileOperationPolicy.IsInSystemFolder(p) AndAlso seen.Add(p) Then doomed.Add(p)
+                                If (FileOperationPolicy.IsInSystemFolder(p) OrElse MediaFileTypes.IsMacCompanion(p)) AndAlso seen.Add(p) Then doomed.Add(p)
                             End While
                         End Using
                     End Using

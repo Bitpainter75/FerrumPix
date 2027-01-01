@@ -56,10 +56,20 @@ Namespace Services
             Return VideoExtensions.Contains(Path.GetExtension(filePath).ToLowerInvariant())
         End Function
 
-        ''' <summary>Zeigt die Anwendung diese Datei? Vergleicht kleingeschrieben, weil eine Endung
-        ''' auf der Platte in jeder Schreibweise stehen kann.</summary>
+        ''' <summary>Ist das eine Hilfsdatei von macOS? Auf Karten und Freigaben ohne eigene
+        ''' Dateimerkmale legt das System sie neben jede Datei: "._IMG_0001.JPG" traegt die Endung des
+        ''' Bildes, aber kein Bild. Nur dieser Anfang zaehlt: "_DSC1234.NEF" und ".foto.jpg" sind
+        ''' Aufnahmen.</summary>
+        Public Shared Function IsMacCompanion(filePath As String) As Boolean
+            If String.IsNullOrEmpty(filePath) Then Return False
+            Return Path.GetFileName(filePath).StartsWith("._", StringComparison.Ordinal)
+        End Function
+
+        ''' <summary>Zeigt die Anwendung diese Datei? DIE Frage jeder Dateiliste. Vergleicht
+        ''' kleingeschrieben, weil eine Endung auf der Platte in jeder Schreibweise stehen kann; die
+        ''' Hilfsdateien von macOS (<see cref="IsMacCompanion"/>) zaehlen nie.</summary>
         Public Shared Function IsDisplayable(filePath As String) As Boolean
-            If String.IsNullOrWhiteSpace(filePath) Then Return False
+            If String.IsNullOrWhiteSpace(filePath) OrElse IsMacCompanion(filePath) Then Return False
             Return Displayable.Contains(Path.GetExtension(filePath).ToLowerInvariant())
         End Function
 

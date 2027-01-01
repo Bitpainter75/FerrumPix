@@ -24274,7 +24274,7 @@ Namespace ViewModels
         End Sub
 
         Private Shared Function CanParticipateInEditorFilmstrip(path As String) As Boolean
-            If String.IsNullOrWhiteSpace(path) Then Return False
+            If String.IsNullOrWhiteSpace(path) OrElse MediaFileTypes.IsMacCompanion(path) Then Return False
             If VideoPreviewService.IsSupportedVideo(path) Then Return False
             ' Eine SVG-Grafik steht im Streifen, damit sie sich als Ebene auf das Bild ziehen laesst;
             ' als Dokument oeffnet der Editor sie nicht (IsFilmstripInsertOnly).

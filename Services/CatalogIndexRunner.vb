@@ -342,7 +342,7 @@ Namespace Services
                 $"{result.Indexed} indexed, {result.Unchanged} unchanged, " &
                 $"{result.ThumbnailsCreated} thumbnails, {result.Failed} failed, " &
                 $"{result.PlacesResolved} places, {result.Orphaned} without file, " &
-                $"{result.SystemFolderRemoved} removed from system folders, " &
+                $"{result.SystemFolderRemoved} removed from system folders and macOS companion files, " &
                 $"{result.AiTagged} image recognition" &
                 If(result.UnreachableFolders.Count > 0, ", not reachable: " & String.Join(", ", result.UnreachableFolders), "") &
                 If(timings IsNot Nothing, ", duration " & CatalogIndexTimings.Duration(timings.Elapsed), "") &

@@ -9,6 +9,10 @@
 - **The computer stays awake during longer work.** While the import copies your pictures, and while HDR, focus stacking and
   panorama calculate or save, the computer no longer goes to sleep by itself. The screen may still turn off.
 
+- **Helper files from macOS no longer show up as broken pictures.** macOS puts small files starting with `._` next to your
+  pictures on USB sticks, memory cards and network shares. FerrumPix now leaves them out everywhere, and entries already
+  in the catalog disappear with the next catalog run. The files themselves stay where they are.
+
 ## 1.0.9
 
 ### Changes

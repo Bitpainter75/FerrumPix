@@ -369,7 +369,7 @@ Namespace ViewModels
         ''' <summary>Gehoert diese Datei des Imports in die Trefferliste? Dieselben Fragen wie im
         ''' Katalogdurchlauf (EnumerateCatalogSearchMetasLazy). Nur im Hintergrund rufen.</summary>
         Private Shared Function IsShownImportFile(filePath As String) As Boolean
-            If Not MediaFileTypes.Displayable.Contains(Path.GetExtension(filePath).ToLowerInvariant()) Then Return False
+            If Not MediaFileTypes.IsDisplayable(filePath) Then Return False
             If FileOperationPolicy.IsTrashOrSystemFolder(filePath) OrElse FileOperationPolicy.IsInDataFolder(filePath) Then Return False
             If Not FolderNode.ShowHiddenFolders AndAlso FileOperationPolicy.IsInHiddenFolderOnDisk(filePath) Then Return False
             Return ExistsOrUnreachable(filePath)

@@ -210,7 +210,7 @@ Namespace ViewModels
                     Sub(catalogFolder As String)
                         For Each meta In LibraryService.Instance.GetImagesInFolder(catalogFolder, restoreSpelling:=False)
                             If meta Is Nothing OrElse String.IsNullOrWhiteSpace(meta.FilePath) Then Continue For
-                            If Not _imageExtensions.Contains(Path.GetExtension(meta.FilePath).ToLowerInvariant()) Then Continue For
+                            If Not MediaFileTypes.IsDisplayable(meta.FilePath) Then Continue For
                             listed.Add(meta.FilePath)
                         Next
                     End Sub
@@ -256,7 +256,7 @@ Namespace ViewModels
                         ' Liste der Unterordner (FolderListing), und ein von Hand geoeffneter
                         ' Systemordner zaehlt, was er zeigt.
                         If FileOperationPolicy.IsTrashFolder(file) Then Continue For
-                        If Not _imageExtensions.Contains(Path.GetExtension(file).ToLowerInvariant()) Then Continue For
+                        If Not MediaFileTypes.IsDisplayable(file) Then Continue For
                         listed.Add(file)
                     Next
                 Next

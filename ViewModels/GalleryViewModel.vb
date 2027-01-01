@@ -8362,7 +8362,7 @@ Namespace ViewModels
                                                Where(Function(p) Not String.IsNullOrWhiteSpace(p)).
                                                Where(Function(p) seenSaved.Add(p)).
                                                Where(Function(p) Not IsTrashOrSystemLocalPath(p)).
-                                               Where(Function(p) _imageExtensions.Contains(IO.Path.GetExtension(p).ToLowerInvariant())).
+                                               Where(Function(p) MediaFileTypes.IsDisplayable(p)).
                                                Where(Function(p) IsPathInSearchRoot(p, rootFolder, node.IncludeSubfolders)).
                                                ToList()
                                            If valid.Count = 0 Then Continue For
@@ -8858,7 +8858,7 @@ Namespace ViewModels
                     dropLog?.Record(SearchDropLog.ReasonMissing, meta)
                     Continue For
                 End If
-                If Not _imageExtensions.Contains(IO.Path.GetExtension(meta.FilePath).ToLowerInvariant()) Then
+                If Not MediaFileTypes.IsDisplayable(meta.FilePath) Then
                     dropLog?.Record(SearchDropLog.ReasonExtension, meta)
                     Continue For
                 End If
@@ -9812,7 +9812,7 @@ Namespace ViewModels
                             Continue Do
                         End If
                         Dim file = entry.FullName
-                        If Not _imageExtensions.Contains(IO.Path.GetExtension(file).ToLowerInvariant()) OrElse TemporaryNames.IsOwn(file) Then Continue Do
+                        If Not MediaFileTypes.IsDisplayable(file) OrElse TemporaryNames.IsOwn(file) Then Continue Do
                         If filePatterns.Count > 0 AndAlso
                            Not filePatterns.Any(Function(pattern) IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, entry.Name, ignoreCase:=True)) Then
                             Continue Do
@@ -10203,7 +10203,7 @@ Namespace ViewModels
                 ' KEIN File.Exists hier: das waere je Treffer ein Plattenzugriff auf dem Anzeigefaden,
                 ' auf einer Freigabe ein Gang ueber die Leitung. Die Aufrufer pruefen im Hintergrund.
                 If IsTrashOrSystemLocalPath(meta.FilePath) Then Continue For
-                If Not _imageExtensions.Contains(IO.Path.GetExtension(meta.FilePath).ToLowerInvariant()) Then Continue For
+                If Not MediaFileTypes.IsDisplayable(meta.FilePath) Then Continue For
                 ' Auf einem nicht erreichbaren Laufwerk ohne Dateidaten bauen: der gewoehnliche
                 ' Konstruktor fragte FileInfo, und das haengt auf einer getrennten Freigabe. Ist
                 ' "Ordner aus dem Katalog anzeigen" aus, faellt der Treffer weg wie eine fehlende
@@ -11191,7 +11191,9 @@ Namespace ViewModels
         ''' <summary>Liest die Katalogzeilen der Ordner-Ebene und baut daraus den Sofortbestand.
         ''' Laeuft vollstaendig im Hintergrund; keine gebundene Collection wird beruehrt.</summary>
         Private Function BuildCatalogSnapshot(folderPath As String, thumbnailToken As CancellationToken) As FolderCatalogSnapshot
-            Dim rows = LibraryService.Instance.GetImagesInFolder(folderPath)
+            ' Alte Zeilen der Hilfsdateien von macOS nicht erst zeigen: der Dateisystemlauf kennt sie nicht.
+            Dim rows = LibraryService.Instance.GetImagesInFolder(folderPath).
+                Where(Function(row) Not MediaFileTypes.IsMacCompanion(row?.FilePath)).ToList()
             Dim byPath As New Dictionary(Of String, LibraryImageMeta)(PathIdentity.Comparer)
             For Each row In rows
                 If row Is Nothing OrElse String.IsNullOrWhiteSpace(row.FilePath) Then Continue For
@@ -11964,7 +11966,7 @@ Namespace ViewModels
         Private Function EnumerateImageFiles(folderPath As String) As FileInfo()
             Return New DirectoryInfo(folderPath).
                 EnumerateFiles().
-                Where(Function(f) _imageExtensions.Contains(f.Extension.ToLowerInvariant()) AndAlso Not TemporaryNames.IsOwn(f.Name)).
+                Where(Function(f) MediaFileTypes.IsDisplayable(f.Name) AndAlso Not TemporaryNames.IsOwn(f.Name)).
                 ToArray()
         End Function
 
