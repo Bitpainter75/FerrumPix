@@ -94,7 +94,8 @@
   them. If a deleted location came back earlier, delete it once more. The original file is not changed and still contains
   its location. In JPEG, PNG and WebP the location is changed in the file itself: deleting also removes the place names,
   and after a correction the old location is left nowhere in the file or in exports. A write-protected file keeps its
-  location and is not counted as changed.
+  location and is not counted as changed. JPEGs you corrected with an earlier version still contain the old location until you
+  set or delete it again.
 
 - **Edits from Lightroom arrive with the right brightness.** RAW files that carry their own brightness setting, such as
   Fujifilm with DR200 or DR400, Canon with Highlight Tone Priority and some DNGs, came out too dark or too bright when
