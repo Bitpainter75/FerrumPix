@@ -2829,19 +2829,54 @@ Namespace ViewModels
             ClearAutoAdjustState()
         End Sub
 
+        ''' <summary>Die Messung hinter dem Knopf "Auto" und dem Eintrag "Automatisch" der
+        ''' Weissabgleich-Liste. Nothing ohne Bild.
+        '''
+        ''' Mit den Anpassungen: bei einem Filmnegativ misst die Automatik das umgekehrte Bild, auf das
+        ''' ihre Regler wirken, nicht das Negativ. Mit der ISO der Aufnahme: bei hoher ISO hellt die
+        ''' Automatik weniger auf und laesst die Lichtfarbe eher stehen (ImageProcessor.AutoNoiseFactor).
+        ''' Mit der Fassung der Belichtung der Sitzung: mit ihr rechnet das Rezept die gesetzte
+        ''' Belichtung, auch wenn sie gerade auf 0 steht und das Rezept die Fassung deshalb nicht
+        ''' traegt.</summary>
+        Private Shared Function MeasureAutoAdjustments(source As SKBitmap, current As ImageAdjustments, imagePath As String,
+                                                       exposureShapeVersion As Integer) As ImageProcessor.AutoAdjustResult
+            If source Is Nothing Then Return Nothing
+            Return ImageProcessor.AnalyzeAutoAdjustments(source, current, current.ChainExposureInRawStage(),
+                                                         ImageProcessor.AutoIsoOf(imagePath), exposureShapeVersion)
+        End Function
+
+        ''' <summary>Setzt den gemessenen Weissabgleich an seine Regler, fuer den Knopf "Auto" und den
+        ''' Eintrag "Automatisch" der Liste. Der Aufrufer hat den Verlaufsschritt angelegt und
+        ''' _suppressUndoCapture gesetzt.</summary>
+        Private Sub SetMeasuredWhiteBalance(measured As ImageProcessor.AutoAdjustResult)
+            ' MIT ANKER GEHÖRT DER WERT AN DEN KELVIN-REGLER. Die Automatik rechnet ihren
+            ' Wert für die alte Verstärkung aus (siehe ImageProcessorAutoAdjust) und liefert
+            ' einen relativen Ausschlag; blieb der im relativen Feld stehen, verschöbe sich
+            ' das Bild, während der sichtbare Kelvin-Regler unverändert dastünde. Die
+            ' Oberfläche hätte dann über den eigenen Zustand gelogen.
+            '
+            ' OFFEN, und bewusst nicht hier geraten: die MENGE stammt aus der Eichung der
+            ' alten Verstärkung und wirkt als mired-Versatz anders. Richtung, Dämpfung und
+            ' die enge Klemmung auf ±20 bleiben sinnvoll, der Betrag gehört gemessen.
+            If HasAbsoluteWhiteBalance Then
+                ' Der Tönungsausschlag setzt auf die Tönung der AUFNAHME auf: die Automatik
+                ' misst das unbearbeitete Bild, ihr Wert ist ein Versatz zu ihr. Abgezogen, weil
+                ' die Messung Grün positiv zählt und der Regler Magenta.
+                SetAbsoluteWhiteBalance(MiredShiftToKelvin(measured.Temperature),
+                                        CaptureTint() - measured.Tint, Nothing)
+                ' Ein alter relativer Versatz im Rezept wirkte bei "wie aufgenommen" sonst weiter.
+                _temperature = 0
+                _tint = 0
+            Else
+                Temperature = measured.Temperature
+                ' Die Messung zählt Grün positiv, der Regler Magenta.
+                Tint = 0.0 - measured.Tint
+            End If
+        End Sub
+
         Public Sub ApplyAutoAdjustments()
             Dim source = GetPreviewSource()
-            ' Mit den Anpassungen: bei einem Filmnegativ misst die Automatik das umgekehrte Bild,
-            ' auf das ihre Regler wirken, nicht das Negativ.
-            Dim current = GetCurrentAdjustments()
-            ' Mit der ISO der Aufnahme: bei hoher ISO hellt die Automatik weniger auf und laesst
-            ' die Lichtfarbe eher stehen (ImageProcessor.AutoNoiseFactor). Mit der Fassung der
-            ' Belichtung der Sitzung: mit ihr rechnet das Rezept die gesetzte Belichtung, auch wenn sie
-            ' gerade auf 0 steht und das Rezept die Fassung deshalb nicht traegt.
-            Dim measured = If(source Is Nothing, Nothing,
-                              ImageProcessor.AnalyzeAutoAdjustments(source, current, current.ChainExposureInRawStage(),
-                                                                    ImageProcessor.AutoIsoOf(_currentImagePath),
-                                                                    _exposureShapeVersion))
+            Dim measured = MeasureAutoAdjustments(source, GetCurrentAdjustments(), _currentImagePath, _exposureShapeVersion)
             If measured Is Nothing OrElse Not measured.HasMeasurement Then
                 StatusText = LocalizationService.T("Das Bild konnte nicht analysiert werden")
                 Return
@@ -2863,29 +2898,7 @@ Namespace ViewModels
                 Whites = measured.Whites
                 Blacks = measured.Blacks
                 Vibrance = measured.Vibrance
-                ' MIT ANKER GEHÖRT DER WERT AN DEN KELVIN-REGLER. Die Automatik rechnet ihren
-                ' Wert für die alte Verstärkung aus (siehe ImageProcessorAutoAdjust) und liefert
-                ' einen relativen Ausschlag; blieb der im relativen Feld stehen, verschöbe sich
-                ' das Bild, während der sichtbare Kelvin-Regler unverändert dastünde. Die
-                ' Oberfläche hätte dann über den eigenen Zustand gelogen.
-                '
-                ' OFFEN, und bewusst nicht hier geraten: die MENGE stammt aus der Eichung der
-                ' alten Verstärkung und wirkt als mired-Versatz anders. Richtung, Dämpfung und
-                ' die enge Klemmung auf ±20 bleiben sinnvoll, der Betrag gehört gemessen.
-                If HasAbsoluteWhiteBalance Then
-                    ' Der Tönungsausschlag setzt auf die Tönung der AUFNAHME auf: die Automatik
-                    ' misst das unbearbeitete Bild, ihr Wert ist ein Versatz zu ihr. Abgezogen, weil
-                    ' die Messung Grün positiv zählt und der Regler Magenta.
-                    SetAbsoluteWhiteBalance(MiredShiftToKelvin(measured.Temperature),
-                                            CaptureTint() - measured.Tint, Nothing)
-                    ' Ein alter relativer Versatz im Rezept wirkte bei "wie aufgenommen" sonst weiter.
-                    _temperature = 0
-                    _tint = 0
-                Else
-                    Temperature = measured.Temperature
-                    ' Die Messung zählt Grün positiv, der Regler Magenta.
-                    Tint = 0.0 - measured.Tint
-                End If
+                SetMeasuredWhiteBalance(measured)
                 ShowWhiteBalanceName()
             Finally
                 _suppressUndoCapture = False
@@ -7381,16 +7394,16 @@ Namespace ViewModels
             ("Tageslicht", 5500.0), ("Bewölkt", 6500.0), ("Schatten", 7500.0),
             ("Glühlampe", 2850.0), ("Leuchtstoff", 3800.0), ("Blitz", 5500.0)}
 
-        ''' Dieselben als relativer Versatz, bei jedem anderen Bild. "Automatisch" schreibt ihn auch
-        ''' bei einem Bild mit Aufnahme-Weisspunkt.
+        ''' Dieselben als relativer Versatz, bei jedem anderen Bild.
         Private Shared ReadOnly WhiteBalanceShiftPresets As (Name As String, Temperature As Double, Tint As Double)() = {
-            ("Automatisch", 6.0, 0.0), ("Tageslicht", 8.0, 0.0), ("Bewölkt", 18.0, 2.0), ("Schatten", 28.0, 4.0),
+            ("Tageslicht", 8.0, 0.0), ("Bewölkt", 18.0, 2.0), ("Schatten", 28.0, 4.0),
             ("Glühlampe", -28.0, -2.0), ("Leuchtstoff", -12.0, 8.0), ("Blitz", 10.0, 1.0)}
 
         ''' <summary>Der Eintrag der Weissabgleich-Liste, der zu den Werten des Bildes gehoert: "Wie
         ''' Aufnahme" nur, wenn nichts davon wegfuehrt, eine Beleuchtungsart bei genau ihren Zahlen,
         ''' sonst "Benutzerdefiniert". Zwei Arten tragen dieselbe Zahl (Tageslicht und Blitz, 5500 K):
-        ''' dann bleibt die, die schon dasteht.</summary>
+        ''' dann bleibt die, die schon dasteht. "Automatisch" bleibt stehen, solange die Werte die in
+        ''' dieser Sitzung an diesem Bild gemessenen sind.</summary>
         Private Function WhiteBalanceNameForValues() As String
             Dim same = Function(a As Double, b As Double) Math.Abs(a - b) < 0.0001
             Dim names As New List(Of String)()
@@ -7405,12 +7418,82 @@ Namespace ViewModels
                 ' Kelvin und Toenung ohne Aufnahme-Weisspunkt wirken nicht und zaehlen nicht mit. Mit
                 ' ihm wirkt ein relativer Versatz nur, solange keine Kelvin-Zahl steht.
                 If same(_temperature, 0.0) AndAlso same(_tint, 0.0) Then Return "Wie Aufnahme"
-                names.AddRange(WhiteBalanceShiftPresets.
-                    Where(Function(p) same(p.Temperature, _temperature) AndAlso same(p.Tint, _tint) AndAlso
-                                      (Not HasAbsoluteWhiteBalance OrElse p.Name = "Automatisch")).Select(Function(p) p.Name))
+                If Not HasAbsoluteWhiteBalance Then
+                    names.AddRange(WhiteBalanceShiftPresets.
+                        Where(Function(p) same(p.Temperature, _temperature) AndAlso same(p.Tint, _tint)).Select(Function(p) p.Name))
+                End If
             End If
+            If _whiteBalance = "Automatisch" AndAlso _autoWhiteBalancePath = _currentImagePath AndAlso
+               _autoWhiteBalanceValues IsNot Nothing AndAlso
+               _autoWhiteBalanceValues.Zip(CurrentWhiteBalanceValues(), same).All(Function(equal) equal) Then Return _whiteBalance
             If names.Contains(_whiteBalance) Then Return _whiteBalance
             Return If(names.FirstOrDefault(), "Benutzerdefiniert")
+        End Function
+
+        ''' Was der Eintrag "Automatisch" zuletzt gesetzt hat, und an welchem Bild. Nur fuer die Anzeige
+        ''' der Liste, nicht gespeichert: nach dem naechsten Programmstart nennt sie nur die Werte.
+        Private _autoWhiteBalancePath As String = ""
+        Private _autoWhiteBalanceValues As Double()
+
+        Private Function CurrentWhiteBalanceValues() As Double()
+            Return New Double() {_temperature, _tint, _whiteBalanceKelvin, _whiteBalanceKelvinTint}
+        End Function
+
+        ''' <summary>Der Eintrag "Automatisch" der Liste: dieselbe Messung wie der Knopf "Auto", gesetzt
+        ''' wird nur der Weissabgleich, in einem Verlaufsschritt. Ergibt sie keinen Ausschlag, steht
+        ''' danach "Wie Aufnahme".
+        '''
+        ''' Gemessen wird im Hintergrund an einer KOPIE der Vorschauquelle: das Original gibt der Editor
+        ''' beim naechsten Render frei. Die Liste nennt solange schon "Automatisch". Steht dort danach
+        ''' etwas anderes (Regler, andere Wahl, Rueckgaengig, Wechsel der Maske) oder ist ein anderes
+        ''' Bild offen, gilt die Messung nicht mehr.</summary>
+        ''' <param name="previousName">Was die Liste vor der Wahl nannte, fuer den Verlaufsschritt.</param>
+        Private Async Function ApplyAutoWhiteBalanceAsync(previousName As String) As Task
+            Dim imagePath = _currentImagePath
+            Dim measured As ImageProcessor.AutoAdjustResult = Nothing
+            Try
+                Dim current = GetCurrentAdjustments()
+                Dim shapeVersion = _exposureShapeVersion
+                Dim source = GetPreviewSource()
+                Using copy = If(source Is Nothing, Nothing, ImageProcessor.CopyBitmap(source))
+                    measured = Await Task.Run(Function() MeasureAutoAdjustments(copy, current, imagePath, shapeVersion))
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("EditorViewModel.ApplyAutoWhiteBalance", ex)
+            End Try
+            If Not String.Equals(imagePath, _currentImagePath, StringComparison.Ordinal) OrElse
+               Not String.Equals(_whiteBalance, "Automatisch", StringComparison.Ordinal) Then Return
+
+            ' Der Verlaufsschritt sichert den Stand von vorher, samt dem Namen in der Liste.
+            _whiteBalance = previousName
+            If measured Is Nothing OrElse Not measured.HasMeasurement Then
+                Me.RaisePropertyChanged(NameOf(WhiteBalance))
+                StatusText = LocalizationService.T("Das Bild konnte nicht analysiert werden")
+                Return
+            End If
+
+            PushUndo(CombineHistoryLabel("Weißabgleich", "Automatisch"))
+            HideMaskOverlayAfterChange()
+            _suppressUndoCapture = True
+            Try
+                SetMeasuredWhiteBalance(measured)
+            Finally
+                _suppressUndoCapture = False
+            End Try
+            _autoWhiteBalancePath = imagePath
+            _autoWhiteBalanceValues = CurrentWhiteBalanceValues()
+            _whiteBalance = "Automatisch"
+            _whiteBalance = WhiteBalanceNameForValues()
+
+            Me.RaisePropertyChanged(NameOf(WhiteBalance))
+            Me.RaisePropertyChanged(NameOf(KelvinTemperature))
+            Me.RaisePropertyChanged(NameOf(Temperature))
+            Me.RaisePropertyChanged(NameOf(Tint))
+            RaiseResetButtonStateChanged()
+            If measured.Temperature = 0 AndAlso measured.Tint = 0 Then
+                StatusText = LocalizationService.T("Das Bild steht bereits gut - nichts zu verbessern")
+            End If
+            SchedulePreviewForCurrentTarget()
         End Function
 
         ''' <summary>Stellt die Liste auf das, was gilt, nachdem Werte geladen oder uebertragen wurden
@@ -18589,14 +18672,19 @@ Namespace ViewModels
             End Get
             Set(value As String)
                 If String.Equals(_whiteBalance, value, StringComparison.Ordinal) Then Return
+                If String.Equals(value, "Automatisch", StringComparison.Ordinal) Then
+                    Dim previousName = _whiteBalance
+                    Me.RaiseAndSetIfChanged(_whiteBalance, value)
+                    Dim measuring = ApplyAutoWhiteBalanceAsync(previousName)
+                    Return
+                End If
                 CaptureUndoState(NameOf(WhiteBalance))
                 Me.RaiseAndSetIfChanged(_whiteBalance, value)
 
                 ' MIT ANKER sind die Vorgaben echte Beleuchtungen und keine Reglerstellungen:
                 ' Tageslicht ist 5500 K, nicht „ein bisschen wärmer". Die Zahlen sind die
                 ' üblichen Werte der Beleuchtungsarten; „Wie Aufnahme" ist die 0 und damit der
-                ' Anker selbst. „Automatisch" bleibt hier aussen vor - die Automatik vermisst das
-                ' Bild und ist ein eigener Weg (siehe ImageProcessorAutoAdjust).
+                ' Anker selbst.
                 If HasAbsoluteWhiteBalance Then
                     Dim targetKelvin As Double = -1.0
                     If String.Equals(value, "Wie Aufnahme", StringComparison.Ordinal) Then targetKelvin = 0.0
