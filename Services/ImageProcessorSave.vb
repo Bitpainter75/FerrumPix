@@ -3158,7 +3158,8 @@ Namespace Services
 
         Private Shared Function ReadPngSourceChunks(sourcePath As String, place As SidecarPlace) As List(Of Byte())
             Return If(IO.Path.GetExtension(sourcePath).ToLowerInvariant() = ".png",
-                      ReadPngMetadataChunks(sourcePath),
+                      ReadPngMetadataChunks(sourcePath).Select(Function(c) PngChunkWithSidecarPlace(c, place)).
+                                                        Where(Function(c) c IsNot Nothing).ToList(),
                       BuildPngMetadataChunksFromSource(sourcePath, place))
         End Function
 
@@ -3310,7 +3311,8 @@ Namespace Services
             Dim sourceChunks = If(IO.Path.GetExtension(sourcePath).ToLowerInvariant() = ".webp",
                                   ReadWebpChunks(File.ReadAllBytes(sourcePath)).
                                       Where(Function(c) c.Type = "EXIF" OrElse c.Type = "XMP ").
-                                      ToList(),
+                                      Select(Function(c) WebpChunkWithSidecarPlace(c, place)).
+                                      Where(Function(c) c.Data IsNot Nothing).ToList(),
                                   BuildWebpMetadataChunksFromSource(sourcePath, place))
 
             ' Farbraum-Angabe auf sRGB stellen (siehe PatchExifColorSpaceToSrgb). Ein WebP-Block

@@ -43,7 +43,8 @@ Namespace Services
     '''
     ''' ZWEI ZIELE, nach Format getrennt:
     ''' JPEG bekommt die Koordinate in die Datei selbst, weil das die Datei ist, die weitergegeben
-    ''' wird und die jedes fremde Programm liest. Alles andere - RAW, PSD, TIFF, HEIC - bekommt eine
+    ''' wird und die jedes fremde Programm liest; PNG und WebP nur, wenn dort schon eine steht (ImageProcessor.
+    ''' ChangePlaceInFile). Alles andere - RAW, PSD, TIFF, HEIC - bekommt eine
     ''' XMP-Beistelldatei; an eine RAW-Datei gehen wir grundsaetzlich nicht heran. Der Katalog wird
     ''' in beiden Faellen bedient, das macht aber der Aufrufer (LibraryService.SetGpsCoordinates).
     '''
@@ -91,6 +92,8 @@ Namespace Services
             Public Property SidecarPath As String = ""
             ''' Beim Entfernen: es stand gar kein Aufnahmeort da. Das ist kein Fehlschlag.
             Public Property NothingToRemove As Boolean
+            ''' Beim Setzen: die Datei traegt selbst einen Ort und liess sich nicht aendern.
+            Public Property PlaceStaysInFile As Boolean
             ''' Warum es nicht ging - fuer das Diagnoselog, nicht fuer die Oberflaeche.
             Public Property FailureReason As String = ""
         End Class
@@ -335,7 +338,10 @@ Namespace Services
         End Function
 
         ''' <summary>Schreibt die Koordinate an die Datei: ins JPEG hinein, sonst in die
-        ''' Beistelldatei. Der Katalog wird hier NICHT angefasst.
+        ''' Beistelldatei. Ein PNG oder WebP, das selbst einen Ort traegt, bekommt sie an dessen Stelle. Der
+        ''' alte Ort bleibt an keiner anderen Stelle der Datei stehen, und die Ortsnamen darin gehen mit,
+        ''' wenn der neue weit genug weg liegt (ExifService.OtherPlaceDegrees). Der Katalog wird hier NICHT
+        ''' angefasst.
         '''
         ''' <paramref name="createSidecarIfMissing"/> entscheidet, ob fuer ein Bild ohne
         ''' Beistelldatei eine neue angelegt werden darf. Wie bei der Bewertung ist das eine
@@ -361,19 +367,37 @@ Namespace Services
 
             ' Der Weg in die Datei bekommt sein EIGENES Netz: scheitert er, ist die Beistelldatei
             ' immer noch besser als gar nichts. Laege der Fang weiter aussen, faenge eine Ausnahme
-            ' beim Schreiben den Ausweichweg gleich mit ab.
-            If IsJpegPath(imagePath) Then
-                result.Target = GeotagTarget.EmbeddedExif
-                Try
-                    If WriteJpegCoordinates(imagePath, latitude, longitude, altitudeMeters, result) Then
-                        result.Success = True
-                        result.FailureReason = ""
-                        Return result
-                    End If
-                Catch ex As Exception
-                    DiagnosticLogService.LogException("Geotag.WriteJpeg", ex)
-                    SetReason(result, ex.Message)
-                End Try
+            ' beim Schreiben den Ausweichweg gleich mit ab. Traegt die Datei selbst einen Ort, hilft der
+            ' Ausweichweg nicht: der alte staende weiter darin. Dann ist es ein Fehlschlag.
+            If ImageProcessor.CanWriteKeywordsInto(imagePath) Then
+                Dim places = ExifService.PlacesInFile(imagePath)
+                If IsJpegPath(imagePath) OrElse places.Count > 0 Then
+                    Dim change As New PlaceChange With {
+                        .Latitude = latitude, .Longitude = longitude, .Altitude = altitudeMeters,
+                        .RemoveNames = places.Any(Function(p) Math.Max(Math.Abs(p.Latitude - latitude),
+                                                                       Math.Abs(p.Longitude - longitude)) > ExifService.OtherPlaceDegrees)}
+                    result.Target = GeotagTarget.EmbeddedExif
+                    Try
+                        Dim written = ImageProcessor.ChangePlaceInFile(imagePath, change)
+                        ExifService.Invalidate(imagePath)
+                        ' Im PNG kann der alte Ort nur in einem Textblock gestanden haben; dort wird er
+                        ' entfernt, und der neue geht in die Beistelldatei, auch wenn es noch keine gibt.
+                        If written AndAlso (IsJpegPath(imagePath) OrElse ExifService.PlacesInFile(imagePath).Count > 0) Then
+                            ExifService.UpdateSidecarPlace(imagePath, change)
+                            result.Success = True
+                            result.FailureReason = ""
+                            Return result
+                        End If
+                        createSidecarIfMissing = createSidecarIfMissing OrElse written
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("Geotag.WriteFile", ex)
+                        SetReason(result, ex.Message)
+                        If places.Count > 0 Then
+                            result.PlaceStaysInFile = True
+                            Return result
+                        End If
+                    End Try
+                End If
             End If
 
             Try
@@ -416,36 +440,17 @@ Namespace Services
             Dim removedSomething = False
             Dim failed = False
 
-            If IsJpegPath(imagePath) AndAlso File.Exists(imagePath) Then
-                Try
-                    If RemoveCoordinatesFromJpeg(imagePath) Then
-                        removedSomething = True
-                        result.Target = GeotagTarget.EmbeddedExif
-                    End If
-                Catch ex As Exception
-                    DiagnosticLogService.LogException("Geotag.RemoveFromJpeg", ex)
-                    failed = True
-                    SetReason(result, ex.Message)
-                End Try
-            End If
-
-            ' Auch das XMP IN der Datei (JPEG, PNG, WebP), in PNG und WebP dazu das EXIF: der Katalog
-            ' liest die Koordinate von dort, und der entfernte Ort kaeme beim naechsten Einlesen zurueck.
+            ' JPEG, PNG und WebP: der Ort steht in der Datei, oft an mehreren Stellen (ChangePlaceInFile). Samt den
+            ' Ortsnamen, denn der Katalog liest sie von dort und zeigte den geloeschten Ort weiter.
             If ImageProcessor.CanWriteKeywordsInto(imagePath) AndAlso File.Exists(imagePath) Then
                 Try
-                    Dim rewritten = If(IsJpegPath(imagePath),
-                        ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
-                                                     edit:=Function(descriptions, target) CatalogMetadataService.RemoveCoordinatesFromXmp(descriptions)),
-                        ImageProcessor.RemoveFieldsFromBlocks(imagePath, MetadataRemovalFields.Place,
-                                                              editXmp:=AddressOf CatalogMetadataService.RemoveCoordinatesFromXmp,
-                                                              iptcReplacements:=Nothing))
-                    If rewritten Then
+                    If ImageProcessor.ChangePlaceInFile(imagePath, New PlaceChange With {.RemoveNames = True}) Then
                         ExifService.Invalidate(imagePath)
                         removedSomething = True
                         result.Target = GeotagTarget.EmbeddedExif
                     End If
                 Catch ex As Exception
-                    DiagnosticLogService.LogException("Geotag.RemoveFromXmp", ex)
+                    DiagnosticLogService.LogException("Geotag.RemoveFromFile", ex)
                     failed = True
                     SetReason(result, ex.Message)
                 End Try
@@ -469,21 +474,6 @@ Namespace Services
             result.NothingToRemove = Not removedSomething AndAlso Not failed
             If result.NothingToRemove Then SetReason(result, "Es stand kein Aufnahmeort in der Datei")
             Return result
-        End Function
-
-        ''' <summary>Nur der Teil IN der JPEG-Datei: die Koordinate aus dem EXIF, mit ueberschriebenen
-        ''' Bytes (siehe RemoveCoordinates). Die Beistelldatei bleibt, wie sie ist; fuer Aufrufer, die
-        ''' Datei und Beistelldatei getrennt behandeln ("Metadaten entfernen" mit Auswahl).</summary>
-        ''' <returns>True, wenn eine Koordinate entfernt wurde.</returns>
-        Friend Shared Function RemoveCoordinatesFromJpeg(imagePath As String) As Boolean
-            If Not IsJpegPath(imagePath) OrElse Not File.Exists(imagePath) Then Return False
-            Return RewriteJpegExifAtomic(imagePath,
-                Function(existingSegment)
-                    Dim tiff(existingSegment.Length - 10 - 1) As Byte
-                    Buffer.BlockCopy(existingSegment, 10, tiff, 0, tiff.Length)
-                    Dim stripped = RemoveGpsFromTiff(tiff)
-                    Return If(stripped Is Nothing, Nothing, BuildExifSegment(stripped))
-                End Function)
         End Function
 
         ''' <summary>Derselbe Anbau wie beim Setzen, nur ohne den GPS-Eintrag: eine Kopie von IFD0
@@ -585,44 +575,6 @@ Namespace Services
         ' ---------------------------------------------------------------------------------------
         ' JPEG: das APP1-Segment mit dem EXIF-Block ersetzen oder eins einsetzen
         ' ---------------------------------------------------------------------------------------
-
-        Private Shared Function WriteJpegCoordinates(imagePath As String,
-                                                     latitude As Double,
-                                                     longitude As Double,
-                                                     altitudeMeters As Double?,
-                                                     result As GeotagWriteResult) As Boolean
-            Return RewriteJpegExifAtomic(imagePath,
-                Function(existingSegment)
-                    Dim existing(existingSegment.Length - 10 - 1) As Byte
-                    Buffer.BlockCopy(existingSegment, 10, existing, 0, existing.Length)
-
-                    ' ERST den vorhandenen Aufnahmeort ausloeschen, dann den neuen anhaengen.
-                    '
-                    ' BEFUND an einem echten Bild: ohne diesen Schritt standen danach ZWEI Orte in
-                    ' der Datei. Das Anhaengen laesst den alten Block naemlich unberuehrt liegen und
-                    ' biegt nur den Verweis der KOPIE von IFD0 um - der urspruengliche IFD0 bleibt
-                    ' samt seinem alten Verweis im Block stehen. Wer ihm folgt, findet weiterhin den
-                    ' alten Ort, und selbst wer nur die Bytes durchsucht, liest die alte Koordinate
-                    ' im Klartext. Genau das soll beim Loeschen ausdruecklich nicht passieren (siehe
-                    ' RemoveCoordinates) - beim Setzen gilt dasselbe Versprechen.
-                    Dim withoutOldPlace = RemoveGpsFromTiff(existing)
-                    If withoutOldPlace IsNot Nothing Then existing = withoutOldPlace
-
-                    Dim tiff = AppendGpsToTiff(existing, latitude, longitude, altitudeMeters)
-                    If tiff Is Nothing Then
-                        SetReason(result, "EXIF-Block nicht lesbar")
-                        Return Nothing
-                    End If
-                    If tiff.Length > MaxTiffBlockInJpeg Then
-                        SetReason(result, "EXIF-Block passt nicht mehr in ein JPEG-Segment")
-                        Return Nothing
-                    End If
-                    Return BuildExifSegment(tiff)
-                End Function,
-                Function()
-                    Return BuildExifSegment(CreateTiffWithGps(latitude, longitude, altitudeMeters))
-                End Function)
-        End Function
 
         ''' <summary>Ersetzt (oder fügt ein) EXIF in einer JPEG-Datei, ohne die Bilddaten komplett
         ''' in den Speicher zu laden. Nur das höchstens 64 KiB große APP1-Segment wird aufgebaut;

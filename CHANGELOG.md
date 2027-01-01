@@ -92,7 +92,9 @@
 - **A location you correct or delete stays that way.** On RAW files, DNG, HEIC, AVIF, JPEG XL, TIFF and PSD with a location
   of their own, the old one came back. Exports now carry the corrected location, and a deleted one no longer ends up in
   them. If a deleted location came back earlier, delete it once more. The original file is not changed and still contains
-  its location.
+  its location. In JPEG, PNG and WebP the location is changed in the file itself: deleting also removes the place names,
+  and after a correction the old location is left nowhere in the file or in exports. A write-protected file keeps its
+  location and is not counted as changed.
 
 - **Auto corrects a color cast on RAW files instead of making it stronger.** Pictures with a green cast came out even
   greener, and those with a magenta cast even more magenta. Edits you have already saved keep their look; use Auto again to

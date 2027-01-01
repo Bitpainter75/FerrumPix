@@ -104,6 +104,10 @@ Namespace Services
         Private Shared ReadOnly RdfNs As XNamespace = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
         Private Shared ReadOnly PhotoshopNs As XNamespace = "http://ns.adobe.com/photoshop/1.0/"
         Private Shared ReadOnly ExifNs As XNamespace = "http://ns.adobe.com/exif/1.0/"
+        Private Shared ReadOnly IptcCoreNs As XNamespace = "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/"
+        Private Shared ReadOnly IptcExtNs As XNamespace = "http://iptc.org/std/Iptc4xmpExt/2008-02-29/"
+        ''' Drohnen schreiben Koordinate und Hoehe unter eigenen Namen noch einmal ins XMP.
+        Private Shared ReadOnly DroneNs As XNamespace = "http://www.dji.com/drone-dji/1.0/"
 
         Public Shared ReadOnly AllFields As CatalogField() = {
             CatalogField.Rating, CatalogField.ColorLabel, CatalogField.PickState, CatalogField.Keywords}
@@ -465,7 +469,9 @@ Namespace Services
             End If
             If everything OrElse (what And MetadataRemovalFields.Copyright) <> 0 Then names.Add(DcNs + "rights")
             If everything OrElse (what And MetadataRemovalFields.Place) <> 0 Then
-                names.AddRange({PhotoshopNs + "City", PhotoshopNs + "State", PhotoshopNs + "Country"})
+                names.AddRange({PhotoshopNs + "City", PhotoshopNs + "State", PhotoshopNs + "Country",
+                                IptcCoreNs + "Location", IptcCoreNs + "CountryCode",
+                                IptcExtNs + "LocationShown", IptcExtNs + "LocationCreated"})
             End If
             If everything Then
                 names.AddRange({XmpNs + "CreateDate", XmpNs + "ModifyDate", PhotoshopNs + "DateCreated",
@@ -486,8 +492,8 @@ Namespace Services
             If (what And MetadataRemovalFields.Keywords) <> 0 Then add({25, 255})
             If (what And MetadataRemovalFields.Description) <> 0 Then add({5, 80, 105, 110, 120})
             If (what And MetadataRemovalFields.Copyright) <> 0 Then add({116})
-            ' Stadt, Ortsteil, Bundesland, Laenderkuerzel, Land.
-            If (what And MetadataRemovalFields.Place) <> 0 Then add({90, 92, 95, 100, 101})
+            ' Kuerzel und Name des gezeigten Orts, Stadt, Ortsteil, Bundesland, Laenderkuerzel, Land.
+            If (what And MetadataRemovalFields.Place) <> 0 Then add({26, 27, 90, 92, 95, 100, 101})
             Return result
         End Function
 
@@ -514,20 +520,31 @@ Namespace Services
             Return changed
         End Function
 
-        ''' <summary>Entfernt nur die Koordinate (exif:GPS...) aus den Description-Knoten.</summary>
+        ''' <summary>Entfernt nur die Koordinate samt Hoehe und GPS-Zeit aus den Description-Knoten: exif:GPS...,
+        ''' die Gegenstuecke der Drohnen und die Koordinaten in den Ortsangaben von IPTC; deren Namen bleiben.</summary>
         Friend Shared Function RemoveCoordinatesFromXmp(descriptions As IEnumerable(Of XElement)) As Boolean
             Dim changed = False
             For Each description In descriptions.ToList()
-                For Each attribute In description.Attributes().Where(Function(a) a.Name.Namespace = ExifNs AndAlso a.Name.LocalName.StartsWith("GPS", StringComparison.Ordinal)).ToList()
-                    attribute.Remove()
-                    changed = True
-                Next
-                For Each element In description.Elements().Where(Function(e) e.Name.Namespace = ExifNs AndAlso e.Name.LocalName.StartsWith("GPS", StringComparison.Ordinal)).ToList()
-                    element.Remove()
-                    changed = True
+                Dim holders = {description}.Concat(description.Elements(IptcExtNs + "LocationShown").
+                    Concat(description.Elements(IptcExtNs + "LocationCreated")).SelectMany(Function(e) e.DescendantsAndSelf())).ToList()
+                For Each holder In holders
+                    For Each attribute In holder.Attributes().Where(Function(a) IsCoordinateName(a.Name)).ToList()
+                        attribute.Remove()
+                        changed = True
+                    Next
+                    For Each element In holder.Elements().Where(Function(e) IsCoordinateName(e.Name)).ToList()
+                        element.Remove()
+                        changed = True
+                    Next
                 Next
             Next
             Return changed
+        End Function
+
+        Private Shared Function IsCoordinateName(name As XName) As Boolean
+            If name.Namespace = ExifNs Then Return name.LocalName.StartsWith("GPS", StringComparison.Ordinal)
+            Return name.Namespace = DroneNs AndAlso (name.LocalName.StartsWith("Gps", StringComparison.OrdinalIgnoreCase) OrElse
+                                                     name.LocalName = "AbsoluteAltitude")
         End Function
 
         ''' <summary>Entfernt die genannten Angaben aus der Beistelldatei. Keine Beistelldatei heisst:
@@ -580,8 +597,16 @@ Namespace Services
         ''' <returns>True, wenn alles geklappt hat (auch, wenn nichts zu entfernen war).</returns>
         Public Shared Function RemoveFromFile(imagePath As String, what As MetadataRemovalFields) As Boolean
             If what = MetadataRemovalFields.None OrElse Not ImageProcessor.CanWriteKeywordsInto(imagePath) Then Return True
+            Dim placeRemoved = False
             Try
-                If GeotagService.IsJpegPath(imagePath) Then
+                If (what And MetadataRemovalFields.Place) <> 0 AndAlso GeotagService.IsJpegPath(imagePath) Then
+                    ImageProcessor.ChangePlaceInFile(imagePath, New PlaceChange With {.RemoveNames = True})
+                    what = what And Not MetadataRemovalFields.Place
+                    placeRemoved = True
+                End If
+                If what = MetadataRemovalFields.None Then
+                    ' Nur der Ort war gemeint.
+                ElseIf GeotagService.IsJpegPath(imagePath) Then
                     ' Die Sterne stehen im JPEG oft auch in den Aufnahmedaten, wo Windows sie liest.
                     Dim exifRating As Integer? = If((what And MetadataRemovalFields.Rating) <> 0, CType(0, Integer?), Nothing)
                     If ImageProcessor.EditXmpInFile(imagePath, createPacket:=False,
@@ -591,12 +616,12 @@ Namespace Services
                     End If
                     If (what And MetadataRemovalFields.Copyright) <> 0 Then CopyrightService.RemoveCopyrightFromJpeg(imagePath)
                     If (what And MetadataRemovalFields.Keywords) <> 0 Then CopyrightService.RemoveKeywordsFromJpeg(imagePath)
-                    If (what And MetadataRemovalFields.Place) <> 0 Then GeotagService.RemoveCoordinatesFromJpeg(imagePath)
                 Else
                     ImageProcessor.RemoveFieldsFromBlocks(imagePath, what,
                                                           editXmp:=Function(descriptions) RemoveFromXmp(descriptions, what),
                                                           iptcReplacements:=IptcDataSetsFor(what))
                 End If
+                If placeRemoved Then what = what Or MetadataRemovalFields.Place
                 ExifService.Invalidate(imagePath)
                 KeywordFileWriter.RefreshRecord(imagePath)
                 LibraryService.Instance.ForgetRemovedMarks(imagePath, KeywordSource.ImageFile, MarksOf(what))

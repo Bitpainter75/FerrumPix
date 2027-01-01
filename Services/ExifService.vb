@@ -505,15 +505,16 @@ Namespace Services
 
         ''' <summary>Bis hierher (in Grad, rund zwei Meter) gelten zwei Koordinaten als dieselbe: das XMP traegt
         ''' Minuten mit Nachkommastellen, das EXIF Brueche, und gelesen wird auf fuenf Stellen.</summary>
-        Private Const SamePlaceDegrees As Double = 0.00002
+        Friend Const SamePlaceDegrees As Double = 0.00002
 
         ''' <summary>Ab hier (in Grad, rund hundert Meter) gehoeren Ort und Land im Bild nicht mehr zur
         ''' korrigierten Koordinate.</summary>
-        Private Const OtherPlaceDegrees As Double = 0.001
+        Friend Const OtherPlaceDegrees As Double = 0.001
 
         ''' <summary>Legt den Aufnahmeort der Beistelldatei ueber den des Bilds, nur bei Formaten, in die
-        ''' FerrumPix nicht schreibt. Bei JPEG, PNG und WebP steht das Setzen oder Loeschen in der Datei
-        ''' selbst, und die Beistelldatei springt nur ein (ExtractSearchFields).
+        ''' FerrumPix den Ort nicht oder nur ersetzend schreibt. Im JPEG steht das Setzen in der Datei selbst,
+        ''' und die Beistelldatei springt nur ein (ExtractSearchFields). PNG und WebP bekommen einen Ort nur
+        ''' in die Datei, wenn dort schon einer steht; die Beistelldatei zieht dann mit.
         '''
         ''' - Nennt sie eine andere Koordinate, gilt diese.
         ''' - Traegt sie den Vermerk <see cref="PlaceRemovedName"/>, gilt keiner. Die Koordinate des Bilds
@@ -521,7 +522,7 @@ Namespace Services
         '''   in die Beistelldatei ab, ohne dass jemand einen Ort gesetzt haette.
         ''' - Sonst bleibt der Ort des Bilds.</summary>
         Private Shared Sub ApplySidecarPlace(imagePath As String, data As ExifData, fromSidecar As SidecarOverrideEntry)
-            If ImageDescriptionService.CanWriteIntoFile(imagePath) Then Return
+            If GeotagService.IsJpegPath(imagePath) Then Return
             Dim latitude = If(data.GpsLatitude, data.EmbeddedLatitude)
             Dim longitude = If(data.GpsLongitude, data.EmbeddedLongitude)
             Dim inImage = latitude.HasValue AndAlso longitude.HasValue
@@ -554,7 +555,7 @@ Namespace Services
         ''' eine neue Datei uebernehmen: sie lesen die Bilddatei selbst und braechten einen korrigierten
         ''' oder geloeschten Ort sonst mit.</summary>
         Friend Shared Function ReadSidecarPlace(imagePath As String) As SidecarPlace
-            If String.IsNullOrWhiteSpace(imagePath) OrElse ImageDescriptionService.CanWriteIntoFile(imagePath) OrElse
+            If String.IsNullOrWhiteSpace(imagePath) OrElse GeotagService.IsJpegPath(imagePath) OrElse
                String.IsNullOrEmpty(XmpSidecarService.FindSidecar(imagePath)) Then Return New SidecarPlace()
             Dim data = ReadExif(imagePath)
             Dim result As New SidecarPlace With {.Origin = data.PlaceOrigin}
@@ -701,17 +702,8 @@ Namespace Services
         Private Shared Function EmbeddedCoordinates(directories As IReadOnlyList(Of MetadataExtractor.Directory)) As (Latitude As Double, Longitude As Double)?
             If directories Is Nothing Then Return Nothing
             For Each xmpDirectory In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
-                Dim meta = xmpDirectory.XmpMeta
-                If meta Is Nothing Then Continue For
-                Try
-                    Dim latitude = XmpSidecarService.ParseCoordinate(meta.GetProperty("http://ns.adobe.com/exif/1.0/", "GPSLatitude")?.Value)
-                    Dim longitude = XmpSidecarService.ParseCoordinate(meta.GetProperty("http://ns.adobe.com/exif/1.0/", "GPSLongitude")?.Value)
-                    If latitude.HasValue AndAlso longitude.HasValue AndAlso IsUsableCoordinate(latitude.Value, longitude.Value) Then
-                        Return (latitude.Value, longitude.Value)
-                    End If
-                Catch
-                    ' Ein kaputter Eintrag ist wie keiner.
-                End Try
+                Dim embedded = XmpCoordinates(xmpDirectory)
+                If embedded.HasValue Then Return embedded
             Next
             For Each header In directories.OfType(Of QuickTimeMetadataHeaderDirectory)()
                 Dim parsed = ParseIso6709(header.GetDescription(QuickTimeMetadataHeaderDirectory.TagGpsLocation))
@@ -719,6 +711,68 @@ Namespace Services
             Next
             Return Nothing
         End Function
+
+        Private Shared Function XmpCoordinates(directory As MetadataExtractor.Formats.Xmp.XmpDirectory) As (Latitude As Double, Longitude As Double)?
+            Dim meta = directory.XmpMeta
+            If meta Is Nothing Then Return Nothing
+            Try
+                Dim latitude = XmpSidecarService.ParseCoordinate(meta.GetProperty("http://ns.adobe.com/exif/1.0/", "GPSLatitude")?.Value)
+                Dim longitude = XmpSidecarService.ParseCoordinate(meta.GetProperty("http://ns.adobe.com/exif/1.0/", "GPSLongitude")?.Value)
+                If latitude.HasValue AndAlso longitude.HasValue AndAlso IsUsableCoordinate(latitude.Value, longitude.Value) Then
+                    Return (latitude.Value, longitude.Value)
+                End If
+            Catch
+                ' Ein kaputter Eintrag ist wie keiner.
+            End Try
+            Return Nothing
+        End Function
+
+        ''' <summary>Alle Koordinaten, die eine JPEG-, PNG- oder WebP-Datei selbst traegt, aus EXIF und XMP. Sie
+        ''' koennen sich widersprechen, wenn ein Programm nur eine der Stellen nachgezogen hat.</summary>
+        Friend Shared Function PlacesInFile(imagePath As String) As List(Of (Latitude As Double, Longitude As Double))
+            Dim result As New List(Of (Latitude As Double, Longitude As Double))()
+            Try
+                Dim directories = ReadMetadataDirectories(imagePath)
+                For Each gps In directories.OfType(Of GpsDirectory)()
+                    Dim location = gps.GetGeoLocation()
+                    If location.HasValue AndAlso Not location.Value.IsZero Then result.Add((location.Value.Latitude, location.Value.Longitude))
+                Next
+                For Each xmpDirectory In directories.OfType(Of MetadataExtractor.Formats.Xmp.XmpDirectory)()
+                    Dim embedded = XmpCoordinates(xmpDirectory)
+                    If embedded.HasValue Then result.Add(embedded.Value)
+                Next
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Exif.PlacesInFile", ex)
+            End Try
+            Return result
+        End Function
+
+        ''' <summary>Traegt einer der Knoten exif:GPSLatitude?</summary>
+        Friend Shared Function CarriesXmpCoordinates(descriptions As IEnumerable(Of XElement)) As Boolean
+            Dim name = XName.Get("GPSLatitude", "http://ns.adobe.com/exif/1.0/")
+            Return descriptions.Any(Function(d) ReadSidecarValue(d, name).Length > 0)
+        End Function
+
+        ''' <summary>Zieht die Beistelldatei neben einer Datei nach, in der der Ort gerade gesetzt wurde. Nur, was
+        ''' schon dasteht: angelegt wird nichts, und ohne Ort darin bleibt sie Byte fuer Byte. Liegt ihre
+        ''' eigene Koordinate weit weg, gehen auch ihre Ortsnamen heraus.</summary>
+        Friend Shared Sub UpdateSidecarPlace(imagePath As String, change As PlaceChange)
+            If String.IsNullOrEmpty(XmpSidecarService.FindSidecar(imagePath)) Then Return
+            Dim written = EditXmpSidecar(imagePath, createIfMissing:=False,
+                edit:=Function(descriptions, target)
+                          Dim all = descriptions.ToList()
+                          Dim own = Function(name As String) all.
+                              Select(Function(d) XmpSidecarService.ParseCoordinate(ReadSidecarValue(d, XName.Get(name, "http://ns.adobe.com/exif/1.0/")))).
+                              FirstOrDefault(Function(v) v.HasValue)
+                          Dim latitude = own("GPSLatitude"), longitude = own("GPSLongitude")
+                          Dim apart = latitude.HasValue AndAlso longitude.HasValue AndAlso
+                              Math.Max(Math.Abs(latitude.Value - change.Latitude.Value), Math.Abs(longitude.Value - change.Longitude.Value)) > OtherPlaceDegrees
+                          Return ImageProcessor.ChangePlaceInXmp(all, target, New PlaceChange With {
+                              .Latitude = change.Latitude, .Longitude = change.Longitude, .Altitude = change.Altitude,
+                              .RemoveNames = change.RemoveNames OrElse apart})
+                      End Function)
+            If String.IsNullOrEmpty(written) Then DiagnosticLogService.LogAlways("Exif.UpdateSidecarPlace", "Beistelldatei nicht nachgezogen")
+        End Sub
 
         ''' <summary>Eine Koordinate nach ISO 6709 in Dezimalgrad ("+48.8577+002.2950+035.0/"). Die
         ''' Formen mit Minuten oder Sekunden (vier oder sechs Stellen vor dem Punkt) werden nicht
@@ -1303,8 +1357,8 @@ Namespace Services
                 End If
             End If
 
-            ' Steht im BILD keine Koordinate, kann eine in der Beistelldatei stehen, bei JPEG, PNG und
-            ' WebP nur hier. Bei allen anderen Formaten ist sie schon eingerechnet, wenn die Daten aus
+            ' Steht im BILD keine Koordinate, kann eine in der Beistelldatei stehen, beim JPEG
+            ' nur hier. Bei allen anderen Formaten ist sie schon eingerechnet, wenn die Daten aus
             ' ReadExif kommen (ApplySidecarPlace).
             If Not result.GpsLatitude.HasValue AndAlso Not placeRemoved AndAlso Not String.IsNullOrWhiteSpace(imagePath) Then
                 Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
@@ -3246,7 +3300,8 @@ Namespace Services
 
         ''' <summary>Nimmt die Koordinate aus der Beistelldatei - als Attribut wie als Kindelement. Traegt ein
         ''' Bild, in das FerrumPix nicht schreibt, selbst noch einen Ort, kommt der Vermerk
-        ''' <see cref="PlaceRemovedName"/> dazu, und nur dafuer entsteht auch eine neue Beistelldatei.</summary>
+        ''' <see cref="PlaceRemovedName"/> dazu, und nur dafuer entsteht auch eine neue Beistelldatei. Neben
+        ''' JPEG, PNG und WebP gehen auch die Ortsnamen heraus, wie aus der Datei selbst.</summary>
         ''' <returns>True, wenn wirklich etwas entfernt oder vermerkt wurde.</returns>
         Public Shared Function RemoveXmpGpsSidecar(imagePath As String) As Boolean
             If String.IsNullOrWhiteSpace(imagePath) Then Return False
@@ -3276,6 +3331,9 @@ Namespace Services
                             Next
                         Next
                     Next
+                    If ImageDescriptionService.CanWriteIntoFile(imagePath) Then
+                        removed = CatalogMetadataService.RemoveFromXmp(SidecarDescriptions(doc), MetadataRemovalFields.Place) OrElse removed
+                    End If
                     If imageKeepsPlace Then
                         Dim target = GetOrCreateSidecarDescription(doc)
                         If target Is Nothing Then Throw New IOException("Beistelldatei ohne Inhalt")

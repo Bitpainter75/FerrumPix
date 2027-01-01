@@ -351,9 +351,8 @@ Namespace Services
         '''
         ''' Ort, Land und Kuerzel werden neu bestimmt statt stehen gelassen. Sie gehoerten zur ALTEN
         ''' Koordinate; wer eine neue setzt, sagt damit, dass die alte falsch war. Ein Ortsname, der
-        ''' aus der Datei selbst stammt (IPTC), kommt bei JPEG, PNG und WebP beim naechsten Einlesen von
-        ''' dort zurueck, bei allen anderen nur, wenn die neue Koordinate dicht an der des Bilds liegt
-        ''' (ExifData.PlaceNamesOutdated).</summary>
+        ''' aus der Datei selbst stammt (IPTC), kommt beim naechsten Einlesen nur zurueck, wenn die neue
+        ''' Koordinate dicht an der des Bilds liegt (ExifData.PlaceNamesOutdated, PlaceChange.RemoveNames).</summary>
         Public Function SetGpsCoordinates(filePath As String, latitude As Double, longitude As Double,
                                           Optional altitudeMeters As Double? = Nothing,
                                           Optional writeToFile As Boolean = True,
@@ -385,8 +384,28 @@ Namespace Services
                 Return result
             End If
 
-            Return GeotagService.WriteCoordinates(filePath, latitude, longitude, altitudeMeters, createSidecarIfMissing)
+            Dim written = GeotagService.WriteCoordinates(filePath, latitude, longitude, altitudeMeters, createSidecarIfMissing)
+            If written.PlaceStaysInFile Then RestorePlaceOfFile(filePath)
+            Return written
         End Function
+
+        ''' <summary>Der Katalog hat die neue Koordinate schon, die Datei traegt noch die alte und liess sich nicht
+        ''' aendern: die Zeile bekommt wieder, was die Datei sagt. Sonst zeigte sie bis zum naechsten Einlesen
+        ''' einen Ort, der nicht gesetzt ist.</summary>
+        Private Sub RestorePlaceOfFile(filePath As String)
+            Try
+                ExifService.Invalidate(filePath)
+                Dim fields = ExifService.ExtractSearchFields(ExifService.ReadExif(filePath), filePath)
+                If Not fields.GpsLatitude.HasValue OrElse Not fields.GpsLongitude.HasValue Then Return
+                Using conn = New SqliteConnection(_connectionString)
+                    conn.Open()
+                    WriteGpsCoordinates(conn, Nothing, filePath, fields.GpsLatitude.Value, fields.GpsLongitude.Value)
+                    If fields.City.Length > 0 OrElse fields.Country.Length > 0 Then WritePlace(conn, Nothing, filePath, fields.City, fields.Country, fields.CountryCode)
+                End Using
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Library.RestorePlaceOfFile", ex)
+            End Try
+        End Sub
 
         ''' <summary>Dieselbe Koordinate fuer eine ganze Auswahl - fuer den Fall, dass ein Stapel
         ''' Aufnahmen am selben Ort entstanden ist.
@@ -436,6 +455,7 @@ Namespace Services
                 Dim written = GeotagService.WriteCoordinates(path, latitude, longitude, altitudeMeters, createSidecarIfMissing)
                 If Not written.Success Then
                     batch.Failed.Add(path)
+                    If written.PlaceStaysInFile Then RestorePlaceOfFile(path)
                 ElseIf written.Target = GeotagService.GeotagTarget.EmbeddedExif Then
                     batch.WrittenToFile += 1
                 Else
@@ -504,6 +524,7 @@ Namespace Services
                                                              entry.AltitudeMeters, createSidecarIfMissing)
                 If Not written.Success Then
                     batch.Failed.Add(entry.FilePath)
+                    If written.PlaceStaysInFile Then RestorePlaceOfFile(entry.FilePath)
                 ElseIf written.Target = GeotagService.GeotagTarget.EmbeddedExif Then
                     batch.WrittenToFile += 1
                 Else

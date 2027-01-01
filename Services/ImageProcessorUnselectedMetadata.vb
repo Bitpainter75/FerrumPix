@@ -149,6 +149,34 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Ein Metadatenblock eines PNG mit dem Ort der Beistelldatei, oder Nothing, wenn er wegfaellt.
+        ''' Aus den alten Textbloecken geht der Ort nur heraus.</summary>
+        Private Shared Function PngChunkWithSidecarPlace(chunk As Byte(), place As SidecarPlace) As Byte()
+            If place.Origin = PlaceOrigin.Image OrElse chunk.Length <= 12 Then Return chunk
+            Dim chunkType = Text.Encoding.ASCII.GetString(chunk, 4, 4)
+            Dim data = chunk.Skip(8).Take(chunk.Length - 12).ToArray()
+            If chunkType = "eXIf" Then
+                Dim tiff = ExifWithSidecarPlace(data, place)
+                Return If(tiff Is Nothing, Nothing, CreatePngChunk("eXIf", tiff))
+            End If
+            If chunkType = "iTXt" AndAlso StartsWithBytes(data, Text.Encoding.ASCII.GetBytes(PngXmpKeyword & ChrW(0))) Then
+                Try
+                    Dim xmp = XmpWithSidecarPlace(ReadPngXmpPacket(data, 0, data.Length), place)
+                    Return If(xmp Is Nothing, Nothing, CreatePngChunk("iTXt", CombineBytes(Text.Encoding.ASCII.GetBytes(PngXmpKeyword & New String(ChrW(0), 5)), xmp)))
+                Catch ex As Exception
+                    DiagnosticLogService.LogException("Save.SidecarPlace.Png", ex)
+                    Return Nothing
+                End Try
+            End If
+            Return WithoutFieldsInPngChunk(chunk, MetadataRemovalFields.Place)
+        End Function
+
+        Private Shared Function WebpChunkWithSidecarPlace(chunk As WebpChunk, place As SidecarPlace) As WebpChunk
+            If place.Origin = PlaceOrigin.Image Then Return chunk
+            Return New WebpChunk With {.Type = chunk.Type,
+                .Data = If(chunk.Type = "EXIF", ExifWithSidecarPlace(WithoutExifPreamble(chunk.Data), place), XmpWithSidecarPlace(chunk.Data, place))}
+        End Function
+
         ''' <summary>Der Ort eines geoeffneten Dokuments (.fpx) in der fertigen Datei. Gespeichert wird aus dem
         ''' ausgepackten Grundbild, und das traegt den alten Ort weiter; die Korrektur oder Loeschung steht
         ''' neben dem Dokument. Heraus geht der alte aus JPEG, PNG und WebP, hinein der neue wie sonst nur ins

@@ -125,7 +125,7 @@ Namespace Services
 
         ''' <summary>Copyright und Koordinate, wie das Zwischenbild sie zeigt, in sein XMP. Ein anderer
         ''' Hinweis im XMP weicht (der aus dem Dialog steht bis hierher nur im EXIF); eine Koordinate
-        ''' kommt nur dazu, wenn das XMP keine traegt.</summary>
+        ''' kommt dazu, wenn das XMP keine oder eine andere traegt: gezeigt wird die aus dem EXIF.</summary>
         Private Shared Sub CopyExifFactsIntoXmp(carrier As String)
             ExifService.Invalidate(carrier)
             Dim shown = ExifService.ReadExif(carrier)
@@ -136,7 +136,6 @@ Namespace Services
             If copyright.Length = 0 AndAlso Not hasPlace Then Return
             Dim altitude As Double? = If(hasPlace, ReadExifAltitude(carrier), Nothing)
             Dim rights As XName = XName.Get("rights", "http://purl.org/dc/elements/1.1/")
-            Dim latitude As XName = XName.Get("GPSLatitude", "http://ns.adobe.com/exif/1.0/")
             EditXmpInFile(carrier, createPacket:=True,
                           edit:=Function(descriptions, target)
                                     Dim all = descriptions.ToList()
@@ -147,7 +146,12 @@ Namespace Services
                                         ExifService.SetXmpRights(target, copyright)
                                         changed = True
                                     End If
-                                    If hasPlace AndAlso Not all.Any(Function(d) d.Attribute(latitude) IsNot Nothing OrElse d.Element(latitude) IsNot Nothing) Then
+                                    If hasPlace AndAlso ExifService.PlacesInFile(carrier).Any(
+                                        Function(p) Math.Max(Math.Abs(p.Latitude - fields.GpsLatitude.Value),
+                                                             Math.Abs(p.Longitude - fields.GpsLongitude.Value)) > ExifService.SamePlaceDegrees) Then
+                                        CatalogMetadataService.RemoveCoordinatesFromXmp(all)
+                                    End If
+                                    If hasPlace AndAlso Not ExifService.CarriesXmpCoordinates(all) Then
                                         ExifService.SetXmpCoordinates(target, fields.GpsLatitude.Value, fields.GpsLongitude.Value, altitude)
                                         changed = True
                                     End If

@@ -429,9 +429,20 @@ Namespace Services
                 End If
             Next
 
+            Dim insertOffset = If(insertAfter < 0, 2L, segments(insertAfter).Offset + segments(insertAfter).TotalLength)
+            Return WriteJpegHeader(path, segments, headerEnd, output, insertOffset)
+        End Function
+
+        ''' <summary>Schreibt das JPEG mit einem neuen Kopf; die Bilddaten und alles dahinter kommen
+        ''' unveraendert aus der Datei. Nur unter der Sperre der Datei rufen.</summary>
+        ''' <param name="output">Der Kopf der Reihe nach. Mit Bytes ist ein Eintrag neu und ersetzt das genannte
+        ''' Segment der Quelle (-1: eingefuegt; leer: das Segment faellt weg), ohne Bytes wird es kopiert.</param>
+        ''' <param name="insertOffset">Wo in der Quelle die eingefuegten Segmente stehen.</param>
+        Private Shared Function WriteJpegHeader(path As String, segments As List(Of JpegHeaderSegment), headerEnd As Long,
+                                                output As List(Of (Bytes As Byte(), SourceIndex As Integer)),
+                                                insertOffset As Long) As Boolean
             ' Bilder hinter dem Hauptbild (Gain Map, grosse Vorschau) verschieben sich mit; ihr
             ' Verzeichnis bekommt die neuen Zahlen.
-            Dim insertOffset = If(insertAfter < 0, 2L, segments(insertAfter).Offset + segments(insertAfter).TotalLength)
             Dim directoryPatch = JpegAttachmentService.PatchDirectory(path,
                 output.Where(Function(entry) entry.Bytes IsNot Nothing).
                        Select(Function(entry) New JpegAttachmentService.HeaderChange With {
