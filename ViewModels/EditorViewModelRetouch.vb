@@ -325,7 +325,7 @@ Namespace ViewModels
             Dim liveSize = GetRetouchLiveGeometrySize()
             ImageProcessor.ApplyRetouchSpotInPlace(_retouchLiveBitmap, _retouchLiveSampleBitmap, liveSpot,
                                                    liveSize.Width,
-                                                   liveSize.Height)
+                                                   liveSize.Height, imageArea:=PhotoDisplayArea())
             ExpandRetouchLivePatchRect(liveSpot, liveSize.Width, liveSize.Height)
             PublishRetouchLivePreview(forcePublish)
         End Sub
@@ -423,7 +423,7 @@ Namespace ViewModels
                         Dim liveSize = GetRetouchLiveGeometrySize()
                         ImageProcessor.ApplyRetouchSpotsInPlace(_retouchLiveBitmap, _retouchLiveSampleBitmap, liveSpots,
                                                                 liveSize.Width,
-                                                                liveSize.Height)
+                                                                liveSize.Height, imageArea:=PhotoDisplayArea())
                         For Each s In liveSpots
                             ExpandRetouchLivePatchRect(s, liveSize.Width, liveSize.Height)
                         Next
@@ -452,8 +452,12 @@ Namespace ViewModels
                 ' haben: bei einer Bild-Ebene wuerde ein voller Rechteck-Ausschnitt sonst deren
                 ' unveraenderte (moeglicherweise halbtransparente) Pixel ein zweites Mal
                 ' kompositieren.
+                ' Unter dem Foto liegt nur der Grund der Buehne. Was unter einer Ebene liegt, muss erst
+                ' gerechnet sein (EnsureObjectRetouchBelowAsync).
                 If CopyRetouchOverlayRegion(_retouchLiveBitmap, _retouchLivePendingRect,
-                                            _retouchLiveSampleBitmap) Then
+                                            _retouchLiveSampleBitmap,
+                                            showOpenings:=Not _objectRetouchLiveReady OrElse _objectRetouchBelow IsNot Nothing,
+                                            below:=If(_objectRetouchLiveReady, _objectRetouchBelow, Nothing)) Then
                     _retouchLivePendingRect = SKRectI.Empty
                     UpdateRetouchLivePatchPercentages()
                 End If
@@ -551,6 +555,23 @@ Namespace ViewModels
         Private Function TransformRetouchSpotToLiveGeometry(spot As RetouchSpot) As RetouchSpot
             If RetouchLiveBufferUsesDisplayGeometry() Then Return TransformRetouchSpotToDisplayGeometry(spot)
             Return spot?.Clone()
+        End Function
+
+        ''' <summary>Das Viereck des Arbeitsbilds in der Anzeige, fuer die Live-Ansicht des Stempels:
+        ''' die leeren Ecken nach einer Drehung und der Rand einer groesseren Leinwand gehoeren nicht zum
+        ''' Bild. Nothing ohne Geometrie.</summary>
+        Private Function PhotoDisplayArea() As SKPoint()
+            Dim geometry = BuildAppliedGeometryAdjustments()
+            If geometry.GeometryOperations Is Nothing OrElse geometry.GeometryOperations.Count = 0 Then Return Nothing
+            Dim baseWidth = GetBaseWidth(), baseHeight = GetBaseHeight()
+            Dim corners = {New SKPoint(0, 0), New SKPoint(baseWidth, 0), New SKPoint(baseWidth, baseHeight), New SKPoint(0, baseHeight)}
+            For i = 0 To corners.Length - 1
+                Dim mapped As SKPoint
+                If Not ImageProcessor.TrySourcePointToGeometryOutputUnclipped(corners(i).X, corners(i).Y, baseWidth, baseHeight,
+                                                                              geometry, mapped) Then Return Nothing
+                corners(i) = mapped
+            Next
+            Return corners
         End Function
 
         Private Function GetRetouchLiveGeometrySize() As (Width As Integer, Height As Integer)
@@ -657,7 +678,9 @@ Namespace ViewModels
         ''' <summary>Schreibt nur die neue lokale Aenderung in die persistente Anzeige. Anders als
         ''' ein neues Gesamt-Patch bleibt der Aufwand damit vom bisherigen Zug unabhaengig.</summary>
         Private Function CopyRetouchOverlayRegion(source As SKBitmap, rect As SKRectI,
-                                                  Optional baseline As SKBitmap = Nothing) As Boolean
+                                                  Optional baseline As SKBitmap = Nothing,
+                                                  Optional showOpenings As Boolean = False,
+                                                  Optional below As SKBitmap = Nothing) As Boolean
             If source Is Nothing OrElse rect.IsEmpty Then Return False
             If Not EnsureRetouchLiveOverlay(source.Width, source.Height) Then Return False
             Dim clipped = New SKRectI(Math.Max(0, rect.Left), Math.Max(0, rect.Top),
@@ -670,6 +693,11 @@ Namespace ViewModels
                                          baseline.Height = source.Height AndAlso
                                          baseline.ColorType = source.ColorType
             Dim baselineRow As Byte() = If(compareAgainstBaseline, New Byte(bytes - 1) {}, Nothing)
+            Dim belowRow As Byte() = If(below IsNot Nothing AndAlso below.Width = source.Width AndAlso
+                                        below.Height = source.Height, New Byte(bytes - 1) {}, Nothing)
+            If below IsNot Nothing AndAlso belowRow Is Nothing Then showOpenings = False
+            Dim openings As Byte() = If(showOpenings AndAlso compareAgainstBaseline, New Byte(bytes * clipped.Height - 1) {}, Nothing)
+            Dim hasOpenings = False
             Try
                 ' Erst den Ausschnitt zusammenstellen, dann in die Kacheln schreiben: nur die
                 ' Kacheln, die er beruehrt, bekommen ein neues Abbild (siehe TiledOverlay).
@@ -682,12 +710,21 @@ Namespace ViewModels
                     Marshal.Copy(IntPtr.Add(sourcePixels, (clipped.Top + y) * sourceStride + clipped.Left * 4), row, 0, bytes)
                     If compareAgainstBaseline Then
                         Marshal.Copy(IntPtr.Add(baselinePixels, (clipped.Top + y) * baselineStride + clipped.Left * 4), baselineRow, 0, bytes)
+                        If belowRow IsNot Nothing Then
+                            Marshal.Copy(IntPtr.Add(below.GetPixels(), (clipped.Top + y) * below.RowBytes + clipped.Left * 4), belowRow, 0, bytes)
+                        End If
                         ' Gleiche Pixel muessen transparent werden, nicht im Overlay stehen:
                         ' sonst erscheint die zugrunde liegende Ebene hier ein zweites Mal.
                         For x = 0 To bytes - 1 Step 4
                             If row(x) = baselineRow(x) AndAlso row(x + 1) = baselineRow(x + 1) AndAlso
                                row(x + 2) = baselineRow(x + 2) AndAlso row(x + 3) = baselineRow(x + 3) Then
                                 row(x) = 0 : row(x + 1) = 0 : row(x + 2) = 0 : row(x + 3) = 0
+                            ElseIf openings IsNot Nothing AndAlso row(x + 3) < 255 AndAlso baselineRow(x + 3) > 0 Then
+                                If ImageProcessor.ToOpenedOverlayPixel(row, x, belowRow) Then
+                                    hasOpenings = True
+                                    Dim o = y * bytes + x
+                                    openings(o) = 255 : openings(o + 1) = 255 : openings(o + 2) = 255 : openings(o + 3) = 255
+                                End If
                             Else
                                 ImageProcessor.ToOverlayPixel(row, baselineRow, x)
                             End If
@@ -695,7 +732,9 @@ Namespace ViewModels
                     End If
                     Buffer.BlockCopy(row, 0, region, y * bytes, bytes)
                 Next
-                _retouchLiveOverlay.Write(New Avalonia.PixelRect(clipped.Left, clipped.Top, clipped.Width, clipped.Height), region)
+                Dim written = New Avalonia.PixelRect(clipped.Left, clipped.Top, clipped.Width, clipped.Height)
+                _retouchLiveOverlay.Write(written, region)
+                If openings IsNot Nothing Then _retouchLiveOverlay.WriteOpenings(written, openings, hasOpenings)
                 Me.RaisePropertyChanged(NameOf(RetouchLivePatchOverlay))
                 Return True
             Catch ex As Exception
@@ -909,6 +948,7 @@ Namespace ViewModels
             ' Ebene muss deshalb mit ihnen fallen, sonst gälte er für Puffer, die es nicht mehr gibt.
             _objectRetouchBufferStamp = ""
             _objectRetouchLiveReady = False
+            DisposeObjectRetouchBelow()
             _retouchLiveMaskBitmapWidth = 0
             _retouchLiveMaskBitmapHeight = 0
         End Sub

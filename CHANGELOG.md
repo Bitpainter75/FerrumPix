@@ -21,7 +21,8 @@
 
 - **The clone stamp works up to the edge of the picture.** When the source moved out of the picture while you were
   painting, the photo turned blurry at the target, and close to the edge the stamp left streaks. Now only the part that
-  has a source is stamped, and the rest of the picture stays as it is.
+  has a source is stamped, and the rest of the picture stays as it is. The dashed source ring stays visible as long as it
+  touches the picture. The stamp no longer makes half-transparent areas more solid than the source, and empty areas of the source change nothing.
 
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency

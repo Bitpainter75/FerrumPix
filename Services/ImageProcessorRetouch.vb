@@ -118,20 +118,29 @@ Namespace Services
         ''' .fpx-Seed. Erhalten bleiben die Zeichen-Engines DrawRetouchSpot/DrawHealingRegion und
         ''' die InPlace-Anwendungen darunter (Commit + Live-Vorschau).
 
+        ''' <param name="keepCoverage">Gesperrte Transparenz: Stempel und Verwischen ab Fassung 1 aendern
+        ''' nur die Farbe, jeder Punkt behaelt seine Deckung.</param>
+        ''' <param name="imageArea">Nur fuer die Live-Ansicht: das Viereck, das das Bild in
+        ''' <paramref name="target"/> einnimmt, im Raster der Punkte. Daneben stempelt
+        ''' nichts. Ohne Angabe fuellt das Bild die Bitmap.</param>
         Public Shared Sub ApplyRetouchSpotInPlace(target As SKBitmap, sampleSource As SKBitmap, spot As RetouchSpot,
-                                                  sourceWidthPixels As Integer, sourceHeightPixels As Integer)
+                                                  sourceWidthPixels As Integer, sourceHeightPixels As Integer,
+                                                  Optional keepCoverage As Boolean = False,
+                                                  Optional imageArea As SKPoint() = Nothing)
             If target Is Nothing OrElse sampleSource Is Nothing OrElse spot Is Nothing Then Return
             Using canvas = New SKCanvas(target)
                 If IsHealingSpot(spot) Then
                     DrawHealingRegion(target, canvas, target, {spot}, sourceWidthPixels, sourceHeightPixels)
                 Else
-                    DrawRetouchSpot(target, sampleSource, canvas, spot, sourceWidthPixels, sourceHeightPixels)
+                    DrawRetouchSpot(target, sampleSource, canvas, spot, sourceWidthPixels, sourceHeightPixels, keepCoverage, imageArea)
                 End If
             End Using
         End Sub
 
         Public Shared Sub ApplyRetouchSpotsInPlace(target As SKBitmap, sampleSource As SKBitmap, spots As IReadOnlyList(Of RetouchSpot),
-                                                   sourceWidthPixels As Integer, sourceHeightPixels As Integer)
+                                                   sourceWidthPixels As Integer, sourceHeightPixels As Integer,
+                                                   Optional keepCoverage As Boolean = False,
+                                                   Optional imageArea As SKPoint() = Nothing)
             If target Is Nothing OrElse sampleSource Is Nothing OrElse spots Is Nothing OrElse spots.Count = 0 Then Return
             Using canvas = New SKCanvas(target)
                 Dim pendingHeal As New List(Of RetouchSpot)()
@@ -153,7 +162,7 @@ Namespace Services
                         pendingHeal.Clear()
                         pendingHealStrokeId = Nothing
                     End If
-                    DrawRetouchSpot(target, sampleSource, canvas, spot, sourceWidthPixels, sourceHeightPixels)
+                    DrawRetouchSpot(target, sampleSource, canvas, spot, sourceWidthPixels, sourceHeightPixels, keepCoverage, imageArea)
                 Next
                 If pendingHeal.Count > 0 Then
                     DrawHealingRegion(target, canvas, target, pendingHeal, sourceWidthPixels, sourceHeightPixels)
@@ -162,7 +171,8 @@ Namespace Services
         End Sub
 
         Private Shared Sub DrawRetouchSpot(result As SKBitmap, source As SKBitmap, canvas As SKCanvas,
-                                           spot As RetouchSpot, sourceWidthPixels As Integer, sourceHeightPixels As Integer)
+                                           spot As RetouchSpot, sourceWidthPixels As Integer, sourceHeightPixels As Integer,
+                                           keepCoverage As Boolean, imageArea As SKPoint())
             If result Is Nothing OrElse source Is Nothing OrElse canvas Is Nothing OrElse spot Is Nothing Then Return
 
             Dim scaleX As Single = 1.0F
@@ -197,6 +207,13 @@ Namespace Services
                 ' Der Stempel soll denselben bereits bearbeiteten Stand sehen wie Reparatur und
                 ' Verwischen. Sonst kopiert er nach nachfolgenden Retuschen wieder Textur aus einem
                 ' älteren, retuschefreien Zwischenstand zurück.
+                If currentCalculation Then
+                    Dim area = imageArea?.Select(Function(corner) New SKPoint(corner.X * scaleX, corner.Y * scaleY)).ToArray()
+                    If CloneStampNeedsMix(result, cx, cy, sx, sy, radius, keepCoverage, area) Then
+                        MixCloneStamp(result, canvas, cx, cy, sx, sy, radius, alphaFactor, spot.HardnessPercent, keepCoverage, area)
+                        Return
+                    End If
+                End If
                 DrawCloneStamp(canvas, result, cx, cy, sx, sy, radius, alphaFactor, spot.HardnessPercent,
                                If(currentCalculation, SKShaderTileMode.Decal, SKShaderTileMode.Clamp))
             Else
@@ -205,7 +222,7 @@ Namespace Services
                 ' BEFUND: KEINE Umgebungsfarb-Scheibe mehr darueber - beim Ziehen ueberlappen
                 ' dutzende Spots, und die 28-%-Scheiben konvergierten gegen eine flache Fremdfarbe
                 ' (brauner Schmier). Die Scheibe war Fleckentferner-Logik, kein Verwischen.
-                DrawBlurSpot(result, canvas, cx, cy, radius, alphaFactor, spot.HardnessPercent, currentCalculation)
+                DrawBlurSpot(result, canvas, cx, cy, radius, alphaFactor, spot.HardnessPercent, currentCalculation, keepCoverage)
             End If
         End Sub
 
@@ -283,7 +300,7 @@ Namespace Services
 
         Private Shared Sub DrawBlurSpot(result As SKBitmap, canvas As SKCanvas,
                                         cx As Single, cy As Single, radius As Single, flow As Single,
-                                        hardnessPercent As Single, mixCoverage As Boolean)
+                                        hardnessPercent As Single, mixCoverage As Boolean, keepCoverage As Boolean)
             If result Is Nothing OrElse canvas Is Nothing Then Return
             flow = Clamp(flow, 0.0F, 1.0F)
             If radius <= 0.5F OrElse flow <= 0.001F Then Return
@@ -304,7 +321,7 @@ Namespace Services
             ' Wo alles deckt, sind Auflegen und Mischen dasselbe. Der Weg unten bleibt dort, damit ein
             ' deckendes Foto bitgleich bleibt.
             If mixCoverage AndAlso Not IsRegionOpaque(result, left, top, width, height) Then
-                MixBlurSpot(result, canvas, left, top, width, height, blurRadius, cx, cy, radius, flow, hardnessPercent)
+                MixBlurSpot(result, canvas, left, top, width, height, blurRadius, cx, cy, radius, flow, hardnessPercent, keepCoverage)
                 Return
             End If
 
@@ -333,47 +350,14 @@ Namespace Services
             End Using
         End Sub
 
-        ''' <summary>Gibt Punkten, deren Deckung unter die von <paramref name="before"/> gefallen ist, diese
-        ''' zurueck und behaelt ihre neue Farbe. Fuer das Verwischen auf einer Ebene mit gesperrter
-        ''' Transparenz: die Mischung nimmt an der Kante auch Deckung weg, und die Sperre danach
-        ''' (RestoreOutsideCoverage) haelt nur auf, was hinzukommt.</summary>
-        Friend Shared Function RestoreLoweredCoverage(target As SKBitmap, before As SKBitmap) As Boolean
-            If target Is Nothing OrElse before Is Nothing Then Return False
-            If target.ColorType <> SKColorType.Bgra8888 OrElse before.ColorType <> SKColorType.Bgra8888 Then Return False
-            If target.Width <> before.Width OrElse target.Height <> before.Height Then Return False
-            Dim targetPtr = target.GetPixels(), beforePtr = before.GetPixels()
-            Dim targetStride = target.RowBytes, beforeStride = before.RowBytes
-            Dim rowBytes = target.Width * 4
-            ForEachRow(target.Width, target.Height,
-                       Sub(y)
-                           Dim rowPtr = IntPtr.Add(targetPtr, y * targetStride)
-                           Dim now(rowBytes - 1) As Byte
-                           Dim old(rowBytes - 1) As Byte
-                           Marshal.Copy(rowPtr, now, 0, rowBytes)
-                           Marshal.Copy(IntPtr.Add(beforePtr, y * beforeStride), old, 0, rowBytes)
-                           Dim changed = False
-                           For o = 0 To rowBytes - 1 Step 4
-                               Dim alpha = CInt(now(o + 3)), wanted = CInt(old(o + 3))
-                               If alpha >= wanted Then Continue For
-                               changed = True
-                               For channel = o To o + 2
-                                   now(channel) = If(alpha = 0, old(channel),
-                                                     CByte(Math.Min(wanted, (CInt(now(channel)) * wanted + alpha \ 2) \ alpha)))
-                               Next
-                               now(o + 3) = CByte(wanted)
-                           Next
-                           If changed Then Marshal.Copy(now, 0, rowPtr, rowBytes)
-                       End Sub)
-            Return True
-        End Function
-
         ''' <summary>Der Live-Flicken liegt UEBER dem alten Stand. Gesucht ist deshalb der Punkt, der ueber
         ''' <paramref name="baseline"/> gelegt wie <paramref name="pixels"/> aussieht, nicht der neue Punkt
         ''' selbst: halb durchsichtig auf halb durchsichtig ergaebe drei Viertel Deckung. Beide Zeilen sind
         ''' verrechnet (premultiplied), ersetzt wird in <paramref name="pixels"/> ab <paramref name="offset"/>.
         '''
-        ''' Auflegen kann Deckung nur mehren. Wird ein Punkt durchsichtiger, als er war, stimmt deshalb die
-        ''' Farbe, die Deckung bleibt bis zum fertigen Bild die alte.</summary>
+        ''' Auflegen kann Deckung nur mehren. Wird ein Punkt durchsichtiger oder wechselt er auf halber
+        ''' Deckung die Farbe, stimmt deshalb nur die Farbe. Genau ist <see cref="ToOpenedOverlayPixel"/>;
+        ''' dieser Weg hier gilt, solange nicht feststeht, was darunter liegt.</summary>
         Friend Shared Sub ToOverlayPixel(pixels As Byte(), baseline As Byte(), offset As Integer)
             Dim newAlpha = pixels(offset + 3) / 255.0
             Dim oldAlpha = baseline(offset + 3) / 255.0
@@ -410,9 +394,23 @@ Namespace Services
             pixels(offset + 3) = CByte(coverByte)
         End Sub
 
+        ''' <summary>Der Flicken fuer einen Punkt, der nicht voll deckt und vorher nicht leer war. Er ersetzt die Ansicht,
+        ''' statt sie zu ueberlagern: der neue Punkt ueber dem, was unter ihm liegt
+        ''' (<paramref name="below"/>, beim Foto nichts). Gibt zurueck, ob auch dort etwas durchscheint;
+        ''' dann gehoert der Grund der Buehne darunter (<c>TiledOverlay.Openings</c>).</summary>
+        Friend Shared Function ToOpenedOverlayPixel(pixels As Byte(), offset As Integer, below As Byte()) As Boolean
+            If below IsNot Nothing Then
+                Dim through = 255 - CInt(pixels(offset + 3))
+                For channel = offset To offset + 3
+                    pixels(channel) = CByte(Math.Min(255, CInt(pixels(channel)) + (CInt(below(channel)) * through + 127) \ 255))
+                Next
+            End If
+            Return pixels(offset + 3) < 255
+        End Function
+
         ''' <summary>Deckt in der Region jeder Punkt voll? Ein Format, dessen Deckung sich nicht direkt
         ''' ablesen laesst, gilt als nicht deckend.</summary>
-        Private Shared Function IsRegionOpaque(source As SKBitmap, left As Integer, top As Integer,
+        Friend Shared Function IsRegionOpaque(source As SKBitmap, left As Integer, top As Integer,
                                                width As Integer, height As Integer) As Boolean
             If source.AlphaType = SKAlphaType.Opaque Then Return True
             If source.ColorType <> SKColorType.Bgra8888 AndAlso source.ColorType <> SKColorType.Rgba8888 Then Return False
@@ -434,6 +432,174 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Deckt das Bild ueberall voll, das <paramref name="area"/> in <paramref name="image"/>
+        ''' einnimmt (Raster <paramref name="width"/> x <paramref name="height"/>)? Die geglaettete Kante
+        ''' des Vierecks zaehlt nicht mit.</summary>
+        Friend Shared Function IsAreaOpaque(image As SKBitmap, area As SKPoint(), width As Integer, height As Integer) As Boolean
+            If image Is Nothing OrElse area Is Nothing OrElse image.ColorType <> SKColorType.Bgra8888 Then Return False
+            Dim scaled = area.Select(Function(corner) New SKPoint(corner.X * image.Width / CSng(width), corner.Y * image.Height / CSng(height))).ToArray()
+            Dim row(image.Width * 4 - 1) As Byte
+            For y = 0 To image.Height - 1
+                Dim above = AreaSpan(scaled, y - 1.0F), under = AreaSpan(scaled, y + 2.0F)
+                If above.Right <= above.Left OrElse under.Right <= under.Left Then Continue For
+                Dim left = Math.Max(0, CInt(Math.Ceiling(Math.Max(Math.Max(above.Left, under.Left), -2.0F) + 2.0F)))
+                Dim right = CInt(Math.Floor(Math.Min(Math.Min(above.Right, under.Right), image.Width + 2.0F) - 2.0F))
+                If right <= left Then Continue For
+                Marshal.Copy(IntPtr.Add(image.GetPixels(), y * image.RowBytes), row, 0, row.Length)
+                For x = left To Math.Min(right, image.Width) - 1
+                    If row(x * 4 + 3) <> 255 Then Return False
+                Next
+            Next
+            Return True
+        End Function
+
+        ''' <summary>alt*(1-m) + neu*m auf verrechneten Werten, die Deckung eingeschlossen. Mit
+        ''' <paramref name="keepCoverage"/> bleibt die Deckung die alte, und nur die Farbe mischt sich;
+        ''' Leeres gibt dabei keine Farbe her.</summary>
+        Private Shared Sub MixPixel(target As Byte(), targetOffset As Integer, source As Byte(), sourceOffset As Integer,
+                                    m As Single, keepCoverage As Boolean)
+            If keepCoverage AndAlso target(targetOffset + 3) <> source(sourceOffset + 3) Then
+                Dim wanted = CInt(target(targetOffset + 3))
+                Dim mixed = wanted + (CInt(source(sourceOffset + 3)) - wanted) * m
+                If wanted = 0 OrElse mixed <= 0.0F Then Return
+                For channel = 0 To 2
+                    Dim before = CInt(target(targetOffset + channel))
+                    Dim value = (before + (CInt(source(sourceOffset + channel)) - before) * m) * wanted / mixed
+                    target(targetOffset + channel) = CByte(Math.Max(0, Math.Min(wanted, CInt(Math.Floor(value + 0.5F)))))
+                Next
+                Return
+            End If
+            For channel = 0 To 3
+                Dim before = CInt(target(targetOffset + channel))
+                target(targetOffset + channel) = CByte(Math.Floor(before + (CInt(source(sourceOffset + channel)) - before) * m + 0.5F))
+            Next
+        End Sub
+
+        ''' <summary>Ein Punkt des Stempels, verrechnete Werte. Die Deckung geht mit m auf die groessere von
+        ''' Ziel und Quelle zu, sie sinkt also nie und steigt nie ueber beide. Die Farbe geht auf die der
+        ''' Quelle zu, mit m und im Verhaeltnis der Deckungen:
+        '''
+        '''   anteil = m * min(1, quelle / ziel),  neu = alt * (1 - anteil) + m * quelle
+        '''
+        ''' Eine leere Quelle aendert nichts, eine deckende wirkt wie aufgelegt, und dazwischen laeuft beides
+        ''' stetig: an der weichen Kante eines Motivs entsteht weder Loch noch Saum. Mit
+        ''' <paramref name="keepCoverage"/> bleibt die Deckung des Ziels auch dort, wo sie steigen wuerde.</summary>
+        Private Shared Sub StampPixel(target As Byte(), targetOffset As Integer, source As Byte(), sourceOffset As Integer,
+                                      m As Single, keepCoverage As Boolean)
+            Dim sourceAlpha = CInt(source(sourceOffset + 3)), oldAlpha = CInt(target(targetOffset + 3))
+            If sourceAlpha = 0 OrElse (keepCoverage AndAlso oldAlpha = 0) Then Return
+            Dim alpha As Single = oldAlpha
+            Dim share = m
+            If sourceAlpha > oldAlpha Then
+                alpha += m * (sourceAlpha - oldAlpha)
+            Else
+                share *= sourceAlpha / CSng(oldAlpha)
+            End If
+            Dim scale = If(keepCoverage, oldAlpha / alpha, 1.0F)
+            Dim newAlpha = If(keepCoverage, oldAlpha, CInt(Math.Floor(alpha + 0.5F)))
+            For channel = 0 To 2
+                Dim before = CInt(target(targetOffset + channel))
+                Dim value = (before - before * share + source(sourceOffset + channel) * m) * scale
+                target(targetOffset + channel) = CByte(Math.Max(0, Math.Min(newAlpha, CInt(Math.Floor(value + 0.5F)))))
+            Next
+            target(targetOffset + 3) = CByte(newAlpha)
+        End Sub
+
+        ''' <summary>Der Bereich eines Kreises samt einem Punkt Rand, auf das Bild begrenzt.</summary>
+        Private Shared Function CircleBounds(image As SKBitmap, cx As Single, cy As Single, radius As Single) As SKRectI
+            Dim left = Math.Max(0, CInt(Math.Floor(cx - radius)) - 1), top = Math.Max(0, CInt(Math.Floor(cy - radius)) - 1)
+            Dim right = Math.Min(image.Width, CInt(Math.Ceiling(cx + radius)) + 1)
+            Dim bottom = Math.Min(image.Height, CInt(Math.Ceiling(cy + radius)) + 1)
+            If right <= left OrElse bottom <= top Then Return SKRectI.Empty
+            Return New SKRectI(left, top, right, bottom)
+        End Function
+
+        ''' <summary>Eine deckende Quelle aufzulegen ist dasselbe wie sie einzumischen. Gemischt werden
+        ''' muss nur, wo die Quelle nicht voll deckt, und wo das Ziel nicht voll deckt und seine Form
+        ''' oder der Rand des Bildes zaehlt.</summary>
+        Private Shared Function CloneStampNeedsMix(image As SKBitmap, cx As Single, cy As Single, sx As Single, sy As Single,
+                                                   radius As Single, keepCoverage As Boolean, area As SKPoint()) As Boolean
+            Dim from = CircleBounds(image, sx, sy, radius)
+            If from.IsEmpty Then Return False
+            If Not IsRegionOpaque(image, from.Left, from.Top, from.Width, from.Height) Then Return True
+            If Not keepCoverage AndAlso area Is Nothing Then Return False
+            Dim target = CircleBounds(image, cx, cy, radius)
+            Return Not target.IsEmpty AndAlso Not IsRegionOpaque(image, target.Left, target.Top, target.Width, target.Height)
+        End Function
+
+        ''' <summary>Der Abschnitt der Zeile <paramref name="y"/>, der im Viereck liegt. Ohne Viereck die
+        ''' ganze Zeile.</summary>
+        Private Shared Function AreaSpan(area As SKPoint(), y As Single) As (Left As Single, Right As Single)
+            If area Is Nothing Then Return (Single.MinValue, Single.MaxValue)
+            Dim left = Single.MaxValue, right = Single.MinValue
+            For i = 0 To area.Length - 1
+                Dim a = area(i), b = area((i + 1) Mod area.Length)
+                If (a.Y <= y) = (b.Y <= y) Then Continue For
+                Dim x = a.X + (y - a.Y) / (b.Y - a.Y) * (b.X - a.X)
+                left = Math.Min(left, x) : right = Math.Max(right, x)
+            Next
+            Return (left, right)
+        End Function
+
+        ''' <summary>Der Stempel dort, wo nicht alles deckt, Punkt fuer Punkt mit <see cref="StampPixel"/>.
+        ''' Aufgelegt (SrcOver) wuerde aus 50 % auf 50 % drei Viertel. Abgetastet wird der naechste
+        ''' Bildpunkt, wie in <see cref="DrawCloneStamp"/>.</summary>
+        Private Shared Sub MixCloneStamp(result As SKBitmap, canvas As SKCanvas, cx As Single, cy As Single,
+                                         sx As Single, sy As Single, radius As Single, flow As Single,
+                                         hardnessPercent As Single, keepCoverage As Boolean, area As SKPoint())
+            Dim target = CircleBounds(result, cx, cy, radius), from = CircleBounds(result, sx, sy, radius)
+            If target.IsEmpty OrElse from.IsEmpty Then Return
+            Dim strength = CByte(255 * Clamp(flow, 0.0F, 1.0F)) / 255.0F
+            If strength <= 0 Then Return
+            Dim inner = RetouchFeatherStops(hardnessPercent)(1)
+            Dim targetInfo = New SKImageInfo(target.Width, target.Height, SKColorType.Bgra8888, SKAlphaType.Premul, result.ColorSpace)
+            Dim sourceInfo = New SKImageInfo(from.Width, from.Height, SKColorType.Bgra8888, SKAlphaType.Premul, result.ColorSpace)
+            ' Beide Ausschnitte sind Abschriften: ueberlappen sich Quelle und Ziel, liest der Punkt den
+            ' Stand von vor seinem Zeichnen.
+            Using patch = New SKBitmap(targetInfo), sample = New SKBitmap(sourceInfo)
+                Using pixels = result.PeekPixels()
+                    If pixels Is Nothing OrElse
+                       Not pixels.ReadPixels(targetInfo, patch.GetPixels(), patch.RowBytes, target.Left, target.Top) OrElse
+                       Not pixels.ReadPixels(sourceInfo, sample.GetPixels(), sample.RowBytes, from.Left, from.Top) Then Return
+                End Using
+                Dim patchBytes = target.Width * 4, sampleBytes = from.Width * 4
+                Dim patchRow = PlanePool(Of Byte).Rent(patchBytes)
+                Dim sampleRow = PlanePool(Of Byte).Rent(sampleBytes)
+                Try
+                    For y = target.Top To target.Bottom - 1
+                        Dim dy = y + 0.5F - cy
+                        If Math.Abs(dy) >= radius Then Continue For
+                        Dim sourceY = CInt(Math.Floor(y + 0.5F - (cy - sy)))
+                        If sourceY < from.Top OrElse sourceY >= from.Bottom Then Continue For
+                        Dim targetSpan = AreaSpan(area, y + 0.5F)
+                        Dim rowPtr = IntPtr.Add(patch.GetPixels(), (y - target.Top) * patch.RowBytes)
+                        Marshal.Copy(rowPtr, patchRow, 0, patchBytes)
+                        Marshal.Copy(IntPtr.Add(sample.GetPixels(), (sourceY - from.Top) * sample.RowBytes), sampleRow, 0, sampleBytes)
+                        For x = target.Left To target.Right - 1
+                            Dim dx = x + 0.5F - cx
+                            Dim distance = CSng(Math.Sqrt(dx * dx + dy * dy)) / radius
+                            If distance >= 1.0F Then Continue For
+                            Dim sourceX = CInt(Math.Floor(x + 0.5F - (cx - sx)))
+                            If sourceX < from.Left OrElse sourceX >= from.Right Then Continue For
+                            If area IsNot Nothing AndAlso
+                               (x + 0.5F < targetSpan.Left OrElse x + 0.5F >= targetSpan.Right) Then Continue For
+                            Dim m = strength
+                            If distance > inner Then m *= (1.0F - distance) / (1.0F - inner)
+                            StampPixel(patchRow, (x - target.Left) * 4, sampleRow, (sourceX - from.Left) * 4, m, keepCoverage)
+                        Next
+                        Marshal.Copy(patchRow, 0, rowPtr, patchBytes)
+                    Next
+                Finally
+                    PlanePool(Of Byte).Return(patchRow)
+                    PlanePool(Of Byte).Return(sampleRow)
+                End Try
+                patch.SetImmutable()
+                Using replacePaint = New SKPaint With {.BlendMode = SKBlendMode.Src}
+                    canvas.DrawBitmap(patch, target.Left, target.Top, replacePaint)
+                End Using
+            End Using
+        End Sub
+
         ''' <summary>Verwischen dort, wo nicht alles deckt: alt*(1-m) + weich*m auf verrechneten Werten,
         ''' die Deckung eingeschlossen. Das weiche Stueck aufzulegen (SrcOver) machte aus 50 % Deckung
         ''' 75 %, und die Kante eines freigestellten Motivs wuchs mit jedem Tupfer nach aussen.
@@ -445,7 +611,7 @@ Namespace Services
         Private Shared Sub MixBlurSpot(result As SKBitmap, canvas As SKCanvas,
                                        left As Integer, top As Integer, width As Integer, height As Integer,
                                        blurRadius As Integer, cx As Single, cy As Single, radius As Single,
-                                       flow As Single, hardnessPercent As Single)
+                                       flow As Single, hardnessPercent As Single, keepCoverage As Boolean)
             Dim info = New SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul, result.ColorSpace)
             Using patch = New SKBitmap(info)
                 Using pixels = result.PeekPixels()
@@ -471,11 +637,7 @@ Namespace Services
                                 If distance >= 1.0F Then Continue For
                                 Dim m = strength
                                 If distance > inner Then m *= (1.0F - distance) / (1.0F - inner)
-                                Dim o = x * 4
-                                For channel = o To o + 3
-                                    Dim before = CInt(oldRow(channel))
-                                    oldRow(channel) = CByte(Math.Floor(before + (CInt(softRow(channel)) - before) * m + 0.5F))
-                                Next
+                                MixPixel(oldRow, x * 4, softRow, x * 4, m, keepCoverage)
                             Next
                             Marshal.Copy(oldRow, 0, patchRow, rowBytes)
                         Next

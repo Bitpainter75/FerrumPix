@@ -1076,6 +1076,7 @@
                                RenderOptions.BitmapInterpolationMode="HighQuality" />
                         <icons:TiledOverlayControl x:Name="RetouchLivePatchImage"
                                Overlay="{Binding RetouchLivePatchOverlay}"
+                               OpeningBrush="{Binding TransparencyBackgroundBrush}"
                                IsHitTestVisible="False"
                                IsVisible="{Binding HasRetouchLivePatch}"
                                RenderOptions.BitmapInterpolationMode="HighQuality" />

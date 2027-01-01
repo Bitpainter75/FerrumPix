@@ -5,6 +5,7 @@ Imports Avalonia.Controls
 Imports Avalonia.Media
 Imports Avalonia.Media.Imaging
 Imports Avalonia.Platform
+Imports Avalonia.VisualTree
 
 Namespace Controls
 
@@ -39,6 +40,11 @@ Namespace Controls
         Public ReadOnly Property Columns As Integer
         Public ReadOnly Property Rows As Integer
 
+        ''' <summary>Wo diese Ueberlagerung deckt, zeigt das Steuerelement den Grund der Buehne statt des
+        ''' Bildes, und die eigentliche Ueberlagerung liegt darueber. Nur so laesst sich zeigen, dass ein
+        ''' Punkt durchsichtiger geworden ist. Nothing, solange das nirgends vorkommt.</summary>
+        Public ReadOnly Property Openings As TiledOverlay
+
         Public Sub New(width As Integer, height As Integer)
             Me.Width = Math.Max(1, width)
             Me.Height = Math.Max(1, height)
@@ -68,6 +74,16 @@ Namespace Controls
         Public Function TileAt(column As Integer, row As Integer) As WriteableBitmap
             Return _tiles(row * Columns + column)
         End Function
+
+        ''' <summary>Wie <see cref="Write"/>, fuer <see cref="Openings"/>. <paramref name="hasOpenings"/>:
+        ''' ob im Ausschnitt ueberhaupt etwas offen ist; ohne das entsteht keine zweite Ueberlagerung.</summary>
+        Public Sub WriteOpenings(region As PixelRect, pixels As Byte(), hasOpenings As Boolean)
+            If Openings Is Nothing Then
+                If Not hasOpenings Then Return
+                _Openings = New TiledOverlay(Width, Height)
+            End If
+            Openings.Write(region, pixels)
+        End Sub
 
         ''' <summary>Schreibt einen Ausschnitt ins Gesamtbild. <paramref name="pixels"/> traegt die
         ''' Zeilen des Ausschnitts dicht hintereinander, je Punkt BGRA vormultipliziert. Beschrieben
@@ -122,6 +138,8 @@ Namespace Controls
                 _tiles(i)?.Dispose()
                 _tiles(i) = Nothing
             Next
+            _Openings?.Dispose()
+            _Openings = Nothing
         End Sub
     End Class
 
@@ -138,8 +156,39 @@ Namespace Controls
             AvaloniaProperty.Register(Of TiledOverlayControl, TiledOverlay)(NameOf(Overlay))
 
         Shared Sub New()
-            AffectsRender(Of TiledOverlayControl)(OverlayProperty)
+            AffectsRender(Of TiledOverlayControl)(OverlayProperty, OpeningBrushProperty)
         End Sub
+
+        ''' <summary>Der Grund der Buehne hinter durchsichtigen Stellen (Schachbrett oder Farbe).</summary>
+        Public Shared ReadOnly OpeningBrushProperty As StyledProperty(Of IBrush) =
+            AvaloniaProperty.Register(Of TiledOverlayControl, IBrush)(NameOf(OpeningBrush))
+
+        Public Property OpeningBrush As IBrush
+            Get
+                Return GetValue(OpeningBrushProperty)
+            End Get
+            Set(value As IBrush)
+                SetValue(OpeningBrushProperty, value)
+            End Set
+        End Property
+
+        ''' <summary>Ist der Grund auf "echt durchsichtig" gestellt, scheint die Flaeche hinter der Buehne
+        ''' durch: die naechste gefuellte darueber im Baum.</summary>
+        Private Function EffectiveOpeningBrush() As IBrush
+            If IsVisibleBrush(OpeningBrush) Then Return OpeningBrush
+            For Each ancestor In Me.GetVisualAncestors()
+                Dim brush = If(TryCast(ancestor, Panel)?.Background,
+                               If(TryCast(ancestor, Border)?.Background, TryCast(ancestor, Primitives.TemplatedControl)?.Background))
+                If IsVisibleBrush(brush) Then Return brush
+            Next
+            Return Nothing
+        End Function
+
+        Private Shared Function IsVisibleBrush(brush As IBrush) As Boolean
+            If brush Is Nothing Then Return False
+            Dim solid = TryCast(brush, ISolidColorBrush)
+            Return solid Is Nothing OrElse solid.Color.A > 0
+        End Function
 
         Public Property Overlay As TiledOverlay
             Get
@@ -174,6 +223,8 @@ Namespace Controls
                             Return Math.Round((origin.Value.Y + value) * scaling) / scaling - origin.Value.Y
                         End Function
 
+            Dim openings = source.Openings
+            Dim openingFill = If(openings Is Nothing, Nothing, EffectiveOpeningBrush())
             For row = 0 To source.Rows - 1
                 For column = 0 To source.Columns - 1
                     Dim tile = source.TileAt(column, row)
@@ -190,7 +241,17 @@ Namespace Controls
                     Dim dest = New Rect(bounds.X * scaleX, bounds.Y * scaleY,
                                         bounds.Right * scaleX - bounds.X * scaleX,
                                         bounds.Bottom * scaleY - bounds.Y * scaleY)
+                    Dim opening = If(openingFill Is Nothing, Nothing, openings.TileAt(column, row))
                     Using context.PushClip(clip)
+                        If opening IsNot Nothing Then
+                            Dim mask = New ImageBrush(opening) With {
+                                .Stretch = Stretch.Fill,
+                                .DestinationRect = New RelativeRect(dest, RelativeUnit.Absolute)}
+                            ' Gefuellt wird die ganze Flaeche: so liegt das Muster wie im Grund dahinter.
+                            Using context.PushOpacityMask(mask, New Rect(Me.Bounds.Size))
+                                context.DrawRectangle(openingFill, Nothing, New Rect(Me.Bounds.Size))
+                            End Using
+                        End If
                         context.DrawImage(tile, New Rect(0, 0, bounds.Width, bounds.Height), dest)
                     End Using
                 Next

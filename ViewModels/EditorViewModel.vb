@@ -10993,8 +10993,8 @@ Namespace ViewModels
 
         ''' Liefert die Bildstelle in Prozent, aus der ein Retusche-Punkt an (xPercent, yPercent)
         ''' kopieren würde - solange noch kein Versatz feststeht, ist das der gesetzte Quellpunkt
-        ''' selbst. IsValid ist False, wenn keine Quelle gesetzt ist oder die Mitte der Abtaststelle
-        ''' aus dem Bild gewandert ist; gestempelt wird dann nur noch, was ihr Kreis im Bild findet.
+        ''' selbst. IsValid ist False, wenn keine Quelle gesetzt ist oder der Kreis um die Abtaststelle
+        ''' das angezeigte Bild nicht mehr berührt. Die Stelle selbst darf neben dem Bild liegen.
         Public Function GetCloneSamplePercent(xPercent As Double, yPercent As Double) As (X As Double, Y As Double, IsValid As Boolean)
             If Not IsCloneMode OrElse Not HasCloneSource Then Return (0, 0, False)
             ' Auf einer EBENE steht der Versatz in Anzeigepunkten, nicht in Arbeitsbild-Pixeln.
@@ -11004,11 +11004,32 @@ Namespace ViewModels
 
             Dim baseWidth = Math.Max(1, GetBaseWidth())
             Dim baseHeight = Math.Max(1, GetBaseHeight())
-            Dim sourceX = PercentXToPixels(xPercent) - _cloneOffsetXPixels
-            Dim sourceY = PercentYToPixels(yPercent) - _cloneOffsetYPixels
-            If sourceX < 0 OrElse sourceY < 0 OrElse sourceX > baseWidth OrElse sourceY > baseHeight Then Return (0, 0, False)
+            ' Der Versatz steht im Arbeitsbild, Zeiger und Marke stehen in der Anzeige: hin und zurück
+            ' durch dieselbe Abbildung wie der Punkt selbst (AddRetouchSpot).
+            Dim wip = DisplayPercentToWorkingImagePercent(xPercent, yPercent, allowOutside:=True)
+            Dim displaySize = GetAnnotationDisplayPixelSize()
+            If Double.IsNaN(wip.X) OrElse Double.IsNaN(wip.Y) OrElse
+               displaySize.Width <= 0 OrElse displaySize.Height <= 0 Then Return (0, 0, False)
+            Dim sourceX = PercentXToPixels(wip.X) - _cloneOffsetXPixels
+            Dim sourceY = PercentYToPixels(wip.Y) - _cloneOffsetYPixels
+            If Not CircleTouches(sourceX, sourceY, _retouchRadius, baseWidth, baseHeight) Then Return (0, 0, False)
+            Dim shown As SKPoint
+            If Not ImageProcessor.TrySourcePointToGeometryOutputUnclipped(sourceX, sourceY, baseWidth, baseHeight,
+                                                                          BuildAppliedGeometryAdjustments(), shown) Then Return (0, 0, False)
+            Dim sampleX = shown.X / displaySize.Width * 100.0, sampleY = shown.Y / displaySize.Height * 100.0
+            Return (sampleX, sampleY, CloneCircleTouchesDisplay(sampleX, sampleY))
+        End Function
 
-            Return (sourceX / baseWidth * 100.0, sourceY / baseHeight * 100.0, True)
+        ''' Berührt der Kreis des Stempels um diese Stelle (Prozent der Anzeige) das angezeigte Bild?
+        Private Function CloneCircleTouchesDisplay(xPercent As Double, yPercent As Double) As Boolean
+            Dim displaySize = GetAnnotationDisplayPixelSize()
+            Return CircleTouches(xPercent / 100.0 * displaySize.Width, yPercent / 100.0 * displaySize.Height,
+                                 _retouchRadius, displaySize.Width, displaySize.Height)
+        End Function
+
+        Private Shared Function CircleTouches(x As Double, y As Double, radius As Double, width As Double, height As Double) As Boolean
+            Dim dx = Math.Max(0.0, Math.Max(-x, x - width)), dy = Math.Max(0.0, Math.Max(-y, y - height))
+            Return dx * dx + dy * dy < radius * radius
         End Function
 
         Private Sub RaiseCloneSourceProperties()

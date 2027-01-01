@@ -168,7 +168,9 @@ Namespace ViewModels
             End If
 
             ResetRetouchLivePatchForBitmap(_retouchLiveBitmap)
-            ImageProcessor.ApplyRetouchSpotInPlace(_retouchLiveBitmap, _retouchLiveBitmap, displaySpot, displayW, displayH)
+            ImageProcessor.ApplyRetouchSpotInPlace(_retouchLiveBitmap, _retouchLiveBitmap, displaySpot, displayW, displayH,
+                                                   keepCoverage:=_objectRetouchTarget.LockTransparentPixels,
+                                                   imageArea:=LayerDisplayArea(_objectRetouchPlacement))
             ExpandRetouchLivePatchRect(displaySpot, displayW, displayH)
             PublishRetouchLivePreview(force, markPreviewPending:=False)
         End Sub
@@ -207,6 +209,90 @@ Namespace ViewModels
             _nextRetouchStrokeId += 1
             _retouchLivePatchRect = SKRectI.Empty
             ClearRetouchLivePatch()
+            EnsureObjectRetouchBelowAsync(_objectRetouchTarget)
+        End Sub
+
+        ''' <summary>Das Viereck des Ebenenbilds in der Anzeige. Der Live-Puffer ist daneben leer, ohne
+        ''' dass die Ebene dort leer waere: sie hat dort gar keine Bildpunkte.</summary>
+        Private Shared Function LayerDisplayArea(placement As AnnotationImagePlacement) As SKPoint()
+            If placement Is Nothing Then Return Nothing
+            Return {placement.ImageToDisplay(0, 0), placement.ImageToDisplay(placement.ImageWidth, 0),
+                    placement.ImageToDisplay(placement.ImageWidth, placement.ImageHeight), placement.ImageToDisplay(0, placement.ImageHeight)}
+        End Function
+
+        ''' Die Szene OHNE die markierte Ebene in der Groesse des Live-Puffers: das, was zum Vorschein
+        ''' kommt, wo die Ebene nach dem Zug nicht voll deckt. Nothing, solange es nicht gebraucht wird
+        ''' oder noch gerechnet wird; der Zug zeigt dort dann nur die richtige Farbe.
+        Private _objectRetouchBelow As SKBitmap
+        Private _objectRetouchBelowKey As String = ""
+        Private _objectRetouchBelowSeq As Long = 0
+
+        Private Sub DisposeObjectRetouchBelow()
+            _objectRetouchBelowSeq += 1
+            _objectRetouchBelow?.Dispose()
+            _objectRetouchBelow = Nothing
+            _objectRetouchBelowKey = ""
+        End Sub
+
+        ''' <summary>Rechnet <see cref="_objectRetouchBelow"/> im Hintergrund, falls es fehlt oder zu einem
+        ''' anderen Stand der uebrigen Ebenen und Regler gehoert. Eine deckende Ebene
+        ''' braucht es nicht: durch sie scheint auch nach dem Zug nichts.</summary>
+        Private Sub EnsureObjectRetouchBelowAsync(target As ImageAnnotation)
+            If target Is Nothing OrElse Not _objectRetouchLiveReady OrElse _retouchLiveBitmap Is Nothing Then Return
+            Dim previewSource = GetPreviewSource()
+            Dim index = _annotations.IndexOf(target)
+            If previewSource Is Nothing OrElse index < 0 Then Return
+            If ImageProcessor.IsAreaOpaque(_retouchLiveSampleBitmap, LayerDisplayArea(
+                    BuildAnnotationImagePlacement(target, _objectPaintSize.Width, _objectPaintSize.Height)),
+                    Math.Max(1, DisplayImageWidthPixels), Math.Max(1, DisplayImageHeightPixels)) Then
+                DisposeObjectRetouchBelow()
+                Return
+            End If
+
+            Dim adj = GetCurrentAdjustments(forPreview:=True, includeEditorOverlayAnnotations:=True)
+            If adj.Annotations Is Nothing OrElse index >= adj.Annotations.Count Then Return
+            adj.Annotations(index).IsVisible = False
+            ' Die Datei der Ebene wechselt mit jedem Zug und wirkt hier nicht.
+            adj.Annotations(index).ImagePath = ""
+            Dim width = _retouchLiveBitmap.Width, height = _retouchLiveBitmap.Height
+            Dim key = $"{width}x{height}|{ImageProcessor.ComputeBaseKey(adj)}|{ImageProcessor.ComputeObjectStackKey(adj)}"
+            If String.Equals(key, _objectRetouchBelowKey, StringComparison.Ordinal) Then Return
+            DisposeObjectRetouchBelow()
+            _objectRetouchBelowKey = key
+            Dim seq = _objectRetouchBelowSeq
+            Task.Run(
+                Sub()
+                    Dim fitted As SKBitmap = Nothing
+                    Try
+                        Using scene = ImageProcessor.RenderSceneSkCached(previewSource, adj)
+                            If scene IsNot Nothing Then
+                                fitted = New SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul)
+                                Using canvas = New SKCanvas(fitted), image = SKImage.FromBitmap(scene),
+                                      paint = New SKPaint With {.BlendMode = SKBlendMode.Src}
+                                    canvas.DrawImage(image, New SKRect(0, 0, width, height),
+                                                     New SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None), paint)
+                                End Using
+                            End If
+                        End Using
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("Editor.ObjectRetouchBelow", ex)
+                        fitted?.Dispose()
+                        fitted = Nothing
+                    End Try
+                    Avalonia.Threading.Dispatcher.UIThread.Post(
+                        Sub()
+                            If seq <> _objectRetouchBelowSeq Then
+                                fitted?.Dispose()
+                                Return
+                            End If
+                            _objectRetouchBelow = fitted
+                            If fitted Is Nothing OrElse Not _retouchStrokeActive OrElse _objectRetouchTarget Is Nothing OrElse
+                               _retouchLivePatchRect.IsEmpty Then Return
+                            ' Der bisherige Zug steht noch ohne seine durchsichtigen Stellen da.
+                            _retouchLivePendingRect = _retouchLivePatchRect
+                            PublishRetouchLivePreview(True, markPreviewPending:=False)
+                        End Sub)
+                End Sub)
         End Sub
 
         ' ── Die Live-Ansicht auf der Ebene ────────────────────────────────────────────────
@@ -360,6 +446,7 @@ Namespace ViewModels
             _objectRetouchBufferStamp = stamp
             _objectRetouchLiveReady = True
             ResetRetouchLivePatchForBitmap(_retouchLiveBitmap)
+            EnsureObjectRetouchBelowAsync(If(_objectRetouchTarget, FindStrokeTargetImageAnnotation()))
 
             ' Die Punkte, die während des Aufbaus aufgelaufen sind, nachziehen - sonst fehlte der
             ' Anfang des Zuges in der Ansicht. Reparaturpunkte bleiben aussen vor, die zeigt die Maske.
@@ -369,7 +456,9 @@ Namespace ViewModels
                                   Not String.Equals(s.Mode, "Heal", StringComparison.OrdinalIgnoreCase)).ToList()
             If pending.Count = 0 Then Return
             ImageProcessor.ApplyRetouchSpotsInPlace(_retouchLiveBitmap, _retouchLiveBitmap, pending,
-                                                    displayWidth, displayHeight)
+                                                    displayWidth, displayHeight,
+                                                    keepCoverage:=_objectRetouchTarget IsNot Nothing AndAlso _objectRetouchTarget.LockTransparentPixels,
+                                                    imageArea:=LayerDisplayArea(_objectRetouchPlacement))
             For Each s In pending
                 ExpandRetouchLivePatchRect(s, displayWidth, displayHeight)
             Next
@@ -530,17 +619,14 @@ Namespace ViewModels
                     End Using
                     ' Die Punkte liegen im Raster, in dem sie entstanden sind; weicht die dekodierte
                     ' Größe davon ab, rechnet ApplyRetouchSpotsInPlace sie selbst um.
-                    ImageProcessor.ApplyRetouchSpotsInPlace(copy, copy, spots, imageWidth, imageHeight)
-                    ' Gesperrte Transparenz: der Stempel darf Deckung nicht in durchsichtiges Gebiet
+                    ImageProcessor.ApplyRetouchSpotsInPlace(copy, copy, spots, imageWidth, imageHeight, keepCoverage:=lockTransparent)
+                    ' Gesperrte Transparenz: Stempel und Verwischen behalten die Deckung schon beim
+                    ' Zeichnen. Die Reparatur nicht, sie darf danach keine in durchsichtiges Gebiet
                     ' tragen. Der Ausschnitt ist hier das ganze Bild - ein Zug kann überall liegen.
-                    If lockTransparent Then
+                    If lockTransparent AndAlso spots.Any(Function(s) s.CalculationVersion < RetouchSpot.CurrentCalculation) Then
                         Dim whole = New SKRectI(0, 0, copy.Width, copy.Height)
                         Using before = ImageProcessor.CopyRegion(decoded, whole)
                             If before Is Nothing Then Return False
-                            ' Nur das Verwischen kann Deckung wegnehmen; gesperrt bleibt auch die.
-                            Dim blurs = spots.Any(Function(s) s.CalculationVersion >= RetouchSpot.CurrentCalculation AndAlso
-                                                              Not s.HasCloneSource)
-                            If blurs AndAlso Not ImageProcessor.RestoreLoweredCoverage(copy, before) Then Return False
                             If Not ApplyTransparencyLock(copy, before, decoded, whole) Then Return False
                         End Using
                     End If
@@ -724,8 +810,7 @@ Namespace ViewModels
             If displaySize.Width <= 0 OrElse displaySize.Height <= 0 Then Return Nothing
             Dim sampleX = xPercent - _objectCloneOffsetXDisplay / displaySize.Width * 100.0
             Dim sampleY = yPercent - _objectCloneOffsetYDisplay / displaySize.Height * 100.0
-            If sampleX < 0 OrElse sampleY < 0 OrElse sampleX > 100 OrElse sampleY > 100 Then Return (0, 0, False)
-            Return (sampleX, sampleY, True)
+            Return (sampleX, sampleY, CloneCircleTouchesDisplay(sampleX, sampleY))
         End Function
 
     End Class
