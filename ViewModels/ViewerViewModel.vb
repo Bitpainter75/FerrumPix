@@ -2213,6 +2213,8 @@ Namespace ViewModels
                                        End If
                                    End Sub
 
+            InfoPanel.PersistPickState = Sub(items, value) SetPickStateOf(items, value, advance:=False)
+
             InfoPanel.PersistColorLabel = Sub(items, value)
                                          RaiseFooterColorLabelState()
                                          If _isImmichSession Then
@@ -3136,13 +3138,16 @@ Namespace ViewModels
             SetCurrentPickState(If(_currentPickState = state, 0, state))
         End Sub
 
-        ''' <summary>Der gemeinsame Weg von Bewertungsleiste und Kontextmenue fuer das gezeigte Bild, samt
-        ''' RAW+JPEG-Partner (<see cref="CatalogTargets"/>); <paramref name="target"/> ist der Zielwert.</summary>
-        Private Sub SetCurrentPickState(target As Integer)
+        ''' <summary>Der gemeinsame Weg von Bewertungsleiste, Kontextmenue und Info-Leiste fuer das gezeigte
+        ''' Bild, samt RAW+JPEG-Partner (<see cref="CatalogTargets"/>); <paramref name="target"/> ist der
+        ''' Zielwert.</summary>
+        ''' <param name="advance">Darf danach weitergeblaettert werden? Die Info-Leiste tut es nie, auch
+        ''' nicht nach Sternen.</param>
+        Private Sub SetCurrentPickState(target As Integer, Optional advance As Boolean = True)
             _currentPickState = target
             RaisePickState()
             WritePickState(CatalogTargets(), target)
-            If target <> 0 Then AdvanceAfterMark()
+            If advance AndAlso target <> 0 Then AdvanceAfterMark()
         End Sub
 
         Private Sub WritePickState(paths As List(Of String), target As Integer)
@@ -3180,16 +3185,19 @@ Namespace ViewModels
             Return _currentPickState
         End Function
 
-        ''' <summary>Behalten und Verwerfen aus dem Kontextmenue; der Parameter ist der Zielwert.
-        ''' Meint das Menue nicht das gezeigte Bild (im Vergleich die Kachel eines anderen Felds), wird
-        ''' nur markiert und nicht weitergeblaettert.</summary>
+        ''' <summary>Behalten und Verwerfen aus dem Kontextmenue; der Parameter ist der Zielwert.</summary>
         Private Sub SetPickStateFromMenu(parameter As Object)
-            Dim meant = PickItemsOfOpenMenu()
+            SetPickStateOf(PickItemsOfOpenMenu(), MenuCommands.PickStateFrom(parameter), advance:=True)
+        End Sub
+
+        ''' <summary>Behalten und Verwerfen fuer die Bilder, die Kontextmenue oder Info-Leiste meinen. Ist
+        ''' es nicht das gezeigte Bild (im Vergleich die Kachel eines anderen Felds), wird nur markiert und
+        ''' nie weitergeblaettert.</summary>
+        Private Sub SetPickStateOf(meant As IList(Of ImageItem), target As Integer, advance As Boolean)
             If meant Is Nothing OrElse meant.Count = 0 Then Return
-            Dim target = MenuCommands.PickStateFrom(parameter)
             If CanSetPickState AndAlso meant.Count = 1 AndAlso meant(0) IsNot Nothing AndAlso
                PathIdentity.AreSame(meant(0).ItemPath, CurrentItemPath) Then
-                SetCurrentPickState(target)
+                SetCurrentPickState(target, advance)
                 Return
             End If
             Dim paths = meant.Where(Function(i) i IsNot Nothing AndAlso i.IsImage AndAlso Not i.IsRemoteAsset AndAlso

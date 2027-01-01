@@ -86,8 +86,8 @@
 
 ### Fixes
 
-- **Keep and reject in the viewer's context menu mark RAW and JPEG together.** With stacking turned on, the menu only
-  marked the file you were looking at, unlike the rating bar in fullscreen.
+- **Keep and reject in the viewer always mark RAW and JPEG together.** With stacking turned on, the context menu and the
+  info panel only marked the file you were looking at, unlike the rating bar in fullscreen.
 
 - **A location you correct or delete stays that way.** On RAW files, DNG, HEIC, AVIF, JPEG XL, TIFF and PSD with a location
   of their own, the old one came back. Exports now carry the corrected location, and a deleted one no longer ends up in

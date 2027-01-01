@@ -1728,7 +1728,8 @@ Namespace ViewModels
 
         ''' <summary>Behalten oder Verwerfen dauerhaft machen. Ohne eigenen Weg des Besitzers schreibt
         ''' das Panel selbst in den Katalog; die Galerie stellt ihren, weil sie nach einem Verwerfen
-        ''' ihren Filter neu anwenden muss.</summary>
+        ''' ihren Filter neu anwenden muss, der Betrachter, weil er ein RAW+JPEG-Paar zusammen
+        ''' markiert.</summary>
         Public Property PersistPickState As Action(Of IList(Of ImageItem), Integer)
 
         ''' <summary>Ein einzelnes Stichwort setzen (True) oder entfernen (False).</summary>
