@@ -150,7 +150,7 @@ Namespace Services
             Const transform = "RotationDegrees|StraightenDegrees|StraightenExpandCanvas|StraightenAutoCrop|FlipHorizontal|FlipVertical"
             Const perspective = "PerspectiveHorizontal|PerspectiveVertical|PerspectiveAspect|PerspectiveScale|PerspectiveCorner0X|PerspectiveCorner0Y|PerspectiveCorner1X|PerspectiveCorner1Y|PerspectiveCorner2X|PerspectiveCorner2Y|PerspectiveCorner3X|PerspectiveCorner3Y"
             Const warp = "ImageWarp"
-            Const resize = "ResizeWidth|ResizeHeight|ResizeScalePercent|ResizeFitInsideBox|LockResizeAspect|NoResizeUpscale|ResizeInterpolation"
+            Const resize = "ResizeWidth|ResizeHeight|ResizeScalePercent|ResizeFitInsideBox|ResizeRotateBox|LockResizeAspect|NoResizeUpscale|ResizeInterpolation"
             Const canvas = "CanvasWidth|CanvasHeight|CanvasAnchor|CanvasBackgroundColor"
             Dim names As String
             Select Case If(kind, "").Trim().ToLowerInvariant()

@@ -4403,6 +4403,12 @@
   <data name="Leer_lassen_wenn_nur_die_andere_Kante_z_hlen_sol_c194dc1e" xml:space="preserve">
     <value>Déjalo vacío si solo debe contar el otro lado</value>
   </data>
+  <data name="Rahmen_nach_Bildformat_drehen_19a51347" xml:space="preserve">
+    <value>Girar el marco según el formato de la imagen</value>
+  </data>
+  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_caf4873c" xml:space="preserve">
+    <value>Intercambia anchura y altura cuando la imagen tiene otra orientación que el marco: para una imagen vertical, 1920 × 1080 cuenta como 1080 × 1920.</value>
+  </data>
   <data name="Nicht_vergr_ern_3a4b9ec8" xml:space="preserve">
     <value>No ampliar</value>
   </data>

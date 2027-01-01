@@ -88,6 +88,10 @@
   Double-click the slider to go back to the default. Filters now start at 75 % instead of half strength; *B&W* and
   *Sepia* still start at full strength. Edits you already saved stay as they are.
 
+- **Portrait pictures get the full size you set.** When you resize or export with a width and a height, the box now turns
+  with the picture: with Full-HD, a portrait comes out up to 1080 x 1920 instead of only 1080 pixels high. Turn off
+  *Rotate box to match the image* to fit every picture into the box exactly as entered.
+
 ### Fixes
 
 - **Keep and reject in the viewer always mark RAW and JPEG together.** With stacking turned on, the context menu and the

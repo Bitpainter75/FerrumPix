@@ -255,6 +255,7 @@ Namespace Services
                 Case "resize"
                     result.ResizeWidth = source.ResizeWidth : result.ResizeHeight = source.ResizeHeight
                     result.ResizeScalePercent = source.ResizeScalePercent : result.ResizeFitInsideBox = source.ResizeFitInsideBox
+                    result.ResizeRotateBox = source.ResizeRotateBox
                     result.LockResizeAspect = source.LockResizeAspect : result.NoResizeUpscale = source.NoResizeUpscale
                     result.ResizeInterpolation = source.ResizeInterpolation
                 Case "canvas"
@@ -2876,6 +2877,13 @@ Namespace Services
         ''' 2000x1500). Ausserdem ist "laengste Kante" beim Einzelbild ueberraschend.</summary>
         Public Property ResizeFitInsideBox As Boolean = False
 
+        ''' <summary>Den Kasten aus <see cref="ResizeFitInsideBox"/> nach dem Bild drehen: liegt er quer
+        ''' und das Bild steht hoch (oder umgekehrt), werden Breite und Hoehe getauscht. Wirkt nur mit
+        ''' zwei Kantenwerten. Aus, wenn das Feld fehlt, und nur geschrieben, wenn es an ist: eine
+        ''' gespeicherte Bearbeitung ohne das Feld behaelt so ihre Groesse und ihren Wortlaut.</summary>
+        <JsonIgnore(Condition:=JsonIgnoreCondition.WhenWritingDefault)>
+        Public Property ResizeRotateBox As Boolean = False
+
         ''' <summary>Prozentuale Zielgroesse (&gt;0) statt fester Masse. Wird auf dem TATSAECHLICH
         ''' dekodierten Bild gerechnet - die Masse vorab aus der Datei zu schaetzen ging fuer
         ''' RAW/PSD/.fpx schief (SKCodec kennt sie nicht) und bei EXIF-gedrehten JPEGs lag es um
@@ -3175,7 +3183,7 @@ Namespace Services
             "PerspectiveCorner2X", "PerspectiveCorner2Y", "PerspectiveCorner3X", "PerspectiveCorner3Y",
             "ImageWarp",
             "CropLeftPercent", "CropTopPercent", "CropRightPercent", "CropBottomPercent",
-            "ResizeWidth", "ResizeHeight", "LockResizeAspect", "ResizeFitInsideBox", "ResizeScalePercent", "NoResizeUpscale", "ResizeInterpolation",
+            "ResizeWidth", "ResizeHeight", "LockResizeAspect", "ResizeFitInsideBox", "ResizeRotateBox", "ResizeScalePercent", "NoResizeUpscale", "ResizeInterpolation",
             "UpscaleModel",
             "CanvasWidth", "CanvasHeight", "LockCanvasAspect", "CanvasAnchor", "CanvasBackgroundColor",
             "RetouchSpots", "Annotations", "AnnotationGroups", "RasterPaintStrokes", "Masks", "MaskedAdjustmentLayers",
@@ -4576,6 +4584,7 @@ Namespace Services
                 .ResizeHeight = ResizeHeight,
                 .LockResizeAspect = LockResizeAspect,
                 .ResizeFitInsideBox = ResizeFitInsideBox,
+                .ResizeRotateBox = ResizeRotateBox,
                 .ResizeScalePercent = ResizeScalePercent,
                 .NoResizeUpscale = NoResizeUpscale,
                 .ResizeInterpolation = ResizeInterpolation,

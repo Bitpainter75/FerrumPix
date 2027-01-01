@@ -1413,6 +1413,8 @@ Namespace Services
         ''' laengere Kante begrenzt - die Ausrichtung ist dann egal. Das Seitenverhaeltnis ist dabei
         ''' zwingend gehalten.
         Public Property LastBatchResizeLongEdge As Boolean = False
+        ''' "Rahmen nach Bildformat drehen": Breite und Hoehe tauschen, wenn das Bild anders herum liegt.
+        Public Property LastBatchResizeRotateBox As Boolean = True
         Public Property LastBatchResizeInterpolation As String = "Bilinear"
         Public Property LastWatermarkPresetName As String = ""
         Public Property EnableDiagnosticLogging As Boolean = False
@@ -4161,7 +4163,7 @@ Namespace Services
         End Sub
 
         Public Shared Sub SaveLastBatchResizeSettings(width As Integer, height As Integer, scalePercent As Integer, lockAspect As Boolean, interpolation As ResizeInterpolationMode, noUpscale As Boolean,
-                                                      longEdge As Boolean)
+                                                      longEdge As Boolean, rotateBox As Boolean)
             Update(Sub(s)
                        s.LastBatchResizeWidth = NormalizeBatchResizeDimension(width)
                        s.LastBatchResizeHeight = NormalizeBatchResizeDimension(height)
@@ -4170,6 +4172,7 @@ Namespace Services
                        s.LastBatchResizeNoUpscale = noUpscale
                        s.LastBatchResizeInterpolation = interpolation.ToString()
                        s.LastBatchResizeLongEdge = longEdge
+                       s.LastBatchResizeRotateBox = rotateBox
                    End Sub)
         End Sub
 

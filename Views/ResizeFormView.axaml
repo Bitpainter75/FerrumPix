@@ -120,6 +120,10 @@
                           IsChecked="{Binding DialogBatchResizeLockAspect}" FontSize="{DynamicResource FP.Font.Small}"
                           IsEnabled="{Binding IsDialogBatchResizeLockAspectEnabled}"
                           ToolTip.Tip="Jedes Bild behält sein eigenes Seitenverhältnis: ein einzelner Wert begrenzt die längste Kante, zwei Werte sind der Kasten, in den eingepasst wird. Ohne Haken werden die Bilder exakt auf Breite × Höhe gestreckt." />
+                <CheckBox Content="Rahmen nach Bildformat drehen"
+                          IsChecked="{Binding DialogBatchResizeRotateBox}" FontSize="{DynamicResource FP.Font.Small}"
+                          IsEnabled="{Binding IsDialogBatchResizeRotateBoxEnabled}"
+                          ToolTip.Tip="Tauscht Breite und Höhe, wenn das Bild anders herum liegt als der Rahmen: 1920 × 1080 gilt für ein Hochformat als 1080 × 1920." />
                 <CheckBox Content="Nicht vergrößern"
                           IsChecked="{Binding DialogBatchResizeNoUpscale}" FontSize="{DynamicResource FP.Font.Small}"
                           ToolTip.Tip="Bilder, die bereits kleiner als die Zielgröße sind, bleiben unverändert - sonst würden sie hochgerechnet und täuschten Auflösung vor." />

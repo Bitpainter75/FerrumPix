@@ -231,6 +231,7 @@ Namespace ViewModels
         Private _dialogBatchResizeOverwrite As Boolean = True
         Private _dialogBatchResizeNoUpscale As Boolean
         Private _dialogBatchResizeLongEdge As Boolean
+        Private _dialogBatchResizeRotateBox As Boolean = True
         Private _dialogBatchWatermarkOverwrite As Boolean = True
         Private _dialogSelectedWatermarkPresetName As String = ""
         Private ReadOnly _dialogWatermarkPresets As New List(Of WatermarkPresetSettings)()
@@ -3197,6 +3198,7 @@ Namespace ViewModels
             _dialogBatchResizeLockAspect = settings.LastBatchResizeLockAspect
             _dialogBatchResizeNoUpscale = settings.LastBatchResizeNoUpscale
             _dialogBatchResizeLongEdge = settings.LastBatchResizeLongEdge
+            _dialogBatchResizeRotateBox = settings.LastBatchResizeRotateBox
             If _dialogBatchResizeLongEdge Then _dialogBatchResizeLockAspect = True
             _dialogBatchResizeInterpolation = ParseResizeInterpolationMode(settings.LastBatchResizeInterpolation)
             _dialogBatchResizeScalePercent = settings.LastBatchResizeScalePercent
@@ -3314,7 +3316,8 @@ Namespace ViewModels
                 If width > 0 OrElse height > 0 OrElse scalePercent > 0 Then
                     AppSettingsService.SaveLastBatchResizeSettings(width, height, scalePercent,
                                                                    _dialogBatchResizeLockAspect, _dialogBatchResizeInterpolation,
-                                                                   _dialogBatchResizeNoUpscale, _dialogBatchResizeLongEdge)
+                                                                   _dialogBatchResizeNoUpscale, _dialogBatchResizeLongEdge,
+                                                                   _dialogBatchResizeRotateBox)
                 End If
             End If
 
@@ -3355,6 +3358,7 @@ Namespace ViewModels
                 .ResizeHeight = height,
                 .ResizeScalePercent = scalePercent,
                 .LockAspect = _dialogBatchResizeLockAspect,
+                .RotateBox = _dialogBatchResizeRotateBox,
                 .NoUpscale = _dialogBatchResizeNoUpscale,
                 .ResizeInterpolation = _dialogBatchResizeInterpolation,
                 .UpscaleModel = upscaleModel,
@@ -5661,6 +5665,7 @@ Namespace ViewModels
                 Dim oldWidth = ParseBatchResizeDimension(_dialogBatchResizeWidthText)
                 Dim oldHeight = ParseBatchResizeDimension(_dialogBatchResizeHeightText)
                 Me.RaiseAndSetIfChanged(_dialogBatchResizeWidthText, normalized)
+                Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeRotateBoxEnabled))
                 ' Waehrend im Feld getippt wird, bleibt die andere Kante stehen - sie zieht beim
                 ' Verlassen nach (CommitBatchResizeEdgeEdit).
                 If _dialogBatchResizeEdgeEditing Then Return
@@ -5678,6 +5683,7 @@ Namespace ViewModels
                 Dim oldWidth = ParseBatchResizeDimension(_dialogBatchResizeWidthText)
                 Dim oldHeight = ParseBatchResizeDimension(_dialogBatchResizeHeightText)
                 Me.RaiseAndSetIfChanged(_dialogBatchResizeHeightText, normalized)
+                Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeRotateBoxEnabled))
                 If _dialogBatchResizeEdgeEditing Then Return
                 CoupleBatchResizeEdge(fromWidth:=False, oldWidth:=oldWidth, oldHeight:=oldHeight)
             End Set
@@ -5722,6 +5728,7 @@ Namespace ViewModels
                 End If
             Finally
                 _dialogBatchResizeSyncing = False
+                Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeRotateBoxEnabled))
             End Try
         End Sub
 
@@ -5768,6 +5775,7 @@ Namespace ViewModels
                 ' Umschalten rechnet nichts um: die eingetragenen Werte bleiben stehen und
                 ' bedeuten je nach Schalter Zielkasten (an) oder exakte Zielmasse (aus).
                 Me.RaiseAndSetIfChanged(_dialogBatchResizeLockAspect, value)
+                Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeRotateBoxEnabled))
             End Set
         End Property
 
@@ -5791,6 +5799,7 @@ Namespace ViewModels
                 Me.RaisePropertyChanged(NameOf(DialogBatchResizeLongEdge))
                 Me.RaisePropertyChanged(NameOf(DialogBatchResizeLockAspect))
                 Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeLockAspectEnabled))
+                Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeRotateBoxEnabled))
                 Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeEdgeFieldsVisible))
                 Me.RaisePropertyChanged(NameOf(DialogBatchResizeWidthText))
                 Me.RaisePropertyChanged(NameOf(DialogBatchResizeHeightText))
@@ -5821,6 +5830,28 @@ Namespace ViewModels
             _dialogBatchResizeWidthText = If(edge > 0, edge.ToString(CultureInfo.InvariantCulture), "")
             _dialogBatchResizeHeightText = ""
         End Sub
+
+        ''' <summary>"Rahmen nach Bildformat drehen": Breite und Höhe gelten für ein Hochformat getauscht,
+        ''' wenn der Kasten quer liegt, und umgekehrt (siehe ImageAdjustments.ResizeRotateBox).</summary>
+        Public Property DialogBatchResizeRotateBox As Boolean
+            Get
+                Return _dialogBatchResizeRotateBox
+            End Get
+            Set(value As Boolean)
+                Me.RaiseAndSetIfChanged(_dialogBatchResizeRotateBox, value)
+            End Set
+        End Property
+
+        ''' Ohne einen Kasten, der quer oder hoch liegt, gibt es nichts zu drehen.
+        Public ReadOnly Property IsDialogBatchResizeRotateBoxEnabled As Boolean
+            Get
+                If _dialogBatchResizeLongEdge OrElse Not _dialogBatchResizeLockAspect OrElse
+                   _dialogBatchResizeScalePercent > 0 Then Return False
+                Dim width = ParseBatchResizeDimension(_dialogBatchResizeWidthText)
+                Dim height = ParseBatchResizeDimension(_dialogBatchResizeHeightText)
+                Return width > 0 AndAlso height > 0 AndAlso width <> height
+            End Get
+        End Property
 
         ''' <summary>"Nicht vergroessern": Bilder unterhalb der Zielgroesse bleiben unveraendert
         ''' (Gegenstueck zu "Don't Enlarge" in gaengigen Export-Dialogen).</summary>
@@ -6140,6 +6171,8 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(DialogBatchResizeLongEdge))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeLockAspectEnabled))
             Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeEdgeFieldsVisible))
+            Me.RaisePropertyChanged(NameOf(DialogBatchResizeRotateBox))
+            Me.RaisePropertyChanged(NameOf(IsDialogBatchResizeRotateBoxEnabled))
             Me.RaisePropertyChanged(NameOf(DialogBatchResizeNoUpscale))
             Me.RaisePropertyChanged(NameOf(DialogBatchResizeInterpolationLabel))
             Me.RaisePropertyChanged(NameOf(DialogBatchResizeOverwrite))
@@ -7187,6 +7220,7 @@ Namespace ViewModels
             _dialogBatchResizeLockAspect = settings.LastBatchResizeLockAspect
             _dialogBatchResizeNoUpscale = settings.LastBatchResizeNoUpscale
             _dialogBatchResizeLongEdge = settings.LastBatchResizeLongEdge
+            _dialogBatchResizeRotateBox = settings.LastBatchResizeRotateBox
             If _dialogBatchResizeLongEdge Then _dialogBatchResizeLockAspect = True
             _dialogBatchResizeInterpolation = ParseResizeInterpolationMode(settings.LastBatchResizeInterpolation)
             _dialogBatchResizeScalePercent = settings.LastBatchResizeScalePercent
@@ -7254,7 +7288,7 @@ Namespace ViewModels
             ' Sonst kostet ein einziger Lauf mit Modell dem Benutzer seine zuletzt benutzten Masse:
             ' er findet den Dialog beim naechsten Mal leer vor, ohne je etwas geloescht zu haben.
             AppSettingsService.SaveLastBatchResizeSettings(width, height, _dialogBatchResizeScalePercent, _dialogBatchResizeLockAspect, _dialogBatchResizeInterpolation, _dialogBatchResizeNoUpscale,
-                                                           _dialogBatchResizeLongEdge)
+                                                           _dialogBatchResizeLongEdge, _dialogBatchResizeRotateBox)
             If Not _dialogBatchResizeOverwrite Then PersistDialogTargetFolderIfLocal()
             PersistDialogTargetNamePattern()
             PersistDialogTakeOverOptions()
@@ -7276,6 +7310,7 @@ Namespace ViewModels
                 .Height = height,
                 .ScalePercent = scalePercent,
                 .LockAspect = _dialogBatchResizeLockAspect,
+                .RotateBox = _dialogBatchResizeRotateBox,
                 .NoUpscale = _dialogBatchResizeNoUpscale,
                 .Interpolation = _dialogBatchResizeInterpolation,
                 .UpscaleModel = upscaleModel,

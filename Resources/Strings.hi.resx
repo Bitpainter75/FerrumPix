@@ -4401,6 +4401,12 @@
   <data name="Leer_lassen_wenn_nur_die_andere_Kante_z_hlen_sol_c194dc1e" xml:space="preserve">
     <value>यदि केवल दूसरा किनारा गिना जाए तो खाली छोड़ें</value>
   </data>
+  <data name="Rahmen_nach_Bildformat_drehen_19a51347" xml:space="preserve">
+    <value>फ़्रेम को छवि की दिशा के अनुसार घुमाएँ</value>
+  </data>
+  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_caf4873c" xml:space="preserve">
+    <value>जब छवि की दिशा फ़्रेम से अलग हो, तो चौड़ाई और ऊँचाई आपस में बदल जाती हैं: खड़ी छवि के लिए 1920 × 1080 का अर्थ 1080 × 1920 है।</value>
+  </data>
   <data name="Nicht_vergr_ern_3a4b9ec8" xml:space="preserve">
     <value>बड़ा न करें</value>
   </data>

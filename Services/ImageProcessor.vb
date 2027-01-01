@@ -6058,6 +6058,15 @@ Namespace Services
             End Select
         End Function
 
+        ''' <summary>Die Ausgabegroesse eines Groessenschritts: die EINE Rechnung fuer Bildweg
+        ''' (<see cref="ApplyResize"/>), Groessenanzeige und Punktabbildung.
+        '''
+        ''' Prozent rechnen auf dem TATSAECHLICHEN Bild (siehe ResizeScalePercent). Im KASTEN-Modus (nur
+        ''' Stapel und Export, siehe ResizeFitInsideBox) wird nicht verzerrt, die Zielwerte sind eine
+        ''' Schranke: EIN Wert begrenzt die laengste Kante, egal wie das Bild liegt; ZWEI Werte sind der
+        ''' Kasten, in den eingepasst wird, auf Wunsch nach dem Bild gedreht (ResizeRotateBox). Ohne den
+        ''' Modus gelten die Werte exakt (Editor). "Nicht vergroessern" deckelt mit gehaltenem
+        ''' Seitenverhaeltnis beide Achsen mit einem gemeinsamen Faktor, sonst verzerrte die Deckelung.</summary>
         Private Shared Function ComputeResizeOutputSize(width As Integer, height As Integer, adj As ImageAdjustments) As SKSizeI
             If width <= 0 OrElse height <= 0 Then Return New SKSizeI(0, 0)
             Dim targetWidth = adj.ResizeWidth, targetHeight = adj.ResizeHeight
@@ -6077,6 +6086,14 @@ Namespace Services
                         targetWidth = 0
                     End If
                 Else
+                    ' Kasten und Bild liegen verschieden herum. Quadratisch ist weder quer noch hoch, und
+                    ' Prozentwerte haben schon die Lage des Bildes.
+                    If adj.ResizeRotateBox AndAlso adj.ResizeScalePercent <= 0 AndAlso
+                       Math.Sign(width - height) * Math.Sign(targetWidth - targetHeight) < 0 Then
+                        Dim swap = targetWidth
+                        targetWidth = targetHeight
+                        targetHeight = swap
+                    End If
                     Dim factor = Math.Min(targetWidth / CDbl(width), targetHeight / CDbl(height))
                     targetWidth = Math.Max(1, CInt(Math.Round(width * factor)))
                     targetHeight = Math.Max(1, CInt(Math.Round(height * factor)))
@@ -6117,6 +6134,7 @@ Namespace Services
                 Case "resize"
                     a.ResizeWidth = source.ResizeWidth : a.ResizeHeight = source.ResizeHeight
                     a.ResizeScalePercent = source.ResizeScalePercent : a.ResizeFitInsideBox = source.ResizeFitInsideBox
+                    a.ResizeRotateBox = source.ResizeRotateBox
                     a.LockResizeAspect = source.LockResizeAspect : a.NoResizeUpscale = source.NoResizeUpscale
                 Case "canvas"
                     a.CanvasWidth = source.CanvasWidth : a.CanvasHeight = source.CanvasHeight : a.CanvasAnchor = source.CanvasAnchor
@@ -7027,7 +7045,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                 adj.ColorGradeBalance, adj.ColorGradeBlending,
                 adj.RotationDegrees, adj.StraightenDegrees, adj.StraightenExpandCanvas, adj.StraightenAutoCrop, adj.FlipHorizontal, adj.FlipVertical,
                 adj.CropLeftPercent, adj.CropTopPercent, adj.CropRightPercent, adj.CropBottomPercent,
-                adj.ResizeWidth, adj.ResizeHeight, adj.LockResizeAspect, adj.ResizeFitInsideBox, adj.ResizeScalePercent, adj.NoResizeUpscale, adj.ResizeInterpolation,
+                adj.ResizeWidth, adj.ResizeHeight, adj.LockResizeAspect, adj.ResizeFitInsideBox, adj.ResizeRotateBox, adj.ResizeScalePercent, adj.NoResizeUpscale, adj.ResizeInterpolation,
                 adj.CanvasWidth, adj.CanvasHeight, adj.LockCanvasAspect, adj.CanvasAnchor, adj.CanvasBackgroundColor,
                 GeometryOperationsKey(adj.GeometryOperations),
                 adj.SourceWidthPixels, adj.SourceHeightPixels,
@@ -7044,8 +7062,8 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
         ' GeometryOperations ist das Rezept. Die alte Feldgruppe bleibt nur als Einlese- und
         ' Live-Vorschauformat bestehen; sie darf den Cache niemals unsichtbar umgehen.
         '
-        ' JEDES Feld, das eine Stufe der Kette liest, gehoert hier hinein - auch die drei Schalter
-        ' der Groessenaenderung (Verhaeltnis halten, in den Kasten einpassen, nicht vergroessern).
+        ' JEDES Feld, das eine Stufe der Kette liest, gehoert hier hinein - auch die vier Schalter
+        ' der Groessenaenderung (Verhaeltnis halten, in den Kasten einpassen, Kasten drehen, nicht vergroessern).
         ' Sie aendern das Ausgabemass (ApplyResize, ComputeResizeOutputSize); zwei Rezepte mit
         ' gleichem Zielmass, aber unterschiedlichen Schaltern bekaemen sonst denselben Schluessel
         ' und damit das Bild des jeweils anderen aus dem Zwischenspeicher.
@@ -7061,7 +7079,7 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
                                        a.PerspectiveCorner0X, a.PerspectiveCorner0Y, a.PerspectiveCorner1X, a.PerspectiveCorner1Y,
                                        a.PerspectiveCorner2X, a.PerspectiveCorner2Y, a.PerspectiveCorner3X, a.PerspectiveCorner3Y,
                                        ImageWarpSignature(a.ImageWarp), a.ResizeWidth, a.ResizeHeight, a.ResizeScalePercent,
-                                       a.LockResizeAspect, a.ResizeFitInsideBox, a.NoResizeUpscale,
+                                       a.LockResizeAspect, a.ResizeFitInsideBox, a.ResizeRotateBox, a.NoResizeUpscale,
                                        a.ResizeInterpolation, a.CanvasWidth, a.CanvasHeight, a.CanvasAnchor, a.CanvasBackgroundColor)
                 End Function))
         End Function
@@ -7953,60 +7971,10 @@ adj.CalibrationRedHue, adj.CalibrationRedSaturation,
 
         Private Shared Function ApplyResize(source As SKBitmap, adj As ImageAdjustments,
                                             Optional ByRef occupied As SKRectI? = Nothing) As SKBitmap
-            Dim targetWidth = adj.ResizeWidth
-            Dim targetHeight = adj.ResizeHeight
-
-            ' Prozentuale Zielgroesse auf dem TATSAECHLICHEN Bild - siehe ResizeScalePercent.
-            If adj.ResizeScalePercent > 0 AndAlso source.Width > 0 AndAlso source.Height > 0 Then
-                targetWidth = Math.Max(1, CInt(Math.Round(source.Width * adj.ResizeScalePercent / 100.0)))
-                targetHeight = Math.Max(1, CInt(Math.Round(source.Height * adj.ResizeScalePercent / 100.0)))
-            End If
-
-            If targetWidth <= 0 AndAlso targetHeight <= 0 Then Return source
-
-            ' KASTEN-Modus (nur Stapel/Export, siehe ResizeFitInsideBox): das Bild wird NICHT
-            ' verzerrt, die Zielwerte sind eine Schranke statt eines exakten Masses:
-            '   * nur EIN Wert  -> er begrenzt die LAENGSTE Kante, unabhaengig von der Ausrichtung
-            '     (ein gemischter Stapel kommt so einheitlich heraus statt in zwei Groessen);
-            '   * BEIDE Werte   -> das Bild wird in diesen Kasten EINGEPASST (kleinerer Faktor).
-            ' Ohne den Modus gelten die Werte exakt (Editor: die zweite Kante haengt dort ohnehin
-            ' am Seitenverhaeltnis, und der Nutzer sieht die Zahlen im Panel).
-            If adj.ResizeFitInsideBox AndAlso adj.LockResizeAspect AndAlso source.Width > 0 AndAlso source.Height > 0 Then
-                If targetWidth <= 0 Xor targetHeight <= 0 Then
-                    Dim laengste = Math.Max(targetWidth, targetHeight)
-                    If source.Width >= source.Height Then
-                        targetWidth = laengste
-                        targetHeight = 0
-                    Else
-                        targetHeight = laengste
-                        targetWidth = 0
-                    End If
-                Else
-                    Dim factor = Math.Min(targetWidth / CDbl(source.Width), targetHeight / CDbl(source.Height))
-                    targetWidth = Math.Max(1, CInt(Math.Round(source.Width * factor)))
-                    targetHeight = Math.Max(1, CInt(Math.Round(source.Height * factor)))
-                End If
-            End If
-
-            If targetWidth <= 0 Then targetWidth = CInt(Math.Round(source.Width * (targetHeight / CDbl(source.Height))))
-            If targetHeight <= 0 Then targetHeight = CInt(Math.Round(source.Height * (targetWidth / CDbl(source.Width))))
-
-            ' "Nicht vergroessern": ein Bild, das schon kleiner ist als das Ziel, bleibt wie es ist.
-            ' Mit gehaltenem Seitenverhaeltnis wird EINHEITLICH herunterskaliert (ein gemeinsamer
-            ' Faktor), sonst wuerde die Deckelung je Achse das Bild doch wieder verzerren.
-            If adj.NoResizeUpscale AndAlso source.Width > 0 AndAlso source.Height > 0 Then
-                If adj.LockResizeAspect Then   ' einheitlicher Faktor, sonst verzerrt die Deckelung
-                    Dim cap = Math.Min(1.0, Math.Min(targetWidth / CDbl(source.Width), targetHeight / CDbl(source.Height)))
-                    targetWidth = Math.Max(1, CInt(Math.Round(source.Width * cap)))
-                    targetHeight = Math.Max(1, CInt(Math.Round(source.Height * cap)))
-                Else
-                    targetWidth = Math.Min(targetWidth, source.Width)
-                    targetHeight = Math.Min(targetHeight, source.Height)
-                End If
-            End If
-
-            targetWidth = Math.Max(1, targetWidth)
-            targetHeight = Math.Max(1, targetHeight)
+            ' Dieselbe Rechnung wie Anzeige und Punktabbildung, damit Bild und Masse nie auseinanderlaufen.
+            Dim target = ComputeResizeOutputSize(source.Width, source.Height, adj)
+            Dim targetWidth = target.Width
+            Dim targetHeight = target.Height
             If targetWidth = source.Width AndAlso targetHeight = source.Height Then Return source
 
             Dim result = New SKBitmap(targetWidth, targetHeight, source.ColorType, source.AlphaType)

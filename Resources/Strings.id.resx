@@ -4401,6 +4401,12 @@
   <data name="Leer_lassen_wenn_nur_die_andere_Kante_z_hlen_sol_c194dc1e" xml:space="preserve">
     <value>Biarkan kosong bila hanya sisi yang lain yang dihitung</value>
   </data>
+  <data name="Rahmen_nach_Bildformat_drehen_19a51347" xml:space="preserve">
+    <value>Putar bingkai sesuai orientasi gambar</value>
+  </data>
+  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_caf4873c" xml:space="preserve">
+    <value>Menukar lebar dan tinggi jika orientasi gambar berbeda dari bingkai: untuk gambar potret, 1920 × 1080 berlaku sebagai 1080 × 1920.</value>
+  </data>
   <data name="Nicht_vergr_ern_3a4b9ec8" xml:space="preserve">
     <value>Jangan perbesar</value>
   </data>

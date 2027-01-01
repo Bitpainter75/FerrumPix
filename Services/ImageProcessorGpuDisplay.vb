@@ -628,7 +628,7 @@ Namespace Services
                 "PerspectiveCorner1Y,PerspectiveCorner2X,PerspectiveCorner2Y,PerspectiveCorner3X,PerspectiveCorner3Y," &
                 "ImageWarp,StraightenDegrees,StraightenExpandCanvas,StraightenAutoCrop,FlipHorizontal,FlipVertical," &
                 "CropLeftPercent,CropTopPercent,CropRightPercent,CropBottomPercent,ResizeWidth,ResizeHeight," &
-                "ResizeFitInsideBox,ResizeScalePercent,NoResizeUpscale,ResizeInterpolation," &
+                "ResizeFitInsideBox,ResizeRotateBox,ResizeScalePercent,NoResizeUpscale,ResizeInterpolation," &
                 "CanvasWidth,CanvasHeight,CanvasAnchor,CanvasBackgroundColor," &
                 "RetouchSpots,RasterPaintStrokes,WorkingImageVersion,BakedOperations")
             ' Wirkt schon auf die Quelle (RAW-Stufe, Objektiv beim Entwickeln, Arbeitsbild, gebackene

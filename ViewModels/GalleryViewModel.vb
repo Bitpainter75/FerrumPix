@@ -16951,6 +16951,7 @@ Namespace ViewModels
                                  .ResizeHeight = resize.Height,
                                  .ResizeScalePercent = resize.ScalePercent,
                                  .ResizeFitInsideBox = True,
+                                 .ResizeRotateBox = resize.RotateBox,
                                  .LockResizeAspect = resize.LockAspect,
                                  .NoResizeUpscale = resize.NoUpscale,
                                  .ResizeInterpolation = resize.Interpolation})
@@ -19930,6 +19931,7 @@ Namespace ViewModels
                 ' Werte exakt - ein Stapel aus Quer- und Hochformaten wurde damit gestreckt, und die
                 ' "Lange Kante" haette hier gar nicht gewirkt.
                 template.ResizeFitInsideBox = True
+                template.ResizeRotateBox = result.RotateBox
             End If
             ' Das Vergroessern mit Modell steht AUSSERHALB der beiden Zweige darueber: es gilt auch
             ' ohne Zielmasse. Es laeuft im Speicherweg vor der Reglerkette - wer also vierfach

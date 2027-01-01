@@ -163,6 +163,8 @@ Namespace ViewModels
         ''' <summary>&gt;0 = prozentuale Skalierung statt fester Maße (wie im Bildgrößen-Dialog).</summary>
         Public Property ResizeScalePercent As Integer
         Public Property LockAspect As Boolean = True
+        ''' <summary>Den Kasten aus Breite und Hoehe je Bild nach dessen Lage drehen.</summary>
+        Public Property RotateBox As Boolean
         ''' <summary>Bilder, die schon kleiner als das Ziel sind, bleiben unveraendert.</summary>
         Public Property NoUpscale As Boolean
         Public Property ResizeInterpolation As ResizeInterpolationMode = ResizeInterpolationMode.Bilinear
@@ -297,6 +299,8 @@ Namespace ViewModels
         Public Property Height As Integer
         Public Property ScalePercent As Integer
         Public Property LockAspect As Boolean
+        ''' <summary>Den Kasten aus Breite und Hoehe je Bild nach dessen Lage drehen.</summary>
+        Public Property RotateBox As Boolean
         ''' <summary>Bilder, die schon kleiner als das Ziel sind, bleiben unveraendert.</summary>
         Public Property NoUpscale As Boolean
         Public Property Interpolation As ResizeInterpolationMode

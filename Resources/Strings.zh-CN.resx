@@ -4401,6 +4401,12 @@
   <data name="Leer_lassen_wenn_nur_die_andere_Kante_z_hlen_sol_c194dc1e" xml:space="preserve">
     <value>若只限制另一条边，请留空</value>
   </data>
+  <data name="Rahmen_nach_Bildformat_drehen_19a51347" xml:space="preserve">
+    <value>按图像方向旋转适配框</value>
+  </data>
+  <data name="Tauscht_Breite_und_H_he_wenn_das_Bild_anders_her_caf4873c" xml:space="preserve">
+    <value>当图像方向与适配框不同时，交换宽度和高度：对于竖向图像，1920 × 1080 按 1080 × 1920 处理。</value>
+  </data>
   <data name="Nicht_vergr_ern_3a4b9ec8" xml:space="preserve">
     <value>不要放大</value>
   </data>
