@@ -95,6 +95,10 @@ Namespace Controls
         Public Shared ReadOnly CompareToggledEvent As RoutedEvent(Of RoutedEventArgs) =
             RoutedEvent.Register(Of RoundSlider, RoutedEventArgs)("CompareToggled", RoutingStrategies.Bubble)
 
+        ''' <summary>Ein Doppelklick hat den Regler auf <see cref="DefaultValue"/> zurueckgesetzt, auch
+        ''' wenn er schon dort stand und sich am Wert nichts geaendert hat.</summary>
+        Public Event ValueReset As EventHandler
+
         Private _isDragging As Boolean
         Private _dragStartX As Double
         Private _dragStartValue As Double
@@ -256,12 +260,30 @@ Namespace Controls
             If restore Then ApplyCompareValue(_comparedValue)
         End Sub
 
+        Private Shared _isSwitchingCompare As Boolean
+
+        ''' <summary>Schaltet gerade ein Regler seinen Einzelvergleich um? Ein Ziel, das sich die
+        ''' Einstellung des Nutzers merkt, erkennt daran, dass dieser Wert keine ist.</summary>
+        Public Shared ReadOnly Property IsSwitchingCompare As Boolean
+            Get
+                Return _isSwitchingCompare
+            End Get
+        End Property
+
+        ''' <summary>Verwirft den Einzelvergleich samt gemerktem Wert, ohne ihn zurückzuholen: der Regler
+        ''' gilt jetzt für etwas anderes, etwa einen anderen Filter.</summary>
+        Public Sub DropCompare()
+            EndCompare(restore:=False)
+        End Sub
+
         Private Sub ApplyCompareValue(target As Double)
             _isApplyingCompare = True
+            _isSwitchingCompare = True
             Try
                 Value = target
             Finally
                 _isApplyingCompare = False
+                _isSwitchingCompare = False
             End Try
         End Sub
 
@@ -392,6 +414,7 @@ Namespace Controls
             If Not e.GetCurrentPoint(Me).Properties.IsLeftButtonPressed Then Return
             If e.ClickCount >= 2 AndAlso ResetOnDoubleClick Then
                 Value = ClampValue(DefaultValue)
+                RaiseEvent ValueReset(Me, EventArgs.Empty)
                 e.Handled = True
                 Return
             End If

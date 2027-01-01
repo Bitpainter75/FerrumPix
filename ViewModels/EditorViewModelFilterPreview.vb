@@ -173,6 +173,10 @@ Namespace ViewModels
                     Select Case e.PropertyName
                         Case NameOf(LastAppliedFilterPresetName)
                             SyncFilterTilesActive()
+                        Case NameOf(FilterStrength)
+                            Me.RaisePropertyChanged(NameOf(FilterStrengthInput))
+                        Case NameOf(FilterPreset)
+                            Me.RaisePropertyChanged(NameOf(FilterStrengthDefault))
                         Case NameOf(ShowFilterAdjustments)
                             ' Kommt mit jedem Werkzeugwechsel. Außerhalb des Werkzeugs Filter wird nichts
                             ' gerechnet, ein laufender Durchgang bricht ab.
@@ -219,6 +223,78 @@ Namespace ViewModels
             Next
         End Sub
 
+        ' ── Die gemerkte Stärke je Filter (FilterStrengthMemory) ──
+
+        ''' Was der Nutzer zuletzt eingestellt hat und noch nicht gemerkt ist: der Filter (leer ohne
+        ''' offene Änderung) und seine Stärke. Gemerkt wird am Ende des Zugs oder nach einer Pause,
+        ''' damit ein Zwischenwert auf dem Weg zu 0 nicht hängen bleibt.
+        Private _pendingFilterStrengthName As String = ""
+        Private _pendingFilterStrength As Double
+        Private _filterStrengthTimer As DispatcherTimer
+        ''' Zählt jede Änderung am gemerkten Stand, für den Schlüssel der Kacheln.
+        Private _filterStrengthMemoryStamp As Integer
+
+        ''' <summary>Die Stärke, wie der Regler und das Zahlenfeld im Werkzeug Filter sie setzen. Nur
+        ''' dieser Weg merkt sie sich für den Filter; alles andere (Laden, Rückgängig, Presets,
+        ''' Zurücksetzen, der Filterklick) geht an <see cref="FilterStrength"/> oder ans Feld und
+        ''' merkt nichts. Auch der Einzelvergleich des Reglers ist keine Einstellung.</summary>
+        Public Property FilterStrengthInput As Double
+            Get
+                Return _filterStrength
+            End Get
+            Set(value As Double)
+                Dim before = _filterStrength
+                FilterStrength = value
+                If Math.Abs(_filterStrength - before) < 0.0001 OrElse Controls.RoundSlider.IsSwitchingCompare Then Return
+                If String.Equals(_filterPreset, "Keine", StringComparison.Ordinal) Then Return
+                If Not String.Equals(_pendingFilterStrengthName, _filterPreset, StringComparison.Ordinal) Then CommitPendingFilterStrength()
+                _pendingFilterStrengthName = _filterPreset
+                _pendingFilterStrength = _filterStrength
+                _filterStrengthTimer?.Stop()
+                If _sliderGestureActive Then Return
+                If _filterStrengthTimer Is Nothing Then
+                    _filterStrengthTimer = New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(UndoCaptureWindowMs)}
+                    AddHandler _filterStrengthTimer.Tick, Sub() CommitPendingFilterStrength()
+                End If
+                _filterStrengthTimer.Start()
+            End Set
+        End Property
+
+        ''' <summary>Die Vorgabe des gewählten Filters, das Ziel des Reglers beim Zurücksetzen. Ohne
+        ''' Filter der neutrale Wert, auf den auch das Zurücksetzen der Gruppe die Stärke stellt.</summary>
+        Public ReadOnly Property FilterStrengthDefault As Double
+            Get
+                If String.Equals(_filterPreset, "Keine", StringComparison.Ordinal) Then Return 50
+                Return ImageAdjustments.DefaultFilterStrength(_filterPreset)
+            End Get
+        End Property
+
+        ''' <summary>Der Regler wurde zurückgesetzt: der gemerkte Wert des Filters fällt weg, auch wenn
+        ''' die Stärke schon auf der Vorgabe stand.</summary>
+        Public Sub ForgetFilterStrength()
+            _filterStrengthTimer?.Stop()
+            _pendingFilterStrengthName = ""
+            If FilterStrengthMemory.Forget(_filterPreset) Then _filterStrengthMemoryStamp += 1
+            ScheduleFilterPreviews()
+        End Sub
+
+        ''' <summary>Merkt eine noch offene Einstellung der Stärke. Am Ende des Reglerzugs, nach einer
+        ''' Pause, vor jedem Lesen einer Startstärke und beim Verlassen des Bildes.</summary>
+        Friend Sub CommitPendingFilterStrength()
+            If _pendingFilterStrengthName.Length = 0 Then Return
+            _filterStrengthTimer?.Stop()
+            Dim name = _pendingFilterStrengthName
+            _pendingFilterStrengthName = ""
+            If FilterStrengthMemory.Remember(name, _pendingFilterStrength) Then _filterStrengthMemoryStamp += 1
+            ScheduleFilterPreviews()
+        End Sub
+
+        ''' <summary>Die Stärke, mit der ein Klick diesen Filter setzt.</summary>
+        Private Function StartFilterStrength(id As String) As Double
+            CommitPendingFilterStrength()
+            Return FilterStrengthMemory.StartStrength(id)
+        End Function
+
         ''' <summary>Werden die Kacheln gerade gebraucht?</summary>
         Private Function FilterPreviewsWanted() As Boolean
             Return _showFilterPreviewTiles AndAlso Not _filterPreviewsHeld AndAlso _filterPanelExpanded AndAlso _currentTool = EditorTool.Filters AndAlso
@@ -226,12 +302,13 @@ Namespace ViewModels
                    Not IsObjectAdjustModeActive() AndAlso Not IsSelectionAdjustModeActive()
         End Function
 
-        ''' <summary>Woran die Kacheln hängen: Bild, Arbeitsbild, jede Änderung am Rezept.</summary>
+        ''' <summary>Woran die Kacheln hängen: Bild, Arbeitsbild, jede Änderung am Rezept, die gemerkten Stärken.</summary>
         Private Function FilterPreviewKey() As String
             Return String.Concat(RenderSourcePath, "|", _workingImage.Version.ToString(Globalization.CultureInfo.InvariantCulture),
                                  "|", _previewChangeId.ToString(Globalization.CultureInfo.InvariantCulture),
                                  "|", _previewSourceSwapId.ToString(Globalization.CultureInfo.InvariantCulture),
-                                 "|", If(_pixelLayerHidden, "u", "b"))
+                                 "|", If(_pixelLayerHidden, "u", "b"),
+                                 "|", _filterStrengthMemoryStamp.ToString(Globalization.CultureInfo.InvariantCulture))
         End Function
 
         ''' <summary>Gerufen, wenn das große Bild fertig ist, und wenn die Kacheln sichtbar werden.
@@ -292,6 +369,8 @@ Namespace ViewModels
             If Not FilterPreviewsWanted() Then Return
             ' Das große Bild hat Vorrang: läuft es noch, kommt der Aufruf aus seinem Ende wieder.
             If _previewPending OrElse Volatile.Read(_activePreviewRenders) <> 0 Then Return
+            ' Wird die Stärke gerade noch verstellt, kommt der Aufruf aus CommitPendingFilterStrength.
+            If _pendingFilterStrengthName.Length > 0 Then Return
             Dim key = FilterPreviewKey()
             If String.Equals(key, _filterPreviewRenderedKey, StringComparison.Ordinal) Then Return
             _filterPreviewRenderedKey = key
@@ -448,9 +527,10 @@ Namespace ViewModels
         End Sub
 
         ''' <summary>Das Rezept nach einem Klick auf den Filter <paramref name="id"/>, ausgehend von
-        ''' <paramref name="current"/>. Rechnet nur, ändert nichts am Editor.</summary>
+        ''' <paramref name="current"/>. Rechnet nur, ändert nichts am Editor. Ohne
+        ''' <paramref name="lookStrength"/> mit der Stärke, mit der der Filter startet.</summary>
         Private Function FilterPreviewAdjustments(current As ImageAdjustments, id As String,
-                                                  Optional lookStrength As Double = 50) As ImageAdjustments
+                                                  Optional lookStrength As Double? = Nothing) As ImageAdjustments
             Dim adj = current.Clone()
 
             ' 1. Wie ResetFilterInternal.
@@ -482,19 +562,21 @@ Namespace ViewModels
             Return reset
         End Function
 
-        ''' <summary>Schritt 2 eines Filterklicks auf ein schon zurückgesetztes Rezept.</summary>
+        ''' <summary>Schritt 2 eines Filterklicks auf ein schon zurückgesetztes Rezept.
+        ''' <paramref name="lookStrength"/> gilt nur für eingebaute Looks.</summary>
         Private Function ApplyFilterToResetAdjustments(adj As ImageAdjustments, id As String,
-                                                       Optional lookStrength As Double = 50) As ImageAdjustments
+                                                       Optional lookStrength As Double? = Nothing) As ImageAdjustments
             ' 2a. Ein Filter mit eigener Matrix (ApplyExclusiveFilterPreset).
             If Not ImageAdjustments.IsBuiltInLook(id) Then
                 adj.FilterPreset = id
-                adj.FilterStrength = CSng(ImageAdjustments.DefaultFilterStrength(id))
+                adj.FilterStrength = CSng(StartFilterStrength(id))
                 Return adj
             End If
 
             ' 2b. Ein eingebauter Look bei der Stärke, mit der der Klick ihn setzt (ApplyBuiltInLook),
             ' oder bei einer anderen, wenn der Zurücksetzer den Stand eines geladenen Looks nachrechnet.
-            Dim look = ImageAdjustments.CreateBuiltInLook(id, lookStrength)
+            Dim strength = If(lookStrength.HasValue, lookStrength.Value, StartFilterStrength(id))
+            Dim look = ImageAdjustments.CreateBuiltInLook(id, strength)
             If look Is Nothing Then Return adj
             FitLookToImage(look, FileStartValues())
             CopyProperties(adj, look, LookPropertyNames)
@@ -522,7 +604,7 @@ Namespace ViewModels
             End If
             adj.SettleProfileTableOrder(Nothing, Nothing)
             adj.FilterPreset = id
-            adj.FilterStrength = CSng(lookStrength)
+            adj.FilterStrength = CSng(strength)
             Return adj
         End Function
 

@@ -175,11 +175,13 @@
             <Grid ColumnDefinitions="92,*,44" VerticalAlignment="Center">
                 <TextBlock Text="Stärke" Foreground="{DynamicResource FP.Text.Secondary}"
                            VerticalAlignment="Center" FontSize="{DynamicResource FP.Font.Small}" />
-                <icons:RoundSlider Grid.Column="1" Minimum="0" Maximum="100"
-                                   DefaultValue="100"
-                                   Value="{Binding FilterStrength}" Margin="0,0" />
+                <!-- FilterStrengthInput statt FilterStrength: nur die Bedienung hier merkt sich die Stärke
+                     für den Filter. Tag nennt dem Panel den Filter, dem der Regler gerade gilt. -->
+                <icons:RoundSlider x:Name="StrengthSlider" Grid.Column="1" Minimum="0" Maximum="100"
+                                   DefaultValue="{Binding FilterStrengthDefault}" Tag="{Binding FilterPreset}"
+                                   Value="{Binding FilterStrengthInput}" Margin="0,0" />
                 <icons:SliderValueUpDown Grid.Column="2" Classes="slider-value"
-                                         Value="{Binding FilterStrength, Mode=TwoWay}"
+                                         Value="{Binding FilterStrengthInput, Mode=TwoWay}"
                                          Minimum="0" Maximum="100" Increment="1"
                                          FormatString="F0" />
             </Grid>

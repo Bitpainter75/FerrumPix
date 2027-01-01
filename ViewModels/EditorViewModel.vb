@@ -2563,7 +2563,7 @@ Namespace ViewModels
 
             _filterPreset = normalized
             If Not String.Equals(normalized, "Keine", StringComparison.OrdinalIgnoreCase) Then
-                _filterStrength = ImageAdjustments.DefaultFilterStrength(normalized)
+                _filterStrength = StartFilterStrength(normalized)
             End If
 
             Me.RaisePropertyChanged(NameOf(FilterPreset))
@@ -2581,11 +2581,12 @@ Namespace ViewModels
             Return ImageAdjustments.IsBuiltInLook(id)
         End Function
 
+        ''' <paramref name="strengthPercent"/>: ohne Angabe die Stärke, mit der dieser Look startet.
         ''' <paramref name="keepToneVersions"/>: ein neu aufgelegter Look bekommt die aktuellen Fassungen
         ''' der Ton- und Farbregler; der Stärkeregler gibt die stehenden weiter.
-        Private Sub ApplyBuiltInLook(id As String, Optional strengthPercent As Double = 50,
+        Private Sub ApplyBuiltInLook(id As String, Optional strengthPercent As Double? = Nothing,
                                      Optional keepToneVersions As Boolean = False)
-            Dim normalizedStrength = Math.Max(0, Math.Min(100, strengthPercent))
+            Dim normalizedStrength = Math.Max(0, Math.Min(100, If(strengthPercent.HasValue, strengthPercent.Value, StartFilterStrength(id))))
             Dim look = ImageAdjustments.CreateBuiltInLook(id, normalizedStrength)
             If look Is Nothing Then Return
             ' Was der Look nicht nennt, steht auf dem Startwert der Aufnahme, seine Belichtung kommt auf
@@ -2665,7 +2666,10 @@ Namespace ViewModels
             ' Ohne Merker (ein gespeichertes Rezept, neu geöffnet, oder ein Stand aus dem Verlauf)
             ' wird der Stand nach dem Klick aus dem Rezept nachgerechnet, wie für die Kacheln, bei
             ' der gespeicherten Stärke. Sonst leerte der Pfeil nur den Namen.
-            If applied Is Nothing OrElse Not String.Equals(applied.FilterPreset, current.FilterPreset, StringComparison.Ordinal) Then
+            ' Auch ein Merker mit anderer Stärke gehört nicht zu diesem Stand (derselbe Look, an einem
+            ' anderen Bild oder vor einem Rückgängig geklickt).
+            If applied Is Nothing OrElse Not String.Equals(applied.FilterPreset, current.FilterPreset, StringComparison.Ordinal) OrElse
+               Not SameRecipeValue(applied.FilterStrength, current.FilterStrength) Then
                 applied = FilterPreviewAdjustments(current, current.FilterPreset, current.FilterStrength)
             End If
             Dim target = current.Clone()
@@ -28043,6 +28047,7 @@ Namespace ViewModels
         End Function
 
         Public Async Function ConfirmSaveBeforeLeavingAsync(actionDescription As String) As Task(Of Boolean)
+            CommitPendingFilterStrength()
             RestoreAllCurveCompares()
             RestoreAllAdjustmentGroupCompares()
             RaiseEvent LeavingDocument(Me, EventArgs.Empty)
@@ -28590,6 +28595,7 @@ Namespace ViewModels
         Public Sub EndSliderUndoGesture()
             If Not _sliderGestureActive Then Return
             _sliderGestureActive = False
+            CommitPendingFilterStrength()
             Dim entry = _sliderGestureEntry
             _sliderGestureEntry = Nothing
             If Not _sliderGestureChanged OrElse entry Is Nothing Then Return
@@ -28607,6 +28613,7 @@ Namespace ViewModels
         ''' Stapel als Ganzes verschwindet (anderes Bild, neues Dokument).</summary>
         Private Sub DiscardSliderUndoGesture()
             _sliderGestureActive = False
+            CommitPendingFilterStrength()
             _sliderGestureEntry = Nothing
             _sliderGestureChanged = False
         End Sub

@@ -2639,17 +2639,22 @@ Namespace ViewModels
                 Dim normalized = If(value, "")
                 If String.Equals(_dialogSelectedFilterChoice, normalized, StringComparison.Ordinal) Then Return
                 _dialogSelectedFilterChoice = normalized
-                ' Jeder eingebaute Filter bringt seine eigene Startstärke mit - genau die, mit der er auch
-                ' im Editor anfängt (S/W und Sepia voll, alle anderen halb). Sonst sähe derselbe Filter im
-                ' Stapel anders aus als in der Einzelbearbeitung.
-                If IsDialogFilterSourceFilter AndAlso normalized.Length > 0 Then
-                    DialogFilterStrength = CInt(ImageAdjustments.DefaultFilterStrength(DialogFilterChoiceName(normalized)))
-                End If
+                ApplyDialogStartStrength()
                 Me.RaisePropertyChanged(NameOf(DialogSelectedFilterChoice))
                 Me.RaisePropertyChanged(NameOf(DialogSelectedFilterChoiceRow))
                 Me.RaisePropertyChanged(NameOf(IsDialogPrimaryEnabled))
             End Set
         End Property
+
+        ''' <summary>Jeder eingebaute Filter bringt seine eigene Startstärke mit - genau die, mit der er
+        ''' auch im Editor anfängt (die gemerkte, sonst seine Vorgabe). Sonst sähe derselbe Filter im
+        ''' Stapel anders aus als in der Einzelbearbeitung. Nur gelesen: was im Dialog verstellt wird,
+        ''' gilt für diesen Lauf.</summary>
+        Private Sub ApplyDialogStartStrength()
+            If Not IsDialogFilterSourceFilter OrElse String.IsNullOrEmpty(_dialogSelectedFilterChoice) Then Return
+            Editor?.CommitPendingFilterStrength()
+            DialogFilterStrength = CInt(FilterStrengthMemory.StartStrength(DialogFilterChoiceName(_dialogSelectedFilterChoice)))
+        End Sub
 
         ''' <summary>Die Vorgaben als Zeilen fuer die Auswahlliste. Bei der Quelle
         ''' Anpassungsvorlage zeigen sie die Ordner als Hierarchie: Ordner als nicht waehlbare
@@ -2958,6 +2963,9 @@ Namespace ViewModels
             If Not IsDialogFilterSourceFilter Then DialogFilterStrength = 100
             RebuildDialogFilterChoiceRows()
             DialogSelectedFilterChoice = If(DialogFilterChoices.Count > 0, DialogFilterChoices(0), "")
+            ' Auch wenn die Wahl dieselbe blieb und ihr Setter deshalb ausstieg: sonst stünde noch die
+            ' Stärke aus dem vorigen Lauf da.
+            ApplyDialogStartStrength()
             ' Auch wenn der Eintrag gleich heisst wie vorher: die Zeilen sind neu.
             Me.RaisePropertyChanged(NameOf(DialogSelectedFilterChoiceRow))
             ' HIER und nicht nur im Setter darüber: der steigt aus, wenn sich der Wert nicht ändert -

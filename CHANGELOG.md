@@ -81,8 +81,12 @@
   browsing. Anything that needs the same files waits its turn, and closing FerrumPix waits until everything is written.
   When a drive stops answering, you can keep waiting or quit anyway.
 
-- **New look *Heat Lightning*.** In the filter tool, it brings out clouds and distant hills for a dramatic sky. It
-  starts at half strength.
+- **New look *Heat Lightning*.** In the filter tool, it brings out clouds and distant hills for a dramatic sky.
+
+- **Filters remember their strength.** Set the strength of a filter in the editor, and the filter starts with it the next
+  time, also on other pictures and after a restart. The previews, *Apply adjustments* and the export start with it, too.
+  Double-click the slider to go back to the default. Filters now start at 75 % instead of half strength; *B&W* and
+  *Sepia* still start at full strength. Edits you already saved stay as they are.
 
 ### Fixes
 

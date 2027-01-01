@@ -387,6 +387,10 @@ Namespace Services
         ''' des Bildes statt als Knöpfe mit Namen. Ab Werk aus: die Kacheln kosten je Änderung
         ''' einen Durchlauf pro Filter auf einer kleinen Fassung des Bildes.</summary>
         Public Property FilterPreviewTiles As Boolean = False
+        ''' <summary>Die gemerkte Stärke je Filter, Schlüssel ist der interne Filtername. Gelesen und
+        ''' geschrieben nur über <see cref="FilterStrengthMemory"/>; roh gehalten, damit ein
+        ''' unsinniger Wert nicht das ganze Feld kostet. Ohne Eintrag gilt die Vorgabe.</summary>
+        Public Property FilterStrengths As New Dictionary(Of String, JsonElement)(StringComparer.Ordinal)
 
         ''' <summary>Die Darstellung JE ANPASSUNGSWERKZEUG. Wer die Regler fuer Licht zieht, will
         ''' meist die Verteilung sehen, wer an der Farbe arbeitet die Kanaltrennung - und beim

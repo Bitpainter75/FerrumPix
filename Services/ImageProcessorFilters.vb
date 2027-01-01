@@ -4247,8 +4247,8 @@ Namespace Services
                         0, 0, 0, 1, 0
                     }
                 Case "warm"
-                    ' Werte angezogen: bei 50 % Standardstaerke war der Look zuvor
-                    ' praktisch unsichtbar (Kanalshift 12) - siehe Kommentar an DefaultFilterStrength.
+                    ' Werte angezogen: bei halber Staerke war der Look zuvor
+                    ' praktisch unsichtbar (Kanalshift 12).
                     matrix = New Single() {
                         1.12F, 0.02F, 0, 0, 8.0F / 255.0F,
                         0, 1.03F, 0, 0, 2.0F / 255.0F,

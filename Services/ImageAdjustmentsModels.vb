@@ -847,13 +847,17 @@ Namespace Services
             {"Zeitlos", (88.0F, 0.0F, 0.0F)}
         }
 
-        ''' <summary>Die Stärke, mit der ein frisch gewählter Filter startet. S/W und Sepia sind Umwandlungen -
-        ''' halb angewendet ergeben sie nur ein blasses Bild, sie starten deshalb voll. Alle übrigen sind
-        ''' Looks, die bei voller Stärke überzeichnen, und starten auf der Hälfte.</summary>
+        ''' <summary>Die Vorgabe, mit der ein frisch gewählter Filter startet, solange keine eigene Stärke
+        ''' gemerkt ist (<see cref="FilterStrengthMemory"/>). S/W und Sepia sind Umwandlungen - nur zum
+        ''' Teil angewendet ergeben sie ein blasses Bild, sie starten deshalb voll. Alle übrigen sind
+        ''' Looks, die bei voller Stärke leicht überzeichnen, und starten bei drei Vierteln.
+        '''
+        ''' NUR FÜR EINEN NEUEN KLICK: ein Rezept trägt seine Stärke selbst, und eine ohne Angabe
+        ''' gespeicherte ist 100 (<see cref="FilterStrength"/>).</summary>
         Public Shared Function DefaultFilterStrength(preset As String) As Single
             Dim isConversion = String.Equals(preset, "S/W", StringComparison.OrdinalIgnoreCase) OrElse
                                String.Equals(preset, "Sepia", StringComparison.OrdinalIgnoreCase)
-            Return If(isConversion, 100.0F, 50.0F)
+            Return If(isConversion, 100.0F, 75.0F)
         End Function
 
         Public Property SourceWidthPixels As Integer = 0
