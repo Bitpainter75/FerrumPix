@@ -312,6 +312,36 @@ Namespace Services
             End If
         End Sub
 
+        ''' <summary>Entfernt eine Datei, einen Verweis oder einen LEEREN Ordner, auch mit Schreibschutz:
+        ''' Windows loescht nichts, was das Attribut traegt (in der Kamera gesperrte Bilder, Ordner mit
+        ''' eigenem Symbol). Es faellt deshalb unmittelbar davor weg und kommt zurueck, wenn das Loeschen
+        ''' trotzdem scheitert. Bei einem Verweis gilt beides ihm selbst, nie dem, worauf er zeigt.</summary>
+        Private Shared Sub DeleteEntry(path As String)
+            Dim info As New FileInfo(path)
+            Dim attributes = info.Attributes
+            ' -1: es liegt nichts da.
+            Dim lifted = OperatingSystem.IsWindows() AndAlso CInt(attributes) <> -1 AndAlso (attributes And FileAttributes.ReadOnly) <> 0
+            If lifted Then File.SetAttributes(path, attributes And Not FileAttributes.ReadOnly)
+            Try
+                If LinkTargetOf(info) IsNot Nothing Then
+                    DeleteLink(path)
+                ElseIf CInt(attributes) <> -1 AndAlso (attributes And FileAttributes.Directory) <> 0 Then
+                    Directory.Delete(path, recursive:=False)
+                Else
+                    File.Delete(path)
+                End If
+            Catch
+                If lifted Then
+                    Try
+                        File.SetAttributes(path, attributes)
+                    Catch ex As Exception
+                        DiagnosticLogService.LogException("FolderRelocation.RestoreReadOnly", ex)
+                    End Try
+                End If
+                Throw
+            End Try
+        End Sub
+
         ''' <summary>Das Verweisziel, wenn an <paramref name="path"/> ein Verweis liegt, sonst
         ''' Nothing.</summary>
         Private Shared Function LinkAt(path As String) As String
@@ -657,7 +687,7 @@ Namespace Services
                     Next
                     ' Was waehrend der Kopie an der Quelle geloescht wurde, taucht am Ziel nicht wieder auf.
                     For Each gone In copied.Keys.Except(found.Select(Function(i) i.FullName), StringComparer.Ordinal).ToList()
-                        File.Delete(targetFor(gone))
+                        DeleteEntry(targetFor(gone))
                         copied.Remove(gone)
                     Next
                     result.MovedFiles = copied.Count
@@ -678,7 +708,7 @@ Namespace Services
 
             If folderLink IsNot Nothing Then
                 Try
-                    DeleteLink(source)
+                    DeleteEntry(source)
                     result.RemovedFiles = 1
                 Catch ex As Exception
                     DiagnosticLogService.LogException("FolderRelocation.RemoveSource", ex)
@@ -688,7 +718,7 @@ Namespace Services
                     Try
                         ' Inzwischen geaendert: dann steht hier die neuere Fassung, und sie bleibt.
                         If Not StateOf(New FileInfo(pair.Key)).Equals(pair.Value) Then Continue For
-                        If LinkAt(pair.Key) IsNot Nothing Then DeleteLink(pair.Key) Else File.Delete(pair.Key)
+                        DeleteEntry(pair.Key)
                         result.RemovedFiles += 1
                     Catch ex As Exception
                         DiagnosticLogService.LogException("FolderRelocation.RemoveSource", ex)
@@ -713,10 +743,10 @@ Namespace Services
             If again AndAlso known.Equals(state) Then Return False
             Dim linkTarget = LinkTargetOf(info)
             If linkTarget IsNot Nothing Then
-                If again Then DeleteLink(target)
+                If again Then DeleteEntry(target)
                 CreateLink(target, linkTarget, TypeOf info Is DirectoryInfo)
             Else
-                If again Then File.Delete(target)
+                If again Then DeleteEntry(target)
                 Try
                     File.Copy(info.FullName, target, overwrite:=False)
                     StagedFileTransfer.EnsureCopyOnDisk(info.FullName, target)
@@ -755,13 +785,23 @@ Namespace Services
             End Try
         End Sub
 
-        ''' <summary>Nimmt eine unfertige Kopie ganz weg; sie ist allein von hier.</summary>
+        ''' <summary>Nimmt eine unfertige Kopie ganz weg; sie ist allein von hier. Eintrag fuer Eintrag,
+        ''' weil die Kopien den Schreibschutz der Quelle tragen (<see cref="DeleteEntry"/>). Laesst sich
+        ''' einer nicht entfernen, gehen die uebrigen trotzdem.</summary>
         Private Shared Sub RemoveWholeCopy(target As String)
             Try
                 If LinkAt(target) IsNot Nothing Then
-                    DeleteLink(target)
+                    DeleteEntry(target)
                 ElseIf Directory.Exists(target) Then
-                    Directory.Delete(target, recursive:=True)
+                    Dim entries = EnumerateTree(target).Select(Function(i) i.FullName).
+                        Concat(EnumerateRealDirectories(target).OrderByDescending(Function(p) p.Length)).Append(target).ToList()
+                    For Each entry In entries
+                        Try
+                            DeleteEntry(entry)
+                        Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
+                            DiagnosticLogService.LogException("FolderRelocation.RemoveWholeCopy", ex)
+                        End Try
+                    Next
                 End If
             Catch ex As Exception
                 DiagnosticLogService.LogException("FolderRelocation.RemoveWholeCopy", ex)
@@ -801,9 +841,9 @@ Namespace Services
             Try
                 If Not Directory.Exists(root) Then Return
                 For Each folder In EnumerateRealDirectories(root).OrderByDescending(Function(p) p.Length).ToList()
-                    If IsEmptyDirectory(folder) Then Directory.Delete(folder, recursive:=False)
+                    If IsEmptyDirectory(folder) Then DeleteEntry(folder)
                 Next
-                If IsEmptyDirectory(root) Then Directory.Delete(root, recursive:=False)
+                If IsEmptyDirectory(root) Then DeleteEntry(root)
             Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is UnauthorizedAccessException
                 DiagnosticLogService.LogException("FolderRelocation.RemoveEmpty", ex)
             End Try
