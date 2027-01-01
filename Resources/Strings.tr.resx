@@ -10144,8 +10144,8 @@
   <data name="Nach_dem_Bewerten_zum_n_chsten_Bild_748a22cf" xml:space="preserve">
     <value>Puanladıktan sonra sonraki resim</value>
   </data>
-  <data name="Nach_dem_Vergeben_von_Sternen_geht_der_Betrachte_83979fd4" xml:space="preserve">
-    <value>Yıldız verdikten sonra görüntüleyici hemen sonraki resme geçer. Puanı yeniden kaldırırsanız resim yerinde kalır.</value>
+  <data name="Nach_Sternen_Behalten_oder_Verwerfen_geht_der_Be_98b5b920" xml:space="preserve">
+    <value>Yıldız verdikten, tuttuktan veya reddettikten sonra görüntüleyici hemen sonraki resme geçer. Puanı veya işareti yeniden kaldırırsanız resim yerinde kalır.</value>
   </data>
   <data name="Verfl_ssigen_c19d2d37" xml:space="preserve">
     <value>Sıvılaştır</value>

@@ -125,6 +125,10 @@ Namespace ViewModels
         ''' -1 verworfen, 0 keiner). Das Umschalten, derselbe Knopf noch einmal nimmt es zurueck,
         ''' rechnet die Menuezeile aus, die den gemeinsamen Stand kennt.</summary>
         Public Property PickState As ICommand
+        ''' <summary>Die Markierung des Bildes, das <see cref="PickState"/> als Naechstes trifft, falls
+        ''' die Ansicht bei offenem Menue weitergeblaettert ist; sonst Nothing, und die Menuezeile zaehlt
+        ''' selbst. Nur der Betrachter setzt das.</summary>
+        Public Property ShownPickState As Func(Of Integer?)
 
         ''' <summary>Der Zielwert aus dem Parameter von <see cref="PickState"/>.</summary>
         Public Shared Function PickStateFrom(parameter As Object) As Integer

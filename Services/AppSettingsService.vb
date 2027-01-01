@@ -595,7 +595,7 @@ Namespace Services
         Public Property ViewerSlideshowIntervalSeconds As Integer = 3
         ''' <summary>Die Diashow zeigt die Bilder in zufälliger Reihenfolge, jedes einmal je Runde.</summary>
         Public Property ViewerSlideshowShuffle As Boolean = False
-        ''' <summary>Der Betrachter geht nach dem Bewerten zum naechsten Bild.</summary>
+        ''' <summary>Der Betrachter geht nach Sternen, Behalten und Verwerfen zum naechsten Bild.</summary>
         Public Property ViewerAdvanceAfterRating As Boolean = False
         Public Property ViewerOpenFitToWindow As Boolean = True
         ''' <summary>Der Zoom bleibt im Viewer beim Blättern stehen (Vorgabe). Aus: jedes neue Bild

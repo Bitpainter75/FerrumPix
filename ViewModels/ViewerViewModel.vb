@@ -1838,7 +1838,16 @@ Namespace ViewModels
         ''' <summary>Wo das Kontextmenue zuletzt geoeffnet wurde und welche Elemente es meint.
         ''' Beides setzt die View, bevor sie oeffnet.</summary>
         Public Property ContextSite As MenuSite = MenuSite.ViewerFooter
-        Public Property ContextItems As IList(Of ImageItem) = New List(Of ImageItem)()
+        Public Property ContextItems As IList(Of ImageItem)
+            Get
+                Return _contextItems
+            End Get
+            Set(value As IList(Of ImageItem))
+                _contextItems = value
+                _openMenuFollowsShownItem = False
+            End Set
+        End Property
+        Private _contextItems As IList(Of ImageItem) = New List(Of ImageItem)()
 
         ''' <summary>Die Eintraege des Kontextmenues. Wird bei jedem Oeffnen neu gelesen, damit
         ''' Aufrufort, Auswahl und Sprache ankommen - der Aufbau ist billig.</summary>
@@ -1871,8 +1880,8 @@ Namespace ViewModels
                                                     .Favorite = ToggleFavoriteCommand,
                                                     .Rating = SetRatingCommand,
                                                     .ColorLabel = SetColorLabelCommand,
-                                                    .PickState = New DelegateCommand(
-                                                        Sub(p) MenuCommands.ApplyPickState(ContextItems, p, Sub(paths) RefreshCatalogState(paths))),
+                                                    .PickState = New DelegateCommand(Sub(p) SetPickStateFromMenu(p)),
+                                                    .ShownPickState = AddressOf PickStateForOpenMenu,
                                                     .CopyPlace = CopyPlaceCommand,
                                                     .OpenPlaceInOsm = OpenPlaceInOsmCommand,
                                                     .PastePlace = PastePlaceCommand,
@@ -2089,18 +2098,14 @@ Namespace ViewModels
             OpenFileManagerCommand = ReactiveCommand.Create(Sub() OpenInFileManager())
             ' Dieselben drei Befehle bedienen das Kontextmenue und die Fusszeile. Sie wirken auf das
             ' Panel, damit Leiste und Menue denselben Stand zeigen - vorher lagen die Werte zweimal.
-            ' Mit der Einstellung "Nach dem Bewerten zum naechsten Bild" geht es danach weiter, aber
-            ' nur, wenn eine Bewertung gesetzt wurde: dieselbe Ziffer noch einmal nimmt sie weg, und
-            ' wer korrigiert, will auf dem Bild bleiben.
+            ' Weiter zum naechsten Bild (AdvanceAfterMark) nur, wenn eine Bewertung gesetzt wurde:
+            ' dieselbe Ziffer noch einmal nimmt sie weg, und wer korrigiert, will auf dem Bild bleiben.
             SetRatingCommand = ReactiveCommand.Create(Of String)(Sub(r)
                                                                      Dim v As Integer
                                                                      If Not Integer.TryParse(r, v) Then Return
                                                                      Dim newValue = If(InfoPanel.Rating = v, 0, v)
                                                                      InfoPanel.Rating = newValue
-                                                                     If newValue > 0 AndAlso _mainVm?.Settings IsNot Nothing AndAlso
-                                                                        _mainVm.Settings.ViewerAdvanceAfterRating Then
-                                                                         NavigateNext()
-                                                                     End If
+                                                                     If newValue > 0 Then AdvanceAfterMark()
                                                                  End Sub)
             ToggleFavoriteCommand = ReactiveCommand.Create(Sub() InfoPanel.IsFavorite = Not InfoPanel.IsFavorite)
             ' Gleiche Farbe erneut = Etikett entfernen (wie im Galerie-Kontextmenü).
@@ -3137,6 +3142,44 @@ Namespace ViewModels
                     LibraryService.Instance.SetPickStateForMany(paths, target, syncToXmp:=True)
                     If _isCompareMode Then LoadCompareMarkers()
                 End Sub)
+            If target <> 0 Then AdvanceAfterMark()
+        End Sub
+
+        ''' <summary>Mit der Einstellung "Nach dem Bewerten zum naechsten Bild" weiterblaettern, auf
+        ''' demselben Weg wie die Pfeiltaste. Gerufen nach Sternen, Behalten und Verwerfen, aber nur,
+        ''' wenn etwas GESETZT wurde; nach dem Zuruecknehmen bleibt das Bild stehen.</summary>
+        Private Sub AdvanceAfterMark()
+            If _mainVm?.Settings Is Nothing OrElse Not _mainVm.Settings.ViewerAdvanceAfterRating Then Return
+            _openMenuFollowsShownItem = True
+            NavigateNext()
+        End Sub
+
+        ''' <summary>Das Kontextmenue bleibt nach einem Klick auf Stern oder Daumen offen. Ist der
+        ''' Betrachter seither weitergeblaettert, meinen Behalten und Verwerfen darin das gezeigte
+        ''' Bild, wie die Sterne, und nicht mehr das, fuer das es geoeffnet wurde.</summary>
+        Private _openMenuFollowsShownItem As Boolean
+
+        Private Function PickItemsOfOpenMenu() As IList(Of ImageItem)
+            If Not _openMenuFollowsShownItem Then Return ContextItems
+            Dim shown = If(CanSetPickState, StageItem(), Nothing)
+            Return If(shown Is Nothing, New List(Of ImageItem)(), New List(Of ImageItem) From {shown})
+        End Function
+
+        ''' <summary>Die Markierung, von der die Menuezeile ausgeht; Nothing, solange das Menue noch
+        ''' das Bild meint, fuer das es geoeffnet wurde.</summary>
+        Private Function PickStateForOpenMenu() As Integer?
+            If Not _openMenuFollowsShownItem Then Return Nothing
+            Return _currentPickState
+        End Function
+
+        ''' <summary>Behalten und Verwerfen aus dem Kontextmenue; der Parameter ist der Zielwert.
+        ''' Weiter geht es nur, wenn das Menue das gezeigte Bild meint.</summary>
+        Private Sub SetPickStateFromMenu(parameter As Object)
+            Dim meant = PickItemsOfOpenMenu()
+            If meant Is Nothing OrElse meant.Count = 0 Then Return
+            Dim isShown = meant.Count = 1 AndAlso meant(0) IsNot Nothing AndAlso PathIdentity.AreSame(meant(0).ItemPath, CurrentItemPath)
+            MenuCommands.ApplyPickState(meant, parameter, Sub(paths) RefreshCatalogState(paths))
+            If isShown AndAlso MenuCommands.PickStateFrom(parameter) <> 0 Then AdvanceAfterMark()
         End Sub
 
         ''' <summary>Der Pfad samt seinem RAW+JPEG-Partner, sobald in der Galerie Stapel eingeschaltet

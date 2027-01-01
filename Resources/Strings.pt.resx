@@ -10099,8 +10099,8 @@
   <data name="Nach_dem_Bewerten_zum_n_chsten_Bild_748a22cf" xml:space="preserve">
     <value>Imagem seguinte após classificar</value>
   </data>
-  <data name="Nach_dem_Vergeben_von_Sternen_geht_der_Betrachte_83979fd4" xml:space="preserve">
-    <value>Depois de atribuir estrelas, o visualizador passa logo para a imagem seguinte. Se retirar a classificação, a imagem mantém-se.</value>
+  <data name="Nach_Sternen_Behalten_oder_Verwerfen_geht_der_Be_98b5b920" xml:space="preserve">
+    <value>Depois de atribuir estrelas, manter ou rejeitar, o visualizador passa logo para a imagem seguinte. Se retirar a classificação ou a marca, a imagem mantém-se.</value>
   </data>
   <data name="Verfl_ssigen_c19d2d37" xml:space="preserve">
     <value>Liquefazer</value>

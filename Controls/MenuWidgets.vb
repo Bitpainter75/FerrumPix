@@ -56,7 +56,8 @@ Namespace Controls
         Public Shared Function RatingRow(rating As Integer, isFavorite As Boolean,
                                          setRating As ICommand, toggleFavorite As ICommand,
                                          Optional pickState As Integer = 0,
-                                         Optional setPickState As ICommand = Nothing) As Control
+                                         Optional setPickState As ICommand = Nothing,
+                                         Optional shownPickState As Func(Of Integer?) = Nothing) As Control
             If setRating Is Nothing AndAlso toggleFavorite Is Nothing AndAlso setPickState Is Nothing Then Return Nothing
 
             Dim row = NewRow()
@@ -143,7 +144,7 @@ Namespace Controls
                 row.Children.Add(heart)
             End If
 
-            If setPickState IsNot Nothing Then AddPickButtons(row, pickState, setPickState)
+            If setPickState IsNot Nothing Then AddPickButtons(row, pickState, setPickState, shownPickState)
 
             Return AsMenuRow(row)
         End Function
@@ -151,8 +152,16 @@ Namespace Controls
         ''' <summary>Behalten und Verwerfen, wie in der Info-Leiste: gesetzt gruen bzw. rot, ohne
         ''' Rahmen (Stil pick-btn im Thema). Derselbe Knopf noch einmal nimmt die Markierung zurueck;
         ''' die Zeile fuehrt sich selbst nach, das Menue bleibt offen.</summary>
-        Private Shared Sub AddPickButtons(row As StackPanel, pickState As Integer, setPickState As ICommand)
+        Private Shared Sub AddPickButtons(row As StackPanel, pickState As Integer, setPickState As ICommand,
+                                          shownPickState As Func(Of Integer?))
             Dim current = pickState
+            ' Der Betrachter kann bei offenem Menue weitergeblaettert sein; dann gilt dessen Bild.
+            Dim followShown As Action =
+                Sub()
+                    Dim shown As Integer? = Nothing
+                    If shownPickState IsNot Nothing Then shown = shownPickState()
+                    If shown.HasValue Then current = shown.Value
+                End Sub
             Dim buttons As New List(Of (Button As Button, State As Integer))()
             Dim showPick As Action =
                 Sub()
@@ -179,9 +188,11 @@ Namespace Controls
                     },
                     .Command = New DelegateCommand(
                         Sub()
+                            followShown()
                             Dim target = If(current = wanted, 0, wanted)
                             setPickState.Execute(target.ToString(Globalization.CultureInfo.InvariantCulture))
                             current = target
+                            followShown()
                             showPick()
                         End Sub)
                 }

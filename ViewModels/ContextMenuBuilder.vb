@@ -293,7 +293,7 @@ Namespace ViewModels
                 Dim ratingRow = Controls.MenuWidgets.RatingRow(CommonRating(images),
                                                               CommonFavorite(images),
                                                               commands.Rating, commands.Favorite,
-                                                              CommonPickState(images), pickCommand)
+                                                              CommonPickState(images), pickCommand, commands.ShownPickState)
                 If ratingRow IsNot Nothing Then list.Add(ratingRow)
                 Dim labelRow = Controls.MenuWidgets.ColorLabelRow(CommonColorLabel(images), commands.ColorLabel)
                 If labelRow IsNot Nothing Then list.Add(labelRow)

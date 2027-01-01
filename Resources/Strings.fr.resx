@@ -10100,8 +10100,8 @@
   <data name="Nach_dem_Bewerten_zum_n_chsten_Bild_748a22cf" xml:space="preserve">
     <value>Image suivante après la note</value>
   </data>
-  <data name="Nach_dem_Vergeben_von_Sternen_geht_der_Betrachte_83979fd4" xml:space="preserve">
-    <value>Après avoir attribué des étoiles, la visionneuse passe directement à l'image suivante. Si vous retirez la note, l'image reste affichée.</value>
+  <data name="Nach_Sternen_Behalten_oder_Verwerfen_geht_der_Be_98b5b920" xml:space="preserve">
+    <value>Après avoir attribué des étoiles, conservé ou rejeté, la visionneuse passe directement à l'image suivante. Si vous retirez la note ou la marque, l'image reste affichée.</value>
   </data>
   <data name="Verfl_ssigen_c19d2d37" xml:space="preserve">
     <value>Fluidité</value>

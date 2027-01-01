@@ -33,6 +33,9 @@
   double-click switches between 100 % and fit at the spot under the mouse pointer. This also works in fullscreen and in
   the fields of the comparison. By default, a double-click still opens the editor.
 
+- **On to the next picture after keep and reject, too.** With *Next picture after rating* turned on, the viewer also moves
+  on when you mark a picture as kept or rejected. If you take the mark off again, the picture stays.
+
 - **Start every picture fitted to the window.** Turn off *Keep zoom when changing pictures* in the settings of the viewer,
   and the zoom no longer carries over to the next picture.
 
