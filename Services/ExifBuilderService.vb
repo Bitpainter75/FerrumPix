@@ -220,7 +220,9 @@ Namespace Services
             Dim needsMake = Not Has(ifd0, TagMake)
             Dim needsModel = Not Has(ifd0, TagModel)
             Dim needsTaken = Not Has(exif, TagDateTimeOriginal)
-            Dim needsIso = Not Has(exif, TagIsoSpeed)
+            ' Auch ein Feld an seiner Obergrenze ohne die Zahl daneben ist eine Luecke.
+            Dim needsIso = Not Has(exif, TagIsoSpeed) OrElse
+                           (ShortIsoOf(exif) = ExifService.IsoFieldLimit AndAlso Not Has(exif, ExifService.TagSensitivityType))
             Dim needsAperture = Not Has(exif, TagFNumber)
             Dim needsShutter = Not Has(exif, TagExposureTime)
             Dim needsFocal = Not Has(exif, TagFocalLength)
@@ -238,7 +240,9 @@ Namespace Services
                              fromFile.Taken.Value.ToString("yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture))
                 End If
                 If needsIso AndAlso fromFile.Iso > 0 Then
-                    AddShort(exif, TagIsoSpeed, CInt(Math.Min(UShort.MaxValue, Math.Round(fromFile.Iso))))
+                    Dim iso = CInt(Math.Round(fromFile.Iso))
+                    If Not Has(exif, TagIsoSpeed) Then AddShort(exif, TagIsoSpeed, Math.Min(ExifService.IsoFieldLimit, iso))
+                    If ShortIsoOf(exif) = ExifService.IsoFieldLimit Then AddExtendedIso(exif, ExifService.TagRecommendedExposureIndex, iso)
                 End If
                 If needsAperture AndAlso fromFile.Aperture > 0 Then
                     AddRational(exif, TagFNumber, AsRational(fromFile.Aperture))
@@ -325,6 +329,10 @@ Namespace Services
             AddRational(fields, TagFocalLength, FindRational(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagFocalLength))
 
             AddShort(fields, TagIsoSpeed, FindShort(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.TagIsoEquivalent))
+            If ShortIsoOf(fields) = ExifService.IsoFieldLimit Then
+                Dim extended = ExifService.ReadExtendedIso(directories)
+                AddExtendedIso(fields, extended.Tag, extended.Value)
+            End If
             AddShort(fields, TagFocalLength35mm, FindShort(Of ExifSubIfdDirectory)(directories, ExifDirectoryBase.Tag35MMFilmEquivFocalLength))
 
             ' Null heisst bei Programm und Messart "unbekannt", beim Blitz "nicht ausgeloest". Nach
@@ -496,6 +504,25 @@ Namespace Services
             GeotagService.WriteUInt16(data, 0, value.Value, LittleEndian)
             fields.Add(New GeotagService.TiffField With {
                 .Tag = tag, .FieldType = GeotagService.TiffTypeShort, .Count = 1, .Data = data})
+        End Sub
+
+        ''' <summary>Der Wert des gewohnten ISO-Felds in der Liste, 0 ohne.</summary>
+        Private Shared Function ShortIsoOf(fields As List(Of GeotagService.TiffField)) As Integer
+            Dim field = fields.FirstOrDefault(Function(f) f.Tag = TagIsoSpeed)
+            Return If(field.Data Is Nothing, 0, BitConverter.ToUInt16(field.Data, 0))
+        End Function
+
+        ''' <summary>Eine Empfindlichkeit ueber 65535 nach EXIF 2.3: das gewohnte Feld steht an seiner
+        ''' Obergrenze, die Zahl in dem vier Byte breiten Feld <paramref name="tag"/>, und
+        ''' SensitivityType nennt dieses eine Feld. Kleinere Werte stehen schon im gewohnten.</summary>
+        Private Shared Sub AddExtendedIso(fields As List(Of GeotagService.TiffField), tag As Integer, iso As Integer)
+            If iso <= ExifService.IsoFieldLimit Then Return
+            Dim sensitivityType = If(tag = ExifService.TagStandardOutputSensitivity, 1, If(tag = ExifService.TagIsoSpeedLong, 3, 2))
+            AddShort(fields, ExifService.TagSensitivityType, sensitivityType)
+            Dim data(3) As Byte
+            GeotagService.WriteUInt32(data, 0, CUInt(iso), LittleEndian)
+            fields.Add(New GeotagService.TiffField With {
+                .Tag = tag, .FieldType = GeotagService.TiffTypeLong, .Count = 1, .Data = data})
         End Sub
 
         Private Shared Sub AddRational(fields As List(Of GeotagService.TiffField), tag As Integer, value As Rational?)

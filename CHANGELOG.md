@@ -13,6 +13,10 @@
   pictures on USB sticks, memory cards and network shares. FerrumPix now leaves them out everywhere, and entries already
   in the catalog disappear with the next catalog run. The files themselves stay where they are.
 
+- **Very high ISO values are shown correctly.** Pictures taken above ISO 65535 showed exactly 65535. Now you see the real
+  value, for example 102400, and saved pictures keep it. Pictures already in the catalog get the new value the next time
+  they are read.
+
 ## 1.0.9
 
 ### Changes

@@ -1838,13 +1838,29 @@ Namespace Services
             If IsLinearLightSource(path) Then Return LinearLightMetadata(path)
             If Not IsAvailable Then Return Nothing
             If _getIparams Is Nothing OrElse _getImgOther Is Nothing Then Return Nothing
+            Dim result As FileMetadata
             If Not _reentrant Then
                 SyncLock _nativeLock
-                    Return ReadFileMetadataCore(path)
+                    result = ReadFileMetadataCore(path)
                 End SyncLock
+            Else
+                result = ReadFileMetadataCore(path)
             End If
-            Return ReadFileMetadataCore(path)
+            CompleteIso(result, path)
+            Return result
         End Function
+
+        ''' <summary>LibRaw liest die vier Byte breiten ISO-Felder nur bei einigen Herstellern; bei den
+        ''' uebrigen bleibt es an der Obergrenze des gewohnten Felds stehen (ExifService.ReadExtendedIso).</summary>
+        Private Shared Sub CompleteIso(facts As FileMetadata, path As String)
+            If facts Is Nothing OrElse facts.Iso <> ExifService.IsoFieldLimit Then Return
+            Try
+                Dim extended = ExifService.ReadExtendedIso(ExifService.ReadMetadataDirectories(path))
+                If extended.Value > 0 Then facts.Iso = extended.Value
+            Catch ex As Exception
+                DiagnosticLogService.LogException("RawDecodeService.CompleteIso", ex)
+            End Try
+        End Sub
 
         Private Shared Function ReadFileMetadataCore(path As String) As FileMetadata
             Dim handle = InitHandle(path)

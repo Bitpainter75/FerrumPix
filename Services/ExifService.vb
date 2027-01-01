@@ -955,6 +955,10 @@ Namespace Services
                 data.ShutterSpeed = GetShutterAcross(captureDirectories)
                 data.ISO = GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagIsoEquivalent)
                 If String.IsNullOrWhiteSpace(data.ISO) Then data.ISO = ReadFallbackIso(captureDirectories)
+                If IsIsoAtFieldLimit(data.ISO) Then
+                    Dim extended = ReadExtendedIso(captureDirectories)
+                    If extended.Value > 0 Then data.ISO = extended.Value.ToString(CultureInfo.InvariantCulture)
+                End If
                 data.ExposureCompensation = GetTagDescAcross(Of ExifSubIfdDirectory)(captureDirectories, ExifSubIfdDirectory.TagExposureBias)
                 ' Abmessungen und Farbraum gehoeren zum Composite, nicht zum Ursprungsbild.
                 data.ImageWidth = GetTagDescAcross(Of ExifSubIfdDirectory)(metaDirectories, ExifSubIfdDirectory.TagExifImageWidth)
@@ -1095,7 +1099,7 @@ Namespace Services
             ' vorhandene nicht verlieren. Ein gemeinsames Kennzeichen hatte genau das getan.
             Dim needsWidth = String.IsNullOrWhiteSpace(data.ImageWidth)
             Dim needsHeight = String.IsNullOrWhiteSpace(data.ImageHeight)
-            Dim needsIso = String.IsNullOrWhiteSpace(data.ISO)
+            Dim needsIso = String.IsNullOrWhiteSpace(data.ISO) OrElse IsIsoAtFieldLimit(data.ISO)
             Dim needsAperture = String.IsNullOrWhiteSpace(data.Aperture)
             Dim needsShutter = String.IsNullOrWhiteSpace(data.ShutterSpeed)
             Dim needsFocal = String.IsNullOrWhiteSpace(data.FocalLength)
@@ -1124,7 +1128,7 @@ Namespace Services
                 ' Die Aufnahmeeinstellungen in der Schreibweise, die der Metadatenleser fuer die
                 ' anderen Formate liefert - das Infopanel und die typisierten Suchfelder lesen sie
                 ' beide ueber dieselbe Zahlenerkennung.
-                If needsIso AndAlso fromFile.Iso > 0 Then
+                If needsIso AndAlso fromFile.Iso > 0 AndAlso (String.IsNullOrWhiteSpace(data.ISO) OrElse fromFile.Iso > IsoFieldLimit) Then
                     data.ISO = fromFile.Iso.ToString("0", CultureInfo.InvariantCulture)
                 End If
                 If needsAperture AndAlso fromFile.Aperture > 0 Then
@@ -1990,6 +1994,42 @@ Namespace Services
             result.Add(New MetadataExtractor.Formats.FileSystem.FileMetadataReader().Read(path))
             Return result
         End Function
+
+        ''' <summary>Der groesste Wert des gewohnten ISO-Felds (0x8827, zwei Byte). Steht er dort, heisst
+        ''' das "so hoch oder hoeher"; die Zahl selbst fuehrt EXIF 2.3 in einem der vier Byte breiten
+        ''' Felder (<see cref="ReadExtendedIso"/>).</summary>
+        Friend Const IsoFieldLimit As Integer = UShort.MaxValue
+
+        Friend Const TagSensitivityType As Integer = &H8830
+        Friend Const TagStandardOutputSensitivity As Integer = &H8831
+        Friend Const TagRecommendedExposureIndex As Integer = &H8832
+        Friend Const TagIsoSpeedLong As Integer = &H8833
+
+        Private Shared Function IsIsoAtFieldLimit(iso As String) As Boolean
+            Dim value = ParseLeadingInt(iso)
+            Return value.HasValue AndAlso value.Value = IsoFieldLimit
+        End Function
+
+        ''' <summary>Die Empfindlichkeit ueber 65535 aus den Feldern von EXIF 2.3 und das Feld, in dem sie
+        ''' steht; 0, wenn keines eine nennt. SensitivityType sagt, welches gilt (1 bis 3 genau eines, ab
+        ''' 4 mehrere mit demselben Wert); fehlt es oder ist sein Feld leer, gilt das erste belegte. Ein
+        ''' Wert bis 65535 zaehlt nicht: er haette in das gewohnte Feld gepasst.</summary>
+        Friend Shared Function ReadExtendedIso(directories As IEnumerable(Of MetadataExtractor.Directory)) As (Tag As Integer, Value As Integer)
+            For Each metaDir In directories.OfType(Of ExifSubIfdDirectory)()
+                Dim sensitivityType As Integer
+                If Not metaDir.TryGetInt32(TagSensitivityType, sensitivityType) Then sensitivityType = 0
+                Dim declared = If(sensitivityType = 1, TagStandardOutputSensitivity,
+                                  If(sensitivityType = 3 OrElse sensitivityType = 5, TagIsoSpeedLong, TagRecommendedExposureIndex))
+                For Each tag In {declared, TagRecommendedExposureIndex, TagIsoSpeedLong, TagStandardOutputSensitivity}
+                    Dim value As Long
+                    If metaDir.TryGetInt64(tag, value) AndAlso value > IsoFieldLimit AndAlso value <= HighestPlausibleIso Then Return (tag, CInt(value))
+                Next
+            Next
+            Return (0, 0)
+        End Function
+
+        ''' <summary>Dieselbe Grenze wie bei der ISO aus der RAW (RawDecodeService.ReadFileMetadata).</summary>
+        Private Const HighestPlausibleIso As Integer = 10000000
 
         ''' <summary>Die Empfindlichkeit, wenn das gewohnte EXIF-Feld (0x8827) fehlt.
         '''

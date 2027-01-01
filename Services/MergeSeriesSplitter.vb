@@ -52,7 +52,10 @@ Namespace Services
                         shot.Aperture = rational.ToDouble()
                     End If
                     Dim iso As Integer
-                    If shot.Iso <= 0 AndAlso directory.TryGetInt32(ExifSubIfdDirectory.TagIsoEquivalent, iso) Then shot.Iso = iso
+                    If shot.Iso <= 0 AndAlso directory.TryGetInt32(ExifSubIfdDirectory.TagIsoEquivalent, iso) Then
+                        If iso = ExifService.IsoFieldLimit Then iso = Math.Max(iso, ExifService.ReadExtendedIso({directory}).Value)
+                        shot.Iso = iso
+                    End If
                 Next
             Catch ex As Exception
                 DiagnosticLogService.LogAlways("MergeSeries", $"EXIF nicht lesbar: {IO.Path.GetFileName(path)}: {ex.Message}")
