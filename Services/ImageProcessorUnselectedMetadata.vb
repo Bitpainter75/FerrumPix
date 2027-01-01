@@ -179,18 +179,21 @@ Namespace Services
 
         ''' <summary>Der Ort eines geoeffneten Dokuments (.fpx) in der fertigen Datei. Gespeichert wird aus dem
         ''' ausgepackten Grundbild, und das traegt den alten Ort weiter; die Korrektur oder Loeschung steht
-        ''' neben dem Dokument. Heraus geht der alte aus JPEG, PNG und WebP, hinein der neue wie sonst nur ins
-        ''' JPEG. TIFF und JPEG XL haben ihn schon vor dem Schreiben bekommen.</summary>
+        ''' neben dem Dokument. Ein geloeschter oder abgewaehlter geht hier aus JPEG, PNG und WebP heraus, ein
+        ''' korrigierter kommt hier ins JPEG. Alle anderen Formate haben den korrigierten schon vor dem
+        ''' Schreiben bekommen (<see cref="ExifWithSidecarPlace"/>, <see cref="XmpWithSidecarPlace"/>).</summary>
         Private Shared Sub SetDocumentPlace(placeSource As String, targetPath As String, metadataParts As SavedMetadataParts?,
                                             preserveMetadata As Boolean)
             If String.IsNullOrEmpty(placeSource) OrElse Not CanWriteKeywordsInto(targetPath) Then Return
             Dim place = ExifService.ReadSidecarPlace(placeSource)
             If place.Origin = PlaceOrigin.Image Then Return
+            Dim wanted = If(metadataParts.HasValue, (metadataParts.Value And SavedMetadataParts.Place) <> 0, preserveMetadata)
+            Dim setsPlace = place.Origin = PlaceOrigin.Sidecar AndAlso wanted
+            If setsPlace AndAlso Not GeotagService.IsJpegPath(targetPath) Then Return
             If Not CatalogMetadataService.RemoveFromFile(targetPath, MetadataRemovalFields.Place) Then
                 DiagnosticLogService.LogAlways("Save.DocumentPlace", "nicht vollstaendig entfernt: " & targetPath)
             End If
-            Dim wanted = If(metadataParts.HasValue, (metadataParts.Value And SavedMetadataParts.Place) <> 0, preserveMetadata)
-            If place.Origin <> PlaceOrigin.Sidecar OrElse Not wanted OrElse Not GeotagService.IsJpegPath(targetPath) Then Return
+            If Not setsPlace Then Return
             Dim written = GeotagService.WriteCoordinates(targetPath, place.Latitude, place.Longitude, place.Altitude, createSidecarIfMissing:=False)
             If Not written.Success Then DiagnosticLogService.LogAlways("Save.DocumentPlace", "nicht gesetzt: " & written.FailureReason)
         End Sub
