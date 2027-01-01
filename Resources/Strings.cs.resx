@@ -11463,6 +11463,9 @@
   <data name="Tiefsee_9226edc0" xml:space="preserve">
     <value>Hlubiny</value>
   </data>
+  <data name="Wetterleuchten_bdb86079" xml:space="preserve">
+    <value>Blýskavice</value>
+  </data>
   <data name="Bild_0_x_1_2_Kacheln_3_s_7f839a15" xml:space="preserve">
     <value>Obrázek {0}x{1}, {2} dlaždic, {3} s</value>
   </data>

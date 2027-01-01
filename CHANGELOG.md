@@ -81,6 +81,9 @@
   browsing. Anything that needs the same files waits its turn, and closing FerrumPix waits until everything is written.
   When a drive stops answering, you can keep waiting or quit anyway.
 
+- **New look *Heat Lightning*.** In the filter tool, it brings out clouds and distant hills for a dramatic sky. It
+  starts at half strength.
+
 ### Fixes
 
 - **Keep and reject in the viewer's context menu mark RAW and JPEG together.** With stacking turned on, the menu only

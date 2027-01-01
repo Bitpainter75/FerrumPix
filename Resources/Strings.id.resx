@@ -11467,6 +11467,9 @@
   <data name="Tiefsee_9226edc0" xml:space="preserve">
     <value>Laut Dalam</value>
   </data>
+  <data name="Wetterleuchten_bdb86079" xml:space="preserve">
+    <value>Kilat Jauh</value>
+  </data>
   <data name="Bild_0_x_1_2_Kacheln_3_s_7f839a15" xml:space="preserve">
     <value>Gambar {0}x{1}, {2} ubin, {3} d</value>
   </data>

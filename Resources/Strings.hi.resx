@@ -11467,6 +11467,9 @@
   <data name="Tiefsee_9226edc0" xml:space="preserve">
     <value>गहरा समुद्र</value>
   </data>
+  <data name="Wetterleuchten_bdb86079" xml:space="preserve">
+    <value>कौंधती बिजली</value>
+  </data>
   <data name="Bild_0_x_1_2_Kacheln_3_s_7f839a15" xml:space="preserve">
     <value>चित्र {0}x{1}, {2} टाइलें, {3} से.</value>
   </data>

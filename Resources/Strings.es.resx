@@ -11423,6 +11423,9 @@
   <data name="Tiefsee_9226edc0" xml:space="preserve">
     <value>Mar profundo</value>
   </data>
+  <data name="Wetterleuchten_bdb86079" xml:space="preserve">
+    <value>Relámpagos de calor</value>
+  </data>
   <data name="Bild_0_x_1_2_Kacheln_3_s_7f839a15" xml:space="preserve">
     <value>Imagen {0}x{1}, {2} mosaicos, {3} s</value>
   </data>

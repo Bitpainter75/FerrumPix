@@ -11423,6 +11423,9 @@
   <data name="Tiefsee_9226edc0" xml:space="preserve">
     <value>Abissi</value>
   </data>
+  <data name="Wetterleuchten_bdb86079" xml:space="preserve">
+    <value>Lampi di calore</value>
+  </data>
   <data name="Bild_0_x_1_2_Kacheln_3_s_7f839a15" xml:space="preserve">
     <value>Immagine {0}x{1}, {2} riquadri, {3} s</value>
   </data>

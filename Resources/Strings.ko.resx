@@ -11467,6 +11467,9 @@
   <data name="Tiefsee_9226edc0" xml:space="preserve">
     <value>심해</value>
   </data>
+  <data name="Wetterleuchten_bdb86079" xml:space="preserve">
+    <value>마른번개</value>
+  </data>
   <data name="Bild_0_x_1_2_Kacheln_3_s_7f839a15" xml:space="preserve">
     <value>이미지 {0}x{1}, 타일 {2}개, {3}초</value>
   </data>

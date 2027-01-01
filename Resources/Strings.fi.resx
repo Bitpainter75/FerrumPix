@@ -11463,6 +11463,9 @@
   <data name="Tiefsee_9226edc0" xml:space="preserve">
     <value>Syvänmeri</value>
   </data>
+  <data name="Wetterleuchten_bdb86079" xml:space="preserve">
+    <value>Kalevantulet</value>
+  </data>
   <data name="Bild_0_x_1_2_Kacheln_3_s_7f839a15" xml:space="preserve">
     <value>Kuva {0}x{1}, {2} ruutua, {3} s</value>
   </data>

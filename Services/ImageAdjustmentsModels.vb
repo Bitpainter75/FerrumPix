@@ -410,7 +410,7 @@ Namespace Services
             "Keine", "Eisglanz", "Bonbon", "Sommerstaub", "Mondsilber", "Kaffeehaus",
             "Cremeweiß", "Jahrmarkt", "Lagune", "Wüstenlicht", "Kornfilm", "Zeitlos",
             "Asphalt", "Laufsteg", "Fernweh", "Jeansblau", "Flüsterkneipe", "Kohle",
-            "Herbstlaub", "Kraftvoll", "Kaminfeuer", "Hochsommer", "Tiefsee",
+            "Herbstlaub", "Kraftvoll", "Kaminfeuer", "Hochsommer", "Tiefsee", "Wetterleuchten",
             "S/W", "Warm", "Kühl", "Sepia", "Matt", "Cross", "Dramatisch",
             "Weich", "Noir", "Duoton", "VHS", "Alt"
         }
@@ -420,7 +420,7 @@ Namespace Services
             "Eisglanz", "Bonbon", "Sommerstaub", "Mondsilber", "Kaffeehaus",
             "Cremeweiß", "Jahrmarkt", "Lagune", "Wüstenlicht", "Kornfilm", "Zeitlos",
             "Asphalt", "Laufsteg", "Fernweh", "Jeansblau", "Flüsterkneipe", "Kohle",
-            "Herbstlaub", "Kraftvoll", "Kaminfeuer", "Hochsommer", "Tiefsee"
+            "Herbstlaub", "Kraftvoll", "Kaminfeuer", "Hochsommer", "Tiefsee", "Wetterleuchten"
         }
 
         ''' <summary>True für einen der eingebauten Mehrregler-Looks.</summary>
@@ -744,6 +744,12 @@ Namespace Services
                         .GreenLuminance = -12, .AquaSaturation = -14, .BlueSaturation = 20, .BlueLuminance = -14,
                         .MagentaLuminance = -22,
                         .CurveRgbPoints = "0,10;48,30;96,72;176,184;255,255"}
+                Case "Wetterleuchten"
+                    ' Dramatischer Himmel: Lichter ganz zurück, Dunst kräftig heraus, Sättigung zurück bei
+                    ' starker Dynamik. Die Mitteltöne (in Blenden) fangen auf, was Lichter und Dunst
+                    ' abdunkeln. Nur Grundregler, keine Kurve und keine Farbbänder.
+                    Return New ImageAdjustments With {
+                        .Saturation = -36, .Highlights = -100, .Midtones = 1.9, .Haze = -75, .Vibrance = 60}
             End Select
             Return Nothing
         End Function
