@@ -2853,6 +2853,11 @@ Namespace Services
         ''' des umschließenden Rechtecks, oder Nothing. <paramref name="bounds"/> erhält dieses Rechteck in
         ''' Bildpixeln.
         '''
+        ''' Verglichen wird die gerade Farbe wie beim magischen Radierer
+        ''' (<see cref="BuildMagicEraseWeights"/>): ein ganz durchsichtiger Punkt hat keine Farbe und
+        ''' gleicht nur anderen durchsichtigen. Sonst gaelte die leere Flaeche als Schwarz. Ein Klick
+        ''' in die leere Flaeche waehlt deshalb nur diese.
+        '''
         ''' <paramref name="confineRect"/> und <paramref name="confine"/> BEGRENZEN den Lauf auf eine
         ''' markierte Ebene: außerhalb des Rechtecks, und innerhalb dort, wo die Alpha8-Deckung nichts
         ''' hergibt, gilt jedes Pixel als abgelehnt. Gelesen wird weiterhin die fertige SZENE - das ist
@@ -2913,6 +2918,10 @@ Namespace Services
             Dim tol = CInt(Math.Round(Clamp(tolerance, 0, 1) * 255))
             Dim seedO = seedY * stride + seedX * 4
             Dim sr = CInt(buf(seedO + rIdx)), sg = CInt(buf(seedO + gIdx)), sb = CInt(buf(seedO + bIdx))
+            Dim hasAlpha = image.AlphaType <> SKAlphaType.Opaque
+            Dim premul = image.AlphaType = SKAlphaType.Premul
+            Dim redFirst = rIdx = 0
+            Dim seedIsEmpty = hasAlpha AndAlso Not StraightColorAt(buf, seedO, redFirst, premul, sr, sg, sb)
 
             ' 0 = unbekannt, 1 = bereits eingereiht, 2 = verworfen, 3 = ausgewählt. Die frühere
             ' Boolean-Maske markierte nur Treffer; dasselbe noch ungeprüfte oder abgelehnte Pixel
@@ -2933,9 +2942,13 @@ Namespace Services
                     Continue While
                 End If
                 Dim o = y * stride + x * 4
-                If Math.Abs(CInt(buf(o + rIdx)) - sr) > tol OrElse
-                   Math.Abs(CInt(buf(o + gIdx)) - sg) > tol OrElse
-                   Math.Abs(CInt(buf(o + bIdx)) - sb) > tol Then
+                Dim pr = CInt(buf(o + rIdx)), pg = CInt(buf(o + gIdx)), pb = CInt(buf(o + bIdx))
+                Dim isEmpty = hasAlpha AndAlso buf(o + 3) < 255 AndAlso
+                              Not StraightColorAt(buf, o, redFirst, premul, pr, pg, pb)
+                If isEmpty <> seedIsEmpty OrElse
+                   (Not isEmpty AndAlso (Math.Abs(pr - sr) > tol OrElse
+                                         Math.Abs(pg - sg) > tol OrElse
+                                         Math.Abs(pb - sb) > tol)) Then
                     state(idx) = 2
                     Continue While
                 End If
@@ -2980,7 +2993,9 @@ Namespace Services
 
         ''' <summary>Erstellt eine weiche, NICHT zusammenhängende Farbbereichsmaske. Anders als der
         ''' Zauberstab trifft sie jede passende Farbe im Bild - genau das braucht man etwa für einen
-        ''' blauen Himmel, der durch einen Baum unterbrochen ist.</summary>
+        ''' blauen Himmel, der durch einen Baum unterbrochen ist. Durchsichtige Punkte entscheidet sie
+        ''' wie der Zauberstab: verglichen wird die gerade Farbe, und ein ganz durchsichtiger Punkt
+        ''' gleicht nur anderen durchsichtigen.</summary>
         ''' <param name="contiguous">Nur die zusammenhaengende Flaeche am Klickpunkt. Gerechnet wird
         ''' mit DERSELBEN Aehnlichkeit wie sonst, begrenzt wird erst danach - der Regler bedeutet in
         ''' beiden Faellen dasselbe, und der Uebergang wirkt auch hier.</param>
@@ -3005,7 +3020,12 @@ Namespace Services
             Dim stride = image.RowBytes, raw(stride * image.Height - 1) As Byte
             Marshal.Copy(image.GetPixels(), raw, 0, raw.Length)
             Dim seed = seedY * stride + seedX * 4
-            Dim sr = CDbl(raw(seed + rIdx)), sg = CDbl(raw(seed + gIdx)), sb = CDbl(raw(seed + bIdx))
+            Dim hasAlpha = image.AlphaType <> SKAlphaType.Opaque
+            Dim premul = image.AlphaType = SKAlphaType.Premul
+            Dim redFirst = rIdx = 0
+            Dim seedRed = CInt(raw(seed + rIdx)), seedGreen = CInt(raw(seed + gIdx)), seedBlue = CInt(raw(seed + bIdx))
+            Dim seedIsEmpty = hasAlpha AndAlso Not StraightColorAt(raw, seed, redFirst, premul, seedRed, seedGreen, seedBlue)
+            Dim sr = CDbl(seedRed), sg = CDbl(seedGreen), sb = CDbl(seedBlue)
             ' RGB-Abstand ist für eine Auswahl bewusst auf 0..100 normiert. Die weiche Zone sitzt
             ' ausserhalb der harten Toleranz, damit 0 wirklich nur die angeklickte Farbe trifft.
             '
@@ -3032,10 +3052,15 @@ Namespace Services
                     Dim zMin = image.Width, zMax = -1
                     For x = 0 To image.Width - 1
                         Dim p = row + x * 4
-                        Dim dr = CDbl(raw(p + rIdx)) - sr, dg = CDbl(raw(p + gIdx)) - sg, db = CDbl(raw(p + bIdx)) - sb
+                        Dim pr = CInt(raw(p + rIdx)), pg = CInt(raw(p + gIdx)), pb = CInt(raw(p + bIdx))
+                        Dim isEmpty = hasAlpha AndAlso raw(p + 3) < 255 AndAlso
+                                      Not StraightColorAt(raw, p, redFirst, premul, pr, pg, pb)
+                        Dim dr = pr - sr, dg = pg - sg, db = pb - sb
                         Dim distance = Math.Sqrt(dr * dr + dg * dg + db * db)
                         Dim a As Double
-                        If distance <= hard Then
+                        If isEmpty OrElse seedIsEmpty Then
+                            a = If(isEmpty AndAlso seedIsEmpty, 255.0, 0.0)
+                        ElseIf distance <= hard Then
                             a = 255
                         ElseIf distance >= hard + soft Then
                             a = 0

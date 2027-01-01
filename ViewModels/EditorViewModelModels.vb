@@ -2402,7 +2402,7 @@ Namespace ViewModels
         ''' <summary>Die Farbe für die Anzeige an der Pipette des Farbbereichs: GENAU der Bildpunkt,
         ''' mit dem ein Klick an dieser Stelle den Bereich vergleicht
         ''' (<see cref="SetSelectionColorRangeMask"/>), also aus dem Messbild ohne die bearbeitete
-        ''' Ebene, an derselben gerundeten Stelle. Der Vergleich rechnet nur mit Rot, Grün und Blau,
+        ''' Ebene, an derselben gerundeten Stelle. Verglichen wird die gerade Farbe ohne ihre Deckung,
         ''' Alpha nennt die Anzeige hier deshalb nie.
         '''
         ''' <para>DAS MESSBILD IST TEUER (ein voller Render). Ob es zum jetzigen Rezept passt, wird

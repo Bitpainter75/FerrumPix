@@ -30,6 +30,10 @@
   value, for example 102400, and saved pictures keep it. Pictures already in the catalog get the new value the next time
   they are read.
 
+- **Magic wand and color range tell empty areas from black.** On pictures with transparency, clicking a dark subject no
+  longer selects the empty area around it, and clicking the empty area leaves dark parts of the subject alone. Soft edges
+  now belong to their subject. Masks you already have stay as they are.
+
 ## 1.0.9
 
 ### Changes
