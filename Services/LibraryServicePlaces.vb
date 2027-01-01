@@ -351,7 +351,9 @@ Namespace Services
         '''
         ''' Ort, Land und Kuerzel werden neu bestimmt statt stehen gelassen. Sie gehoerten zur ALTEN
         ''' Koordinate; wer eine neue setzt, sagt damit, dass die alte falsch war. Ein Ortsname, der
-        ''' aus der Datei selbst stammt (IPTC), kommt beim naechsten Einlesen von dort zurueck.</summary>
+        ''' aus der Datei selbst stammt (IPTC), kommt bei JPEG, PNG und WebP beim naechsten Einlesen von
+        ''' dort zurueck, bei allen anderen nur, wenn die neue Koordinate dicht an der des Bilds liegt
+        ''' (ExifData.PlaceNamesOutdated).</summary>
         Public Function SetGpsCoordinates(filePath As String, latitude As Double, longitude As Double,
                                           Optional altitudeMeters As Double? = Nothing,
                                           Optional writeToFile As Boolean = True,

@@ -117,6 +117,56 @@ Namespace Services
             End Try
         End Function
 
+        ''' <summary>Der EXIF-Block mit dem Ort der Beistelldatei: geloescht ohne Koordinate, korrigiert mit
+        ''' der neuen, aber nur, wo der Block schon eine trug. Laesst sich die alte nicht entfernen,
+        ''' faellt der Block weg (<see cref="WithoutExifFields"/>).</summary>
+        Private Shared Function ExifWithSidecarPlace(tiff As Byte(), place As SidecarPlace) As Byte()
+            If tiff Is Nothing OrElse tiff.Length = 0 OrElse place.Origin = PlaceOrigin.Image Then Return tiff
+            Dim cleaned = WithoutExifFields(tiff, MetadataRemovalFields.Place)
+            If cleaned Is Nothing OrElse cleaned Is tiff OrElse place.Origin <> PlaceOrigin.Sidecar Then Return cleaned
+            Return If(GeotagService.AppendGpsToTiff(cleaned, place.Latitude, place.Longitude, place.Altitude), cleaned)
+        End Function
+
+        ''' <summary>Das XMP-Paket mit dem Ort der Beistelldatei, nach derselben Regel wie
+        ''' <see cref="ExifWithSidecarPlace"/>; Ort und Land gehen mit heraus, wenn sie zur alten
+        ''' Koordinate gehoeren.</summary>
+        Private Shared Function XmpWithSidecarPlace(xmp As Byte(), place As SidecarPlace) As Byte()
+            If xmp Is Nothing OrElse xmp.Length = 0 OrElse place.Origin = PlaceOrigin.Image Then Return xmp
+            If place.Origin = PlaceOrigin.Removed Then Return WithoutXmpFields(xmp, MetadataRemovalFields.Place)
+            Try
+                Return If(BuildEditedXmpPacket(xmp, createPacket:=False,
+                                               edit:=Function(descriptions, target)
+                                                         Dim all = descriptions.ToList()
+                                                         Dim hadPlace = CatalogMetadataService.RemoveCoordinatesFromXmp(all)
+                                                         Dim changed = hadPlace
+                                                         If place.NamesOutdated Then changed = CatalogMetadataService.RemoveFromXmp(all, MetadataRemovalFields.Place) OrElse changed
+                                                         If hadPlace Then ExifService.SetXmpCoordinates(target, place.Latitude, place.Longitude, place.Altitude)
+                                                         Return changed
+                                                     End Function), xmp)
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Save.SidecarPlace.Xmp", ex)
+                Return Nothing
+            End Try
+        End Function
+
+        ''' <summary>Der Ort eines geoeffneten Dokuments (.fpx) in der fertigen Datei. Gespeichert wird aus dem
+        ''' ausgepackten Grundbild, und das traegt den alten Ort weiter; die Korrektur oder Loeschung steht
+        ''' neben dem Dokument. Heraus geht der alte aus JPEG, PNG und WebP, hinein der neue wie sonst nur ins
+        ''' JPEG. TIFF und JPEG XL haben ihn schon vor dem Schreiben bekommen.</summary>
+        Private Shared Sub SetDocumentPlace(placeSource As String, targetPath As String, metadataParts As SavedMetadataParts?,
+                                            preserveMetadata As Boolean)
+            If String.IsNullOrEmpty(placeSource) OrElse Not CanWriteKeywordsInto(targetPath) Then Return
+            Dim place = ExifService.ReadSidecarPlace(placeSource)
+            If place.Origin = PlaceOrigin.Image Then Return
+            If Not CatalogMetadataService.RemoveFromFile(targetPath, MetadataRemovalFields.Place) Then
+                DiagnosticLogService.LogAlways("Save.DocumentPlace", "nicht vollstaendig entfernt: " & targetPath)
+            End If
+            Dim wanted = If(metadataParts.HasValue, (metadataParts.Value And SavedMetadataParts.Place) <> 0, preserveMetadata)
+            If place.Origin <> PlaceOrigin.Sidecar OrElse Not wanted OrElse Not GeotagService.IsJpegPath(targetPath) Then Return
+            Dim written = GeotagService.WriteCoordinates(targetPath, place.Latitude, place.Longitude, place.Altitude, createSidecarIfMissing:=False)
+            If Not written.Success Then DiagnosticLogService.LogAlways("Save.DocumentPlace", "nicht gesetzt: " & written.FailureReason)
+        End Sub
+
         ''' <summary>Das XMP-Paket ohne Titel, Beschreibung und die uebrigen beschreibenden Felder, die der
         ''' Anwender an der Quelle geleert hat (<see cref="ImageDescription.IsCleared"/>), waehrend sie in
         ''' ihrer Datei noch stehen. Nur wo der Schritt nach dem Schreiben nicht hinkommt

@@ -98,9 +98,10 @@ Namespace Services
 
         ''' <summary>Der EXIF-Block als nackte TIFF-Bytes, ohne die JPEG-Kennung "Exif" davor - der
         ''' Aufrufer setzt sie selbst. Nothing, wenn sich nichts Nennenswertes lesen laesst; dann
-        ''' wird wie bisher ohne Aufnahmedaten geschrieben, statt einen leeren Block anzulegen.</summary>
-        Friend Shared Function BuildExifTiff(sourcePath As String) As Byte()
-            Dim fields = CollectFields(sourcePath)
+        ''' wird wie bisher ohne Aufnahmedaten geschrieben, statt einen leeren Block anzulegen.
+        ''' <paramref name="place"/> wie bei <see cref="CollectFieldsWithPlace"/>.</summary>
+        Friend Shared Function BuildExifTiff(sourcePath As String, place As SidecarPlace) As Byte()
+            Dim fields = CollectFieldsWithPlace(sourcePath, place)
             If fields Is Nothing Then Return Nothing
 
             Try
@@ -126,9 +127,19 @@ Namespace Services
             End Try
         End Function
 
-        ''' <summary>Liest die Aufnahmeangaben der Quelle als einzelne Felder. Nothing, wenn sich
-        ''' nichts Nennenswertes lesen laesst.</summary>
+        ''' <summary>Die Aufnahmeangaben der Quelle mit dem Ort, den ihre Beistelldatei korrigiert oder
+        ''' geloescht hat.</summary>
         Friend Shared Function CollectFields(sourcePath As String) As ExifFieldSet
+            Return CollectFieldsWithPlace(sourcePath, ExifService.ReadSidecarPlace(sourcePath))
+        End Function
+
+        ''' <summary>Liest die Aufnahmeangaben der Quelle als einzelne Felder. Nothing, wenn sich
+        ''' nichts Nennenswertes lesen laesst.
+        '''
+        ''' <paramref name="place"/> gilt vor der Koordinate der Datei: geloescht kommt keine mit, korrigiert
+        ''' die neue. Er kommt vom Aufrufer, weil <paramref name="sourcePath"/> eine Momentaufnahme im
+        ''' temporaeren Ordner sein kann, neben der keine Beistelldatei liegt.</summary>
+        Friend Shared Function CollectFieldsWithPlace(sourcePath As String, place As SidecarPlace) As ExifFieldSet
             If String.IsNullOrWhiteSpace(sourcePath) Then Return Nothing
 
             Try
@@ -142,6 +153,11 @@ Namespace Services
                 ' ein mit dem Telefon aufgenommenes HEIC ohne Kameraangaben etwa. Der Ort war
                 ' lesbar, der Block wurde trotzdem nicht gebaut, und beim Export ging er verloren.
                 Dim gps = TryReadCoordinates(directories)
+                If place.Origin = PlaceOrigin.Removed Then
+                    gps = Nothing
+                ElseIf place.Origin = PlaceOrigin.Sidecar AndAlso gps.HasValue Then
+                    gps = New Coordinates With {.Latitude = place.Latitude, .Longitude = place.Longitude, .Altitude = place.Altitude}
+                End If
 
                 ' WAS DER METADATENLESER NICHT KENNT, KOMMT AUS LIBRAW. Fuenf Containerarten bringen
                 ' ihm gar nichts bei - CIFF von Canon (.crw), Minoltas .mrw, die alten .raw von

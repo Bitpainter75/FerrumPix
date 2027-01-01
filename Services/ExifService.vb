@@ -241,6 +241,13 @@ Namespace Services
         ''' (ExtractSearchFields): dort liegt bei PNG, HEIC, TIFF und Video der von Hand gesetzte Ort.
         Public Property EmbeddedLatitude As Double?
         Public Property EmbeddedLongitude As Double?
+        ''' <summary>Woher die Koordinate in diesen Daten kommt (ExifService.ApplySidecarPlace).</summary>
+        Public Property PlaceOrigin As PlaceOrigin = PlaceOrigin.Image
+        ''' <summary>Die Hoehe in Metern aus der Beistelldatei, nur wenn die Koordinate von dort kommt.</summary>
+        Public Property SidecarAltitude As Double?
+        ''' <summary>Ort und Land im Bild gehoeren zu einer Koordinate, die in der Beistelldatei
+        ''' korrigiert ist, und gelten deshalb nicht mehr.</summary>
+        Public Property PlaceNamesOutdated As Boolean
         Public Property Copyright As String = ""
         Public Property Software As String = ""
         ''' <summary>Die Bewertung IN der Datei: aus dem XMP, bei einer RAF ohne XMP-Bewertung aus dem
@@ -282,6 +289,27 @@ Namespace Services
         ''' kann sich aendern, ohne dass die Bilddatei es tut. Fuer das Infopanel.</summary>
         Public Property Description As New ImageDescription()
     End Class
+
+    ''' <summary>Wer ueber den Aufnahmeort entscheidet.</summary>
+    Public Enum PlaceOrigin
+        ''' Die Bilddatei: die Beistelldatei nennt keinen Ort oder denselben.
+        Image
+        ''' Eine andere Koordinate in der Beistelldatei.
+        Sidecar
+        ''' Der Vermerk in der Beistelldatei: der Anwender hat den Ort geloescht.
+        Removed
+    End Enum
+
+    ''' <summary>Was die Beistelldatei ueber den Aufnahmeort eines Bilds sagt, fuer die Ausgabe
+    ''' (<see cref="ExifService.ReadSidecarPlace"/>). Die Zahlen gelten nur bei
+    ''' <see cref="PlaceOrigin.Sidecar"/>.</summary>
+    Friend Structure SidecarPlace
+        Public Origin As PlaceOrigin
+        Public Latitude As Double
+        Public Longitude As Double
+        Public Altitude As Double?
+        Public NamesOutdated As Boolean
+    End Structure
 
     Public Class ExifService
 
@@ -359,6 +387,12 @@ Namespace Services
             ''' ImageDescriptionService). Liegen hier, damit der Katalog sie beim Einlesen nicht
             ''' jedes Mal aus der Beistelldatei neu zergliedert.</summary>
             Public Property Description As New ImageDescription()
+            ''' <summary>Die Koordinate, nur wenn beide Werte dastehen und sie ein Ort sein kann.</summary>
+            Public Property Latitude As Double?
+            Public Property Longitude As Double?
+            Public Property Altitude As Double?
+            ''' <summary>Der Vermerk <see cref="PlaceRemovedName"/>.</summary>
+            Public Property PlaceRemoved As Boolean
         End Class
 
         Private Shared ReadOnly _sidecarOverrideCache As New Concurrent.ConcurrentDictionary(Of String, SidecarOverrideEntry)(PathIdentity.Comparer)
@@ -373,13 +407,22 @@ Namespace Services
         ''' ein geteiltes Cache-Objekt dürfte dadurch nicht verändert werden.
         ''' </summary>
         Public Shared Function ReadExif(imagePath As String) As ExifData
-            If String.IsNullOrWhiteSpace(imagePath) Then Return New ExifData()
+            Dim origin As FileOrigin = Nothing
+            Dim data = ReadImageExif(imagePath, origin)
+            If data Is Nothing Then Return New ExifData With {.Origin = origin}
+            Return WithSidecarOverrides(imagePath, data, origin)
+        End Function
+
+        ''' <summary>Was die Bilddatei allein traegt, ohne Beistelldatei und Kataloge, als eigene Kopie aus
+        ''' dem Zwischenspeicher. Nothing ohne Pfad oder Datei.</summary>
+        Private Shared Function ReadImageExif(imagePath As String, ByRef origin As FileOrigin) As ExifData
+            If String.IsNullOrWhiteSpace(imagePath) Then Return Nothing
 
             ' Vor dem ersten Blick auf die Datei.
             Dim epoch = MovedPaths.Epoch
             Dim fileInfo = New System.IO.FileInfo(imagePath)
-            Dim origin = FileOrigin.Take(imagePath, fileInfo)
-            If Not fileInfo.Exists Then Return New ExifData With {.Origin = origin}
+            origin = FileOrigin.Take(imagePath, fileInfo)
+            If Not fileInfo.Exists Then Return Nothing
             Dim lastWriteUtc = fileInfo.LastWriteTimeUtc
             Dim size = fileInfo.Length
 
@@ -389,7 +432,7 @@ Namespace Services
                    Not MovedPaths.InvolvedSince(imagePath, entry.Epoch) Then
                     _cacheOrder.Remove(entry.OrderNode)
                     _cacheOrder.AddFirst(entry.OrderNode)
-                    Return WithSidecarOverrides(imagePath, CloneExifData(entry.Data), origin)
+                    Return CloneExifData(entry.Data)
                 End If
             End SyncLock
 
@@ -404,20 +447,20 @@ Namespace Services
                 End While
             End SyncLock
 
-            Return WithSidecarOverrides(imagePath, CloneExifData(freshData), origin)
+            Return CloneExifData(freshData)
         End Function
 
-        ''' <summary>Legt Urheberrechtshinweis UND Aufnahmezeit aus der Beistelldatei ueber die
+        ''' <summary>Legt Urheberrechtshinweis, Aufnahmezeit und Aufnahmeort aus der Beistelldatei ueber die
         ''' eingebetteten Werte. XMP geht vor - das ist die Leseregel des Standards fuer diese Felder
         ''' (XMP vor IPTC vor EXIF), und es ist zugleich die einzige Reihenfolge, die hier
         ''' funktioniert: an alles, was wir nicht selbst beschreiben (RAW, PSD, HEIC, PNG), schreibt
         ''' FerrumPix sie NUR daneben.
         '''
-        ''' DIE ZEIT MUSS VORGEHEN, NICHT NUR EINSPRINGEN. Bei der Koordinate genuegt der Blick
-        ''' daneben, wenn im Bild keine steht - eine Aufnahmezeit steht dagegen fast immer im Bild,
-        ''' und beim Korrigieren einer falsch gestellten Kamerauhr ist genau die der ueberholte
-        ''' Wert. Eine Regel "nur wenn leer" liesse die alte Zeit gewinnen, und der naechste
-        ''' Kataloglauf schriebe sie zurueck.
+        ''' ZEIT UND ORT MUESSEN VORGEHEN, NICHT NUR EINSPRINGEN. Eine Aufnahmezeit steht fast immer
+        ''' im Bild, bei Telefon, Drohne und mancher Kamera auch eine Koordinate, und beim Korrigieren
+        ''' ist genau der Wert im Bild der ueberholte. Eine Regel "nur wenn leer" liesse ihn gewinnen,
+        ''' und der naechste Kataloglauf schriebe ihn zurueck. Der Ort hat eigene Regeln fuer das
+        ''' Loeschen, siehe <see cref="ApplySidecarPlace"/>.
         '''
         ''' WARUM HIER UND NICHT IN ReadExifCore - zwei Gruende, jeder fuer sich ausreichend:
         '''
@@ -454,9 +497,87 @@ Namespace Services
                     If fromSidecar.CaptureOffset.Length > 0 Then data.DateTakenOffset = fromSidecar.CaptureOffset
                 End If
                 If Not String.IsNullOrWhiteSpace(fromSidecar.ModifyDate) Then data.DateModifiedExif = fromSidecar.ModifyDate
+                ApplySidecarPlace(imagePath, data, fromSidecar)
             End If
             ApplyImportedMetadata(imagePath, data)
             Return data
+        End Function
+
+        ''' <summary>Bis hierher (in Grad, rund zwei Meter) gelten zwei Koordinaten als dieselbe: das XMP traegt
+        ''' Minuten mit Nachkommastellen, das EXIF Brueche, und gelesen wird auf fuenf Stellen.</summary>
+        Private Const SamePlaceDegrees As Double = 0.00002
+
+        ''' <summary>Ab hier (in Grad, rund hundert Meter) gehoeren Ort und Land im Bild nicht mehr zur
+        ''' korrigierten Koordinate.</summary>
+        Private Const OtherPlaceDegrees As Double = 0.001
+
+        ''' <summary>Legt den Aufnahmeort der Beistelldatei ueber den des Bilds, nur bei Formaten, in die
+        ''' FerrumPix nicht schreibt. Bei JPEG, PNG und WebP steht das Setzen oder Loeschen in der Datei
+        ''' selbst, und die Beistelldatei springt nur ein (ExtractSearchFields).
+        '''
+        ''' - Nennt sie eine andere Koordinate, gilt diese.
+        ''' - Traegt sie den Vermerk <see cref="PlaceRemovedName"/>, gilt keiner. Die Koordinate des Bilds
+        '''   neben dem Vermerk hebt ihn nicht auf: andere Programme schreiben sie beim Sichern aus dem Bild
+        '''   in die Beistelldatei ab, ohne dass jemand einen Ort gesetzt haette.
+        ''' - Sonst bleibt der Ort des Bilds.</summary>
+        Private Shared Sub ApplySidecarPlace(imagePath As String, data As ExifData, fromSidecar As SidecarOverrideEntry)
+            If ImageDescriptionService.CanWriteIntoFile(imagePath) Then Return
+            Dim latitude = If(data.GpsLatitude, data.EmbeddedLatitude)
+            Dim longitude = If(data.GpsLongitude, data.EmbeddedLongitude)
+            Dim inImage = latitude.HasValue AndAlso longitude.HasValue
+            Dim inSidecar = fromSidecar.Latitude.HasValue AndAlso fromSidecar.Longitude.HasValue
+            Dim apart = If(inImage AndAlso inSidecar,
+                           Math.Max(Math.Abs(latitude.Value - fromSidecar.Latitude.Value),
+                                    Math.Abs(longitude.Value - fromSidecar.Longitude.Value)), 0.0)
+            Dim isNew = inSidecar AndAlso (Not inImage OrElse apart > SamePlaceDegrees)
+
+            If isNew Then
+                data.PlaceOrigin = PlaceOrigin.Sidecar
+                data.GpsLatitude = fromSidecar.Latitude
+                data.GpsLongitude = fromSidecar.Longitude
+                data.GPS = $"{fromSidecar.Latitude.Value:F5}°, {fromSidecar.Longitude.Value:F5}°"
+                data.SidecarAltitude = fromSidecar.Altitude
+                data.PlaceNamesOutdated = inImage AndAlso apart > OtherPlaceDegrees
+            ElseIf fromSidecar.PlaceRemoved Then
+                data.PlaceOrigin = PlaceOrigin.Removed
+                data.GpsLatitude = Nothing
+                data.GpsLongitude = Nothing
+                data.GPS = ""
+            Else
+                Return
+            End If
+            data.EmbeddedLatitude = Nothing
+            data.EmbeddedLongitude = Nothing
+        End Sub
+
+        ''' <summary>Was die Beistelldatei ueber den Aufnahmeort sagt, fuer die Wege, die Aufnahmedaten in
+        ''' eine neue Datei uebernehmen: sie lesen die Bilddatei selbst und braechten einen korrigierten
+        ''' oder geloeschten Ort sonst mit.</summary>
+        Friend Shared Function ReadSidecarPlace(imagePath As String) As SidecarPlace
+            If String.IsNullOrWhiteSpace(imagePath) OrElse ImageDescriptionService.CanWriteIntoFile(imagePath) OrElse
+               String.IsNullOrEmpty(XmpSidecarService.FindSidecar(imagePath)) Then Return New SidecarPlace()
+            Dim data = ReadExif(imagePath)
+            Dim result As New SidecarPlace With {.Origin = data.PlaceOrigin}
+            If data.PlaceOrigin = PlaceOrigin.Sidecar Then
+                result.Latitude = data.GpsLatitude.Value
+                result.Longitude = data.GpsLongitude.Value
+                result.Altitude = data.SidecarAltitude
+                result.NamesOutdated = data.PlaceNamesOutdated
+            End If
+            Return result
+        End Function
+
+        ''' <summary>Nennt das Bild ohne seine Beistelldatei einen Ort, als Koordinate oder Namen, selbst oder
+        ''' ueber einen uebernommenen Katalog? Dann kaeme ein geloeschter Ort ohne Vermerk zurueck.</summary>
+        Friend Shared Function HasPlaceWithoutSidecar(imagePath As String) As Boolean
+            Dim origin As FileOrigin = Nothing
+            Dim data = ReadImageExif(imagePath, origin)
+            If data Is Nothing Then Return False
+            If data.GpsLatitude.HasValue OrElse data.EmbeddedLatitude.HasValue OrElse
+               CityInImage(data).Length > 0 OrElse CountryInImage(data).Length > 0 Then Return True
+            ApplyImportedMetadata(imagePath, data)
+            Return Not String.IsNullOrEmpty(data.GPS) OrElse Not String.IsNullOrWhiteSpace(data.ImportedCity) OrElse
+                   Not String.IsNullOrWhiteSpace(data.ImportedCountry)
         End Function
 
         ''' <summary>Was aus dem Katalog des Referenzprogramms uebernommen wird
@@ -475,7 +596,7 @@ Namespace Services
         '''   dort steht, hat jemand an der Datei selbst gesetzt, auch in FerrumPix. Die Koordinate
         '''   geht nach data.GPS, aber nur, wenn auch die Beistelldatei keine traegt: ExtractSearchFields
         '''   nimmt data.GPS vor der Beistelldatei, eine dort von Hand gesetzte Koordinate verloere
-        '''   sonst gegen die fremde.
+        '''   sonst gegen die fremde. Ein geloeschter Ort (PlaceOrigin.Removed) kommt auch von hier nicht zurueck.
         '''
         ''' AUF DEM OBERFLAECHENFADEN NUR DER SCHON GELESENE STAND. Das erste Einlesen eines grossen
         ''' Katalogs dauert Sekunden; Ordnerlauf und Katalogindex laufen im Hintergrund und warten es ab.</summary>
@@ -506,6 +627,7 @@ Namespace Services
                 For Each source In {imported, fromRrdata}
                     If source Is Nothing Then Continue For
                     If String.IsNullOrWhiteSpace(data.Copyright) AndAlso source.Copyright.Length > 0 Then data.Copyright = source.Copyright
+                    If data.PlaceOrigin = PlaceOrigin.Removed Then Continue For
                     If String.IsNullOrWhiteSpace(data.GPS) AndAlso Not data.EmbeddedLatitude.HasValue AndAlso source.HasCoordinates Then
                         Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
                         Dim sidecar = If(String.IsNullOrEmpty(sidecarPath), Nothing, XmpSidecarService.ReadSidecar(sidecarPath))
@@ -1146,6 +1268,7 @@ Namespace Services
         Public Shared Function ExtractSearchFields(data As ExifData, Optional imagePath As String = Nothing) As ExifSearchFields
             Dim result As New ExifSearchFields()
             If data Is Nothing Then Return result
+            Dim placeRemoved = data.PlaceOrigin = PlaceOrigin.Removed
 
             result.Origin = data.Origin
             result.DateTaken = data.DateTaken
@@ -1180,11 +1303,10 @@ Namespace Services
                 End If
             End If
 
-            ' Steht im BILD keine Koordinate, kann eine in der Beistelldatei stehen. Dort landet
-            ' sie bei allem, was wir nicht selbst beschreiben - RAW, PSD, HEIC. Ohne diesen Blick
-            ' waere eine von Hand gesetzte Koordinate nach dem naechsten Einlesen wieder weg, weil
-            ' der Katalogeintrag dann aus der Bilddatei allein neu gebildet wird.
-            If Not result.GpsLatitude.HasValue AndAlso Not String.IsNullOrWhiteSpace(imagePath) Then
+            ' Steht im BILD keine Koordinate, kann eine in der Beistelldatei stehen, bei JPEG, PNG und
+            ' WebP nur hier. Bei allen anderen Formaten ist sie schon eingerechnet, wenn die Daten aus
+            ' ReadExif kommen (ApplySidecarPlace).
+            If Not result.GpsLatitude.HasValue AndAlso Not placeRemoved AndAlso Not String.IsNullOrWhiteSpace(imagePath) Then
                 Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
                 If Not String.IsNullOrEmpty(sidecarPath) Then
                     Dim sidecar = XmpSidecarService.ReadSidecar(sidecarPath)
@@ -1203,7 +1325,7 @@ Namespace Services
             result.ImageWidth = If(dimensions.Width, ParseLeadingInt(data.ImageWidth))
             result.ImageHeight = If(dimensions.Height, ParseLeadingInt(data.ImageHeight))
 
-            FillPlaceNames(result, data)
+            If Not placeRemoved Then FillPlaceNames(result, data)
 
             Try
                 result.Description = ImageDescriptionService.FromExifData(data, imagePath)
@@ -2832,12 +2954,39 @@ Namespace Services
                     If String.IsNullOrEmpty(result.ModifyDate) Then
                         result.ModifyDate = FirstSidecarDate(description, xmpNamespace + "ModifyDate").Clock
                     End If
+                    ReadSidecarPlaceFields(description, exifNamespace, result)
                 Next
                 Return result
             Catch ex As Exception
                 DiagnosticLogService.LogException("Exif.ReadSidecarOverrides", ex)
                 Return result
             End Try
+        End Function
+
+        ''' <summary>Koordinate, Hoehe und der Vermerk des geloeschten Orts aus EINEM rdf:Description. Die erste
+        ''' vollstaendige Koordinate gewinnt; 0/0 ist keine, wie im Bild.</summary>
+        Private Shared Sub ReadSidecarPlaceFields(description As XElement, exifNamespace As XNamespace, result As SidecarOverrideEntry)
+            If String.Equals(ReadSidecarValue(description, PlaceRemovedName), "True", StringComparison.OrdinalIgnoreCase) Then result.PlaceRemoved = True
+            If result.Latitude.HasValue Then Return
+            Dim latitude = XmpSidecarService.ParseCoordinate(ReadSidecarValue(description, exifNamespace + "GPSLatitude"))
+            Dim longitude = XmpSidecarService.ParseCoordinate(ReadSidecarValue(description, exifNamespace + "GPSLongitude"))
+            If Not latitude.HasValue OrElse Not longitude.HasValue OrElse Not IsUsableCoordinate(latitude.Value, longitude.Value) Then Return
+            result.Latitude = latitude
+            result.Longitude = longitude
+            Dim altitude = ParseXmpRational(ReadSidecarValue(description, exifNamespace + "GPSAltitude"))
+            If altitude.HasValue AndAlso ReadSidecarValue(description, exifNamespace + "GPSAltitudeRef") = "1" Then altitude = -altitude.Value
+            result.Altitude = altitude
+        End Sub
+
+        ''' <summary>Eine XMP-Zahl als Bruch ("12345/100") oder Dezimalzahl; Nothing, wenn sie keine ist.</summary>
+        Private Shared Function ParseXmpRational(text As String) As Double?
+            Dim parts = If(text, "").Split("/"c)
+            Dim numerator, denominator As Double
+            If parts.Length > 2 OrElse Not Double.TryParse(parts(0), NumberStyles.Float, CultureInfo.InvariantCulture, numerator) Then Return Nothing
+            denominator = 1.0
+            If parts.Length = 2 AndAlso Not Double.TryParse(parts(1), NumberStyles.Float, CultureInfo.InvariantCulture, denominator) Then Return Nothing
+            Dim value = numerator / denominator
+            Return If(Double.IsFinite(value), CType(value, Double?), Nothing)
         End Function
 
         ''' <summary>Der Hinweis aus EINEM rdf:Description - als Sprachalternative wie als Attribut.</summary>
@@ -3034,6 +3183,7 @@ Namespace Services
                     If description Is Nothing Then Return ""
 
                     SetXmpCoordinates(description, latitude, longitude, altitudeMeters)
+                    CatalogMetadataService.RemoveEverywhere(SidecarDescriptions(doc), PlaceRemovedName)
 
                     If Not WriteXmpSidecarAtomic(sidecarPath, doc) Then Return ""
                     Return sidecarPath
@@ -3076,14 +3226,36 @@ Namespace Services
             Next
         End Sub
 
-        ''' <summary>Nimmt die Koordinate aus einer vorhandenen Beistelldatei - als Attribut wie als
-        ''' Kindelement. Eine NEUE Datei wird dafuer nie angelegt, und wenn keine da ist oder keine
-        ''' Koordinate darin steht, passiert nichts.</summary>
-        ''' <returns>True, wenn wirklich etwas entfernt wurde.</returns>
+        ''' <summary>Der Vermerk "der Aufnahmeort ist geloescht" in der XMP-Beistelldatei, fuer Bilder, in die
+        ''' FerrumPix nicht schreibt: ihre Koordinate steht weiter in der Datei und kaeme beim naechsten
+        ''' Einlesen zurueck. Ein eigenes Feld wie bei den geleerten Textfeldern (ImageDescriptionService),
+        ''' weil eine fehlende Koordinate nichts sagt: sie fehlt auch, wenn nie jemand den Ort angefasst hat.</summary>
+        Private Shared ReadOnly PlaceRemovedName As XName =
+            XName.Get("PlaceRemoved", "https://github.com/Bitpainter75/FerrumPix/ns/place/1.0")
+
+        ''' <summary>Setzt den Vermerk <see cref="PlaceRemovedName"/>.</summary>
+        ''' <returns>True, wenn er noch nicht dastand.</returns>
+        Friend Shared Function NotePlaceRemoved(descriptions As IEnumerable(Of XElement), target As XElement) As Boolean
+            If descriptions.Any(Function(d) String.Equals(ReadSidecarValue(d, PlaceRemovedName), "True", StringComparison.OrdinalIgnoreCase)) Then Return False
+            If target.GetPrefixOfNamespace(PlaceRemovedName.Namespace) Is Nothing Then
+                target.SetAttributeValue(XNamespace.Xmlns + "ferrumpixPlace", PlaceRemovedName.NamespaceName)
+            End If
+            target.SetAttributeValue(PlaceRemovedName, "True")
+            Return True
+        End Function
+
+        ''' <summary>Nimmt die Koordinate aus der Beistelldatei - als Attribut wie als Kindelement. Traegt ein
+        ''' Bild, in das FerrumPix nicht schreibt, selbst noch einen Ort, kommt der Vermerk
+        ''' <see cref="PlaceRemovedName"/> dazu, und nur dafuer entsteht auch eine neue Beistelldatei.</summary>
+        ''' <returns>True, wenn wirklich etwas entfernt oder vermerkt wurde.</returns>
         Public Shared Function RemoveXmpGpsSidecar(imagePath As String) As Boolean
             If String.IsNullOrWhiteSpace(imagePath) Then Return False
+            Dim imageKeepsPlace = Not ImageDescriptionService.CanWriteIntoFile(imagePath) AndAlso HasPlaceWithoutSidecar(imagePath)
             Dim sidecarPath = XmpSidecarService.FindSidecar(imagePath)
-            If String.IsNullOrEmpty(sidecarPath) Then Return False
+            If String.IsNullOrEmpty(sidecarPath) Then
+                If Not imageKeepsPlace Then Return False
+                sidecarPath = XmpSidecarService.SidecarPathToCreate(imagePath)
+            End If
 
             Dim exifNamespace As XNamespace = "http://ns.adobe.com/exif/1.0/"
             Dim names = {"GPSVersionID", "GPSLatitude", "GPSLongitude", "GPSMapDatum",
@@ -3104,6 +3276,11 @@ Namespace Services
                             Next
                         Next
                     Next
+                    If imageKeepsPlace Then
+                        Dim target = GetOrCreateSidecarDescription(doc)
+                        If target Is Nothing Then Throw New IOException("Beistelldatei ohne Inhalt")
+                        removed = NotePlaceRemoved(SidecarDescriptions(doc), target) OrElse removed
+                    End If
 
                     If Not removed Then Return False
                     If Not WriteXmpSidecarAtomic(sidecarPath, doc) Then Throw New IOException("Beistelldatei nicht geschrieben")
@@ -3207,19 +3384,20 @@ Namespace Services
         ''' WAS IN DER DATEI STEHT, HAT VORRANG. IPTC "City" und XMP "photoshop:City" hat jemand
         ''' bewusst gesetzt; sie sind genauer als der naechstgelegene Ort ab tausend Einwohnern und
         ''' benennen oft etwas, das in keiner Tabelle steht (ein Gehoeft, einen Strandabschnitt).
-        ''' Die Ortstabelle fuellt deshalb nur, wo die Datei schweigt.
+        ''' Die Ortstabelle fuellt deshalb nur, wo die Datei schweigt. Ist die Koordinate des Bilds in der
+        ''' Beistelldatei korrigiert, gehoeren die Namen zur alten und zaehlen nicht (PlaceNamesOutdated).
         '''
         ''' Ohne Ortstabelle passiert schlicht nichts weiter - sie ist Beigabe, kein Bestandteil.</summary>
         Private Shared Sub FillPlaceNames(result As ExifSearchFields, data As ExifData)
             Try
-                If result.City.Length = 0 Then result.City = ReadPlaceFieldFromFile(data, "City", "photoshop:City")
-                If result.Country.Length = 0 Then
-                    result.Country = ReadPlaceFieldFromFile(data, "Country/Primary Location Name", "photoshop:Country")
+                If Not data.PlaceNamesOutdated Then
+                    If result.City.Length = 0 Then result.City = CityInImage(data)
+                    If result.Country.Length = 0 Then result.Country = CountryInImage(data)
+                    ' Danach, was im Katalog des Referenzprogramms steht: auch das hat jemand bewusst
+                    ' gesetzt und geht der Ortstabelle vor.
+                    If result.City.Length = 0 Then result.City = If(data.ImportedCity, "").Trim()
+                    If result.Country.Length = 0 Then result.Country = If(data.ImportedCountry, "").Trim()
                 End If
-                ' Danach, was im Katalog des Referenzprogramms steht: auch das hat jemand bewusst
-                ' gesetzt und geht der Ortstabelle vor.
-                If result.City.Length = 0 Then result.City = If(data.ImportedCity, "").Trim()
-                If result.Country.Length = 0 Then result.Country = If(data.ImportedCountry, "").Trim()
 
                 ' Steht der Ort in der Datei, ist die Tabelle nicht mehr gefragt. Das Laenderkuerzel
                 ' bleibt dann leer: es gehoert zur Tabelle, und aus einem frei geschriebenen
@@ -3237,6 +3415,14 @@ Namespace Services
                 DiagnosticLogService.LogException("Exif.Ortsnamen", ex)
             End Try
         End Sub
+
+        Private Shared Function CityInImage(data As ExifData) As String
+            Return ReadPlaceFieldFromFile(data, "City", "photoshop:City")
+        End Function
+
+        Private Shared Function CountryInImage(data As ExifData) As String
+            Return ReadPlaceFieldFromFile(data, "Country/Primary Location Name", "photoshop:Country")
+        End Function
 
         ''' <summary>Ein Ortsfeld, wie es IN der Datei steht - erst IPTC, dann XMP.
         '''

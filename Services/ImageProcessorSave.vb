@@ -76,8 +76,8 @@ Namespace Services
         ''' Aus <paramref name="sourcePath"/> kommen die Aufloesung (immer, sie ist eine Eigenschaft
         ''' des Bilds) und die Angaben, die auch ein JPEG derselben Quelle bekaeme, als XMP und IPTC
         ''' (ImageProcessorPsdMetadata.vb). <paramref name="preserveMetadata"/>,
-        ''' <paramref name="metadataParts"/> und <paramref name="copyrightText"/> bedeuten dasselbe wie
-        ''' bei SaveImage.</summary>
+        ''' <paramref name="metadataParts"/>, <paramref name="copyrightText"/> und
+        ''' <paramref name="placeSource"/> bedeuten dasselbe wie bei SaveImage.</summary>
         ''' <param name="deepComposite">Das Gesamtbild mit 16 Bit je Kanal. Mit ihm entsteht eine
         ''' Datei mit 16 Bit (PsdWriterService.Save); <paramref name="deepBackground"/> ist dann
         ''' die unterste Ebene in 16 Bit. Die Objektebenen entstehen wie sonst und werden beim
@@ -90,7 +90,8 @@ Namespace Services
                                                 Optional deepBackground As SKBitmap = Nothing,
                                                 Optional metadataParts As SavedMetadataParts? = Nothing,
                                                 Optional copyrightText As String = "",
-                                                Optional outcome As SaveOutcome = Nothing) As Boolean
+                                                Optional outcome As SaveOutcome = Nothing,
+                                                Optional placeSource As String = Nothing) As Boolean
             If String.IsNullOrWhiteSpace(targetPath) OrElse composite Is Nothing Then Return False
 
             Dim layers As New List(Of PsdWriterService.PsdLayerInput)()
@@ -245,7 +246,7 @@ Namespace Services
                 ' doppelt (Belichtung +1 wuerde +2, der Beschnitt schnitte zweimal), denn das
                 ' Grundbild des Rezeptwegs IST diese unterste Ebene.
                 Dim roundtrip = BuildPsdRoundtripRecipe(adj)
-                Dim metadata = BuildPsdMetadata(sourcePath, preserveMetadata, metadataParts, copyrightText)
+                Dim metadata = BuildPsdMetadata(sourcePath, preserveMetadata, metadataParts, copyrightText, placeSource)
                 Dim sourceXmp = metadata.Xmp
                 If sourceXmp IsNot Nothing Then
                     ' Gesichtsrahmen auf das exportierte Bild umrechnen, wie beim Speichern.
@@ -671,7 +672,10 @@ Namespace Services
                                          Optional metadataParts As SavedMetadataParts? = Nothing,
                                          Optional bitDepth As Integer = 8,
                                          Optional outcome As SaveOutcome = Nothing,
-                                         Optional cropAspect As String = "") As Boolean
+                                         Optional cropAspect As String = "",
+                                         Optional placeSource As String = Nothing) As Boolean
+            ' <placeSource>: das geoeffnete Dokument, wenn sourcePath nur sein ausgepacktes Grundbild ist (.fpx).
+            ' Neben ihm liegt die Beistelldatei, die den Ort korrigiert oder geloescht hat (SetDocumentPlace).
             ' <cropAspect>: Zuschnitt auf ein Seitenverhaeltnis beim Export, siehe AddAspectCropStep.
             ' Der Rahmen der Ausgabe fuer den Vorrat der bildgrossen Felder (PlanePool): solange
             ' er steht, bekommen die Filterstufen ihre Ebenen in genauer Laenge und reichen sie
@@ -697,7 +701,7 @@ Namespace Services
                     Return outcome.Settle(
                         SaveImageCore(sourcePath, targetPath, adj, quality, preserveMetadata, workingFull, developRaw,
                                       applyPendingBaked, copyrightText, stopping.Token, denoise, missingSource, metadataParts,
-                                      bitDepth, outcome, cropAspect), stopping.Token)
+                                      bitDepth, outcome, cropAspect, placeSource), stopping.Token)
                 End Using
             End Using
         End Function
@@ -793,7 +797,7 @@ Namespace Services
                                               metadataParts As SavedMetadataParts?,
                                               bitDepth As Integer,
                                               outcome As SaveOutcome,
-                                              cropAspect As String) As Boolean
+                                              cropAspect As String, placeSource As String) As Boolean
             ' <metadataParts>: die Schalter "Uebernehmen" des Dialogs. Ohne Angabe gilt, was vorher
             ' galt: mit Aufnahmedaten alles, ohne nichts.
             ' <bitDepth>: 16 verlangt eine Datei mit 16 Bit je Kanal. Geschrieben wird sie nur, wenn
@@ -1101,6 +1105,8 @@ Namespace Services
                         snapshot = SnapshotMetadataSource(sourcePath)
                         metadataSource = snapshot
                     End If
+                    ' Ueber den echten Pfad: neben der Momentaufnahme liegt keine Beistelldatei.
+                    Dim place = If(keepMetadata, ExifService.ReadSidecarPlace(If(placeSource, sourcePath)), New SidecarPlace())
                     Dim sourceMetadata As SourceMetadata = Nothing
                     Dim tiffMetadata As ExifBuilderService.ExifFieldSet = Nothing
                     Dim jxlExif As Byte() = Nothing
@@ -1109,16 +1115,16 @@ Namespace Services
                     Dim sourceOrigin = SKEncodedOrigin.TopLeft
                     Try
                         If keepMetadata Then sourceOrigin = ImageOrientationService.ReadOrigin(metadataSource)
-                        If keepMetadata Then sourceMetadata = ReadSourceMetadata(metadataSource, targetPath)
+                        If keepMetadata Then sourceMetadata = ReadSourceMetadata(metadataSource, targetPath, place)
                         ' TIFF nimmt die Aufnahmedaten nicht bytegenau mit, sondern als einzelne Felder: die
                         ' Datei IST dort der TIFF-Block, und die Felder gehen beim Schreiben selbst hinein.
-                        If isTiff AndAlso keepMetadata Then tiffMetadata = ExifBuilderService.CollectFields(metadataSource)
+                        If isTiff AndAlso keepMetadata Then tiffMetadata = ExifBuilderService.CollectFieldsWithPlace(metadataSource, place)
                         ' JPEG XL nimmt EXIF und XMP als Boxen, und die muessen beim Kodieren dabei sein:
                         ' ein Nachlauf, der die fertige Datei aufschneidet, wie bei JPEG und PNG, braeuchte
                         ' einen eigenen Behaelter-Schreiber. Die Masse kommen erst nach der Reglerkette.
                         If isJxl AndAlso keepMetadata Then
-                            jxlExif = ExtractExifTiffBytes(metadataSource)
-                            Dim xmp = ExtractXmpBytes(metadataSource)
+                            jxlExif = ExtractExifTiffBytes(metadataSource, place)
+                            Dim xmp = ExtractXmpBytes(metadataSource, place)
                             If xmp IsNot Nothing Then jxlXmp = If(StripXmpColorFields(xmp), xmp)
                         End If
                     Finally
@@ -1184,7 +1190,7 @@ Namespace Services
                             CarryRegions(sourceMetadata, regions)
                             If sourceStamp IsNot Nothing Then
                                 refresh = Function()
-                                              Dim current = RefreshSourceMetadata(sourcePath, targetPath, sourceStamp)
+                                              Dim current = RefreshSourceMetadata(sourcePath, targetPath, sourceStamp, place)
                                               If current Is Nothing Then Return Nothing
                                               If removal <> MetadataRemovalFields.None Then RemoveFromSourceMetadata(current, removal)
                                               CarryRegions(current, regions)
@@ -1317,6 +1323,7 @@ Namespace Services
                     If Not isPdf AndAlso Not isFpxTarget Then
                         CarryShownMetadataIntoSavedFile(sourcePath, targetPath, copyrightText, parts,
                                                         removeUnselected:=metadataParts.HasValue AndAlso preserveMetadata)
+                        SetDocumentPlace(placeSource, targetPath, metadataParts, preserveMetadata)
                     End If
                     Return True
                 End Using
@@ -1739,7 +1746,8 @@ Namespace Services
         ''' - Copyright nur ins JPEG und nur, wenn der Dialog keinen eigenen Hinweis vorgibt (der
         '''   steht dann schon drin, ApplyCopyright).
         ''' - Aufnahmeort nur ins JPEG und nur, wenn das Ziel keinen traegt: trug die Quelldatei
-        '''   einen, ist er mitgekommen und gilt auch in der Anwendung vor der Beistelldatei.
+        '''   einen, ist er mitgekommen, korrigiert oder geloescht, wie die Beistelldatei es sagt
+        '''   (ExifService.ReadSidecarPlace).
         ''' Die Stichwoerter macht ApplyCatalogKeywords davor.
         '''
         ''' FEHLT: In TIFF und JPEG XL wird nichts ergaenzt, was nur neben der Quelle steht, in PNG
@@ -1797,7 +1805,7 @@ Namespace Services
                     If fields.GpsLatitude.HasValue AndAlso fields.GpsLongitude.HasValue AndAlso
                        String.IsNullOrWhiteSpace(If(target?.GPS, "")) Then
                         Dim written = GeotagService.WriteCoordinates(targetPath, fields.GpsLatitude.Value, fields.GpsLongitude.Value,
-                                                                     createSidecarIfMissing:=False)
+                                                                     shown.SidecarAltitude, createSidecarIfMissing:=False)
                         If Not written.Success Then DiagnosticLogService.LogAlways("Save.CarryPlace", "nicht gesetzt: " & written.FailureReason)
                     End If
                 End If
@@ -1891,16 +1899,16 @@ Namespace Services
         ''' trennen geht NICHT: der Metadatenleser meldet einen Versatz hinter dem Dateiende
         ''' (BufferBoundsException, EndOfStreamException) als IOException, und eine RAW, HEIC oder
         ''' TIFF mit verbogenem Versatz liess sich dann gar nicht mehr exportieren.</summary>
-        Private Shared Function ReadSourceMetadata(sourcePath As String, targetPath As String) As SourceMetadata
+        Private Shared Function ReadSourceMetadata(sourcePath As String, targetPath As String, place As SidecarPlace) As SourceMetadata
             If String.IsNullOrWhiteSpace(sourcePath) OrElse String.IsNullOrWhiteSpace(targetPath) Then Return Nothing
             Try
                 Select Case IO.Path.GetExtension(targetPath).ToLowerInvariant()
                     Case ".jpg", ".jpeg"
-                        Return New SourceMetadata With {.JpegSegments = ReadJpegSourceSegments(sourcePath)}
+                        Return New SourceMetadata With {.JpegSegments = ReadJpegSourceSegments(sourcePath, place)}
                     Case ".png"
-                        Return New SourceMetadata With {.PngChunks = ReadPngSourceChunks(sourcePath)}
+                        Return New SourceMetadata With {.PngChunks = ReadPngSourceChunks(sourcePath, place)}
                     Case ".webp"
-                        Return New SourceMetadata With {.WebpChunks = ReadWebpSourceChunks(sourcePath)}
+                        Return New SourceMetadata With {.WebpChunks = ReadWebpSourceChunks(sourcePath, place)}
                 End Select
             Catch ex As Exception
                 DiagnosticLogService.LogException("ImageProcessor.ReadSourceMetadata", ex)
@@ -2141,10 +2149,11 @@ Namespace Services
         ''' <summary>Die Aufnahmedaten der Quelle noch einmal, wenn sie seit <paramref name="before"/>
         ''' neu geschrieben wurde; sonst Nothing. Auch Nothing, wenn sie fehlt oder sich gerade nicht
         ''' lesen laesst: dann gilt, was vorher gelesen wurde. Nur unter der Sperre der Quelle rufen.</summary>
-        Private Shared Function RefreshSourceMetadata(sourcePath As String, targetPath As String, before As FileStamp) As SourceMetadata
+        Private Shared Function RefreshSourceMetadata(sourcePath As String, targetPath As String, before As FileStamp,
+                                                      place As SidecarPlace) As SourceMetadata
             Dim current = FileStamp.Read(sourcePath)
             If current Is Nothing OrElse Not current.Exists OrElse current.SameAs(before) Then Return Nothing
-            Dim fresh = ReadSourceMetadata(sourcePath, targetPath)
+            Dim fresh = ReadSourceMetadata(sourcePath, targetPath, place)
             ' Leer ist eine gueltige Antwort: wer die Angaben gerade entfernt hat, will sie nicht zurueck.
             If fresh Is Nothing Then Return Nothing
             DiagnosticLogService.LogAlways("ImageProcessor.Save",
@@ -2457,10 +2466,10 @@ Namespace Services
             Return ext = ".jpg" OrElse ext = ".jpeg"
         End Function
 
-        Private Shared Function ReadJpegSourceSegments(sourcePath As String) As List(Of Byte())
+        Private Shared Function ReadJpegSourceSegments(sourcePath As String, place As SidecarPlace) As List(Of Byte())
             Return If(IsJpegPath(sourcePath),
                       ReadJpegMetadataSegments(sourcePath),
-                      BuildJpegMetadataSegmentsFromSource(sourcePath))
+                      BuildJpegMetadataSegmentsFromSource(sourcePath, place))
         End Function
 
         ''' <summary>Das kodierte JPEG mit den Aufnahmedaten der Quelle. Unveraendert zurueck, wenn
@@ -2569,14 +2578,14 @@ Namespace Services
             Return True
         End Function
 
-        Private Shared Function BuildJpegMetadataSegmentsFromSource(sourcePath As String) As List(Of Byte())
+        Private Shared Function BuildJpegMetadataSegmentsFromSource(sourcePath As String, place As SidecarPlace) As List(Of Byte())
             Dim result As New List(Of Byte())()
-            Dim exif = ExtractExifTiffBytes(sourcePath)
+            Dim exif = ExtractExifTiffBytes(sourcePath, place)
             If exif IsNot Nothing AndAlso exif.Length > 0 Then
                 result.Add(CreateJpegAppSegment(&HE1, CombineBytes(Text.Encoding.ASCII.GetBytes("Exif" & ChrW(0) & ChrW(0)), exif)))
             End If
 
-            Dim xmp = ExtractXmpBytes(sourcePath)
+            Dim xmp = ExtractXmpBytes(sourcePath, place)
             If xmp IsNot Nothing AndAlso xmp.Length > 0 Then
                 result.Add(CreateJpegAppSegment(&HE1, CombineBytes(Text.Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/" & ChrW(0)), xmp)))
             End If
@@ -3147,10 +3156,10 @@ Namespace Services
             Return (0, 0)
         End Function
 
-        Private Shared Function ReadPngSourceChunks(sourcePath As String) As List(Of Byte())
+        Private Shared Function ReadPngSourceChunks(sourcePath As String, place As SidecarPlace) As List(Of Byte())
             Return If(IO.Path.GetExtension(sourcePath).ToLowerInvariant() = ".png",
                       ReadPngMetadataChunks(sourcePath),
-                      BuildPngMetadataChunksFromSource(sourcePath))
+                      BuildPngMetadataChunksFromSource(sourcePath, place))
         End Function
 
         ''' <summary>Das kodierte PNG mit den Aufnahmedaten der Quelle. Unveraendert zurueck, wenn es
@@ -3242,12 +3251,12 @@ Namespace Services
             Return result
         End Function
 
-        Private Shared Function BuildPngMetadataChunksFromSource(sourcePath As String) As List(Of Byte())
+        Private Shared Function BuildPngMetadataChunksFromSource(sourcePath As String, place As SidecarPlace) As List(Of Byte())
             Dim result As New List(Of Byte())()
-            Dim exif = ExtractExifTiffBytes(sourcePath)
+            Dim exif = ExtractExifTiffBytes(sourcePath, place)
             If exif IsNot Nothing AndAlso exif.Length > 0 Then result.Add(CreatePngChunk("eXIf", exif))
 
-            Dim xmp = ExtractXmpBytes(sourcePath)
+            Dim xmp = ExtractXmpBytes(sourcePath, place)
             If xmp IsNot Nothing AndAlso xmp.Length > 0 Then
                 Dim keyword = Text.Encoding.ASCII.GetBytes("XML:com.adobe.xmp")
                 Dim payload As New List(Of Byte)()
@@ -3295,14 +3304,14 @@ Namespace Services
             End Select
         End Function
 
-        Private Shared Function ReadWebpSourceChunks(sourcePath As String) As List(Of WebpChunk)
+        Private Shared Function ReadWebpSourceChunks(sourcePath As String, place As SidecarPlace) As List(Of WebpChunk)
             ' "ICCP" fehlt hier bewusst: das Farbprofil der Quelle gehoert nach dem Farbmanagement
             ' nicht mehr zu den geschriebenen Bildpunkten, siehe IsJpegIccSegment.
             Dim sourceChunks = If(IO.Path.GetExtension(sourcePath).ToLowerInvariant() = ".webp",
                                   ReadWebpChunks(File.ReadAllBytes(sourcePath)).
                                       Where(Function(c) c.Type = "EXIF" OrElse c.Type = "XMP ").
                                       ToList(),
-                                  BuildWebpMetadataChunksFromSource(sourcePath))
+                                  BuildWebpMetadataChunksFromSource(sourcePath, place))
 
             ' Farbraum-Angabe auf sRGB stellen (siehe PatchExifColorSpaceToSrgb). Ein WebP-Block
             ' traegt keine Pruefsumme, er laesst sich also an Ort und Stelle aendern; die Laenge
@@ -3462,12 +3471,12 @@ Namespace Services
             Return bytes.ToArray()
         End Function
 
-        Private Shared Function BuildWebpMetadataChunksFromSource(sourcePath As String) As List(Of WebpChunk)
+        Private Shared Function BuildWebpMetadataChunksFromSource(sourcePath As String, place As SidecarPlace) As List(Of WebpChunk)
             Dim result As New List(Of WebpChunk)()
-            Dim exif = ExtractExifTiffBytes(sourcePath)
+            Dim exif = ExtractExifTiffBytes(sourcePath, place)
             If exif IsNot Nothing AndAlso exif.Length > 0 Then result.Add(New WebpChunk With {.Type = "EXIF", .Data = exif})
 
-            Dim xmp = ExtractXmpBytes(sourcePath)
+            Dim xmp = ExtractXmpBytes(sourcePath, place)
             If xmp IsNot Nothing AndAlso xmp.Length > 0 Then result.Add(New WebpChunk With {.Type = "XMP ", .Data = xmp})
 
             Return result
@@ -3478,8 +3487,17 @@ Namespace Services
         ''' Die Farbraum-Angabe ist hier schon auf sRGB gestellt: das geschieht bei den LESERN der
         ''' Quelle (ReadJpegMetadataSegments und ReadPngMetadataChunks), damit jeder Weg sie
         ''' mitbekommt und nicht nur dieser. Allein WebP wird unten selbst nachgezogen - dort liest
-        ''' diese Funktion die Bloecke direkt.</summary>
-        Private Shared Function ExtractExifTiffBytes(path As String) As Byte()
+        ''' diese Funktion die Bloecke direkt.
+        '''
+        ''' <paramref name="place"/> gilt vor der Koordinate der Datei (ExifService.ReadSidecarPlace).</summary>
+        Private Shared Function ExtractExifTiffBytes(path As String, place As SidecarPlace) As Byte()
+            Dim tiff = ExtractExifTiffBytesCore(path, place)
+            ' Ein neu gebauter Block (alles ausser diesen Formaten) traegt den Ort schon.
+            Dim copied = IsRewritableInPlace(path) OrElse JxlDecodeService.IsSupportedJxl(path)
+            Return If(copied, ExifWithSidecarPlace(tiff, place), tiff)
+        End Function
+
+        Private Shared Function ExtractExifTiffBytesCore(path As String, place As SidecarPlace) As Byte()
             Dim ext = IO.Path.GetExtension(path).ToLowerInvariant()
             Try
                 Select Case ext
@@ -3539,7 +3557,7 @@ Namespace Services
                         ' gelesenen Werten NEU gebaut. Bis hierher kam gar nichts heraus: eine RAW
                         ' als JPEG exportiert verlor Kamera, Zeit und Objektiv restlos, obwohl die
                         ' Uebernahme eingeschaltet war.
-                        Return ExifBuilderService.BuildExifTiff(path)
+                        Return ExifBuilderService.BuildExifTiff(path, place)
                 End Select
             Catch ex As Exception
                 ' Dieser Block laesst sich nicht mitnehmen. Ob die Quelle ueberhaupt lesbar ist, hat
@@ -3550,7 +3568,13 @@ Namespace Services
             Return Nothing
         End Function
 
-        Private Shared Function ExtractXmpBytes(path As String) As Byte()
+        ''' <summary>Das XMP-Paket einer Quelldatei, mit dem Ort aus <paramref name="place"/> wie bei
+        ''' <see cref="ExtractExifTiffBytes"/>.</summary>
+        Private Shared Function ExtractXmpBytes(path As String, place As SidecarPlace) As Byte()
+            Return XmpWithSidecarPlace(ExtractXmpBytesCore(path), place)
+        End Function
+
+        Private Shared Function ExtractXmpBytesCore(path As String) As Byte()
             Dim ext = IO.Path.GetExtension(path).ToLowerInvariant()
             Try
                 Select Case ext

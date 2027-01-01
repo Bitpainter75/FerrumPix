@@ -44,18 +44,20 @@ Namespace Services
         ''' Scheitert das Zwischenbild, bleibt das XMP der Quelle ohne die abgewaehlten Angaben, und das
         ''' Protokoll haelt es fest: der Export selbst scheitert daran nicht.</summary>
         Private Shared Function BuildPsdMetadata(sourcePath As String, preserveMetadata As Boolean,
-                                                 metadataParts As SavedMetadataParts?, copyrightText As String) As PsdMetadata
+                                                 metadataParts As SavedMetadataParts?, copyrightText As String,
+                                                 placeSource As String) As PsdMetadata
             Dim result As New PsdMetadata()
             Dim parts = EffectiveMetadataParts(metadataParts, preserveMetadata)
             If Not preserveMetadata AndAlso parts = SavedMetadataParts.None AndAlso String.IsNullOrWhiteSpace(copyrightText) Then Return result
 
             Dim removeUnselected = metadataParts.HasValue AndAlso preserveMetadata
-            Dim sourceXmp = If(preserveMetadata, ReadSourceXmpForPsd(sourcePath), Nothing)
+            Dim place = If(preserveMetadata, ExifService.ReadSidecarPlace(If(placeSource, sourcePath)), New SidecarPlace())
+            Dim sourceXmp = If(preserveMetadata, ReadSourceXmpForPsd(sourcePath, place), Nothing)
             Dim folder = Path.Combine(Path.GetTempPath(), "FerrumPix", "psd-metadata", Guid.NewGuid().ToString("N"))
             Dim carrier = ""
             Try
                 IO.Directory.CreateDirectory(folder)
-                carrier = WritePsdMetadataCarrier(folder, sourcePath, sourceXmp, preserveMetadata)
+                carrier = WritePsdMetadataCarrier(folder, sourcePath, sourceXmp, preserveMetadata, place)
                 ' Dieselbe Reihenfolge wie nach dem Schreiben in SaveImage.
                 ApplyCopyright(carrier, copyrightText)
                 If (parts And SavedMetadataParts.Keywords) <> 0 Then
@@ -63,8 +65,9 @@ Namespace Services
                     ApplyCatalogKeywords(sourcePath, carrier, noteTarget:=False)
                 End If
                 CarryShownMetadataIntoSavedFile(sourcePath, carrier, copyrightText, parts, removeUnselected)
+                SetDocumentPlace(placeSource, carrier, metadataParts, preserveMetadata)
                 CopyExifFactsIntoXmp(carrier)
-                result.Xmp = ExtractXmpBytes(carrier)
+                result.Xmp = ExtractXmpBytes(carrier, New SidecarPlace())
                 result.Iptc = ReadJpegIptc(carrier)
             Catch ex As Exception
                 DiagnosticLogService.LogException("PsdExport.Metadata", ex)
@@ -91,20 +94,20 @@ Namespace Services
         ''' Dort bleibt der IPTC-Block der Quelle weg, und Copyright und Ort, die nur neben der Quelle
         ''' stehen, ebenso, wie bei jedem gespeicherten PNG.</summary>
         Private Shared Function WritePsdMetadataCarrier(folder As String, sourcePath As String, sourceXmp As Byte(),
-                                                        preserveMetadata As Boolean) As String
+                                                        preserveMetadata As Boolean, place As SidecarPlace) As String
             Dim useJpeg = sourceXmp Is Nothing OrElse sourceXmp.Length <= MaxCarrierJpegXmp
             Dim carrier = Path.Combine(folder, If(useJpeg, "carrier.jpg", "carrier.png"))
             Dim metadata As SourceMetadata = Nothing
             If preserveMetadata AndAlso File.Exists(sourcePath) Then
                 If useJpeg Then
-                    metadata = New SourceMetadata With {.JpegSegments = ReadJpegSourceSegments(sourcePath)}
+                    metadata = New SourceMetadata With {.JpegSegments = ReadJpegSourceSegments(sourcePath, place)}
                     If sourceXmp IsNot Nothing AndAlso PsdPreviewService.IsSupportedPsd(sourcePath) Then
                         metadata.JpegSegments.Add(CreateJpegAppSegment(&HE1, CombineBytes(
                             Text.Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/" & ChrW(0)), sourceXmp)))
                     End If
                 Else
                     metadata = New SourceMetadata With {.PngChunks = New List(Of Byte())()}
-                    Dim exif = ExtractExifTiffBytes(sourcePath)
+                    Dim exif = ExtractExifTiffBytes(sourcePath, place)
                     If exif IsNot Nothing AndAlso exif.Length > 0 Then metadata.PngChunks.Add(CreatePngChunk("eXIf", exif))
                     ' Schluessel, Null, Kompression aus, Methode 0, leere Sprache, leere Uebersetzung.
                     metadata.PngChunks.Add(CreatePngChunk("iTXt", CombineBytes(
@@ -179,12 +182,13 @@ Namespace Services
 
         ''' <summary>Das XMP-Paket der Quelle fuer den PSD-Export, oder Nothing. Bei einer PSD aus
         ''' Ressource 1060, sonst ueber denselben Weg wie die anderen Speicherformate. Die
-        ''' Farbangaben darin werden entfernt: das Ziel ist sRGB und traegt sein eigenes Profil.</summary>
-        Private Shared Function ReadSourceXmpForPsd(sourcePath As String) As Byte()
+        ''' Farbangaben darin werden entfernt: das Ziel ist sRGB und traegt sein eigenes Profil. Der Ort
+        ''' aus <paramref name="place"/> gilt vor dem im Paket.</summary>
+        Private Shared Function ReadSourceXmpForPsd(sourcePath As String, place As SidecarPlace) As Byte()
             If String.IsNullOrWhiteSpace(sourcePath) OrElse Not File.Exists(sourcePath) Then Return Nothing
             Dim xmp = If(PsdPreviewService.IsSupportedPsd(sourcePath),
-                         PsdPreviewService.ReadResourceFromFile(sourcePath, 1060),
-                         ExtractXmpBytes(sourcePath))
+                         XmpWithSidecarPlace(PsdPreviewService.ReadResourceFromFile(sourcePath, 1060), place),
+                         ExtractXmpBytes(sourcePath, place))
             If xmp Is Nothing OrElse xmp.Length = 0 Then Return Nothing
             Return If(StripXmpColorFields(xmp), xmp)
         End Function

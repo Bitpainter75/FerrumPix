@@ -397,7 +397,9 @@ Namespace Services
         End Function
 
         ''' <summary>Nimmt den Aufnahmeort wieder weg - aus der Datei und aus der Beistelldatei.
-        ''' Der Katalog gehoert dem Aufrufer (LibraryService.ClearGpsCoordinates).
+        ''' Der Katalog gehoert dem Aufrufer (LibraryService.ClearGpsCoordinates). In eine RAW, HEIC,
+        ''' TIFF oder PSD geht nichts hinein; traegt sie selbst einen Ort, sagt ein Vermerk in der
+        ''' Beistelldatei, dass er nicht mehr gilt (ExifService.RemoveXmpGpsSidecar).
         '''
         ''' ZWEI SCHRITTE, und der zweite ist der wichtige: der Verweis auf das GPS-IFD faellt weg,
         ''' damit kein Leser die Koordinate mehr findet. Danach werden die Bytes des GPS-Blocks

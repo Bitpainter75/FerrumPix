@@ -535,7 +535,11 @@ Namespace Services
         '''
         ''' Titel und Co. stehen bei RAW und PSD auch in der .fpxmp und werden dort zuerst gelesen
         ''' (ImageDescriptionService.FromExifData); sie gehen deshalb dort mit weg. Sterne, Etikett und
-        ''' Stichwoerter der .fpxmp sind Katalog und gehen ueber RemoveFromCatalog.</summary>
+        ''' Stichwoerter der .fpxmp sind Katalog und gehen ueber RemoveFromCatalog.
+        '''
+        ''' Steht der Ort im Bild selbst und schreibt FerrumPix in das Format nicht, kommt der Vermerk des
+        ''' geloeschten Orts dazu (ExifService.NotePlaceRemoved). Fuer den ausdruecklich genannten Ort
+        ''' entsteht dafuer auch eine Beistelldatei.</summary>
         Public Shared Function RemoveFromSidecar(imagePath As String, what As MetadataRemovalFields) As Boolean
             If what = MetadataRemovalFields.None Then Return True
             If (what And (MetadataRemovalFields.Description Or MetadataRemovalFields.Everything)) <> 0 AndAlso
@@ -544,9 +548,16 @@ Namespace Services
                 If Not RawSidecarService.TryWriteDescription(imagePath, clear) Then Return False
                 ExifService.Invalidate(imagePath)
             End If
-            If String.IsNullOrEmpty(XmpSidecarService.FindSidecar(imagePath)) Then Return True
-            If String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=False,
-                edit:=Function(descriptions, target) RemoveFromXmp(descriptions, what))) Then Return False
+            Dim notePlace = (what And (MetadataRemovalFields.Place Or MetadataRemovalFields.Everything)) <> 0 AndAlso
+                            Not ImageDescriptionService.CanWriteIntoFile(imagePath) AndAlso ExifService.HasPlaceWithoutSidecar(imagePath)
+            Dim createForPlace = notePlace AndAlso (what And MetadataRemovalFields.Place) <> 0
+            If Not createForPlace AndAlso String.IsNullOrEmpty(XmpSidecarService.FindSidecar(imagePath)) Then Return True
+            If String.IsNullOrEmpty(ExifService.EditXmpSidecar(imagePath, createIfMissing:=createForPlace,
+                edit:=Function(descriptions, target)
+                          Dim changed = RemoveFromXmp(descriptions, what)
+                          If notePlace Then changed = ExifService.NotePlaceRemoved(descriptions, target) OrElse changed
+                          Return changed
+                      End Function)) Then Return False
             Dim marks = MarksOf(what)
             LibraryService.Instance.NoteSidecarWritten(imagePath, marks, marks)
             Return True

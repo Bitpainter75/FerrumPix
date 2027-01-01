@@ -27100,6 +27100,8 @@ Namespace ViewModels
                 Dim bitDepth = If(saveAs AndAlso saveAsResult IsNot Nothing, saveAsResult.BitDepth, 8)
                 ' Womit die Datei wirklich entstand: aus verlangten 16 Bit koennen 8 werden.
                 Dim saveOutcome As New ImageProcessor.SaveOutcome()
+                ' Ein korrigierter oder geloeschter Aufnahmeort steht neben dem .fpx, nicht neben dem Grundbild.
+                Dim placeSource = If(String.IsNullOrEmpty(_currentFpxPath), Nothing, _currentFpxPath)
                 Dim ok As Boolean
                 If isFpxSave Then
                     ' Nicht-destruktiv als .fpx-Bündel sichern: das gerenderte Komposit (für die Anzeige) plus
@@ -27217,7 +27219,8 @@ Namespace ViewModels
                                                     Return ImageProcessor.ExportLayeredPsdDeep(psdTarget, psdSourcePath, adj, deepWorking,
                                                                                                preserveMetadata, outcome:=saveOutcome,
                                                                                                metadataParts:=metadataParts,
-                                                                                               copyrightText:=copyrightText)
+                                                                                               copyrightText:=copyrightText,
+                                                                                               placeSource:=placeSource)
                                                 End If
                                                 ' Beide Bilder aus EINEM Decode (RenderLayeredExportPair).
                                                 Dim background As SKBitmap = Nothing
@@ -27228,7 +27231,8 @@ Namespace ViewModels
                                                                                            psdSourcePath, preserveMetadata,
                                                                                            metadataParts:=metadataParts,
                                                                                            copyrightText:=copyrightText,
-                                                                                           outcome:=saveOutcome)
+                                                                                           outcome:=saveOutcome,
+                                                                                           placeSource:=placeSource)
                                                 Finally
                                                     composite?.Dispose()
                                                     background?.Dispose()
@@ -27251,7 +27255,8 @@ Namespace ViewModels
                                                                                 copyrightText:=copyrightText,
                                                                                 metadataParts:=metadataParts,
                                                                                 bitDepth:=bitDepth,
-                                                                                outcome:=saveOutcome)
+                                                                                outcome:=saveOutcome,
+                                                                                placeSource:=placeSource)
                                             End Using
                                         End Function)
                 End If
