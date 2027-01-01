@@ -23,6 +23,8 @@ Imports ReactiveUI
 '  - Jede andere Liste (Suche, Sammlung, Karte, Auswahl): nur Loeschen und Umbenennen werden
 '    nachgezogen, eine neue Datei kommt nicht hinein, denn es gibt keine Regel, wo sie hingehoerte.
 '    Server-Sitzungen bleiben ganz aussen vor.
+' Ein Verwerfen wirkt auf eine Liste der zweiten Art sofort, wenn die Galerie Verworfene ausblendet
+' (FollowRejectedMark).
 ' Loeschen und Umbenennen zieht der Betrachter in jedem Fall sofort selbst nach; der neu gelesene
 ' oder herueberreichte Stand findet das gezeigte Bild dann schon unter seinem neuen Namen.
 '
@@ -124,8 +126,14 @@ Namespace ViewModels
         ''' <summary>Ist diese Liste genau die der Galerie, und folgt die Galerie dabei einem Ordner?</summary>
         Private Function MatchesGalleryList(paths As List(Of String)) As Boolean
             Dim galleryPaths = _mainVm?.Gallery?.ViewerListFollowingDisk()
-            Return galleryPaths IsNot Nothing AndAlso paths IsNot Nothing AndAlso
-                   galleryPaths.SequenceEqual(paths, PathIdentity.Comparer)
+            If galleryPaths Is Nothing OrElse paths Is Nothing Then Return False
+            If galleryPaths.SequenceEqual(paths, PathIdentity.Comparer) Then Return True
+            ' Im Betrachter Verworfenes steht hier schon nicht mehr in der Liste, in der Galerie aber
+            ' bis zu ihrem naechsten Filterlauf (Rueckweg aus dem Editor).
+            Dim hidden = _mainVm.Gallery.RejectedEntriesToHide()
+            Return hidden.Count > 0 AndAlso
+                   galleryPaths.Where(Function(p) Not hidden.Contains(p)).
+                       SequenceEqual(paths.Where(Function(p) Not hidden.Contains(p)), PathIdentity.Comparer)
         End Function
 
         ' --- Der Beobachter ---------------------------------------------------------------------
@@ -310,6 +318,85 @@ Namespace ViewModels
                                                     Distinct(PathIdentity.Comparer).ToList())
         End Sub
 
+        ' --- Verworfene ausblenden --------------------------------------------------------------
+        '
+        ' Blendet die Galerie Verworfene aus, faellt ein im Betrachter verworfenes Bild sofort aus
+        ' seiner Liste, ohne auf einen Abgleich der Galerie zu warten (ohne XMP-Abgleich kommt gar
+        ' keiner). Das gezeigte Bild bleibt stehen; die Liste hat an seiner Stelle eine Luecke, und
+        ' der naechste Schritt geht auf deren Nachbarn. Nur fuer Listen, die der Galerie folgen, und
+        ' nur fuer diesen einen Filter.
+
+        ''' <summary>Verworfene Eintraege, die noch gezeigt werden, je mit der Liste von davor: daraus
+        ''' ergibt sich ihre Stelle, auch wenn sich die Liste inzwischen geaendert hat.</summary>
+        Private ReadOnly _rejectedPlaces As New Dictionary(Of String, List(Of String))(PathIdentity.Comparer)
+
+        ''' <summary>Der Eintrag, von dem aus geblaettert wird: das gezeigte Bild, im Vergleich das
+        ''' der Flaeche, die blaettert.</summary>
+        Private Function BrowseEntry() As String
+            If Not _isCompareMode Then Return If(CurrentItemPath, "")
+            Dim browse = BrowsePaneIndex()
+            Return If(browse < 0, "", If(_comparePanes(browse).Path, ""))
+        End Function
+
+        ''' <summary>Die Stelle, an der das gezeigte, gerade verworfene Bild in der Liste fehlt (0 bis
+        ''' Anzahl); -1, wenn es darin steht oder aus einem anderen Grund fehlt.</summary>
+        Private Function RejectedGapIndex() As Integer
+            If _rejectedPlaces.Count = 0 OrElse _isImmichSession OrElse IsFolderCompare Then Return -1
+            Dim entry = BrowseEntry()
+            If Not _rejectedPlaces.ContainsKey(entry) OrElse _folderPaths.Contains(entry, PathIdentity.Comparer) Then Return -1
+            Return RejectedPlaceOf(entry)
+        End Function
+
+        ''' <summary>Wohin ein verworfener Eintrag in der jetzigen Liste gehoert: hinter den naechsten
+        ''' Vorgaenger von damals, den es noch gibt.</summary>
+        Private Function RejectedPlaceOf(entry As String) As Integer
+            Dim before = _rejectedPlaces(entry)
+            For k = before.FindIndex(Function(p) String.Equals(p, entry, PathIdentity.Comparison)) - 1 To 0 Step -1
+                Dim candidate = before(k)
+                Dim index = _folderPaths.FindIndex(Function(p) String.Equals(p, candidate, PathIdentity.Comparison))
+                If index >= 0 Then Return index + 1
+            Next
+            Return 0
+        End Function
+
+        ''' <summary>Die Markierung von Bildern hat sich geaendert: Verworfenes faellt aus der Liste, und
+        ''' ein noch gezeigtes Bild kommt an seine Stelle zurueck, wenn die Markierung wieder weg ist.</summary>
+        Friend Sub FollowRejectedMark(changedEntries As IEnumerable(Of String), pickState As Integer)
+            If Not _listFollowsGallery OrElse _isImmichSession OrElse IsFolderCompare OrElse
+               _mainVm?.Gallery Is Nothing OrElse Not _mainVm.Gallery.IsFilterRejectedHide Then Return
+            Dim changed As New HashSet(Of String)(changedEntries, PathIdentity.Comparer)
+            Dim shown = If(_isCompareMode, _comparePanes.Select(Function(p) If(p.Path, "")), {If(CurrentItemPath, "")}).
+                            Where(Function(p) p.Length > 0).ToHashSet(PathIdentity.Comparer)
+            Dim baseEntry = If(_currentIndex >= 0 AndAlso _currentIndex < _folderPaths.Count, _folderPaths(_currentIndex), "")
+            If pickState < 0 Then
+                If Not _folderPaths.Any(Function(p) changed.Contains(p)) Then Return
+                For Each gone In _rejectedPlaces.Keys.Where(Function(p) Not shown.Contains(p)).ToList()
+                    _rejectedPlaces.Remove(gone)
+                Next
+                For Each entry In _folderPaths.Where(Function(p) changed.Contains(p) AndAlso shown.Contains(p))
+                    _rejectedPlaces(entry) = _folderPaths
+                Next
+                _folderPaths = _folderPaths.Where(Function(p) Not changed.Contains(p)).ToList()
+            Else
+                Dim returning = _rejectedPlaces.Keys.Where(Function(p) changed.Contains(p) AndAlso shown.Contains(p) AndAlso
+                                                                       Not _folderPaths.Contains(p, PathIdentity.Comparer)).ToList()
+                If returning.Count = 0 Then Return
+                _folderPaths = _folderPaths.ToList()
+                For Each entry In returning
+                    _folderPaths.Insert(RejectedPlaceOf(entry), entry)
+                    _rejectedPlaces.Remove(entry)
+                Next
+            End If
+            Dim browsed = BrowseEntry()
+            Dim index = _folderPaths.FindIndex(Function(p) String.Equals(p, browsed, PathIdentity.Comparison))
+            If index < 0 Then index = RejectedGapIndex()
+            If index < 0 Then index = _folderPaths.FindIndex(Function(p) String.Equals(p, baseEntry, PathIdentity.Comparison))
+            If index < 0 Then index = _currentIndex
+            _currentIndex = Math.Max(0, Math.Min(index, _folderPaths.Count - 1))
+            LoadFilmstrip(reuseItems:=True)
+            RaiseListPosition()
+        End Sub
+
         ''' <summary>Nimmt alle Eintraege einer geloeschten Datei aus der Liste, samt ihren Varianten.
         ''' Fuer das gezeigte Bild erst nach einer Weile: manche Programme ersetzen eine Datei, indem
         ''' sie sie loeschen und neu anlegen, und das Bild soll dabei nicht wegspringen.</summary>
@@ -413,7 +500,9 @@ Namespace ViewModels
                 Return
             End If
 
-            _currentIndex = index
+            ' Ein verworfenes, noch gezeigtes Bild behaelt seine Luecke.
+            Dim gapIndex = RejectedGapIndex()
+            _currentIndex = If(gapIndex >= 0, Math.Min(gapIndex, _folderPaths.Count - 1), index)
             LoadFilmstrip(reuseItems:=True)
             If stillListed OrElse EntryExists(currentEntry) Then
                 ' Das gezeigte Bild bleibt; steht es nicht mehr in der Liste (ein Filter der Galerie),

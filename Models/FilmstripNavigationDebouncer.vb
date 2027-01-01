@@ -18,6 +18,7 @@ Namespace Models
         Private ReadOnly _getCurrentIndex As Func(Of Integer)
         Private ReadOnly _getCount As Func(Of Integer)
         Private ReadOnly _commit As Func(Of Integer, Task)
+        Private ReadOnly _getGapIndex As Func(Of Integer)
         Private _pendingIndex As Integer = -1
         Private ReadOnly _timer As DispatcherTimer
         Private ReadOnly _debounceMs As Integer
@@ -57,12 +58,16 @@ Namespace Models
         ' UI-Thread minutenlang fest; ab etwa 1e16 aendert das Abziehen den Wert gar nicht mehr, und
         ' sie endet nie. Ein Aufrufer ohne Fenster davor (Pruefstand) soll das nicht ausloesen koennen.
 
+        ''' <param name="getGapIndex">Steht das gezeigte Bild nicht mehr in der Liste, die Stelle, an der
+        ''' es fehlt (0 bis Anzahl); sonst -1. Der erste Schritt geht dann auf den Nachbarn dieser Luecke.</param>
         Public Sub New(wrapAround As Boolean, getCurrentIndex As Func(Of Integer), getCount As Func(Of Integer),
-                       commit As Func(Of Integer, Task), Optional debounceMs As Integer = 90)
+                       commit As Func(Of Integer, Task), Optional debounceMs As Integer = 90,
+                       Optional getGapIndex As Func(Of Integer) = Nothing)
             _wrapAround = wrapAround
             _getCurrentIndex = getCurrentIndex
             _getCount = getCount
             _commit = commit
+            _getGapIndex = getGapIndex
             _debounceMs = debounceMs
             _timer = New DispatcherTimer With {.Interval = TimeSpan.FromMilliseconds(debounceMs)}
             AddHandler _timer.Tick, Sub()
@@ -120,6 +125,12 @@ Namespace Models
             Dim count = _getCount()
             If count = 0 Then Return
             Dim baseIndex = If(_pendingIndex >= 0, _pendingIndex, _getCurrentIndex())
+            Dim gapIndex = If(_pendingIndex >= 0 OrElse _getGapIndex Is Nothing, -1, _getGapIndex())
+            If gapIndex >= 0 Then
+                ' Vorwaerts steht der Nachbar schon an der Stelle der Luecke, zurueck eine davor.
+                baseIndex = gapIndex
+                If delta > 0 Then delta -= 1
+            End If
             Dim idx As Integer
             If _wrapAround Then
                 If count = 1 Then

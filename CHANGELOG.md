@@ -93,6 +93,10 @@
 - **Keep and reject in the viewer always mark RAW and JPEG together.** With stacking turned on, the context menu and the
   info panel only marked the file you were looking at, unlike the rating bar in fullscreen.
 
+- **Rejected pictures leave the viewer right away.** With rejected pictures hidden in the gallery, a picture you rejected in
+  the viewer came back when you paged on. Now it stays only until you move on, and it returns to its place if you take the
+  mark off before that.
+
 - **A location you correct or delete stays that way.** On RAW files, DNG, HEIC, AVIF, JPEG XL, TIFF, PSD and .fpx with a
   location of their own, the old one came back. Exports now carry the corrected location, and a deleted one no longer ends up in
   them. If a deleted location came back earlier, delete it once more. The original file is not changed and still contains

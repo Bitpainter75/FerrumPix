@@ -1992,7 +1992,8 @@ Namespace ViewModels
             _navDebouncer = New FilmstripNavigationDebouncer(wrapAround:=True,
                                                                getCurrentIndex:=Function() _currentIndex,
                                                                getCount:=Function() _folderPaths.Count,
-                                                               commit:=AddressOf CommitNavigateAsync)
+                                                               commit:=AddressOf CommitNavigateAsync,
+                                                               getGapIndex:=AddressOf RejectedGapIndex)
 
             ' In einer gemischten Diashow folgen Weiter und Zurueck deren Reihenfolge; sonst der Reihe
             ' nach (NavigateNextInSlideshowOrder).
@@ -3902,7 +3903,12 @@ Namespace ViewModels
                 Return
             End If
             Dim idx = _folderPaths.FindIndex(Function(pf) String.Equals(pf, focusPath, PathIdentity.Comparison))
-            If idx >= 0 Then WithZoomOfCompare(Sub() LoadPathAt(idx))
+            If idx >= 0 Then
+                WithZoomOfCompare(Sub() LoadPathAt(idx))
+            ElseIf _rejectedPlaces.ContainsKey(focusPath) AndAlso EntryExists(focusPath) Then
+                ' Gerade verworfen und deshalb nicht mehr in der Liste: es bleibt trotzdem stehen.
+                WithZoomOfCompare(Sub() OpenImage(focusPath, _folderPaths, _thumbCacheScopeId, _thumbCacheScopeName))
+            End If
         End Sub
 
         ''' <summary>Zaehler gegen ueberholte Ladevorgaenge: jede Aenderung an dem, was in den
@@ -4016,6 +4022,10 @@ Namespace ViewModels
                         _folderPaths.Insert(last + 1, openEntry)
                         _currentIndex = last + 1
                     End If
+                End If
+                ' Ein verworfenes Bild, das noch gezeigt wird (Rueckweg aus dem Editor).
+                If _currentIndex < 0 AndAlso RejectedGapIndex() >= 0 Then
+                    _currentIndex = Math.Max(0, Math.Min(RejectedGapIndex(), _folderPaths.Count - 1))
                 End If
                 LoadFilmstrip()
             ElseIf deferFolderContext Then
@@ -4329,7 +4339,8 @@ Namespace ViewModels
         ''' Nothing fuer ein Video, eine fehlende Datei oder wenn es nur ein Bild gibt.</summary>
         Private Function PeekNextSlideshowPath() As String
             If _folderPaths.Count < 2 OrElse _currentIndex < 0 OrElse _currentIndex >= _folderPaths.Count Then Return Nothing
-            Dim currentPath = _folderPaths(_currentIndex)
+            Dim gapIndex = RejectedGapIndex()
+            Dim currentPath = If(gapIndex >= 0, CurrentItemPath, _folderPaths(_currentIndex))
             Dim nextPath As String = Nothing
             If IsSlideshowShuffle Then
                 If _slideshowShuffleQueue.Count = 0 Then RefillSlideshowShuffleQueue(currentPath)
@@ -4337,7 +4348,7 @@ Namespace ViewModels
                     Function(p) Not String.Equals(p, currentPath, PathIdentity.Comparison) AndAlso
                                 _folderPaths.Exists(Function(f) String.Equals(f, p, PathIdentity.Comparison)))
             Else
-                nextPath = _folderPaths((_currentIndex + 1) Mod _folderPaths.Count)
+                nextPath = _folderPaths(If(gapIndex >= 0, gapIndex, _currentIndex + 1) Mod _folderPaths.Count)
             End If
             If String.IsNullOrEmpty(nextPath) OrElse VideoPreviewService.IsSupportedVideo(nextPath) OrElse Not EntryExists(nextPath) Then Return Nothing
             ' Eine zusaetzliche Variante wird nicht vorgeladen: das Vorgeladene haengt am Pfad der Datei.
@@ -5490,7 +5501,7 @@ Namespace ViewModels
         ''' Der Filmstrip hat eigene, schlanke Items und muss deshalb das aktuelle davon sofort
         ''' nachziehen, statt erst beim nächsten Öffnen des Bildes.</summary>
         Private Sub SyncCurrentFilmstripItemBadges()
-            If _currentIndex < 0 OrElse _currentIndex >= FilmstripItems.Count Then Return
+            If _currentIndex < 0 OrElse _currentIndex >= FilmstripItems.Count OrElse RejectedGapIndex() >= 0 Then Return
             Dim item = FilmstripItems(_currentIndex)
             If item Is Nothing Then Return
             item.Rating = InfoPanel.Rating
@@ -6306,7 +6317,7 @@ Namespace ViewModels
                 While idx >= 0 AndAlso idx < count AndAlso IsBlockedInCompare(_folderPaths(idx))
                     idx += direction
                 End While
-                If idx < 0 OrElse idx >= count OrElse idx = _currentIndex Then Return
+                If idx < 0 OrElse idx >= count OrElse (idx = _currentIndex AndAlso RejectedGapIndex() < 0) Then Return
                 Await CommitNavigateAsync(idx)
             Catch ex As Exception
                 DiagnosticLogService.LogException("ViewerViewModel.NavigateToEdge", ex)
@@ -7169,8 +7180,10 @@ Namespace ViewModels
 
         Private Sub MarkCurrentFilmstripItem()
             If FilmstripItems Is Nothing Then Return
+            ' Ein verworfenes, noch gezeigtes Bild hat keine Kachel mehr; sein Nachbar ist nicht gemeint.
+            Dim markedIndex = If(RejectedGapIndex() >= 0, -1, _currentIndex)
             For i = 0 To FilmstripItems.Count - 1
-                FilmstripItems(i).IsSelected = (i = _currentIndex)
+                FilmstripItems(i).IsSelected = (i = markedIndex)
             Next
         End Sub
 
@@ -7311,7 +7324,8 @@ Namespace ViewModels
         Private _slideshowShuffleStepRunning As Boolean
 
         Private Async Function AdvanceShuffledAsync() As Task
-            Dim currentPath = If(_currentIndex >= 0 AndAlso _currentIndex < _folderPaths.Count, _folderPaths(_currentIndex), Nothing)
+            Dim currentPath = If(RejectedGapIndex() >= 0, CurrentItemPath,
+                                 If(_currentIndex >= 0 AndAlso _currentIndex < _folderPaths.Count, _folderPaths(_currentIndex), Nothing))
             For pass = 1 To 2
                 If _slideshowShuffleQueue.Count = 0 Then RefillSlideshowShuffleQueue(currentPath)
                 While _slideshowShuffleQueue.Count > 0

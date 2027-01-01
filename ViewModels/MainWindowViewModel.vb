@@ -869,6 +869,7 @@ Namespace ViewModels
                 refresh(Viewer?.FilmstripItems)
                 refresh(Editor?.FilmstripItems)
                 Viewer?.RefreshCatalogState(change.Paths, tagsChanged:=change.Tags IsNot Nothing)
+                If change.PickState.HasValue Then Viewer?.FollowRejectedMark(change.Paths, change.PickState.Value)
                 Editor?.RefreshCatalogState(change.Paths, tagsChanged:=change.Tags IsNot Nothing)
             Catch ex As Exception
                 DiagnosticLogService.LogException("MainWindowViewModel.ApplyCatalogAttributesToItems", ex)

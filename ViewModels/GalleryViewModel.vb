@@ -11717,6 +11717,15 @@ Namespace ViewModels
                          Select(Function(i) i.ItemPath).ToList()
         End Function
 
+        ''' <summary>Die Eintraege, die verworfen sind und deshalb nicht zu sehen sein sollen; leer, wenn
+        ''' der Filter Verworfene nicht ausblendet. Was im Betrachter verworfen wurde, steht bis zum
+        ''' naechsten Filterlauf noch in <see cref="Items"/>.</summary>
+        Friend Function RejectedEntriesToHide() As HashSet(Of String)
+            If Not IsFilterRejectedHide Then Return New HashSet(Of String)(PathIdentity.Comparer)
+            Return _allItems.Where(Function(i) i IsNot Nothing AndAlso Not i.IsFolder AndAlso i.IsRejected).
+                             Select(Function(i) i.ItemPath).ToHashSet(PathIdentity.Comparer)
+        End Function
+
         ''' <summary>Hinterlegt, welche Pfade nach dem naechsten uebernommenen Abgleich markiert sein
         ''' sollen. Siehe <see cref="_pendingSelectionPaths"/>.</summary>
         Private Sub RequestSelectionAfterSync(paths As IEnumerable(Of String))
