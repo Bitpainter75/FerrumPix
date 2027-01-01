@@ -77,16 +77,32 @@ Namespace Services
         ''' Dateisystemen liegen. Nur dann wird ein Ordner kopiert; eine unter Windows offene Datei
         ''' darin oder fehlende Rechte bleiben ein Fehler.
         '''
-        ''' Der Fehlercode (EXDEV unter Unix, ERROR_NOT_SAME_DEVICE unter Windows) allein genuegt nicht:
-        ''' beim ersten Aufruf im Prozess meldet .NET 10 unter Linux dafuer manchmal einen falschen
-        ''' (203). Deshalb zaehlen auch verschiedene Geraete der beiden Ordner.</summary>
+        ''' Unter Unix genuegt der Fehlercode (EXDEV) allein nicht: beim ersten Aufruf im Prozess meldet
+        ''' .NET 10 unter Linux dafuer manchmal einen falschen (203). Deshalb zaehlen auch verschiedene
+        ''' Geraete der beiden Ordner. Windows: <see cref="IsWindowsVolumeError"/>.</summary>
         Friend Shared Function IsCrossDeviceError(ex As IOException, source As String, target As String) As Boolean
-            If (ex.HResult And &HFFFF) = If(OperatingSystem.IsWindows(), 17, 18) Then Return True
+            If OperatingSystem.IsWindows() Then
+                Return IsWindowsVolumeError(ex.HResult, Path.GetPathRoot(Path.GetFullPath(source)), Path.GetPathRoot(Path.GetFullPath(target)))
+            End If
+            If (ex.HResult And &HFFFF) = 18 Then Return True
             Dim sourceParent = FileSystemIdentity.TryGet(Path.GetDirectoryName(Path.GetFullPath(source)))
             Dim targetParent = FileSystemIdentity.TryGet(Path.GetDirectoryName(Path.GetFullPath(target)))
             Return sourceParent.HasValue AndAlso targetParent.HasValue AndAlso
                    sourceParent.Value.Wide = targetParent.Value.Wide AndAlso
                    sourceParent.Value.Device <> targetParent.Value.Device
+        End Function
+
+        ''' <summary>Ob ein Fehler von Directory.Move unter Windows eine Laufwerksgrenze meint.
+        '''
+        ''' Bei verschiedenen Wurzeln (C:\ und D:\, oder eine andere Freigabe) fragt .NET das System gar
+        ''' nicht erst und wirft eine IOException ohne Systemfehler, also mit dem allgemeinen COR_E_IO.
+        ''' Dann entscheiden die Wurzeln, verglichen wie dort. Ein in einen Ordner eingehaengtes Laufwerk
+        ''' hat dieselbe Wurzel; da meldet das System selbst ERROR_NOT_SAME_DEVICE (17). Jeder andere
+        ''' Systemfehler (Zugriff verweigert, Datei offen, Ziel vorhanden) bleibt ein Fehler, auch zwischen
+        ''' zwei Laufwerken.</summary>
+        Friend Shared Function IsWindowsVolumeError(hresult As Integer, sourceRoot As String, targetRoot As String) As Boolean
+            If (hresult And &HFFFF0000) = &H80070000 Then Return (hresult And &HFFFF) = 17
+            Return Not String.Equals(sourceRoot, targetRoot, StringComparison.OrdinalIgnoreCase)
         End Function
 
         ''' <summary>Verschiebt oder kopiert eine Begleitdatei wie File.Move und File.Copy ohne
