@@ -3143,7 +3143,10 @@ Namespace Services
         End Function
 
         ''' <summary>Erstellt eine Luminanzbereichsmaske mit zwei weichen Grenzen. 0 ist schwarz,
-        ''' 100 weiß; die Maske berücksichtigt alle Bildbereiche, nicht nur eine zusammenhängende Fläche.</summary>
+        ''' 100 weiß; die Maske berücksichtigt alle Bildbereiche, nicht nur eine zusammenhängende Fläche.
+        ''' Beurteilt wird die gerade Farbe wie beim Zauberstab. Ein ganz durchsichtiger Punkt hat keine
+        ''' Helligkeit und gehört nie zum Bereich, auch nicht ab 0: sonst gaelte die leere Flaeche als
+        ''' Schwarz.</summary>
         Public Shared Function BuildLuminanceRangeMask(image As SKBitmap, fromPct As Double, toPct As Double,
                                                        featherPct As Double, ByRef bounds As SKRectI) As SKBitmap
             bounds = SKRectI.Empty
@@ -3169,13 +3172,19 @@ Namespace Services
             ' merkt sich ihre eigene Huelle; zusammengefasst wird danach der Reihe nach.
             Dim rowMinX(image.Height - 1) As Integer
             Dim rowMaxX(image.Height - 1) As Integer
+            Dim hasAlpha = image.AlphaType <> SKAlphaType.Opaque
+            Dim premul = image.AlphaType = SKAlphaType.Premul
+            Dim redFirst = rIdx = 0
             ForEachRow(image.Width, image.Height,
                 Sub(y As Integer)
                     Dim row = y * stride, outRow = y * outStride
                     Dim zMin = image.Width, zMax = -1
                     For x = 0 To image.Width - 1
                         Dim p = row + x * 4
-                        Dim l = (0.2126 * raw(p + rIdx) + 0.7152 * raw(p + gIdx) + 0.0722 * raw(p + bIdx)) / 255.0
+                        Dim pr = CInt(raw(p + rIdx)), pg = CInt(raw(p + gIdx)), pb = CInt(raw(p + bIdx))
+                        If hasAlpha AndAlso raw(p + 3) < 255 AndAlso
+                           Not StraightColorAt(raw, p, redFirst, premul, pr, pg, pb) Then Continue For
+                        Dim l = (0.2126 * pr + 0.7152 * pg + 0.0722 * pb) / 255.0
                         Dim a As Double
                         If l < low Then
                             a = If(feather = 0, 0, Math.Max(0, 1 - (low - l) / feather))
