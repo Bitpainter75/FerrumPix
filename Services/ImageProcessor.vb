@@ -1904,6 +1904,15 @@ Namespace Services
                 .CameraProfileToneCurve = adj.CameraProfileToneCurve}
         End Function
 
+        ''' <summary>Die Objektiv-Wahl fuer HDR, Fokusstapel und Panorama: dieselben Schalter, Staerken und
+        ''' dasselbe Objektiv, aber immer die neueste Fassung der Objektivkorrektur. Das Ergebnis ist ein
+        ''' neues Bild; eine aeltere Bearbeitung der Bezugsaufnahme haelt nur ihr eigenes Aussehen fest.</summary>
+        Friend Shared Function LensChoiceForMerge(adj As ImageAdjustments) As LensDataService.Wahl
+            Dim choice = LensChoiceFrom(adj)
+            If choice IsNot Nothing Then choice.CameraVignettingVersion = ImageAdjustments.CropModeLensVersion
+            Return choice
+        End Function
+
         Public Shared Function ApplyAdjustments(source As SKBitmap, adj As ImageAdjustments) As Bitmap
             Return ApplyAdjustments(source, adj, 0)
         End Function

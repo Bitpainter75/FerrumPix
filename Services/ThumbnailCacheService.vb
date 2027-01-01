@@ -707,12 +707,14 @@ Namespace Services
 
         ''' <summary>Teil des Namens fuer eine entwickelte Kachel einer CR3, deren Rezept den Randabfall aus
         ''' den Kameradaten nimmt, oder eines Telefons, dessen Rezept den heutigen Objektivabgleich
-        ''' nimmt (ImageAdjustments.CameraVignettingVersion), aus demselben Grund wie
+        ''' nimmt, oder einer Aufnahme im Crop-Modus (ImageAdjustments.CameraVignettingVersion), aus demselben Grund wie
         ''' <see cref="HighlightColorTileSuffix"/>. Jede andere Kachel behaelt ihren Namen.</summary>
         Private Shared Function CameraVignettingTileSuffix(filePath As String, developedSuffix As String) As String
-            If String.IsNullOrEmpty(developedSuffix) OrElse ImageAdjustments.CameraVignettingVersionForNewRecipe(filePath) = 0 Then Return ""
+            If String.IsNullOrEmpty(developedSuffix) Then Return ""
+            ' Erst das Rezept: steht dort 0, muss die Aufnahme nicht gelesen werden.
             Dim adj = RawSidecarService.TryRead(VariantKey.Make(filePath, AmbientVariantId))
             If adj Is Nothing OrElse adj.CameraVignettingVersion <= 0 Then Return ""
+            If ImageAdjustments.CameraVignettingVersionForNewRecipe(filePath) = 0 Then Return ""
             Return "_cv" & adj.CameraVignettingVersion.ToString(Globalization.CultureInfo.InvariantCulture)
         End Function
 

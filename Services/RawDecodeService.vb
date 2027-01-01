@@ -1424,7 +1424,8 @@ Namespace Services
                 Dim vorgabe = AppSettingsService.Load().LensCorrectionEnabled
                 Dim modell = If(wahl IsNot Nothing, wahl.LensModel, "")
                 Return LensDataService.Filtere(
-                    LensDataService.FindCorrectionForFile(path, modell, wahl IsNot Nothing AndAlso wahl.CameraVignettingVersion <= 0),
+                    LensDataService.FindCorrectionForFile(path, modell, wahl IsNot Nothing AndAlso wahl.CameraVignettingVersion <= 0,
+                                                          wahl IsNot Nothing AndAlso wahl.CameraVignettingVersion < ImageAdjustments.CropModeLensVersion),
                     wahl, vorgabe)
             Catch
                 Return Nothing

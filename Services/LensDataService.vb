@@ -1037,15 +1037,23 @@ Namespace Services
         '''
         ''' <para><paramref name="earlierMatching"/>: der Abgleich, wie ihn eine gespeicherte Bearbeitung
         ''' der Fassung 0 kennt (ImageAdjustments.CameraVignettingVersion). Er weicht nur bei den
-        ''' Dateien ab, die <see cref="BuiltInMatchingDiffers"/> nennt.</para></summary>
+        ''' Dateien ab, die <see cref="BuiltInMatchingDiffers"/> nennt.</para>
+        '''
+        ''' <para><paramref name="modelCropOnly"/>: der Formatfaktor allein aus dem Kameramodell, wie ihn
+        ''' eine gespeicherte Bearbeitung unter der Fassung 2 kennt. Er weicht nur bei Aufnahmen im
+        ''' Crop-Modus ab (<see cref="CaptureCropService"/>).</para></summary>
         Public Shared Function FindCorrectionForFile(path As String,
                                                        Optional modelOverride As String = "",
-                                                       Optional earlierMatching As Boolean = False) As Korrektur
+                                                       Optional earlierMatching As Boolean = False,
+                                                       Optional modelCropOnly As Boolean = False) As Korrektur
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
             earlierMatching = earlierMatching AndAlso BuiltInMatchingDiffers(path)
+            Dim captureCrop = CaptureCropService.CropFactor(path)
+            modelCropOnly = modelCropOnly AndAlso captureCrop > 0.0
+            If modelCropOnly Then captureCrop = 0.0
             ' Die Vorgabe gehoert in den Schluessel: sonst liefert der Zwischenspeicher das Ergebnis
             ' der vorigen Wahl zurueck, und die Auswahl saehe wirkungslos aus.
-            Dim key = If(String.IsNullOrWhiteSpace(modelOverride), path, path & "|" & modelOverride) & If(earlierMatching, "|0", "")
+            Dim key = If(String.IsNullOrWhiteSpace(modelOverride), path, path & "|" & modelOverride) & If(earlierMatching, "|0", "") & If(modelCropOnly, "|1", "")
             Dim cached As Korrektur = Nothing
             SyncLock _dateiCacheLock
                 ' KOPIE herausgeben: der Aufrufer streicht daran die fuer dieses Bild
@@ -1122,7 +1130,7 @@ Namespace Services
                 End If
                 If result Is Nothing AndAlso width > 1 AndAlso height > 1 Then
                     result = FindCorrection(maker, model, searchName, focalLength, aperture, width, height,
-                                            focusDistance, fromCaptureData, earlierMatching)
+                                            focusDistance, fromCaptureData, earlierMatching, captureCrop)
                     ' Kein Profil in der Sammlung: dann die Korrekturwerte, die die Kamera selbst in
                     ' die RAW schreibt, nach derselben Regel.
                     If result Is Nothing AndAlso fromCaptureData Then
@@ -1260,10 +1268,10 @@ Namespace Services
             ''' Die Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion), aus
             ''' demselben Grund an der Wahl; die Vorgabe ist die aktuelle, wie ohne Wahl.
             Public Property HighlightColorVersion As Integer = ImageAdjustments.CurrentHighlightColorVersion
-            ''' Die Fassung des Randabfalls aus den Kameradaten und des Abgleichs eingebauter Kameras
-            ''' (ImageAdjustments.CameraVignettingVersion);
-            ''' die Vorgabe ist die aktuelle, wie ohne Wahl.
-            Public Property CameraVignettingVersion As Integer = ImageAdjustments.CurrentCameraVignettingVersion
+            ''' Die Fassung des Randabfalls aus den Kameradaten, des Abgleichs eingebauter Kameras und des
+            ''' Crop-Modus (ImageAdjustments.CameraVignettingVersion);
+            ''' die Vorgabe ist die hoechste, wie ohne Wahl.
+            Public Property CameraVignettingVersion As Integer = ImageAdjustments.CropModeLensVersion
             ''' Die Fassung der Wandlung eines Bildes mit PQ- oder HLG-Kurve (ImageAdjustments.HdrStillVersion),
             ''' aus demselben Grund an der Wahl; die Vorgabe ist die aktuelle, wie ohne Wahl.
             Public Property HdrStillVersion As Integer = ImageAdjustments.CurrentHdrStillVersion
@@ -1364,14 +1372,18 @@ Namespace Services
         ''' statt still das Kameraprofil zu nehmen (dieselbe Regel wie beim Rueckfall auf die
         ''' Korrekturwerte der Kamera).</para>
         '''
-        ''' <para><paramref name="earlierMatching"/> wie bei <see cref="FindCorrectionForFile"/>.</para></summary>
+        ''' <para><paramref name="earlierMatching"/> wie bei <see cref="FindCorrectionForFile"/>.</para>
+        '''
+        ''' <para><paramref name="captureCrop"/>: der Formatfaktor dieser Aufnahme, wenn sie im Crop-Modus
+        ''' entstand (<see cref="CaptureCropService"/>); 0 nimmt den der Kamera.</para></summary>
         Public Shared Function FindCorrection(cameraMaker As String, cameraModel As String,
                                               lensName As String,
                                               focalLengthMm As Double, aperture As Double,
                                               width As Integer, height As Integer,
                                               Optional focusDistanceM As Double = 0,
                                               Optional allowFixedLens As Boolean = True,
-                                              Optional earlierMatching As Boolean = False) As Korrektur
+                                              Optional earlierMatching As Boolean = False,
+                                              Optional captureCrop As Double = 0) As Korrektur
             If width < 2 OrElse height < 2 Then Return Nothing
             LoadOnce()
             If _objektive.Count = 0 Then Return Nothing
@@ -1406,7 +1418,10 @@ Namespace Services
             ' Der Crop-Faktor der KAMERA, nicht des Objektivs: die Kennlinien sind an einem
             ' bestimmten Sensor gemessen worden, und ein anderer Sensor sieht einen anderen
             ' Ausschnitt desselben Bildkreises.
-            Dim cameraCrop = If(camera IsNot Nothing, camera.CropFactor, obj.CropFactor)
+            ' Im Crop-Modus gilt der Ausschnitt, den die RAW enthaelt, nicht der ganze Sensor.
+            ' Die Wahl zwischen gleichnamigen Eintraegen bleibt beim Sensor der Kamera: die Messung an APS-C
+            ' war gegen das Referenzprogramm mal besser, mal deutlich schlechter.
+            Dim cameraCrop = If(captureCrop > 0, captureCrop, If(camera IsNot Nothing, camera.CropFactor, obj.CropFactor))
 
             Dim k = New Korrektur With {
                 .LensName = obj.Modell,
@@ -1618,10 +1633,14 @@ Namespace Services
         End Function
 
         ''' <summary>Der Formatfaktor der Kamera gegen Kleinbild (Verhaeltnis der Diagonalen) aus der
-        ''' Sammlung, 0 wenn sie die Kamera nicht kennt.</summary>
-        Friend Shared Function CameraCropFactor(maker As String, model As String) As Double
+        ''' Sammlung, 0 wenn sie die Kamera nicht kennt. <paramref name="exactOnly"/>: nur bei gleich
+        ''' geschriebenem Modell. Der unscharfe Abgleich gibt einer fehlenden APS-C-Kamera auch einmal eine
+        ''' Vollformatkamera derselben Reihe.</summary>
+        Friend Shared Function CameraCropFactor(maker As String, model As String, Optional exactOnly As Boolean = False) As Double
             LoadOnce()
             Dim camera = BestCamera(maker, model)
+            If exactOnly AndAlso camera IsNot Nothing AndAlso
+               Not String.Equals(CameraModelKey(maker, model), CameraModelKey(camera.Maker, camera.Modell), StringComparison.Ordinal) Then Return 0.0
             Return If(camera Is Nothing, 0.0, camera.CropFactor)
         End Function
 

@@ -3282,13 +3282,15 @@ Namespace Services
             adjustments.HighlightColorVersion = ImageAdjustments.CurrentHighlightColorVersion
         End Sub
 
-        ''' <summary>Die Fassung des Randabfalls und des Abgleichs eingebauter Kameras eines GELESENEN Rezepts
+        ''' <summary>Die Fassung des Randabfalls, des Abgleichs eingebauter Kameras und des Crop-Modus eines GELESENEN Rezepts
         ''' (ImageAdjustments.CameraVignettingVersion), nach derselben Regel wie
         ''' <see cref="ApplyHighlightColorVersionOnRead"/>: nur eine Bearbeitung behaelt ihre.</summary>
         Private Shared Sub ApplyCameraVignettingVersionOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
-            If adjustments Is Nothing OrElse adjustments.CameraVignettingVersion <> 0 Then Return
+            If adjustments Is Nothing OrElse adjustments.CameraVignettingVersion >= ImageAdjustments.CropModeLensVersion Then Return
+            ' Eine vermerkte Bearbeitung behaelt ihre; dafuer muss die Datei nicht gelesen werden.
+            If editedMark.GetValueOrDefault() Then Return
             Dim version = ImageAdjustments.CameraVignettingVersionForNewRecipe(VariantKey.FileOf(rawPath))
-            If version = 0 OrElse IsEditedByRule(rawPath, adjustments, editedMark) Then Return
+            If version <= adjustments.CameraVignettingVersion OrElse IsEditedByRule(rawPath, adjustments, editedMark) Then Return
             adjustments.CameraVignettingVersion = version
         End Sub
 
@@ -3414,8 +3416,13 @@ Namespace Services
             If Not CarriesColorNoiseReduction(sourceXmp) Then
                 look.ColorNoiseReduction = Math.Max(0, Math.Min(100, AppSettingsService.Load().UneditedRawColorNoise))
             End If
-            ' Das Rezept entsteht neu: die eingebaute Kamera eines Telefons gleicht es wie jedes neue ab.
-            If LensDataService.BuiltInMatchingDiffers(file) Then look.CameraVignettingVersion = ImageAdjustments.CurrentCameraVignettingVersion
+            ' Das Rezept entsteht neu: eine Aufnahme im Crop-Modus und die eingebaute Kamera eines Telefons
+            ' gleicht es wie jedes neue ab.
+            If CaptureCropService.CropFactor(file) > 0.0 Then
+                look.CameraVignettingVersion = ImageAdjustments.CropModeLensVersion
+            ElseIf LensDataService.BuiltInMatchingDiffers(file) Then
+                look.CameraVignettingVersion = ImageAdjustments.CurrentCameraVignettingVersion
+            End If
             ' Das Rezept entsteht neu: seine Farbrauschminderung rechnet in der aktuellen Fassung.
             look.ColorNoiseModel = ImageAdjustments.ColorNoiseModelAfter(0, 0, look.ColorNoiseReduction)
             If look.LensTcaAuto = 0 AndAlso look.LensTcaRed = 0 AndAlso look.LensTcaBlue = 0 Then

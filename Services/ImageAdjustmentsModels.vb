@@ -2431,14 +2431,16 @@ Namespace Services
             Return CurrentHighlightColorVersion
         End Function
 
-        ''' <summary>Fassung der selbsttaetigen Objektivkorrektur an zwei Stellen: dem Randabfall aus
-        ''' den Kameradaten einer CR3 (CanonLensCurve) und dem Abgleich eingebauter Kameras in der DNG
-        ''' eines Telefons (LensDataService.BuiltInMatchingDiffers). Fuer jede andere Datei
-        ''' bedeutungslos und dort immer 0.
+        ''' <summary>Fassung der selbsttaetigen Objektivkorrektur an drei Stellen: dem Randabfall aus
+        ''' den Kameradaten einer CR3 (CanonLensCurve), dem Abgleich eingebauter Kameras in der DNG
+        ''' eines Telefons (LensDataService.BuiltInMatchingDiffers) und dem Objektivprofil an Aufnahmen
+        ''' im Crop-Modus (CaptureCropService). Fuer jede andere Datei bedeutungslos und dort immer 0.
         '''
-        ''' 0 rechnet ohne beides und gilt fuer jedes Rezept ohne das Feld. 1: kennt das Profil des
+        ''' 0 rechnet ohne all das und gilt fuer jedes Rezept ohne das Feld. 1: kennt das Profil des
         ''' Objektivs keinen Randabfall oder gibt es keines, gilt die Kennlinie der Kamera; und ein
         ''' Telefon bekommt nur das Profil des eigenen Geraets, nicht das eines Wechselobjektivs.
+        ''' 2 (<see cref="CropModeLensVersion"/>), nur an Aufnahmen im Crop-Modus: dazu rechnet das Profil
+        ''' mit dem Ausschnitt, den die RAW enthaelt, statt mit dem vollen Sensor.
         '''
         ''' Wer welche Fassung bekommt, dass sie der Datei gehoert und wie sie durch die Decode-Wege
         ''' reist: wie bei <see cref="HighlightColorVersion"/>
@@ -2447,10 +2449,15 @@ Namespace Services
         ''' <summary>Die Fassung, die eine betroffene Datei ohne Rezept und jedes neue Rezept einer
         ''' solchen Datei bekommt (siehe <see cref="CameraVignettingVersion"/>).</summary>
         Public Const CurrentCameraVignettingVersion As Integer = 1
+        ''' <summary>Dasselbe fuer eine Aufnahme im Crop-Modus, und zugleich die hoechste Fassung. Ein eigener
+        ''' Wert, weil Bearbeitungen mit der 1 schon gespeichert sind, auch an solchen Aufnahmen.</summary>
+        Public Const CropModeLensVersion As Integer = 2
 
-        ''' <summary>Die Fassung fuer ein NEUES Rezept dieser Datei: mit Kennlinie in den Kameradaten
+        ''' <summary>Die Fassung fuer ein NEUES Rezept dieser Datei: im Crop-Modus
+        ''' <see cref="CropModeLensVersion"/>, mit Kennlinie in den Kameradaten
         ''' oder bei geaendertem Abgleich der eingebauten Kamera die aktuelle, sonst 0.</summary>
         Public Shared Function CameraVignettingVersionForNewRecipe(path As String) As Integer
+            If CaptureCropService.CropFactor(path) > 0.0 Then Return CropModeLensVersion
             Return If(CanonLensCurve.IsPresent(path) OrElse LensDataService.BuiltInMatchingDiffers(path), CurrentCameraVignettingVersion, 0)
         End Function
 
@@ -3305,7 +3312,7 @@ Namespace Services
             ' Die Farbe heller Flaechen in der aktuellen Fassung (HighlightColorVersion); ein Rezept
             ' ohne das Feld rechnet in der Fassung 0 weiter.
             values.HighlightColorVersion = CurrentHighlightColorVersion
-            ' Randabfall einer CR3 mit Kennlinie, Abgleich der eingebauten Kamera eines Telefons (CameraVignettingVersion).
+            ' Randabfall einer CR3 mit Kennlinie, Abgleich der eingebauten Kamera eines Telefons, Crop-Modus (CameraVignettingVersion).
             values.CameraVignettingVersion = CameraVignettingVersionForNewRecipe(path)
             ' Die Fassung einer CHDK-DNG oder Telefon-DNG steht im Rezept, weil sie den Decode aendert; bei jeder
             ' anderen Datei bleibt das Feld 0 und wird nicht geschrieben.

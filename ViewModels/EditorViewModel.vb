@@ -9462,7 +9462,8 @@ Namespace ViewModels
                     _objektivExifName = If(data?.Lens, "")
                     _objektivKamera = ("", If(data?.Camera, ""))
                     _objektivKorrektur = LensDataService.ForVignettingVersion(
-                        LensDataService.FindCorrectionForFile(sourcePath, _lensModel, _cameraVignettingVersion <= 0), _cameraVignettingVersion)
+                        LensDataService.FindCorrectionForFile(sourcePath, _lensModel, _cameraVignettingVersion <= 0,
+                                                              _cameraVignettingVersion < ImageAdjustments.CropModeLensVersion), _cameraVignettingVersion)
                     If _objektivKorrektur Is Nothing Then
                         _objektivErkannterName = LensDataService.ResolveLensNameForFile(sourcePath, _lensModel, _cameraVignettingVersion <= 0)
                     End If

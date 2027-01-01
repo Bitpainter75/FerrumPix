@@ -42,7 +42,7 @@ Namespace Services
 
         ''' <summary>Der erste endliche Wert ueber 0: Vorschaubilder einer RAW bringen eigene
         ''' Verzeichnisse ohne Aufnahmedaten mit.</summary>
-        Private Shared Function FirstPositive(directories As IEnumerable(Of ExifSubIfdDirectory), tag As Integer) As Double
+        Friend Shared Function FirstPositive(directories As IEnumerable(Of ExifSubIfdDirectory), tag As Integer) As Double
             For Each directory In directories
                 Dim value = 0.0
                 If MetadataExtractor.DirectoryExtensions.TryGetDouble(directory, tag, value) AndAlso value > 0 AndAlso Double.IsFinite(value) Then Return value
@@ -52,7 +52,7 @@ Namespace Services
 
         ''' <summary>Diagonale aus Bildmassen und Punkten je Laengeneinheit der Sensorebene (EXIF 0xA20E bis
         ''' 0xA210); 0 ohne vollstaendige Angaben oder ausserhalb von 3 bis 100 mm.</summary>
-        Private Shared Function SensorDiagonal(directories As IEnumerable(Of ExifSubIfdDirectory)) As Double
+        Friend Shared Function SensorDiagonal(directories As IEnumerable(Of ExifSubIfdDirectory)) As Double
             For Each directory In directories
                 Dim width = 0.0, height = 0.0, resolutionX = 0.0, resolutionY = 0.0
                 If Not MetadataExtractor.DirectoryExtensions.TryGetDouble(directory, ExifDirectoryBase.TagExifImageWidth, width) OrElse

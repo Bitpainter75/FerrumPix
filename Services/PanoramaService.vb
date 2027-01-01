@@ -297,7 +297,7 @@ Namespace Services
         ''' sie offen laesst, entscheidet die Einstellung, wie im Editor (LensDataService.Filtere).</summary>
         Private Shared Function RenderOptionsFor(asked As PanoramaRenderOptions, recipe As ImageAdjustments, chosen As Integer) As PanoramaRenderOptions
             Dim choice = asked.LensChoice
-            If choice Is Nothing AndAlso recipe IsNot Nothing Then choice = ImageProcessor.LensChoiceFrom(recipe)
+            If choice Is Nothing AndAlso recipe IsNot Nothing Then choice = ImageProcessor.LensChoiceForMerge(recipe)
             Return New PanoramaRenderOptions With {
                 .LensCorrection = asked.LensCorrection,
                 .LensChoice = choice, .MatchBrightness = asked.MatchBrightness, .Strips = asked.Strips,

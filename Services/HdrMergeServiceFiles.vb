@@ -341,7 +341,7 @@ Namespace Services
                 Dim recipe As ImageAdjustments = Nothing
                 If RawSidecarService.ReadRecipeBeside(referencePath, recipe) = RawSidecarService.SidecarReadResult.Unreadable Then outcome.UnreadableReference = referencePath
                 ' Die Wahl im Rezept geht vor der Einstellung, wie im Editor (LensDataService.Filtere).
-                Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceFrom(recipe))
+                Dim lens = RawDecodeService.LensCorrectionForCameraRgb(referencePath, ImageProcessor.LensChoiceForMerge(recipe))
                 If lens IsNot Nothing AndAlso (lens.HasVignetting OrElse lens.HasChromaticAberration OrElse lens.HasDistortion) Then
                     LinearDngConversionService.ApplyLensCorrection(image, lens)
                     image.LensCorrected = True
