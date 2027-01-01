@@ -24,6 +24,8 @@ Namespace Services
         Public Property IsImage As Boolean
         ''' <summary>Die von der Kamera vermerkte Drehung (LibRaws Flip), -1 wenn unbekannt.</summary>
         Public Property Flip As Integer = -1
+        ''' <summary>Was die Aufnahmedaten ueber die Brennweite sagen; nur beim Panorama, sonst Nothing.</summary>
+        Public Property FocalData As PanoramaFrameMetadata
     End Class
 
     ''' <summary>Das Ergebnis der Vorpruefung (<see cref="HdrMergeService.CheckSources"/>).</summary>

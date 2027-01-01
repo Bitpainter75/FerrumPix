@@ -20,7 +20,8 @@ Namespace Services
         ''' als Unsinn.</summary>
         Private Const MinDiagonalShare As Double = 0.14
         Private Const MaxDiagonalShare As Double = 30.0
-        ''' <summary>So weit auseinander (Verhaeltnis) gelten Brennweiten als verschieden.</summary>
+        ''' <summary>So weit auseinander (Verhaeltnis) gelten Brennweiten als verschieden, das Runden der Angaben
+        ''' schon abgezogen (<see cref="AreMixed"/>).</summary>
         Private Const MixedRatio As Double = 1.03
         ''' <summary>So weit muss die Bildmitte wandern (Anteil der Diagonale), damit eine Homographie etwas
         ''' ueber die Brennweite sagt.</summary>
@@ -36,11 +37,34 @@ Namespace Services
                         Dim value = FromMetadata(If(index < metadata.Count, metadata(index), Nothing), source, diagonal)
                         If IsSane(value, diagonal) Then values.Add(value)
                     Next
-                    If values.Count > 0 Then Return (PanoramaMath.Median(values), source, values.Max() > values.Min() * MixedRatio)
+                    If values.Count > 0 Then Return (PanoramaMath.Median(values), source, AreMixed(group.Where(Function(i) i < metadata.Count).Select(Function(i) metadata(i))))
                 Next
             End If
             If IsSane(homographyEstimate, diagonal) Then Return (homographyEstimate, PanoramaFocalSource.Homographies, False)
             Return (AssumedFocalLength35mm / FilmDiagonalMm * diagonal, PanoramaFocalSource.Assumed, False)
+        End Function
+
+        ''' <summary>
+        ''' Nennen die Aufnahmedaten verschiedene Brennweiten, auch wenn jede Angabe so guenstig wie moeglich gerundet
+        ''' ist? Gilt fuer Aufnahmen derselben Kamera. Verglichen wird die Kleinbildangabe, und nur wenn sie einer
+        ''' Aufnahme fehlt, die Brennweite des Objektivs. Aufnahmen ohne Angaben zaehlen nicht mit.
+        '''
+        ''' Die Bilder selbst entscheiden hier nichts: ohne Angaben ist die Brennweite der Ausrichtung auch bei
+        ''' festem Objektiv so unsicher (bis rund 15 Prozent Spielraum) wie nach einem kleinen Zoom.
+        ''' </summary>
+        Public Shared Function AreMixed(shots As IEnumerable(Of PanoramaFrameMetadata)) As Boolean
+            Dim hasFilm = Function(shot As PanoramaFrameMetadata) IsSane(shot.FocalLength35mm, FilmDiagonalMm)
+            Dim known = shots.Where(Function(s) s IsNot Nothing AndAlso (s.FocalLengthMm > 0 OrElse hasFilm(s))).ToList()
+            Dim values = If(known.All(hasFilm), known.Select(Function(s) s.FocalLength35mm),
+                            known.Where(Function(s) s.FocalLengthMm > 0).Select(Function(s) s.FocalLengthMm)).ToList()
+            If values.Count < 2 Then Return False
+            Return values.Max(Function(v) v - RoundingOf(v)) > values.Min(Function(v) v + RoundingOf(v)) * MixedRatio
+        End Function
+
+        ''' <summary>So weit kann der wahre Wert von der Angabe abliegen: ganze Millimeter oder eine Stelle nach dem
+        ''' Komma.</summary>
+        Private Shared Function RoundingOf(value As Double) As Double
+            Return If(Math.Abs(value - Math.Round(value)) < 0.001, 0.5, 0.05)
         End Function
 
         Private Shared Function DiagonalOf(frame As PanoramaFrame) As Double

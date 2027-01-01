@@ -317,7 +317,7 @@ Namespace ViewModels
             Return True
         End Function
 
-        ''' <summary>Kamera, Masse und Belichtung der Dateien, ohne sie zu entwickeln.</summary>
+        ''' <summary>Kamera, Masse, Belichtung und Brennweite der Dateien, ohne sie zu entwickeln.</summary>
         Private Shared Function ReadSources(paths As List(Of String)) As List(Of HdrSourceInfo)
             Dim sources = HdrMergeService.CheckSources(paths, keepOrder:=True, allowImages:=True).Sources
             ' Bei fertigen Bildern liest die Vorpruefung in dieser Reihenfolge keine Belichtung.
@@ -326,6 +326,9 @@ Namespace ViewModels
                 source.ExposureSeconds = shot.ExposureSeconds
                 source.Aperture = shot.Aperture
                 source.Iso = shot.Iso
+            Next
+            For Each source In sources.Where(Function(s) s.Supported)
+                source.FocalData = PanoramaFrameMetadata.Read(source.Path)
             Next
             Return sources
         End Function
@@ -505,12 +508,20 @@ Namespace ViewModels
             End Get
         End Property
 
-        ''' <summary>Hinweise zum gezeigten Ergebnis: weggelassene Aufnahmen, Verkleinerung, nicht lesbare
-        ''' Bearbeitung der Bezugsaufnahme, Entrauschen.</summary>
+        ''' <summary>Nennen die Aufnahmen mit Haken, die auch dazu passen, verschiedene Brennweiten? Bei Aufnahmen
+        ''' verschiedener Kameras steht schon der Grund da, warum sie nicht zusammengehen.</summary>
+        Private Function HasMixedFocalLengths() As Boolean
+            Return PanoramaFocalLength.AreMixed(Rows.Where(Function(r) r.IsIncluded AndAlso Not r.IsOmitted).Select(Function(r) r.Source.FocalData)) AndAlso
+                   SourceProblem().Length = 0
+        End Function
+
+        ''' <summary>Hinweise: verschiedene Brennweiten (schon vor dem ersten Ergebnis), dann zum gezeigten Ergebnis
+        ''' weggelassene Aufnahmen, Verkleinerung, nicht lesbare Bearbeitung der Bezugsaufnahme, Entrauschen.</summary>
         Public ReadOnly Property NoteText As String
             Get
-                If _result Is Nothing Then Return ""
                 Dim notes As New List(Of String)()
+                If HasMixedFocalLengths() Then notes.Add(LocalizationService.T("Die Aufnahmen haben verschiedene Brennweiten. Das Panorama kann dadurch schief werden."))
+                If _result Is Nothing Then Return String.Join(Environment.NewLine, notes)
                 Dim omitted = _result.Outcome.Alignment.Omitted.Count
                 If omitted = 1 Then
                     notes.Add(LocalizationService.T("1 Aufnahme passt nicht dazu und wurde weggelassen."))

@@ -150,8 +150,8 @@ Namespace Services
         Public Property FocalSource As PanoramaFocalSource
         ''' <summary>Was die Homographien allein ergeben, zum Vergleich; NaN, wenn sie nichts hergeben.</summary>
         Public Property HomographyFocalLength As Double = Double.NaN
-        ''' <summary>Nennen die Aufnahmedaten verschiedene Brennweiten? Gerechnet wird trotzdem mit einer
-        ''' gemeinsamen.</summary>
+        ''' <summary>Nennen die Aufnahmedaten der Gruppe verschiedene Brennweiten
+        ''' (<see cref="PanoramaFocalLength.AreMixed"/>)? Gerechnet wird trotzdem mit einer gemeinsamen.</summary>
         Public Property MixedFocalLengths As Boolean
         ''' <summary>Gemeinsame radiale Verzeichnung, 0 ohne.</summary>
         Public Property K1 As Double

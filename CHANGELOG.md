@@ -1,5 +1,11 @@
 ## Unreleased
 
+### Changes
+
+- **A panorama tells you when you zoomed in between.** If the pictures of a panorama have different focal lengths, a note
+  next to the result says so, because the panorama can turn out crooked. Untick the picture that differs, and the note
+  goes away.
+
 ### Fixes
 
 - **The automatic white balance measures the picture.** *Automatic* in the white balance list of the editor now sets the

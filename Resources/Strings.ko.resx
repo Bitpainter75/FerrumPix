@@ -16108,4 +16108,7 @@
   <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
     <value>그래도 종료</value>
   </data>
+  <data name="Die_Aufnahmen_haben_verschiedene_Brennweiten_Das_eae6f5ae" xml:space="preserve">
+    <value>사진들의 초점 거리가 서로 다릅니다. 이 때문에 파노라마가 비뚤어질 수 있습니다.</value>
+  </data>
 </root>

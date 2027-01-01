@@ -16064,4 +16064,7 @@
   <data name="Trotzdem_beenden_5dbd3147" xml:space="preserve">
     <value>Quitter quand même</value>
   </data>
+  <data name="Die_Aufnahmen_haben_verschiedene_Brennweiten_Das_eae6f5ae" xml:space="preserve">
+    <value>Les photos ont des focales différentes. Le panorama peut donc être de travers.</value>
+  </data>
 </root>
