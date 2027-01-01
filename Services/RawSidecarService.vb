@@ -3280,7 +3280,7 @@ Namespace Services
             adjustments.HighlightColorVersion = ImageAdjustments.CurrentHighlightColorVersion
         End Sub
 
-        ''' <summary>Die Fassung des Randabfalls eines GELESENEN Rezepts
+        ''' <summary>Die Fassung des Randabfalls und des Abgleichs eingebauter Kameras eines GELESENEN Rezepts
         ''' (ImageAdjustments.CameraVignettingVersion), nach derselben Regel wie
         ''' <see cref="ApplyHighlightColorVersionOnRead"/>: nur eine Bearbeitung behaelt ihre.</summary>
         Private Shared Sub ApplyCameraVignettingVersionOnRead(rawPath As String, adjustments As ImageAdjustments, editedMark As Boolean?)
@@ -3412,6 +3412,8 @@ Namespace Services
             If Not CarriesColorNoiseReduction(sourceXmp) Then
                 look.ColorNoiseReduction = Math.Max(0, Math.Min(100, AppSettingsService.Load().UneditedRawColorNoise))
             End If
+            ' Das Rezept entsteht neu: die eingebaute Kamera eines Telefons gleicht es wie jedes neue ab.
+            If LensDataService.BuiltInMatchingDiffers(file) Then look.CameraVignettingVersion = ImageAdjustments.CurrentCameraVignettingVersion
             ' Das Rezept entsteht neu: seine Farbrauschminderung rechnet in der aktuellen Fassung.
             look.ColorNoiseModel = ImageAdjustments.ColorNoiseModelAfter(0, 0, look.ColorNoiseReduction)
             If look.LensTcaAuto = 0 AndAlso look.LensTcaRed = 0 AndAlso look.LensTcaBlue = 0 Then

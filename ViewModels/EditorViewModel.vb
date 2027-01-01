@@ -8489,7 +8489,8 @@ Namespace ViewModels
         ''' Rezept oder der eines neuen Rezepts der Datei, neu nur mit dem Zuruecksetzen aller
         ''' Bearbeitungen. Fuer eine Datei ohne RAW-Stufe 0.
         Private _highlightColorVersion As Integer = 0
-        ''' Die Fassung des Randabfalls aus den Kameradaten einer CR3 (ImageAdjustments.CameraVignettingVersion),
+        ''' Die Fassung des Randabfalls aus den Kameradaten einer CR3 und des Objektivabgleichs
+        ''' eingebauter Kameras (ImageAdjustments.CameraVignettingVersion),
         ''' ebenfalls im Decode und ohne Regler, nach derselben Regel.
         Private _cameraVignettingVersion As Integer = 0
         ''' Mit Modell entrauschen (ImageAdjustments.RawModelDenoise) und wie stark. Ebenfalls im
@@ -9374,9 +9375,9 @@ Namespace ViewModels
                     _objektivExifName = If(data?.Lens, "")
                     _objektivKamera = ("", If(data?.Camera, ""))
                     _objektivKorrektur = LensDataService.ForVignettingVersion(
-                        LensDataService.FindCorrectionForFile(sourcePath, _lensModel), _cameraVignettingVersion)
+                        LensDataService.FindCorrectionForFile(sourcePath, _lensModel, _cameraVignettingVersion <= 0), _cameraVignettingVersion)
                     If _objektivKorrektur Is Nothing Then
-                        _objektivErkannterName = LensDataService.ResolveLensNameForFile(sourcePath, _lensModel)
+                        _objektivErkannterName = LensDataService.ResolveLensNameForFile(sourcePath, _lensModel, _cameraVignettingVersion <= 0)
                     End If
                     DiagnosticLogService.LogAlways("Editor.LensCorrection",
                         $"file={sourcePath}; exif={_objektivExifName}; recipe={_lensModel}; " &

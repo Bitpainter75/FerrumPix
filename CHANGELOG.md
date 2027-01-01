@@ -101,6 +101,10 @@
   Fujifilm with DR200 or DR400, Canon with Highlight Tone Priority and some DNGs, came out too dark or too bright when
   FerrumPix took over their edit from a Lightroom sidecar file or catalog. Edits already taken over stay as they are.
 
+- **Phone photos no longer get the correction of another lens.** RAW photos from some phones, such as the telephoto camera
+  of the iPhone 16 Pro Max, came out with corners far too bright. Edits you have already saved keep their look; reset the
+  picture to get the corrected version.
+
 - **Auto corrects a color cast on RAW files instead of making it stronger.** Pictures with a green cast came out even
   greener, and those with a magenta cast even more magenta. Edits you have already saved keep their look; use Auto again to
   get the corrected tint.

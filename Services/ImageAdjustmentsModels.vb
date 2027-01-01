@@ -2426,24 +2426,27 @@ Namespace Services
             Return CurrentHighlightColorVersion
         End Function
 
-        ''' <summary>Fassung des Randabfalls aus den Kameradaten einer CR3 (CanonLensCurve). Fuer jede
-        ''' Datei ohne solche Kennlinie bedeutungslos und dort immer 0.
+        ''' <summary>Fassung der selbsttaetigen Objektivkorrektur an zwei Stellen: dem Randabfall aus
+        ''' den Kameradaten einer CR3 (CanonLensCurve) und dem Abgleich eingebauter Kameras in der DNG
+        ''' eines Telefons (LensDataService.BuiltInMatchingDiffers). Fuer jede andere Datei
+        ''' bedeutungslos und dort immer 0.
         '''
-        ''' 0 rechnet ohne sie und gilt fuer jedes Rezept ohne das Feld. 1: kennt das Profil des
-        ''' Objektivs keinen Randabfall oder gibt es keines, gilt die Kennlinie der Kamera.
+        ''' 0 rechnet ohne beides und gilt fuer jedes Rezept ohne das Feld. 1: kennt das Profil des
+        ''' Objektivs keinen Randabfall oder gibt es keines, gilt die Kennlinie der Kamera; und ein
+        ''' Telefon bekommt nur das Profil des eigenen Geraets, nicht das eines Wechselobjektivs.
         '''
         ''' Wer welche Fassung bekommt, dass sie der Datei gehoert und wie sie durch die Decode-Wege
         ''' reist: wie bei <see cref="HighlightColorVersion"/>
         ''' (LensDataService.Wahl.CameraVignettingVersion).</summary>
         Public Property CameraVignettingVersion As Integer = 0
-        ''' <summary>Die Fassung, die eine CR3 mit Kennlinie ohne Rezept und jedes neue Rezept einer
+        ''' <summary>Die Fassung, die eine betroffene Datei ohne Rezept und jedes neue Rezept einer
         ''' solchen Datei bekommt (siehe <see cref="CameraVignettingVersion"/>).</summary>
         Public Const CurrentCameraVignettingVersion As Integer = 1
 
-        ''' <summary>Die Fassung des Randabfalls fuer ein NEUES Rezept dieser Datei: mit Kennlinie in
-        ''' den Kameradaten die aktuelle, sonst 0.</summary>
+        ''' <summary>Die Fassung fuer ein NEUES Rezept dieser Datei: mit Kennlinie in den Kameradaten
+        ''' oder bei geaendertem Abgleich der eingebauten Kamera die aktuelle, sonst 0.</summary>
         Public Shared Function CameraVignettingVersionForNewRecipe(path As String) As Integer
-            Return If(CanonLensCurve.IsPresent(path), CurrentCameraVignettingVersion, 0)
+            Return If(CanonLensCurve.IsPresent(path) OrElse LensDataService.BuiltInMatchingDiffers(path), CurrentCameraVignettingVersion, 0)
         End Function
 
         ''' <summary>Fassung der Wandlung eines Standbilds mit PQ- oder HLG-Kurve nach SDR (HEIF, AVIF, JPEG XL,
@@ -3290,7 +3293,7 @@ Namespace Services
             ' Die Farbe heller Flaechen in der aktuellen Fassung (HighlightColorVersion); ein Rezept
             ' ohne das Feld rechnet in der Fassung 0 weiter.
             values.HighlightColorVersion = CurrentHighlightColorVersion
-            ' Der Randabfall aus den Kameradaten, nur bei einer CR3 mit Kennlinie (CameraVignettingVersion).
+            ' Randabfall einer CR3 mit Kennlinie, Abgleich der eingebauten Kamera eines Telefons (CameraVignettingVersion).
             values.CameraVignettingVersion = CameraVignettingVersionForNewRecipe(path)
             ' Die Fassung einer CHDK-DNG oder Telefon-DNG steht im Rezept, weil sie den Decode aendert; bei jeder
             ' anderen Datei bleibt das Feld 0 und wird nicht geschrieben.

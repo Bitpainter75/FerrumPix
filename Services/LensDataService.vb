@@ -1033,13 +1033,19 @@ Namespace Services
         ''' lieber keine Korrektur als die eines fremden Objektivs.
         '''
         ''' Das Ergebnis wird je Datei gemerkt: der Abgleich laeuft ueber 1500 Objektive und wird
-        ''' beim Blaettern durch einen Ordner sonst fuer jedes Bild neu gerechnet.</summary>
+        ''' beim Blaettern durch einen Ordner sonst fuer jedes Bild neu gerechnet.
+        '''
+        ''' <para><paramref name="earlierMatching"/>: der Abgleich, wie ihn eine gespeicherte Bearbeitung
+        ''' der Fassung 0 kennt (ImageAdjustments.CameraVignettingVersion). Er weicht nur bei den
+        ''' Dateien ab, die <see cref="BuiltInMatchingDiffers"/> nennt.</para></summary>
         Public Shared Function FindCorrectionForFile(path As String,
-                                                       Optional modelOverride As String = "") As Korrektur
+                                                       Optional modelOverride As String = "",
+                                                       Optional earlierMatching As Boolean = False) As Korrektur
             If String.IsNullOrWhiteSpace(path) Then Return Nothing
+            earlierMatching = earlierMatching AndAlso BuiltInMatchingDiffers(path)
             ' Die Vorgabe gehoert in den Schluessel: sonst liefert der Zwischenspeicher das Ergebnis
             ' der vorigen Wahl zurueck, und die Auswahl saehe wirkungslos aus.
-            Dim key = If(String.IsNullOrWhiteSpace(modelOverride), path, path & "|" & modelOverride)
+            Dim key = If(String.IsNullOrWhiteSpace(modelOverride), path, path & "|" & modelOverride) & If(earlierMatching, "|0", "")
             Dim cached As Korrektur = Nothing
             SyncLock _dateiCacheLock
                 ' KOPIE herausgeben: der Aufrufer streicht daran die fuer dieses Bild
@@ -1116,7 +1122,7 @@ Namespace Services
                 End If
                 If result Is Nothing AndAlso width > 1 AndAlso height > 1 Then
                     result = FindCorrection(maker, model, searchName, focalLength, aperture, width, height,
-                                            focusDistance, fromCaptureData)
+                                            focusDistance, fromCaptureData, earlierMatching)
                     ' Kein Profil in der Sammlung: dann die Korrekturwerte, die die Kamera selbst in
                     ' die RAW schreibt, nach derselben Regel.
                     If result Is Nothing AndAlso fromCaptureData Then
@@ -1254,7 +1260,8 @@ Namespace Services
             ''' Die Fassung der Farbe heller Flaechen (ImageAdjustments.HighlightColorVersion), aus
             ''' demselben Grund an der Wahl; die Vorgabe ist die aktuelle, wie ohne Wahl.
             Public Property HighlightColorVersion As Integer = ImageAdjustments.CurrentHighlightColorVersion
-            ''' Die Fassung des Randabfalls aus den Kameradaten (ImageAdjustments.CameraVignettingVersion);
+            ''' Die Fassung des Randabfalls aus den Kameradaten und des Abgleichs eingebauter Kameras
+            ''' (ImageAdjustments.CameraVignettingVersion);
             ''' die Vorgabe ist die aktuelle, wie ohne Wahl.
             Public Property CameraVignettingVersion As Integer = ImageAdjustments.CurrentCameraVignettingVersion
             ''' Die Fassung der Wandlung eines Bildes mit PQ- oder HLG-Kurve (ImageAdjustments.HdrStillVersion),
@@ -1355,13 +1362,16 @@ Namespace Services
         ''' stammt; bei einer Wahl im Rezept oder einer Zuordnung von Hand hat der Nutzer ein
         ''' bestimmtes Objektiv genannt, und findet sich das nicht, soll die Statuszeile das sagen,
         ''' statt still das Kameraprofil zu nehmen (dieselbe Regel wie beim Rueckfall auf die
-        ''' Korrekturwerte der Kamera).</para></summary>
+        ''' Korrekturwerte der Kamera).</para>
+        '''
+        ''' <para><paramref name="earlierMatching"/> wie bei <see cref="FindCorrectionForFile"/>.</para></summary>
         Public Shared Function FindCorrection(cameraMaker As String, cameraModel As String,
                                               lensName As String,
                                               focalLengthMm As Double, aperture As Double,
                                               width As Integer, height As Integer,
                                               Optional focusDistanceM As Double = 0,
-                                              Optional allowFixedLens As Boolean = True) As Korrektur
+                                              Optional allowFixedLens As Boolean = True,
+                                              Optional earlierMatching As Boolean = False) As Korrektur
             If width < 2 OrElse height < 2 Then Return Nothing
             LoadOnce()
             If _objektive.Count = 0 Then Return Nothing
@@ -1372,11 +1382,13 @@ Namespace Services
             ' Objektivs gefunden, das in Wahrheit an einer Spiegelreflex-Fassung sass. Deren
             ' Kennlinie haette das Bild sichtbar verbogen.
             Dim camera = BestCamera(cameraMaker, cameraModel)
-            Dim obj = If(String.IsNullOrWhiteSpace(lensName), Nothing, BestLens(lensName, camera))
+            Dim builtIn = allowFixedLens AndAlso Not earlierMatching AndAlso IsBuiltInCameraName(lensName, cameraModel)
+            Dim obj = If(builtIn OrElse String.IsNullOrWhiteSpace(lensName), Nothing, BestLens(lensName, camera))
             Dim source = CorrectionSource.Profile
             If obj Is Nothing AndAlso allowFixedLens Then
                 Dim fixedLens = FindFixedLens(cameraMaker, cameraModel)
                 obj = fixedLens.Lens
+                If builtIn AndAlso Not FixedLensHasFocal(obj, lensName) Then Return Nothing
                 If fixedLens.Camera IsNot Nothing Then camera = fixedLens.Camera
                 source = CorrectionSource.FixedLens
             End If
@@ -1414,21 +1426,90 @@ Namespace Services
         ''' <see cref="FindCorrection"/> verlangt diese Abfrage keine Bildmasse, Brennweite oder
         ''' vorhandene Kennlinie: Die Oberfläche kann damit auch bei einer Aufnahme ohne nutzbare
         ''' Messwerte sagen, WELCHES Objektiv erkannt wurde. <paramref name="allowFixedLens"/>
-        ''' wie bei <see cref="FindCorrection"/>.</summary>
+        ''' und <paramref name="earlierMatching"/> wie bei <see cref="FindCorrection"/>.</summary>
         Public Shared Function ResolveLensName(cameraMaker As String, cameraModel As String,
                                                lensName As String,
-                                               Optional allowFixedLens As Boolean = True) As String
+                                               Optional allowFixedLens As Boolean = True,
+                                               Optional earlierMatching As Boolean = False) As String
             LoadOnce()
             If _objektive.Count = 0 Then Return ""
-            Dim obj = If(String.IsNullOrWhiteSpace(lensName), Nothing,
+            Dim builtIn = allowFixedLens AndAlso Not earlierMatching AndAlso IsBuiltInCameraName(lensName, cameraModel)
+            Dim obj = If(builtIn OrElse String.IsNullOrWhiteSpace(lensName), Nothing,
                          BestLens(lensName, BestCamera(cameraMaker, cameraModel)))
-            If obj Is Nothing AndAlso allowFixedLens Then obj = FindFixedLens(cameraMaker, cameraModel).Lens
+            If obj Is Nothing AndAlso allowFixedLens Then
+                obj = FindFixedLens(cameraMaker, cameraModel).Lens
+                If builtIn AndAlso Not FixedLensHasFocal(obj, lensName) Then Return ""
+            End If
             Return If(obj?.Modell, "")
+        End Function
+
+        Private Shared ReadOnly _cameraWord As New Regex("\bcamera\b", RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+
+        ''' <summary>Nennt der Objektivname der Aufnahmedaten die eingebaute Kamera eines Telefons
+        ''' ("iPhone 16 Pro Max back camera 15.66mm f/2.8")? Er traegt dann den Modellnamen des
+        ''' Geraets oder das Wort "camera"; ein Wechselobjektiv nennt keines von beiden. Die Ziffern
+        ''' eines solchen Namens zaehlten im Abgleich als Brennweite, und die 16 des Modells fand ein
+        ''' 16-mm-Wechselobjektiv. Ein Profil darf deshalb nur das Geraet selbst liefern
+        ''' (<see cref="FindFixedLens"/>).
+        '''
+        ''' Verglichen wird der Name, wie er dasteht, und nicht die zerlegte Form aus
+        ''' <see cref="NormalizedForName"/>: dort steht das Gehaeuse "Z 50" im "Z 50mm f/1.8".</summary>
+        Private Shared Function IsBuiltInCameraName(lensName As String, cameraModel As String) As Boolean
+            If String.IsNullOrWhiteSpace(lensName) Then Return False
+            If _cameraWord.IsMatch(lensName) Then Return True
+            Dim model = If(cameraModel, "").Trim()
+            If model.Length < 4 Then Return False
+            Return Regex.IsMatch(lensName, "(?<![\p{L}\p{N}])" & Regex.Escape(model) & "(?![\p{L}\p{N}])",
+                                 RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+        End Function
+
+        ''' <summary>Gilt das feste Objektiv eines Geraets fuer die Brennweite, die der Name nennt? Ein
+        ''' Telefon hat mehrere Kameras, die Sammlung oft nur die Messung einer. Ohne Angabe auf
+        ''' einer der beiden Seiten gilt es.</summary>
+        Private Shared Function FixedLensHasFocal(lens As LensEntry, lensName As String) As Boolean
+            If lens Is Nothing Then Return False
+            Dim named = FocalRange(lensName)
+            If Not named.HasValue Then Return True
+            Dim measured = lens.Distortion.Select(Function(x) x.Brennweite).
+                Concat(lens.ChromaticAberration.Select(Function(x) x.Brennweite)).
+                Concat(lens.Vignetting.Select(Function(x) x.Brennweite)).
+                Where(Function(f) f > 0).ToList()
+            If measured.Count = 0 Then Return True
+            Return named.Value.Low >= measured.Min() * 0.9 AndAlso named.Value.High <= measured.Max() * 1.1
+        End Function
+
+        ''' Je Datei gemerkt, mit der Aenderungszeit: gefragt wird beim Lesen jedes Rezepts.
+        Private Shared ReadOnly _builtInMatchingDiffers As New Concurrent.ConcurrentDictionary(Of String, (WriteTime As DateTime, Differs As Boolean))(StringComparer.Ordinal)
+
+        ''' <summary>Fand der Abgleich fuer die eingebaute Kamera dieser Datei frueher ein anderes
+        ''' Profil als heute (<see cref="IsBuiltInCameraName"/>)? Nur dann braucht eine gespeicherte
+        ''' Bearbeitung den frueheren Abgleich, um ihr Aussehen zu behalten. Telefone schreiben ihre
+        ''' Rohdaten als DNG; jede andere Datei ist ohne Lesen entschieden.</summary>
+        Public Shared Function BuiltInMatchingDiffers(path As String) As Boolean
+            If String.IsNullOrEmpty(path) OrElse Not path.EndsWith(".dng", StringComparison.OrdinalIgnoreCase) Then Return False
+            Try
+                Dim writeTime = IO.File.GetLastWriteTimeUtc(path)
+                Dim known As (WriteTime As DateTime, Differs As Boolean) = Nothing
+                If _builtInMatchingDiffers.TryGetValue(path, known) AndAlso known.WriteTime = writeTime Then Return known.Differs
+                Dim directories = ExifService.ReadMetadataDirectories(path)
+                Dim maker = ExifService.GetTagDescAcross(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)(
+                    directories, MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagMake)
+                Dim model = ExifService.GetTagDescAcross(Of MetadataExtractor.Formats.Exif.ExifIfd0Directory)(
+                    directories, MetadataExtractor.Formats.Exif.ExifDirectoryBase.TagModel)
+                Dim lens = ExifService.GetLensDescription(directories)
+                Dim differs = IsBuiltInCameraName(lens, model) AndAlso
+                    Not String.Equals(ResolveLensName(maker, model, lens), ResolveLensName(maker, model, lens, earlierMatching:=True), StringComparison.Ordinal)
+                _builtInMatchingDiffers(path) = (writeTime, differs)
+                Return differs
+            Catch
+                Return False
+            End Try
         End Function
 
         ''' <summary>Dateivariante von <see cref="ResolveLensName"/>. Sie folgt derselben
         ''' Priorität wie die Korrektur: Rezeptvorgabe, dauerhafte Zuordnung, EXIF.</summary>
-        Public Shared Function ResolveLensNameForFile(path As String, Optional modelOverride As String = "") As String
+        Public Shared Function ResolveLensNameForFile(path As String, Optional modelOverride As String = "",
+                                                      Optional earlierMatching As Boolean = False) As String
             If String.IsNullOrWhiteSpace(path) Then Return ""
             Try
                 Dim directories = ExifService.ReadMetadataDirectories(path)
@@ -1441,7 +1522,7 @@ Namespace Services
                 Dim searchName = If(String.IsNullOrWhiteSpace(modelOverride), assigned, modelOverride)
                 If String.IsNullOrWhiteSpace(searchName) Then searchName = lens
                 Dim fromCaptureData = String.IsNullOrWhiteSpace(modelOverride) AndAlso String.IsNullOrWhiteSpace(assigned)
-                Return ResolveLensName(maker, model, searchName, fromCaptureData)
+                Return ResolveLensName(maker, model, searchName, fromCaptureData, earlierMatching)
             Catch
                 Return ""
             End Try
