@@ -80,6 +80,9 @@
 - **Objects in a group keep their own adjustments.** Opening an adjustment tool with a group or several selected objects
   gave all of them the same values. Now each keeps its own until you move a slider.
 
+- **Editing a group mask leaves the group selected.** When you opened the mask of a group and then switched to an
+  adjustment tool, a new correction layer with a second mask appeared. Now the sliders work on the group.
+
 - **Cancel and reset work for the whole info sidebar.** In the settings, *Cancel* and *Reset to defaults* left the
   entries and sections you had ticked for the info sidebar and the two histogram switches as they were. Both now
   put them back.

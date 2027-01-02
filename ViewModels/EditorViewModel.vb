@@ -4355,6 +4355,8 @@ Namespace ViewModels
         '''    steht VOR der markierten Ebene, und das ist der Punkt - wer eine Ebene markiert und
         '''    darauf eine Auswahl aufzieht, meint mit Entf diese Auswahl und nicht die Ebene.
         ''' 2. Sonst die markierte Ebene (auch ein auf dem BILD markiertes Objekt ohne Panelzeile).
+        '''    Nicht, solange im Maskenwerkzeug die Maske einer markierten GRUPPE offen ist: dort meint
+        '''    Entf die Maske, und ein Druck naehme sonst Mitglieder mit.
         ''' 3. Eine Maske ist zwar eine Auswahl, aber keine, deren Inhalt man loescht - sie wird
         '''    aufgehoben.
         ''' 4. Erst ganz zuletzt die BILDDATEI. Ist ein Pfad angefangen, bleiben Ebene und Datei stehen.
@@ -4368,6 +4370,8 @@ Namespace ViewModels
                 EraseSelection()
             ElseIf IsAwaitingPathPoints Then
                 Return
+            ElseIf IsEditingSelectedGroupMask() Then
+                ClearSelection()
             ElseIf HasSelectedPanelLayer OrElse HasSelectedAnnotation Then
                 DeleteSelectedAnnotationCommand.Execute(Nothing)
             ElseIf HasActiveSelection Then
@@ -4376,6 +4380,12 @@ Namespace ViewModels
                 DeleteCurrentCommand.Execute(Nothing)
             End If
         End Sub
+
+        ''' <summary>Liegt im Maskenwerkzeug gerade die Maske der markierten Gruppe offen?</summary>
+        Private Function IsEditingSelectedGroupMask() As Boolean
+            If _currentTool <> EditorTool.Mask OrElse Not _hasActiveSelection OrElse _editingLayerMaskId = "" Then Return False
+            Return String.Equals(SelectedGroupForProperties()?.MaskId, _editingLayerMaskId, StringComparison.Ordinal)
+        End Function
 
         ''' <summary>ENTF fuer das, was auf der Buehne markiert oder in Arbeit ist: der letzte Punkt
         ''' eines Pfad-Entwurfs, das markierte Licht, die gefasste oder zuletzt gesetzte
@@ -34457,6 +34467,9 @@ Namespace ViewModels
                 Return Not String.Equals(NormalizeAnnotationKind(annotation.Kind), "Path", StringComparison.Ordinal)
             End If
             If tool = EditorTool.Mask AndAlso Not String.IsNullOrEmpty(annotation.MaskId) Then Return True
+            ' Ebenso die GRUPPE, deren Maske bearbeitet wird. Ohne sie gaelte ihre geoeffnete Maske im
+            ' naechsten Anpassungswerkzeug als freie Auswahl und wuerde eine neue Korrekturebene.
+            If tool = EditorTool.Mask AndAlso Not String.IsNullOrEmpty(SelectedGroupForProperties()?.MaskId) Then Return True
             If tool = EditorTool.Mask AndAlso IsPaintableImageAnnotation(annotation) Then Return True
             ' Und ins RETUSCHE-Werkzeug, sobald die Ebene ein Bild traegt: Stempel, Verwischen und
             ' Reparaturpinsel arbeiten dort in ihrem Bild, und ohne Markierung haetten sie kein Ziel.
