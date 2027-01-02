@@ -176,3 +176,6 @@
 
 - **Undo after going back to an earlier HDR or focus stacking result leaves its masks alone.** CTRL+Z brought back masks from
   the work you had just left.
+
+- **Opacity applies to all selected mask and selection layers.** With several of them selected, the slider in the layers
+  panel changed only one. Now it changes them all, as with objects.

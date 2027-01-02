@@ -4773,12 +4773,28 @@ Namespace ViewModels
                     Me.RaisePropertyChanged(NameOf(SelectedLayerOpacity))
                     Return
                 End If
-                If _selectedLayerRow?.AdjustmentLayer IsNot Nothing Then
+                If SelectedAdjustmentLayers.Count > 0 Then
+                    ' Alles Markierte, auch Objekte daneben, in EINEM Schritt.
                     Dim nextOpacity = CSng(clamped / 100.0)
-                    If Math.Abs(_selectedLayerRow.AdjustmentLayer.Opacity - nextOpacity) < 0.0001F Then Return
+                    Dim layers = SelectedAdjustmentLayers.Where(Function(l) Math.Abs(l.Opacity - nextOpacity) >= 0.0001F).ToList()
+                    Dim withObjects = SelectedAnnotations.Any(Function(a) a IsNot Nothing AndAlso Math.Abs(a.Opacity - clamped) >= 0.01)
+                    If layers.Count = 0 AndAlso Not withObjects Then Return
                     CaptureUndoState("AdjustmentLayerOpacity")
-                    _selectedLayerRow.AdjustmentLayer.Opacity = nextOpacity
-                    _selectedLayerRow.Refresh()
+                    For Each layer In layers
+                        layer.Opacity = nextOpacity
+                    Next
+                    For Each row In _layerRows.Where(Function(r) r.AdjustmentLayer IsNot Nothing AndAlso layers.Contains(r.AdjustmentLayer))
+                        row.Refresh()
+                    Next
+                    If withObjects Then
+                        Dim suppressedBefore = _suppressUndoCapture
+                        _suppressUndoCapture = True
+                        Try
+                            AnnotationOpacity = clamped
+                        Finally
+                            _suppressUndoCapture = suppressedBefore
+                        End Try
+                    End If
                     _hasChanges = True
                     RaiseResetButtonStateChanged()
                     SchedulePreviewUpdate()
