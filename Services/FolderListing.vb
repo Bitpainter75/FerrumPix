@@ -189,12 +189,12 @@ Namespace Services
 
         ''' <summary>Dasselbe fuer einen Ordner aus dem Lauf ueber die Platte, dessen Merkmale schon
         ''' vorliegen. Versteckt heisst auch das Merkmal des Dateisystems, nicht nur der Punkt
-        ''' (FileOperationPolicy.IsHiddenFolderEntry).</summary>
+        ''' (FileOperationPolicy.IsHiddenFolderAt).</summary>
         Private Shared Function IsShown(folderPath As String, attributes As FileAttributes, showHidden As Boolean) As Boolean
             Dim name = Path.GetFileName(folderPath)
             If FileOperationPolicy.IsSystemFolderName(name) Then Return False
             If FileOperationPolicy.IsInDataFolder(folderPath) Then Return False
-            Return showHidden OrElse Not FileOperationPolicy.IsHiddenFolderEntry(name, attributes)
+            Return showHidden OrElse Not FileOperationPolicy.IsHiddenFolderAt(folderPath, attributes, OperatingSystem.IsMacOS())
         End Function
 
     End Class

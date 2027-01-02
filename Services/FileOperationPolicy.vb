@@ -600,6 +600,18 @@ Namespace Services
             Return (attributes And FileAttributes.Hidden) = FileAttributes.Hidden
         End Function
 
+        ''' <summary>Dasselbe mit dem ganzen Pfad. Unter macOS traegt /Volumes das Merkmal "versteckt"
+        ''' und haelt jedes externe Laufwerk; am Merkmal allein fehlte es im Ordnerbaum, und keine
+        ''' externe Platte war zu erreichen.</summary>
+        Public Shared Function IsHiddenFolderAt(folderPath As String, attributes As FileAttributes, isMacOS As Boolean) As Boolean
+            Dim trimmed = If(folderPath, "").TrimEnd(IO.Path.DirectorySeparatorChar, IO.Path.AltDirectorySeparatorChar)
+            If isMacOS AndAlso String.Equals(trimmed, MacVolumesFolder, StringComparison.OrdinalIgnoreCase) Then Return False
+            Return IsHiddenFolderEntry(IO.Path.GetFileName(trimmed), attributes)
+        End Function
+
+        ''' <summary>Der Ordner, in dem macOS die Laufwerke einhaengt.</summary>
+        Private Const MacVolumesFolder As String = "/Volumes"
+
         ''' <summary>Gemerkte Merkmale je Ordner fuer <see cref="IsHiddenFolder"/>. Der Katalog
         ''' fragt je Bild, und ein Ordner hat viele Bilder; das Merkmal aendert sich praktisch nie.</summary>
         Private Shared ReadOnly _hiddenFolderCache As New ConcurrentDictionary(Of String, Boolean)(PathIdentity.Comparer)
@@ -626,7 +638,7 @@ Namespace Services
                 Return False
             End Try
             If CInt(attributes) = -1 Then Return False
-            Dim hidden = IsHiddenFolderEntry(name, attributes)
+            Dim hidden = IsHiddenFolderAt(trimmed, attributes, OperatingSystem.IsMacOS())
             _hiddenFolderCache(trimmed) = hidden
             Return hidden
         End Function
@@ -689,7 +701,7 @@ Namespace Services
         ''' versteckt und kam nie in den Katalog: kein Ort auf der Karte, und Bewertung, Favorit und
         ''' Stichwoerter gingen verloren.</summary>
         Public Shared Function MacVisibleRoots(personalFolder As String) As IReadOnlyList(Of String)
-            Dim result As New List(Of String) From {"/Volumes"}
+            Dim result As New List(Of String) From {MacVolumesFolder}
             If Not String.IsNullOrEmpty(personalFolder) Then
                 Dim library = IO.Path.Combine(personalFolder, "Library")
                 result.Add(IO.Path.Combine(library, "Mobile Documents"))
