@@ -3725,6 +3725,7 @@ Namespace ViewModels
                 Dim indices = SelectedAnnotationIndices()
                 If indices.Contains(_objectAdjustIndex) Then _objectAdjustTargets = indices
             End If
+            NarrowObjectAdjustTargetsToAnchor()
             Me.RaisePropertyChanged(NameOf(SelectedAnnotationCount))
             Me.RaisePropertyChanged(NameOf(HasMultiAnnotationSelection))
             Me.RaisePropertyChanged(NameOf(CanDistributeSelection))
@@ -3959,6 +3960,7 @@ Namespace ViewModels
                     SelectedAnnotationIndex = nextAnchorIndex
                     AddExtraSelectedAnnotationsByIndex(remainderIndices)
                 Else
+                    SettleAdjustTargetsBeforeSelectionChange()
                     _extraSelectedAnnotations.Remove(target.Id)
                 End If
             Else
@@ -3983,6 +3985,7 @@ Namespace ViewModels
                 SelectAnnotationWithGroup(index)
                 Return
             End If
+            SettleAdjustTargetsBeforeSelectionChange()
             Dim anchorIndex = _selectedAnnotationIndex
             Dim first = Math.Min(anchorIndex, index)
             Dim last = Math.Max(anchorIndex, index)
@@ -4210,6 +4213,8 @@ Namespace ViewModels
         Public Sub ToggleAdjustmentLayerInSelection(layer As MaskedAdjustmentLayer)
             If layer Is Nothing Then Return
             If Not _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso l.Id = layer.Id) Then Return
+            SettleAdjustTargetsBeforeSelectionChange()
+            Dim leadingBefore = _selectedMaskedAdjustmentLayerId
             If IsAdjustmentLayerSelected(layer) Then
                 If _selectedMaskedAdjustmentLayerId = layer.Id Then
                     Dim nextPrimaryId = _extraSelectedAdjustmentLayers.FirstOrDefault(
@@ -4233,24 +4238,37 @@ Namespace ViewModels
             RaiseMultiSelectionChanged()
             ' Die fuehrende Ebene kann gewechselt haben oder weggefallen sein, und mit ihr der Verlauf.
             RaiseGradientPropertiesChanged()
+            ' Regler und offene Maske gehoeren der fuehrenden Ebene, nicht der eben abgewaehlten.
+            If _selectedAnnotationIndex < 0 AndAlso _selectedMaskedAdjustmentLayerId <> leadingBefore Then
+                Dim leading = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = _selectedMaskedAdjustmentLayerId)
+                If leading IsNot Nothing Then
+                    ApplyAdjustmentLayerPresentation(leading)
+                ElseIf _hasActiveSelection Then
+                    ClearSelection(captureUndo:=False)
+                End If
+                If leading Is Nothing Then PublishMaskBrushOverlay()
+            End If
+            RefreshSelectionAdjustMode()
         End Sub
 
         ''' <summary>Umschalt+Klick auf eine Korrekturebene: Bereich von der aktuellen bis zu dieser.</summary>
         Public Sub SelectAdjustmentLayerRangeTo(layer As MaskedAdjustmentLayer)
             If layer Is Nothing Then Return
-            Dim target = _maskedAdjustmentLayers.IndexOf(layer)
+            Dim target = _maskedAdjustmentLayers.FindIndex(Function(l) l IsNot Nothing AndAlso l.Id = layer.Id)
             Dim anchor = _maskedAdjustmentLayers.FindIndex(Function(l) l IsNot Nothing AndAlso l.Id = _selectedMaskedAdjustmentLayerId)
             If target < 0 Then Return
             If anchor < 0 Then
                 ToggleAdjustmentLayerInSelection(layer)
                 Return
             End If
+            SettleAdjustTargetsBeforeSelectionChange()
             _extraSelectedAdjustmentLayers.Clear()
             For i = Math.Min(anchor, target) To Math.Max(anchor, target)
                 If i <> anchor AndAlso _maskedAdjustmentLayers(i) IsNot Nothing Then _extraSelectedAdjustmentLayers.Add(_maskedAdjustmentLayers(i).Id)
             Next
             RaiseLayerPanelSelectionChanged()
             RaiseMultiSelectionChanged()
+            RefreshSelectionAdjustMode()
         End Sub
 
         ''' <summary>Position und Größe im Panel beschreiben bei einer Mehrfachauswahl die GEMEINSAME
@@ -34983,6 +35001,31 @@ Namespace ViewModels
             Next
         End Sub
 
+        ''' <summary>Gleich aendert sich die Auswahl im Ebenenpanel. Was die Regler bis hierher tragen, gehoert
+        ''' den BISHER markierten Ebenen: ein laufender Vergleich kommt zurueck, und das Bewegte wird
+        ''' geschrieben, solange die Menge noch steht.</summary>
+        Private Sub SettleAdjustTargetsBeforeSelectionChange()
+            If IsObjectAdjustModeActive() Then
+                RoundSlider.RestoreAllCompared()
+                RestoreAllCurveCompares()
+                RestoreAllAdjustmentGroupCompares()
+                WriteObjectAdjustValuesToModel()
+            ElseIf IsSelectionAdjustModeActive() Then
+                RoundSlider.RestoreAllCompared()
+                RestoreAllCurveCompares()
+                CommitSelectionAdjustModeToModel()
+            End If
+        End Sub
+
+        ''' <summary>Von mehreren markierten Objekten ist nur noch der Anker uebrig: ab hier gehoeren die Regler
+        ''' ihm allein. Was sie bis dahin trugen, geht vorher noch an alle.</summary>
+        Private Sub NarrowObjectAdjustTargetsToAnchor()
+            If _objectAdjustSwapInProgress OrElse Not IsObjectAdjustModeActive() OrElse HasMultiAnnotationSelection OrElse
+               _selectedAnnotationIndex <> _objectAdjustIndex OrElse _objectAdjustTargets.Count < 2 Then Return
+            SettleAdjustTargetsBeforeSelectionChange()
+            _objectAdjustTargets.Clear()
+        End Sub
+
         ''' <summary>Schließt die lokale Korrektur ab, lässt Maske und Einstellungsebene aber im
         ''' Dokument bestehen. Nur die sichtbare aktive Auswahl darf anschließend verschwinden.</summary>
         Private Sub CommitSelectionAdjustModeToModel()
@@ -35164,7 +35207,10 @@ Namespace ViewModels
                                  targetIndex < _annotations.Count AndAlso
                                  IsObjectAdjustTool(_currentTool)
 
-            If shouldBeActive AndAlso IsObjectAdjustModeActive() AndAlso _objectAdjustIndex = targetIndex Then Return
+            If shouldBeActive AndAlso IsObjectAdjustModeActive() AndAlso _objectAdjustIndex = targetIndex Then
+                NarrowObjectAdjustTargetsToAnchor()
+                Return
+            End If
             If Not shouldBeActive AndAlso Not IsObjectAdjustModeActive() Then Return
 
             ' Was am BILD anders wird, entscheidet allein, ob gerechnet werden muss. Beim Umschalten

@@ -4320,7 +4320,10 @@ Namespace ViewModels
                 ' statt sie zu ersetzen.
                 Dim mengeBehalten = _preserveMultiSelectionOnNextRowChange
                 _preserveMultiSelectionOnNextRowChange = False
-                If IsSelectionAdjustModeActive() AndAlso adjustmentId <> _selectionAdjustLayerId Then
+                ' Auch wenn die fuehrende Ebene bleibt und nur die uebrigen aus der Menge fallen: was bis
+                ' hierher bewegt wurde, gehoert noch allen.
+                If IsSelectionAdjustModeActive() AndAlso
+                   (adjustmentId <> _selectionAdjustLayerId OrElse (_extraSelectedAdjustmentLayers.Count > 0 AndAlso Not mengeBehalten)) Then
                     ' Zielwechsel immer aus einem kanonischen globalen Reglerstand beginnen. Ein
                     ' Objekt darf nicht versehentlich die gerade sichtbaren Werte der lokalen
                     ' Korrektur als seine Bildwerte parken.
@@ -4578,6 +4581,7 @@ Namespace ViewModels
         ''' Auswahl liess sich nur noch Zeile fuer Zeile mit Strg abraeumen.</summary>
         Public Sub CollapseSelectionToSelectedRow()
             Dim changed = False
+            If _extraSelectedAdjustmentLayers.Count > 0 OrElse _extraSelectedAnnotations.Count > 0 Then SettleAdjustTargetsBeforeSelectionChange()
             If _extraSelectedAdjustmentLayers.Count > 0 Then
                 _extraSelectedAdjustmentLayers.Clear()
                 changed = True
@@ -4586,7 +4590,10 @@ Namespace ViewModels
                 _extraSelectedAnnotations.Clear()
                 changed = True
             End If
-            If changed Then RaiseMultiSelectionChanged()
+            If changed Then
+                RaiseMultiSelectionChanged()
+                RefreshSelectionAdjustMode()
+            End If
         End Sub
 
         Public ReadOnly Property HasSelectedPanelLayer As Boolean

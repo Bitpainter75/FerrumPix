@@ -148,3 +148,6 @@
 - **Selected correction layers keep their own values.** Selecting two mask or selection layers in an adjustment tool gave
   the second all values of the first, without touching a slider. Now a slider changes only its own value on all of them,
   and reset works on each.
+
+- **Deselected layers are left alone.** After reducing a selection to one object or correction layer, the sliders could
+  go on changing the deselected one as well.
