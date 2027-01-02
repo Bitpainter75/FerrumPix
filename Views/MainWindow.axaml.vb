@@ -1430,9 +1430,18 @@ Namespace Views
             End Select
         End Function
 
+        ''' <summary>Gilt eine Markierungstaste dem gezeigten Bild des Betrachters? Im Betrachter und in jedem
+        ''' Vollbild, das ein Bild zeigt: aus Galerie und Editor geoeffnet, steht der Modus dabei auf
+        ''' Betrachter. Das Vollbild allein genuegt nicht: HDR, Fokusstapel und Panorama lassen sich mit F11
+        ''' ebenso aufziehen, und der Betrachter dahinter ist dann nicht zu sehen.</summary>
+        Private Shared Function MarksShownImage(vm As MainWindowViewModel) As Boolean
+            Return vm.CurrentMode = AppMode.Viewer OrElse
+                   (vm.IsFullscreen AndAlso vm.CurrentMode = AppMode.Gallery)
+        End Function
+
         Private Shared Function TrySetRating(vm As MainWindowViewModel, rating As Integer) As Boolean
             Dim value = rating.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            If vm.IsFullscreen OrElse vm.CurrentMode = AppMode.Viewer Then
+            If MarksShownImage(vm) Then
                 vm.Viewer?.SetRatingCommand.Execute(value)
             ElseIf vm.CurrentMode = AppMode.Gallery Then
                 vm.Gallery?.SetSelectedRatingCommand.Execute(value)
@@ -1447,7 +1456,7 @@ Namespace Views
         ''' <summary>Ein leerer Wert nimmt das Etikett weg (Shift+0). In der Galerie gilt das Kürzel
         ''' der ganzen Auswahl, nicht nur dem zuletzt angeklickten Bild.</summary>
         Private Shared Function TrySetColorLabel(vm As MainWindowViewModel, colorLabel As String) As Boolean
-            If vm.IsFullscreen OrElse vm.CurrentMode = AppMode.Viewer Then
+            If MarksShownImage(vm) Then
                 vm.Viewer?.SetColorLabelCommand.Execute(colorLabel)
             ElseIf vm.CurrentMode = AppMode.Gallery Then
                 vm.Gallery?.SetSelectedColorLabelCommand.Execute(colorLabel)
@@ -1460,7 +1469,7 @@ Namespace Views
         End Function
 
         Private Shared Function TryToggleFavorite(vm As MainWindowViewModel) As Boolean
-            If vm.IsFullscreen OrElse vm.CurrentMode = AppMode.Viewer Then
+            If MarksShownImage(vm) Then
                 vm.Viewer?.ToggleFavoriteCommand.Execute(Nothing)
             ElseIf vm.CurrentMode = AppMode.Gallery Then
                 ' ToggleFavoriteCommand erwartet ein ImageItem (Kachel-Herz); mit Nothing lief es
@@ -1754,18 +1763,15 @@ Namespace Views
                 ' SHIFT: mit Strg ist X das Ausschneiden (Zweig weiter unten).
                 ' Im BETRACHTER und im Vollbild gilt X wie die Sterne dem gezeigten Bild, im Vergleich
                 ' dem aktiven Feld, auf demselben Weg wie der Daumen der Leiste; SHIFT+X gibt es dort
-                ' nicht. Gefragt wird der Modus und nicht nur das Vollbild: HDR und Panorama belegen X
-                ' selbst.
-                Dim marksShownImage = vm.CurrentMode = AppMode.Viewer OrElse
-                                      (vm.IsFullscreen AndAlso vm.CurrentMode = AppMode.Gallery)
-                If e.Key = Key.X AndAlso marksShownImage AndAlso e.KeyModifiers = KeyModifiers.None AndAlso
+                ' nicht. HDR und Panorama belegen X selbst (MarksShownImage).
+                If e.Key = Key.X AndAlso MarksShownImage(vm) AndAlso e.KeyModifiers = KeyModifiers.None AndAlso
                    Not PlatformShortcutService.IsInputFieldSource(e.Source) Then
                     RememberMarkKey(e.Key)
                     vm.Viewer?.ToggleRejectedCommand.Execute(Nothing)
                     e.Handled = True
                     Return
                 End If
-                If e.Key = Key.X AndAlso vm.CurrentMode = AppMode.Gallery AndAlso Not marksShownImage AndAlso
+                If e.Key = Key.X AndAlso vm.CurrentMode = AppMode.Gallery AndAlso Not MarksShownImage(vm) AndAlso
                    Not PlatformShortcutService.IsInputFieldSource(e.Source) AndAlso
                    (e.KeyModifiers = KeyModifiers.None OrElse e.KeyModifiers = KeyModifiers.Shift) Then
                     RememberMarkKey(e.Key)
