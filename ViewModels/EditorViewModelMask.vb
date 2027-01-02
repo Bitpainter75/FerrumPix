@@ -4201,6 +4201,29 @@ Namespace ViewModels
                                ImageProcessor.MaskGeometryKey(adj))
         End Function
 
+        ''' <summary>Steht in beiden Staenden dieselbe laufende Auswahl, im selben Bildausschnitt, und gibt
+        ''' es diese Korrekturebene mit derselben Maske? Dann gehoert die Auswahl nach einem Schritt im
+        ''' Verlauf noch zu ihr.</summary>
+        Private Shared Function SameSelectionAndLayer(a As ImageAdjustments, b As ImageAdjustments, layerId As String) As Boolean
+            If layerId = "" OrElse a Is Nothing OrElse b Is Nothing OrElse Not a.HasActiveSelection OrElse Not b.HasActiveSelection Then Return False
+            Dim layerA = a.MaskedAdjustmentLayers?.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = layerId)
+            Dim layerB = b.MaskedAdjustmentLayers?.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = layerId)
+            If layerA Is Nothing OrElse layerB Is Nothing OrElse layerA.MaskId <> layerB.MaskId Then Return False
+            Return SelectionKey(a) = SelectionKey(b)
+        End Function
+
+        Private Shared Function SelectionKey(adj As ImageAdjustments) As String
+            Dim part = Function(v As Double) v.ToString("R", Globalization.CultureInfo.InvariantCulture)
+            Dim points = Function(v As Double()) If(v Is Nothing, "-", String.Join(",", v.Select(part)))
+            Return String.Join("|", ImageProcessor.MaskGeometryKey(adj), adj.SelectionShapeMode,
+                               part(adj.SelectionXPercent), part(adj.SelectionYPercent),
+                               part(adj.SelectionWidthPercent), part(adj.SelectionHeightPercent),
+                               points(adj.SelectionShapePointsX), points(adj.SelectionShapePointsY),
+                               adj.SelectionMaskLeft.ToString(), adj.SelectionMaskTop.ToString(),
+                               adj.SelectionMaskRight.ToString(), adj.SelectionMaskBottom.ToString(),
+                               If(adj.SelectionMaskRaster Is Nothing, "-", adj.SelectionMaskRaster.Fingerprint))
+        End Function
+
         ''' <summary>Der Stand, mit dem die bearbeitete Ebenenmaske geladen wurde. Leer heisst
         ''' "unbekannt", und unbekannt heisst IMMER schreiben.</summary>
         Private _editingLayerMaskStamp As String = ""

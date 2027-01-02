@@ -2763,6 +2763,9 @@ Namespace ViewModels
         ''' kann der Zurücksetzen-Knopf der Filter-Gruppe „Auto" wieder herausnehmen, ohne die übrige
         ''' Bearbeitung anzufassen (siehe RevertAutoAdjustInternal).
         Private _autoAdjustActive As Boolean = False
+        ''' <summary>Woran die Automatik gedreht hat: die Kennung des Objekts oder der Korrekturebene, leer
+        ''' beim Bild. Zurueckgenommen wird sie nur dort.</summary>
+        Private _autoAdjustTargetId As String = ""
         Private _autoAdjustBefore As Double() = Nothing
         Private _autoAdjustApplied As Double() = Nothing
 
@@ -2770,9 +2773,16 @@ Namespace ViewModels
         ''' Filter-Panel zeigt sich dann als aktiv.</summary>
         Public ReadOnly Property IsAutoAdjustApplied As Boolean
             Get
-                Return _autoAdjustActive
+                Return _autoAdjustActive AndAlso String.Equals(_autoAdjustTargetId, CurrentAdjustTargetId(), StringComparison.Ordinal)
             End Get
         End Property
+
+        ''' <summary>Was die Regler gerade bedienen: die Kennung des Objekts oder der Korrekturebene, leer
+        ''' beim Bild.</summary>
+        Private Function CurrentAdjustTargetId() As String
+            If IsObjectAdjustModeActive() Then Return ObjectIdAt(_objectAdjustIndex)
+            Return If(IsSelectionAdjustModeActive(), _selectionAdjustLayerId, "")
+        End Function
 
         ''' Die Regler, die die Automatik setzt - IMMER in dieser Reihenfolge. Die beiden letzten
         ''' gehören zum Weißabgleich mit Anker: dort schreibt die Automatik in die Kelvin-Zahl,
@@ -2822,6 +2832,8 @@ Namespace ViewModels
         ''' Zurücksetzen-Pfeil wieder das, was er vorher war: ein Knopf, der stillschweigend
         ''' fremde Bearbeitung verwirft.</summary>
         Private Sub RevertAutoAdjustInternal()
+            ' Die Regler eines anderen Ziels hat die Automatik nicht angefasst.
+            If _autoAdjustActive AndAlso Not IsAutoAdjustApplied Then Return
             If Not _autoAdjustActive OrElse _autoAdjustBefore Is Nothing OrElse _autoAdjustApplied Is Nothing Then
                 ClearAutoAdjustState()
                 Return
@@ -2897,7 +2909,7 @@ Namespace ViewModels
             ' Beim ERSTEN „Auto" den Stand davor merken - ein zweiter Knopfdruck darf ihn nicht mit
             ' den Werten der Automatik überschreiben, sonst führte der Zurücksetzen-Knopf danach
             ' nirgendwohin.
-            If Not _autoAdjustActive Then _autoAdjustBefore = CurrentAutoAdjustValues()
+            If Not IsAutoAdjustApplied Then _autoAdjustBefore = CurrentAutoAdjustValues()
             ' Ein Undo-Schritt für den ganzen Vorgang: PushUndo hat den Stand schon gesichert, die
             ' neun Setter dürfen nicht jeder noch einen eigenen Schritt anlegen.
             _suppressUndoCapture = True
@@ -2919,6 +2931,7 @@ Namespace ViewModels
 
             _autoAdjustApplied = CurrentAutoAdjustValues()
             _autoAdjustActive = True
+            _autoAdjustTargetId = CurrentAdjustTargetId()
             Me.RaisePropertyChanged(NameOf(IsAutoAdjustApplied))
 
             RaiseLightPropertiesChanged()
@@ -4515,6 +4528,10 @@ Namespace ViewModels
             If indices.Count + mitKorrekturen.Count < 2 Then Return
             If indices.Count = 0 Then Return
 
+            ' Das Umsortieren verschiebt die Indizes: die Reglerwerte muessen vorher in ihre Ebenen. Danach
+            ' stehen Kopien in den Listen, die Plaetze bleiben.
+            CommitObjectAdjustModeToModel()
+            mitKorrekturen = SelectedAdjustmentLayers.Where(Function(l) l IsNot Nothing).ToList()
             PushUndo(LocalizationService.T("Gruppiert"))
             Dim members = indices.Select(Function(i) _annotations(i)).ToList()
             Dim dirty = ComputeSceneDirtyRectFor(members(0))
@@ -4585,12 +4602,21 @@ Namespace ViewModels
             Next
 
             DropOrphanedAnnotationGroups(removeMasks:=True)
+            ' Der Anker wechselt auf das oberste Mitglied, markiert bleiben alle. Die Eigenschaftsfelder
+            ' gehoeren zum Anker: ohne neues Laden schriebe die naechste Aenderung Lage und Aussehen des
+            ' bisherigen in ihn hinein.
             _selectedAnnotationIndex = _annotations.IndexOf(members(members.Count - 1))
+            _extraSelectedAnnotations.Clear()
+            For Each m In members.Take(members.Count - 1)
+                _extraSelectedAnnotations.Add(m.Id)
+            Next
             RebuildLayerRows()
+            LoadSelectedAnnotationIntoEditor()
             Me.RaisePropertyChanged(NameOf(SelectedAnnotationIndex))
             Me.RaisePropertyChanged(NameOf(SelectedLayer))
             RaiseMultiSelectionChanged()
             RaiseResetButtonStateChanged()
+            RefreshObjectAdjustMode()
             RefreshOverlayAfterAnnotationChange(dirty)
         End Sub
 
@@ -21977,6 +22003,8 @@ Namespace ViewModels
             CommitObjectAdjustModeToModel()
 
             Dim adj = GetCurrentAdjustments()
+            ' Das Objekt bleibt markiert, also bedienen die Regler es weiter.
+            RefreshObjectAdjustMode()
             Dim sourcePath = RenderSourcePath
             Dim tempDir = IO.Path.Combine(IO.Path.GetTempPath(), "FerrumPix", "Print")
             Dim tempPath = IO.Path.Combine(tempDir,
@@ -27268,6 +27296,8 @@ Namespace ViewModels
                 CommitObjectAdjustModeToModel()
                 DiagnosticLogService.LogAlways("Editor.Save", "stage=afterCommitObjectAdjustments")
                 Dim adj = If(isFpxSave, GetCurrentFpxSaveAdjustments(), GetCurrentAdjustments())
+                ' Das Objekt bleibt markiert, also bedienen die Regler es weiter.
+                RefreshObjectAdjustMode()
                 DiagnosticLogService.LogAlways("Editor.Save", $"stage=adjustmentsReady annotations={If(adj.Annotations Is Nothing, 0, adj.Annotations.Count)}")
                 ' DER KNOPF IM DIALOG ENTSCHEIDET, nicht die Einstellung. Er ist aus ihr vorbelegt
                 ' (ResetDialogSaveAsMetaOptions bei jedem Öffnen), wer ihn umlegt meint aber genau
@@ -27899,6 +27929,7 @@ Namespace ViewModels
                 If HasSelectedAnnotation Then SyncSelectedAnnotation()
                 CommitObjectAdjustModeToModel()
                 Dim adj = GetCurrentAdjustments()
+                RefreshObjectAdjustMode()
                 Dim preserveMetadata = If(_mainVm?.Settings IsNot Nothing, _mainVm.Settings.PreserveMetadataOnSave, True)
                 ' Wie beim Ersetzen in Immich: die Temp-Datei geht UEBER das Original auf dem Server.
                 Dim saveOutcome As New ImageProcessor.SaveOutcome()
@@ -29688,6 +29719,7 @@ Namespace ViewModels
             EndPresetAmount()
             ' Auch Tastatur-Pfade (Strg+Z) respektieren die Commit-Sperre - siehe CanUndo.
             If _undoStack.Count = 0 OrElse HistoryWaitsForPendingWork() Then Return
+            Dim adjustedLayerId = _selectionAdjustLayerId
             CommitSelectionAdjustModeToModel()
             ResetUndoCapture()
             _lastPushedUndoEntry = Nothing
@@ -29728,7 +29760,7 @@ Namespace ViewModels
             RestoreWarpSession(entry.WarpSession)
             RestoreSelectedStraightTextAnnotation(selectedTextId, selectedTextIndex, idsBeforeStep)
             RestoreObjectSelectionAfterHistoryStep(selectionBeforeStep)
-            RefreshSelectionAdjustMode()
+            RefreshSelectionAdjustMode(If(SameSelectionAndLayer(_redoStack.Peek().Adjustments, entry.Adjustments, adjustedLayerId), adjustedLayerId, ""))
             If entry.Patch IsNot Nothing AndAlso _workingImage.RevertPatch(entry.Patch) Then
                 OnWorkingImageRegionChanged(entry.Patch.Rect)
             End If
@@ -29958,6 +29990,7 @@ Namespace ViewModels
             EndSliderUndoGesture()
             EndPresetAmount()
             If _redoStack.Count = 0 OrElse HistoryWaitsForPendingWork() Then Return
+            Dim adjustedLayerId = _selectionAdjustLayerId
             CommitSelectionAdjustModeToModel()
             ResetUndoCapture()
             _lastPushedUndoEntry = Nothing
@@ -29991,7 +30024,7 @@ Namespace ViewModels
             RestoreWarpSession(entry.WarpSession)
             RestoreSelectedStraightTextAnnotation(selectedTextId, selectedTextIndex, idsBeforeStep)
             RestoreObjectSelectionAfterHistoryStep(selectionBeforeStep)
-            RefreshSelectionAdjustMode()
+            RefreshSelectionAdjustMode(If(SameSelectionAndLayer(_undoStack.Peek().Adjustments, entry.Adjustments, adjustedLayerId), adjustedLayerId, ""))
             If entry.Patch IsNot Nothing AndAlso _workingImage.ReapplyPatch(entry.Patch) Then
                 OnWorkingImageRegionChanged(entry.Patch.Rect)
             End If
@@ -30416,6 +30449,10 @@ Namespace ViewModels
             ' ARBEITSBILD (Stufe E): Retusche-Spots sind transient (nur der aktive Zug) - alte
             ' Snapshots/Rezepte mit Spot-Listen werden bewusst ignoriert (Pixel sind die Wahrheit).
             _retouchSpots.Clear()
+            ' Die Objekte, die die Regler gerade bedienen, nach KENNUNG: im wiederhergestellten Stand
+            ' koennen sie an einer anderen Stelle des Stapels liegen.
+            Dim adjustedObjectId = ObjectIdAt(_objectAdjustIndex)
+            Dim adjustedTargetIds = _objectAdjustTargets.Select(Function(i) ObjectIdAt(i)).ToList()
             _annotations.Clear()
             _pixelEditLayer.Clear()
             _selectedAnnotationIndex = -1
@@ -30605,6 +30642,10 @@ Namespace ViewModels
             ' Objekts (die im Schnappschuss am Objekt hängen) in die Regler holen.
             If IsObjectAdjustModeActive() AndAlso Not _objectAdjustSwapInProgress Then
                 _objectAdjustSwapInProgress = True
+                If adjustedObjectId <> "" Then
+                    _objectAdjustIndex = IndexOfObjectId(adjustedObjectId)
+                    _objectAdjustTargets = adjustedTargetIds.Select(Function(id) IndexOfObjectId(id)).Where(Function(i) i >= 0).ToList()
+                End If
                 Try
                     If _objectAdjustIndex < 0 OrElse _objectAdjustIndex >= _annotations.Count Then
                         ' Im wiederhergestellten Stand gibt es das Objekt nicht mehr - Regler bedienen wieder
@@ -30627,10 +30668,26 @@ Namespace ViewModels
                     _objectAdjustSwapInProgress = False
                 End Try
             End If
+            ' Der Knopf der Automatik gilt nur an dem Ziel, an dem sie gedreht hat.
+            If _autoAdjustActive Then Me.RaisePropertyChanged(NameOf(IsAutoAdjustApplied))
             Finally
                 ResumeLayerRowRebuild()
             End Try
         End Sub
+
+        ''' <summary>Die Kennung des Objekts an dieser Stelle des Stapels, leer wenn dort keins liegt.</summary>
+        Private Function ObjectIdAt(index As Integer) As String
+            If index < 0 OrElse index >= _annotations.Count Then Return ""
+            Return If(_annotations(index)?.Id, "")
+        End Function
+
+        Private Function IndexOfObjectId(id As String) As Integer
+            If String.IsNullOrEmpty(id) Then Return -1
+            For i = 0 To _annotations.Count - 1
+                If String.Equals(_annotations(i)?.Id, id, StringComparison.Ordinal) Then Return i
+            Next
+            Return -1
+        End Function
 
         ''' <summary>Ein Klick ist ein Schritt. Die Eigenschaften des Objekts sichern ihren Stand sonst
         ''' selbst, und nach einem Klick brauchte es zweimal STRG+Z.</summary>
@@ -33358,8 +33415,10 @@ Namespace ViewModels
                     PushUndo(LocalizationService.T("Ebene verschoben"))
                     dragged.AdjustmentLayer.StackAboveAnnotationId = headerMembers(headerMembers.Count - 1).Id
                     dragged.AdjustmentLayer.GroupId = If(below, targetRow.Group.Id, "")
+                    Dim adjustedLayerId = _selectionAdjustLayerId
                     CommitSelectionAdjustModeToModel()
                     RebuildLayerRows()
+                    RefreshSelectionAdjustMode(adjustedLayerId)
                     _hasChanges = True
                     RaiseResetButtonStateChanged()
                     SchedulePreviewUpdate()
@@ -33382,8 +33441,10 @@ Namespace ViewModels
                     dragged.AdjustmentLayer.StackAboveAnnotationId = targetAnnotation.Id
                     dragged.AdjustmentLayer.GroupId = If(targetAnnotation.GroupId, "")
                 End If
+                Dim runningLayerId = _selectionAdjustLayerId
                 CommitSelectionAdjustModeToModel()
                 RebuildLayerRows()
+                RefreshSelectionAdjustMode(runningLayerId)
                 _hasChanges = True
                 RaiseResetButtonStateChanged()
                 SchedulePreviewUpdate()
@@ -33425,7 +33486,10 @@ Namespace ViewModels
             Dim display = _maskedAdjustmentLayers.AsEnumerable().Reverse().ToList()
             Dim moving = display.FirstOrDefault(Function(l) l.Id = draggedId)
             Dim target = display.FirstOrDefault(Function(l) l.Id = targetId)
-            If moving Is Nothing OrElse target Is Nothing Then Return
+            If moving Is Nothing OrElse target Is Nothing Then
+                RefreshSelectionAdjustMode()
+                Return
+            End If
             Dim from = display.IndexOf(moving)
             Dim insert = display.IndexOf(target) + If(below, 1, 0)
             display.RemoveAt(from)
@@ -33435,12 +33499,16 @@ Namespace ViewModels
             Dim reordered = display.AsEnumerable().Reverse().ToList()
             Dim unchanged = reordered.Count = _maskedAdjustmentLayers.Count AndAlso
                             reordered.Select(Function(l) l.Id).SequenceEqual(_maskedAdjustmentLayers.Select(Function(l) l.Id))
-            If unchanged Then Return
+            If unchanged Then
+                RefreshSelectionAdjustMode()
+                Return
+            End If
             PushUndo(LocalizationService.T("Ebene verschoben"))
             _maskedAdjustmentLayers.Clear()
             _maskedAdjustmentLayers.AddRange(reordered)
             _selectedMaskedAdjustmentLayerId = draggedId
             RebuildLayerRows()
+            RefreshSelectionAdjustMode()
             _hasChanges = True
             RaiseResetButtonStateChanged()
             SchedulePreviewUpdate()
@@ -34222,6 +34290,7 @@ Namespace ViewModels
             If copy Is Nothing Then Return
             _selectedMaskedAdjustmentLayerId = copy.Id
             RebuildLayerRows()
+            RefreshSelectionAdjustMode()
             _hasChanges = True
             RaiseResetButtonStateChanged()
             TraceLayerInventory("„Ebene duplizieren""")
@@ -34250,9 +34319,9 @@ Namespace ViewModels
                 Return
             End If
             If _selectedAnnotationIndex < 0 OrElse _selectedAnnotationIndex >= _annotations.Count Then Return
-            CommitObjectAdjustModeToModel()
             Dim target = _selectedAnnotationIndex + If(direction >= 0, 1, -1)
             If target < 0 OrElse target >= _annotations.Count Then Return
+            CommitObjectAdjustModeToModel()
             PushUndo(LocalizationService.T("Ebene verschoben"))
             Dim item = _annotations(_selectedAnnotationIndex)
             _annotations.RemoveAt(_selectedAnnotationIndex)
@@ -34278,6 +34347,7 @@ Namespace ViewModels
             _maskedAdjustmentLayers.RemoveAt(index)
             _maskedAdjustmentLayers.Insert(target, item)
             RebuildLayerRows()
+            RefreshSelectionAdjustMode()
             _hasChanges = True
             RaiseResetButtonStateChanged()
             SchedulePreviewUpdate()
@@ -35083,7 +35153,11 @@ Namespace ViewModels
         ''' <summary>Wechselt die Regler zwischen globalem Bild und der einzigen aktiven Auswahl.
         ''' Beim ersten Wechsel in Anpassen/Farbe/Effekte/Filter wird die Auswahl als SourceSpace-Maske
         ''' eingefroren und eine nicht-destruktive lokale Einstellungsebene angelegt.</summary>
-        Private Sub RefreshSelectionAdjustMode()
+        ''' <param name="runningSelectionLayerId">Die Ebene, zu der die laufende Auswahl gehoert, wenn der
+        ''' Aufrufer es weiss (die Regler bedienten sie eben noch, die Auswahl ist unveraendert). Am
+        ''' Inhalt der Maske ist sie nicht sicher zu erkennen: nach einem Zuschnitt weicht das
+        ''' zurueckgerechnete Raster ab, und aus der Auswahl wuerde eine zweite, leere Ebene.</param>
+        Private Sub RefreshSelectionAdjustMode(Optional runningSelectionLayerId As String = "")
             If _selectionAdjustSwapInProgress Then Return
             If CloseMaskWithoutTarget() Then Return
             ' Beim Bearbeiten einer Ebenen-Maske (_editingLayerMaskId gesetzt) ist _hasActiveSelection zwar
@@ -35096,6 +35170,8 @@ Namespace ViewModels
             Dim linkedExisting As MaskedAdjustmentLayer = Nothing
             If _selectionPromotedLayerId <> "" Then
                 linkedExisting = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = _selectionPromotedLayerId)
+            ElseIf runningSelectionLayerId <> "" AndAlso _hasActiveSelection Then
+                linkedExisting = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = runningSelectionLayerId)
             End If
             Dim selectedExisting = If(linkedExisting, If(_hasActiveSelection AndAlso _editingLayerMaskId = "", Nothing,
                 _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = _selectedMaskedAdjustmentLayerId)))

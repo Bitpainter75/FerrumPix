@@ -1739,7 +1739,8 @@ Namespace ViewModels
         ''' der naechste Zug gleich wieder ersetzt.</summary>
         Friend Async Function TrimSelectedLayerAsync() As Task
             If Not CanTrimSelectedLayer Then Return
-            Dim targets = CommitObjectAdjustModeAndRefresh(SelectedAnnotations.Where(Function(a) a IsNot Nothing).ToList())
+            ' Ohne Uebernehmen der Reglerwerte: die Ebene bleibt markiert, und die Regler bedienen sie weiter.
+            Dim targets = SelectedAnnotations.Where(Function(a) a IsNot Nothing).ToList()
             If targets.Count <> 1 Then Return
             Dim target = targets(0)
 
@@ -1979,7 +1980,7 @@ Namespace ViewModels
         ''' rechnen und schreiben, danach pruefen, ob die Ebene noch dasselbe Bild traegt.</summary>
         Friend Async Function RemoveEdgeBackgroundAsync() As Task
             If Not CanRemoveEdgeBackground OrElse _edgeBackgroundRunning Then Return
-            Dim targets = CommitObjectAdjustModeAndRefresh(SelectedAnnotations.Where(Function(a) a IsNot Nothing).ToList())
+            Dim targets = SelectedAnnotations.Where(Function(a) a IsNot Nothing).ToList()
             If targets.Count <> 1 Then Return
             Dim target = targets(0)
 

@@ -90,14 +90,18 @@ Namespace ViewModels
             Dim targets = SelectedAnnotations.Where(Function(a) a IsNot Nothing).
                 OrderBy(Function(a) _annotations.IndexOf(a)).ToList()
             If targets.Count = 0 Then Return
+            Dim sourceIds = targets.Select(Function(a) a.Id).ToList()
             Dim job = PrepareAnnotationRender(targets)
+            ' Die Ebenen bleiben markiert: die Regler bedienen sie weiter, auch nach einem Abbruch. Dabei
+            ' entstehen Kopien, die Quellen werden unten deshalb ueber ihre Kennung gesucht.
+            RefreshObjectAdjustMode()
             If job Is Nothing Then Return
             Dim rect = job.Rect
             Await RunGmicRoundTripAsync(
                 Function(inputPath) Task.Run(Function() DrawAnnotationRenderToPng(job, inputPath)),
                 Sub(outputPath)
                     ' Ueber der obersten Quelle, die es noch gibt; sonst ganz oben.
-                    Dim present = targets.Where(Function(a) _annotations.Contains(a)).ToList()
+                    Dim present = _annotations.Where(Function(a) a IsNot Nothing AndAlso sourceIds.Contains(a.Id)).ToList()
                     Dim insertAt = If(present.Count = 0, _annotations.Count,
                                       present.Select(Function(a) _annotations.IndexOf(a)).Max() + 1)
                     PushUndo()

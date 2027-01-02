@@ -151,3 +151,10 @@
 
 - **Deselected layers are left alone.** After reducing a selection to one object or correction layer, the sliders could
   go on changing the deselected one as well.
+
+- **The sliders stay on the selected layer.** After saving, printing, trimming, grouping, duplicating, reordering or undoing in
+  an adjustment tool, the sliders sometimes worked on the picture or on a different layer, although yours was still
+  selected. *Auto* is also shown as active only for the picture or layer you used it on.
+
+- **Grouping leaves the objects as they are.** Changing the opacity right after grouping could give one object the position
+  and color of another.
