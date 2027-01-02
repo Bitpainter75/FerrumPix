@@ -4354,7 +4354,8 @@ Namespace ViewModels
         ''' 1. Laufameisen auf dem Bild: Entf loescht den INHALT der Auswahl, sie bleibt stehen. Das
         '''    steht VOR der markierten Ebene, und das ist der Punkt - wer eine Ebene markiert und
         '''    darauf eine Auswahl aufzieht, meint mit Entf diese Auswahl und nicht die Ebene.
-        ''' 2. Sonst die markierte Ebene (auch ein auf dem BILD markiertes Objekt ohne Panelzeile).
+        ''' 2. Sonst die markierte Ebene (auch ein auf dem BILD markiertes Objekt ohne Panelzeile), bei
+        '''    mehreren markierten Objekten alle auf einmal, wie "Objekte loeschen" im Menue.
         '''    Nicht, solange im Maskenwerkzeug die Maske einer markierten GRUPPE offen ist: dort meint
         '''    Entf die Maske, und ein Druck naehme sonst Mitglieder mit.
         ''' 3. Eine Maske ist zwar eine Auswahl, aber keine, deren Inhalt man loescht - sie wird
@@ -4372,6 +4373,8 @@ Namespace ViewModels
                 Return
             ElseIf IsEditingSelectedGroupMask() Then
                 ClearSelection()
+            ElseIf HasMultiAnnotationSelection Then
+                DeleteSelectedAnnotationsCommand.Execute(Nothing)
             ElseIf HasSelectedPanelLayer OrElse HasSelectedAnnotation Then
                 DeleteSelectedAnnotationCommand.Execute(Nothing)
             ElseIf HasActiveSelection Then
