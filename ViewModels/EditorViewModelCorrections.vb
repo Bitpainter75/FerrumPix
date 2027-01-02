@@ -390,7 +390,7 @@ Namespace ViewModels
         ''' <summary>Ein Gruppen-Zuruecksetzer: ein benannter Schritt in der Historie, dann die Werte.</summary>
         Private Sub ResetCorrectionGroup(group As String, reset As Action)
             PushUndo(ResetHistoryLabel(group))
-            reset()
+            ResetOnAllTargets(reset)
             RaiseResetButtonStateChanged()
             SchedulePreviewForCurrentTarget()
         End Sub

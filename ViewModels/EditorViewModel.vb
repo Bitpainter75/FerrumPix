@@ -21487,7 +21487,7 @@ Namespace ViewModels
             ResetPixelAdjustmentsCommand = ReactiveCommand.Create(Sub()
                                                                       If Not HasDocument Then Return
                                                                       PushUndo()
-                                                                      ResetPixelAdjustmentsInternal()
+                                                                      ResetOnAllTargets(AddressOf ResetPixelAdjustmentsInternal)
                                                                       _hasChanges = True
                                                                       Me.RaisePropertyChanged(NameOf(HasUnsavedChanges))
                                                                       NameHistoryStep(LocalizationService.T("Anpassungen zurückgesetzt"))
@@ -21496,15 +21496,15 @@ Namespace ViewModels
                                                                  ' Der Knopf raeumt das GERADE gewaehlte Werkzeug - sein Name steht schon fertig
                                                                  ' uebersetzt bereit und wird deshalb nicht noch einmal durch T() geschickt.
                                                                  PushUndo(LocalizationService.T("Zurücksetzen") & ": " & CurrentToolLabel)
-                                                                 ResetCurrentToolInternal()
+                                                                 ResetOnAllTargets(AddressOf ResetCurrentToolInternal)
                                                              End Sub)
             ResetLightCommand = ReactiveCommand.Create(Sub()
                                                            PushUndo(ResetHistoryLabel("Licht"))
-                                                           ResetLightInternal()
+                                                           ResetOnAllTargets(AddressOf ResetLightInternal)
                                                        End Sub)
             ResetColorCommand = ReactiveCommand.Create(Sub()
                                                            PushUndo(ResetHistoryLabel("Farbe"))
-                                                           ResetColorInternal()
+                                                           ResetOnAllTargets(AddressOf ResetColorInternal)
                                                        End Sub)
             PickWhiteBalanceCommand = ReactiveCommand.Create(Sub() BeginWhiteBalancePick())
             PickNegativeBaseCommand = ReactiveCommand.Create(Sub() BeginNegativeBasePick())
@@ -21522,11 +21522,11 @@ Namespace ViewModels
                                                              End Sub)
             ResetNegativeCommand = ReactiveCommand.Create(Sub()
                                                               PushUndo(ResetHistoryLabel("Filmnegativ"))
-                                                              ResetNegativeInternal()
+                                                              ResetOnAllTargets(AddressOf ResetNegativeInternal)
                                                           End Sub)
             ResetDetailCommand = ReactiveCommand.Create(Sub()
                                                             PushUndo(ResetHistoryLabel("Details"))
-                                                            ResetDetailInternal()
+                                                            ResetOnAllTargets(AddressOf ResetDetailInternal)
                                                         End Sub)
             ResetWarpGridCommand = ReactiveCommand.Create(Sub() ResetWarpGrid())
             ResetImageWarpCommand = ReactiveCommand.Create(Sub() ResetImageWarp())
@@ -21589,13 +21589,13 @@ Namespace ViewModels
             ResetLensCorrectionCommand = ReactiveCommand.Create(Sub() ResetLensCorrection())
             ResetEffectsCommand = ReactiveCommand.Create(Sub()
                                                              PushUndo(ResetHistoryLabel("Effekte"))
-                                                             ResetEffectsInternal()
+                                                             ResetOnAllTargets(AddressOf ResetEffectsInternal)
                                                          End Sub)
             ' Der Knopf im Kopf der Vignette: nur die Vignette. Er hing bis 2026-10-16 an
             ' ResetEffectsCommand und setzte damit auch Koernung und Objektivkorrektur zurueck.
             ResetVignetteCommand = ReactiveCommand.Create(Sub()
                                                               PushUndo(ResetHistoryLabel("Vignette"))
-                                                              ResetVignetteGroupInternal()
+                                                              ResetOnAllTargets(AddressOf ResetVignetteGroupInternal)
                                                           End Sub)
             ResetRetouchCommand = ReactiveCommand.Create(Sub()
                                                              PushUndo(ResetHistoryLabel("Retusche"))
@@ -21745,7 +21745,7 @@ Namespace ViewModels
             ' Filter mit, sonst über die Zurücksetzer der einzelnen Gruppen.
             ResetFilterCommand = ReactiveCommand.Create(Sub()
                                                             PushUndo(ResetHistoryLabel("Filter"))
-                                                            ResetFilterGroupInternal()
+                                                            ResetOnAllTargets(AddressOf ResetFilterGroupInternal)
                                                         End Sub)
             ResetFrameCommand = ReactiveCommand.Create(Sub()
                                                            PushUndo(ResetHistoryLabel("Rahmen"))
@@ -21756,29 +21756,29 @@ Namespace ViewModels
             ' Dunst, Glühen, Korn und Staub mit weg - die stehen alle in der Gruppe "Details".
             ResetSharpnessCommand = ReactiveCommand.Create(Sub()
                                                                PushUndo(ResetHistoryLabel("Schärfe"))
-                                                               ResetSharpnessInternal()
+                                                               ResetOnAllTargets(AddressOf ResetSharpnessInternal)
                                                            End Sub)
             ' Eigenständige Gruppen-Zurücksetzer, seit Schärfe/Weichzeichnen/Körnung je einen eigenen
             ' Expander haben - jeder räumt NUR seine Gruppe, nicht die Nachbargruppen.
             ResetSharpenCommand = ReactiveCommand.Create(Sub()
                                                              PushUndo(ResetHistoryLabel("Schärfen"))
-                                                             ResetSharpenGroupInternal()
+                                                             ResetOnAllTargets(AddressOf ResetSharpenGroupInternal)
                                                          End Sub)
             ResetRauschenCommand = ReactiveCommand.Create(Sub()
                                                               PushUndo(ResetHistoryLabel("Rauschreduzierung"))
-                                                              ResetNoiseGroupInternal()
+                                                              ResetOnAllTargets(AddressOf ResetNoiseGroupInternal)
                                                           End Sub)
             ResetGrainCommand = ReactiveCommand.Create(Sub()
                                                            PushUndo(ResetHistoryLabel("Körnung"))
-                                                           ResetGrainGroupInternal()
+                                                           ResetOnAllTargets(AddressOf ResetGrainGroupInternal)
                                                        End Sub)
             ResetDetailGroupCommand = ReactiveCommand.Create(Sub()
                                                                  PushUndo(ResetHistoryLabel("Details"))
-                                                                 ResetDetailGroupInternal()
+                                                                 ResetOnAllTargets(AddressOf ResetDetailGroupInternal)
                                                              End Sub)
             ResetLutCommand = ReactiveCommand.Create(Sub()
                                                          PushUndo(ResetHistoryLabel("LUT"))
-                                                         ResetLutInternal()
+                                                         ResetOnAllTargets(AddressOf ResetLutInternal)
                                                      End Sub)
             ' Die Preset-Gruppe ist der Sonderfall: ein XMP-Preset SCHREIBT in Licht, Farbe,
             ' Details, Effekte, HSL, Farbgradierung und Kurven. Sein Zuruecksetzer muss deshalb
@@ -21786,11 +21786,11 @@ Namespace ViewModels
             ' das, was "Preset entfernen" bedeutet.
             ResetXmpPresetCommand = ReactiveCommand.Create(Sub()
                                                                      PushUndo(ResetHistoryLabel("XMP-Preset"))
-                                                                     ResetFilterInternal()
+                                                                     ResetOnAllTargets(AddressOf ResetFilterInternal)
                                                                  End Sub)
             ResetCurveCommand = ReactiveCommand.Create(Sub()
                                                            PushUndo(ResetHistoryLabel("Tonwertkurve"))
-                                                           ResetCurvePoints()
+                                                           ResetOnAllTargets(AddressOf ResetCurvePoints)
                                                            RaiseResetButtonStateChanged()
                                                            SchedulePreviewForCurrentTarget()
                                                        End Sub)
@@ -21802,7 +21802,7 @@ Namespace ViewModels
             AddHandler _curveLuminancePoints.CollectionChanged, AddressOf OnCurvePointsChanged
             ResetHslCommand = ReactiveCommand.Create(Sub()
                                                          PushUndo(ResetHistoryLabel("Farbmischer"))
-                                                         ResetHslInternal()
+                                                         ResetOnAllTargets(AddressOf ResetHslInternal)
                                                      End Sub)
             SelectHslBandCommand = ReactiveCommand.Create(Of String)(Sub(key) SelectedHslBand = key)
             ResetHslBandCommand = ReactiveCommand.Create(Of String)(
@@ -21811,23 +21811,16 @@ Namespace ViewModels
                     ' Der Bandname steht im Schritt: "Zurücksetzen: Farbmischer" waere bei acht
                     ' Baendern nicht auseinanderzuhalten.
                     PushUndo(ResetHistoryLabel(LocalizationService.T("Farbmischer") & " " & HslBandLabel(key)))
-                    ResetHslBandValues(key)
+                    ResetOnAllTargets(Sub() ResetHslBandValues(key))
                 End Sub)
             ResetColorGradingCommand = ReactiveCommand.Create(Sub()
                                                                   PushUndo(ResetHistoryLabel("Farbgradierung"))
-                                                                  ResetColorGradingInternal()
+                                                                  ResetOnAllTargets(AddressOf ResetColorGradingInternal)
                                                               End Sub)
 
             ResetCalibrationCommand = ReactiveCommand.Create(Sub()
                                                                  PushUndo(ResetHistoryLabel("Kalibrierung"))
-                                                                 Dim start = CalibrationStartValues()
-                                                                 CalibrationRedHue = start.CalibrationRedHue
-                                                                 CalibrationRedSaturation = start.CalibrationRedSaturation
-                                                                 CalibrationGreenHue = start.CalibrationGreenHue
-                                                                 CalibrationGreenSaturation = start.CalibrationGreenSaturation
-                                                                 CalibrationBlueHue = start.CalibrationBlueHue
-                                                                 CalibrationBlueSaturation = start.CalibrationBlueSaturation
-                                                                 CalibrationShadowTint = start.CalibrationShadowTint
+                                                                 ResetOnAllTargets(AddressOf ResetCalibrationSliders)
                                                              End Sub)
 
             ToggleInfoSidebarCommand = ReactiveCommand.Create(Sub()
@@ -34679,6 +34672,50 @@ Namespace ViewModels
             Return changed
         End Function
 
+        ''' <summary>Fuehrt einen Zuruecksetzer fuer JEDES Ziel der Regler aus. Die Regler zeigen nur den
+        ''' Anker: steht der schon auf seinen Startwerten, aenderte sich an ihnen nichts, und die uebrigen
+        ''' Objekte behielten ihre Werte. Jedes kommt deshalb einmal in die Regler, samt seinen Fassungen,
+        ''' wird zurueckgesetzt und zurueckgeschrieben, der Anker zuletzt. So verliert jedes nur, was der
+        ''' Zuruecksetzer meint. Den Schritt im Verlauf legt der Aufrufer vorher an.</summary>
+        Private Sub ResetOnAllTargets(reset As Action)
+            Dim targets = If(IsObjectAdjustModeActive(), ObjectAdjustTargetIndices(), New List(Of Integer)()).
+                Where(Function(i) i >= 0 AndAlso i < _annotations.Count).ToList()
+            If targets.Count < 2 Then
+                reset()
+                Return
+            End If
+            Dim anchor = _objectAdjustIndex
+            Dim suppressedBefore = _suppressUndoCapture
+            _suppressUndoCapture = True
+            Try
+                RoundSlider.RestoreAllCompared()
+                RestoreAllCurveCompares()
+                RestoreAllAdjustmentGroupCompares()
+                WriteObjectAdjustValuesToModel()
+                _objectAdjustSwapInProgress = True
+                For Each index In targets.Where(Function(i) i <> anchor).Append(anchor)
+                    Dim own = _annotations(index).Adjustments
+                    ' Ohne eigene Werte gibt es nichts zurueckzusetzen; der Anker muss wieder in die Regler.
+                    If own Is Nothing AndAlso index <> anchor Then Continue For
+                    SessionSliderVersions = SliderVersions.Current()
+                    Dim loaded = BuildAdjustmentsFromFields()
+                    loaded.CopyPixelAdjustmentsFrom(If(own, New ImageAdjustments()))
+                    ApplyAdjustmentsKeepingSelection(loaded, anchor, scheduleRender:=False)
+                    reset()
+                    Dim values = BuildAdjustmentsFromFields().ExtractPixelAdjustments()
+                    _annotations(index).Adjustments = WithForeignFieldsOf(If(values.HasPixelAdjustments(), values, Nothing), own)
+                Next
+                RememberObjectAdjustStart()
+            Finally
+                _objectAdjustSwapInProgress = False
+                _suppressUndoCapture = suppressedBefore
+            End Try
+            _hasChanges = True
+            RebuildLayerRows()
+            RaiseResetButtonStateChanged()
+            SchedulePreviewUpdate()
+        End Sub
+
         ''' <summary>Schreibt aktive Objekt-Reglerwerte in die aktuell bearbeitete Ebene und stellt die
         ''' Bild-Regler wieder her, bevor der Ebenenstapel seine Indizes ändert.</summary>
         Private Sub CommitObjectAdjustModeToModel()
@@ -35801,6 +35838,18 @@ Namespace ViewModels
             If _cameraProfile.Length > 0 Then ClearCalibration(start)
             Return start
         End Function
+
+        ''' <summary>Der Zuruecksetzer der Gruppe "Kalibrierung", ueber die Regler selbst.</summary>
+        Private Sub ResetCalibrationSliders()
+            Dim start = CalibrationStartValues()
+            CalibrationRedHue = start.CalibrationRedHue
+            CalibrationRedSaturation = start.CalibrationRedSaturation
+            CalibrationGreenHue = start.CalibrationGreenHue
+            CalibrationGreenSaturation = start.CalibrationGreenSaturation
+            CalibrationBlueHue = start.CalibrationBlueHue
+            CalibrationBlueSaturation = start.CalibrationBlueSaturation
+            CalibrationShadowTint = start.CalibrationShadowTint
+        End Sub
 
         ''' <summary>Setzt die Kamerakalibrierung (die 7 Calibration*-Regler) zurück. Presets setzen sie über
         ''' ApplyLookAdjustments - ohne diesen Reset blieb sie beim Neutralisieren eines Presets/Looks stehen

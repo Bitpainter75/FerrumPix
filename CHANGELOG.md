@@ -110,3 +110,7 @@
 
 - **Delete objects removes selected correction layers too.** Mask and selection layers that were selected together with
   objects or in a group stayed behind, and with only such layers selected, just one of them or none was deleted.
+
+- **Reset works on every selected object.** Resetting a group of sliders did nothing when the object selected last was
+  already at its start values. In all other cases every object also got the remaining values of that one. Now each
+  object only loses what you reset.

@@ -362,14 +362,17 @@ Namespace ViewModels
 
         Private ReadOnly _onBeforeChange As Action(Of ExtensionPanelViewModel, String)
         Private ReadOnly _onAfterChange As Action
+        Private ReadOnly _onReset As Action(Of ExtensionPanelViewModel)
         Private _isEnabled As Boolean
         Private _savedVersion As Integer
 
         Friend Sub New(definition As ExtensionDefinition, entry As ExtensionEntry,
-                       onBeforeChange As Action(Of ExtensionPanelViewModel, String), onAfterChange As Action)
+                       onBeforeChange As Action(Of ExtensionPanelViewModel, String), onAfterChange As Action,
+                       onReset As Action(Of ExtensionPanelViewModel))
             Me.Definition = definition
             _onBeforeChange = onBeforeChange
             _onAfterChange = onAfterChange
+            _onReset = onReset
             _isEnabled = entry IsNot Nothing AndAlso entry.Enabled
             _savedVersion = If(entry Is Nothing, definition.Version, entry.Version)
             Controls = definition.Controls.Select(Function(control) New ExtensionControlViewModel(Me, control, entry)).ToList()
@@ -552,11 +555,15 @@ Namespace ViewModels
         End Sub
 
         Private Sub Reset()
-            If Not _isEnabled AndAlso Controls.All(Function(c) c.IsDefault) Then Return
-            _onBeforeChange(Me, "")
-            ApplyEntry(Nothing)
-            _onAfterChange()
+            _onReset(Me)
         End Sub
+
+        ''' <summary>Steht die Gruppe auf aus und allen Vorgaben?</summary>
+        Friend ReadOnly Property IsNeutral As Boolean
+            Get
+                Return Not _isEnabled AndAlso Controls.All(Function(c) c.IsDefault)
+            End Get
+        End Property
 
         ''' <summary>Uebernimmt den Stand aus einem Rezept (Nothing: aus und alle Vorgaben), ohne
         ''' einen Handgriff zu melden.</summary>
@@ -581,7 +588,7 @@ Namespace ViewModels
         ''' Elemente auf ihrer Vorgabe stehen: dann hat sie am Bild nichts verloren, und ein Bild, an
         ''' dem niemand etwas eingestellt hat, zaehlt nicht als bearbeitet.</summary>
         Friend Function ToEntry() As ExtensionEntry
-            If Not _isEnabled AndAlso Controls.All(Function(c) c.IsDefault) Then Return Nothing
+            If IsNeutral Then Return Nothing
             Dim entry = New ExtensionEntry With {.Id = Definition.Id, .Version = Definition.Version, .Enabled = _isEnabled}
             For Each control In Controls
                 control.WriteTo(entry)
@@ -694,7 +701,8 @@ Namespace ViewModels
                 ExtensionPanels.Clear()
                 For Each definition In ExtensionService.Shown
                     Dim entry = entries.FirstOrDefault(Function(e) String.Equals(e.Id, definition.Id, StringComparison.Ordinal))
-                    ExtensionPanels.Add(New ExtensionPanelViewModel(definition, entry, AddressOf OnExtensionChanging, AddressOf OnExtensionChanged))
+                    ExtensionPanels.Add(New ExtensionPanelViewModel(definition, entry, AddressOf OnExtensionChanging, AddressOf OnExtensionChanged,
+                                                                  AddressOf OnExtensionReset))
                 Next
             Else
                 For Each panel In ExtensionPanels
@@ -712,6 +720,18 @@ Namespace ViewModels
 
         Private Sub OnExtensionChanging(panel As ExtensionPanelViewModel, controlKey As String)
             CaptureUndoState(ExtensionHistoryPrefix & panel.Definition.Id & ":" & controlKey)
+        End Sub
+
+        ''' <summary>Zuruecksetzen einer Gruppe, bei mehreren markierten Objekten fuer alle: die Gruppe zeigt
+        ''' nur den Anker, und der kann schon auf den Vorgaben stehen.</summary>
+        Private Sub OnExtensionReset(panel As ExtensionPanelViewModel)
+            If panel.IsNeutral AndAlso Not (IsObjectAdjustModeActive() AndAlso ObjectAdjustTargetIndices().Count > 1) Then Return
+            OnExtensionChanging(panel, "")
+            ResetOnAllTargets(Sub()
+                                  panel.ApplyEntry(Nothing)
+                                  _extensionSettings = BuildExtensionSettings()
+                              End Sub)
+            OnExtensionChanged()
         End Sub
 
         Private Sub OnExtensionChanged()
