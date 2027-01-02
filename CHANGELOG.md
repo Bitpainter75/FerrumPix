@@ -140,3 +140,7 @@
 
 - **Painting goes on in the open mask after undo.** After undoing a stroke in a layer mask, the next stroke ended up in a
   new selection next to the mask instead of in the mask, and could even become an extra correction layer.
+
+- **Saving no longer evens out selected objects.** With several objects selected, saving, printing or changing any
+  property such as the fill color gave all of them the opacity, blend mode, outline blending and visibility of the last
+  one. Now only the property you change goes to all of them.

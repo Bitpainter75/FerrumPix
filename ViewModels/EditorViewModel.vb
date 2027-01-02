@@ -35389,7 +35389,8 @@ Namespace ViewModels
 
         ''' <param name="propertyName">Wird vom Compiler mit dem Namen der aufrufenden Eigenschaft
         ''' gefuellt und benennt damit den Schritt in der Historie ("Text: Schatten Stärke"). Wer von
-        ''' woanders her aufruft, landet unter dem Sammelschluessel - siehe ObjectHistoryKey.</param>
+        ''' woanders her aufruft, landet unter dem Sammelschluessel - siehe ObjectHistoryKey. An ihm
+        ''' haengt auch, welche Eigenschaft die uebrigen markierten Objekte bekommen.</param>
         Private Sub SyncSelectedAnnotation(<CallerMemberName> Optional propertyName As String = Nothing)
             If _isLoadingAnnotation Then Return
             If _selectedAnnotationIndex < 0 OrElse _selectedAnnotationIndex >= _annotations.Count Then Return
@@ -35503,7 +35504,9 @@ Namespace ViewModels
             End If
             ' MEHRFACHAUSWAHL: die Eigenschaften, die für jedes Objekt dieselbe Bedeutung haben,
             ' wirken auf ALLE markierten - sonst beschriebe das Panel nur den Anker, und Deckkraft
-            ' oder Mischmodus einer Gruppe wären wirkungslos. Alles Übrige (Text, Schrift, Füllung,
+            ' oder Mischmodus einer Gruppe wären wirkungslos. NUR DIE GERADE GEAENDERTE: die uebrigen
+            ' Objekte behalten, was niemand angefasst hat, und ein Aufruf ohne Aenderung (Speichern,
+            ' Drucken) gibt gar nichts weiter. Alles Übrige (Text, Schrift, Füllung,
             ' Kontur, Effekte) ist objekt-eigen und wird bei Mehrfachauswahl gar nicht erst angeboten.
             ' Jedes tatsaechlich geaenderte Mitglied kommt MIT in das Dirty-Rechteck - sonst deckt
             ' der folgende Render bzw. Blit nur den Anker ab und die uebrigen behalten sichtbar
@@ -35511,15 +35514,21 @@ Namespace ViewModels
             If HasMultiAnnotationSelection Then
                 For Each other In SelectedAnnotations
                     If Object.ReferenceEquals(other, a) Then Continue For
-                    Dim otherBlendChanged = Not String.Equals(If(other.BlendMode, "Normal"), If(a.BlendMode, "Normal"), StringComparison.Ordinal)
-                    Dim otherChanged = otherBlendChanged OrElse
-                                       other.Opacity <> a.Opacity OrElse
-                                       other.BlendIncludesStroke <> a.BlendIncludesStroke OrElse
-                                       other.IsVisible <> a.IsVisible
-                    other.Opacity = a.Opacity
-                    other.BlendMode = a.BlendMode
-                    other.BlendIncludesStroke = a.BlendIncludesStroke
-                    other.IsVisible = a.IsVisible
+                    Dim otherChanged = False
+                    Select Case propertyName
+                        Case NameOf(AnnotationOpacity), NameOf(BrushOpacity)
+                            otherChanged = other.Opacity <> a.Opacity
+                            other.Opacity = a.Opacity
+                        Case NameOf(AnnotationBlendMode)
+                            otherChanged = Not String.Equals(If(other.BlendMode, "Normal"), If(a.BlendMode, "Normal"), StringComparison.Ordinal)
+                            other.BlendMode = a.BlendMode
+                        Case NameOf(AnnotationBlendIncludesStroke)
+                            otherChanged = other.BlendIncludesStroke <> a.BlendIncludesStroke
+                            other.BlendIncludesStroke = a.BlendIncludesStroke
+                        Case NameOf(AnnotationIsVisible)
+                            otherChanged = other.IsVisible <> a.IsVisible
+                            other.IsVisible = a.IsVisible
+                    End Select
                     If otherChanged AndAlso previewSource IsNot Nothing Then
                         _annotationDirtyRect = ImageProcessor.UnionRects(
                             _annotationDirtyRect,
