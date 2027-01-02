@@ -5626,7 +5626,10 @@ Namespace ViewModels
             End If
             Dim a = MaskTargetAnnotation()
             If a Is Nothing OrElse Not String.IsNullOrEmpty(a.MaskId) Then Return
-            CommitObjectAdjustModeToModel()
+            ' Nach dem Uebernehmen stehen Kopien in der Liste, siehe CommitObjectAdjustModeAndRefresh.
+            ' Am Objekt von vorher ginge die Maske verloren.
+            a = CommitObjectAdjustModeAndRefresh({a}).FirstOrDefault()
+            If a Is Nothing Then Return
             PushUndo()
             Dim adj = BuildAdjustmentsFromFields()
             Dim maskName = LocalizationService.T("Ebenenmaske")
@@ -5662,7 +5665,11 @@ Namespace ViewModels
         ''' gleichmäßige Fläche über dem ganzen Foto.</summary>
         Private Sub AddMaskToSelectedGroup(group As AnnotationGroup)
             If group Is Nothing OrElse Not String.IsNullOrEmpty(group.MaskId) Then Return
+            ' Auch die Gruppen werden beim Uebernehmen durch Kopien ersetzt, die Kennung bleibt.
+            Dim groupId = group.Id
             CommitObjectAdjustModeToModel()
+            group = FindAnnotationGroup(groupId)
+            If group Is Nothing Then Return
             PushUndo()
             Dim adj = BuildAdjustmentsFromFields()
             Dim maskName = LocalizationService.T("Gruppenmaske")

@@ -67,6 +67,9 @@
 - **The opened picture stays selected in the gallery.** When you opened a picture while
   the gallery was still loading another folder, the selection sometimes disappeared right after the new folder had loaded.
 
+- **A new layer mask stays on its layer.** When you added a mask to a selected object or group while one of the adjustment
+  tools was open, the mask was lost. Now it sits on the object or group, whichever tool you are using.
+
 - **Cancel and reset work for the whole info sidebar.** In the settings, *Cancel* and *Reset to defaults* left the
   entries and sections you had ticked for the info sidebar and the two histogram switches as they were. Both now
   put them back.
