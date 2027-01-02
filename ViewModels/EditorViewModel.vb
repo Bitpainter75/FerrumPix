@@ -29653,7 +29653,9 @@ Namespace ViewModels
                                                 .WorkingRecorded = Not _workingImage.HasUnrecordedBakedContent})
             _suppressUndoCapture = True
             Try
+                Dim openMaskId = LastOpenLayerMaskId()
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=Not _undoingGesture)
+                _restoredLayerMaskId = openMaskId
                 ' Ein Stand, der den Graufarbausgleich noch nicht gemessen hatte, holt das nach;
                 ' jeder gemessene bleibt, wie er war.
                 MeasurePendingFilmNegativeGrayBalance()
@@ -29917,7 +29919,9 @@ Namespace ViewModels
                                                 .WorkingRecorded = Not _workingImage.HasUnrecordedBakedContent})
             _suppressUndoCapture = True
             Try
+                Dim openMaskId = LastOpenLayerMaskId()
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=True)
+                _restoredLayerMaskId = openMaskId
                 ' Ein Stand, der den Graufarbausgleich noch nicht gemessen hatte, holt das nach;
                 ' jeder gemessene bleibt, wie er war.
                 MeasurePendingFilmNegativeGrayBalance()
@@ -34755,11 +34759,26 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(CanCompareAdjustmentGroups))
         End Sub
 
+        ''' <summary>Steht im Anpassungswerkzeug noch die Maske eines Objekts oder einer Gruppe offen, deren
+        ''' Traeger nicht mehr markiert ist, wird sie geschlossen: die Regler bedienen dann das Bild. Sie ist
+        ''' eine Arbeitskopie und keine freie Auswahl, aus der eine Korrekturebene werden darf.</summary>
+        Private Function CloseMaskWithoutTarget() As Boolean
+            If Not _hasActiveSelection OrElse Not IsObjectAdjustTool(_currentTool) Then Return False
+            If HasSelectedAnnotation OrElse HasSelectedAdjustmentLayer OrElse IsObjectAdjustModeActive() OrElse IsSelectionAdjustModeActive() Then Return False
+            Dim maskId = LastOpenLayerMaskId()
+            If Not IsMaskReferenced(maskId) Then Return False
+            If _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso String.Equals(l.MaskId, maskId, StringComparison.Ordinal)) Then Return False
+            If Not IsOpenLayerMask(maskId) Then Return False
+            CloseOpenLayerMask(maskId)
+            Return True
+        End Function
+
         ''' <summary>Wechselt die Regler zwischen globalem Bild und der einzigen aktiven Auswahl.
         ''' Beim ersten Wechsel in Anpassen/Farbe/Effekte/Filter wird die Auswahl als SourceSpace-Maske
         ''' eingefroren und eine nicht-destruktive lokale Einstellungsebene angelegt.</summary>
         Private Sub RefreshSelectionAdjustMode()
             If _selectionAdjustSwapInProgress Then Return
+            If CloseMaskWithoutTarget() Then Return
             ' Beim Bearbeiten einer Ebenen-Maske (_editingLayerMaskId gesetzt) ist _hasActiveSelection zwar
             ' True (die editierbare Maskenkopie), meint aber KEINE frei-promotebare Auswahl - dann trotzdem
             ' die gewählte Ebene auflösen, sonst liefe es in den Promote-Zweig (neue Maske).

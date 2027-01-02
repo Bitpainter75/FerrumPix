@@ -100,3 +100,7 @@
 - **Ungrouping keeps the mask of the group.** The mask disappeared with the group, and everything it had hidden came back.
   It now moves to the layers that were in the group. If a layer already has a mask of its own, or layers overlap where the
   mask is half transparent, the mask of the group is still dropped.
+
+- **An open layer mask no longer turns into a correction layer.** When you deselected the layer or group while its mask was
+  open and then switched to an adjustment tool, a correction layer with a second mask appeared. Now the mask is closed,
+  and the sliders work on the picture.

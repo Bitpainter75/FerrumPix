@@ -2483,11 +2483,34 @@ Namespace ViewModels
             If String.Equals(_workingMaskId, maskId, StringComparison.Ordinal) Then _workingMaskId = ""
         End Sub
 
+        ''' <summary>Die Ebenenmaske, die vor dem letzten Schritt im Verlauf offen stand. Rueckgaengig und
+        ''' Wiederholen loesen die Bindung der Auswahl an sie (ApplyAdjustments), das Bild zeigt sie aber
+        ''' weiter offen. Jede Aenderung an der Auswahl raeumt den Merker (InvalidateSelectionLayerLink).</summary>
+        Private _restoredLayerMaskId As String = ""
+
+        Private Function LastOpenLayerMaskId() As String
+            If Not _hasActiveSelection Then Return ""
+            Return If(_editingLayerMaskId <> "", _editingLayerMaskId, _restoredLayerMaskId)
+        End Function
+
+        ''' <summary>Ist die laufende Auswahl die Arbeitskopie DIESER Maske? Nach einem Schritt im Verlauf
+        ''' entscheidet der Inhalt: er kann auch eine fruehere freie Auswahl zurueckgeholt haben.</summary>
+        Private Function IsOpenLayerMask(maskId As String) As Boolean
+            If String.IsNullOrEmpty(maskId) Then Return False
+            If _editingLayerMaskId <> "" Then Return String.Equals(_editingLayerMaskId, maskId, StringComparison.Ordinal)
+            If Not _hasActiveSelection OrElse Not String.Equals(_restoredLayerMaskId, maskId, StringComparison.Ordinal) Then Return False
+            Dim mask = _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso String.Equals(m.Id, maskId, StringComparison.Ordinal))
+            If mask Is Nothing Then Return False
+            Dim shown = ImageProcessor.CreateSourceMaskFromSelection(BuildAdjustmentsFromFields(), mask.Name, SelectionMaskSampleBounds())
+            Return shown IsNot Nothing AndAlso shown.Left = mask.Left AndAlso shown.Top = mask.Top AndAlso
+                   shown.Right = mask.Right AndAlso shown.Bottom = mask.Bottom AndAlso SameMaskContent(shown, mask)
+        End Function
+
         ''' <summary>Steht gerade DIESE Maske offen, wird sie geschlossen, samt der Auswahl, die nur
         ''' ihre Arbeitskopie ist. Bliebe die stehen, galte sie ohne Maske als freie Auswahl. Gedacht
         ''' fuer die Stellen, an denen der Traeger der Maske verschwindet.</summary>
         Private Sub CloseOpenLayerMask(maskId As String)
-            If String.IsNullOrEmpty(maskId) OrElse Not String.Equals(_editingLayerMaskId, maskId, StringComparison.Ordinal) Then Return
+            If Not IsOpenLayerMask(maskId) Then Return
             ClearSelection(captureUndo:=False)
             _editingLayerMaskId = ""
             RaiseGradientPropertiesChanged()
@@ -6101,6 +6124,7 @@ Namespace ViewModels
         ''' Auswahl-/Maskenänderung laufen, damit eine NEUE Auswahl eine eigene Ebene bekommt.</summary>
         Private Sub InvalidateSelectionLayerLink()
             _selectionPromotedLayerId = ""
+            _restoredLayerMaskId = ""
             ' Die Haken von Fuellung, Kontur, Schatten und Gluehen gleichen sich NACH diesem Vorgang
             ' mit der Auswahlebene ab, nicht hier. Beim Markieren einer Ebenenzeile laedt das Panel
             ' erst ihre Werte, dann wird ihre Maske zur laufenden Auswahl und landet hier; ein
