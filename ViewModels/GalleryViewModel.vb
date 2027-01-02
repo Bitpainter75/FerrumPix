@@ -11732,10 +11732,21 @@ Namespace ViewModels
                 For Each scanned In syncResult.Rescanned
                     Dim kept As ImageItem = Nothing
                     If Not keptByPath.TryGetValue(scanned.FilePath, kept) Then Continue For
+                    ' Muss die Datei erst neu gelesen werden, behaelt die Kachel bis dahin, woran Paar und
+                    ' Serie haengen. Ohne Aufnahmezeit zerfiele der Stapel sonst fuer einen Augenblick, das
+                    ' JPEG stuende als eigene Kachel da und bliebe im Streifen des Betrachters stehen.
+                    Dim rereads = syncResult.RescannedNeedingMetaRefresh.Contains(scanned.FilePath)
+                    Dim grouping = (kept.ExifDateTaken, kept.ExifCamera, kept.CaptureMode, kept.MotionKind, kept.MotionId)
                     kept.AdoptScannedState(scanned)
+                    If rereads Then
+                        kept.ExifDateTaken = grouping.ExifDateTaken
+                        kept.ExifCamera = grouping.ExifCamera
+                        kept.CaptureMode = grouping.CaptureMode
+                        kept.SetMotion(grouping.MotionKind, grouping.MotionId)
+                    End If
                     kept.ClearThumbnail()
                     thumbnails.Add(kept)
-                    If syncResult.RescannedNeedingMetaRefresh.Contains(scanned.FilePath) Then metaRefresh.Add(kept)
+                    If rereads Then metaRefresh.Add(kept)
                 Next
             End If
 
