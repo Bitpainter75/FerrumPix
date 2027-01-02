@@ -10978,8 +10978,11 @@ Namespace ViewModels
 
             SetupWatcher(folderPath)
             ' Jeder Abgleich ab hier (Beobachter, Dateiaktion) zaehlt diese Marke weiter, siehe unten
-            ' nach dem Einfuellen.
-            Dim syncGeneration = Volatile.Read(_folderSyncGeneration)
+            ' nach dem Einfuellen. Selbst weitergezaehlt wird, damit ein Abgleich von DAVOR nicht mehr
+            ' gilt: der Beobachter des vorigen Ordners kann ihn schon fuer diesen angestossen haben.
+            ' Er kennt die Kacheln von hier nicht, baute sie neu und naehme, nach dem Einfuellen
+            ' angekommen, die Markierung mit. Was er gesehen haette, liest dieser Lauf selbst.
+            Dim syncGeneration = Interlocked.Increment(_folderSyncGeneration)
             StatusText = LocalizationService.T("Ordner wird gelesen...")
 
             ' ZUERST den Katalog anzeigen. Der Dateisystem-Abgleich darf nicht gleichzeitig seinen
