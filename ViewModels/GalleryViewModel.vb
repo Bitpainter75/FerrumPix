@@ -3899,6 +3899,22 @@ Namespace ViewModels
             Return selected.Where(Function(i) i IsNot Nothing AndAlso i.IsImage).ToList()
         End Function
 
+        ''' <summary>Dieselben Elemente in der Reihenfolge der Galerie statt in der, in der sie angeklickt
+        ''' wurden. Fuer alles, was durchzaehlt: die Nummern folgen dem, was zu sehen ist. Was gerade
+        ''' nicht in der Galerie steht, kommt ans Ende und behaelt seine Folge.</summary>
+        Private Function InGalleryOrder(chosen As IEnumerable(Of ImageItem)) As List(Of ImageItem)
+            Dim result = chosen.ToList()
+            If result.Count < 2 Then Return result
+            Dim position As New Dictionary(Of ImageItem, Integer)()
+            For index = 0 To Items.Count - 1
+                If Items(index) IsNot Nothing Then position(Items(index)) = index
+            Next
+            Return result.OrderBy(Function(i)
+                                      Dim at As Integer
+                                      Return If(i IsNot Nothing AndAlso position.TryGetValue(i, at), at, Integer.MaxValue)
+                                  End Function).ToList()
+        End Function
+
         ''' <summary>Persistiert eine Bewertung ans passende Backend: Immich-Items an den Server
         ''' (Rückrichtung), lokale Dateien in den SQLite-Katalog samt XMP-Sidecar.</summary>
         Private Sub PersistRating(item As ImageItem, rating As Integer, before As Integer)
@@ -15438,7 +15454,7 @@ Namespace ViewModels
         Private _batchRenameRunning As Boolean
 
         Private Async Sub BatchRenameSelected()
-            Dim selected = GetSelectedPaths().ToList()
+            Dim selected = GetSelectedPaths(galleryOrder:=True)
             Dim paths = selected.Where(Function(p) FileOperationPolicy.CanRename(p)).ToList()
             If paths.Count < selected.Count Then Await _mainVm.ReportRenameDenialAsync(selected)
             ' Live Photo: die andere Haelfte steht nicht im Dialog, sie folgt ihrer Datei auf
@@ -15534,10 +15550,13 @@ Namespace ViewModels
             If errorMessage IsNot Nothing Then Await _mainVm.ShowMessageAsync(LocalizationService.T("Ordner erstellen fehlgeschlagen"), errorMessage)
         End Sub
 
-        Public Function GetSelectedPaths() As List(Of String)
+        ''' <param name="galleryOrder">In der Reihenfolge der Galerie statt der Klicks, siehe
+        ''' <see cref="InGalleryOrder"/>.</param>
+        Public Function GetSelectedPaths(Optional galleryOrder As Boolean = False) As List(Of String)
             Dim selected = If(SelectedItems Is Nothing OrElse SelectedItems.Count = 0,
                               If(SelectedItem Is Nothing, Enumerable.Empty(Of ImageItem)(), {SelectedItem}),
                               SelectedItems)
+            If galleryOrder Then selected = InGalleryOrder(selected)
             Return selected.
                 Where(Function(i) i IsNot Nothing AndAlso Not i.IsParentFolderEntry).
                 Select(Function(i) i.FilePath).
@@ -18275,7 +18294,7 @@ Namespace ViewModels
         End Function
 
         Private Function GetSelectedBatchEditableImageItems() As List(Of ImageItem)
-            Return GetSelectedImageItems().
+            Return InGalleryOrder(GetSelectedImageItems()).
                 Where(Function(i) i IsNot Nothing AndAlso i.CanEditFile).
                 Where(Function(i) IsBatchImageEditReadable(i.FilePath)).
                 ToList()
@@ -19869,7 +19888,7 @@ Namespace ViewModels
 
         ''' <param name="keepAwake">Einmal gerufen, sobald der Export bestaetigt ist.</param>
         Private Async Function ExportSelectedCoreAsync(vorgabe As IList(Of ImageItem), keepAwake As Action) As Task
-            Dim targetItems = If(vorgabe, GetSelectedImageItems()).
+            Dim targetItems = If(vorgabe, InGalleryOrder(GetSelectedImageItems())).
                 Where(Function(i) i IsNot Nothing AndAlso Not i.IsFolder).
                 Where(Function(i) Not BatchConvertExcludedExtensions.Contains(IO.Path.GetExtension(i.FilePath).ToLowerInvariant())).
                 ToList()
@@ -20138,7 +20157,7 @@ Namespace ViewModels
         End Sub
 
         Private Async Function BatchConvertSelectedCoreAsync(vorgabe As IList(Of ImageItem)) As Task
-            Dim targetItems = If(vorgabe, GetSelectedImageItems()).
+            Dim targetItems = If(vorgabe, InGalleryOrder(GetSelectedImageItems())).
                 Where(Function(i) i IsNot Nothing AndAlso Not i.IsFolder).
                 Where(Function(i) Not BatchConvertExcludedExtensions.Contains(IO.Path.GetExtension(i.FilePath).ToLowerInvariant())).
                 ToList()

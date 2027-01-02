@@ -57,6 +57,9 @@
   alone. The luminance range never includes empty areas, even when it starts at 0. Soft edges now belong to their subject.
   Masks you already have stay as they are.
 
+- **Numbers follow the order in the gallery.** When you picked pictures one by one and renamed or exported them with a
+  counter, they were numbered in the order of your clicks. Now the numbers follow the order you see in the gallery.
+
 - **The opened picture stays selected in the gallery.** When you opened a picture while
   the gallery was still loading another folder, the selection sometimes disappeared right after the new folder had loaded.
 
