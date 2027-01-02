@@ -164,3 +164,6 @@
 
 - **Unlocking a group keeps single locks.** Layers you had locked one by one were unlocked together with their group. The lock
   of a group now also covers the groups inside it.
+
+- **Undo steps match what you did.** Dragging the opacity of a group added a step for every move of the slider, and starting
+  to rename a layer added one even if you kept the name.

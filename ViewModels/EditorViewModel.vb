@@ -29340,6 +29340,8 @@ Namespace ViewModels
                     Return LocalizationService.T("Verzerren")
                 Case "AdjustmentLayerOpacity"
                     Return CombineHistoryLabel("Ebene", "Deckkraft")
+                Case NameOf(GroupOpacity)
+                    Return LocalizationService.T("Gruppe geändert")
                 Case "SelectionStroke"
                     Return CombineHistoryLabel("Auswahl", "Kontur")
                 Case "SelectionFill"
@@ -33257,30 +33259,58 @@ Namespace ViewModels
             Me.RaisePropertyChanged(NameOf(PixelToolsLockedHint))
         End Sub
 
-        ''' <summary>Startet das Inline-Umbenennen einer Ebene (Doppelklick im Panel): Undo-Punkt setzen und
-        ''' den Bearbeitungszustand exklusiv auf diese Ebene legen (nur eine wird gleichzeitig bearbeitet).</summary>
+        ''' <summary>Der Stand vor dem laufenden Umbenennen. In den Verlauf kommt er erst, wenn der Name
+        ''' danach wirklich ein anderer ist.</summary>
+        Private _renameUndo As UndoEntry
+        Private _renameRow As LayerPanelRow
+        ''' <summary>Der Name davor: leer, wenn die Ebene ihre automatische Beschriftung trug.</summary>
+        Private _renameOriginal As String = ""
+        ''' <summary>Was zu Beginn im Eingabefeld stand.</summary>
+        Private _renameShown As String = ""
+
         Public Sub BeginLayerRename(annotation As ImageAnnotation)
             If annotation Is Nothing Then Return
-            PushUndo(LocalizationService.T("Ebene umbenannt"))
-            ' Das Eingabefeld mit der aktuellen (ggf. automatischen) Beschriftung vorbefüllen.
-            If String.IsNullOrWhiteSpace(annotation.CustomName) Then annotation.CustomName = annotation.LayerLabel
+            BeginLayerRename(If(_layerRows.FirstOrDefault(Function(r) Object.ReferenceEquals(r.Annotation, annotation)),
+                                New LayerPanelRow(annotation)))
             For Each a In _annotations
                 a.IsRenaming = Object.ReferenceEquals(a, annotation)
             Next
         End Sub
 
+        ''' <summary>Startet das Inline-Umbenennen einer Ebene (Doppelklick im Panel) und legt den
+        ''' Bearbeitungszustand exklusiv auf sie (nur eine wird gleichzeitig bearbeitet).</summary>
         Public Sub BeginLayerRename(row As LayerPanelRow)
             If row Is Nothing Then Return
-            PushUndo(LocalizationService.T("Ebene umbenannt"))
+            _renameUndo = PrepareUndo(LocalizationService.T("Ebene umbenannt"))
+            _renameRow = row
+            _renameOriginal = If(row.EditableName, "")
+            ' Das Eingabefeld mit der aktuellen (ggf. automatischen) Beschriftung vorbefüllen.
             If String.IsNullOrWhiteSpace(row.EditableName) Then row.EditableName = row.LayerLabel
+            _renameShown = If(row.EditableName, "").Trim()
             For Each item In _layerRows
                 item.IsRenaming = Object.ReferenceEquals(item, row)
             Next
         End Sub
 
-        ''' <summary>Beendet das Inline-Umbenennen (Enter/Verlassen des Feldes). Der Name selbst steht durch
-        ''' die Live-Bindung bereits im Objekt; hier wird nur der Bearbeitungszustand aufgehoben.</summary>
-        Public Sub EndLayerRename()
+        ''' <summary>Beendet das Inline-Umbenennen. Der Name steht durch die Live-Bindung schon in der Ebene;
+        ''' hier faellt Leerraum am Rand weg (nur Leerraum heisst: automatische Beschriftung), und der
+        ''' Schritt kommt in den Verlauf. Ein unveraenderter Name hinterlaesst nichts: keinen Schritt,
+        ''' und aus einer automatischen Beschriftung wird kein fester Name.</summary>
+        ''' <param name="keep">False verwirft die Eingabe (ESC).</param>
+        Public Sub EndLayerRename(Optional keep As Boolean = True)
+            Dim renamed = _renameRow
+            Dim entry = _renameUndo
+            _renameRow = Nothing
+            _renameUndo = Nothing
+            If renamed IsNot Nothing Then
+                Dim name = If(renamed.EditableName, "").Trim()
+                If Not keep OrElse String.Equals(name, _renameShown, StringComparison.Ordinal) Then name = _renameOriginal
+                renamed.EditableName = name
+                If Not String.Equals(name, _renameOriginal, StringComparison.Ordinal) Then
+                    CommitPreparedUndo(entry)
+                    MarkLayerMetadataChanged()
+                End If
+            End If
             For Each a In _annotations
                 a.IsRenaming = False
             Next

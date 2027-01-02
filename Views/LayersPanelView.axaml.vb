@@ -26,8 +26,6 @@ Namespace Views
         End Sub
 
         ' Ebene, die gerade inline umbenannt wird, plus ihr Name vor der Bearbeitung (für Esc = verwerfen).
-        Private _renameRow As LayerPanelRow
-        Private _renameOriginal As String = ""
         Private _suppressNextRenameLostFocus As Boolean = False
 
         ' Drag & Drop zum Umsortieren: Kandidat ab Mausdruck, echter Zug erst nach Bewegungsschwelle.
@@ -517,8 +515,6 @@ Namespace Views
         Private Sub BeginRename(row As LayerPanelRow, box As TextBox)
             Dim vm = TryCast(DataContext, EditorViewModel)
             If row Is Nothing OrElse vm Is Nothing Then Return
-            _renameRow = row
-            _renameOriginal = row.EditableName
             vm.BeginLayerRename(row)
             If box IsNot Nothing Then
                 Dispatcher.UIThread.Post(Sub()
@@ -531,7 +527,7 @@ Namespace Views
         Private Sub OnLayerRenameKeyDown(sender As Object, e As KeyEventArgs)
             If e.Key = Key.Enter Then
                 e.Handled = True
-                CommitRename(sender)
+                TryCast(DataContext, EditorViewModel)?.EndLayerRename()
             ElseIf e.Key = Key.Escape Then
                 e.Handled = True
                 CancelRename()
@@ -543,29 +539,13 @@ Namespace Views
                 _suppressNextRenameLostFocus = False
                 Return
             End If
-            CommitRename(sender)
-        End Sub
-
-        ' Übernahme: Leerraum trimmen (nur Leerzeichen => automatische Beschriftung) und Bearbeitung beenden.
-        Private Sub CommitRename(sender As Object)
-            Dim row = TryCast(TryCast(sender, TextBox)?.DataContext, LayerPanelRow)
-            Dim vm = TryCast(DataContext, EditorViewModel)
-            If row IsNot Nothing Then
-                Dim oldName = If(_renameOriginal, "")
-                Dim newName = If(row.EditableName, "").Trim()
-                row.EditableName = newName
-                If Not String.Equals(oldName, newName, StringComparison.Ordinal) Then vm?.MarkLayerMetadataChanged()
-            End If
-            vm?.EndLayerRename()
-            _renameRow = Nothing
+            TryCast(DataContext, EditorViewModel)?.EndLayerRename()
         End Sub
 
         ' Verwerfen: den Namen von vor der Bearbeitung wiederherstellen und Bearbeitung beenden.
         Private Sub CancelRename()
             _suppressNextRenameLostFocus = True
-            If _renameRow IsNot Nothing Then _renameRow.EditableName = _renameOriginal
-            TryCast(DataContext, EditorViewModel)?.EndLayerRename()
-            _renameRow = Nothing
+            TryCast(DataContext, EditorViewModel)?.EndLayerRename(keep:=False)
         End Sub
 
         ' ── Umsortieren per Drag & Drop ─────────────────────────────────────────

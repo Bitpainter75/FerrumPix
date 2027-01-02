@@ -1323,7 +1323,7 @@ Namespace ViewModels
                 If g Is Nothing Then Return
                 Dim clamped = Math.Max(0, Math.Min(100, value))
                 If Math.Abs(g.Opacity - clamped) < 0.0001 Then Return
-                ApplyGroupRenderChange(g, Sub() g.Opacity = clamped)
+                ApplyGroupRenderChange(g, Sub() g.Opacity = clamped, NameOf(GroupOpacity))
             End Set
         End Property
 
@@ -1359,9 +1359,14 @@ Namespace ViewModels
         ''' Block (siehe <c>ComputeCompositorStartIndex</c>), und genau diese Grenze verschiebt sich
         ''' mit dem ersten Schritt weg von hundert Prozent. Ein Blit über die alte Szene zeigte die
         ''' Mitglieder danach doppelt: einmal gebacken, einmal darüber gezeichnet.</summary>
-        Private Sub ApplyGroupRenderChange(group As AnnotationGroup, change As Action)
+        ''' <param name="sliderName">Der Name des Reglers, wenn einer gezogen wird: ein Zug ist EIN Schritt.</param>
+        Private Sub ApplyGroupRenderChange(group As AnnotationGroup, change As Action, Optional sliderName As String = "")
             If group Is Nothing OrElse change Is Nothing Then Return
-            PushUndo(LocalizationService.T("Gruppe geändert"))
+            If sliderName = "" Then
+                PushUndo(LocalizationService.T("Gruppe geändert"))
+            Else
+                CaptureUndoState(sliderName)
+            End If
             change()
             _hasChanges = True
             Me.RaisePropertyChanged(NameOf(GroupOpacity))
