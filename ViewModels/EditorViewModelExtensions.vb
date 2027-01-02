@@ -722,10 +722,12 @@ Namespace ViewModels
             CaptureUndoState(ExtensionHistoryPrefix & panel.Definition.Id & ":" & controlKey)
         End Sub
 
-        ''' <summary>Zuruecksetzen einer Gruppe, bei mehreren markierten Objekten fuer alle: die Gruppe zeigt
-        ''' nur den Anker, und der kann schon auf den Vorgaben stehen.</summary>
+        ''' <summary>Zuruecksetzen einer Gruppe, bei mehreren markierten Objekten oder Korrekturebenen fuer alle: die
+        ''' Gruppe zeigt nur den Anker, und der kann schon auf den Vorgaben stehen.</summary>
         Private Sub OnExtensionReset(panel As ExtensionPanelViewModel)
-            If panel.IsNeutral AndAlso Not (IsObjectAdjustModeActive() AndAlso ObjectAdjustTargetIndices().Count > 1) Then Return
+            Dim several = (IsObjectAdjustModeActive() AndAlso ObjectAdjustTargetIndices().Count > 1) OrElse
+                          (IsSelectionAdjustModeActive() AndAlso AdjustmentTargetIds().Count > 1)
+            If panel.IsNeutral AndAlso Not several Then Return
             OnExtensionChanging(panel, "")
             ResetOnAllTargets(Sub()
                                   panel.ApplyEntry(Nothing)
