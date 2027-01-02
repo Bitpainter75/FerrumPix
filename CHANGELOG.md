@@ -44,8 +44,9 @@
 - **Holding a rating key counts once.** Keeping X, a star, color label or favorite key pressed a little too long switched
   the mark on and off several times. Now it is set once, and only pressing the key again takes it back.
 
-- **Rating keys stay out of HDR, focus stacking and panorama.** In fullscreen, the keys for stars, color labels and
-  favorites changed the picture last shown in the viewer, without you seeing it. Now they do nothing there.
+- **Keys in fullscreen only reach what you see.** In HDR, focus stacking, panorama and the settings, some keys still worked
+  on the picture last shown in the viewer: DEL could delete it, F2 rename it, and the rating keys changed it. Now every
+  view uses its own keys in fullscreen too, and ESC or F11 only leaves fullscreen.
 
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency

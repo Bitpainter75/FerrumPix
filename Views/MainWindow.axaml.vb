@@ -1430,18 +1430,39 @@ Namespace Views
             End Select
         End Function
 
-        ''' <summary>Gilt eine Markierungstaste dem gezeigten Bild des Betrachters? Im Betrachter und in jedem
-        ''' Vollbild, das ein Bild zeigt: aus Galerie und Editor geoeffnet, steht der Modus dabei auf
-        ''' Betrachter. Das Vollbild allein genuegt nicht: HDR, Fokusstapel und Panorama lassen sich mit F11
-        ''' ebenso aufziehen, und der Betrachter dahinter ist dann nicht zu sehen.</summary>
-        Private Shared Function MarksShownImage(vm As MainWindowViewModel) As Boolean
-            Return vm.CurrentMode = AppMode.Viewer OrElse
-                   (vm.IsFullscreen AndAlso vm.CurrentMode = AppMode.Gallery)
+        ''' <summary>Eine Taste im Vollbild einer Ansicht, hinter der der Betrachter verdeckt liegt: HDR,
+        ''' Fokusstapel, Panorama, Einstellungen und was sich von dort oeffnet. Hier endet nur das Vollbild,
+        ''' die Ansicht bleibt offen; jede andere Taste geht den Weg wie im Fenster. True heisst: hier ist
+        ''' Schluss.</summary>
+        Private Function HandleFullscreenKeyOfOtherView(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
+            If Not vm.IsFullscreen OrElse vm.IsFullscreenViewer Then Return False
+            If e.Key = Key.Escape Then
+                ' Eine aufgeklappte Auswahlliste schliesst ihr ESC selbst.
+                If IsInOpenDropDown(e.Source) Then Return True
+                ' Die Wiederholungen dieses Drucks schloessen sonst gleich die Ansicht.
+                _escapePressUsed = True
+            ElseIf e.Key <> Key.Back OrElse vm.CurrentMode = AppMode.Editor OrElse
+                   PlatformShortcutService.IsInputFieldSource(e.Source) Then
+                Return False
+            End If
+            vm.ExitFullscreen()
+            e.Handled = True
+            Return True
+        End Function
+
+        Private Shared Function IsInOpenDropDown(source As Object) As Boolean
+            Dim control = TryCast(source, Control)
+            While control IsNot Nothing
+                Dim box = TryCast(control, ComboBox)
+                If box IsNot Nothing Then Return box.IsDropDownOpen
+                control = TryCast(control.Parent, Control)
+            End While
+            Return False
         End Function
 
         Private Shared Function TrySetRating(vm As MainWindowViewModel, rating As Integer) As Boolean
             Dim value = rating.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            If MarksShownImage(vm) Then
+            If vm.CurrentMode = AppMode.Viewer Then
                 vm.Viewer?.SetRatingCommand.Execute(value)
             ElseIf vm.CurrentMode = AppMode.Gallery Then
                 vm.Gallery?.SetSelectedRatingCommand.Execute(value)
@@ -1456,7 +1477,7 @@ Namespace Views
         ''' <summary>Ein leerer Wert nimmt das Etikett weg (Shift+0). In der Galerie gilt das Kürzel
         ''' der ganzen Auswahl, nicht nur dem zuletzt angeklickten Bild.</summary>
         Private Shared Function TrySetColorLabel(vm As MainWindowViewModel, colorLabel As String) As Boolean
-            If MarksShownImage(vm) Then
+            If vm.CurrentMode = AppMode.Viewer Then
                 vm.Viewer?.SetColorLabelCommand.Execute(colorLabel)
             ElseIf vm.CurrentMode = AppMode.Gallery Then
                 vm.Gallery?.SetSelectedColorLabelCommand.Execute(colorLabel)
@@ -1469,7 +1490,7 @@ Namespace Views
         End Function
 
         Private Shared Function TryToggleFavorite(vm As MainWindowViewModel) As Boolean
-            If MarksShownImage(vm) Then
+            If vm.CurrentMode = AppMode.Viewer Then
                 vm.Viewer?.ToggleFavoriteCommand.Execute(Nothing)
             ElseIf vm.CurrentMode = AppMode.Gallery Then
                 ' ToggleFavoriteCommand erwartet ein ImageItem (Kachel-Herz); mit Nothing lief es
@@ -1763,15 +1784,16 @@ Namespace Views
                 ' SHIFT: mit Strg ist X das Ausschneiden (Zweig weiter unten).
                 ' Im BETRACHTER und im Vollbild gilt X wie die Sterne dem gezeigten Bild, im Vergleich
                 ' dem aktiven Feld, auf demselben Weg wie der Daumen der Leiste; SHIFT+X gibt es dort
-                ' nicht. HDR und Panorama belegen X selbst (MarksShownImage).
-                If e.Key = Key.X AndAlso MarksShownImage(vm) AndAlso e.KeyModifiers = KeyModifiers.None AndAlso
+                ' nicht. Das Vollbild eines Bildes ist derselbe Modus, auch aus Galerie und Editor; HDR und
+                ' Panorama belegen X selbst.
+                If e.Key = Key.X AndAlso vm.CurrentMode = AppMode.Viewer AndAlso e.KeyModifiers = KeyModifiers.None AndAlso
                    Not PlatformShortcutService.IsInputFieldSource(e.Source) Then
                     RememberMarkKey(e.Key)
                     vm.Viewer?.ToggleRejectedCommand.Execute(Nothing)
                     e.Handled = True
                     Return
                 End If
-                If e.Key = Key.X AndAlso vm.CurrentMode = AppMode.Gallery AndAlso Not MarksShownImage(vm) AndAlso
+                If e.Key = Key.X AndAlso vm.CurrentMode = AppMode.Gallery AndAlso
                    Not PlatformShortcutService.IsInputFieldSource(e.Source) AndAlso
                    (e.KeyModifiers = KeyModifiers.None OrElse e.KeyModifiers = KeyModifiers.Shift) Then
                     RememberMarkKey(e.Key)
@@ -1788,7 +1810,6 @@ Namespace Views
                 ' Sterne, Herz, Etikett), Strg+Y oder Strg+SHIFT+Z setzt sie wieder. Im Editor gehoeren
                 ' die Tasten der Bearbeitung.
                 If (e.Key = Key.Z OrElse e.Key = Key.Y) AndAlso vm.CurrentMode = AppMode.Gallery AndAlso
-                   Not vm.IsFullscreen AndAlso
                    PlatformShortcutService.HasApplicationModifier(e.KeyModifiers) AndAlso
                    Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) AndAlso
                    Not PlatformShortcutService.IsInputFieldSource(e.Source) Then
@@ -1872,6 +1893,10 @@ Namespace Views
                     Return
                 End If
 
+                If HandleFullscreenKeyOfOtherView(vm, e) Then Return
+
+                ' Ab hier die Tasten des Betrachters im Vollbild, nur wenn er auch zu sehen ist: ENTF und
+                ' F2 traefen sonst die Datei eines verdeckten Bildes.
                 ' SHIFT+PFEIL verschiebt im Betrachter den Ausschnitt, auch im Vollbild. Der Zweig
                 ' darunter prueft keine Zusatztasten und machte daraus sonst ein Blaettern.
                 Dim isViewerPanKey = e.KeyModifiers = KeyModifiers.Shift AndAlso
@@ -1879,10 +1904,10 @@ Namespace Views
                 ' Ein Eingabefeld im Vollbild (das Stichwort- oder Namensfeld des Infopanels) behaelt
                 ' seine Tasten: sonst hielte die Leertaste beim Tippen die Diashow an, die Pfeile
                 ' blaetterten und ENTF loeschte das Bild statt eines Zeichens.
-                If vm.IsFullscreen AndAlso Not isViewerPanKey AndAlso PlatformShortcutService.IsInputFieldSource(e.Source) Then
+                If vm.IsFullscreenViewer AndAlso Not isViewerPanKey AndAlso PlatformShortcutService.IsInputFieldSource(e.Source) Then
                     Return
                 End If
-                If vm.IsFullscreen AndAlso Not isViewerPanKey Then
+                If vm.IsFullscreenViewer AndAlso Not isViewerPanKey Then
                     ' Die Zoomtasten des Vollbilds hat die Ansicht des Betrachters; sie sieht sie
                     ' hier nicht selbst, also geht die Taste ausdruecklich an sie.
                     Dim viewerControl As Control = Nothing
