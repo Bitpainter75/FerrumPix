@@ -70,6 +70,9 @@
 - **The editor no longer interrupts you with a server picture.** When you opened a picture from Immich or Nextcloud in the
   editor and went somewhere else while it was still loading, the editor pulled you back. Now you stay where you are.
 
+- **iCloud Drive and other cloud folders are in the folder tree on macOS.** They are right below your personal folder when they are
+  set up on the Mac. macOS hides the folder they are in, so they were missing.
+
 - **Helper files from macOS no longer show up as broken pictures.** macOS puts small files starting with `._` next to your
   pictures on USB sticks, memory cards and network shares. FerrumPix now leaves them out everywhere, and entries already
   in the catalog disappear with the next catalog run. The files themselves stay where they are.

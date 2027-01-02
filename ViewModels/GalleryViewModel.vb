@@ -4419,6 +4419,7 @@ Namespace ViewModels
                 homeNode.EnsureChildrenLoaded()
                 homeNode.IsExpanded = True
             End If
+            AddMacCloudRoots(homePath)
 
             If OperatingSystem.IsWindows() Then
                 For Each drive In DriveInfo.GetDrives().Where(Function(d) d.IsReady)
@@ -4453,6 +4454,22 @@ Namespace ViewModels
             If _initialFolderNode Is Nothing Then
                 _initialFolderNode = If(homeNode, FolderTree.FirstOrDefault())
             End If
+        End Sub
+
+        ''' <summary>iCloud Drive und die uebrigen Cloudspeicher hinter dem persoenlichen Ordner, soweit
+        ''' es sie gibt (FileOperationPolicy.MacCloudRoots). Nur unter macOS.</summary>
+        Private Sub AddMacCloudRoots(homePath As String)
+            If Not OperatingSystem.IsMacOS() OrElse String.IsNullOrEmpty(homePath) Then Return
+            Dim names As New List(Of String)()
+            Try
+                Dim storage = FileOperationPolicy.MacCloudStorageFolder(homePath)
+                If Directory.Exists(storage) Then names.AddRange(Directory.EnumerateDirectories(storage).Select(AddressOf IO.Path.GetFileName))
+            Catch ex As Exception
+                DiagnosticLogService.LogException("Galerie.Cloudspeicher", ex)
+            End Try
+            For Each cloud In FileOperationPolicy.MacCloudRoots(homePath, names, isMacOS:=True)
+                If Directory.Exists(cloud.Path) Then FolderTree.Add(New FolderNode(cloud.Name, cloud.Path))
+            Next
         End Sub
 
         ''' <summary>Die ueberwachten Katalogordner stehen zusaetzlich als eigene WURZELN im

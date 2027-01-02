@@ -710,6 +710,39 @@ Namespace Services
             Return result
         End Function
 
+        ''' <summary>Der Ordner, unter dem macOS die Cloudspeicher anderer Anbieter ablegt, je Konto ein
+        ''' Unterordner "Anbieter-Konto".</summary>
+        Public Shared Function MacCloudStorageFolder(personalFolder As String) As String
+            Return IO.Path.Combine(personalFolder, "Library", "CloudStorage")
+        End Function
+
+        ''' <summary>Die Cloudspeicher, die unter macOS als eigene Eintraege im Ordnerbaum stehen: iCloud
+        ''' Drive und die Unterordner von <see cref="MacCloudStorageFolder"/>. Sie liegen in der
+        ''' ausgeblendeten Library und waeren sonst nicht zu erreichen. Der Name ist der Anbieter, der
+        ''' Teil vor dem ersten Bindestrich; nur wenn ein Anbieter mehrfach vorkommt, steht das Konto
+        ''' dabei. Ob es die Ordner gibt, prueft der Aufrufer. Ausserhalb von macOS leer.</summary>
+        ''' <param name="cloudStorageNames">Die Namen der Unterordner von CloudStorage.</param>
+        Public Shared Function MacCloudRoots(personalFolder As String, cloudStorageNames As IEnumerable(Of String),
+                                             isMacOS As Boolean) As List(Of (Name As String, Path As String))
+            Dim result As New List(Of (Name As String, Path As String))()
+            If Not isMacOS OrElse String.IsNullOrEmpty(personalFolder) Then Return result
+            result.Add(("iCloud Drive", IO.Path.Combine(personalFolder, "Library", "Mobile Documents", "com~apple~CloudDocs")))
+
+            Dim accounts = If(cloudStorageNames, Enumerable.Empty(Of String)()).
+                Where(Function(n) Not String.IsNullOrWhiteSpace(n) AndAlso Not n.StartsWith("."c)).
+                OrderBy(Function(n) n, StringComparer.OrdinalIgnoreCase).
+                Select(Function(n)
+                           Dim dash = n.IndexOf("-"c)
+                           Return (Folder:=n, Provider:=If(dash > 0, n.Substring(0, dash), n), Account:=If(dash > 0, n.Substring(dash + 1), ""))
+                       End Function).ToList()
+            For Each entry In accounts
+                Dim several = accounts.Where(Function(a) String.Equals(a.Provider, entry.Provider, StringComparison.OrdinalIgnoreCase)).Count() > 1
+                result.Add((If(several AndAlso entry.Account.Length > 0, $"{entry.Provider} ({entry.Account})", entry.Provider),
+                            IO.Path.Combine(MacCloudStorageFolder(personalFolder), entry.Folder)))
+            Next
+            Return result
+        End Function
+
         ''' <summary>Die Ordner, an denen <see cref="IsHiddenFolderChain"/> aufhoert: die
         ''' ueberwachten Ordner, die festen Fotoordner, der persoenliche Ordner und unter macOS die
         ''' Orte aus <see cref="MacVisibleRoots"/>.</summary>
