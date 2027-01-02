@@ -33918,6 +33918,12 @@ Namespace ViewModels
             End If
             If objBlock.Count = 0 Then Return
 
+            ' Erst die Regler abschliessen, solange ihre Indizes stimmen. Das ersetzt die Objekte durch
+            ' Kopien: ueber die Stelle neu holen.
+            Dim blockIndices = objBlock.Select(Function(a) _annotations.IndexOf(a)).ToList()
+            CommitObjectAdjustModeToModel()
+            objBlock = blockIndices.Select(Function(i) _annotations(i)).ToList()
+
             PushUndo(LocalizationService.T("Ebene verschoben"))
             Dim dirty = SKRectI.Empty
             For Each a In objBlock
