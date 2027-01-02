@@ -1711,6 +1711,9 @@ Namespace ViewModels
         ''' getauschtem Inhalt in den Redo-Eintrag und umgekehrt (Tausch-Schema im Service).
         Private NotInheritable Class UndoEntry
             Public Adjustments As ImageAdjustments
+            ''' <summary>Die Ebenenmaske, die in diesem Stand zum Bearbeiten offen war. Das Rezept kennt nur die
+            ''' laufende Auswahl, nicht, dass sie die Arbeitskopie dieser Maske ist.</summary>
+            Public OpenMaskId As String = ""
             Public Patch As WorkingImagePatch
             ''' <summary>Der ARBEITSSTAND des Verzerren-Werkzeugs: Stützpunktraster, Linien und
             ''' Verformen-Punkte. Sie stehen NICHT im Rezept - eine noch nicht übernommene Verzerrung
@@ -16657,8 +16660,7 @@ Namespace ViewModels
         ''' <summary>Liegt diese Korrekturebene in einer gesperrten Gruppe?</summary>
         Private Function IsAdjustmentLayerGroupLocked(layer As MaskedAdjustmentLayer) As Boolean
             If layer Is Nothing OrElse String.IsNullOrEmpty(layer.GroupId) Then Return False
-            Dim grp = FindAnnotationGroup(layer.GroupId)
-            Return grp IsNot Nothing AndAlso grp.IsLocked
+            Return AnnotationGroupChain(layer.GroupId).Any(Function(g) g.IsLocked)
         End Function
 
         ''' <summary>Vereinigte Dirty-Region ALLER markierten Objekte im aktuellen Zustand. Wird VOR
@@ -16702,8 +16704,7 @@ Namespace ViewModels
             If annotation Is Nothing Then Return False
             If annotation.IsLocked Then Return True
             If String.IsNullOrEmpty(annotation.GroupId) Then Return False
-            Dim grp = FindAnnotationGroup(annotation.GroupId)
-            Return grp IsNot Nothing AndAlso grp.IsLocked
+            Return AnnotationGroupChain(annotation.GroupId).Any(Function(g) g.IsLocked)
         End Function
 
         ''' <summary>Ist das markierte Objekt (bzw. bei Mehrfachauswahl jedes einzelne) gesperrt? Dann
@@ -16743,13 +16744,24 @@ Namespace ViewModels
             Dim etwasOffen = objects.Any(Function(a) a IsNot Nothing AndAlso Not a.IsLocked) OrElse
                              ebenen.Any(Function(l) l IsNot Nothing AndAlso Not l.IsLocked) OrElse
                              (group IsNot Nothing AndAlso Not group.IsLocked)
+            ' EINE GRUPPENZEILE hat ihr eigenes Schloss, und das gilt fuer alles in ihr. Die Schloesser der
+            ' Ebenen darin bleiben, wie sie sind: eine einzeln gesperrte ist nach dem Entsperren der Gruppe
+            ' wieder einzeln gesperrt. Sind beim Entsperren ALLE gesperrt, gehen sie mit auf: so steht es in
+            ' Projekten, in denen die Gruppe ihre Ebenen mitgesperrt hat.
+            Dim membersToo = True
+            If group IsNot Nothing Then
+                membersToo = group.IsLocked AndAlso Not etwasOffen
+                etwasOffen = Not group.IsLocked
+            End If
             CaptureUndoState("LayerLocked")
-            For Each a In objects
-                If a IsNot Nothing Then a.IsLocked = etwasOffen
-            Next
-            For Each l In ebenen
-                If l IsNot Nothing Then l.IsLocked = etwasOffen
-            Next
+            If membersToo Then
+                For Each a In objects
+                    If a IsNot Nothing Then a.IsLocked = etwasOffen
+                Next
+                For Each l In ebenen
+                    If l IsNot Nothing Then l.IsLocked = etwasOffen
+                Next
+            End If
             If group IsNot Nothing Then group.IsLocked = etwasOffen
             _hasChanges = True
             RaiseResetButtonStateChanged()
@@ -28770,7 +28782,7 @@ Namespace ViewModels
 
             ' Hier ist die Beschriftung genau: der Reglername steht fest, BEVOR der neue Wert
             ' geschrieben wird.
-            _undoStack.Push(New UndoEntry With {.Adjustments = GetCurrentAdjustments(),
+            _undoStack.Push(New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .OpenMaskId = _editingLayerMaskId,
                                                .WarpSession = CaptureWarpSession(),
                                                .Label = GetHistoryLabelForProperty(propertyName),
                                                .IconSource = HistoryIconForProperty(propertyName)})
@@ -28796,7 +28808,7 @@ Namespace ViewModels
             If _suppressUndoCapture Then Return
             _sliderGestureActive = True
             _sliderGestureChanged = False
-            _sliderGestureEntry = New UndoEntry With {.Adjustments = GetCurrentAdjustments(),
+            _sliderGestureEntry = New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .OpenMaskId = _editingLayerMaskId,
                                                       .WarpSession = CaptureWarpSession()}
         End Sub
 
@@ -29543,7 +29555,7 @@ Namespace ViewModels
             ' Jede andere Aktion beendet die Preset-Staerke.
             EndPresetAmount()
             ResetUndoCapture()
-            Return New UndoEntry With {.Adjustments = GetCurrentAdjustments(),
+            Return New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .OpenMaskId = _editingLayerMaskId,
                                        .WarpSession = CaptureWarpSession(),
                                        .Label = BuildUndoLabel(label),
                                        .IconSource = HistoryIconForTool(_currentTool)}
@@ -29738,7 +29750,7 @@ Namespace ViewModels
             ' Der Tausch ist symmetrisch: was jetzt steht, wandert in den Wiederholen-Eintrag.
             Dim currentFull As SKBitmap = Nothing
             If entry.WorkingFull IsNot Nothing Then currentFull = _workingImage.CloneFull()
-            _redoStack.Push(New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .Patch = entry.Patch,
+            _redoStack.Push(New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .OpenMaskId = _editingLayerMaskId, .Patch = entry.Patch,
                                                 .WarpSession = CaptureWarpSession(), .Label = entry.Label,
                                                 .IconSource = entry.IconSource,
                                                 .WorkingFull = currentFull,
@@ -29747,7 +29759,7 @@ Namespace ViewModels
             Try
                 Dim openMaskId = LastOpenLayerMaskId()
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=Not _undoingGesture)
-                ReopenLayerMaskAfterHistoryStep(openMaskId)
+                ReopenLayerMaskAfterHistoryStep(openMaskId, entry.OpenMaskId)
                 ' Ein Stand, der den Graufarbausgleich noch nicht gemessen hatte, holt das nach;
                 ' jeder gemessene bleibt, wie er war.
                 MeasurePendingFilmNegativeGrayBalance()
@@ -30005,7 +30017,7 @@ Namespace ViewModels
             ' Rueckgaengig-Eintrag, das des Schritts wird uebernommen.
             Dim currentFull As SKBitmap = Nothing
             If entry.WorkingFull IsNot Nothing Then currentFull = _workingImage.CloneFull()
-            _undoStack.Push(New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .Patch = entry.Patch,
+            _undoStack.Push(New UndoEntry With {.Adjustments = GetCurrentAdjustments(), .OpenMaskId = _editingLayerMaskId, .Patch = entry.Patch,
                                                 .WarpSession = CaptureWarpSession(), .Label = entry.Label,
                                                 .IconSource = entry.IconSource,
                                                 .WorkingFull = currentFull,
@@ -30014,7 +30026,7 @@ Namespace ViewModels
             Try
                 Dim openMaskId = LastOpenLayerMaskId()
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=True)
-                ReopenLayerMaskAfterHistoryStep(openMaskId)
+                ReopenLayerMaskAfterHistoryStep(openMaskId, entry.OpenMaskId)
                 ' Ein Stand, der den Graufarbausgleich noch nicht gemessen hatte, holt das nach;
                 ' jeder gemessene bleibt, wie er war.
                 MeasurePendingFilmNegativeGrayBalance()

@@ -153,10 +153,14 @@ Namespace ViewModels
             End Get
         End Property
 
+        ''' <summary>Ist eine Gruppe ueber dieser Zeile gesperrt, auch eine weiter aussen?</summary>
+        Public Property InLockedGroup As Boolean
+
         ''' <summary>Gesperrt? Ein Objekt gilt auch dann als gesperrt, wenn seine GRUPPE es ist -
         ''' das Schloss in der Mitgliedszeile zeigt dann denselben Zustand wie die Kopfzeile.</summary>
         Public ReadOnly Property IsLocked As Boolean
             Get
+                If InLockedGroup Then Return True
                 If Group IsNot Nothing Then Return Group.IsLocked
                 If MemberOfGroup IsNot Nothing AndAlso MemberOfGroup.IsLocked Then Return True
                 If AdjustmentLayer IsNot Nothing Then Return AdjustmentLayer.IsLocked

@@ -2509,9 +2509,17 @@ Namespace ViewModels
         ''' <summary>Nach einem Schritt im Verlauf ist die Ebenenmaske, die davor offen stand, wieder offen, wenn
         ''' der Schritt sie so zurueckholt. Ohne die Bindung landete der naechste Strich in einer freien
         ''' Auswahl neben ihr.</summary>
-        Private Sub ReopenLayerMaskAfterHistoryStep(maskId As String)
+        ''' <param name="recordedMaskId">Die Maske, die im wiederhergestellten Stand offen war. Sie geht vor:
+        ''' seine Auswahl ist ihre Arbeitskopie, auch wenn sie davor geschlossen, entfernt oder ersetzt war.</param>
+        Private Sub ReopenLayerMaskAfterHistoryStep(maskId As String, recordedMaskId As String)
             _restoredLayerMaskId = maskId
-            If maskId = "" OrElse _editingLayerMaskId <> "" OrElse Not IsOpenLayerMask(maskId) Then Return
+            If _editingLayerMaskId <> "" Then Return
+            If recordedMaskId <> "" AndAlso _hasActiveSelection AndAlso IsMaskReferenced(recordedMaskId) AndAlso
+               _imageMasks.Any(Function(m) m IsNot Nothing AndAlso m.Id = recordedMaskId) Then
+                maskId = recordedMaskId
+            ElseIf maskId = "" OrElse Not IsOpenLayerMask(maskId) Then
+                Return
+            End If
             _editingLayerMaskId = maskId
             _editingLayerMaskStamp = SelectionMaskStamp(BuildAdjustmentsFromFields())
             RaiseMaskComponentsChanged()
@@ -4900,7 +4908,11 @@ Namespace ViewModels
                 Dim emitHeaders = Sub(chain As List(Of AnnotationGroup))
                                      For k = 0 To chain.Count - 1
                                          If isHidden(chain, k - 1) Then Exit For
-                                         If emittedGroups.Add(chain(k).Id) Then _layerRows.Add(New LayerPanelRow(chain(k), k))
+                                         If emittedGroups.Add(chain(k).Id) Then
+                                             Dim outer = k
+                                             _layerRows.Add(New LayerPanelRow(chain(k), k) With {
+                                                 .InLockedGroup = chain.Take(outer).Any(Function(g) g.IsLocked)})
+                                         End If
                                      Next
                                  End Sub
 
@@ -4928,7 +4940,7 @@ Namespace ViewModels
                             Dim aChain = chainOf(aGroup.Id)
                             If isHidden(aChain, aChain.Count - 1) Then Continue For
                             emitHeaders(aChain)
-                            _layerRows.Add(New LayerPanelRow(stacked, aGroup, aChain.Count))
+                            _layerRows.Add(New LayerPanelRow(stacked, aGroup, aChain.Count) With {.InLockedGroup = aChain.Any(Function(g) g.IsLocked)})
                         Else
                             _layerRows.Add(New LayerPanelRow(stacked))
                         End If
@@ -4940,7 +4952,9 @@ Namespace ViewModels
                     End If
                     Dim chain = chainOf(grp.Id)
                     emitHeaders(chain)
-                    If Not isHidden(chain, chain.Count - 1) Then _layerRows.Add(New LayerPanelRow(a, grp, chain.Count))
+                    If Not isHidden(chain, chain.Count - 1) Then
+                        _layerRows.Add(New LayerPanelRow(a, grp, chain.Count) With {.InLockedGroup = chain.Any(Function(g) g.IsLocked)})
+                    End If
                 Next
                 For i = _maskedAdjustmentLayers.Count - 1 To 0 Step -1
                     Dim l = _maskedAdjustmentLayers(i)
@@ -4952,7 +4966,9 @@ Namespace ViewModels
                     End If
                     Dim lchain = chainOf(lgrp.Id)
                     emitHeaders(lchain)
-                    If Not isHidden(lchain, lchain.Count - 1) Then _layerRows.Add(New LayerPanelRow(l, lgrp, lchain.Count))
+                    If Not isHidden(lchain, lchain.Count - 1) Then
+                        _layerRows.Add(New LayerPanelRow(l, lgrp, lchain.Count) With {.InLockedGroup = lchain.Any(Function(g) g.IsLocked)})
+                    End If
                 Next
                 If Not String.IsNullOrEmpty(selectedGroupId) Then
                     _selectedLayerRow = _layerRows.FirstOrDefault(Function(r) r.IsGroupHeader AndAlso
@@ -5528,14 +5544,20 @@ Namespace ViewModels
             Dim copy = _copiedMask.Clone()
             copy.Id = Guid.NewGuid().ToString("N")
             _imageMasks.Add(copy)
+            Dim replacedMaskId = If(annotation IsNot Nothing, annotation.MaskId, layer.MaskId)
             If annotation IsNot Nothing Then
+                ' Steht die bisherige Maske offen, geht es in der neuen weiter. Sonst malte der Pinsel in
+                ' der alten, die kein Objekt mehr traegt.
+                Dim wasOpen = IsOpenLayerMask(replacedMaskId)
                 annotation.MaskId = copy.Id
+                If wasOpen Then LoadMaskIntoSelection(copy.Id, showAsMask:=True)
                 RaiseAnnotationMaskStateChanged()
                 RefreshOverlayAfterAnnotationChange(ComputeSceneDirtyRectFor(annotation))
             Else
                 layer.MaskId = copy.Id
                 LoadLayerMaskIntoSelection(layer)
             End If
+            RemoveMaskIfUnreferenced(replacedMaskId)
             _hasChanges = True
             RaiseMaskComponentsChanged()
             RebuildLayerRows()

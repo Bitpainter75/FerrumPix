@@ -1917,6 +1917,7 @@ Namespace ViewModels
                 If fall.Item1 < best.Item1 Then best = fall
             Next
 
+            CloseOpenLayerMask(second.MaskId)
             Dim firstRun = If(best.Item2, ReversePathNodes(firstNodes), firstNodes)
             Dim secondRun = If(best.Item3, ReversePathNodes(secondNodes), secondNodes)
 
@@ -1927,7 +1928,9 @@ Namespace ViewModels
             ' danach auf die vereinte Punktmenge nach.
             WritePathNodesInRect(first, joined, StoredAnnotationRectToDisplayPercent(first),
                                  StoredAnnotationRotationToDisplay(first))
+            ReanchorStackedCorrectionsBeforeRemoval({second})
             _annotations.Remove(second)
+            RemoveMaskIfUnreferenced(second.MaskId)
             _extraSelectedAnnotations.Clear()
             SelectedAnnotationIndex = _annotations.IndexOf(first)
             RefitPathBoundsToPoints()

@@ -158,3 +158,9 @@
 
 - **Grouping leaves the objects as they are.** Changing the opacity right after grouping could give one object the position
   and color of another.
+
+- **Painting goes into the mask you just pasted.** When you pasted a mask onto a layer whose mask was open, the next stroke
+  went into the old one and was lost. The same happened after undoing the removal of an open mask.
+
+- **Unlocking a group keeps single locks.** Layers you had locked one by one were unlocked together with their group. The lock
+  of a group now also covers the groups inside it.
