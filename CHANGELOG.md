@@ -97,3 +97,6 @@
   entries and sections you had ticked for the info sidebar and the two histogram switches as they were. Both now
   put them back.
 
+- **Ungrouping keeps the mask of the group.** The mask disappeared with the group, and everything it had hidden came back.
+  It now moves to the layers that were in the group. If a layer already has a mask of its own, or layers overlap where the
+  mask is half transparent, the mask of the group is still dropped.

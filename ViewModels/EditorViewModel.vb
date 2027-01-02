@@ -3855,8 +3855,9 @@ Namespace ViewModels
 
         ''' <summary>Entfernt Gruppen ohne Mitglieder. Läuft nach jedem Eingriff, der Objekte entfernt
         ''' oder ihre Zugehörigkeit ändert - eine leere Gruppe hätte im Panel eine Zeile ohne Inhalt.</summary>
-        ''' <param name="removeMasks">Beim LOESCHEN der Mitglieder: die Maske der Gruppe geht mit, sofern
-        ''' sie niemand sonst benutzt, wie die Ebenenmaske eines geloeschten Objekts.</param>
+        ''' <param name="removeMasks">Die Maske der Gruppe geht mit, sofern sie niemand sonst benutzt,
+        ''' wie die Ebenenmaske eines geloeschten Objekts. Nur beim LADEN nicht: ein gespeichertes
+        ''' Rezept bleibt, wie es ist.</param>
         Private Sub DropOrphanedAnnotationGroups(Optional removeMasks As Boolean = False)
             Dim i = _annotationGroups.Count - 1
             While i >= 0
@@ -3873,7 +3874,10 @@ Namespace ViewModels
                     Continue While
                 End If
                 _annotationGroups.RemoveAt(i)
-                If removeMasks Then RemoveMaskIfUnreferenced(grp?.MaskId)
+                If removeMasks AndAlso grp IsNot Nothing AndAlso Not IsMaskReferenced(grp.MaskId) Then
+                    CloseOpenLayerMask(grp.MaskId)
+                    RemoveMaskIfUnreferenced(grp.MaskId)
+                End If
                 ' Von vorn: mit der letzten Untergruppe ist auch die aeussere leer, und die kann in der
                 ' Liste hinter ihr stehen.
                 i = _annotationGroups.Count - 1
@@ -4508,7 +4512,7 @@ Namespace ViewModels
                 _annotations.Insert(insertAt + k, members(k))
             Next
 
-            DropOrphanedAnnotationGroups()
+            DropOrphanedAnnotationGroups(removeMasks:=True)
             _selectedAnnotationIndex = _annotations.IndexOf(members(members.Count - 1))
             RebuildLayerRows()
             Me.RaisePropertyChanged(NameOf(SelectedAnnotationIndex))
@@ -4520,7 +4524,9 @@ Namespace ViewModels
 
         ''' <summary>Hebt die Gruppierung aller markierten Objekte auf - und zwar für die GANZE Gruppe,
         ''' nicht nur für das angeklickte Mitglied: eine Gruppe mit einem verbliebenen Mitglied wäre
-        ''' im Panel eine Zeile ohne Zweck. Z-Reihenfolge und Aussehen bleiben unverändert.</summary>
+        ''' im Panel eine Zeile ohne Zweck. Die Z-Reihenfolge bleibt unverändert. Eine Gruppenmaske
+        ''' geht an die Ebenen darin, sofern das Bild damit gleich bleibt (TryHandGroupMaskToMembers);
+        ''' Deckkraft, Mischmethode und Auge der Gruppe entfallen mit ihr.</summary>
         Public Sub UngroupSelectedAnnotations()
             Dim groupIds = SelectedAnnotations.Where(Function(a) a IsNot Nothing AndAlso Not String.IsNullOrEmpty(a.GroupId)).
                 Select(Function(a) a.GroupId).
@@ -4529,8 +4535,18 @@ Namespace ViewModels
                 Distinct().ToList()
             If groupIds.Count = 0 Then Return
 
+            ' Die Reglerwerte muessen in ihre Ebenen, bevor deren Bild verglichen wird.
+            CommitObjectAdjustModeToModel()
+            CloseOpenLayerMasksOfGroups(groupIds)
             PushUndo(LocalizationService.T("Gruppierung aufgehoben"))
+            ' Verliert das Bild oder eine Ebene die Wirkung der Gruppe, muss neu gezeichnet werden.
+            Dim imageChanges = groupIds.Any(Function(id) If(FindAnnotationGroup(id)?.IsRenderStep(), False) OrElse
+                                                If(Not FindAnnotationGroup(id)?.IsVisible, False))
+            ' Von aussen nach innen: die Maske der aeusseren Gruppe geht erst an die Untergruppe und
+            ' mit ihr weiter an deren Ebenen.
+            groupIds = groupIds.OrderBy(Function(id) AnnotationGroupChain(id).Count()).ToList()
             For Each id In groupIds
+                TryHandGroupMaskToMembers(FindAnnotationGroup(id))
                 ' Die aufgeloeste Gruppe kann selbst in einer liegen: ihre Mitglieder ruecken dann
                 ' eine Ebene nach AUSSEN statt ganz herauszufallen. Dasselbe gilt fuer ihre
                 ' Untergruppen.
@@ -4546,10 +4562,13 @@ Namespace ViewModels
                     If g IsNot Nothing AndAlso String.Equals(g.ParentGroupId, id, StringComparison.Ordinal) Then g.ParentGroupId = newParentId
                 Next
             Next
-            DropOrphanedAnnotationGroups()
+            DropOrphanedAnnotationGroups(removeMasks:=True)
             RebuildLayerRows()
             RaiseMultiSelectionChanged()
+            RaiseAnnotationMaskStateChanged()
             RaiseResetButtonStateChanged()
+            RefreshObjectAdjustMode()
+            If imageChanges Then RefreshPreviewImmediately()
         End Sub
 
         ''' <summary>Fasst die markierten KORREKTUREBENEN zu einer Gruppe zusammen - dieselbe Gruppenart
@@ -4574,7 +4593,7 @@ Namespace ViewModels
             For k = 0 To ordered.Count - 1
                 _maskedAdjustmentLayers.Insert(insertAt + k, ordered(k))
             Next
-            DropOrphanedAnnotationGroups()
+            DropOrphanedAnnotationGroups(removeMasks:=True)
             RebuildLayerRows()
             RaiseMultiSelectionChanged()
             RaiseResetButtonStateChanged()
@@ -33415,7 +33434,7 @@ Namespace ViewModels
                     items.Insert(targetIndex + k, block(k))
                     If Not dragged.IsGroupHeader Then block(k).GroupId = targetGroup
                 Next
-                DropOrphanedAnnotationGroups()
+                DropOrphanedAnnotationGroups(removeMasks:=True)
                 RebuildLayerRows()
                 _hasChanges = True
                 RaiseResetButtonStateChanged()
@@ -33469,7 +33488,7 @@ Namespace ViewModels
                 Dim gezogen = FindAnnotationGroup(dragged.Group.Id)
                 If gezogen IsNot Nothing Then gezogen.ParentGroupId = If(targetGroup, "")
             End If
-            DropOrphanedAnnotationGroups()
+            DropOrphanedAnnotationGroups(removeMasks:=True)
             ' Nach dem Umsortieren die Auswahl aufheben (gleiche Begründung wie beim einfachen
             ' Umsortieren: die Kompositor-Grenze kann sich verschoben haben).
             SelectedAnnotationIndex = -1
@@ -33860,7 +33879,7 @@ Namespace ViewModels
             }
             Dim insertAt = Math.Max(0, Math.Min(_annotations.Count, topIndex - targets.Count + 1))
             _annotations.Insert(insertAt, result)
-            DropOrphanedAnnotationGroups()
+            DropOrphanedAnnotationGroups(removeMasks:=True)
             ' Erst abwaehlen: landet das Ergebnis auf dem Index der bisher markierten Ebene, kehrte der
             ' Setter sofort zurueck, und der Auswahlrahmen blieb auf deren altem Rechteck stehen.
             SelectedAnnotationIndex = -1
@@ -34092,7 +34111,7 @@ Namespace ViewModels
                     For Each a In targets
                         RemoveMaskIfUnreferenced(a.MaskId)
                     Next
-                    DropOrphanedAnnotationGroups()
+                    DropOrphanedAnnotationGroups(removeMasks:=True)
                     SelectedAnnotationIndex = -1
                     RebuildLayerRows()
                     _hasChanges = True

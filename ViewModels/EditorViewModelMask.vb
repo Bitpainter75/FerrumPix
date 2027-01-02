@@ -2483,6 +2483,118 @@ Namespace ViewModels
             If String.Equals(_workingMaskId, maskId, StringComparison.Ordinal) Then _workingMaskId = ""
         End Sub
 
+        ''' <summary>Steht gerade DIESE Maske offen, wird sie geschlossen, samt der Auswahl, die nur
+        ''' ihre Arbeitskopie ist. Bliebe die stehen, galte sie ohne Maske als freie Auswahl. Gedacht
+        ''' fuer die Stellen, an denen der Traeger der Maske verschwindet.</summary>
+        Private Sub CloseOpenLayerMask(maskId As String)
+            If String.IsNullOrEmpty(maskId) OrElse Not String.Equals(_editingLayerMaskId, maskId, StringComparison.Ordinal) Then Return
+            ClearSelection(captureUndo:=False)
+            _editingLayerMaskId = ""
+            RaiseGradientPropertiesChanged()
+            PublishMaskBrushOverlay()
+        End Sub
+
+        ''' <summary>Dasselbe fuer die Masken der genannten Gruppen.</summary>
+        Private Sub CloseOpenLayerMasksOfGroups(groupIds As IEnumerable(Of String))
+            For Each maskId In groupIds.Select(Function(id) FindAnnotationGroup(id)?.MaskId).ToList()
+                CloseOpenLayerMask(maskId)
+            Next
+        End Sub
+
+        ''' <summary>Gibt beim AUFLOESEN einer Gruppe ihre Maske an die Ebenen darin weiter, jeder eine
+        ''' eigene Abschrift (Untergruppen bekommen sie als Ganzes), sofern das Bild dadurch gleich
+        ''' bleibt. Die Gruppenmaske liegt auf der fertigen Gruppenebene; an den Ebenen einzeln ergibt
+        ''' sie nur dann dasselbe, wenn sich in ihren Teildeckungen nichts ueberlappt und niemand mit dem
+        ''' rechnet, was in der Gruppe darunter liegt. Sonst bleibt alles, wie es ist, und die Maske
+        ''' entfaellt mit der Gruppe.</summary>
+        Private Function TryHandGroupMaskToMembers(group As AnnotationGroup) As Boolean
+            If group Is Nothing OrElse String.IsNullOrEmpty(group.MaskId) Then Return False
+            Dim mask = _imageMasks.FirstOrDefault(Function(m) m IsNot Nothing AndAlso
+                                                      String.Equals(m.Id, group.MaskId, StringComparison.Ordinal))
+            If mask Is Nothing OrElse group.Opacity < 99.95 OrElse Not IsNormalBlendName(group.BlendMode) Then Return False
+
+            Dim members = AnnotationsInGroup(group.Id).ToList()
+            Dim subgroups = _annotationGroups.Where(Function(g) g IsNot Nothing AndAlso
+                                                        String.Equals(g.ParentGroupId, group.Id, StringComparison.Ordinal)).ToList()
+            ' Eine zweite Maske traegt keine Ebene.
+            If members.Any(Function(a) Not String.IsNullOrEmpty(a.MaskId)) OrElse
+               subgroups.Any(Function(g) Not String.IsNullOrEmpty(g.MaskId)) Then Return False
+
+            Dim tree = AnnotationsInGroupTree(group.Id).ToList()
+            If tree.Count = 0 Then Return False
+            ' Mischmethode, Radierer und Schnittmaske rechnen mit dem, was darunter liegt, und eine
+            ' Korrektur mit der ganzen Gruppenebene.
+            If tree.Any(Function(a) Not IsNormalBlendName(a.BlendMode) OrElse a.ClipToLayerBelow OrElse
+                                    String.Equals(a.Kind, "Eraser", StringComparison.OrdinalIgnoreCase)) Then Return False
+            If _annotationGroups.Any(Function(g) g IsNot Nothing AndAlso IsGroupInside(g.Id, group.Id) AndAlso
+                                                 Not IsNormalBlendName(g.BlendMode)) Then Return False
+            If _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso
+                (IsGroupInside(l.GroupId, group.Id) OrElse
+                 tree.Any(Function(a) String.Equals(a.Id, l.StackAboveAnnotationId, StringComparison.Ordinal)))) Then Return False
+            ' Ebenso eine fremde Ebene, die auf eine dieser Ebenen beschraenkt ist.
+            For i = 1 To _annotations.Count - 1
+                If _annotations(i) IsNot Nothing AndAlso _annotations(i).ClipToLayerBelow Then
+                    Dim base = i - 1
+                    While base >= 0 AndAlso (_annotations(base) Is Nothing OrElse _annotations(base).ClipToLayerBelow)
+                        base -= 1
+                    End While
+                    If base >= 0 AndAlso tree.Contains(_annotations(base)) Then Return False
+                End If
+            Next
+
+            ' Je Ebene ihr Rechteck und ihr Empfaenger: innerhalb einer Untergruppe liegt die Maske
+            ' weiter auf dem Gemisch.
+            Dim areas = tree.Select(Function(a) (Rect:=ComputeSceneDirtyRectFor(a),
+                                                 Owner:=If(members.Contains(a), a.Id,
+                                                           subgroups.First(Function(g) IsGroupInside(a.GroupId, g.Id)).Id))).ToList()
+            If Not MaskIsUniformInOverlaps(mask, areas) Then Return False
+
+            For Each a In members
+                a.MaskId = CloneMaskForCopy(mask.Id)
+            Next
+            For Each g In subgroups
+                g.MaskId = CloneMaskForCopy(mask.Id)
+            Next
+            Return True
+        End Function
+
+        Private Shared Function IsNormalBlendName(name As String) As Boolean
+            Return String.Equals(If(name, "Normal").Trim(), "Normal", StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>Deckt die Maske ueberall, wo sich Bereiche verschiedener Empfaenger ueberlappen, entweder ganz oder
+        ''' gar nicht? Nur dort ist es gleich, ob sie auf dem Gemisch liegt oder auf jeder Ebene.</summary>
+        Private Function MaskIsUniformInOverlaps(mask As ImageMask, areas As IReadOnlyList(Of (Rect As SKRectI, Owner As String))) As Boolean
+            Dim size = GetCurrentScenePixelSize()
+            If size.Width <= 0 OrElse size.Height <= 0 Then Return False
+            Dim coverage As Byte() = Nothing
+            ' Die Szene ist kleiner als das Bild: etwas Rand faengt die Rundung ab.
+            Const Margin = 3
+            For i = 0 To areas.Count - 1
+                For j = i + 1 To areas.Count - 1
+                    If String.Equals(areas(i).Owner, areas(j).Owner, StringComparison.Ordinal) Then Continue For
+                    Dim overlap = SKRectI.Intersect(areas(i).Rect, areas(j).Rect)
+                    If overlap.Width <= 0 OrElse overlap.Height <= 0 Then Continue For
+                    If coverage Is Nothing Then
+                        coverage = ImageProcessor.AnnotationLayerMaskCoverage(mask, GetCurrentAdjustments(forPreview:=True), size.Width, size.Height)
+                        ' Eine Maske ohne lesbare Daten wirkt nicht.
+                        If coverage Is Nothing Then Return True
+                    End If
+                    Dim left = Math.Max(0, overlap.Left - Margin), right = Math.Min(size.Width, overlap.Right + Margin)
+                    Dim top = Math.Max(0, overlap.Top - Margin), bottom = Math.Min(size.Height, overlap.Bottom + Margin)
+                    If left >= right OrElse top >= bottom Then Continue For
+                    Dim first = coverage(top * size.Width + left)
+                    If first <> 0 AndAlso first <> 255 Then Return False
+                    For y = top To bottom - 1
+                        For x = left To right - 1
+                            If coverage(y * size.Width + x) <> first Then Return False
+                        Next
+                    Next
+                Next
+            Next
+            Return True
+        End Function
+
         ' --- Regler des Masken-Werkzeugs -------------------------------------------------
         ' Die Felder halten die VOREINSTELLUNG für den nächsten Verlauf. Ist gerade ein Verlauf
         ' markiert, schreiben die Setter zusätzlich direkt in ihn - genau das macht ihn nachträglich
