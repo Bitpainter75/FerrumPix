@@ -2082,7 +2082,7 @@ Namespace ViewModels
             CopyPlaceCommand = ReactiveCommand.Create(Sub() WithCurrentImage(Sub(g, i) g.CopyPlaceFromImageItems(i)))
             OpenPlaceInOsmCommand = ReactiveCommand.Create(Sub() WithCurrentImage(Sub(g, i) g.OpenPlaceInOsmForImageItems(i)))
             PastePlaceCommand = ReactiveCommand.Create(Sub()
-                                                           WithCurrentImage(Sub(g, i) g.PastePlaceToImageItems(i))
+                                                           WithCurrentImage(Sub(g, i) g.PastePlaceToImageItems(i), wholeShot:=True)
                                                            AfterPlaceChanged()
                                                        End Sub)
             SetPlaceCommand = ReactiveCommand.CreateFromTask(Function() SetPlaceCurrentAsync())
@@ -6668,7 +6668,10 @@ Namespace ViewModels
         ''' <summary>Reicht das ANGEZEIGTE Bild an einen Stapel-Ablauf der Galerie weiter.
         ''' Konvertieren, Exportieren und Filter unterscheiden sich nur in der Zeile, die sie
         ''' aufrufen - der Weg zum Element ist derselbe wie bei ResizeCurrent.</summary>
-        Private Sub WithCurrentImage(ablauf As Action(Of GalleryViewModel, IList(Of ImageItem)))
+        ''' <param name="wholeShot">Die Aktion meint die Aufnahme: steht das Bild in der Galerie fuer ein
+        ''' zugeklapptes RAW+JPEG-Paar, geht ihre Kachel weiter, und die Galerie nimmt das verborgene
+        ''' JPEG dazu (<see cref="CollapsedPairTile"/>).</param>
+        Private Sub WithCurrentImage(ablauf As Action(Of GalleryViewModel, IList(Of ImageItem)), Optional wholeShot As Boolean = False)
             Try
                 Dim path = TargetPath()
                 If String.IsNullOrWhiteSpace(path) Then Return
@@ -6678,9 +6681,11 @@ Namespace ViewModels
                 ' Der Filmstreifen fuehrt Dateien. Wird eine zusaetzliche Variante gezeigt, ist sie
                 ' gemeint und bekommt ihr eigenes Element.
                 Dim itemPath = ItemPathFor(path)
-                Dim item = If(VariantKey.IsVariant(itemPath), Nothing,
-                              FilmstripItems.FirstOrDefault(Function(i) i IsNot Nothing AndAlso
-                                                                PathIdentity.AreSame(i.FilePath, path)))
+                Dim item = If(wholeShot, CollapsedPairTile(itemPath), Nothing)
+                If item Is Nothing AndAlso Not VariantKey.IsVariant(itemPath) Then
+                    item = FilmstripItems.FirstOrDefault(Function(i) i IsNot Nothing AndAlso
+                                                             PathIdentity.AreSame(i.FilePath, path))
+                End If
                 If item Is Nothing Then
                     If Not EntryExists(path) Then Return
                     item = New ImageItem(itemPath)
@@ -6696,7 +6701,8 @@ Namespace ViewModels
         ''' <summary>Dasselbe fuer einen Ablauf, der einen Task liefert - und der Task wird ERWARTET.
         ''' Das Try/Catch der Fassung darueber endet sonst am ersten Await, und was danach schief
         ''' geht, steht in keinem Protokoll: der Nutzer klickt, und nichts geschieht.</summary>
-        Private Async Function WithCurrentImageAsync(ablauf As Func(Of GalleryViewModel, IList(Of ImageItem), Task)) As Task
+        Private Async Function WithCurrentImageAsync(ablauf As Func(Of GalleryViewModel, IList(Of ImageItem), Task),
+                                                     Optional wholeShot As Boolean = False) As Task
             Try
                 Dim path = TargetPath()
                 If String.IsNullOrWhiteSpace(path) Then Return
@@ -6706,9 +6712,11 @@ Namespace ViewModels
                 ' Der Filmstreifen fuehrt Dateien. Wird eine zusaetzliche Variante gezeigt, ist sie
                 ' gemeint und bekommt ihr eigenes Element.
                 Dim itemPath = ItemPathFor(path)
-                Dim item = If(VariantKey.IsVariant(itemPath), Nothing,
-                              FilmstripItems.FirstOrDefault(Function(i) i IsNot Nothing AndAlso
-                                                                PathIdentity.AreSame(i.FilePath, path)))
+                Dim item = If(wholeShot, CollapsedPairTile(itemPath), Nothing)
+                If item Is Nothing AndAlso Not VariantKey.IsVariant(itemPath) Then
+                    item = FilmstripItems.FirstOrDefault(Function(i) i IsNot Nothing AndAlso
+                                                             PathIdentity.AreSame(i.FilePath, path))
+                End If
                 If item Is Nothing Then
                     If Not EntryExists(path) Then Return
                     item = New ImageItem(itemPath)
@@ -6819,7 +6827,7 @@ Namespace ViewModels
         Private Async Function SetPlaceCurrentAsync() As Task
             Await WithCurrentImageAsync(Async Function(g, i)
                                             Await g.SetPlaceForImageItemsAsync(i)
-                                        End Function)
+                                        End Function, wholeShot:=True)
             AfterPlaceChanged()
         End Function
 
@@ -6828,7 +6836,7 @@ Namespace ViewModels
         Private Async Function SetPlaceFromTrackCurrentAsync() As Task
             Await WithCurrentImageAsync(Async Function(g, i)
                                             Await g.SetPlaceFromTrackForImageItemsAsync(i)
-                                        End Function)
+                                        End Function, wholeShot:=True)
             AfterPlaceChanged()
         End Function
 
@@ -6838,7 +6846,7 @@ Namespace ViewModels
         Private Async Function SetCopyrightCurrentAsync() As Task
             Await WithCurrentImageAsync(Async Function(g, i)
                                             Await g.SetCopyrightForImageItemsAsync(i)
-                                        End Function)
+                                        End Function, wholeShot:=True)
             ' Refresh und nicht ShowItem: der Pfad hat sich nicht geaendert, nur sein Inhalt - und
             ' bei gleichem Pfad steigt das Panel sofort wieder aus, ohne neu zu lesen.
             InfoPanel.Refresh()
@@ -6850,7 +6858,7 @@ Namespace ViewModels
         Private Async Function SetCaptureDateCurrentAsync() As Task
             Await WithCurrentImageAsync(Async Function(g, i)
                                             Await g.SetCaptureDateForImageItemsAsync(i)
-                                        End Function)
+                                        End Function, wholeShot:=True)
             InfoPanel.Refresh()
             RefreshContextActions()
         End Function
@@ -6887,7 +6895,7 @@ Namespace ViewModels
         Private Async Function SetDescriptionCurrentAsync() As Task
             Await WithCurrentImageAsync(Async Function(g, i)
                                             Await g.SetDescriptionForImageItemsAsync(i)
-                                        End Function)
+                                        End Function, wholeShot:=True)
             InfoPanel.Refresh()
             RefreshContextActions()
         End Function
@@ -6929,7 +6937,7 @@ Namespace ViewModels
         Private Async Function RemovePlaceCurrentAsync() As Task
             Await WithCurrentImageAsync(Async Function(g, i)
                                             Await g.RemovePlaceFromImageItemsAsync(i)
-                                        End Function)
+                                        End Function, wholeShot:=True)
             AfterPlaceChanged()
         End Function
 
@@ -6944,7 +6952,7 @@ Namespace ViewModels
             Dim changedCount = 0
             Await WithCurrentImageAsync(Async Function(g, i)
                                             changedCount = Await g.RemoveMetadataForImageItemsAsync(i)
-                                        End Function)
+                                        End Function, wholeShot:=True)
             ' Die Leiste des Betrachters ist eine eigene; sie liest nach dem Neuladen zwar neu, nach
             ' einem Abbruch oder einem gescheiterten Schreiben aber nicht.
             InfoPanel.Refresh()

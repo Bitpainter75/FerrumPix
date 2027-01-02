@@ -3094,7 +3094,7 @@ Namespace ViewModels
         ''' deshalb beides - wie viele Bilder es trifft und dass es endgueltig ist.</summary>
         Private Async Function RemovePlaceFromSelectedAsync(Optional preset As IList(Of ImageItem) = Nothing) As Task
             Try
-                Dim images = GetPlaceTargets(preset)
+                Dim images = WithHiddenPairImages(GetPlaceTargets(preset))
                 If images.Count = 0 OrElse _mainVm Is Nothing Then Return
 
                 Dim message = String.Format(
@@ -3120,15 +3120,16 @@ Namespace ViewModels
         ''' <summary>Fragt den Aufnahmeort im Dialog ab und setzt ihn auf die ganze Auswahl.</summary>
         Private Async Function SetPlaceForSelectedAsync(Optional preset As IList(Of ImageItem) = Nothing) As Task
             Try
-                Dim images = GetPlaceTargets(preset)
+                Dim tiles = GetPlaceTargets(preset)
+                Dim images = WithHiddenPairImages(tiles)
                 If images.Count = 0 OrElse _mainVm Is Nothing Then Return
 
                 ' Bei EINEM Bild, das schon einen Ort hat, steht der beim Oeffnen im Feld: dann
                 ' sieht man, was gilt, und kann ihn korrigieren statt ihn neu zu tippen. Bei
                 ' mehreren gibt es den einen Stand nicht, dort bleibt das Feld leer.
                 Dim initialQuery = ""
-                If images.Count = 1 Then
-                    Dim stored = LibraryService.Instance.GetGpsCoordinates(images(0).FilePath)
+                If tiles.Count = 1 Then
+                    Dim stored = LibraryService.Instance.GetGpsCoordinates(tiles(0).FilePath)
                     If stored.Latitude.HasValue AndAlso stored.Longitude.HasValue Then
                         initialQuery = GeotagService.FormatForInput(stored.Latitude.Value, stored.Longitude.Value)
                     End If
@@ -3159,7 +3160,7 @@ Namespace ViewModels
         ''' Bedienfaden.</summary>
         Private Async Function SetPlaceFromTrackForSelectedAsync(Optional preset As IList(Of ImageItem) = Nothing) As Task
             Try
-                Dim images = GetPlaceTargets(preset)
+                Dim images = WithHiddenPairImages(GetPlaceTargets(preset))
                 If images.Count = 0 OrElse _mainVm Is Nothing Then Return
 
                 Dim trackPath = Await FilePickerService.PickOpenFileAsync(
@@ -3300,7 +3301,7 @@ Namespace ViewModels
         ''' ist fuer den Nutzer nicht dasselbe.</summary>
         Friend Sub ApplyPlaceToSelection(latitude As Double, longitude As Double, label As String,
                                          Optional preset As IList(Of ImageItem) = Nothing)
-            Dim images = GetPlaceTargets(preset)
+            Dim images = WithHiddenPairImages(GetPlaceTargets(preset))
             If images.Count = 0 Then Return
 
             Dim batch = LibraryService.Instance.SetGpsCoordinatesForMany(
@@ -3374,7 +3375,7 @@ Namespace ViewModels
         ''' Netzfreigabe sind das viele Dateien.</summary>
         Private Async Function SetDescriptionForSelectedAsync(Optional preset As IList(Of ImageItem) = Nothing) As Task
             Try
-                Dim images = GetPlaceTargets(preset)
+                Dim images = WithHiddenPairImages(GetPlaceTargets(preset))
                 If images.Count = 0 OrElse _mainVm Is Nothing Then Return
                 Dim paths = images.Select(Function(i) i.FilePath).ToList()
 
@@ -3452,21 +3453,27 @@ Namespace ViewModels
                 ' eine Serie zeitlich, und "das naechste Bild" ist fuer den Nutzer das rechts
                 ' daneben. Wer die Reihe per Strg-Klick von hinten nach vorn aufsammelt, bekaeme
                 ' sonst die Sekunden verkehrt herum verteilt.
-                Dim images = SortBySelectionDisplayOrder(GetPlaceTargets(preset))
-                If images.Count = 0 OrElse _mainVm Is Nothing Then Return
-                Dim chosen = Await _mainVm.ShowCaptureDateAsync(If(images.Count = 1, images(0).ExifDateTaken, Nothing))
+                Dim tiles = SortBySelectionDisplayOrder(GetPlaceTargets(preset))
+                If tiles.Count = 0 OrElse _mainVm Is Nothing Then Return
+                Dim chosen = Await _mainVm.ShowCaptureDateAsync(If(tiles.Count = 1, tiles(0).ExifDateTaken, Nothing))
                 If chosen Is Nothing Then Return
+                ' Ein zugeklapptes RAW+JPEG-Paar ist EINE Aufnahme: das Inkrement zaehlt es einmal, und
+                ' beide Dateien bekommen dieselbe Zeit.
+                Dim shots = tiles.Select(Function(t) WithHiddenPairImages({t})).ToList()
+                Dim fileCount = shots.Sum(Function(s) s.Count)
                 Dim succeeded = 0
                 Dim withoutDate = 0
-                For index = 0 To images.Count - 1
-                    Dim path = images(index).FilePath
+                For index = 0 To shots.Count - 1
                     Dim value As DateTime?
                     If chosen.UsesShift Then
                         ' Die GELTENDE Zeit aus der Datei, nicht die des Katalogeintrags: der kann
                         ' aelter sein als die Datei, und verschoben wird, was jetzt drinsteht.
-                        Dim current = CaptureDateService.ReadCaptureDate(path)
+                        ' Gelesen wird EINMAL vor dem Schreiben: die Dateien eines Paares teilen sich
+                        ' eine Beistelldatei, und die zweite Lesung faende schon die verschobene Zeit.
+                        Dim current = shots(index).Select(Function(f) CaptureDateService.ReadCaptureDate(f.FilePath)).
+                                                   FirstOrDefault(Function(t) t.HasValue)
                         If Not current.HasValue Then
-                            withoutDate += 1
+                            withoutDate += shots(index).Count
                             Continue For
                         End If
                         value = CaptureDateService.Shift(current.Value, chosen.Offset)
@@ -3477,43 +3484,46 @@ Namespace ViewModels
                                                         CLng(index) * chosen.IncrementSeconds)
                     End If
                     If Not value.HasValue Then Continue For
-                    If CaptureDateService.Write(path, value.Value) Then
-                        Dim exif = ExifService.ReadExif(path)
-                        Dim fields = ExifService.ExtractSearchFields(exif, path)
-                        LibraryService.Instance.SyncExifData(path, fields,
-                                                             ExifService.BuildCatalogSummary(exif, fields))
-                        ' ALLE DREI Zeiten an der Kachel nachziehen, nicht nur die Aufnahme:
-                        ' geschrieben werden drei (siehe CaptureDateService), und die Galerie kann
-                        ' nach jeder davon sortieren und gruppieren. Zoege nur eine nach, zeigte die
-                        ' Kachel bei "Geaendert (Datei)" oder "Geaendert (EXIF)" weiter den alten
-                        ' Wert - bis der Ordner irgendwann neu gelesen wird.
-                        images(index).ExifDateTaken = value
-                        images(index).ExifDateTakenOffset = exif.DateTakenOffset
-                        images(index).ExifDateModified = ExifService.ParseExifDateTime(exif.DateModifiedExif)
-                        ' Das Dateidatum vom DATEISYSTEM holen statt es anzunehmen. Das Nachziehen
-                        ' darf scheitern (schreibgeschuetzte Freigabe, Netzlaufwerk), und
-                        ' CaptureDateService laesst den ganzen Vorgang bewusst nicht daran
-                        ' scheitern - die Kachel zeigte dann eine Zeit, die die Datei nicht traegt,
-                        ' und sortierte auch noch danach.
-                        Try
-                            images(index).DateModified = IO.File.GetLastWriteTime(path)
-                        Catch ex As Exception
-                            ' Keine Auskunft ueber die Datei: lieber den bisherigen Wert stehen
-                            ' lassen als einen erfundenen setzen.
-                            DiagnosticLogService.LogException("Gallery.SetCaptureDate.FileModified", ex)
-                        End Try
-                        succeeded += 1
-                    End If
+                    For Each image In shots(index)
+                        Dim path = image.FilePath
+                        If CaptureDateService.Write(path, value.Value) Then
+                            Dim exif = ExifService.ReadExif(path)
+                            Dim fields = ExifService.ExtractSearchFields(exif, path)
+                            LibraryService.Instance.SyncExifData(path, fields,
+                                                                 ExifService.BuildCatalogSummary(exif, fields))
+                            ' ALLE DREI Zeiten an der Kachel nachziehen, nicht nur die Aufnahme:
+                            ' geschrieben werden drei (siehe CaptureDateService), und die Galerie kann
+                            ' nach jeder davon sortieren und gruppieren. Zoege nur eine nach, zeigte die
+                            ' Kachel bei "Geaendert (Datei)" oder "Geaendert (EXIF)" weiter den alten
+                            ' Wert - bis der Ordner irgendwann neu gelesen wird.
+                            image.ExifDateTaken = value
+                            image.ExifDateTakenOffset = exif.DateTakenOffset
+                            image.ExifDateModified = ExifService.ParseExifDateTime(exif.DateModifiedExif)
+                            ' Das Dateidatum vom DATEISYSTEM holen statt es anzunehmen. Das Nachziehen
+                            ' darf scheitern (schreibgeschuetzte Freigabe, Netzlaufwerk), und
+                            ' CaptureDateService laesst den ganzen Vorgang bewusst nicht daran
+                            ' scheitern - die Kachel zeigte dann eine Zeit, die die Datei nicht traegt,
+                            ' und sortierte auch noch danach.
+                            Try
+                                image.DateModified = IO.File.GetLastWriteTime(path)
+                            Catch ex As Exception
+                                ' Keine Auskunft ueber die Datei: lieber den bisherigen Wert stehen
+                                ' lassen als einen erfundenen setzen.
+                                DiagnosticLogService.LogException("Gallery.SetCaptureDate.FileModified", ex)
+                            End Try
+                            succeeded += 1
+                        End If
+                    Next
                 Next
                 ' Bilder OHNE Zeit sind beim Verschieben kein Fehler, sondern der Normalfall einer
                 ' gemischten Auswahl - sie werden aber eigens genannt, sonst sucht der Nutzer den
                 ' Grund an der falschen Stelle.
                 If withoutDate > 0 Then
                     StatusText = String.Format(LocalizationService.T("Aufnahmedatum gesetzt für {0} von {1} Bildern, {2} ohne vorhandene Zeit"),
-                                               succeeded, images.Count, withoutDate)
+                                               succeeded, fileCount, withoutDate)
                 Else
                     StatusText = String.Format(LocalizationService.T("Aufnahmedatum gesetzt für {0} von {1} Bildern"),
-                                               succeeded, images.Count)
+                                               succeeded, fileCount)
                 End If
                 UpdateInfoPanelTarget()
                 InfoPanel.Refresh()
@@ -3563,6 +3573,8 @@ Namespace ViewModels
         ''' loeschte ein versehentlich geleertes Feld den Hinweis einer ganzen Auswahl.</summary>
         Private Async Function SetCopyrightForSelectedAsync(Optional preset As IList(Of ImageItem) = Nothing) As Task
             Try
+                ' Vorgeschlagen wird, was an den SICHTBAREN Dateien steht; geschrieben wird auch an das
+                ' verborgene JPEG (ApplyCopyrightToSelection).
                 Dim images = GetPlaceTargets(preset)
                 If images.Count = 0 OrElse _mainVm Is Nothing Then Return
 
@@ -3592,7 +3604,7 @@ Namespace ViewModels
         ''' gemeldet wird, was in die DATEI ging und was in eine Beistelldatei daneben - das ist der
         ''' Unterschied, der zaehlt, wenn man die Datei weitergibt.</summary>
         Friend Sub ApplyCopyrightToSelection(copyrightText As String, Optional preset As IList(Of ImageItem) = Nothing)
-            Dim images = GetPlaceTargets(preset)
+            Dim images = WithHiddenPairImages(GetPlaceTargets(preset))
             If images.Count = 0 Then Return
             Dim text = CopyrightService.NormalizeText(copyrightText)
             If text.Length = 0 Then Return
@@ -13839,6 +13851,20 @@ Namespace ViewModels
                                                          Not String.IsNullOrEmpty(i.FilePath)).ToList()
         End Function
 
+        ''' <summary>Die Kacheln samt den Bilddateien dahinter (<see cref="HiddenPairImages"/>), jede
+        ''' einmal, das Paar beieinander. Fuer Ort, Aufnahmedatum, Titel, Copyright und "Metadaten
+        ''' entfernen".</summary>
+        Private Shared Function WithHiddenPairImages(tiles As IEnumerable(Of ImageItem)) As List(Of ImageItem)
+            Dim result As New List(Of ImageItem)()
+            Dim seen As New HashSet(Of ImageItem)()
+            For Each tile In tiles
+                For Each image In {tile}.Concat(HiddenPairImages(tile))
+                    If seen.Add(image) Then result.Add(image)
+                Next
+            Next
+            Return result
+        End Function
+
         ''' <summary>Die Kachel zu einem Pfad, wenn hinter ihr gerade eine andere Datei derselben
         ''' Aufnahme verborgen ist, sonst Nothing. Anders als <see cref="PathWithHiddenPartners"/> nur
         ''' beim ZUGEKLAPPTEN Stapel: aufgeklappt gilt eine Aktion der gewaehlten Datei.</summary>
@@ -18152,12 +18178,21 @@ Namespace ViewModels
         ''' Katalog lassen sich bei jedem Format bereinigen. Nur die Bilddatei selbst geht allein bei
         ''' den Formaten, die SaveImage zurueckschreiben kann (IsBatchImageEditWritable); das prueft
         ''' der Ablauf je Datei. Vorher fiel hier jede RAW heraus, und der Menueeintrag tat bei ihr
-        ''' sichtbar nichts (nur eine Zeile in der Statusleiste).</summary>
+        ''' sichtbar nichts (nur eine Zeile in der Statusleiste).
+        '''
+        ''' Zu einem zugeklappten RAW+JPEG-Paar gehoert auch das verborgene JPEG: wer bereinigt und
+        ''' weitergibt, gibt meist genau diese Datei weiter.</summary>
         Private Function GetMetadataTargetPaths(preset As IList(Of ImageItem)) As List(Of String)
-            Dim paths = If(preset IsNot Nothing AndAlso preset.Count > 0,
-                           preset.Where(Function(i) i IsNot Nothing).Select(Function(i) i.FilePath),
-                           GetSelectedPaths().AsEnumerable())
-            Return paths.Where(Function(p) Not String.IsNullOrEmpty(p) AndAlso File.Exists(p)).ToList()
+            Dim chosen = If(preset IsNot Nothing AndAlso preset.Count > 0,
+                            preset,
+                            If(SelectedItems IsNot Nothing AndAlso SelectedItems.Count > 0,
+                               SelectedItems.AsEnumerable(),
+                               If(SelectedItem Is Nothing, Enumerable.Empty(Of ImageItem)(), {SelectedItem})))
+            Return WithHiddenPairImages(chosen.Where(Function(i) i IsNot Nothing AndAlso Not i.IsParentFolderEntry)).
+                Select(Function(i) i.FilePath).
+                Where(Function(p) Not String.IsNullOrEmpty(p) AndAlso File.Exists(p)).
+                Distinct(PathIdentity.Comparer).
+                ToList()
         End Function
 
         ''' <summary>Mantel um den Ablauf, siehe <see cref="ResizeImageItemsAsync"/>.</summary>
