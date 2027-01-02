@@ -61,6 +61,18 @@ Namespace Views
             Return True
         End Function
 
+        ''' <summary>ESC beim Markieren eines Gesichts im Betrachter beendet nur das Markieren, im Fenster
+        ''' und im Vollbild; erst der naechste Druck gilt dem Betrachter. True heisst: hier ist Schluss.</summary>
+        Private Function EndsFaceMarking(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
+            If e.Key <> Key.Escape OrElse vm.CurrentMode <> AppMode.Viewer OrElse vm.Viewer Is Nothing Then Return False
+            Dim view As Control = Nothing
+            If Not _modeViews.TryGetValue(vm.Viewer, view) Then Return False
+            If Not If(TryCast(view, ViewerView)?.CancelFaceMark(), False) Then Return False
+            _escapePressUsed = True
+            e.Handled = True
+            Return True
+        End Function
+
         ''' <summary>Die Wiederholung eines ESC, das einem anderen Dialog galt oder schon verbraucht ist.
         ''' True heisst: verbraucht.</summary>
         Private Function SwallowsHeldEscape(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean

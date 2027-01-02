@@ -349,14 +349,6 @@ Namespace Views
             If PlatformShortcutService.IsInputFieldSource(e.Source) Then Return
             Dim mainVm = TryCast(TopLevel.GetTopLevel(Me)?.DataContext, MainWindowViewModel)
 
-            ' ESC beendet zuerst das Markieren eines Gesichts, eine Ebene und nicht mehr.
-            If e.Key = Key.Escape AndAlso vm.IsMarkingFace Then
-                EndFaceMarkDrag()
-                vm.CancelFaceMarking()
-                e.Handled = True
-                Return
-            End If
-
             ' Beim Zuschneiden gehoeren die Tasten dem Rahmen (ENTER und ESC: OnCropKeyDown). Uebrig
             ' bleiben Zoom, Verschieben des Ausschnitts und die Info-Leiste.
             If vm.IsCropping Then
@@ -846,6 +838,16 @@ Namespace Views
             rect.Height = Math.Max(0, y2 - y1)
             rect.IsVisible = True
         End Sub
+
+        ''' <summary>ESC: das Markieren endet, auch mitten im Zug. False, wenn keines laeuft. Das Fenster
+        ''' ruft es (MainWindowHeldEscape.vb), die Ansicht selbst bekommt ESC nie.</summary>
+        Friend Function CancelFaceMark() As Boolean
+            Dim vm = GetVm()
+            If vm Is Nothing OrElse Not vm.IsMarkingFace Then Return False
+            EndFaceMarkDrag()
+            vm.CancelFaceMarking()
+            Return True
+        End Function
 
         Private Sub EndFaceMarkDrag()
             _isFaceMarkDragging = False

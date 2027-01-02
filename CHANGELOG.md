@@ -65,6 +65,9 @@
 - **Holding DEL deletes only once.** If you have turned off the question before deleting, keeping the key pressed in the
   gallery or the viewer deleted one picture after the other. Now every press deletes once.
 
+- **ESC ends marking a face first.** While you were marking a face by hand in the viewer, ESC closed the viewer. Now it only
+  stops the marking, as the hint says, and the next press works as usual.
+
 - **ESC clears the search in the settings first.** It closed the settings right away. Now the first press clears the search
   and the next one closes the settings.
 

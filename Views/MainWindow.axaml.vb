@@ -1885,6 +1885,7 @@ Namespace Views
                 End If
 
                 If LeavesViewerTextField(vm, e) Then Return
+                If EndsFaceMarking(vm, e) Then Return
 
                 If HandleFullscreenKeyOfOtherView(vm, e) Then Return
 
