@@ -2248,9 +2248,17 @@ Namespace ViewModels
                                       ' unter dem TEMP-Pfad der geholten Kopie - also ins Leere.
                                       Dim ignored = SetServerTagAsync(tag, gesetzt, immich:=False)
                                   ElseIf Not String.IsNullOrEmpty(_currentImagePath) Then
-                                      Dim target = CurrentItemPath
+                                      Dim targets = CatalogTargets()
+                                      Dim shown = CurrentItemPath
                                       Dim shownTags = InfoPanel.Tags.ToList()
-                                      CatalogInputQueue.RunBehind(Sub() LibraryService.Instance.ChangeTag(target, tag, gesetzt, shownTags))
+                                      CatalogInputQueue.RunBehind(
+                                          Sub()
+                                              For Each target In targets
+                                                  ' Die gezeigte Liste beschreibt nur das gezeigte Bild.
+                                                  LibraryService.Instance.ChangeTag(target, tag, gesetzt,
+                                                                                    If(PathIdentity.AreSame(target, shown), shownTags, Nothing))
+                                              Next
+                                          End Sub)
                                   End If
                               End Sub
         End Sub

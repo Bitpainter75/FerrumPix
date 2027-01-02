@@ -58,6 +58,9 @@
 - **External drives on macOS are back in the folder tree.** The *Volumes* folder was missing under *Root*, so pictures on an
   external drive could not be reached there.
 
+- **A stacked RAW and JPEG stay together.** When a RAW and its JPEG are stacked, a keyword you set in the viewer now goes to
+  both files.
+
 - **Helper files from macOS no longer show up as broken pictures.** macOS puts small files starting with `._` next to your
   pictures on USB sticks, memory cards and network shares. FerrumPix now leaves them out everywhere, and entries already
   in the catalog disappear with the next catalog run. The files themselves stay where they are.
