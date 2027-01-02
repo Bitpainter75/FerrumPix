@@ -16155,4 +16155,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>Rozmiar zdjęcia w podglądzie. Na mniejszym zdjęciu ten sam znak wodny wygląda na większy. Szablon się przez to nie zmienia.</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>Wklejono korekty do zaznaczonego obiektu, bez geometrii: dotyczy ona tylko całego zdjęcia.</value>
+  </data>
 </root>

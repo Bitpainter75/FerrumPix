@@ -16159,4 +16159,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>पूर्वावलोकन में तस्वीर का आकार। छोटी तस्वीर पर वही वॉटरमार्क बड़ा दिखता है। इससे ढाँचा नहीं बदलता।</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>समायोजन चुनी हुई वस्तु में चिपकाए गए, ज्यामिति के बिना: वह केवल पूरी तस्वीर पर लागू होती है।</value>
+  </data>
 </root>

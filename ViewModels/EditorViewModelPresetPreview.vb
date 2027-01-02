@@ -68,6 +68,69 @@ Namespace ViewModels
             Return outcome
         End Function
 
+        ''' <summary>Die Kennungen der Objekte, die eine eingefuegte oder gespeicherte Anpassung bekommen:
+        ''' alle markierten, in jedem Werkzeug. Leer heisst das Bild. Der Rahmen zaehlt nicht, er steht
+        ''' auch im Ebenenpanel fuer das ganze Bild.</summary>
+        Private Function LookTargetObjectIds() As List(Of String)
+            Return SelectedAnnotations.Where(Function(a) a IsNot Nothing AndAlso Not ImageAdjustments.IsFrameAnnotation(a)).
+                Select(Function(a) a.Id).ToList()
+        End Function
+
+        ''' <summary>Wie <see cref="ApplyPresetLook"/>, aber in die Objekte <paramref name="objectIds"/>
+        ''' von <paramref name="recipe"/>. Sie bekommen nur die Anpassungen der Bildpunkte; was zum
+        ''' ganzen Bild gehoert (Rahmen, Kameraprofil, Objektivkorrektur, Geometrie, Masken), bleibt aus
+        ''' und geht auch nicht ins Bild. Ein Objekt startet neutral, der Weissabgleich rechnet mit dem
+        ''' Weisspunkt des Bildes, beides wie bei einem XMP-Preset.</summary>
+        ''' <param name="entries">Nur diese Eintraege, oder Nothing fuer alle.</param>
+        Private Shared Function ApplyLookToObjects(recipe As ImageAdjustments, look As ImageAdjustments, entries As List(Of AdjustmentEntry),
+                                                   objectIds As ICollection(Of String)) As AdjustmentTransferOutcome
+            Dim outcome As New AdjustmentTransferOutcome()
+            For Each item In recipe.Annotations.Where(Function(a) a IsNot Nothing AndAlso objectIds.Contains(a.Id))
+                Dim values As New ImageAdjustments()
+                values.CopyPixelAdjustmentsFrom(item.Adjustments)
+                values.CopyCaptureWhiteBalanceFrom(recipe)
+                outcome = AdjustmentTransfer.Replace(values, look, Nothing, entries, developsRaw:=False)
+                values.ForgetTransferredNegativeGrayBalance(look)
+                values = values.ExtractPixelAdjustments()
+                item.Adjustments = WithForeignFieldsOf(If(values.HasPixelAdjustments(), values, Nothing), item.Adjustments)
+            Next
+            Return outcome
+        End Function
+
+        ''' <summary>Legt eine Anpassung als einen Schritt in die markierten Objekte
+        ''' (<see cref="ApplyLookToObjects"/>).</summary>
+        Private Function ApplyLookToMarkedObjects(look As ImageAdjustments, entries As List(Of AdjustmentEntry),
+                                                  objectIds As List(Of String), stepName As String) As AdjustmentTransferOutcome
+            DropAdjustmentPresetHover()
+            PushUndo()
+            Dim recipe = GetCurrentAdjustments()
+            Dim outcome = ApplyLookToObjects(recipe, look, entries, objectIds)
+            ApplyAdjustmentsKeepingSelection(recipe, _selectedAnnotationIndex)
+            _hasChanges = True
+            Me.RaisePropertyChanged(NameOf(HasUnsavedChanges))
+            RebuildLayerRows()
+            RaiseResetButtonStateChanged()
+            NameHistoryStep(stepName)
+            SchedulePreviewUpdate()
+            Return outcome
+        End Function
+
+        ''' <summary>Legt eine gespeicherte Anpassung auf das, was sie beim Anwenden bekaeme: die markierten
+        ''' Objekte oder das Bild.</summary>
+        Private Shared Sub ApplyPresetLookToTarget(recipe As ImageAdjustments, look As ImageAdjustments, fields As IEnumerable(Of String),
+                                                   path As String, objectIds As List(Of String))
+            If objectIds.Count = 0 Then
+                ApplyPresetLook(recipe, look, fields, path)
+            Else
+                ApplyLookToObjects(recipe, look, EntriesOfPreset(fields), objectIds)
+            End If
+        End Sub
+
+        ''' <summary>Die Eintraege einer Anpassung mit Feldliste; Nothing heisst alle.</summary>
+        Private Shared Function EntriesOfPreset(fields As IEnumerable(Of String)) As List(Of AdjustmentEntry)
+            Return If(fields Is Nothing, Nothing, AdjustmentEntries.EntriesForFields(fields).ToList())
+        End Function
+
         ''' <summary>Steht gerade eine Anpassung nur zur Ansicht im grossen Bild?</summary>
         Public ReadOnly Property IsAdjustmentPresetHoverActive As Boolean
             Get
@@ -161,7 +224,7 @@ Namespace ViewModels
         ''' frisch gebauter Satz, der Editor selbst bleibt unberuehrt.</summary>
         Private Sub ApplyPresetHoverTo(adj As ImageAdjustments)
             If _presetHoverLook Is Nothing OrElse _presetHoverSuspended OrElse adj Is Nothing Then Return
-            ApplyPresetLook(adj, _presetHoverLook, _presetHoverPreset.Fields, RenderSourcePath)
+            ApplyPresetLookToTarget(adj, _presetHoverLook, _presetHoverPreset.Fields, RenderSourcePath, LookTargetObjectIds())
         End Sub
 
         ''' <summary>Das Rezept fuer die Anzeige OHNE die Vorschau unter dem Zeiger: darauf rechnen
@@ -179,11 +242,12 @@ Namespace ViewModels
         ''' <summary>Das Rezept, das die Anzeige nach dem Anwenden von <paramref name="preset"/>
         ''' haette, ausgehend von <paramref name="current"/>. Rechnet nur. Nothing, wenn die
         ''' Anpassung unlesbar ist.</summary>
-        Private Shared Function PresetPreviewAdjustments(current As ImageAdjustments, preset As AdjustmentPresetFile, path As String) As ImageAdjustments
+        Private Shared Function PresetPreviewAdjustments(current As ImageAdjustments, preset As AdjustmentPresetFile, path As String,
+                                                         objectIds As List(Of String)) As ImageAdjustments
             Dim look = AdjustmentEntries.LoadPresetLook(preset)
             If look Is Nothing OrElse current Is Nothing Then Return Nothing
             Dim adj = current.Clone()
-            ApplyPresetLook(adj, look, preset.Fields, path)
+            ApplyPresetLookToTarget(adj, look, preset.Fields, path, objectIds)
             Return adj
         End Function
 
@@ -219,9 +283,10 @@ Namespace ViewModels
                     If token.IsCancellationRequested OrElse Not HasDocument OrElse
                        Not String.Equals(_currentImagePath, imagePath, StringComparison.Ordinal) Then Return
                     Dim current = PreviewAdjustmentsWithoutPresetHover()
+                    Dim objectIds = LookTargetObjectIds()
                     Dim built As New List(Of (Preset As AdjustmentPresetFile, Adjustments As ImageAdjustments))()
                     For Each preset In presets
-                        Dim adj = PresetPreviewAdjustments(current, preset, RenderSourcePath)
+                        Dim adj = PresetPreviewAdjustments(current, preset, RenderSourcePath, objectIds)
                         If adj IsNot Nothing Then built.Add((preset, adj))
                     Next
                     sourcePath = RenderSourcePath

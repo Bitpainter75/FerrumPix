@@ -16155,4 +16155,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>Velikost obrázku v náhledu. Na menším obrázku vypadá stejný vodoznak větší. Šablona se tím nemění.</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>Úpravy vloženy do označeného objektu bez geometrie: ta platí jen pro celý snímek.</value>
+  </data>
 </root>

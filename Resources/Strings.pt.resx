@@ -16114,4 +16114,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>O tamanho da foto na pré-visualização. Numa foto mais pequena, a mesma marca d'água parece maior. O modelo não muda por isso.</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>Ajustes colados no objeto selecionado, sem a geometria: ela só se aplica à foto inteira.</value>
+  </data>
 </root>

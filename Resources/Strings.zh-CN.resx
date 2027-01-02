@@ -16113,4 +16113,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>预览中照片的尺寸。在较小的照片上，同一水印会显得更大。模板不会因此改变。</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>已将调整粘贴到选中的对象，未包含几何：几何仅适用于整张照片。</value>
+  </data>
 </root>

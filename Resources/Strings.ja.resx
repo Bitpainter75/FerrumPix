@@ -16155,4 +16155,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>プレビューに使う画像の大きさです。小さい画像では同じ透かしが大きく見えます。テンプレートは変わりません。</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>選択したオブジェクトに調整を貼り付けました（ジオメトリなし）：ジオメトリは写真全体にのみ適用されます。</value>
+  </data>
 </root>

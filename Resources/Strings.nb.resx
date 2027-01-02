@@ -16155,4 +16155,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>Størrelsen på bildet i forhåndsvisningen. På et mindre bilde ser det samme vannmerket større ut. Malen endres ikke av det.</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>Justeringer limt inn i det merkede objektet, uten geometrien: den gjelder bare for hele bildet.</value>
+  </data>
 </root>

@@ -17,6 +17,10 @@
 - **Reject pictures with X in the viewer too.** X now marks the picture you are looking at as rejected, also in fullscreen,
   and pressing it again takes the mark back. In the comparison it applies to the active picture.
 
+- **Pasted adjustments go into the selected object.** When you paste copied adjustments or apply a saved one while objects
+  are selected, they change these objects instead of the picture, as a preset does. Crop, geometry, frame, camera profile
+  and lens correction are left out. Without a selected object, everything works as before.
+
 ### Fixes
 
 - **Zooming large pictures is smooth.** Pictures from about 24 megapixels on stuttered while you zoomed, because they were

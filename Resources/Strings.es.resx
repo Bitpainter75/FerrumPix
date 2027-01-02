@@ -16115,4 +16115,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>El tamaño de la foto en la vista previa. En una foto más pequeña, la misma marca de agua parece más grande. La plantilla no cambia por ello.</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>Ajustes pegados en el objeto seleccionado, sin la geometría: solo se aplica a la foto entera.</value>
+  </data>
 </root>

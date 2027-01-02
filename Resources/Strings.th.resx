@@ -16159,4 +16159,7 @@
   <data name="Die_Gr_e_des_Bilds_in_der_Vorschau_Auf_einem_kle_5f20614b" xml:space="preserve">
     <value>ขนาดของภาพในตัวอย่าง บนภาพที่เล็กกว่า ลายน้ำเดียวกันจะดูใหญ่ขึ้น แม่แบบไม่เปลี่ยนแปลง</value>
   </data>
+  <data name="Anpassungen_in_das_markierte_Objekt_eingef_gt_oh_1e1c0803" xml:space="preserve">
+    <value>วางการปรับแต่งลงในวัตถุที่เลือกแล้ว โดยไม่รวมเรขาคณิต: ใช้ได้กับทั้งภาพเท่านั้น</value>
+  </data>
 </root>

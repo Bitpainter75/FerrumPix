@@ -20801,7 +20801,8 @@ Namespace ViewModels
         ''' Einfügen der Ablage, ersetzt also die Pixel-Anpassungen auf dem aktuellen Stand und setzt
         ''' einen mitgebrachten Rahmen. Eine Vorlage mit Liste ersetzt nur ihre Eintraege, auch mit
         ''' dem Neutralwert; alles andere am Bild bleibt (AdjustmentEntries.ApplyPreset). Der Knopf
-        ''' im Bereich und "Anwenden" in der Verwaltung nehmen beide diesen Weg.</summary>
+        ''' im Bereich und "Anwenden" in der Verwaltung nehmen beide diesen Weg. Sind Objekte markiert,
+        ''' bekommen sie die Anpassung und nicht das Bild (ApplyLookToMarkedObjects).</summary>
         ''' <returns>Ob angewendet wurde.</returns>
         Public Function ApplyAdjustmentPreset(preset As AdjustmentPresetFile) As Boolean
             If Not HasDocument Then Return False
@@ -20812,6 +20813,15 @@ Namespace ViewModels
             If gespeichert Is Nothing Then
                 StatusText = LocalizationService.T("Die Anpassung konnte nicht gelesen werden.")
                 Return False
+            End If
+
+            Dim objectIds = LookTargetObjectIds()
+            If objectIds.Count > 0 Then
+                Dim objectOutcome = ApplyLookToMarkedObjects(gespeichert, EntriesOfPreset(preset.Fields), objectIds,
+                                                             LocalizationService.T("Anpassung angewendet"))
+                StatusText = WithWhiteBalanceNote(String.Format(LocalizationService.T("Anpassung angewendet: {0}"), name), objectOutcome)
+                _noticeAfterPreview = If(objectOutcome.WhiteBalanceDropped, StatusText, "")
+                Return True
             End If
 
             ' Eine Vorschau unter dem Zeiger endet hier; gerendert wird gleich ohnehin.
@@ -20894,13 +20904,27 @@ Namespace ViewModels
         '''
         ''' <paramref name="geometry"/> sind die Teile der Geometrie, die aus der Ablage kommen
         ''' (GeometryTransfer.Apply); ab Werk keiner. Sie gehen in denselben Schritt der Historie,
-        ''' Rueckgaengig nimmt Regler und Geometrie zusammen zurueck.</summary>
+        ''' Rueckgaengig nimmt Regler und Geometrie zusammen zurueck.
+        '''
+        ''' Sind Objekte markiert, bekommen sie die Anpassungen und nicht das Bild
+        ''' (ApplyLookToMarkedObjects); gewaehlte Geometrie bleibt dann aus, mit Hinweis.</summary>
         Public Sub PasteCopiedAdjustments(Optional entries As IEnumerable(Of AdjustmentEntry) = Nothing,
                                           Optional geometry As GeometryTransferParts = GeometryTransferParts.None)
             If Not HasDocument Then Return
             Dim gespeichert = ReadCopiedAdjustments()
             If gespeichert Is Nothing Then
                 StatusText = LocalizationService.T("Es sind keine Anpassungen kopiert")
+                Return
+            End If
+
+            Dim objectIds = LookTargetObjectIds()
+            If objectIds.Count > 0 Then
+                Dim objectOutcome = ApplyLookToMarkedObjects(gespeichert, entries?.ToList(), objectIds, LocalizationService.T("Anpassungen eingefügt"))
+                Dim geometryLeftOut = geometry <> GeometryTransferParts.None
+                StatusText = WithWhiteBalanceNote(
+                    If(geometryLeftOut, LocalizationService.T("Anpassungen in das markierte Objekt eingefügt, ohne die Geometrie: sie gilt nur für das ganze Bild."),
+                                        LocalizationService.T("Anpassungen eingefügt")), objectOutcome, endsWithStop:=geometryLeftOut)
+                _noticeAfterPreview = If(objectOutcome.WhiteBalanceDropped OrElse geometryLeftOut, StatusText, "")
                 Return
             End If
 
@@ -37590,6 +37614,15 @@ Namespace ViewModels
         ''' gewaehlten Regler ersetzen die des Bildes, auch mit dem Neutralwert; alles andere bleibt,
         ''' auch eine geladene LUT. Ohne Staerkeregler, wie die gespeicherte Anpassung.</summary>
         Private Sub ApplyXmpPresetWithFields(xmpPath As String, look As ImageAdjustments, presetFields As List(Of String))
+            Dim objectIds = LookTargetObjectIds()
+            If objectIds.Count > 0 Then
+                ApplyLookToMarkedObjects(look, EntriesOfPreset(presetFields), objectIds, LocalizationService.T("Preset angewendet"))
+                RaiseExtendedAdjustmentProperties()
+                SetLastAppliedXmpPreset(xmpPath)
+                StatusText = LocalizationService.T("XMP-Preset angewendet")
+                BeginLookRenderWait()
+                Return
+            End If
             DropAdjustmentPresetHover()
             PushUndo(LocalizationService.T("Preset angewendet"))
             Dim target = GetCurrentAdjustments()
