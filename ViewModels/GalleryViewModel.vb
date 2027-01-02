@@ -15123,11 +15123,9 @@ Namespace ViewModels
                 DeletePaths(virtualTargets)
                 Return
             End If
-            Dim targets = GetSelectedPathsWithPartners()
-            If targets.Count = 0 AndAlso SelectedFolderNode IsNot Nothing AndAlso SelectedItem Is Nothing Then
-                targets.Add(SelectedFolderNode.FullPath)
-            End If
-            DeletePaths(targets)
+            ' Ohne Auswahl geschieht nichts. Den Ordner im Baum meint nur, wer ihn dort angeklickt hat
+            ' (GalleryView.TakeFolderTreeTarget).
+            DeletePaths(GetSelectedPathsWithPartners())
         End Sub
 
         ''' <summary>Löscht Dateien auf dem Nextcloud-Server. Ohne die Einstellung „Löschen in
@@ -15492,9 +15490,8 @@ Namespace ViewModels
                 If Not SelectedItems(0).IsParentFolderEntry Then
                     target = SelectedItems(0).FilePath
                 End If
-            ElseIf SelectedItems.Count = 0 AndAlso SelectedFolderNode IsNot Nothing Then
-                target = SelectedFolderNode.FullPath
             End If
+            ' Ohne Auswahl geschieht nichts, wie in DeleteSelected.
             If String.IsNullOrEmpty(target) Then Return
             RenamePath(target)
         End Sub

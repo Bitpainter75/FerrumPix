@@ -192,7 +192,11 @@ Namespace Views
                 ' Loslassen auf den Eintrag setzt, siehe OnFolderTreePointerReleased.
                 tree.AddHandler(InputElement.PointerReleasedEvent, AddressOf OnFolderTreePointerReleased,
                                 RoutingStrategies.Bubble, handledEventsToo:=True)
+                tree.AddHandler(InputElement.KeyDownEvent, AddressOf OnFolderTreeKeyDown,
+                                RoutingStrategies.Bubble, handledEventsToo:=True)
             End If
+            Me.AddHandler(InputElement.PointerPressedEvent, AddressOf ForgetFolderTreeTargetOnPointer, RoutingStrategies.Tunnel, handledEventsToo:=True)
+            Me.AddHandler(InputElement.KeyDownEvent, AddressOf ForgetFolderTreeTargetOnKey, RoutingStrategies.Tunnel, handledEventsToo:=True)
             ' Jeder Klick in den Bildbereich holt den Fokus zur Galerie, mit jeder Taste, siehe
             ' OnGalleryContentPointerPressedTunnel. Tunnel und auch fuer behandelte Klicks, weil
             ' Kacheln den Mittelklick selbst verbrauchen.
@@ -477,6 +481,7 @@ Namespace Views
         ''' nur ohne das einmalige Anmelden der Ereignisse - seit die Ansichten behalten werden,
         ''' haengt diese hier nur beim ersten Mal an den Baum (siehe IModeView).</summary>
         Public Sub OnModeEntered() Implements IModeView.OnModeEntered
+            _folderTreeTarget = Nothing
             Dispatcher.UIThread.Post(Sub() Me.Focus(), DispatcherPriority.Background)
             UpdateLockAppButton()
             ' Den Stand der Info-Leiste aus den Einstellungen holen: er kann in den Einstellungen
@@ -2173,6 +2178,48 @@ Namespace Views
                 Dim ignored = pressed.RefreshChildrenAsync()
             End If
             Me.Focus()
+            _folderTreeTarget = pressed
+        End Sub
+
+        ''' <summary>Der Ordner, den ENTF und F2 meinen: zuletzt im Baum angeklickt oder dort mit den
+        ''' Pfeiltasten gewaehlt. Ein Mausklick gibt die Tasten an die Galerie
+        ''' (<see cref="OnFolderTreePointerReleased"/>), am Fokus allein ist er deshalb nicht zu
+        ''' erkennen. Jeder andere Klick und jede andere Taste beendet das.</summary>
+        Private _folderTreeTarget As FolderNode
+
+        ''' <summary>Gibt den gemeinten Ordner heraus und vergisst ihn: ein zweiter Druck traefe nach dem
+        ''' Loeschen sonst den naechsten oder den uebergeordneten. Nur der offene Ordner zaehlt.</summary>
+        Private Function TakeFolderTreeTarget(vm As GalleryViewModel) As String
+            Dim path = _folderTreeTarget?.FullPath
+            _folderTreeTarget = Nothing
+            If String.IsNullOrEmpty(path) OrElse vm.IsVirtualFolder Then Return Nothing
+            If Not String.Equals(NormalizePath(path), NormalizePath(vm.CurrentFolder), PathIdentity.Comparison) Then Return Nothing
+            Return path
+        End Function
+
+        Private Sub ForgetFolderTreeTargetOnPointer(sender As Object, e As PointerPressedEventArgs)
+            _folderTreeTarget = Nothing
+        End Sub
+
+        Private Sub ForgetFolderTreeTargetOnKey(sender As Object, e As KeyEventArgs)
+            Select Case e.Key
+                Case Key.Delete, Key.F2, Key.LeftShift, Key.RightShift, Key.LeftCtrl, Key.RightCtrl,
+                     Key.LeftAlt, Key.RightAlt, Key.LWin, Key.RWin
+                Case Else
+                    _folderTreeTarget = Nothing
+            End Select
+        End Sub
+
+        ''' <summary>Nach einer Pfeiltaste im Baum: gemeint ist der Ordner, der Fokus und Markierung
+        ''' traegt. Laeuft nach dem Baum, der dabei weitergeht.</summary>
+        Private Sub OnFolderTreeKeyDown(sender As Object, e As KeyEventArgs)
+            If e.KeyModifiers <> KeyModifiers.None Then Return
+            Select Case e.Key
+                Case Key.Up, Key.Down, Key.Left, Key.Right, Key.Home, Key.End, Key.PageUp, Key.PageDown
+                    Dim focused = TryCast(TopLevel.GetTopLevel(Me)?.FocusManager?.GetFocusedElement(), TreeViewItem)
+                    Dim node = TryCast(focused?.DataContext, FolderNode)
+                    If node IsNot Nothing AndAlso Object.ReferenceEquals(TryCast(sender, TreeView)?.SelectedItem, node) Then _folderTreeTarget = node
+            End Select
         End Sub
 
         Private Shared Function IsWithinToggleButton(source As Object) As Boolean
@@ -4121,10 +4168,12 @@ Namespace Views
                     HandleHomeEndNavigation(vm, toLast:=True, modifiers:=e.KeyModifiers)
                     e.Handled = True
                 Case Key.Delete
-                    vm.DeleteSelectedCommand.Execute(Nothing)
+                    Dim folder = TakeFolderTreeTarget(vm)
+                    If folder IsNot Nothing Then vm.DeletePaths({folder}) Else vm.DeleteSelectedCommand.Execute(Nothing)
                     e.Handled = True
                 Case Key.F2
-                    vm.RenameSelectedCommand.Execute(Nothing)
+                    Dim folder = TakeFolderTreeTarget(vm)
+                    If folder IsNot Nothing Then vm.RenamePath(folder) Else vm.RenameSelectedCommand.Execute(Nothing)
                     e.Handled = True
                 Case Key.F5
                     vm.RefreshCommand.Execute(Nothing)

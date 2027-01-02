@@ -71,6 +71,10 @@
 - **Number fields in the print dialog accept all keys.** BACKSPACE, DEL and the arrow keys did nothing there. They now work
   in the fields and lists of the dialog, and TAB moves from one to the next.
 
+- **DEL and F2 no longer pick a folder by themselves.** With nothing selected in the gallery, both keys offered the open
+  folder, or even the one opened before. Now they only apply to a folder right after you click it in the folder tree or
+  go to it with the arrow keys there. Folders selected in the gallery can be deleted and renamed as before.
+
 - **Blurring keeps transparent areas transparent.** The blur tool made half-transparent areas more solid with every stroke,
   and the edges of cut-out subjects grew outward. Now the edge just gets softer, and on a layer with locked transparency
   the shape stays the same. Pictures without transparency look the same as before.
