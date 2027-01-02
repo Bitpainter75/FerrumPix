@@ -22625,6 +22625,16 @@ Namespace ViewModels
             Return ChangeVariantCurrentAsync(change)
         End Function
 
+        ''' <summary>Die andere Datei des geoeffneten RAW+JPEG-Paares, wenn es in der Galerie zugeklappt
+        ''' ist, sonst Nothing. Umbenennen und Loeschen nehmen sie mit, wie in Galerie und Betrachter.
+        ''' Fuehrt der Streifen sie als eigenen Eintrag oder zeigt die Galerie das Bild nicht, gilt die
+        ''' Aktion nur der geoeffneten.</summary>
+        Private Function HiddenPairPartner() As String
+            Dim partner = GalleryViewModel.HiddenPairImages(_mainVm?.Gallery?.CollapsedPairTile(_currentImagePath)).FirstOrDefault()?.FilePath
+            If partner Is Nothing OrElse _folderPaths.Any(Function(p) PathIdentity.AreSame(VariantKey.FileOf(p), partner)) Then Return Nothing
+            Return partner
+        End Function
+
         Private Sub RenameCurrent()
             If String.IsNullOrWhiteSpace(_currentImagePath) Then Return
             ' Eine zusaetzliche Variante hat ihren eigenen Namen; der der Datei gehoert allen.
@@ -22642,8 +22652,18 @@ Namespace ViewModels
                                            If PathIdentity.AreSame(_subjectImagePath, renamedFrom) Then _subjectImagePath = newPath
                                            ' Die nicht gelesene Bearbeitung ist mit umgezogen.
                                            If _openedWithoutTheirRecipe.Remove(renamedFrom) Then _openedWithoutTheirRecipe.Add(newPath)
+                                           If PathIdentity.AreSame(_currentFpxPath, renamedFrom) Then _currentFpxPath = newPath
                                            CurrentImagePath = newPath
-                                       End Sub)
+                                           ' Alle Eintraege der Datei im Streifen ziehen um, auch die
+                                           ' ihrer zusaetzlichen Varianten, wie im Betrachter.
+                                           If _folderPaths.Count = 0 Then Return
+                                           LoadFilmstripContext(newPath, _folderPaths.Select(
+                                               Function(p)
+                                                   Dim entryId As String = Nothing
+                                                   Return If(PathIdentity.AreSame(VariantKey.Split(p, entryId), renamedFrom), VariantKey.Make(newPath, entryId), p)
+                                               End Function).ToList())
+                                       End Sub,
+                                       pairPartner:=HiddenPairPartner())
         End Sub
 
         Private Sub OpenInFileManager()
@@ -22667,7 +22687,9 @@ Namespace ViewModels
             ' Mit ungespeicherter Bearbeitung gibt RequestDeletePaths das Bild erst nach gelungenem
             ' Loeschen frei; scheitert es, steht der Editor unveraendert da.
             Dim keptEdits = HasUnsavedChanges
-            _mainVm.RequestDeletePaths({deletedPath}, Sub()
+            Dim partner = HiddenPairPartner()
+            Dim paths = If(partner Is Nothing, {deletedPath}, {deletedPath, partner})
+            _mainVm.RequestDeletePaths(paths, Sub()
                                                            ' Der Rueckruf kommt auch, wenn das Loeschen
                                                            ' scheiterte. Dann ist die Datei noch da. Ohne
                                                            ' ungespeicherte Bearbeitung wurde ihr Bild
@@ -22685,11 +22707,15 @@ Namespace ViewModels
                                                            ComparisonImage = Nothing
                                                            CurrentImagePath = ""
                                                            _mainVm.CurrentMode = AppMode.Gallery
-                                                       End Sub)
+                                                       End Sub, listFileNames:=paths.Length > 1)
         End Sub
 
-        Public Sub ReleaseCurrentImageIfAny(paths As IEnumerable(Of String))
+        ''' <param name="renaming">Die Datei bekommt nur einen neuen Namen. Steht der Editor offen, behaelt
+        ''' er dann alles: das Arbeitsbild liegt im Speicher, und mit den Temp-Ordnern gingen die Bilder
+        ''' ungespeicherter Objekte und ihrer Verlaufsschritte verloren.</param>
+        Public Sub ReleaseCurrentImageIfAny(paths As IEnumerable(Of String), Optional renaming As Boolean = False)
             If String.IsNullOrEmpty(_currentImagePath) OrElse paths Is Nothing Then Return
+            If renaming AndAlso _mainVm?.CurrentMode = AppMode.Editor Then Return
             If paths.Any(Function(p) String.Equals(p, _currentImagePath, PathIdentity.Comparison)) Then
                 CurrentImage = Nothing
                 PreviewImage = Nothing

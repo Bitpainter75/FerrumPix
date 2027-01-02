@@ -15544,7 +15544,7 @@ Namespace ViewModels
         Private Async Function RunRenamesAsync(renames As List(Of (Source As String, Target As String))) As Task
             Dim sources = renames.Select(Function(r) r.Source).ToList()
             _mainVm.Viewer.ReleaseCurrentImageIfAny(sources)
-            _mainVm.Editor.ReleaseCurrentImageIfAny(sources)
+            _mainVm.Editor.ReleaseCurrentImageIfAny(sources, renaming:=True)
             _batchRenameRunning = True
             ' Ein Abgleich, der eben noch liest, saehe ebenfalls Zwischenstaende: verwerfen.
             Interlocked.Increment(_folderSyncGeneration)

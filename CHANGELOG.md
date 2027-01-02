@@ -96,7 +96,11 @@
   both files, deleting in the viewer deletes both and lists them first, and renaming one picture or many gives both the same
   new name. If the name is taken for one of them, nothing is renamed. Setting or deleting the location, the capture date,
   title and description, copyright and *Remove metadata* apply to both as well, so the hidden JPEG no longer keeps its
-  location. When a stack is expanded, every action applies to the file you chose.
+  location. Renaming and deleting in the editor take both files too. When a stack is expanded, every action applies to the
+  file you chose.
+
+- **Renaming in the editor keeps your work.** The picture no longer disappears from the editor after renaming, and objects you
+  have not saved yet stay intact.
 
 - **Prints and collages follow the gallery.** The pictures now appear in the order you see in the gallery, no matter in which
   order you clicked them.

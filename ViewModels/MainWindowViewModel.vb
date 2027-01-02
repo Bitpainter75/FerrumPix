@@ -8807,7 +8807,7 @@ Namespace ViewModels
                             IO.Path.GetFileName(livePartner), IO.Path.GetFileName(livePartnerTarget)))
                     End If
                     Viewer.ReleaseCurrentImageIfAny({itemPath})
-                    Editor.ReleaseCurrentImageIfAny({itemPath})
+                    Editor.ReleaseCurrentImageIfAny({itemPath}, renaming:=True)
                     Dim failed As List(Of String)
                     Using closingHold = GpuShutdownService.TryEnter()
                         If closingHold Is Nothing Then Return
