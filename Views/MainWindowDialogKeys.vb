@@ -32,6 +32,13 @@ Namespace Views
             Return False
         End Function
 
+        ''' <summary>Kommt die Taste nicht aus dem offenen Dialog? Dann ginge sie an die Ansicht dahinter und
+        ''' ist verbraucht. CMD+Q und CMD+W bleiben dem System.</summary>
+        Private Function IsKeptFromView(e As KeyEventArgs) As Boolean
+            Return Not IsWithinOverlay(_dialogOverlay, e.Source) AndAlso
+                   Not PlatformShortcutService.IsMacCloseShortcut(e.Key, e.KeyModifiers)
+        End Function
+
         ''' <summary>TAB bleibt im Dialog. KeyboardNavigation.TabNavigation="Cycle" allein reicht nicht,
         ''' weil sich die fokussierbaren Elemente ueber mehrere verschachtelte UserControls
         ''' (BatchResizeDialogView usw.) verteilen und Avalonia die Suche dann in die Ansicht dahinter
@@ -65,7 +72,7 @@ Namespace Views
         ''' einem Fehler stehen bleiben. Ein Dialog liegt davor und behaelt seine Tasten. Die
         ''' Wiederholungen eines hier begonnenen Drucks gelten auch nach dem Ende nicht.</summary>
         Private Function SwallowsKeyWhileBusy(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
-            If Not IsBusyOverlayInFront(vm) Then Return False
+            If Not IsBusyOverlayInFront(vm) OrElse PlatformShortcutService.IsMacCloseShortcut(e.Key, e.KeyModifiers) Then Return False
             Select Case e.Key
                 Case Key.Escape
                     _escapePressUsed = True
@@ -91,7 +98,7 @@ Namespace Views
         Private Function HandleViewDialogKey(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
             Dim close As Action = Nothing
             Dim overlay = OpenViewDialog(vm, close)
-            If close Is Nothing Then Return False
+            If close Is Nothing OrElse PlatformShortcutService.IsMacCloseShortcut(e.Key, e.KeyModifiers) Then Return False
 
             Dim inside = IsWithinOverlay(overlay, e.Source)
             Select Case e.Key

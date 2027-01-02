@@ -1556,7 +1556,7 @@ Namespace Views
                                 e.Handled = True
                                 Return
                             Case AdjustmentPresetKeyResult.PassThrough
-                                e.Handled = Not IsWithinOverlay(_dialogOverlay, e.Source)
+                                e.Handled = IsKeptFromView(e)
                                 Return
                         End Select
                     End If
@@ -1571,7 +1571,7 @@ Namespace Views
                                 e.Handled = True
                                 Return
                             Case AdjustmentPresetKeyResult.PassThrough
-                                e.Handled = Not IsWithinOverlay(_dialogOverlay, e.Source)
+                                e.Handled = IsKeptFromView(e)
                                 Return
                         End Select
                     End If
@@ -1618,7 +1618,7 @@ Namespace Views
                             e.Handled = True
                         Case Else
                             ' Was nicht aus dem Dialog kommt, kaeme bei der Ansicht dahinter an.
-                            e.Handled = Not IsWithinOverlay(_dialogOverlay, e.Source)
+                            e.Handled = IsKeptFromView(e)
                     End Select
                     Return
                 End If
@@ -1694,21 +1694,15 @@ Namespace Views
                 ' macOS-Standardbefehle, die bei einem handgeschriebenen KeyDown
                 ' nicht automatisch aus einem nativen Menü entstehen. Close() läuft
                 ' weiterhin vollständig durch HandleWindowClosing.
-                If PlatformShortcutService.IsMacOS AndAlso
-                   e.KeyModifiers.HasFlag(KeyModifiers.Meta) AndAlso
-                   Not e.KeyModifiers.HasFlag(KeyModifiers.Control) AndAlso
-                   Not e.KeyModifiers.HasFlag(KeyModifiers.Alt) AndAlso
-                   Not e.KeyModifiers.HasFlag(KeyModifiers.Shift) Then
-                    Select Case e.Key
-                        Case Key.Q, Key.W
-                            Close()
-                            e.Handled = True
-                            Return
-                        Case Key.OemComma
-                            vm.OpenSettings()
-                            e.Handled = True
-                            Return
-                    End Select
+                If PlatformShortcutService.IsMacCloseShortcut(e.Key, e.KeyModifiers) Then
+                    Close()
+                    e.Handled = True
+                    Return
+                End If
+                If PlatformShortcutService.IsMacOS AndAlso e.KeyModifiers = KeyModifiers.Meta AndAlso e.Key = Key.OemComma Then
+                    vm.OpenSettings()
+                    e.Handled = True
+                    Return
                 End If
 
                 ' DIE STAPELKÜRZEL GIBT ES DOPPELT: mit Strg und als BLANKER Buchstabe. Der blanke
@@ -2108,8 +2102,7 @@ Namespace Views
             If vm.CurrentMode <> AppMode.Viewer OrElse vm.IsFullscreen OrElse viewer Is Nothing Then Return False
             If Not viewer.IsCropping AndAlso Not viewer.IsSavingCrop Then Return False
             ' Das Schliessen wartet selbst auf das Speichern, und die Hilfe aendert nichts.
-            If PlatformShortcutService.IsMacOS AndAlso e.KeyModifiers = KeyModifiers.Meta AndAlso
-               (e.Key = Key.Q OrElse e.Key = Key.W) Then Return False
+            If PlatformShortcutService.IsMacCloseShortcut(e.Key, e.KeyModifiers) Then Return False
             If e.Key = Key.F1 AndAlso e.KeyModifiers = KeyModifiers.None AndAlso Not viewer.IsSavingCrop Then Return False
 
             If e.Key = Key.Escape Then

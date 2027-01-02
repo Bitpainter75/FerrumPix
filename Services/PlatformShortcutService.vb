@@ -92,6 +92,15 @@ Namespace Services
                    Not modifiers.HasFlag(KeyModifiers.Shift)
         End Function
 
+        ''' <summary>Gelten CMD+Q und CMD+W? Nur auf macOS; der Pruefstand schaltet sie anderswo ein.</summary>
+        Friend Shared MacCloseKeys As Boolean = OperatingSystem.IsMacOS()
+
+        ''' <summary>CMD+Q oder CMD+W: Beenden und Schliessen auf macOS. Sie gelten auch hinter der
+        ''' Ladeanzeige und den Dialogen einer Ansicht; das Schliessen fragt selbst nach offener Arbeit.</summary>
+        Public Shared Function IsMacCloseShortcut(key As Key, modifiers As KeyModifiers) As Boolean
+            Return MacCloseKeys AndAlso modifiers = KeyModifiers.Meta AndAlso (key = Key.Q OrElse key = Key.W)
+        End Function
+
         Public Shared Function IsMacFullscreenShortcut(key As Key, modifiers As KeyModifiers) As Boolean
             Return IsMacOS AndAlso key = Key.F AndAlso
                    modifiers.HasFlag(KeyModifiers.Control) AndAlso
