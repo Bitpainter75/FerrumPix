@@ -85,6 +85,8 @@
 
 - **DEL removes all selected objects.** With several objects or a group selected, the key removed only one of them.
 
+- **Deleting a group removes its mask too.** The mask of a deleted group stayed in the saved edit without being used.
+
 - **Cancel and reset work for the whole info sidebar.** In the settings, *Cancel* and *Reset to defaults* left the
   entries and sections you had ticked for the info sidebar and the two histogram switches as they were. Both now
   put them back.

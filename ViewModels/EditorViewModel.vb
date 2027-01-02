@@ -3855,8 +3855,11 @@ Namespace ViewModels
 
         ''' <summary>Entfernt Gruppen ohne Mitglieder. Läuft nach jedem Eingriff, der Objekte entfernt
         ''' oder ihre Zugehörigkeit ändert - eine leere Gruppe hätte im Panel eine Zeile ohne Inhalt.</summary>
-        Private Sub DropOrphanedAnnotationGroups()
-            For i = _annotationGroups.Count - 1 To 0 Step -1
+        ''' <param name="removeMasks">Beim LOESCHEN der Mitglieder: die Maske der Gruppe geht mit, sofern
+        ''' sie niemand sonst benutzt, wie die Ebenenmaske eines geloeschten Objekts.</param>
+        Private Sub DropOrphanedAnnotationGroups(Optional removeMasks As Boolean = False)
+            Dim i = _annotationGroups.Count - 1
+            While i >= 0
                 Dim grp = _annotationGroups(i)
                 ' Eine Gruppe mit UNTERgruppen ist nicht verwaist, auch wenn sie selbst kein Objekt
                 ' unmittelbar enthaelt - sonst raeumte das Aufraeumen jede aeussere Gruppe weg,
@@ -3865,8 +3868,16 @@ Namespace ViewModels
                     (_annotations.Any(Function(a) a IsNot Nothing AndAlso String.Equals(a.GroupId, grp.Id, StringComparison.Ordinal)) OrElse
                      _maskedAdjustmentLayers.Any(Function(l) l IsNot Nothing AndAlso String.Equals(l.GroupId, grp.Id, StringComparison.Ordinal)) OrElse
                      _annotationGroups.Any(Function(g) g IsNot Nothing AndAlso String.Equals(g.ParentGroupId, grp.Id, StringComparison.Ordinal)))
-                If Not hatMitglieder Then _annotationGroups.RemoveAt(i)
-            Next
+                If hatMitglieder Then
+                    i -= 1
+                    Continue While
+                End If
+                _annotationGroups.RemoveAt(i)
+                If removeMasks Then RemoveMaskIfUnreferenced(grp?.MaskId)
+                ' Von vorn: mit der letzten Untergruppe ist auch die aeussere leer, und die kann in der
+                ' Liste hinter ihr stehen.
+                i = _annotationGroups.Count - 1
+            End While
         End Sub
 
         ''' <summary>Auswahl über die Leinwand: trifft der Klick ein Gruppenmitglied, wird die GANZE
@@ -4035,7 +4046,7 @@ Namespace ViewModels
             For Each a In victims
                 RemoveMaskIfUnreferenced(a.MaskId)
             Next
-            DropOrphanedAnnotationGroups()
+            DropOrphanedAnnotationGroups(removeMasks:=True)
             SelectedAnnotationIndex = -1
             RebuildLayerRows()
             RaiseResetButtonStateChanged()
@@ -33575,8 +33586,8 @@ Namespace ViewModels
             _annotations.RemoveAt(index)
             ' Die Ebenenmaske des Objekts geht mit, sofern sie sich niemand teilt.
             RemoveMaskIfUnreferenced(removedMaskId)
-            ' War das das letzte Mitglied seiner Gruppe, verschwindet die Gruppe mit.
-            DropOrphanedAnnotationGroups()
+            ' War das das letzte Mitglied seiner Gruppe, verschwindet die Gruppe mit, samt ihrer Maske.
+            DropOrphanedAnnotationGroups(removeMasks:=True)
             If _selectedAnnotationIndex = index Then
                 SelectedAnnotationIndex = -1
             ElseIf _selectedAnnotationIndex > index Then
