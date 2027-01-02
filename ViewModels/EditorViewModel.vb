@@ -33493,17 +33493,8 @@ Namespace ViewModels
                 Return
             End If
 
-            ' Korrekturebene auf eine andere Korrektur des BASISBLOCKS: dort hat sie keine
-            ' Einsortierung mehr.
-            If dragged.AdjustmentLayer IsNot Nothing AndAlso targetRow.AdjustmentLayer IsNot Nothing AndAlso
-               String.IsNullOrEmpty(targetRow.AdjustmentLayer.StackAboveAnnotationId) AndAlso
-               Not String.IsNullOrEmpty(dragged.AdjustmentLayer.StackAboveAnnotationId) Then
-                PushUndo(LocalizationService.T("Ebene verschoben"))
-                dragged.AdjustmentLayer.StackAboveAnnotationId = ""
-                RebuildLayerRows()
-                _hasChanges = True
-                RaiseResetButtonStateChanged()
-                SchedulePreviewUpdate()
+            If dragged.AdjustmentLayer IsNot Nothing AndAlso targetRow.AdjustmentLayer IsNot Nothing Then
+                DropAdjustmentLayerNextTo(dragged.AdjustmentLayer.Id, targetRow.AdjustmentLayer.Id, below)
                 Return
             End If
 
@@ -33517,37 +33508,39 @@ Namespace ViewModels
             If dragged.Annotation IsNot Nothing AndAlso targetRow.Annotation IsNot Nothing Then
                 Dim displayIndex = _layerRows.Where(Function(r) r.Annotation IsNot Nothing).ToList().IndexOf(targetRow)
                 If displayIndex >= 0 Then ReorderLayerToDisplayGap(dragged.Annotation, displayIndex + If(below, 1, 0))
-                Return
             End If
-            If dragged.AdjustmentLayer Is Nothing OrElse targetRow.AdjustmentLayer Is Nothing Then Return
+        End Sub
 
-            Dim draggedId = dragged.AdjustmentLayer.Id
-            Dim targetId = targetRow.AdjustmentLayer.Id
+        ''' <summary>Legt eine Korrekturebene unmittelbar ueber oder unter eine andere. Sie nimmt deren
+        ''' Platz ganz ein: Stelle im Objektstapel, Gruppe und Reihenfolge, wie ein gezogenes Objekt.
+        ''' Aus einer Gruppe auf eine freie Ebene gezogen, verlaesst sie also die Gruppe, umgekehrt
+        ''' tritt sie ein.</summary>
+        Private Sub DropAdjustmentLayerNextTo(draggedId As String, targetId As String, below As Boolean)
             CommitSelectionAdjustModeToModel()
             If _hasActiveSelection Then ClearSelection(captureUndo:=False)
-            Dim display = _maskedAdjustmentLayers.AsEnumerable().Reverse().ToList()
-            Dim moving = display.FirstOrDefault(Function(l) l.Id = draggedId)
-            Dim target = display.FirstOrDefault(Function(l) l.Id = targetId)
-            If moving Is Nothing OrElse target Is Nothing Then
+            Dim moving = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = draggedId)
+            Dim target = _maskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = targetId)
+            If moving Is Nothing OrElse target Is Nothing OrElse moving Is target Then
                 RefreshSelectionAdjustMode()
                 Return
             End If
-            Dim from = display.IndexOf(moving)
-            Dim insert = display.IndexOf(target) + If(below, 1, 0)
-            display.RemoveAt(from)
-            If insert > from Then insert -= 1
-            insert = Math.Max(0, Math.Min(insert, display.Count))
-            display.Insert(insert, moving)
-            Dim reordered = display.AsEnumerable().Reverse().ToList()
-            Dim unchanged = reordered.Count = _maskedAdjustmentLayers.Count AndAlso
-                            reordered.Select(Function(l) l.Id).SequenceEqual(_maskedAdjustmentLayers.Select(Function(l) l.Id))
-            If unchanged Then
+            ' Die Liste laeuft der Anzeige entgegen: unterhalb im Panel heisst davor in der Liste.
+            Dim reordered = _maskedAdjustmentLayers.Where(Function(l) l IsNot moving).ToList()
+            reordered.Insert(reordered.IndexOf(target) + If(below, 0, 1), moving)
+            Dim anchorId = If(target.StackAboveAnnotationId, "")
+            Dim groupId = If(target.GroupId, "")
+            If reordered.SequenceEqual(_maskedAdjustmentLayers) AndAlso
+               String.Equals(If(moving.StackAboveAnnotationId, ""), anchorId, StringComparison.Ordinal) AndAlso
+               String.Equals(If(moving.GroupId, ""), groupId, StringComparison.Ordinal) Then
                 RefreshSelectionAdjustMode()
                 Return
             End If
             PushUndo(LocalizationService.T("Ebene verschoben"))
+            moving.StackAboveAnnotationId = anchorId
+            moving.GroupId = groupId
             _maskedAdjustmentLayers.Clear()
             _maskedAdjustmentLayers.AddRange(reordered)
+            DropOrphanedAnnotationGroups(removeMasks:=True)
             _selectedMaskedAdjustmentLayerId = draggedId
             RebuildLayerRows()
             RefreshSelectionAdjustMode()

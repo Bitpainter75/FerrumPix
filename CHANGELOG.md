@@ -179,3 +179,6 @@
 
 - **Opacity applies to all selected mask and selection layers.** With several of them selected, the slider in the layers
   panel changed only one. Now it changes them all, as with objects.
+
+- **Dragging an adjustment layer next to another puts it there.** Dropped next to a layer outside its group, it now leaves
+  the group, and dropped next to a layer inside a group, it joins it, as with objects.
