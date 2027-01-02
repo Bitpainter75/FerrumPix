@@ -16077,8 +16077,8 @@
   <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
     <value>用于编辑器、应用到照片以及导出的模板。</value>
   </data>
-  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
-    <value>还没有已保存的水印。可以在右键菜单的“调整项”下选择“管理水印”来创建，或在编辑器中使用水印工具创建。</value>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_a6510798" xml:space="preserve">
+    <value>还没有已保存的水印。</value>
   </data>
   <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
     <value>找不到图像文件：{0}</value>

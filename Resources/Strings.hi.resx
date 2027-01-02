@@ -16123,8 +16123,8 @@
   <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
     <value>संपादक, तस्वीरों पर लागू करने और निर्यात के लिए ढाँचे।</value>
   </data>
-  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
-    <value>अभी कोई वॉटरमार्क सहेजा नहीं गया है। इसे संदर्भ मेनू में समायोजन, वॉटरमार्क प्रबंधित करें के अंतर्गत या संपादक में वॉटरमार्क टूल से बनाएँ।</value>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_a6510798" xml:space="preserve">
+    <value>अभी कोई वॉटरमार्क सहेजा नहीं गया है।</value>
   </data>
   <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
     <value>छवि फ़ाइल नहीं मिली: {0}</value>

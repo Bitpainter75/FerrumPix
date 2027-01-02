@@ -16119,8 +16119,8 @@
   <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
     <value>Mallit muokkainta, kuviin lisäämistä ja vientiä varten.</value>
   </data>
-  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
-    <value>Yhtään vesileimaa ei ole vielä tallennettu. Luo sellainen pikavalikon kohdassa Säädöt, Hallitse vesileimoja, tai muokkaimessa Vesileima-työkalulla.</value>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_a6510798" xml:space="preserve">
+    <value>Yhtään vesileimaa ei ole vielä tallennettu.</value>
   </data>
   <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
     <value>Kuvatiedostoa ei löytynyt: {0}</value>

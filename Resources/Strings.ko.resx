@@ -16123,8 +16123,8 @@
   <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
     <value>편집기, 사진에 적용, 내보내기에 쓰는 서식입니다.</value>
   </data>
-  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
-    <value>아직 저장된 워터마크가 없습니다. 상황에 맞는 메뉴의 조정, 워터마크 관리에서 만들거나 편집기의 워터마크 도구로 만들 수 있습니다.</value>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_a6510798" xml:space="preserve">
+    <value>아직 저장된 워터마크가 없습니다.</value>
   </data>
   <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
     <value>이미지 파일을 찾을 수 없습니다: {0}</value>

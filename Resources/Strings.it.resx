@@ -16079,8 +16079,8 @@
   <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
     <value>Modelli per l'editor, da applicare alle foto e per l'esportazione.</value>
   </data>
-  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
-    <value>Non è ancora salvata alcuna filigrana. Creane una nel menu contestuale in Regolazioni, Gestisci le filigrane, oppure nell'editor con lo strumento Filigrana.</value>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_a6510798" xml:space="preserve">
+    <value>Non è ancora salvata alcuna filigrana.</value>
   </data>
   <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
     <value>Il file immagine non è stato trovato: {0}</value>

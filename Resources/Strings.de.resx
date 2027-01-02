@@ -16097,8 +16097,8 @@
   <data name="Vorlagen_f_r_den_Editor_zum_Anwenden_auf_Bilder__d7d1ec68" xml:space="preserve">
     <value>Vorlagen für den Editor, zum Anwenden auf Bilder und für den Export.</value>
   </data>
-  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_Anleg_7089acf4" xml:space="preserve">
-    <value>Es ist noch kein Wasserzeichen gespeichert. Anlegen lässt es sich im Kontextmenü unter Anpassungen, Wasserzeichen verwalten, oder im Editor mit dem Werkzeug Wasserzeichen.</value>
+  <data name="Es_ist_noch_kein_Wasserzeichen_gespeichert_a6510798" xml:space="preserve">
+    <value>Es ist noch kein Wasserzeichen gespeichert.</value>
   </data>
   <data name="Die_Bilddatei_wurde_nicht_gefunden_0_cfee4b61" xml:space="preserve">
     <value>Die Bilddatei wurde nicht gefunden: {0}</value>

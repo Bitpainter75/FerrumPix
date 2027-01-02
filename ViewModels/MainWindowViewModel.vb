@@ -7504,7 +7504,9 @@ Namespace ViewModels
             Next
 
             If _dialogWatermarkPresets.Count = 0 Then
-                Await ShowMessageAsync(LocalizationService.T("Wasserzeichen anwenden"), LocalizationService.T("Es ist noch kein Wasserzeichen gespeichert. Anlegen lässt es sich im Kontextmenü unter Anpassungen, Wasserzeichen verwalten, oder im Editor mit dem Werkzeug Wasserzeichen."))
+                ' Ohne Await: der Stapel endet hier, angewendet wird danach nichts von selbst.
+                If Await ShowConfirmAsync(LocalizationService.T("Wasserzeichen anwenden"), LocalizationService.T("Es ist noch kein Wasserzeichen gespeichert."),
+                                          "Wasserzeichen verwalten", "Schließen") Then ShowWatermarkManager()
                 Return Nothing
             End If
 
