@@ -737,7 +737,8 @@ Namespace ViewModels
         Private Sub OnExtensionChanged()
             _extensionSettings = BuildExtensionSettings()
             RaiseResetButtonStateChanged()
-            SchedulePreviewUpdate()
+            ' Bedienen die Regler ein Objekt, muss der Wert gleich hinein: die Buehne zeichnet es aus dem Dokument.
+            SchedulePreviewForCurrentTarget()
         End Sub
 
         ''' <summary>Die Einstellungen aus den Gruppen. Die Reihenfolge des Rezepts bleibt (sie ist

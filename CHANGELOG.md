@@ -115,3 +115,6 @@
 - **Reset works on every selected object.** Resetting a group of sliders did nothing when the object selected last was
   already at its start values. In all other cases every object also got the remaining values of that one. Now each
   object only loses what you reset.
+
+- **Extension sliders act on a selected layer right away.** Moving a slider of an extension while an object was selected
+  did not change the object on the canvas until you left the tool.
