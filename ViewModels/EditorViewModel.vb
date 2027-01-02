@@ -3742,6 +3742,7 @@ Namespace ViewModels
                 If indices.Contains(_objectAdjustIndex) Then _objectAdjustTargets = indices
             End If
             NarrowObjectAdjustTargetsToAnchor()
+            RaisePresetAmountAvailability()
             Me.RaisePropertyChanged(NameOf(SelectedAnnotationCount))
             Me.RaisePropertyChanged(NameOf(HasMultiAnnotationSelection))
             Me.RaisePropertyChanged(NameOf(CanDistributeSelection))
@@ -35134,6 +35135,7 @@ Namespace ViewModels
             End Try
             Me.RaisePropertyChanged(NameOf(IsAdjustingObject))
             Me.RaisePropertyChanged(NameOf(CanCompareAdjustmentGroups))
+            RaisePresetAmountAvailability()
         End Sub
 
         ''' <summary>Auf welche Objekte wirken die Regler im Objekt-Anpassungsmodus? Bei einer
@@ -35296,6 +35298,7 @@ Namespace ViewModels
             End Try
             Me.RaisePropertyChanged(NameOf(IsAdjustingSelection))
             Me.RaisePropertyChanged(NameOf(CanCompareAdjustmentGroups))
+            RaisePresetAmountAvailability()
         End Sub
 
         ''' <summary>Steht im Anpassungswerkzeug noch die Maske eines Objekts oder einer Gruppe offen, deren
@@ -35374,6 +35377,7 @@ Namespace ViewModels
                     existingTarget.CopyPixelAdjustmentsFrom(If(selectedExisting.Adjustments, New ImageAdjustments()))
                     ApplyAdjustments(existingTarget)
                     RebuildLayerRows()
+                    RaisePresetAmountAvailability()
                     ' (Das Laden der Ebenen-Auswahl/-Maske passiert im SelectedLayerRow-Setter, damit es in
                     ' JEDEM Werkzeug greift - nicht nur in den Anpassungs-Werkzeugen.)
                     Return
@@ -35421,6 +35425,7 @@ Namespace ViewModels
             End Try
             Me.RaisePropertyChanged(NameOf(IsAdjustingSelection))
             Me.RaisePropertyChanged(NameOf(CanCompareAdjustmentGroups))
+            RaisePresetAmountAvailability()
             SchedulePreviewUpdate()
         End Sub
 
@@ -35505,6 +35510,7 @@ Namespace ViewModels
 
             Me.RaisePropertyChanged(NameOf(IsAdjustingObject))
             Me.RaisePropertyChanged(NameOf(CanCompareAdjustmentGroups))
+            RaisePresetAmountAvailability()
             ' Der Untergrund der Kurve gehoert dem Reglerziel (TryBuildObjectCurveCounts): mit
             ' dem Wechsel zwischen Bild und Ebene muss er nachziehen, auch wenn am Bild nichts
             ' neu zu rechnen ist.
@@ -37620,18 +37626,40 @@ Namespace ViewModels
         ' an den Stuetzpunkten beider Kurven, Schalter und Texte nehmen ab 1 Prozent das Preset.
         ' Ein Preset mit lokalen Korrekturen oder Geometrie bekommt keine Staerke; die liessen sich
         ' nicht zwischen zwei Staenden rechnen.
+        '
+        ' DIE STAERKE GEHOERT DEM ZIEL DES PRESETS. Lag es an Objekten oder Korrekturebenen, rechnet
+        ' sie deren Werte, jedes zwischen seinen eigenen beiden Staenden. Solange die Regler etwas
+        ' anderes bedienen, steht sie nicht da; zurueck am Ziel ist sie wieder zu haben.
 
         Private _presetAmountBefore As ImageAdjustments
         Private _presetAmountAfter As ImageAdjustments
         Private _presetAmount As Double = 100
         Private _applyingPresetAmount As Boolean
+        ''' <summary>Worauf das Preset gelegt wurde (<see cref="CurrentPresetTargets"/>).</summary>
+        Private _presetAmountTargets As New HashSet(Of String)(StringComparer.Ordinal)
 
         ''' <summary>Steht der Regler "Stärke" des zuletzt angewendeten Presets zur Verfügung?</summary>
         Public ReadOnly Property HasPresetAmount As Boolean
             Get
-                Return _presetAmountAfter IsNot Nothing
+                Return _presetAmountAfter IsNot Nothing AndAlso _presetAmountTargets.SetEquals(CurrentPresetTargets())
             End Get
         End Property
+
+        ''' <summary>Die Kennungen der Objekte oder Korrekturebenen, die die Regler gerade bedienen; leer
+        ''' heisst das Bild.</summary>
+        Private Function CurrentPresetTargets() As List(Of String)
+            If IsObjectAdjustModeActive() Then
+                Return ObjectAdjustTargetIndices().Where(Function(i) i >= 0 AndAlso i < _annotations.Count).
+                    Select(Function(i) _annotations(i).Id).ToList()
+            End If
+            If IsSelectionAdjustModeActive() Then Return AdjustmentTargetIds()
+            Return New List(Of String)()
+        End Function
+
+        ''' <summary>Die Regler bedienen etwas anderes: die Staerke kommt oder geht mit ihrem Ziel.</summary>
+        Private Sub RaisePresetAmountAvailability()
+            If _presetAmountAfter IsNot Nothing Then Me.RaisePropertyChanged(NameOf(HasPresetAmount))
+        End Sub
 
         ''' <summary>Stärke des zuletzt angewendeten Presets, 0 bis 200 Prozent.</summary>
         Public Property PresetAmount As Double
@@ -37640,15 +37668,18 @@ Namespace ViewModels
             End Get
             Set(value As Double)
                 value = Math.Max(0.0, Math.Min(200.0, value))
-                If _presetAmountAfter Is Nothing OrElse Math.Abs(_presetAmount - value) < 0.0001 Then Return
+                If Not HasPresetAmount OrElse Math.Abs(_presetAmount - value) < 0.0001 Then Return
                 CaptureUndoState(NameOf(PresetAmount))
                 _presetAmount = value
                 Me.RaisePropertyChanged(NameOf(PresetAmount))
-                Dim blended = BlendPresetAmount(_presetAmountBefore, _presetAmountAfter, value / 100.0)
                 _applyingPresetAmount = True
                 _suppressUndoCapture = True
                 Try
-                    ApplyAdjustments(blended, scheduleRender:=False)
+                    If _presetAmountTargets.Count = 0 Then
+                        ApplyAdjustments(BlendPresetAmount(_presetAmountBefore, _presetAmountAfter, value / 100.0), scheduleRender:=False)
+                    Else
+                        ApplyPresetAmountToTargets(value / 100.0)
+                    End If
                 Finally
                     _suppressUndoCapture = False
                     _applyingPresetAmount = False
@@ -37658,6 +37689,46 @@ Namespace ViewModels
                 SchedulePreviewForCurrentTarget()
             End Set
         End Property
+
+        ''' <summary>Schreibt das Preset mit der Staerke <paramref name="k"/> in die Objekte oder
+        ''' Korrekturebenen, an denen es liegt, und holt das fuehrende Ziel wieder in die Regler.</summary>
+        Private Sub ApplyPresetAmountToTargets(k As Double)
+            Dim neutral As New ImageAdjustments()
+            Dim blend = Function(before As ImageAdjustments, after As ImageAdjustments, current As ImageAdjustments) As ImageAdjustments
+                            Dim values = BlendPresetAmount(If(before, neutral), If(after, neutral), k).ExtractPixelAdjustments()
+                            Return WithForeignFieldsOf(If(values.HasPixelAdjustments(), values, Nothing), current)
+                        End Function
+            Dim loaded = BuildAdjustmentsFromFields()
+            If IsObjectAdjustModeActive() Then
+                Dim valuesIn = Function(state As ImageAdjustments, id As String) state.Annotations.FirstOrDefault(Function(a) a IsNot Nothing AndAlso a.Id = id)?.Adjustments
+                For Each target In loaded.Annotations.Where(Function(a) a IsNot Nothing AndAlso _presetAmountTargets.Contains(a.Id))
+                    target.Adjustments = blend(valuesIn(_presetAmountBefore, target.Id), valuesIn(_presetAmountAfter, target.Id), target.Adjustments)
+                Next
+                _objectAdjustSwapInProgress = True
+                Try
+                    SessionSliderVersions = SliderVersions.Current()
+                    loaded.CopyPixelAdjustmentsFrom(If(loaded.Annotations(_objectAdjustIndex).Adjustments, neutral))
+                    ApplyAdjustmentsKeepingSelection(loaded, _objectAdjustIndex, scheduleRender:=False)
+                    RememberObjectAdjustStart()
+                Finally
+                    _objectAdjustSwapInProgress = False
+                End Try
+            Else
+                Dim valuesIn = Function(state As ImageAdjustments, id As String) state.MaskedAdjustmentLayers.FirstOrDefault(Function(l) l IsNot Nothing AndAlso l.Id = id)?.Adjustments
+                For Each target In loaded.MaskedAdjustmentLayers.Where(Function(l) l IsNot Nothing AndAlso _presetAmountTargets.Contains(l.Id))
+                    target.Adjustments = If(blend(valuesIn(_presetAmountBefore, target.Id), valuesIn(_presetAmountAfter, target.Id), target.Adjustments), New ImageAdjustments())
+                Next
+                _selectionAdjustSwapInProgress = True
+                Try
+                    loaded.CopyPixelAdjustmentsFrom(If(valuesIn(loaded, _selectionAdjustLayerId), neutral))
+                    ApplyAdjustments(loaded, scheduleRender:=False)
+                    _layerAdjustWholeSet = False
+                Finally
+                    _selectionAdjustSwapInProgress = False
+                End Try
+            End If
+            RebuildLayerRows()
+        End Sub
 
         Private Sub BeginPresetAmount(before As ImageAdjustments)
             Dim after = GetCurrentAdjustments()
@@ -37675,6 +37746,7 @@ Namespace ViewModels
             End If
             _presetAmountBefore = before
             _presetAmountAfter = after
+            _presetAmountTargets = New HashSet(Of String)(CurrentPresetTargets(), StringComparer.Ordinal)
             _presetAmount = 100
             Me.RaisePropertyChanged(NameOf(PresetAmount))
             Me.RaisePropertyChanged(NameOf(HasPresetAmount))
@@ -37684,6 +37756,7 @@ Namespace ViewModels
             If _presetAmountAfter Is Nothing OrElse _applyingPresetAmount Then Return
             _presetAmountBefore = Nothing
             _presetAmountAfter = Nothing
+            _presetAmountTargets.Clear()
             Me.RaisePropertyChanged(NameOf(HasPresetAmount))
         End Sub
 

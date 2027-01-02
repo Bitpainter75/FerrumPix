@@ -185,3 +185,7 @@
 
 - **Forward and backward pass a group as a whole.** A layer next to a group did not move at all. Now it goes past the group
   in one step. Inside a group, a layer stays in its group.
+
+- **The strength of a preset works on layers.** After you applied a preset to an object or a mask layer, the *Strength*
+  slider had no effect on it. Now it blends the preset on exactly these layers. While another layer or the picture is
+  selected, the slider is hidden.
