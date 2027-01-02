@@ -15563,6 +15563,7 @@ Namespace ViewModels
             Dim changed = Math.Abs(_selectionXPercent - _selectionMoveStartXPercent) > 0.0001 OrElse
                           Math.Abs(_selectionYPercent - _selectionMoveStartYPercent) > 0.0001
             If changed Then
+                Dim openMaskId = _editingLayerMaskId
                 ' Auch eine als AUSWAHLEBENE geöffnete Maske wird in diesem Pfad gezogen. Ihre
                 ' neue Lage muss anschließend zurück in die Ebene, sonst sprang sie beim nächsten
                 ' Anwählen wieder an die alte Stelle zurück.
@@ -15570,7 +15571,7 @@ Namespace ViewModels
                     MoveEditedMaskComponents(_selectionMaskRect.Left - _selectionMoveStartMaskRect.Left,
                                              _selectionMaskRect.Top - _selectionMoveStartMaskRect.Top)
                 End If
-                _undoStack.Push(New UndoEntry With {.Adjustments = _selectionMoveUndoSnapshot,
+                _undoStack.Push(New UndoEntry With {.Adjustments = _selectionMoveUndoSnapshot, .OpenMaskId = openMaskId,
                                                     .Label = LocalizationService.T("Auswahl verschoben"),
                                                     .IconSource = HistoryIconForTool(EditorTool.Selection)})
                 _lastPushedUndoEntry = Nothing
