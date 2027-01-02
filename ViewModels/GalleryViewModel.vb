@@ -5885,7 +5885,7 @@ Namespace ViewModels
                 ' Gefiltert wird nach der Endungsliste der Galerie, damit hier keine Kachel steht,
                 ' die nie ein Bild zeigen kann.
                 Dim images = entries.Where(Function(e) e IsNot Nothing AndAlso
-                                               _imageExtensions.Contains(IO.Path.GetExtension(If(e.DisplayName, "")).ToLowerInvariant())).ToList()
+                                               MediaFileTypes.IsDisplayable(e.DisplayName)).ToList()
                 If images.Count = 0 Then
                     Dim serverError = NextcloudService.LastError
                     StatusText = If(String.IsNullOrEmpty(serverError), TrashStatusText(0), serverError)
