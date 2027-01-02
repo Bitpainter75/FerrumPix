@@ -61,7 +61,7 @@ Namespace Views
         End Sub
 
         ''' <summary>Die Dialoge, die in einer Ansicht liegen statt im Fenster: Collage und Stichwoerter
-        ''' verwalten in der Galerie. ESC schliesst wie Abbrechen, TAB bleibt im Dialog, alles andere
+        ''' verwalten in der Galerie, Neues Bild im Editor. ESC schliesst wie Abbrechen, TAB bleibt im Dialog, alles andere
         ''' bekommt nur ein Element des Dialogs. True heisst: hier ist Schluss.</summary>
         Private Function HandleViewDialogKey(vm As MainWindowViewModel, e As KeyEventArgs) As Boolean
             Dim close As Action = Nothing
@@ -101,6 +101,11 @@ Namespace Views
                 End If
                 _modeViews.TryGetValue(gallery, view)
                 Return TryCast(view, GalleryView)?.OpenDialogOverlay
+            End If
+            If vm.CurrentMode = AppMode.Editor AndAlso vm.Editor IsNot Nothing AndAlso vm.Editor.IsNewDocumentDialogOpen Then
+                close = AddressOf vm.Editor.CloseNewDocumentDialog
+                _modeViews.TryGetValue(vm.Editor, view)
+                Return TryCast(view, EditorView)?.OpenDialogOverlay
             End If
             Return Nothing
         End Function

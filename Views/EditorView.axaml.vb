@@ -1729,9 +1729,9 @@ Namespace Views
                 Return
             End If
 
-            ' RETURN auf einem Knopf des Dialogs "Neues Bild" gilt diesem Knopf und nicht einem
-            ' angefangenen Pfad oder einer offenen Verzerrung dahinter.
-            If e.Key = Key.Enter AndAlso MainWindow.ReturnBelongsToButton(_newDocumentDialogOverlay, e.Source) Then Return
+            ' "Neues Bild" liegt in dieser Ansicht: seine Tasten gelten keinem angefangenen Pfad, keiner
+            ' offenen Verzerrung und keinem Werkzeug dahinter.
+            If OpenDialogOverlay IsNot Nothing Then Return
 
             ' LEERTASTE schwenkt auch, wenn der letzte Klick einem Knopf galt: der Knopf bekaeme sie
             ' sonst und loeste noch einmal aus. Auch die Wiederholungen der gehaltenen Taste gehoeren
@@ -1836,6 +1836,14 @@ Namespace Views
         End Sub
 
         Private _newDocumentDialogOverlay As NewDocumentDialogOverlayView
+
+        ''' <summary>Die Flaeche von "Neues Bild", solange der Dialog offen ist, sonst Nothing.</summary>
+        Friend ReadOnly Property OpenDialogOverlay As Control
+            Get
+                Dim vm = TryCast(DataContext, EditorViewModel)
+                Return If(vm IsNot Nothing AndAlso vm.IsNewDocumentDialogOpen, _newDocumentDialogOverlay, Nothing)
+            End Get
+        End Property
 
         ''' <summary>Der Dialog fuer ein neues Bild ist nur beim Anlegen eines Dokuments noetig.
         ''' Er wird beim ersten Oeffnen gebaut und danach erhalten, damit seine Bindungen und
@@ -9633,7 +9641,7 @@ Namespace Views
 
         Public Shadows Async Sub OnKeyDown(sender As Object, e As KeyEventArgs)
             Dim vm = TryCast(DataContext, EditorViewModel)
-            If vm Is Nothing Then Return
+            If vm Is Nothing OrElse OpenDialogOverlay IsNot Nothing Then Return
             Dim isTextInputFocused = TypeOf e.Source Is TextBox
             Dim isInputControlFocused = IsEditorInputControlFocused(e.Source)
 
