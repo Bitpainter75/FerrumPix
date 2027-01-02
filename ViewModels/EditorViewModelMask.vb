@@ -2506,6 +2506,17 @@ Namespace ViewModels
                    shown.Right = mask.Right AndAlso shown.Bottom = mask.Bottom AndAlso SameMaskContent(shown, mask)
         End Function
 
+        ''' <summary>Nach einem Schritt im Verlauf ist die Ebenenmaske, die davor offen stand, wieder offen, wenn
+        ''' der Schritt sie so zurueckholt. Ohne die Bindung landete der naechste Strich in einer freien
+        ''' Auswahl neben ihr.</summary>
+        Private Sub ReopenLayerMaskAfterHistoryStep(maskId As String)
+            _restoredLayerMaskId = maskId
+            If maskId = "" OrElse _editingLayerMaskId <> "" OrElse Not IsOpenLayerMask(maskId) Then Return
+            _editingLayerMaskId = maskId
+            _editingLayerMaskStamp = SelectionMaskStamp(BuildAdjustmentsFromFields())
+            RaiseMaskComponentsChanged()
+        End Sub
+
         ''' <summary>Steht gerade DIESE Maske offen, wird sie geschlossen, samt der Auswahl, die nur
         ''' ihre Arbeitskopie ist. Bliebe die stehen, galte sie ohne Maske als freie Auswahl. Gedacht
         ''' fuer die Stellen, an denen der Traeger der Maske verschwindet.</summary>

@@ -29700,7 +29700,7 @@ Namespace ViewModels
             Try
                 Dim openMaskId = LastOpenLayerMaskId()
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=Not _undoingGesture)
-                _restoredLayerMaskId = openMaskId
+                ReopenLayerMaskAfterHistoryStep(openMaskId)
                 ' Ein Stand, der den Graufarbausgleich noch nicht gemessen hatte, holt das nach;
                 ' jeder gemessene bleibt, wie er war.
                 MeasurePendingFilmNegativeGrayBalance()
@@ -29966,7 +29966,7 @@ Namespace ViewModels
             Try
                 Dim openMaskId = LastOpenLayerMaskId()
                 ApplyAdjustments(entry.Adjustments, resetTransientSelectionBinding:=True)
-                _restoredLayerMaskId = openMaskId
+                ReopenLayerMaskAfterHistoryStep(openMaskId)
                 ' Ein Stand, der den Graufarbausgleich noch nicht gemessen hatte, holt das nach;
                 ' jeder gemessene bleibt, wie er war.
                 MeasurePendingFilmNegativeGrayBalance()
